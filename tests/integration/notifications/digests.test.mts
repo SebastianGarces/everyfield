@@ -8,8 +8,9 @@ import {
 	compilePlanterDigest,
 	createNotificationProducer,
 	issueEmailOptOutToken,
+	renderPlanterDigest,
 } from "../../../packages/domain/src/notifications/index.ts";
-import { defaultTitle } from "../../../packages/contracts/src/common/index.ts";
+import { defaultTitle, localDate } from "../../../packages/contracts/src/common/index.ts";
 import { authorizeDigestMail, createDigestWorker, planDigests } from "../../../packages/domain/src/jobs/digest.ts";
 import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
 import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
@@ -205,6 +206,36 @@ test("AC:CASE-NTF-007 the digest names an untitled meeting as the app does, for 
 	assert.equal(digest.lines.at(-1)?.title, "Pre-launch Practice");
 });
 
+test("AC:CASE-NTF-007 the church digest heading counts the open items it lists and the Up next steps beside them", () => {
+	const period = { start: "2026-12-07", end: "2026-12-09", today: "2026-12-09" };
+	const items = [
+		{ kind: "task", date: localDate.parse("2026-12-08"), title: "Call the landlord" },
+		{ kind: "meeting", date: localDate.parse("2026-12-10"), title: "Launch team dinner" },
+	] as const;
+	const upNext = { count: 3, phaseName: "Pre-launch" };
+	const render = (input: Partial<Parameters<typeof renderPlanterDigest>[0]>) =>
+		renderPlanterDigest({ ...period, total: items.length, lines: items, ...input });
+	assert.deepEqual(render({ upNext }), {
+		title: "Church digest: 2 open items and 3 new suggested steps, Dec 7, 2026 to Dec 9, 2026",
+		lines: [
+			"Up next: 3 new suggested steps for Pre-launch.",
+			"Overdue task, due Dec 8, 2026: Call the landlord.",
+			"Meeting on Dec 10, 2026: Launch team dinner.",
+		],
+	});
+	assert.deepEqual(render({ upNext: null }), {
+		title: "Church digest: 2 open items, Dec 7, 2026 to Dec 9, 2026",
+		lines: ["Overdue task, due Dec 8, 2026: Call the landlord.", "Meeting on Dec 10, 2026: Launch team dinner."],
+	});
+	assert.deepEqual(render({ total: 0, lines: [], upNext }), {
+		title: "Church digest: 3 new suggested steps, Dec 7, 2026 to Dec 9, 2026",
+		lines: ["Up next: 3 new suggested steps for Pre-launch."],
+	});
+	const cut = render({ total: 102, upNext });
+	assert.equal(cut.title, "Church digest: 102 open items and 3 new suggested steps, Dec 7, 2026 to Dec 9, 2026");
+	assert.equal(cut.lines.at(-1), "100 more in Everyfield.");
+});
+
 const PRIVATE = ["Maria", "Lopez", "PRIVATE", "Hello", "$250", "note"];
 
 test("AC:NOTIFY47-004 the church digest reaches the bell and email at the church's Monday 08:00 in Sydney, not before, and an empty church gets nothing", async () => {
@@ -266,6 +297,89 @@ test("AC:NOTIFY47-004 the church digest reaches the bell and email at the church
 	await Promise.all([run("2026-10-25T21:06:00Z"), run("2026-10-25T21:06:00Z")]);
 	assert.equal((await notices(both.id)).length, 1);
 	assert.equal((await mails(both.id)).length, 1);
+});
+
+test("AC:CASE-NTF-007 AC:NOTIFY47-004 a church set to Daily 7:00 PM sends its Owner and Admin, who chose no cadence, one daily digest at 7:00 PM church time", async () => {
+	const zone = "America/Chicago";
+	const plant = await church("Evening Church", zone, { weekday: 0, hour: 19, cadence: "daily" });
+	const owner = await person("dora");
+	const admin2 = await person("eli");
+	const member = await person("fay", { "planter_digest:email": true, "planter_digest:cadence": "daily" });
+	await seat(owner.id, { plant });
+	await seat(admin2.id, { plant }, "admin");
+	await seat(member.id, { plant }, "member");
+	await task(plant, [owner.id, admin2.id, member.id], "Confirm the venue", "2026-10-26");
+	await run("2026-10-26T12:00:00Z");
+	await run("2026-10-26T23:59:00Z");
+	for (const who of [owner, admin2]) assert.deepEqual(await mails(who.id), [], "nothing before 7:00 PM CDT");
+	const due = await run("2026-10-27T00:00:00Z");
+	assert.equal(due.digests, 2);
+	await run("2026-10-27T00:05:00Z");
+	await run("2026-10-27T04:00:00Z");
+	for (const who of [owner, admin2]) {
+		assert.deepEqual(
+			(await notices(who.id)).map((n) => [n.title, n.safe_body]),
+			[["Church digest: 1 open item, Oct 26, 2026", "Task due Oct 26, 2026: Confirm the venue."]],
+		);
+		assert.deepEqual(
+			(await mails(who.id)).map((m) => m.purpose),
+			["planter_digest"],
+		);
+	}
+	assert.deepEqual(await mails(member.id), []);
+});
+
+test("AC:CASE-NTF-007 a church that switches from Weekly to Daily 9:00 AM sends its Owner and Admin one digest at 9:00 AM church time covering everything still open, with no early catch-up", async () => {
+	const zone = "America/Chicago";
+	const plant = await church("Switching Church", zone, { weekday: 0, hour: 9 });
+	const owner = await person("gia");
+	const admin2 = await person("hal");
+	const team = [owner.id, admin2.id];
+	await seat(owner.id, { plant });
+	await seat(admin2.id, { plant }, "admin");
+	await task(plant, team, "Book the venue", "2026-12-01");
+	await run("2026-11-29T15:00:00Z");
+	await run("2026-12-06T15:00:00Z");
+	for (const who of [owner, admin2])
+		assert.deepEqual(
+			(await notices(who.id)).map((n) => n.title),
+			["Church digest: 1 open item, Nov 30, 2026 to Dec 6, 2026"],
+			"the last weekly digest went out on Sunday",
+		);
+	await task(plant, team, "Call the landlord", "2026-12-08");
+	await meeting(plant, "Launch team dinner", "2026-12-10", "2026-12-11T01:00:00Z", zone);
+	await admin.execute(sql`UPDATE plant SET digest_cadence='daily',digest_hour=9,revision=revision+1 WHERE id=${plant}`);
+
+	for (const at of ["2026-12-09T06:00:00Z", "2026-12-09T14:59:00Z"]) {
+		await run(at);
+		for (const who of [owner, admin2]) {
+			assert.equal((await notices(who.id)).length, 1, `no catch-up digest at ${at}, before 9:00 AM CST`);
+			assert.equal((await mails(who.id)).length, 1, `no catch-up email at ${at}, before 9:00 AM CST`);
+		}
+	}
+	const due = await run("2026-12-09T15:00:00Z");
+	assert.equal(due.digests, 2);
+	await run("2026-12-09T15:05:00Z");
+	await run("2026-12-09T23:00:00Z");
+	for (const who of [owner, admin2]) {
+		assert.deepEqual(
+			(await notices(who.id)).slice(1).map((n) => [n.title, n.safe_body]),
+			[
+				[
+					"Church digest: 3 open items, Dec 7, 2026 to Dec 9, 2026",
+					[
+						"Overdue task, due Dec 1, 2026: Book the venue.",
+						"Overdue task, due Dec 8, 2026: Call the landlord.",
+						"Meeting on Dec 10, 2026: Launch team dinner.",
+					].join(" "),
+				],
+			],
+		);
+		assert.deepEqual(
+			(await mails(who.id)).map((m) => m.purpose),
+			["planter_digest", "planter_digest"],
+		);
+	}
 });
 
 test("AC:CASE-NTF-008 AC:NOTIFY47-005 the 07:00 oversight digest shows the sharing plant's counts and dates only, in the bell by default and by email when chosen", async () => {

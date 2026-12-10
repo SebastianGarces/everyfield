@@ -13,9 +13,10 @@ import {
 	acceptSeatInvitationRequest,
 	DISCOVERY_HOME,
 	invitationDescriptionResult,
+	joinPath,
 	ONBOARDING_HOME,
 	nativePassword,
-	normalizedEmail,
+	type InvitationCode,
 	respondResidentInvitationRequest,
 	residentInvitationDecisionResult,
 	seatInvitationAcceptedResult,
@@ -23,7 +24,7 @@ import {
 } from "@everyfield/contracts/identity";
 import { Button, ConfirmDialog, Field, Input, Skeleton } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
-import { useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, use, useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { spendOneTimeLinkValue, useOneTimeLinkValue } from "../../../components/location.ts";
 import { NotAvailable } from "../../access/AccessStates";
 import { Refusal, useIntent, useLoad } from "../../../components/intent.ts";
@@ -54,7 +55,15 @@ import { churchTime } from "@everyfield/contracts/common";
 import { FullPageLink } from "@/components/native";
 import { ChurchZoneContext, useChurchZone } from "@/components/church-zone";
 
-const PAGE = "/invitation";
+const PageContext = createContext("/invitation");
+
+export function InvitationByCode({ code }: { code: InvitationCode }) {
+	return (
+		<PageContext value={joinPath(code)}>
+			<InvitationFor proof={code} />
+		</PageContext>
+	);
+}
 
 type Session = Awaited<ReturnType<typeof readInvitation>>["session"];
 type Read = {
@@ -241,7 +250,7 @@ function Notice({ description }: { description: Description }) {
 }
 
 type Mode = { mode: "join" } | { mode: "sign_in"; email: string; afterRegister: boolean };
-type FieldName = "name" | "email" | "password";
+type FieldName = "name" | "password";
 
 function SignedOut({
 	description,
@@ -256,6 +265,7 @@ function SignedOut({
 		const email = tabStore.switching(proof);
 		return email ? { mode: "sign_in", email, afterRegister: false } : { mode: "join" };
 	});
+	const page = use(PageContext);
 	const seat = description.subject.purpose === "seat";
 	const label = seat ? "join" : "continue";
 	if (mode.mode === "sign_in")
@@ -269,7 +279,7 @@ function SignedOut({
 							? "Sign in to accept the invitation."
 							: "Sign in to answer the invitation."}
 				</AuthHeading>
-				<SignInForm returnTo={PAGE} initialEmail={mode.email} submitLabel={`Sign in and ${label}`} />
+				<SignInForm returnTo={page} initialEmail={mode.email} submitLabel={`Sign in and ${label}`} />
 				<AuthFooter>
 					New to Everyfield?{" "}
 					<button type="button" className={INLINE} onClick={() => setMode({ mode: "join" })}>
@@ -282,24 +292,23 @@ function SignedOut({
 		<>
 			<Notice description={description} />
 			<AuthHeading title={joinTitle(description)}>
-				{seat
-					? "Create your account to accept. Use the address the invitation was sent to."
-					: "Create your account, then choose what to share. Use the address the invitation was sent to."}
+				{seat ? "Create your account to accept." : "Create your account, then choose what to share."}
 			</AuthHeading>
 			<JoinForm
 				proof={proof}
+				email={description.recipientEmail}
 				submitLabel={`Create account and ${label}`}
 				onJoined={onJoined}
 				onSignInNeeded={(email) => setMode({ mode: "sign_in", email, afterRegister: true })}
 			/>
 			<AuthFooter>
-				Already use Everyfield?{" "}
+				{seat ? null : "Already use Everyfield? "}
 				<button
 					type="button"
 					className={INLINE}
 					onClick={() => setMode({ mode: "sign_in", email: "", afterRegister: false })}
 				>
-					{seat ? "Sign in to accept" : "Sign in to answer"}
+					{seat ? "I already have an account" : "Sign in to answer"}
 				</button>
 			</AuthFooter>
 		</>
@@ -308,13 +317,15 @@ function SignedOut({
 
 const INLINE = "rounded-md font-semibold text-ink underline-offset-4 hover:underline disabled:opacity-60";
 
-function JoinForm({
+export function JoinForm({
 	proof,
+	email,
 	submitLabel,
 	onJoined,
 	onSignInNeeded,
 }: {
 	proof: string;
+	email: string;
 	submitLabel: string;
 	onJoined: (email: string) => void;
 	onSignInNeeded: (email: string) => void;
@@ -324,7 +335,6 @@ function JoinForm({
 	const [busy, setBusy] = useState(false);
 	const [requestKey] = useState(() => crypto.randomUUID());
 	const nameRef = useRef<HTMLInputElement>(null);
-	const emailRef = useRef<HTMLInputElement>(null);
 	const passwordRef = useRef<HTMLInputElement>(null);
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
@@ -332,11 +342,9 @@ function JoinForm({
 		if (busy) return;
 		const data = new FormData(event.currentTarget);
 		const name = String(data.get("name") ?? "").trim();
-		const email = normalizedEmail.safeParse(data.get("email"));
 		const password = String(data.get("password") ?? "");
 		const next: Partial<Record<FieldName, string>> = {
 			name: name ? undefined : "Enter your name.",
-			email: email.success ? undefined : "Enter an email address, like name@church.org.",
 			password: nativePassword.safeParse(password).success
 				? undefined
 				: password.length > 1024
@@ -345,16 +353,16 @@ function JoinForm({
 		};
 		setErrors(next);
 		setRefusal(null);
-		const first = (["name", "email", "password"] as const).find((f) => next[f]);
-		if (first || !email.success) {
-			({ name: nameRef, email: emailRef, password: passwordRef })[first ?? "email"].current?.focus();
+		const first = (["name", "password"] as const).find((f) => next[f]);
+		if (first) {
+			({ name: nameRef, password: passwordRef })[first].current?.focus();
 			return;
 		}
 		setBusy(true);
 		const registered = await identityApi.register({
 			kind: "invitation",
 			name,
-			email: email.data,
+			email,
 			password,
 			requestKey,
 			invitationProof: proof,
@@ -364,13 +372,12 @@ function JoinForm({
 			setRefusal(refusalMessage("register", registered));
 			return;
 		}
-		const signedIn = await identityApi.signIn({ email: email.data, password });
-		if (signedIn.status === "ok" && signedIn.value.status === "signed_in") {
-			onJoined(email.data);
+		if (registered.value.status === "signed_in") {
+			onJoined(email);
 			return;
 		}
 		setBusy(false);
-		onSignInNeeded(email.data);
+		onSignInNeeded(email);
 	}
 
 	return (
@@ -378,16 +385,15 @@ function JoinForm({
 			<Field label="Your name" error={errors.name}>
 				<Input ref={nameRef} name="name" icon={UserIcon} autoComplete="name" maxLength={200} />
 			</Field>
-			<Field label="Email" error={errors.email}>
+			<Field label="Email" hint="The invitation was sent to this address.">
 				<Input
-					ref={emailRef}
 					name="email"
 					type="email"
 					icon={Mail01Icon}
-					autoComplete="email"
-					inputMode="email"
-					spellCheck={false}
-					autoCapitalize="none"
+					autoComplete="username"
+					value={email}
+					readOnly
+					boxClassName="bg-surface-2"
 				/>
 			</Field>
 			<Field label="Create a password" hint="8 to 1,024 characters." error={errors.password}>
@@ -407,7 +413,7 @@ const ONE_SEAT =
 function refusedText(code: string | null): string {
 	if (code === "temporary") return "Someone is changing this invitation right now. Try again in a moment.";
 	if (code === "already_seated") return `${ONE_SEAT} Nothing changed.`;
-	return "This invitation cannot be accepted with this account. Sign in with the account for the invited address, and confirm that address first.";
+	return "This invitation can't be accepted with this account. If you haven't confirmed your email yet, confirm it and try again. Otherwise, ask the person who invited you for a new invitation.";
 }
 
 async function sendSeat(command: SeatCommand) {
@@ -438,6 +444,7 @@ function holding<C, T>(store: (command: C) => void, send: (command: C) => Promis
 
 function SignOutLine() {
 	const [busy, setBusy] = useState(false);
+	const page = use(PageContext);
 	return (
 		<AuthFooter>
 			Signed in with a different account?{" "}
@@ -448,7 +455,7 @@ function SignOutLine() {
 				onClick={async () => {
 					setBusy(true);
 					await identityApi.signOut();
-					loadPage(PAGE);
+					loadPage(page);
 				}}
 			>
 				Sign out
@@ -599,6 +606,7 @@ function SeatFlow({
 
 function OtherAccount({ description, proof, email }: { description: Description; proof: string; email: string }) {
 	const [busy, setBusy] = useState(false);
+	const page = use(PageContext);
 	return (
 		<>
 			<Notice description={description} />
@@ -614,7 +622,7 @@ function OtherAccount({ description, proof, email }: { description: Description;
 					setBusy(true);
 					tabStore.switchTo(proof, email);
 					await identityApi.signOut();
-					loadPage(PAGE);
+					loadPage(page);
 				}}
 			>
 				Sign out and switch accounts

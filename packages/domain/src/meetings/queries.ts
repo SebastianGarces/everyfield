@@ -1,3 +1,4 @@
+import { MEETING_TYPE_TITLE } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/meetings";
 import { sql, type SQL } from "@everyfield/db/query";
 import "server-only";
@@ -40,6 +41,9 @@ export const meetingsReader = {
 			const i = parse(c.listMeetingsRequest, raw);
 			const types = [...new Set(i.types)],
 				statuses = [...new Set(i.statuses)];
+			const search = i.search ? "%" + i.search.replace(/[\\%_]/g, (ch) => "\\" + ch) + "%" : null;
+			const title = sql`coalesce(nullif(btrim(m.title), ''), (${JSON.stringify(MEETING_TYPE_TITLE)}::jsonb ->> m.type)
+				|| coalesce(' #' || nullif(m.vision_number, 0), ''))`;
 			const unchecked = sql`EXISTS (SELECT FROM meeting_kit_item k WHERE k.meeting_id = m.id AND NOT k.checked)`;
 			const order = i.window === "upcoming" ? sql`f.starts_at ASC, f.id ASC` : sql`f.starts_at DESC, f.id DESC`;
 			const { row } = await one(
@@ -47,6 +51,7 @@ export const meetingsReader = {
 				v,
 				sql`WITH f AS (SELECT m.id, m.starts_at FROM meeting m WHERE m.plant_id = ${v.plantId}::uuid AND m.retired_at IS NULL
 					AND (${i.teamId ?? null}::uuid IS NULL OR m.team_id = ${i.teamId ?? null}::uuid)
+					AND (${search}::text IS NULL OR ${title} ILIKE ${search})
 					AND (cardinality(${sql.param(types)}::text[]) = 0 OR m.type = ANY(${sql.param(types)}::text[]))
 					AND (cardinality(${sql.param(statuses)}::text[]) = 0 OR m.status = ANY(${sql.param(statuses)}::text[]))
 					AND (NOT ${i.heldOnly}::boolean OR ${heldMeeting()})

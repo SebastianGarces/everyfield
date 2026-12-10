@@ -127,6 +127,7 @@ const location = {
 const events = new EventTarget();
 Object.assign(globalThis, {
 	window: globalThis,
+	self: globalThis,
 	location,
 	history,
 	addEventListener: events.addEventListener.bind(events),
@@ -153,6 +154,7 @@ Object.assign(globalThis, {
 
 const WORKSPACE = { kind: "plant", id: "00000000-0000-4000-8000-000000000001" } as const;
 const sent: { op: unknown; command: unknown }[] = [];
+let answeredRole: "member" | "admin" | null = null;
 mock.module(new URL("../../../apps/web/src/features/identity/seats/actions.ts", import.meta.url).href, {
 	exports: {
 		runSeatCommand: async (op: unknown, command: { input: { recipientEmail: string; role: "member" | "admin" } }) => {
@@ -163,7 +165,7 @@ mock.module(new URL("../../../apps/web/src/features/identity/seats/actions.ts", 
 					invitation: {
 						status: "pending",
 						invitationId: "00000000-0000-4000-8000-000000000009",
-						subject: { purpose: "seat", workspace: WORKSPACE, role: command.input.role },
+						subject: { purpose: "seat", workspace: WORKSPACE, role: answeredRole ?? command.input.role },
 						revision: "1",
 						inviterDescription: "Pat Owner",
 						workspaceName: "Grace Church",
@@ -171,6 +173,7 @@ mock.module(new URL("../../../apps/web/src/features/identity/seats/actions.ts", 
 						expiresAt: "2027-01-04T05:00:00.000Z",
 						recipientEmail: command.input.recipientEmail,
 						resendAvailableAt: "2026-12-05T05:01:00.000Z",
+						code: "K7M2QX",
 					},
 				},
 			};
@@ -195,8 +198,9 @@ const initial = {
 	canManage: true,
 	revision: "1",
 	zone: "America/Chicago",
+	origin: "https://everyfield.test",
 	roster: { workspace: WORKSPACE, items: [], next: null, completeness: "complete" },
-	invitations: { workspace: WORKSPACE, items: [], next: null, completeness: "complete" },
+	invitations: { workspace: WORKSPACE, items: [], next: null, completeness: "complete", used: [] },
 };
 
 test("the Seats invite form holds the page while a typed address is unsent, and lets go once it is emptied or sent", async () => {
@@ -247,10 +251,57 @@ test("the Seats invite form holds the page while a typed address is unsent, and 
 		await act(settled);
 		assert.equal(sent.length, 1, "the invitation was sent");
 		assert.equal(propsOf(email()).value, "", "the sent address leaves the field");
+		assert.match(container.textContent, /Code\s*K7M2QX/, "the confirmation shows the code");
+		assert.ok(container.textContent.includes("https://everyfield.test/join/K7M2QX"), "and the link that carries it");
 		assert.equal(held(), false, "a sent invitation drops the hold");
 		assert.equal(asksBeforeLeaving(), false, "and leaving asks nothing");
 		await act(async () => root.unmount());
 	} finally {
+		console.error = errored;
+	}
+});
+
+const hrefsIn = (node: FakeNode) =>
+	node
+		.all()
+		.filter((n) => n.tagName === "A")
+		.map((n) => n.getAttribute("href"));
+
+async function sendInvitation(root: { render: (e: unknown) => void }, data: typeof initial, role: "member" | "admin") {
+	answeredRole = role;
+	const form = () => container.all().find((n) => n.tagName === "FORM")!;
+	const email = () => container.all().find((n) => n.tagName === "INPUT" && propsOf(n).name === "email")!;
+	await act(async () => root.render(createElement(SeatsScreen, { initial: data })));
+	await act(async () =>
+		(propsOf(email()).onChange as (e: unknown) => void)({ target: { value: `new.${role}@example.test` } }),
+	);
+	await act(async () => {
+		(propsOf(form()).onSubmit as (e: unknown) => void)({ preventDefault() {} });
+		await settled();
+	});
+	await act(settled);
+}
+
+test("after an Owner or Admin sends a Member invitation from a church plant's Seats, they are offered a first task for that invitee; an Admin invitation offers none", async () => {
+	const errored = console.error;
+	console.error = () => {};
+	try {
+		for (const role of ["member", "admin"] as const) {
+			const root = createRoot(container);
+			await sendInvitation(root, initial, role);
+			const offered = container.textContent.includes("Give them a first task");
+			assert.equal(offered, role === "member", `${role} invitation`);
+			const links = hrefsIn(container).filter((h) => h?.startsWith("/tasks"));
+			assert.deepEqual(links, role === "member" ? ["/tasks?invitee=00000000-0000-4000-8000-000000000009"] : []);
+			assert.doesNotMatch(container.textContent, /note|message to/i, "no personal note anywhere in the offer");
+			await act(async () => root.unmount());
+		}
+		const root = createRoot(container);
+		await sendInvitation(root, { ...initial, kind: "sending_church" }, "member");
+		assert.equal(container.textContent.includes("Give them a first task"), false, "organizations have no tasks");
+		await act(async () => root.unmount());
+	} finally {
+		answeredRole = null;
 		console.error = errored;
 	}
 });

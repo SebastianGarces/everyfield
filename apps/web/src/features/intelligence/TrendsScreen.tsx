@@ -9,10 +9,13 @@ import {
 	PageHeader,
 	StatePanel,
 } from "@everyfield/ui/controls";
+import { StatusBadge } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
-import { trendText } from "./assessment-model.ts";
+import { ALERT_STANDING, alertSourceText, alertText, trendText } from "./assessment-model.ts";
 import { IntelligenceTabs } from "./IntelligenceTabs.tsx";
 import { SHORT_NAME } from "../phases/model.ts";
+
+type TrendRun = AssessmentHistory["runs"][number];
 
 export function TrendsScreen({ history }: { history: AssessmentHistory }) {
 	return (
@@ -94,6 +97,66 @@ export function TrendsScreen({ history }: { history: AssessmentHistory }) {
 					</p>
 				) : null}
 			</Card>
+			{history.runs.length ? (
+				<Card as="section" aria-labelledby="alerts-heading" className="mt-5">
+					<CardHeader>
+						<CardHeading>
+							<CardTitle id="alerts-heading">Alerts</CardTitle>
+							<CardDescription>
+								What each assessment raised from the facts it measured, newest first. A later correction never changes
+								an earlier assessment&apos;s alerts.
+							</CardDescription>
+						</CardHeading>
+					</CardHeader>
+					<ol className="divide-y divide-line">
+						{history.runs.map((r) => (
+							<RunAlerts key={r.runId} run={r} />
+						))}
+					</ol>
+				</Card>
+			) : null}
 		</>
+	);
+}
+
+function RunAlerts({ run }: { run: TrendRun }) {
+	const { alerts } = run;
+	return (
+		<li
+			className="py-4 first:pt-0 last:pb-0"
+			data-run-alerts={run.runId}
+			data-alerts={alerts.state === "recorded" ? alerts.alerts.length : "not_recorded"}
+		>
+			<h3 className="text-sm font-medium text-ink">
+				{dayText(run.measuredOn)}
+				<span className="ml-2 font-normal text-text-3">Phase {run.phase}</span>
+			</h3>
+			{alerts.state === "not_recorded" ? (
+				<p className="mt-1 text-sm text-text-3">
+					Alerts were not recorded for this assessment. It was published before Everyfield kept them.
+				</p>
+			) : alerts.alerts.length ? (
+				<ul className="mt-2 flex flex-col gap-3">
+					{alerts.alerts.map((a) => {
+						const text = alertText(a);
+						const standing = ALERT_STANDING[a.severity];
+						return (
+							<li key={a.family} data-alert={a.family} data-severity={a.severity}>
+								<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+									<StatusBadge size="sm" status={standing.status}>
+										{standing.label}
+									</StatusBadge>
+									<span className="text-sm font-medium text-ink">{text.label}</span>
+								</div>
+								<p className="mt-1 text-sm text-ink-2">{text.reading}</p>
+								<p className="mt-0.5 text-xs text-text-3">{alertSourceText(run.measuredOn, a)}</p>
+							</li>
+						);
+					})}
+				</ul>
+			) : (
+				<p className="mt-1 text-sm text-ink-2">This assessment raised no alerts.</p>
+			)}
+		</li>
 	);
 }

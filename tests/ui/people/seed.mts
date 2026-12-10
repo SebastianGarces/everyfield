@@ -13,6 +13,7 @@ async function up(origin: string) {
 	const { admin, runtime, authDb, secret } = env;
 	let ip = 1;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,

@@ -101,6 +101,8 @@ function freshResume(plantId: string): Raw {
 		completion: { status: "unfinished" },
 		reading: { status: "incomplete" },
 		values: "missing",
+		practiceService: "missing",
+		promotionPlan: "missing",
 	};
 }
 function relationship(org: string, kind: "sending_church" | "sending_network", choices: Partial<typeof OFF>) {
@@ -110,6 +112,7 @@ function relationship(org: string, kind: "sending_church" | "sending_network", c
 		revision: "2",
 		consentRevision: "1",
 		choices: { ...OFF, ...choices },
+		fromCode: false,
 	};
 }
 function reading(articleId: string) {
@@ -221,8 +224,10 @@ function entryOf(w: World): unknown {
 	if (w.persona === "member") return { kind: "elsewhere", reason: "member" };
 	if (w.persona === "organization") return { kind: "elsewhere", reason: "organization" };
 	if (w.persona === "unavailable") return { kind: "elsewhere", reason: "unavailable" };
-	if (w.persona === "email") return { kind: "confirm_email", email: "planter@example.test" };
-	if (w.persona === "email-delayed") return { kind: "confirm_email", email: "planter@example.test", mailDelayed: true };
+	const from = "hello@example.test";
+	if (w.persona === "email") return { kind: "confirm_email", email: "planter@example.test", from };
+	if (w.persona === "email-delayed")
+		return { kind: "confirm_email", email: "planter@example.test", from, mailDelayed: true };
 	if (w.resume) return { kind: "plant", plantName: w.plantName, resume: C.resumeResult.parse(w.resume) };
 	if (w.discovery) return { kind: "discovery", profile: w.discovery };
 	if (w.offer) return { kind: "start", offer: w.offer, accountRevision: w.accountRevision };

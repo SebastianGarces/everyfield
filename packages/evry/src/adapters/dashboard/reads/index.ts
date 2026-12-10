@@ -3,7 +3,7 @@ import {
 	METRIC_HREF,
 	PROMPT_STEP,
 	PROMPTS,
-	SETUP_STEPS,
+	phaseSetupSteps,
 	type ActivityEntry,
 	type DashboardReply,
 	type OverviewFrame,
@@ -19,6 +19,8 @@ import { plantSeat } from "../../native.ts";
 const STEP: Record<SetupStep, { title: string; action: string; href: string }> = {
 	add_people: { title: "Add the people you already know", action: "Import", href: "/people/import" },
 	plan_vision_meeting: { title: "Plan your first Vision Meeting", action: "Plan", href: "/meetings" },
+	plan_practice_service: { title: "Plan a pre-launch practice service", action: "Plan", href: "/meetings" },
+	choose_promotion_plan: { title: "Choose your promotion plan", action: "Choose", href: "/launch" },
 	invite_team: { title: "Invite your spouse or co-leader", action: "Invite", href: "/settings/seats" },
 	set_launch_date: { title: "Set Launch Sunday", action: "Set date", href: "/launch" },
 };
@@ -59,7 +61,7 @@ const valueOf = <T>(reply: DashboardReply<T>) => (reply.status === "ok" ? reply.
 
 function nextSteps(frame: OverviewFrame, plantId: string): SourceRow[] {
 	if (frame.role === "member") return [];
-	const shown = SETUP_STEPS.filter((s) => {
+	const shown = phaseSetupSteps(frame.phase).filter((s) => {
 		const p = PROMPT_OF[s];
 		if (!frame.firstWeek) return p !== undefined && frame.prompts.includes(p);
 		return frame.setup.gaps.includes(s) && (p === undefined || frame.prompts.includes(p));
@@ -140,13 +142,14 @@ export const DASHBOARD_READS = [
 		async invoke(tx, actor): Promise<SourceResult> {
 			const frame = valueOf(await dashboardReader.readAvailableActions(tx, actor.authority));
 			if (!frame) return denied("dashboard.availableActions");
+			const steps = phaseSetupSteps(frame.phase).length;
 			return result("dashboard.availableActions", nextSteps(frame, actor.owner.id), {
 				church: frame.plantName,
 				phase: phaseText(frame.phase),
 				today: frame.today,
 				firstWeek: frame.firstWeek,
 				role: frame.role,
-				setupDone: `${SETUP_STEPS.length - frame.setup.gaps.length} of ${SETUP_STEPS.length}`,
+				setupDone: `${steps - frame.setup.gaps.length} of ${steps}`,
 			});
 		},
 	} satisfies ReadAdapter<None>,

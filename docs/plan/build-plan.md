@@ -34,7 +34,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 
 | Package | Task | Clauses | Operations | Cases | Tables | Days |
 |---|---|---:|---:|---:|---:|---:|
-| WP-097 | Early access site | 1 | 7 | 1 | 4 | 2.5 |
+| WP-097 | Early access site | 1 | 7 | 1 | 6 | 2.5 |
 | WP-087 | Local development and repository workflow | 0 | 0 | 0 | 0 | 2 |
 | WP-001 | Current source references and version identity | 0 | 0 | 0 | 0 | 1 |
 | WP-002 | Shared identity, access, time and change-history behavior | 5 | 2 | 8 | 0 | 1.5 |
@@ -46,7 +46,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-090 | Shared data, content and domain displays | 0 | 0 | 0 | 0 | 3.5 |
 | WP-005 | Better Auth identity/recovery | 7 | 13 | 15 | 10 | 2 |
 | WP-006 | Tenant and independent grant policies C1 | 8 | 7 | 23 | 6 | 2 |
-| WP-007 | Organizations and consent relationships | 10 | 21 | 53 | 11 | 2.5 |
+| WP-007 | Organizations and consent relationships | 10 | 24 | 53 | 13 | 2.5 |
 | WP-011 | People core and account links | 15 | 37 | 20 | 6 | 2.5 |
 | WP-008 | Invitation lifecycle and atomic acceptance | 7 | 13 | 42 | 5 | 2 |
 | WP-009 | Onboarding and discovery conversion | 7 | 10 | 23 | 5 | 2 |
@@ -54,7 +54,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-012 | Households tags skills and person fields | 8 | 22 | 11 | 5 | 2 |
 | WP-013 | People CSV import/export | 2 | 5 | 3 | 4 | 1.5 |
 | WP-014 | Assessments interviews commitments | 8 | 10 | 13 | 7 | 2 |
-| WP-015 | Corrections duplicate resolution and merge | 9 | 12 | 36 | 4 | 2 |
+| WP-015 | Corrections duplicate resolution and merge | 9 | 13 | 36 | 4 | 2 |
 | WP-032 | Canonical reference/template manifest | 7 | 12 | 15 | 2 | 1.5 |
 | WP-020 | Meetings, venues, list and detail, invitations and RSVP | 29 | 49 | 35 | 5 | 3 |
 | WP-017 | Teams, roster, roles, leader appointments and org chart | 11 | 40 | 26 | 4 | 2.5 |
@@ -62,7 +62,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-019 | Training programs completion revoke/correct | 14 | 11 | 27 | 4 | 2 |
 | WP-024 | Task core | 11 | 22 | 14 | 5 | 2 |
 | WP-022 | Attendance, finalization, evaluation and analytics | 13 | 19 | 15 | 4 | 2 |
-| WP-023 | Follow-up obligation/outcome C2b | 12 | 10 | 17 | 3 | 2 |
+| WP-023 | Follow-up obligation/outcome C2b | 12 | 10 | 17 | 4 | 2 |
 | WP-025 | Task structure | 6 | 12 | 7 | 0 | 1.5 |
 | WP-038 | Phase initial declaration and transitions | 32 | 7 | 23 | 2 | 2.5 |
 | WP-026 | Phase task templates and prompts | 5 | 13 | 12 | 6 | 2 |

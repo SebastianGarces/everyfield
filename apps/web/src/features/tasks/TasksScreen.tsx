@@ -1,7 +1,7 @@
 "use client";
 
 import { counted, countWord, lost, namesText, recordId } from "@everyfield/contracts/common";
-import { UP_NEXT_PATH } from "@everyfield/contracts/tasks";
+import { FIRST_TASK_PARAM, UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Add01Icon,
 	Delete02Icon,
@@ -102,6 +102,7 @@ import {
 	tallyOf,
 	withFilters,
 	type Group,
+	type Invitee,
 	type Outcome,
 	type Saved,
 	type Status,
@@ -210,7 +211,17 @@ function Notices({ lanes }: { lanes: [string, LaneView][] }) {
 	return lanes.map(([id, lane]) => <SaveNotice key={id} dialogOpen={false} className="mb-3" {...noticeOf(lane)} />);
 }
 
-export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; viewer: Viewer; year: number }) {
+export function TasksScreen({
+	loaded,
+	invitee = null,
+	viewer,
+	year,
+}: {
+	loaded: TasksAnswer;
+	invitee?: Invitee | null;
+	viewer: Viewer;
+	year: number;
+}) {
 	const router = useRouter();
 	const pathname = usePathname();
 	const admin = viewer.role !== "member";
@@ -231,7 +242,9 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 	const setReport = (report: Report | null) => changePage(() => ({ report }));
 	const listed = () => pageStore.getState().items;
 
-	const store = useLocalStore(() => createTasksStore({ opened: loaded.opened, report: (line) => console.error(line) }));
+	const store = useLocalStore(() =>
+		createTasksStore({ opened: loaded.opened, invitee, report: (line) => console.error(line) }),
+	);
 	const details = useStore(store, (s) => s.details);
 	const openId = useStore(store, (s) => s.openId);
 	const dialogFor = useStore(store, (s) => s.dialogFor);
@@ -698,7 +711,14 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 		);
 	};
 
+	const dropInvitee = () => {
+		const url = new URL(window.location.href);
+		if (!url.searchParams.has(FIRST_TASK_PARAM)) return;
+		url.searchParams.delete(FIRST_TASK_PARAM);
+		writeAddress(url.pathname + url.search, { replace: true });
+	};
 	const commit = (c: Commit) => {
+		dropInvitee();
 		const before = c.before;
 		const id = before?.id ?? NEW;
 		const form: EditForm = { kind: "edit", task: before, draft: c.draft };
@@ -975,6 +995,7 @@ export function TasksScreen({ loaded, viewer, year }: { loaded: TasksAnswer; vie
 						onClose={() => {
 							if (dialogFor) closeForm(dialogFor);
 							actions.dialog(null);
+							dropInvitee();
 						}}
 						onCommit={commit}
 					/>

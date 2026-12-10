@@ -127,6 +127,7 @@ const invitationRow = z.object({
 	revision: z.string(),
 	resident_person_id: z.uuid().nullable(),
 	inviter_description: z.string(),
+	code: z.string().nullable(),
 });
 const lockedRow = invitationRow.extend({
 	identity: identityRow.nullable(),
@@ -160,7 +161,7 @@ export async function lockInvitation(
  AND p.tenant_id=(SELECT tenant_id FROM src) AND EXISTS(SELECT FROM src_organization) FOR UPDATE),
  l AS MATERIALIZED (SELECT i.id, i.tenant_id, i.purpose, i.recipient_email, i.inviter_id, i.role, i.token_hash, i.state,
  i.created_at, i.resent_at, i.acted_at, i.accepted_account_id, i.revision::text AS revision, i.resident_person_id,
- i.inviter_description, t.kind AS tenant_kind, o.kind AS organization_kind, coalesce(o.name, pl.name) AS workspace_name
+ i.inviter_description, i.code, t.kind AS tenant_kind, o.kind AS organization_kind, coalesce(o.name, pl.name) AS workspace_name
  FROM invitation i JOIN tenant t ON t.id=i.tenant_id LEFT JOIN organization o ON o.id=t.id LEFT JOIN plant pl ON pl.id=t.id
  CROSS JOIN (SELECT count(*) FROM src_person) held ${options.root ? sql`CROSS JOIN (SELECT count(*) FROM rp) plants CROSS JOIN (SELECT count(*) FROM ro) organizations` : sql``}
  WHERE i.id=(SELECT id FROM src) FOR UPDATE OF i)

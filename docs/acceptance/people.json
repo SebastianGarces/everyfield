@@ -21024,6 +21024,96 @@
           "name": "Unmerge refuses intervening feedback disclosure"
         },
         {
+          "given": {
+            "Merge": {
+              "fixture_type": "person_merge",
+              "id": "Merge",
+              "tenant_id": "O",
+              "source_id": "Q",
+              "survivor_id": "P",
+              "survivor_after_state": "fixture-state-6",
+              "reversed_operation_id": null,
+              "source_revision": 2,
+              "survivor_before_state": "fixture-state-4",
+              "before_values": {
+                "source": {
+                  "display_name": "Casey L.",
+                  "state": "live",
+                  "observed_state": "fixture-state-2"
+                },
+                "survivor": {
+                  "display_name": "Casey Lee",
+                  "state": "live",
+                  "observed_state": "fixture-state-4"
+                }
+              },
+              "field_choices": {
+                "display_name": "survivor"
+              }
+            },
+            "P": {
+              "fixture_type": "person",
+              "id": "P",
+              "tenant_id": "O",
+              "organization_id": "O",
+              "plant_id": null,
+              "display_name": "Casey Lee",
+              "stage": null,
+              "state": "live",
+              "observed_state": "fixture-state-6",
+              "linked_account_id": "R",
+              "created_at": "2026-01-01T00:00:00Z"
+            },
+            "Q": {
+              "fixture_type": "person",
+              "id": "Q",
+              "tenant_id": "O",
+              "organization_id": "O",
+              "plant_id": null,
+              "display_name": "Casey L.",
+              "stage": null,
+              "state": "merged",
+              "observed_state": "fixture-state-3",
+              "merged_into_person_id": "P",
+              "created_at": "2026-01-01T00:00:00Z"
+            },
+            "disclosure": {
+              "fixture_type": "feedback_disclosure",
+              "person": "P",
+              "after_merge": true,
+              "occurred_at": "2026-10-17T15:00:00Z"
+            }
+          },
+          "actor": {
+            "account": "A",
+            "session": "S",
+            "context": "O"
+          },
+          "clock": {
+            "now": "2026-10-17T16:00:00Z",
+            "zone": "America/Chicago"
+          },
+          "action": {
+            "operation": "orgPeople.previewUnmerge",
+            "arguments": {
+              "merge": "Merge"
+            }
+          },
+          "expected": {
+            "state": {},
+            "event": [],
+            "result": {
+              "conflicts": [
+                "references_changed"
+              ],
+              "changed": [
+                "development_enrollment"
+              ]
+            }
+          },
+          "name": "Unmerge preview says why it cannot run and changes nothing"
+        },
+        {
           "name": "Duplicates require human selection",
           "given": {
             "P": {

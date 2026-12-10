@@ -44,6 +44,12 @@ export const conversionRelationship = z.strictObject({
 	consentRevision: revision,
 	choices: sharingChoices,
 });
+export const discoveryRelationship = conversionRelationship.extend({ fromCode: z.boolean() });
+const everyCategory = Object.fromEntries(sharingCategory.options.map((k) => [k, true])) as z.output<
+	typeof sharingChoices
+>;
+export const carriedChoices = (r: Pick<z.output<typeof discoveryRelationship>, "fromCode" | "choices">) =>
+	r.fromCode ? everyCategory : r.choices;
 const conversionFields = {
 	discoveryId: recordId,
 	...creationFields,
@@ -94,6 +100,8 @@ const setupFacts = {
 	completion,
 	reading: foundationReading,
 	values: z.enum(["missing", "recorded"]),
+	practiceService: z.enum(["missing", "planned"]),
+	promotionPlan: z.enum(["missing", "chosen"]),
 };
 export const resumeResult = z.union([
 	z.strictObject({ status: z.literal("unavailable") }),
@@ -120,7 +128,7 @@ export const completeOnboardingResult = z.strictObject({
 const discoveryProfile = z.strictObject({
 	discoveryId: recordId,
 	revision,
-	relationships: z.array(conversionRelationship).max(100),
+	relationships: z.array(discoveryRelationship).max(100),
 	reading: ownDiscoveryReading,
 	documentProposals: z.array(documentCarryForwardProposal).max(100),
 });
@@ -139,6 +147,7 @@ export const discoverySteps = z.strictObject({
 				key: templateKey,
 				title: z.string().min(1),
 				description: z.string(),
+				articleSlug: z.string().min(1),
 				doneAt: instant.nullable(),
 			}),
 		)

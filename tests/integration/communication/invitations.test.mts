@@ -85,7 +85,7 @@ test("AC:CASE-NTF-013 the scheduled runner hands a seat and a residency invitati
 			assert.equal(call.path, "/emails");
 			const body = textMail.parse(call.body);
 			assert.equal(body.to, s.recipient.email);
-			assert.match(body.text, kind === "plant" ? /invited you to join/ : /invited you to link your account/);
+			assert.match(body.text, kind === "plant" ? /^.+ invited you to .+\n/ : /invited you to link your account/);
 			const mail = firstRow(
 				await rows(sql`SELECT m.purpose, m.state, m.provider_message_id, r.provider_key FROM mail m
 				JOIN mail_request_member mm ON mm.mail_id = m.id JOIN mail_request r ON r.id = mm.request_id
@@ -240,23 +240,37 @@ test("a seat invitation email shows its expiry in the church's own time and a Re
 		assert.equal(sent.length, 1, `${c.zone} ${c.role}: one email`);
 		const { text, html } = firstRow(sent);
 		const expires = churchClockText(new Date(made.invitation.expiresAt), c.zone, c.abbreviation);
-		const lead = `Synthetic person invited you to join ${c.name} as ${c.says}.`;
-		assert.ok(text.includes(`\n\n${lead}\n\nReview invitation: `), text);
+		const title = `Synthetic person invited you to ${c.name}`;
+		const does =
+			c.role === "admin" ? "As an Admin, you help run the church" : "As a Member, you can see the launch plan";
+		assert.ok(text.startsWith(`${title}\n\nEveryfield is where a church planting team`), text);
+		assert.ok(new RegExp(`\n\n${does}[^\n]*\n\nAccept invitation: `).test(text), text);
+		assert.ok(
+			html.includes(`<title>${title}</title>`) && html.includes(`>${title}</h1>`),
+			"the HTML names the inviter and church",
+		);
+		assert.equal(firstRow(sent).subject, title);
 		assert.ok(text.includes(`This invitation expires ${expires}.`), `${expires} in ${text}`);
-		assert.ok(html.includes(`>${lead}</p>`), "the HTML names the inviter, church and role");
+		assert.ok(html.includes(`>${does}`), "the HTML says what the role does");
 		assert.ok(html.includes(`This invitation expires ${expires}.`), `${expires} in the HTML`);
 		for (const part of [text, html]) assert.doesNotMatch(part, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
-		const [, link] =
-			text.match(/^Review invitation: (http:\/\/invitation\.example\.test\/invitation#proof=\S+)$/m) ?? [];
-		assert.ok(link, "the text part carries the full link on its own line");
+		const code = made.invitation.code!;
+		assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+		const [, link] = text.match(/^Accept invitation: (http:\/\/invitation\.example\.test\/join\/[A-Z0-9]{6})$/m) ?? [];
+		assert.equal(
+			link,
+			`http://invitation.example.test/join/${code}`,
+			"the text part carries the full link on its own line",
+		);
+		assert.ok(text.includes(`Or enter this code when you sign up: ${code}`), "the text part carries the code");
+		assert.ok(html.includes(`>${code}<`), "the HTML shows the code");
 		const buttons = [...html.matchAll(/<a data-email-action href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
 		assert.deepEqual(
 			buttons.map(([, href, label]) => [href?.replaceAll("&amp;", "&"), label]),
-			[[link, "Review invitation"]],
+			[[link, "Accept invitation"]],
 		);
-		assert.equal(html.replace(/href="[^"]*"/g, "").includes("invitation#proof"), false, "no bare URL in the HTML");
-		const proof = new URLSearchParams(new URL(link).hash.slice(1)).get("proof");
-		const described = await f.invitations.describe({ proof });
+		assert.equal(html.replace(/href="[^"]*"/g, "").includes("/join/"), false, "no bare URL in the HTML");
+		const described = await f.invitations.describe({ proof: code });
 		assert.equal(described.status === "pending" && described.invitationId, made.invitation.invitationId);
 	}
 });

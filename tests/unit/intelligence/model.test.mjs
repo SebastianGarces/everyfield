@@ -7,8 +7,10 @@ import { evryOff } from "../../../apps/web/src/features/intelligence/path.ts";
 import {
 	complete,
 	draftOf,
+	historyOf,
 	missingAreas,
 	refusalText,
+	savedTime,
 	submitLabel,
 	supportNote,
 	weekNote,
@@ -90,6 +92,73 @@ test("INV-checkin: a corrected week says when and what changed; this week and sk
 		tone: "plain",
 	});
 	assert.equal(weekNote(week(1, "2026-09-21", STEADY, [rev(1, "save", STEADY)]), "America/Chicago"), null);
+});
+
+const STRUGGLING_PACE = { ...STEADY, pace: "struggling" };
+const SPIRIT_STRAINED = { ...STRUGGLING_PACE, spiritual: "strained" };
+const twiceCorrected = () => {
+	const revisions = [
+		rev(1, "save", STRAINED, "2026-11-26T01:00:00.000Z"),
+		rev(2, "correction", STRUGGLING_PACE, "2026-12-03T22:10:00.000Z"),
+		rev(3, "correction", SPIRIT_STRAINED, "2026-12-05T00:57:00.000Z"),
+	];
+	const w = week(1, "2026-11-23", SPIRIT_STRAINED, revisions);
+	return { ...w, answer: { ...w.answer, answeredAt: "2026-12-05T00:57:00.000Z" } };
+};
+
+test("C-PI-PI-040: a week corrected twice lists its save and both corrections, oldest first, with who, when and what changed", () => {
+	assert.deepEqual(historyOf(twiceCorrected(), "America/Chicago"), [
+		{ revision: 1, title: "Saved", who: "You", when: "Nov 25, 7:00 PM CT", changes: [] },
+		{
+			revision: 2,
+			title: "Correction",
+			who: "You",
+			when: "Dec 3, 4:10 PM CT",
+			changes: ["Pace: Strained → Struggling"],
+		},
+		{
+			revision: 3,
+			title: "Correction",
+			who: "You",
+			when: "Dec 4, 6:57 PM CT",
+			changes: ["Spiritual: Steady → Strained"],
+		},
+	]);
+	const noteOnly = week(1, "2026-11-23", STRAINED, [
+		rev(1, "save", STRAINED, "2026-11-26T01:00:00.000Z"),
+		{ ...rev(2, "correction", STRAINED, "2026-12-03T22:10:00.000Z"), note: "Tired." },
+	]);
+	assert.deepEqual(historyOf(noteOnly, "America/Chicago")[1].changes, ["Note changed"]);
+	const resaved = week(1, "2026-11-23", STEADY, [
+		rev(1, "save", STEADY, "2026-11-24T01:00:00.000Z"),
+		rev(2, "save", STRAINED, "2026-11-26T01:00:00.000Z"),
+		rev(3, "correction", STEADY, "2026-12-03T22:10:00.000Z"),
+	]);
+	assert.deepEqual(
+		historyOf(resaved, "America/Chicago").map((e) => [e.revision, e.title, e.changes]),
+		[
+			[2, "Saved", []],
+			[3, "Correction", ["Pace: Strained → Steady"]],
+		],
+	);
+});
+
+test("C-PI-PI-040: a corrected week's Saved time is its last save, not a correction; an uncorrected week keeps its own", () => {
+	assert.equal(savedTime(twiceCorrected()), "2026-11-26T01:00:00.000Z");
+	const plain = week(1, "2026-11-23", STEADY, [rev(1, "save", STEADY, "2026-11-26T01:00:00.000Z")]);
+	assert.equal(savedTime(plain), "2026-10-06T02:12:00.000Z");
+	assert.deepEqual(historyOf(plain, "America/Chicago"), []);
+	assert.equal(weekNote(plain, "America/Chicago"), null);
+	assert.equal(savedTime(week(2, "2026-11-30", null, [], true)), null);
+});
+
+test("C-PI-PI-040: a row corrected more than once says how many times and when last; one correction names what changed", () => {
+	assert.deepEqual(weekNote(twiceCorrected(), "America/Chicago"), {
+		text: "Corrected 2 times · last Dec 4",
+		tone: "amber",
+	});
+	const once = week(1, "2026-11-23", STRUGGLING_PACE, twiceCorrected().revisions.slice(0, 2));
+	assert.deepEqual(weekNote(once, "America/Chicago"), { text: "Corrected Dec 3 · Pace was Strained", tone: "amber" });
 });
 
 test("BUG-58bc5acb8: the button saves an unsaved week, changes a saved one and corrects an earlier one", () => {

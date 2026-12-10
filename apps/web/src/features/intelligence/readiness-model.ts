@@ -24,7 +24,7 @@ export type ReadinessView = {
 export const READINESS = {
 	relationship: {
 		title: "Sending relationship",
-		description: "A real sending church or network that stands with this plant.",
+		description: "A real sending church or network that stands with this church plant.",
 		named: "Organization",
 		namedHint: "The sending church or network, by name.",
 		note: "Mentor",

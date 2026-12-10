@@ -199,6 +199,7 @@ async function landings(admin: Database) {
 	const origin = "https://qa-fixture.everyfield.invalid";
 	let ip = 0;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,

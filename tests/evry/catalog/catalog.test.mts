@@ -808,3 +808,17 @@ test("INV-tool-schemas: the Evry catalog's model-facing JSON schemas stay within
 		`Evry tool schemas: ${total} bytes, budget ${TOOL_SCHEMA_BUDGET}; every Evry call sends them. Largest: ${largest.map(([name, size]) => `${name} ${size}`).join(", ")}`,
 	);
 });
+
+test("the seat-invitation resend tool says the invitation is emailed again and its code and link stay the same", () => {
+	for (const role of ["owner", "admin"] as const) {
+		const described = readCatalog(as("plant", role)).reviewedWrites.find(
+			(w) => w.operation === "seats.resendInvitation",
+		)?.description;
+		assert.equal(
+			described,
+			"Propose emailing a pending seat invitation again. Its code and link stay the same. Nothing is sent until the user approves the exact review.",
+			role,
+		);
+		assert.doesNotMatch(described, /new link|old link|stops working|\/join\//);
+	}
+});

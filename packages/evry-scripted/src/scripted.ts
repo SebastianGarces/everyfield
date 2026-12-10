@@ -10,8 +10,8 @@ import { addDays, churchDay, counted, countWord, dayText, weekdayOf } from "@eve
 import { connectionStep } from "./scripted-connections.ts";
 import { accountTurn } from "./scripted-account.ts";
 import { documentTurn } from "./scripted-documents.ts";
-import { onboardingStep } from "./scripted-onboarding.ts";
-import { emptyChurchStart, launchStep } from "./scripted-launch.ts";
+import { discoveryStart, onboardingStep } from "./scripted-onboarding.ts";
+import { emptyChurchStart, launchStep, memberStart } from "./scripted-launch.ts";
 import { intelligenceStep } from "./scripted-intelligence.ts";
 import { overviewStep } from "./scripted-overview.ts";
 import { invitationStep } from "./scripted-invitation.ts";
@@ -1018,7 +1018,7 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (options.responseFormat?.type === "json")
 		return [{ type: "text", text: JSON.stringify({ kind: classified(options, text) }) }];
 	if (FORMATTING.test(text)) return [{ type: "text", text: FORMATTING_ANSWER }];
-	const start = emptyChurchStart(options, text);
+	const start = emptyChurchStart(options, text) ?? memberStart(options, text) ?? discoveryStart(options, text);
 	if (start) return start;
 	const upNext = upNextStep(options, text);
 	if (upNext) return upNext;

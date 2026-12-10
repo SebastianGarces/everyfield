@@ -161,3 +161,70 @@ test("a malformed stream error is handled as a closed stream: the panel settles 
 		off();
 	}
 });
+
+test("a streamed Invitations card reads its codes from the server beside the page, and no other card asks for them", async () => {
+	const INVITATION = "55555555-5555-4555-8555-555555555555";
+	const share = { code: "K7M2QX", link: "https://everyfield.test/join/K7M2QX" };
+	const listed = (sequence: number, operation: string) => ({
+		sequence,
+		turnId: TURN_ID,
+		kind: "tool_result",
+		body: {
+			operation,
+			result: {
+				operation,
+				status: "available",
+				rows: [{ kind: "invitation", id: INVITATION, label: "ana@example.test", fields: { role: "Admin" } }],
+				total: 1,
+				page: 1,
+				next: null,
+				completeness: "complete",
+				exclusions: [],
+			},
+		},
+		createdAt: "2026-11-30T15:00:01.000Z",
+	});
+	const reads: number[] = [];
+	const port = {
+		openLatest: async () => ({
+			status: "ok",
+			value: { ...(running as object), invitationShares: {}, pipeline: false, churchName: null },
+		}),
+		readConversation: async (_id: string, after = 0) => (
+			reads.push(after),
+			{
+				status: "ok",
+				value: {
+					...(running as object),
+					events: [listed(after + 1, "seats.listInvitations")],
+					invitationShares: { [INVITATION]: share },
+				},
+			}
+		),
+		streamUrl: (id: string, after: number) => `/stream/${id}?after=${after}`,
+		heldDraft: () => null,
+		holdDraft: () => {},
+		reloadPage: () => {},
+	} as unknown as EvryPort;
+	const store = createEvryPanelStore({ context: "plant:p", port });
+	store.getState().actions.show(true);
+	await settled();
+	const off = store.getState().actions.followStream(() => {});
+	await settled();
+	const source = FakeSource.made.at(-1)!;
+
+	source.send("tool_result", JSON.stringify(listed(2, "associations.listInvitations")));
+	await settled();
+	assert.deepEqual(reads, []);
+	assert.deepEqual(store.getState().chat.invitationShares, {});
+
+	source.send("tool_result", JSON.stringify(listed(3, "seats.listInvitations")));
+	await settled();
+	assert.deepEqual(reads, [2]);
+	assert.deepEqual(store.getState().chat.invitationShares, { [INVITATION]: share });
+	assert.deepEqual(
+		store.getState().chat.events.map((e) => e.sequence),
+		[1, 2, 3],
+	);
+	off();
+});

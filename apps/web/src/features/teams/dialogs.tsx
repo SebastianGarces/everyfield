@@ -10,7 +10,19 @@ import { RecordDialog } from "../../components/save/parts.tsx";
 import { useMergedDraft } from "../../components/save/useMergedDraft.ts";
 import { SaveConflict } from "../../components/save/SaveConflict.tsx";
 import { PersonPicker, type PickedPerson } from "../meetings/dialogs.tsx";
-import { ICON_KEYS, ICONS, STATE_HINT, STATE_LABEL, STATES, type IconKey, type Role, type TeamState } from "./model.ts";
+import {
+	ICON_KEYS,
+	ICONS,
+	playbookLabel,
+	playbookOptions,
+	STATE_HINT,
+	STATE_LABEL,
+	STATES,
+	type IconKey,
+	type PlaybookChoice,
+	type Role,
+	type TeamState,
+} from "./model.ts";
 
 const NAME_MAX = 200;
 const TEXT_MAX = 2000;
@@ -155,6 +167,7 @@ export type RoleDraft = {
 	leadership: boolean;
 	timeCommitment: string;
 	desiredSkills: string;
+	responsibility: PlaybookChoice;
 };
 export type RoleForm = RoleDraft & {
 	roleId: string | null;
@@ -170,13 +183,26 @@ const ROLE_FIELDS: readonly ConflictField<RoleDraft>[] = [
 	{ key: "timeCommitment", label: "Time each week", text: (d) => d.timeCommitment },
 	{ key: "desiredSkills", label: "Skills that help", text: (d) => d.desiredSkills },
 	{ key: "leadership", label: "Leadership role", text: (d) => (d.leadership ? "Yes" : "No") },
+	{
+		key: "responsibility",
+		label: "Playbook responsibility",
+		text: (d) => (d.responsibility === "none" ? "None" : playbookLabel(d.responsibility)),
+	},
 ];
-const roleDraft = ({ name, description, leadership, timeCommitment, desiredSkills }: RoleDraft): RoleDraft => ({
+const roleDraft = ({
 	name,
 	description,
 	leadership,
 	timeCommitment,
 	desiredSkills,
+	responsibility,
+}: RoleDraft): RoleDraft => ({
+	name,
+	description,
+	leadership,
+	timeCommitment,
+	desiredSkills,
+	responsibility,
 });
 export const roleForm = (role: Role | null): RoleForm => ({
 	roleId: role?.id ?? null,
@@ -186,6 +212,7 @@ export const roleForm = (role: Role | null): RoleForm => ({
 	leadership: role?.leadership ?? false,
 	timeCommitment: role?.timeCommitment ?? "",
 	desiredSkills: role?.desiredSkills ?? "",
+	responsibility: role?.responsibilityKey ?? "none",
 });
 
 export function RoleDialog({
@@ -276,6 +303,17 @@ export function RoleDialog({
 				label="Leadership role"
 				description="When the ministry has no leader, the person in this role becomes its leader."
 			/>
+			<Field
+				label="Playbook responsibility"
+				optional
+				hint="Plant Intelligence counts the person in this role as covering it."
+			>
+				<Select
+					value={f.responsibility}
+					onValueChange={(v) => set({ responsibility: v as PlaybookChoice })}
+					options={playbookOptions(f.responsibility)}
+				/>
+			</Field>
 		</RecordDialog>
 	);
 }

@@ -133,6 +133,9 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `document_revision(document_id, tenant_id)` | `document(id, tenant_id)` | restrict |  |
 | `document_revision(import_object_id, tenant_id)` | `file_object(id, tenant_id)` | restrict |  |
 | `document_revision(id, tenant_id)` | `record(id, tenant_id)` | restrict |  |
+| `early_access_invitation(created_by)` | `account(id)` | set_null |  |
+| `early_access_invitation_use(account_id)` | `account(id)` | set_null |  |
+| `early_access_invitation_use(invitation_id)` | `early_access_invitation(id)` | cascade |  |
 | `enrollment_milestone(confirmer_id)` | `account(id)` | restrict |  |
 | `enrollment_milestone(enrollment_id, organization_id)` | `development_enrollment(id, organization_id)` | restrict |  |
 | `enrollment_milestone(milestone_id, version_id, organization_id)` | `development_milestone(id, version_id, organization_id)` | restrict |  |
@@ -245,6 +248,11 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `onboarding_setup(plant_id)` | `plant(id)` | no_action |  |
 | `organization(id)` | `tenant(id)` | restrict |  |
 | `organization(id)` | `record(id)` | restrict | Root identity FK uses id as owner; record CHECK kind not in ('account','plant','organization') or tenant_id = id enforces equal ownership, and the trusted subtype trigger validates the exact root kind. |
+| `organization_code(created_by)` | `account(id)` | set_null | The creator is the organization's Owner or Admin account, kept only for attribution. |
+| `organization_code(organization_id)` | `organization(id)` | cascade |  |
+| `organization_code_use(account_id)` | `account(id)` | set_null | The joining account is not the organization's tenant; the organization sees its name and email only as the person who used its code. |
+| `organization_code_use(affiliation_id)` | `affiliation(id)` | set_null | The connection's owner is the new church plant or Discovery account; the use only records which connection the code made. |
+| `organization_code_use(code_id)` | `organization_code(id)` | cascade | The code belongs to the organization; the use is reached only through the code's organization Owner or Admin. |
 | `organization_person_removal(organization_id)` | `organization(id)` | restrict |  |
 | `organization_person_removal(id, organization_id)` | `record(id, tenant_id)` | restrict |  |
 | `organization_person_removal(person_record_id, organization_id)` | `record(id, tenant_id)` | restrict |  |
@@ -398,6 +406,8 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `task_assignee(plant_id)` | `plant(id)` | restrict |  |
 | `task_assignee(task_id, plant_id)` | `task(id, plant_id)` | restrict |  |
 | `task_assignee(account_id)` | `account(id)` | restrict |  |
+| `task_invitee(invitation_id, plant_id)` | `invitation(id, tenant_id)` | cascade |  |
+| `task_invitee(task_id, plant_id)` | `task(id, plant_id)` | cascade |  |
 | `team(plant_id)` | `plant(id)` | restrict |  |
 | `team(template_version_id)` | `reference_version(id)` | restrict |  |
 | `team(leader_person_id, plant_id)` | `person(id, tenant_id)` | restrict |  |

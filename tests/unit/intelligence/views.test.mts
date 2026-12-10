@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readCatalog } from "../../../packages/domain/src/phases/catalog.ts";
 import { trendValue } from "../../../packages/contracts/src/intelligence/views.ts";
-import { criteriaOf, lensesOf, trendOf } from "../../../packages/domain/src/intelligence/views.ts";
+import { alertsOf, criteriaOf, lensesOf, trendOf } from "../../../packages/domain/src/intelligence/views.ts";
 import { draft, facts } from "./views-fixture.mjs";
 
 test("AC:PI-CASE-019 eight tiles: measured where the snapshot counted, attested where only an answer stands, Unknown otherwise, and Unknown is never a pass", () => {
@@ -75,6 +75,90 @@ test("INV-trends: a fact an older snapshot lacks is Not measured and an Unknown 
 	);
 	for (const state of ["unknown", "not_measured"])
 		assert.equal(trendValue.safeParse({ state, value: 0 }).success, false, state);
+});
+
+test("AC:PI-CASE-020 INV-alerts: each of the six families raises its own severity from the snapshot, Unknown raises nothing, and a clean snapshot raises an empty list", () => {
+	const raised = (patch: Record<string, unknown>) =>
+		alertsOf(1, { ...facts, ...patch })!.map((a) => [a.family, a.severity, a.evidence.map((e) => e.value)]);
+	const met = { coverage: { ...facts.coverage, status: "met", filled: 8 } };
+	const person = { id: "00000000-0000-4000-8000-000000000002", name: "Ana" };
+	const measured = (onTime: number, n: number) => ({
+		followUps: { ...facts.followUps, status: "measured", onTime, measured: n, total: n },
+	});
+	const cases: [string, Record<string, unknown>, unknown[]][] = [
+		["clean", met, []],
+		["coverage not met", {}, [["leadership", "medium", [2, 8]]]],
+		[
+			"growth stalled",
+			{ ...met, growth: { ...facts.growth, status: "stalled", daysSince: 64 } },
+			[["critical_mass", "high", [64]]],
+		],
+		[
+			"growth slowed",
+			{ ...met, growth: { ...facts.growth, status: "slowed", daysSince: 40 } },
+			[["critical_mass", "medium", [40]]],
+		],
+		["growth unknown", { ...met, growth: { ...facts.growth, status: "unknown", daysSince: null } }, []],
+		[
+			"vision direct",
+			{ ...met, vision: { ...facts.vision, status: "direct", daysSince: 61 } },
+			[["vision", "high", [61]]],
+		],
+		[
+			"vision watch",
+			{ ...met, vision: { ...facts.vision, status: "watch", daysSince: 35 } },
+			[["vision", "medium", [35]]],
+		],
+		[
+			"vision over target",
+			{ ...met, vision: { ...facts.vision, status: "over_target", daysSince: 20 } },
+			[["vision", "medium", [20]]],
+		],
+		["vision unknown", { ...met, vision: { ...facts.vision, status: "unknown", daysSince: null } }, []],
+		["follow-ups late", { ...met, ...measured(3, 5) }, [["ownership", "medium", [3, 5]]]],
+		["follow-ups on time", { ...met, ...measured(5, 5) }, []],
+		["follow-ups unknown", { ...met, followUps: { ...facts.followUps, onTime: 0, measured: 4 } }, []],
+		[
+			"cohesion flagged",
+			{
+				...met,
+				cohesion: { ...facts.cohesion, status: "flagged", reason: null, disengaged: [person, person, person] },
+			},
+			[["cohesion", "high", [3, 30]]],
+		],
+		[
+			"training not met",
+			{ ...met, training: { ...facts.training, status: "not_met", complete: 1, total: 4 } },
+			[["training", "medium", [1, 4]]],
+		],
+		["training unknown", met, []],
+	];
+	for (const [name, patch, expected] of cases) assert.deepEqual(raised(patch), expected, name);
+	const late = {
+		...facts,
+		growth: { ...facts.growth, status: "stalled", daysSince: 64 },
+		vision: { ...facts.vision, status: "watch", daysSince: 35 },
+		...measured(3, 5),
+		training: { ...facts.training, status: "not_met", complete: 1, total: 4 },
+	};
+	const all = alertsOf(1, late)!;
+	assert.deepEqual(alertsOf(4, late), all, "a later phase raises the same alerts with the same evidence");
+	assert.deepEqual(
+		all.map((a) => [a.family, a.severity]),
+		[
+			["critical_mass", "high"],
+			["vision", "medium"],
+			["ownership", "medium"],
+			["leadership", "medium"],
+			["training", "medium"],
+		],
+		"Attention first, then Watch, each in lens order",
+	);
+	assert.deepEqual(all[2]!.evidence, [
+		{ key: "followUps.onTime", label: "Follow-ups done within 48 hours", value: 3 },
+		{ key: "followUps.measured", label: "Follow-ups measured", value: 5 },
+	]);
+	assert.equal(alertsOf(1, { formulaVersion: "plant-facts/0" }), null, "a snapshot it cannot read records no alerts");
 });
 
 test("AC:B01-005 the assessed phase's criteria as the snapshot measured them, with the facts behind each; Phase 6 has none", async () => {

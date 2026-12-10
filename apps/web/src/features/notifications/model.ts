@@ -97,6 +97,8 @@ export function subjectHref(subject: FeedItem["subject"]): string | null {
 			return reviewPath(subject.id);
 		case "up_next":
 			return UP_NEXT_PATH;
+		case "church_plant":
+			return `/network/plants/${encodeURIComponent(subject.id)}`;
 	}
 }
 
