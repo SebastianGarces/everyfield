@@ -19,7 +19,7 @@ import { Tag } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
 import { MERGE_VALUE_MAX } from "@everyfield/contracts/documents";
 import { startTransition, useActionState, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { fullAddress, writeAddress, useAddress } from "../../components/location.ts";
+import { addressHash, fullAddress, writeAddress, useAddress } from "../../components/location.ts";
 import { createRead, useRead } from "../../components/read.tsx";
 import { generateDocument } from "./actions.ts";
 import type { DocumentOutcome } from "./outcome.ts";
@@ -198,6 +198,16 @@ function openingRequest(
 const choicesOf = (reply: DocumentOutcome<MeetingChoices> | ReadFailure | undefined) =>
 	reply?.status === "ok" ? reply.value : null;
 
+const PANEL_ID = "selected-template";
+
+const showPanel = (panel: HTMLElement | null) => {
+	if (panel && getComputedStyle(panel).position !== "sticky") panel.scrollIntoView({ block: "start" });
+};
+
+const landWhenLinked = (panel: HTMLElement | null) => {
+	if (addressHash() === `#${PANEL_ID}`) showPanel(panel);
+};
+
 export function DocumentsScreen({
 	templates,
 	version,
@@ -239,7 +249,6 @@ export function DocumentsScreen({
 	const opening = useRef<string | null>(null);
 	const saveKeys = useRef<Map<string, string>>(null);
 	const createKeys = useRef<Map<string, string>>(null);
-	const panel = useRef<HTMLElement>(null);
 	const [downloading, startDownload] = useTransition();
 
 	const resolution = useRead(
@@ -380,8 +389,7 @@ export function DocumentsScreen({
 
 	function select(id: string) {
 		navigate({ template: id });
-		const node = panel.current;
-		if (node && getComputedStyle(node).position !== "sticky") node.scrollIntoView({ block: "start" });
+		showPanel(document.getElementById(PANEL_ID));
 	}
 
 	function chooseMeeting(pick: string) {
@@ -593,8 +601,8 @@ export function DocumentsScreen({
 					)}
 				</div>
 				<aside
-					ref={panel}
-					id="selected-template"
+					ref={landWhenLinked}
+					id={PANEL_ID}
 					className="scroll-mt-20 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
 				>
 					<Card className="gap-4">
