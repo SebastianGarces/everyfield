@@ -6,6 +6,7 @@ import { render } from "../../../packages/domain/src/jobs/mail.ts";
 import { noticeContent, type NoticeInput } from "../../../packages/domain/src/jobs/notifications.ts";
 import {
 	connectionRequestTemplate,
+	invitationTemplate,
 	protectedTemplate,
 	securityNoticeContent,
 } from "../../../packages/domain/src/jobs/templates.ts";
@@ -175,4 +176,74 @@ test("BUG-20e713099: a church Messages email links to Email preferences before i
 			`\nEmail preferences: ${ORIGIN}/email-preferences/church/tok\nUnsubscribe: ${ORIGIN}/unsubscribe/tok`,
 		),
 	);
+});
+
+const seatInvitation = (over: Partial<Parameters<typeof invitationTemplate>[0]> = {}) =>
+	invitationTemplate({
+		purpose: "seat_invitation",
+		inviter: "Uri Planter",
+		workspace: "Riverbend Church",
+		role: "member",
+		url: `${ORIGIN}/join/ABC234`,
+		code: "ABC234",
+		expiresAt: new Date("2027-01-04T03:00:00Z"),
+		zone: "America/Chicago",
+		...over,
+	});
+
+test("a seat invitation names the inviter and the church in its subject, title, heading and first text line", () => {
+	const email = seatInvitation();
+	const title = "Uri Planter invited you to Riverbend Church";
+	assert.equal(email.subject, title);
+	assert.ok(email.html.includes(`<title>${title}</title>`), email.html);
+	assert.match(email.html, new RegExp(`<h1 [^>]*>${title}</h1>`));
+	assert.ok(email.text.startsWith(`${title}\n\n`), email.text);
+	for (const part of [email.subject, email.text, email.html]) assert.ok(!part.includes("Your Everyfield invitation"));
+	assert.ok(
+		email.text.includes(
+			"\n\nEveryfield is where a church planting team keeps its people, meetings and plans in one place.\n\n",
+		),
+	);
+	for (const word of ["seat", "tenant", "workspace", "billing"])
+		assert.doesNotMatch(email.text, new RegExp(`\\b${word}\\b`, "i"));
+});
+
+test("a seat invitation says in one line what the invited role does, and keeps its code, button, church-time expiry and footer", () => {
+	const member = seatInvitation();
+	assert.ok(
+		member.text.includes(
+			"\n\nAs a Member, you can see the launch plan and upcoming meetings, RSVP to meetings and work on the tasks assigned to you.\n\n",
+		),
+		member.text,
+	);
+	assert.ok(!member.text.includes("As an Admin"));
+	const admin = seatInvitation({ role: "admin", code: null, url: `${ORIGIN}/accept-invitation#proof=x` });
+	assert.ok(
+		admin.text.includes(
+			"\n\nAs an Admin, you help run the church in Everyfield: you can change its records, send its emails and invite others to its team.\n\n",
+		),
+		admin.text,
+	);
+	assert.ok(!admin.text.includes("As a Member"));
+	assert.deepEqual(buttonOf(member.html), [`${ORIGIN}/join/ABC234`, "Accept invitation"]);
+	assert.ok(member.html.includes(">ABC234<") && member.text.includes("Or enter this code when you sign up: ABC234"));
+	assert.deepEqual(buttonOf(admin.html), [`${ORIGIN}/accept-invitation#proof=x`, "Review invitation"]);
+	assert.ok(!admin.text.includes("Or enter this code"));
+	for (const email of [member, admin]) {
+		assert.ok(email.text.includes("This invitation expires Sun Jan 3 · 9:00 PM CT."), email.text);
+		assert.ok(
+			footerOf(email.html).includes("You get this email because Uri Planter invited this address on Everyfield."),
+		);
+		assert.ok(email.html.includes(PHONE));
+	}
+});
+
+test("a seat invitation keeps HTML characters in names plain in the subject and escaped in the HTML", () => {
+	const email = seatInvitation({ inviter: "Uri <b>& Co", workspace: "Grace & <i>Truth</i>" });
+	assert.equal(email.subject, "Uri <b>& Co invited you to Grace & <i>Truth</i>");
+	assert.ok(
+		email.html.includes(">Uri &lt;b&gt;&amp; Co invited you to Grace &amp; &lt;i&gt;Truth&lt;/i&gt;</h1>"),
+		email.html,
+	);
+	assert.ok(!email.html.includes("<b>") && !email.html.includes("<i>"));
 });
