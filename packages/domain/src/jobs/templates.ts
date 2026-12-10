@@ -91,6 +91,14 @@ export function emailText(m: EmailLayout): string {
 
 const email = (m: EmailLayout) => ({ subject: m.title, text: emailText(m), html: emailHtml(m) });
 
+const EVERYFIELD_IS = "Everyfield is where a church planting team keeps its people, meetings and plans in one place.";
+const ROLE_DOES = {
+	member:
+		"As a Member, you can see the launch plan and upcoming meetings, RSVP to meetings and work on the tasks assigned to you.",
+	admin:
+		"As an Admin, you help run the church in Everyfield: you can change its records, send its emails and invite others to its team.",
+} as const;
+
 export function invitationTemplate(m: {
 	purpose: "seat_invitation" | "relationship_invitation";
 	inviter: string;
@@ -101,13 +109,14 @@ export function invitationTemplate(m: {
 	expiresAt: Date;
 	zone: string;
 }) {
-	const lead =
-		m.purpose === "seat_invitation"
-			? `${m.inviter} invited you to join ${m.workspace} as ${m.role === "admin" ? "an Admin" : "a Member"}.`
-			: `${m.inviter} invited you to link your account to ${m.workspace}. You can accept or decline. This link does not add a seat in ${m.workspace}'s account.`;
+	const seat = m.purpose === "seat_invitation";
 	return email({
-		title: "Your Everyfield invitation",
-		paragraphs: [lead],
+		title: seat ? `${m.inviter} invited you to ${m.workspace}` : "Your Everyfield invitation",
+		paragraphs: seat
+			? [EVERYFIELD_IS, ROLE_DOES[m.role === "admin" ? "admin" : "member"]]
+			: [
+					`${m.inviter} invited you to link your account to ${m.workspace}. You can accept or decline. This link does not add a seat in ${m.workspace}'s account.`,
+				],
 		code: m.code,
 		action: { label: m.code ? "Accept invitation" : "Review invitation", url: m.url },
 		note: `This invitation expires ${churchTime(m.expiresAt, m.zone)}. If you did not expect it, you can ignore this email.`,

@@ -36,7 +36,7 @@ export async function fixture({
 	const { admin, schema } = database;
 	const db = database.connect("runtime", { options: `-c lock_timeout=${lockTimeout}` });
 	const runtimeUrl = database.logins.runtime.url;
-	const effects: { text: string; html: string; to: string; key: string }[] = [];
+	const effects: { subject: string; text: string; html: string; to: string; key: string }[] = [];
 	let mailFault = false;
 	let relay: MailTransport | null = null;
 	const addressKey = mailKeys?.addressKey ?? randomBytes(32);
@@ -49,7 +49,7 @@ export async function fixture({
 		authorize: (tx, m) => authorizeInvitationMail(tx, m, hash),
 		transport: {
 			async send(payload, key, signal) {
-				effects.push({ text: payload.text, html: payload.html, to: payload.to, key });
+				effects.push({ subject: payload.subject, text: payload.text, html: payload.html, to: payload.to, key });
 				return relay ? relay.send(payload, key, signal) : { kind: "accepted", id: randomUUID() };
 			},
 			async lookup() {
