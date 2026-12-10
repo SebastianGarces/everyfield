@@ -5660,6 +5660,35 @@ export const task_assignee = pgTable(
 		index("task_assignee_ref_2").using("btree", table.account_id.asc().nullsLast(), table.plant_id.asc().nullsLast()),
 	],
 );
+export const task_invitee = pgTable(
+	"task_invitee",
+	{
+		plant_id: uuid("plant_id").notNull(),
+		task_id: uuid("task_id").notNull(),
+		invitation_id: uuid("invitation_id").notNull(),
+		added_at: timestamp("added_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		foreignKey({
+			name: "task_invitee_task_fk",
+			columns: [table.task_id, table.plant_id],
+			foreignColumns: [task.id, task.plant_id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "task_invitee_invitation_fk",
+			columns: [table.invitation_id, table.plant_id],
+			foreignColumns: [invitation.id, invitation.tenant_id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		primaryKey({ name: "task_invitee_pkey", columns: [table.task_id] }),
+		index("task_invitee_invitation").using("btree", table.invitation_id.asc().nullsLast()),
+	],
+);
 export const team = pgTable(
 	"team",
 	{

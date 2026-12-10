@@ -14,6 +14,8 @@ export type TaskDetail = z.infer<typeof c.taskDetail>;
 export type TaskCounts = z.infer<typeof c.taskCounts>;
 export type TaskHistory = z.infer<typeof c.statusHistory>;
 export type TaskError = c.TaskError;
+export type Invitee = { invitationId: string; email: string };
+export const inviteeText = (email: string) => `Assigned to ${email} once they join`;
 export type Step = TaskDetail["checklistItems"][number];
 export type Rule = z.infer<typeof c.recurrenceRule>;
 export type Frequency = Rule["frequency"];

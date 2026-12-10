@@ -22,6 +22,13 @@ export const assigneesOf = <TaskName extends string>(task: SqlLiteral<TaskName>)
 				AND s.accepted_at<=clock_timestamp()) AS seated
 			FROM task_assignee a WHERE a.task_id=${t}.id) x)`;
 };
+export const waitingInvitee = (task: SQL) => sql`(SELECT i.recipient_email FROM task_invitee w
+	JOIN invitation i ON i.id=w.invitation_id AND i.tenant_id=w.plant_id
+	WHERE w.task_id=${task}.id AND w.plant_id=${task}.plant_id AND ${pendingMemberInvitation(sql`i`)})`;
+export const pendingMemberInvitation = (
+	i: SQL,
+) => sql`${i}.purpose='seat' AND ${i}.role='member' AND ${i}.state='pending'
+	AND ${i}.created_at>clock_timestamp()-interval '720 hours'`;
 export const assignedTo = <TaskName extends string>(task: SqlLiteral<TaskName>, account: SQL) =>
 	sql`EXISTS(SELECT FROM task_assignee ta WHERE ta.task_id=${sql.raw(task)}.id AND ta.account_id=${account})`;
 

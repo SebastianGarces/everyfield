@@ -406,6 +406,8 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `task_assignee(plant_id)` | `plant(id)` | restrict |  |
 | `task_assignee(task_id, plant_id)` | `task(id, plant_id)` | restrict |  |
 | `task_assignee(account_id)` | `account(id)` | restrict |  |
+| `task_invitee(invitation_id, plant_id)` | `invitation(id, tenant_id)` | cascade |  |
+| `task_invitee(task_id, plant_id)` | `task(id, plant_id)` | cascade |  |
 | `team(plant_id)` | `plant(id)` | restrict |  |
 | `team(template_version_id)` | `reference_version(id)` | restrict |  |
 | `team(leader_person_id, plant_id)` | `person(id, tenant_id)` | restrict |  |

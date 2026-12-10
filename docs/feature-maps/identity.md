@@ -6,6 +6,7 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 ```mermaid
 flowchart LR
   s0_link0(["link /signin"])
+  s10_link0(["link /settings/seats"])
   s1_link0(["link /home"])
   s3_link0(["link /join/{code}"])
   s4_link0(["link /recover-password"])
@@ -99,6 +100,10 @@ flowchart LR
   s9 --- s9_b2["mail-delayed<br/>tests"]
   s9 --- s9_b3["invitation-times<br/>tests"]
   s9 --- s9_b4["delivery<br/>tests"]
+  s10["identity.first-task-offer<br/>no page"]
+  s10_link0 --> s10
+  s10 -.- s10_st0(("manage"))
+  s10 --- s10_b0["first-task-offer<br/>tests + browser behavior"]
 ```
 
 ## Surfaces
@@ -710,3 +715,42 @@ Each pending invitation shows whether its latest email is Sending, Sent, Delayed
 - Catalog: IDN-017
 - Test: `tests/integration/identity/invitation-delivery.test.mts`: `INV-invitation-delivery: a new invitation reads Sending until the mail job runs, then Sent at the provider's accept time`
 - Test: `tests/integration/identity/invitation-delivery.test.mts`: `INV-invitation-delivery: Resend on a Not sent row skips the resend wait, reads Sending again, and the 4th send to the address is refused by the 3-in-30-days limit`
+
+### identity.first-task-offer
+
+The Give them a first task offer in Seats' confirmation after a church plant's Owner or Admin sends a Member invitation.
+
+- Routes: none
+- Personas: `owner` write, `admin` write, `member` none, `signup` none, `visitor` none
+- Catalog: IDN-017
+
+Reach:
+
+- Link `/settings/seats`
+
+States:
+
+- **manage**: button "Send invitation". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/settings/seats"
+agent-browser wait --load networkidle
+agent-browser find role button text --name "Send invitation" --exact
+```
+
+#### identity.first-task-offer#first-task-offer
+
+After a Member invitation from a church plant's Seats, the confirmation offers Give them a first task, which opens New task in Tasks for that invitee. An Admin invitation, or an organization's, offers none. There is no personal note.
+
+- Operations: seats.invite
+- Catalog: IDN-017, TSK-002
+- Test: `tests/unit/identity/seats-leave-hold.test.mts`: `after an Owner or Admin sends a Member invitation from a church plant's Seats, they are offered a first task for that invitee; an Admin invitation offers none`
+- Browser, behavior proof (acts and checks the result), from state manage:
+
+```bash
+agent-browser find label "Email address" fill "map-first-task@example.test"
+agent-browser find role button click --name "Send invitation" --exact
+agent-browser wait --load networkidle
+agent-browser find role link text --name "Give them a first task" --exact
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"It becomes theirs when they join.\")"
+```

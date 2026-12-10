@@ -1,7 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { SaveLane, type LaneOptions, type Notice, type Wait } from "../../components/save/model.ts";
 import type { Report } from "./bulk.tsx";
-import { problemText, type TaskCounts, type TaskItem } from "./model.ts";
+import { problemText, type Invitee, type TaskCounts, type TaskItem } from "./model.ts";
 import type { EditForm } from "./TaskDialog.tsx";
 import type { DetailState, PanelEdit } from "./TaskSheet.tsx";
 import type { TasksAnswer } from "./TasksScreen.tsx";
@@ -114,9 +114,10 @@ export type TasksStore = StoreApi<TasksState>;
 
 export function createTasksStore(init: {
 	opened: TasksAnswer["opened"];
+	invitee?: Invitee | null;
 	report: NonNullable<LaneOptions["report"]>;
 }): TasksStore {
-	let formLane: string | null = null;
+	let formLane: string | null = init.invitee ? NEW : null;
 	let bulkHeld: readonly string[] = [];
 	let bulkChosen: readonly string[] = [];
 	const loading = new Set<string>();
@@ -137,10 +138,11 @@ export function createTasksStore(init: {
 			lanes.of(formLane).close();
 			formLane = null;
 		};
+		if (init.invitee) lanes.of(NEW).open({ kind: "edit", task: null, invitee: init.invitee });
 		return {
 			details: init.opened ? { [init.opened.task.id]: { status: "ok", ...init.opened } } : {},
 			openId: init.opened?.task.id ?? null,
-			dialogFor: null,
+			dialogFor: init.invitee ? NEW : null,
 			deleting: null,
 			lanes,
 			actions: {

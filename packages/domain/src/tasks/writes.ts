@@ -27,7 +27,7 @@ import {
 	type Tx,
 } from "./core.ts";
 import { lastWrite } from "../operations/writes.ts";
-import { idsOf, setWrites, sortPeople } from "./assignees.ts";
+import { idsOf, pendingMemberInvitation, setWrites, sortPeople } from "./assignees.ts";
 import { lockOwner, ownerReason } from "./owner.ts";
 import { detailOf, loadTask, lockTaskWith, type LockedTask, type TaskRow } from "./queries.ts";
 import { successorOf } from "./recurrence.ts";
@@ -106,12 +106,19 @@ export function checkAssignees(
 	return rows.map((a) => ({ accountId: a.id, displayName: a.name ?? "", seated: true }));
 }
 
-type ReferenceInput = { relation?: z.infer<typeof c.relation> | null; followUp?: boolean };
+type ReferenceInput = {
+	relation?: z.infer<typeof c.relation> | null;
+	followUp?: boolean;
+	invitationId?: string | null;
+};
 const referenceColumns = (
 	plantId: string,
 	assigneeIds: readonly string[] | SQL,
 	relation: ReferenceInput["relation"],
+	invitationId: string | null = null,
 ) => sql`${assigneeFacts(plantId, assigneeIds)} AS assignees,
+	(SELECT i.recipient_email FROM invitation i WHERE i.id=${invitationId}::uuid AND i.tenant_id=${plantId}::uuid
+		AND ${pendingMemberInvitation(sql`i`)} FOR SHARE) AS invitee,
 	(SELECT display_name FROM person WHERE id=${relation?.kind === "person" ? relation.id : null}::uuid
 		AND tenant_id=${plantId}::uuid AND plant_id IS NOT NULL AND state='live' FOR SHARE) AS person,
 	(SELECT title FROM meeting WHERE id=${relation?.kind === "meeting" ? relation.id : null}::uuid
@@ -120,6 +127,7 @@ const referenceColumns = (
 		AND plant_id=${plantId}::uuid AND archived_at IS NULL FOR SHARE) AS team`;
 const referenceRow = z.object({
 	assignees: z.unknown(),
+	invitee: z.string().nullable(),
 	person: z.string().nullable(),
 	meeting: z.string().nullable(),
 	team: z.string().nullable(),
@@ -129,10 +137,13 @@ function checkReferences(facts: unknown, input: ReferenceInput) {
 	const assignees = checkAssignees(row.assignees, input.followUp ?? false);
 	const label = input.relation ? row[input.relation.kind] : null;
 	if (input.relation && label === null) deny("invalid_subject");
-	return { assignees, relationLabel: label };
+	if (input.invitationId && row.invitee === null) deny("invalid_subject");
+	return { assignees, relationLabel: label, invitee: input.invitationId ? row.invitee : null };
 }
 async function references(tx: Tx, plantId: string, input: ReferenceInput & { assigneeIds?: readonly string[] }) {
-	const r = await tx.execute(sql`SELECT ${referenceColumns(plantId, input.assigneeIds ?? [], input.relation)}`);
+	const r = await tx.execute(
+		sql`SELECT ${referenceColumns(plantId, input.assigneeIds ?? [], input.relation, input.invitationId)}`,
+	);
 	return checkReferences(r.rows[0], input);
 }
 
@@ -473,6 +484,7 @@ export function newTask(
 		plant_zone: zone,
 		open_successor: null,
 		checklist: [],
+		invitee: null,
 		...fields,
 	};
 }
@@ -503,14 +515,15 @@ export function createTaskWriter(deps: { reminders: TaskReminders; catalog?: Cat
 				return command(tx, context, "tasks.create", input, async (cmd) => {
 					if (!administers(cmd.actor)) deny("unavailable");
 					const v = input.input;
+					if (v.invitationId && v.assigneeIds.length) deny("invalid_input");
 					const due = dueColumns(v.due, cmd.actor.zone);
 					const refs =
-						v.assigneeIds.length || v.relation
+						v.assigneeIds.length || v.relation || v.invitationId
 							? await references(tx, cmd.actor.plantId, {
 									...v,
 									followUp: v.category === "follow_up" && v.relation?.kind === "person",
 								})
-							: { assignees: [], relationLabel: null };
+							: { assignees: [], relationLabel: null, invitee: null };
 					const row = newTask(cmd.actor.zone, {
 						title: v.title,
 						description: v.description,
@@ -521,8 +534,12 @@ export function createTaskWriter(deps: { reminders: TaskReminders; catalog?: Cat
 						...due,
 						...relationColumns(v.relation),
 						relation_label: refs.relationLabel,
+						invitee: refs.invitee,
 					});
 					cmd.writes.push(...insertTasks(cmd.actor.plantId, cmd.actor.accountId, [row]));
+					if (v.invitationId)
+						cmd.writes.push(sql`INSERT INTO task_invitee (plant_id, task_id, invitation_id)
+							VALUES (${cmd.actor.plantId}::uuid, ${row.id}::uuid, ${v.invitationId}::uuid)`);
 					auditCreated(cmd, [row]);
 					return {
 						value: mutation(cmd, row, "changed"),

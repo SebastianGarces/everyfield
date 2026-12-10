@@ -28,7 +28,7 @@ import { notSentNote, ownerSteps, PROMPT_TEXT, STEP_TEXT } from "./model.ts";
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 
 export function GetStarted({ frame }: { frame: OverviewFrame }) {
-	return frame.role === "member" ? <MemberStart /> : <OwnerSteps frame={frame} />;
+	return frame.role === "member" ? <MemberStart frame={frame} /> : <OwnerSteps frame={frame} />;
 }
 
 function OwnerSteps({ frame }: { frame: OverviewFrame }) {
