@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { onboardingCommand, onboardingEntry, provisionOrganizationFor } from "./mount";
+import { codeLinkFor, onboardingCommand, onboardingEntry, provisionOrganizationFor } from "./mount";
 import { namesFor, viewerOf } from "../organizations/mount";
 import { getViewer, organizationSeatOf } from "@/server/request-context";
 import { signIn } from "@/server/sign-in";
@@ -64,5 +64,6 @@ export async function OnboardingPage({ searchParams }: { searchParams: Search })
 	}
 	const step = addressStep(initialState(load.entry, requested));
 	if (step !== (raw ?? null)) redirect(step ? `/onboarding?step=${step}` : "/onboarding");
-	return <RealOnboarding entry={load.entry} step={requested} articles={FOUNDATION_ARTICLES} />;
+	const connectsTo = load.entry.kind === "start" && load.entry.offer === "planter" ? await codeLinkFor(viewer) : null;
+	return <RealOnboarding entry={load.entry} step={requested} articles={FOUNDATION_ARTICLES} connectsTo={connectsTo} />;
 }

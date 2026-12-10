@@ -8,7 +8,8 @@ flowchart LR
   rail(["rail"])
   s0_link1(["link /overview"])
   s1_link0(["link /overview"])
-  s2_link0(["link /overview/catch-up"])
+  s2_link0(["link /overview"])
+  s3_link0(["link /overview/catch-up"])
   s0["overview.home<br/>/overview"]
   rail -- "Overview" --> s0
   s0_link1 --> s0
@@ -21,24 +22,28 @@ flowchart LR
   s0 --- s0_b1["add-person<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["home-routing<br/>tests + cases"]
   s0 --- s0_b3["up-next<br/>tests + cases + browser presence"]
-  s1["overview.get-started<br/>no page"]
+  s1["overview.member-welcome<br/>no page"]
   s1_link0 --> s1
-  s1 -.- s1_st0(("invite-not-sent (manual)"))
-  s1 --- s1_b0["dismiss-prompt<br/>tests + cases"]
-  s1 --- s1_b1["invite-not-sent<br/>tests"]
-  s2["overview.catch-up<br/>/overview/catch-up"]
+  s1 -.- s1_st0(("member"))
+  s1 --- s1_b0["member-welcome<br/>tests + browser presence"]
+  s2["overview.get-started<br/>no page"]
   s2_link0 --> s2
-  s2 -.- s2_st0(("list (manual)"))
-  s2 -.- s2_st1(("all-handled (manual)"))
-  s2 -.- s2_st2(("member"))
-  s2 -.- s2_st3(("nothing-due"))
-  s2 -.- s2_st4(("loading (manual)"))
-  s2 -.- s2_st5(("overview-loading (manual)"))
-  s2 --- s2_b0["intro<br/>tests + cases"]
-  s2 --- s2_b1["bulk-answer<br/>tests + cases"]
-  s2 --- s2_b2["add<br/>tests + cases"]
-  s2 --- s2_b3["earlier-phases<br/>tests + cases"]
-  s2 --- s2_b4["member-refused<br/>tests + cases"]
+  s2 -.- s2_st0(("invite-not-sent (manual)"))
+  s2 --- s2_b0["dismiss-prompt<br/>tests + cases"]
+  s2 --- s2_b1["invite-not-sent<br/>tests"]
+  s3["overview.catch-up<br/>/overview/catch-up"]
+  s3_link0 --> s3
+  s3 -.- s3_st0(("list (manual)"))
+  s3 -.- s3_st1(("all-handled (manual)"))
+  s3 -.- s3_st2(("member"))
+  s3 -.- s3_st3(("nothing-due"))
+  s3 -.- s3_st4(("loading (manual)"))
+  s3 -.- s3_st5(("overview-loading (manual)"))
+  s3 --- s3_b0["intro<br/>tests + cases"]
+  s3 --- s3_b1["bulk-answer<br/>tests + cases"]
+  s3 --- s3_b2["add<br/>tests + cases"]
+  s3 --- s3_b3["earlier-phases<br/>tests + cases"]
+  s3 --- s3_b4["member-refused<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -160,6 +165,44 @@ Up next lists released steps with their reason and article, steps for a Plant In
 
 ```bash
 agent-browser find role heading text --name "Up next" --exact
+```
+
+### overview.member-welcome
+
+The top of a Member's Overview: who invited them to which church, one line on what a Member does, then What you can do here.
+
+- Routes: none
+- Personas: `owner` none, `admin` none, `member` read, `signup` none, `visitor` none
+- Catalog: ADM-005
+
+Reach:
+
+- Link `/overview`
+
+States:
+
+- **member**: text containing "Your Member seat lets you work on your own tasks"; heading "What you can do here". As `member`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/overview"
+agent-browser wait --load networkidle
+agent-browser wait --text "Your Member seat lets you work on your own tasks"
+agent-browser find role heading text --name "What you can do here" --exact
+```
+
+#### overview.member-welcome#member-welcome
+
+A Member's first screen opens with "<inviter> invited you to <church>" from the Member invitation they accepted, or a plain "Welcome to <church>" when there is none or the inviter's account is gone, then one line on what a Member does and What you can do here.
+
+- Operations: dashboard.availableActions
+- Catalog: ADM-005
+- Test: `tests/integration/identity/first-task.test.mts`: `a new Member's Overview names who invited them and the church; without an accepted Member invitation it names no one`
+- Test: `tests/unit/overview/member-start.test.mts`: `a new Member's first screen opens with who invited them to which church and one line on what a Member does`
+- Test: `tests/unit/overview/member-start.test.mts`: `a Member with no accepted Member invitation, or whose inviter is gone, gets a plain welcome and no empty inviter`
+- Browser, presence proof only (the control is there; the tests prove the outcome), from state member:
+
+```bash
+agent-browser wait --text "Your Member seat lets you work on your own tasks"
 ```
 
 ### overview.get-started

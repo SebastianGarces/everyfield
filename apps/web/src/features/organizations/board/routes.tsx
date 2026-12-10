@@ -1,7 +1,17 @@
 import { organizationSeatOf } from "@/server/request-context";
 import { requireActor } from "@/server/sign-in";
-import { loadPipelineBoard, loadPipelineChoices, loadPipelineGoals, loadPipelinePerson } from "../pipeline-mount";
-import { Card } from "@everyfield/ui/controls";
+import {
+	loadMergedDestination,
+	loadPipelineBoard,
+	loadPipelineChoices,
+	loadPipelineGoals,
+	loadPipelinePerson,
+} from "../pipeline-mount";
+import { Button, Card, StatePanel } from "@everyfield/ui/controls";
+import type { RequestActor } from "@everyfield/domain/access";
+import { dayText } from "@everyfield/contracts/common";
+import Link from "next/link";
+import { UserMultipleIcon } from "@hugeicons/core-free-icons";
 import type { Metadata } from "next";
 import { LANDING_ROUTE } from "@everyfield/contracts/identity";
 import { NotAvailable } from "../../access/AccessStates";
@@ -40,7 +50,8 @@ export async function PipelinePersonPage({ params }: { params: Promise<{ personI
 		loadPipelinePerson(seat.authority, personId),
 		loadPipelineChoices(seat.authority),
 	]);
-	if (record.status !== "ok" || choices.status !== "ok") return refused;
+	if (record.status !== "ok") return (await mergedAway(seat.authority, personId)) ?? refused;
+	if (choices.status !== "ok") return refused;
 	return (
 		<PersonRecord
 			initial={record.value}
@@ -48,5 +59,41 @@ export async function PipelinePersonPage({ params }: { params: Promise<{ personI
 			staff={choices.value.staff}
 			organization={choices.value.organizationName}
 		/>
+	);
+}
+
+async function mergedAway(authority: RequestActor, personId: string) {
+	const destination = await loadMergedDestination(authority, personId);
+	if (destination.status !== "ok" || destination.value.status !== "merged") return null;
+	const { destinationId, mergeId } = destination.value;
+	const kept = await loadPipelinePerson(authority, destinationId);
+	const survivor = kept.status === "ok" ? kept.value : null;
+	const entry = survivor?.history.find((h) => h.kind === "merged" && h.mergeId === mergeId);
+	const merge = entry?.kind === "merged" ? entry : null;
+	return (
+		<div className="py-12">
+			<Card className="mx-auto max-w-[560px]">
+				<StatePanel
+					icon={UserMultipleIcon}
+					title={
+						survivor && merge
+							? `${merge.merged} was merged into ${survivor.name}`
+							: "This person was merged into another record"
+					}
+					headingLevel="h1"
+					actions={
+						<Button asChild variant="primary">
+							<Link href={`${PIPELINE_PATH}/${destinationId}`}>
+								{survivor ? `Open ${survivor.name}` : "Open the kept record"}
+							</Link>
+						</Button>
+					}
+				>
+					{survivor && merge
+						? `They became one record on ${dayText(merge.on)}. Their stage history, enrollments and conversations are on ${survivor.name}’s record. To undo the merge, open ${survivor.name} and choose Review Unmerge in History.`
+						: "Their stage history, enrollments and conversations are on the record they were merged into. To undo the merge, open that record and choose Review Unmerge in History."}
+				</StatePanel>
+			</Card>
+		</div>
 	);
 }

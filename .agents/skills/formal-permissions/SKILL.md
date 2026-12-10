@@ -21,7 +21,7 @@ Billing is not covered: Everyfield has no billing code yet. It gets its own `for
 - **Seat actions** `appointAdmin`, `demote`, `changeOrdinaryRole` and `remove` (`seats.ts` `mutation`, behind
   `writeAsAdministrator`), checked against the actor's live seat when the action commits. Revisions rise with each
   change, bounded at 3.
-- **Invitations**: create (`invite`), revoke (`change`), expiry after 30 days (`current`) and accept (`accept`).
+- **Invitations**: create (`invite`, which revokes an older pending invitation to the same address), revoke (`change`), expiry after 30 days (`current`) and accept (`accept`, by any seatless account holding the code).
 - **Reads and writes that resolve the actor first and run their statement later**: `Resolve` records the actor's
   session, seat, role and revision (`RequestActor.resolve`); any steps may follow; `Run` runs the statement, which
   checks live access itself (`liveRead`, `writeAuthority`; C13, D70). Kinds: `read` (any seat), `adminRead`
@@ -50,7 +50,7 @@ TLC checks each one on every run (`MCPermissions.cfg`); `map.json` names the cod
 | d | `NoChangeWithoutAccess` | action | Tenant data changes only by a write whose access held when it ran |
 | e | `InvitationAcceptedOnce` | action | An accepted invitation never changes again |
 | e | `AcceptOnlyPending` | action | Acceptance only from pending: never after expiry or revocation |
-| e | `OneSeatPerAcceptance` | invariant | Each accepted invitation made exactly one seat, for its recipient, in its workspace |
+| e | `OneSeatPerAcceptance` | invariant | Each accepted invitation made exactly one seat, for the account that accepted it, in its workspace |
 | | `TypeOK`, `OneLiveSeatPerAccount` | invariant | Shapes, and `seat_uq_0` |
 
 ## Run it

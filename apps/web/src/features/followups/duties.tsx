@@ -305,18 +305,39 @@ export function DutyFacts({ duty }: { duty: DutyItem }) {
 
 type AddDraft = { title: string; dated: "undated" | "date"; date: string; owners: string[] };
 
+export const TITLE_MAX = 200;
+
+export function suggestedTitle(nextSteps: string): string {
+	const line = nextSteps
+		.split("\n")
+		.map((l) => l.replace(/\s+/g, " ").trim())
+		.find((l) => l !== "");
+	if (!line) return "";
+	if (line.length <= TITLE_MAX) return line;
+	const cut = line.slice(0, TITLE_MAX - 1);
+	const word = cut.lastIndexOf(" ");
+	return `${(word > TITLE_MAX / 2 ? cut.slice(0, word) : cut).trimEnd()}…`;
+}
+
 export function AddFollowUpDialog({
 	person,
 	lane,
+	suggestion,
 	onClose,
 	onCreated,
 }: {
 	person: { id: string; label: string };
 	lane: SaveIntent;
+	suggestion?: string | null;
 	onClose: () => void;
 	onCreated: (duty: DutyItem) => void;
 }) {
-	const [draft, setDraft] = useState<AddDraft>({ title: "", dated: "undated", date: "", owners: [] });
+	const [draft, setDraft] = useState<AddDraft>(() => ({
+		title: suggestion ? suggestedTitle(suggestion) : "",
+		dated: "undated",
+		date: "",
+		owners: [],
+	}));
 	const [dateError, setDateError] = useState<string | null>(null);
 	const owners = useOwners(true);
 	const [focusProblem, refuseProblem] = useProblemFocus();
@@ -366,12 +387,16 @@ export function AddFollowUpDialog({
 							icon={Add01Icon}
 							tone="green"
 							title="Add a follow-up"
-							description={`A follow-up with ${person.label}. It has no date unless you choose one.`}
+							description={
+								suggestion
+									? `A follow-up with ${person.label}, suggested from the interview’s next steps. Nothing is saved until you add it.`
+									: `A follow-up with ${person.label}. It has no date unless you choose one.`
+							}
 						/>
 						<DialogBody className="flex flex-col gap-5 pb-1">
 							<DialogNotice />
 							<Field label="Title" optional hint={`Leave blank for “Follow up with ${person.label}”.`}>
-								<Input value={draft.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} />
+								<Input value={draft.title} maxLength={TITLE_MAX} onChange={(e) => set({ title: e.target.value })} />
 							</Field>
 							<div className="flex flex-col gap-2">
 								<SegmentedControl

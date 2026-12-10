@@ -1,6 +1,6 @@
 import { accountAvatarPath, counted, countWord, dayText, personPhotoPath } from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
-import { invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
+import { invitationCode, invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
 import { z } from "zod";
 import { deliveryUndecided, deliveryView } from "../../identity/seats/delivery.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
@@ -332,6 +332,9 @@ const importOutcome = z.object({
 	failed: z.array(z.object({ row: z.number(), reason: z.string() })),
 });
 
+export const shareCode = z.object({ code: invitationCode, link: z.url() });
+export type InvitationShare = z.infer<typeof shareCode>;
+
 export const review = z.object({
 	id: z.string(),
 	conversationId: z.string(),
@@ -404,6 +407,7 @@ export const review = z.object({
 	stale: z.enum(["message", "merge"]).nullable(),
 	mailDelayed: z.literal(true).optional(),
 	invitationDelivery: invitationDelivery.optional(),
+	invitationShare: shareCode.optional(),
 	now: z.string(),
 	closed: z.literal(true).optional(),
 });
@@ -563,6 +567,7 @@ const FIELD_LABEL: Record<string, string> = {
 	leadership: "Leadership role",
 	timeCommitment: "Time commitment",
 	desiredSkills: "Desired skills",
+	responsibilityKey: "Playbook responsibility",
 	retired: "Retired",
 	filledBy: "Filled by",
 	member: "Member",
@@ -834,6 +839,7 @@ const WORDS: Record<string, Record<string, string>> = {
 		pending: "Waiting",
 		sent_again: "Sent again",
 		new_link: "New link",
+		same_link: "Same code and link",
 		revoked: "Revoked",
 		declined: "Declined",
 	},
@@ -945,6 +951,7 @@ export function delayedText(review: Review): string | null {
 		case "seats.invite":
 			return `The invitation to ${String(review.review.changes.find((c) => c.field === "invitation")?.after ?? who)} is saved, but its email is delayed. You do not need to send it again unless it expires.`;
 		case "seats.resendInvitation":
+			return `The invitation to ${who} is saved, but its email is delayed. Its code and link stay the same. You do not need to resend it unless it expires.`;
 		case "associations.resendInvitation":
 			return `The invitation to ${who} is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`;
 		case "associations.invite":
@@ -973,6 +980,19 @@ export function invitationEmail(review: Review, zone: string) {
 	return { ...view, state: delivery.state };
 }
 
+export function invitationShare(review: Review) {
+	const share = review.outcome === "completed" ? review.invitationShare : undefined;
+	if (!share) return null;
+	const state = delivered(review)?.state;
+	const unsent = review.mailDelayed || state === "delayed" || state === "not_sent";
+	return {
+		...share,
+		lead: unsent
+			? "Share the code or link with them instead. Either one works until the invitation expires."
+			: "They can also join with this code or link.",
+	};
+}
+
 export const emailUndecided = (review: Review) => {
 	const delivery = delivered(review);
 	return !!delivery && deliveryUndecided(delivery);
@@ -990,12 +1010,11 @@ function invitationSaved(review: Review): string | null {
 	const head =
 		review.operation === "seats.invite"
 			? `Saved. The invitation to ${String(review.review.changes.find((c) => c.field === "invitation")?.after ?? "them")} is created.`
-			: `Saved. ${review.review.target?.label ?? "The invitation"} has a new link.`;
+			: `Saved. The invitation to ${review.review.target?.label ?? "them"} keeps its code and link.`;
 	return `${head} ${EMAIL_SAID[delivery.state]}`;
 }
 
 const DELAYED_VALUE: Record<string, string> = {
-	sent_again: "new_link",
 	"sending church": "requested_church",
 	network: "requested_network",
 };
@@ -1207,16 +1226,21 @@ export const photoRef = (value: unknown) => String(value).slice(0, 8).toUpperCas
 
 const handedBack = (changes: readonly Change[]) => Number(changes.find((c) => c.field === HANDED_BACK)?.after ?? 0);
 
-const newLinkUntilSent = (c: Change): Change =>
-	c.field === "invitation" && c.after === "sent_again" ? { ...c, after: "new_link" } : c;
+const newLinkUntilSent =
+	(operation: string) =>
+	(c: Change): Change =>
+		c.field === "invitation" && c.after === "sent_again"
+			? { ...c, after: operation === "seats.resendInvitation" ? "same_link" : "new_link" }
+			: c;
 export const shownChanges = (review: Review) => {
 	const delivery = delivered(review)?.state;
+	const unsent = review.review.changes.map(newLinkUntilSent(review.operation));
 	const changes =
 		delayedText(review) !== null || (delivery !== undefined && delivery !== "sent")
-			? review.review.changes.map(delayedChange)
+			? unsent.map(delayedChange)
 			: delivery === "sent"
 				? review.review.changes
-				: review.review.changes.map(newLinkUntilSent);
+				: unsent;
 	return changes.filter(
 		(c) =>
 			c.field !== HANDED_BACK &&

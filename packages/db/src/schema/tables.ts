@@ -87,7 +87,16 @@ export const admission_attempt = pgTable(
 			.notNull()
 			.default(sql`gen_random_uuid()`),
 		kind: text("kind", {
-			enum: ["login", "password_change", "registration", "reset", "email_change", "seat_invite", "relationship_invite"],
+			enum: [
+				"login",
+				"password_change",
+				"registration",
+				"reset",
+				"email_change",
+				"seat_invite",
+				"relationship_invite",
+				"invitation_code",
+			],
 		}).notNull(),
 		identifier_hash: text("identifier_hash"),
 		trusted_ip_hash: text("trusted_ip_hash"),
@@ -100,7 +109,7 @@ export const admission_attempt = pgTable(
 		primaryKey({ name: "admission_attempt_pkey", columns: [table.id] }),
 		check(
 			"admission_attempt_ck_0",
-			sql`(kind = ANY (ARRAY['login'::text, 'password_change'::text, 'registration'::text, 'reset'::text, 'email_change'::text, 'seat_invite'::text, 'relationship_invite'::text]))`,
+			sql`(kind = ANY (ARRAY['login'::text, 'password_change'::text, 'registration'::text, 'reset'::text, 'email_change'::text, 'seat_invite'::text, 'relationship_invite'::text, 'invitation_code'::text]))`,
 		),
 		check(
 			"admission_attempt_ck_1",
@@ -1526,6 +1535,150 @@ export const early_access_attempt = pgTable(
 		index("early_access_attempt_ip").using("btree", table.ip_key.asc().nullsLast(), table.created_at.asc().nullsLast()),
 	],
 );
+export const early_access_invitation = pgTable(
+	"early_access_invitation",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		code: text("code").notNull(),
+		max_uses: integer("max_uses").notNull(),
+		created_by: uuid("created_by"),
+		created_at: timestamp("created_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		expires_at: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+		revoked_at: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "early_access_invitation_pkey", columns: [table.id] }),
+		unique("early_access_invitation_code_key").on(table.code),
+		foreignKey({
+			name: "early_access_invitation_created_by_fk",
+			columns: [table.created_by],
+			foreignColumns: [account.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		check("early_access_invitation_code", sql`(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)`),
+		check("early_access_invitation_uses", sql`((max_uses >= 1) AND (max_uses <= 500))`),
+		check("early_access_invitation_expiry", sql`(expires_at > created_at)`),
+		check("early_access_invitation_revoked", sql`((revoked_at IS NULL) OR (revoked_at >= created_at))`),
+	],
+);
+export const early_access_invitation_use = pgTable(
+	"early_access_invitation_use",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		invitation_id: uuid("invitation_id").notNull(),
+		account_id: uuid("account_id"),
+		used_at: timestamp("used_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "early_access_invitation_use_pkey", columns: [table.id] }),
+		unique("early_access_invitation_use_account_key").on(table.account_id),
+		foreignKey({
+			name: "early_access_invitation_use_invitation_fk",
+			columns: [table.invitation_id],
+			foreignColumns: [early_access_invitation.id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "early_access_invitation_use_account_fk",
+			columns: [table.account_id],
+			foreignColumns: [account.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		index("early_access_invitation_use_invitation").using("btree", table.invitation_id.asc().nullsLast()),
+	],
+);
+export const organization_code = pgTable(
+	"organization_code",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		organization_id: uuid("organization_id").notNull(),
+		code: text("code").notNull(),
+		max_uses: integer("max_uses").notNull(),
+		created_by: uuid("created_by"),
+		created_at: timestamp("created_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		expires_at: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+		revoked_at: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "organization_code_pkey", columns: [table.id] }),
+		unique("organization_code_code_key").on(table.code),
+		foreignKey({
+			name: "organization_code_organization_fk",
+			columns: [table.organization_id],
+			foreignColumns: [organization.id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "organization_code_created_by_fk",
+			columns: [table.created_by],
+			foreignColumns: [account.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		check("organization_code_code", sql`(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)`),
+		check("organization_code_uses", sql`((max_uses >= 2) AND (max_uses <= 500))`),
+		check("organization_code_expiry", sql`(expires_at > created_at)`),
+		check("organization_code_revoked", sql`((revoked_at IS NULL) OR (revoked_at >= created_at))`),
+		index("organization_code_organization").using("btree", table.organization_id.asc().nullsLast()),
+	],
+);
+export const organization_code_use = pgTable(
+	"organization_code_use",
+	{
+		id: uuid("id")
+			.notNull()
+			.default(sql`gen_random_uuid()`),
+		code_id: uuid("code_id").notNull(),
+		account_id: uuid("account_id"),
+		used_at: timestamp("used_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+		affiliation_id: uuid("affiliation_id"),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		primaryKey({ name: "organization_code_use_pkey", columns: [table.id] }),
+		unique("organization_code_use_account_key").on(table.account_id),
+		foreignKey({
+			name: "organization_code_use_code_fk",
+			columns: [table.code_id],
+			foreignColumns: [organization_code.id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "organization_code_use_account_fk",
+			columns: [table.account_id],
+			foreignColumns: [account.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "organization_code_use_affiliation_fk",
+			columns: [table.affiliation_id],
+			foreignColumns: [affiliation.id],
+		})
+			.onDelete("set null")
+			.onUpdate("no action"),
+		index("organization_code_use_code").using("btree", table.code_id.asc().nullsLast()),
+		index("organization_code_use_affiliation").using("btree", table.affiliation_id.asc().nullsLast()),
+	],
+);
 export const early_access_request = pgTable(
 	"early_access_request",
 	{
@@ -1945,6 +2098,7 @@ export const invitation = pgTable(
 			.default(sql`1`),
 		resident_person_id: uuid("resident_person_id"),
 		inviter_description: text("inviter_description").notNull().default("EveryField invitation"),
+		code: text("code"),
 	},
 	(table): PgTableExtraConfigValue[] => [
 		foreignKey({ name: "invitation_fk_0", columns: [table.tenant_id], foreignColumns: [tenant.id] })
@@ -1986,6 +2140,10 @@ export const invitation = pgTable(
 		check("invitation_ck_4", sql`((purpose = 'seat'::text) = (role IS NOT NULL))`),
 		check("invitation_ck_5", sql`(tenant_id <> '00000000-0000-0000-0000-000000000000'::uuid)`),
 		check("invitation_ck_6", sql`((purpose = 'residency_link'::text) = (resident_person_id IS NOT NULL))`),
+		check(
+			"invitation_code",
+			sql`((code IS NULL) OR ((purpose = 'seat'::text) AND (code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)))`,
+		),
 		index("invitation_ref_1").using("btree", table.inviter_id.asc().nullsLast()),
 		index("invitation_ref_2").using("btree", table.accepted_account_id.asc().nullsLast()),
 		index("invitation_ref_4").using(
@@ -5502,6 +5660,35 @@ export const task_assignee = pgTable(
 		index("task_assignee_ref_2").using("btree", table.account_id.asc().nullsLast(), table.plant_id.asc().nullsLast()),
 	],
 );
+export const task_invitee = pgTable(
+	"task_invitee",
+	{
+		plant_id: uuid("plant_id").notNull(),
+		task_id: uuid("task_id").notNull(),
+		invitation_id: uuid("invitation_id").notNull(),
+		added_at: timestamp("added_at", { withTimezone: true, mode: "date" })
+			.notNull()
+			.default(sql`clock_timestamp()`),
+	},
+	(table): PgTableExtraConfigValue[] => [
+		foreignKey({
+			name: "task_invitee_task_fk",
+			columns: [table.task_id, table.plant_id],
+			foreignColumns: [task.id, task.plant_id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		foreignKey({
+			name: "task_invitee_invitation_fk",
+			columns: [table.invitation_id, table.plant_id],
+			foreignColumns: [invitation.id, invitation.tenant_id],
+		})
+			.onDelete("cascade")
+			.onUpdate("no action"),
+		primaryKey({ name: "task_invitee_pkey", columns: [table.task_id] }),
+		index("task_invitee_invitation").using("btree", table.invitation_id.asc().nullsLast()),
+	],
+);
 export const team = pgTable(
 	"team",
 	{
@@ -6887,6 +7074,7 @@ export const assessment_run = pgTable(
 		settled_at: timestamp("settled_at", { withTimezone: true, mode: "date" }),
 		available_at: timestamp("available_at", { withTimezone: true, mode: "date" }),
 		delta: jsonb("delta"),
+		alerts: jsonb("alerts"),
 	},
 	(t): PgTableExtraConfigValue[] => [
 		primaryKey({ name: "assessment_run_pkey", columns: [t.id] }),
@@ -6912,6 +7100,10 @@ export const assessment_run = pgTable(
 		check(
 			"assessment_run_published",
 			sql`(((outcome = 'published'::text) = (result IS NOT NULL)) AND ((outcome = 'published'::text) = (available_at IS NOT NULL)) AND ((grounding = 'degraded'::text) = (model_input IS NULL)) AND ((grounding = 'degraded'::text) = (outcome = 'degraded'::text)) AND ((reference_release IS NULL) = (reference_activation IS NULL)) AND ((outcome = 'deferred'::text) = (retry_at IS NOT NULL)) AND ((outcome = ANY (ARRAY['pending'::text, 'deferred'::text])) = (settled_at IS NULL)))`,
+		),
+		check(
+			"assessment_run_alerts",
+			sql`((alerts IS NULL) OR ((outcome = 'published'::text) AND (jsonb_typeof(alerts) = 'array'::text)))`,
 		),
 		check(
 			"assessment_run_budget",

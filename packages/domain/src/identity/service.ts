@@ -1,7 +1,10 @@
 import {
 	identityError,
 	invalidSessionReturn,
+	invitationCode,
+	invitationCodeContext,
 	LANDING_ROUTE,
+	landingFor,
 	passwordRecoveryRequest,
 	passwordRecoveryResult,
 	recoverPasswordRequest,
@@ -15,7 +18,9 @@ import {
 	selfSessionRequest,
 	sessionResult,
 	signInRequest,
+	startedOverResult,
 	verifyEmailRequest,
+	type InvitationCodeContext,
 } from "@everyfield/contracts/identity";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { and, eq, gt, sql } from "@everyfield/db/query";
@@ -32,9 +37,16 @@ import { protectedTemplate } from "../jobs/templates.ts";
 import { readBoundedBody } from "../operations/body.ts";
 import { identityAuth } from "./auth.ts";
 import { attemptBudget, deny, identityRefusals, transaction } from "./budget.ts";
+import { createEarlyAccess } from "./early-access.ts";
 import { invitationRefusals } from "./invitation-core.ts";
 import type { createInvitationService } from "./invitations.ts";
 import { provisionOrganization } from "./organization.ts";
+import {
+	attachOrganizationCode,
+	claimOrganizationCode,
+	describeOrganizationCode,
+	releaseOrganizationCode,
+} from "../organizations/codes.ts";
 import { lookupIdentityAccount, readIdentityAccount, readIdentitySession, userRow } from "./reads.ts";
 import { verificationLinkOf } from "./verification-link.ts";
 
@@ -59,8 +71,7 @@ export type IdentityConfig = {
 	diagnostic: (value: { correlationId: string; outcome: "unknown" | "reporting_pending" | "delivery_failed" }) => void;
 	invitations?: ReturnType<typeof createInvitationService>;
 	plugins?: BetterAuthPlugin[];
-	registrationMode?: "open" | "invitation_only" | "closed";
-	registrationCode?: string;
+	signup: "invite_only" | "open";
 };
 
 const headers = {
@@ -82,6 +93,7 @@ const HTTP_STATUS = {
 	invalid_credentials: 401,
 	invalid_proof: 400,
 	rate_limited: 429,
+	invalid_code: 400,
 	admission_unavailable: 503,
 	idempotency_conflict: 409,
 } satisfies Record<z.output<typeof identityError>["code"], number>;
@@ -92,13 +104,91 @@ export function createIdentityService(config: IdentityConfig) {
 	const budget = attemptBudget(config.admissionDb, config.secret);
 	const auth = identityAuth({ db: config.authDb, origin, secret: config.secret, deliver, plugins: config.plugins });
 
-	const registrationMode = (code: string | null | undefined) =>
-		config.registrationMode === "invitation_only" &&
-		config.registrationCode &&
-		code &&
-		digest(code) === digest(config.registrationCode)
-			? "open"
-			: (config.registrationMode ?? "open");
+	const earlyAccess = createEarlyAccess(config.db);
+
+	async function lookupCode(code: z.output<typeof invitationCode>): Promise<InvitationCodeContext | null> {
+		const seat = await config.invitations?.describeCode(code);
+		if (seat?.description.status === "pending" && seat.zone !== null)
+			return { status: "seat", code, description: seat.description, zone: seat.zone };
+		if (await earlyAccess.usableCode(code)) return { status: "early_access", code };
+		const organizationName = await describeOrganizationCode(config.db, code);
+		return organizationName ? { status: "organization", code, organizationName } : null;
+	}
+	async function seatOf(code: z.output<typeof invitationCode>) {
+		const seat = await config.invitations?.describeCode(code, { zone: false });
+		return seat?.description.status === "pending" ? seat.description : null;
+	}
+	const codeClaims = {
+		early_access: earlyAccess,
+		organization: {
+			claim: (code: z.output<typeof invitationCode>) => claimOrganizationCode(config.db, code),
+			attach: (claim: string, account: string) => attachOrganizationCode(config.db, claim, account),
+			release: (claim: string) => releaseOrganizationCode(config.db, claim),
+		},
+	};
+	async function admissionOf(code: z.output<typeof invitationCode>) {
+		if (await earlyAccess.usableCode(code)) return { kind: "early_access", code } as const;
+		return (await describeOrganizationCode(config.db, code)) ? ({ kind: "organization", code } as const) : null;
+	}
+	async function spendGuess<T>(
+		raw: string,
+		ip: string | null,
+		find: (code: z.output<typeof invitationCode>) => Promise<T | null>,
+	): Promise<{ status: "rate_limited"; retryAt: string } | { status: "invalid" } | { status: "found"; value: T }> {
+		let reservation: Awaited<ReturnType<typeof budget.reserve>>;
+		try {
+			reservation = await budget.reserve("invitation_code", null, ip);
+		} catch (error) {
+			if (!(error instanceof identityRefusals.Refusal)) throw error;
+			const retryAt = z.object({ retryAt: z.string() }).safeParse(error.details);
+			return {
+				status: "rate_limited",
+				retryAt: retryAt.success ? retryAt.data.retryAt : new Date(Date.now() + 3600_000).toISOString(),
+			};
+		}
+		const code = invitationCode.safeParse(raw);
+		const value = code.success ? await find(code.data) : null;
+		if (value !== null) {
+			await budget.release(reservation);
+			return { status: "found", value };
+		}
+		await budget.finish(reservation, false);
+		return { status: "invalid" };
+	}
+	async function resolveCode(raw: string, ip: string | null): Promise<InvitationCodeContext> {
+		const found = await spendGuess(raw, ip, lookupCode);
+		return invitationCodeContext.parse(found.status === "found" ? found.value : found);
+	}
+	async function describeProof(proof: string, ip: string | null) {
+		if (!config.invitations) return null;
+		if (!invitationCode.safeParse(proof).success) return config.invitations.describe({ proof });
+		const found = await spendGuess(proof, ip, seatOf);
+		return found.status === "found" ? found.value : null;
+	}
+	async function guessed<T>(proof: string, ip: string | null, attempt: () => Promise<T>): Promise<T> {
+		const code = invitationCode.safeParse(proof);
+		if (!code.success) return attempt();
+		const reservation = await budget.reserve("invitation_code", null, ip);
+		try {
+			const result = await attempt();
+			await budget.release(reservation);
+			return result;
+		} catch (error) {
+			if (await config.invitations?.readLiveCode(code.data)) await budget.release(reservation);
+			else await budget.finish(reservation, false);
+			throw error;
+		}
+	}
+	async function admitCode<T>(
+		raw: string,
+		ip: string | null,
+		find: (code: z.output<typeof invitationCode>) => Promise<T | null>,
+	): Promise<T> {
+		const found = await spendGuess(raw, ip, find);
+		if (found.status === "rate_limited") deny("rate_limited", { retryAt: found.retryAt });
+		if (found.status !== "found") deny("invalid_code");
+		return found.value;
+	}
 
 	const account = (authUser: string) => readIdentityAccount(config.db, authUser);
 	const readVerificationLink = (proof: string) => verificationLinkOf(config.authDb, config.secret, proof);
@@ -110,7 +200,7 @@ export function createIdentityService(config: IdentityConfig) {
 		organizationName: string | null,
 	) {
 		return transaction(config.db, async (tx) => {
-			await tx
+			const [inserted] = await tx
 				.insert(tables.account)
 				.values({
 					auth_user_id: authUser,
@@ -119,9 +209,11 @@ export function createIdentityService(config: IdentityConfig) {
 					registration_digest: intent,
 					registration_organization_name: organizationName,
 				})
-				.onConflictDoNothing({ target: [tables.account.auth_user_id] });
-			const row = await tx.select().from(tables.account).where(eq(tables.account.auth_user_id, authUser));
-			return userRow.parse(row[0]);
+				.onConflictDoNothing({ target: [tables.account.auth_user_id] })
+				.returning();
+			const row =
+				inserted ?? (await tx.select().from(tables.account).where(eq(tables.account.auth_user_id, authUser)))[0];
+			return userRow.parse(row);
 		});
 	}
 	async function deliver(user: { id: string; email: string }, purpose: IdentityMail["purpose"], token: string) {
@@ -197,6 +289,80 @@ export function createIdentityService(config: IdentityConfig) {
 			.parse(raw);
 		return { response, authUser: s.user.id, value: await readIdentitySession(config.db, s) };
 	}
+	async function passwordSignIn(
+		request: Request,
+		email: string,
+		password: string,
+		ip: string | null,
+		created: string | null,
+	): Promise<{ status: "signed_in"; response: Response } | { status: "deletion_scheduled" }> {
+		const reservation = await budget.reserve("login", email, ip);
+		const result = await call(request, "sign-in/email", { email, password });
+		if (!result.ok) {
+			await budget.finish(reservation, false);
+			deny("invalid_credentials");
+		}
+		const resultBody = z.object({ token: z.string(), user: z.object({ id: z.uuid() }) }).parse(await result.json());
+		try {
+			await budget.finish(reservation, true);
+			if (created === resultBody.user.id) return { status: "signed_in", response: result };
+			const found = await lookupIdentityAccount(config.db, resultBody.user.id);
+			if (found?.blocked) {
+				await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
+				if (!found.scheduled) deny("unauthenticated");
+				return { status: "deletion_scheduled" };
+			}
+			if (!found) {
+				const native = await config.authDb
+					.select({ email: tables.auth_user.email, created_at: tables.auth_user.created_at })
+					.from(tables.auth_user)
+					.where(eq(tables.auth_user.id, resultBody.user.id));
+				const u = z.object({ email: z.email(), created_at: z.date() }).parse(native[0]);
+				const saved = await budget.registrationIntent(u.email, u.created_at);
+				if (!saved) return { status: "signed_in", response: result };
+				const intent = z
+					.object({
+						kind: z.enum(["planter", "discovery", "sending_church", "network"]),
+						intent: z.string().regex(/^[a-f0-9]{64}$/),
+						organizationName: z.string().nullable().default(null),
+					})
+					.parse(JSON.parse(saved));
+				await pending(resultBody.user.id, intent.kind, intent.intent, intent.organizationName);
+			}
+			return { status: "signed_in", response: result };
+		} catch (error) {
+			await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
+			throw error;
+		}
+	}
+	async function registeredSignIn(
+		request: Request,
+		email: string,
+		password: string,
+		ip: string | null,
+		created: string | null,
+		correlationId: string,
+	): Promise<Response> {
+		try {
+			const signedIn = await passwordSignIn(request, email, password, ip, created);
+			if (signedIn.status === "deletion_scheduled") return json({ status: "sign_in_required", refusal: null });
+			const next = created ? landingFor({ status: "pending_domain", plant: "none" }) : LANDING_ROUTE;
+			return cookies(
+				json({ status: "signed_in", next } satisfies z.output<typeof registrationResult>),
+				signedIn.response,
+			);
+		} catch (error) {
+			const code = error instanceof identityRefusals.Refusal ? error.code : "unavailable";
+			if (code === "invalid_credentials" || code === "unauthenticated")
+				return json({ status: "sign_in_required", refusal: null });
+			if (code === "unavailable") config.diagnostic({ correlationId, outcome: "unknown" });
+			const details = error instanceof identityRefusals.Refusal ? error.details : {};
+			return json({
+				status: "sign_in_required",
+				refusal: identityRefusals.refused(code, details, correlationId).error,
+			} satisfies z.output<typeof registrationResult>);
+		}
+	}
 	function cookies(result: Response, source: Response) {
 		for (const value of source.headers.getSetCookie()) result.headers.append("set-cookie", value);
 		return result;
@@ -229,6 +395,7 @@ export function createIdentityService(config: IdentityConfig) {
 				"verify-email",
 				"send-verification-email",
 				"revoke-other-sessions",
+				"start-over",
 				"resume-registration",
 			];
 			if (!(request.method === "GET" ? gets : request.method === "POST" ? posts : []).includes(path))
@@ -236,7 +403,8 @@ export function createIdentityService(config: IdentityConfig) {
 			if (request.method === "GET") {
 				if (path === "registration-options") {
 					const proof = url.searchParams.get("invitationProof");
-					const invitation = proof && config.invitations ? await config.invitations.describe({ proof }) : null;
+					const supplied = config.trustedIp(request);
+					const invitation = proof ? await describeProof(proof, supplied && isIP(supplied) ? supplied : null) : null;
 					const subject = invitation?.status === "pending" ? invitation.subject : null;
 					const kind =
 						subject?.purpose === "seat"
@@ -247,7 +415,7 @@ export function createIdentityService(config: IdentityConfig) {
 									: "sending_church"
 							: "discovery";
 					return json({
-						mode: registrationMode(url.searchParams.get("code")),
+						mode: config.signup,
 						kinds:
 							invitation?.status === "pending"
 								? [kind]
@@ -282,17 +450,24 @@ export function createIdentityService(config: IdentityConfig) {
 			if (path === "register") {
 				const v = registrationRequest.parse(input);
 				const invitation =
-					v.kind === "invitation" && config.invitations
-						? await config.invitations.describe({ proof: v.invitationProof })
-						: null;
+					v.kind !== "invitation"
+						? null
+						: invitationCode.safeParse(v.invitationProof).success
+							? await admitCode(v.invitationProof, ip, seatOf)
+							: await describeProof(v.invitationProof, ip);
 				if (
 					v.kind === "invitation" &&
 					(invitation?.status !== "pending" ||
 						!(await config.invitations?.registrationEligible(v.invitationProof, v.email)))
 				)
-					return json({ status: "continue_identity_proof" });
-				if (registrationMode(v.registrationCode) !== "open" && invitation?.status !== "pending")
-					return json({ status: "continue_identity_proof" });
+					return registeredSignIn(request, v.email, v.password, ip, null, correlationId);
+				const admitted =
+					v.kind !== "invitation" && (config.signup === "invite_only" || v.code !== undefined)
+						? await admitCode(v.code ?? "", ip, admissionOf)
+						: null;
+				if (admitted?.kind === "organization" && v.kind !== "plant_precreation" && v.kind !== "discovery")
+					deny("invalid_input");
+				const claims = admitted ? codeClaims[admitted.kind] : null;
 				const kind =
 					v.kind === "invitation"
 						? invitation?.status === "pending" && invitation.subject.purpose === "seat"
@@ -326,9 +501,12 @@ export function createIdentityService(config: IdentityConfig) {
 						config.diagnostic({ correlationId, outcome: "reporting_pending" });
 					}
 					if (registration) await budget.finish(registration, true);
-					return json({ status: "continue_identity_proof" });
+					return registeredSignIn(request, v.email, v.password, ip, null, correlationId);
 				}
+				const claim = admitted && claims ? await claims.claim(admitted.code) : null;
+				if (admitted && !claim) deny("invalid_code");
 				const result = await call(request, "sign-up/email", { email: v.email, name: v.name, password: v.password });
+				let used: string | null = null;
 				if (result.ok) {
 					const created = z.object({ user: z.object({ id: z.uuid() }) }).safeParse(await result.json());
 					const row = await config.authDb
@@ -337,56 +515,26 @@ export function createIdentityService(config: IdentityConfig) {
 						.where(eq(tables.auth_user.email, v.email));
 					if (row[0]) {
 						try {
-							await pending(z.uuid().parse(row[0].id), kind, intent, organizationName);
-							if (created.success && created.data.user.id === row[0].id)
+							const account = await pending(z.uuid().parse(row[0].id), kind, intent, organizationName);
+							if (created.success && created.data.user.id === row[0].id) {
+								if (claim) await claims?.attach(claim, account.id);
+								used = row[0].id;
 								later("send-verification-email", v.email, correlationId);
+							}
 						} catch {
 							config.diagnostic({ correlationId, outcome: "reporting_pending" });
 						}
 					}
 				} else config.diagnostic({ correlationId, outcome: "unknown" });
+				if (claim && !used) await claims?.release(claim);
 				if (registration) await budget.finish(registration, true);
-				return json({ status: "continue_identity_proof" });
+				return registeredSignIn(request, v.email, v.password, ip, used, correlationId);
 			}
 			if (path === "sign-in/email") {
-				const v = signInRequest.parse(input),
-					reservation = await budget.reserve("login", v.email, ip);
-				const result = await call(request, path, { email: v.email, password: v.password });
-				if (!result.ok) {
-					await budget.finish(reservation, false);
-					deny("invalid_credentials");
-				}
-				const resultBody = z.object({ token: z.string(), user: z.object({ id: z.uuid() }) }).parse(await result.json());
-				try {
-					await budget.finish(reservation, true);
-					const found = await lookupIdentityAccount(config.db, resultBody.user.id);
-					if (found?.blocked) {
-						await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
-						if (!found.scheduled) deny("unauthenticated");
-						return json({ status: "deletion_scheduled" });
-					}
-					if (!found) {
-						const native = await config.authDb
-							.select({ email: tables.auth_user.email, created_at: tables.auth_user.created_at })
-							.from(tables.auth_user)
-							.where(eq(tables.auth_user.id, resultBody.user.id));
-						const u = z.object({ email: z.email(), created_at: z.date() }).parse(native[0]);
-						const saved = await budget.registrationIntent(u.email, u.created_at);
-						if (!saved) return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
-						const intent = z
-							.object({
-								kind: z.enum(["planter", "discovery", "sending_church", "network"]),
-								intent: z.string().regex(/^[a-f0-9]{64}$/),
-								organizationName: z.string().nullable().default(null),
-							})
-							.parse(JSON.parse(saved));
-						await pending(resultBody.user.id, intent.kind, intent.intent, intent.organizationName);
-					}
-					return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
-				} catch (error) {
-					await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
-					throw error;
-				}
+				const v = signInRequest.parse(input);
+				const signedIn = await passwordSignIn(request, v.email, v.password, ip, null);
+				if (signedIn.status === "deletion_scheduled") return json(signedIn);
+				return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), signedIn.response);
 			}
 			if (path === "request-password-reset" || path === "send-verification-email") {
 				const v = passwordRecoveryRequest.parse(input);
@@ -482,11 +630,24 @@ export function createIdentityService(config: IdentityConfig) {
 				if (!response.ok) deny("unauthenticated");
 				return cookies(json({ status: "other_sessions_revoked" }), s.response);
 			}
+			if (path === "start-over") {
+				selfSessionRequest.parse(input);
+				const [user] = await config.authDb
+					.select({ verified: tables.auth_user.email_verified })
+					.from(tables.auth_user)
+					.where(eq(tables.auth_user.id, z.uuid().parse(s.authUser)));
+				const code = user?.verified === false ? await earlyAccess.releaseAccount(s.value.accountId) : null;
+				const response = await call(request, "sign-out", {});
+				if (!response.ok) deny("unavailable");
+				return cookies(json({ status: "signed_out", code } satisfies z.input<typeof startedOverResult>), response);
+			}
 			const v = resumeRegistrationRequest.parse(input);
 			if (v.invitationProof) {
-				if (!config.invitations) deny("unavailable");
+				const invitations = config.invitations ?? deny("unavailable");
+				const { sessionId } = s.value,
+					proof = v.invitationProof;
 				const accepted = seatInvitationAcceptedResult.parse(
-					await config.invitations.resume(s.value.sessionId, v.invitationProof, v.requestKey),
+					await guessed(proof, ip, () => invitations.resume(sessionId, proof, v.requestKey)),
 				);
 				return cookies(
 					json({
@@ -539,5 +700,5 @@ export function createIdentityService(config: IdentityConfig) {
 			.returning({ id: tables.audit_event.id });
 		return z.uuid().parse(result[0]?.id);
 	}
-	return { handle, auth, readVerificationLink };
+	return { handle, auth, readVerificationLink, resolveCode, earlyAccess };
 }

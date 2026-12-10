@@ -104,6 +104,20 @@ async function seed(ch: Church) {
 		return view;
 	}
 	await publish();
+	async function olderRuns() {
+		for (const [days, alerts] of [
+			[30, null],
+			[60, "[]"],
+		] as const)
+			await admin.execute(sql`INSERT INTO assessment_run SELECT (jsonb_populate_record(NULL::assessment_run,
+				to_jsonb(r)||jsonb_build_object('id',gen_random_uuid(),'demand_key','case/'||gen_random_uuid(),
+					'as_of',r.as_of-make_interval(days=>${days}),'captured_at',r.captured_at-make_interval(days=>${days}),
+					'available_at',r.available_at-make_interval(days=>${days}),'alerts',${alerts}::jsonb,
+					'facts',jsonb_set(r.facts,'{today}',to_jsonb(((r.as_of-make_interval(days=>${days}))
+						AT TIME ZONE 'America/Chicago')::date::text))))).*
+				FROM assessment_run r WHERE r.plant_id=${cedar.id} AND r.outcome='published'
+				ORDER BY r.available_at DESC LIMIT 1`);
+	}
 	async function classify() {
 		for (const p of unclassified)
 			await admin.execute(sql`UPDATE person SET adult_classification='adult' WHERE id=${p.id}`);
@@ -242,6 +256,7 @@ async function seed(ch: Church) {
 		publish,
 		runJob,
 		classify,
+		olderRuns,
 		redeemerGrows,
 		harvestRegionCorrected,
 		meetingHeld,

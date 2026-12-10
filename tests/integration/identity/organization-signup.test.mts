@@ -61,7 +61,7 @@ for (const [n, kind, accountKind, organizationName] of [
 			password,
 			requestKey: randomUUID(),
 		});
-		assert.deepEqual(await registered.json(), { status: "continue_identity_proof" });
+		assert.deepEqual(await registered.json(), { status: "signed_in", next: "/onboarding" });
 		const pending = [
 			{
 				state: "pending_domain",
@@ -152,7 +152,7 @@ for (const [n, kind, accountKind, organizationName] of [
 			password,
 			requestKey: randomUUID(),
 		});
-		assert.deepEqual(await registered.json(), { status: "continue_identity_proof" });
+		assert.deepEqual(await registered.json(), { status: "signed_in", next: "/onboarding" });
 		await f.db.execute(querySql`UPDATE account a SET registration_organization_name=NULL FROM auth_user u
  WHERE u.id=a.auth_user_id AND u.email=${email}`);
 		const pending = [

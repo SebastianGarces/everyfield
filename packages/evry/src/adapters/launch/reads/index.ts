@@ -7,6 +7,8 @@ import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/type
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { plantAdmin, plantSeat } from "../../native.ts";
+import { phaseName } from "../../../catalog/labels.ts";
+import { PHASE_GUIDANCE } from "./phase-guidance.ts";
 
 const reader = createLaunchReader();
 
@@ -88,7 +90,11 @@ export const readCountdown = {
 			label: "Launch Sunday",
 			fields: { status: facts.status, plannedDate: facts.plannedDate, daysLeft: facts.daysLeft },
 		};
-		return result("launch.readCountdown", [row], facts);
+		return result("launch.readCountdown", [row], {
+			...facts,
+			phase: `Phase ${plan.phase}, ${phaseName(plan.phase)}`,
+			phaseGuidance: PHASE_GUIDANCE[plan.phase] ?? null,
+		});
 	},
 } satisfies ReadAdapter<Record<string, never>>;
 

@@ -212,6 +212,43 @@ test("AC:SME53-009 INV-stale-review: approving after the role or the person chan
 	assert.deepEqual(await tenures(parker), []);
 });
 
+test("Evry ties a role to a Playbook responsibility on create and edit, and the role is saved with it", async () => {
+	const owner = await actor("owner");
+	const kids = await team("Kids");
+	const responsibility = async (id: string) =>
+		(await one(sql`SELECT responsibility_key AS k FROM team_role WHERE id=${id}`)).k;
+	const made = (await propose(owner, "teams.createRole", {
+		teamId: kids,
+		name: "Kids lead",
+		responsibilityKey: "children",
+	}))!;
+	assert.deepEqual(made.review.changes, [
+		{ field: "name", before: null, after: "Kids lead" },
+		{ field: "responsibilityKey", before: null, after: "Children's" },
+	]);
+	assert.equal((await approveAndRun(owner, made)).outcome, "completed");
+	const lead = String((await one(sql`SELECT id FROM team_role WHERE team_id=${kids} AND name='Kids lead'`)).id);
+	assert.equal(await responsibility(lead), "children");
+
+	const moved = (await propose(owner, "teams.editRole", {
+		roleId: lead,
+		responsibilityKey: "administration_finance",
+	}))!;
+	assert.deepEqual(moved.review.changes, [
+		{ field: "responsibilityKey", before: "Children's", after: "Administration/Finance" },
+	]);
+	assert.equal((await approveAndRun(owner, moved)).outcome, "completed");
+	assert.equal(await responsibility(lead), "administration_finance");
+
+	const cleared = (await propose(owner, "teams.editRole", { roleId: lead, responsibilityKey: null }))!;
+	assert.deepEqual(cleared.review.changes, [
+		{ field: "responsibilityKey", before: "Administration/Finance", after: null },
+	]);
+	assert.equal((await approveAndRun(owner, cleared)).outcome, "completed");
+	assert.equal(await responsibility(lead), null);
+	await assert.rejects(propose(owner, "teams.editRole", { roleId: lead, responsibilityKey: "prayer" }));
+});
+
 test("INV-counts: a ministry and a church with no measured composite read Unknown, never 0", async () => {
 	const owner = await actor("owner");
 	const one = await invokeRead(db, owner, adapter("teams.health"), { teamId: worship });

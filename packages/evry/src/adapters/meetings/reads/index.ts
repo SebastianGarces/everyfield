@@ -437,8 +437,8 @@ export const evaluationHistory = read({
 			h.entries.map((e, n) =>
 				item(`${h.meetingId}:${n + 1}`, e.kind === "recorded" ? "Recorded" : "Corrected", {
 					at: e.at,
-					averageBefore: s(e.average.before),
-					average: String(e.average.after),
+					averageBefore: s(e.average?.before),
+					average: e.average ? String(e.average.after) : "unchanged",
 					reason: e.reason,
 				}),
 			),

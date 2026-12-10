@@ -11,6 +11,11 @@ copy production settings into a preview or print a secret. Without `RESEND_API_K
 captured. Outside production every mail, sent or captured, is also recorded in the database and listed at
 `/api/dev/outbox`.
 
+- `EVERYFIELD_SIGNUP`: unset (the default in every environment) keeps sign-up invite-only, so a new account needs an
+  invitation code. `open` reopens sign-up without a code.
+- `EVERYFIELD_STAFF_EMAILS`: comma-separated email addresses of the Everyfield staff accounts that may open
+  `/early-access` and create early-access invitation codes. An account counts only once its email is confirmed.
+
 ## Scheduled routes
 
 `apps/web/vercel.json` schedules the cron routes. `/api/cron/jobs` stays at `*/15`: a shorter interval keeps the

@@ -45,7 +45,7 @@ test("INV-invitations: a new invitee who signs up from the link and confirms the
 		undefined,
 		{ "x-test-ip": "127.0.0.31" },
 	);
-	assert.deepEqual(await registered.json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await registered.json(), { status: "signed_in", next: "/onboarding" });
 	const [user] = await f.admin.select().from(t.auth_user).where(eq(t.auth_user.email, email));
 	assert.ok(user);
 	const [account] = await f.admin.select().from(t.account).where(eq(t.account.auth_user_id, user.id));
@@ -139,28 +139,26 @@ test("INV-expiry: an expired link says so and names its inviter and Owner, the O
 	assert.deepEqual(await f.invitations.describe({ proof: fresh }), { status: "unavailable" });
 });
 
-test("INV-claim: a different signed-in account learns the invited address and is refused, while the invited account that already holds a seat is told one seat per account", async () => {
+test("INV-claim: a team code is not tied to the invited address, so a different signed-in account joins with it, while an account that already holds a seat is told one seat per account", async () => {
 	const s = await f.setup(),
 		i = await f.invitation(s),
 		other = await f.account();
-	assert.deepEqual(await f.invitations.fit(other.session, { proof: i.proof }), {
-		fit: "other_account",
-		recipientEmail: s.recipient.email,
-	});
-	await refused(f.invitations.accept(other.session, i.claim), "invitation_unavailable");
-	assert.deepEqual(await f.invitations.fit(s.recipient.session, { proof: i.proof }), { fit: "recipient" });
 
 	const own = await f.workspace();
 	await f.seat(s.recipient, own, "owner");
 	await f.admin.update(t.account).set({ registration_state: "active" }).where(eq(t.account.id, s.recipient.id));
 	assert.deepEqual(await f.invitations.fit(s.recipient.session, { proof: i.proof }), { fit: "seated" });
-	await refused(f.invitations.accept(s.recipient.session, i.claim), "already_seated");
+	await refused(f.invitations.accept(s.recipient.session, { ...i.claim, requestKey: key() }), "already_seated");
 	assert.deepEqual(await liveSeats(s.recipient.id), [{ plant: own.id, role: "owner" }]);
 	const [row] = await f.admin
 		.select({ state: t.invitation.state })
 		.from(t.invitation)
 		.where(eq(t.invitation.id, i.result.invitation.invitationId));
 	assert.equal(row?.state, "pending");
+
+	assert.deepEqual(await f.invitations.fit(other.session, { proof: i.proof }), { fit: "recipient" });
+	await f.invitations.accept(other.session, i.claim);
+	assert.deepEqual(await liveSeats(other.id), [{ plant: s.w.id, role: "member" }]);
 	assert.equal(await f.invitations.fit(other.session, { proof: "not-a-live-proof" }), null);
 });
 

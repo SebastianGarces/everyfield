@@ -23,6 +23,7 @@ flowchart LR
   s1 -.- s1_st1(("loading (manual)"))
   s1 -.- s1_st2(("loading-intelligence (manual)"))
   s1 --- s1_b0["history<br/>tests"]
+  s1 --- s1_b1["alerts<br/>tests"]
   s2["intelligence.attestations<br/>/intelligence/attestations"]
   s0 -- "link containing #quot;Attestations#quot;" --> s2
   s2 -.- s2_st0(("unanswered"))
@@ -92,11 +93,12 @@ agent-browser find role link text --name "Start a church" --exact
 
 #### intelligence.assessment#out-of-date
 
-A change to a record the assessment used marks it out of date with a Refresh button; Refresh shows that a new assessment is being prepared and queues one run.
+The About card names the records that mark it out of date; a change to one marks it out of date with a Refresh button, and other edits leave it fresh; Refresh shows that a new assessment is being prepared and queues one run.
 
 - Operations: intelligence.requestRefresh
 - Catalog: PI-021, PI-037
 - Test: `tests/integration/intelligence/freshness.test.mts`: `INV-freshness: an attendance mark, a commitment stage move, an imported person's commitment, a correction, a merge and a removal each mark the assessment out of date before any new run`
+- Test: `tests/integration/intelligence/freshness.test.mts`: `INV-freshness: a new contact, a Prospect-to-Attendee move, a later Vision Meeting and a notes edit leave it fresh; a sooner Vision Meeting or the contact's commitment marks it`
 - Test: `tests/integration/intelligence/orchestration.test.mts`: `an Owner's or Admin's fresh-assessment request reads being prepared and then the new assessment; a repeated id queues one run; a Member is refused and nothing is queued`
 
 #### intelligence.assessment#cold-start-guidance
@@ -152,6 +154,14 @@ Trends shows each complete assessment, dated; a fact an older one did not have r
 - No operation: intelligence.readAssessmentHistory is implemented under a shorter name (packages/domain/src/intelligence/assessment.ts:409), a name that differs from the catalog id
 - Catalog: PI-029
 - Test: `tests/integration/intelligence/views.test.mts`: `trends show the latest twelve complete assessments, newest first and dated; a fact an older snapshot did not have reads Not measured, never zero`
+
+#### intelligence.trends#alerts
+
+Each assessment lists the alerts it raised when published, with standing, value and source; one published before alerts were kept says they were not recorded.
+
+- No operation: intelligence.readAssessmentHistory is implemented under a shorter name (packages/domain/src/intelligence/assessment.ts:394), a name that differs from the catalog id
+- Catalog: PI-029
+- Test: `tests/integration/intelligence/history-alerts.test.mts`: `AC:PI-CASE-020 INV-alerts: a published run stores the alerts its own facts raised with its snapshot, source and formula; a correction and a new run never rewrite them, and a run without stored alerts reads not recorded`
 
 ### intelligence.attestations
 

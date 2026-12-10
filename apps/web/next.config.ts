@@ -12,6 +12,7 @@ const LINK_PAGES = [
 	"/rsvp/:path*",
 	"/unsubscribe/:path*",
 	"/email-preferences/:path*",
+	"/join/:path*",
 ];
 
 const config: NextConfig = {
@@ -29,7 +30,7 @@ const config: NextConfig = {
 	logging: {
 		serverFunctions: false,
 		incomingRequests: {
-			ignore: [/\/email-preferences\//, /\/unsubscribe\//, /\/rsvp\//, /(?:[?&]|%3F|%26)token(?:=|%3D)/i],
+			ignore: [/\/email-preferences\//, /\/unsubscribe\//, /\/rsvp\//, /\/join\//, /(?:[?&]|%3F|%26)token(?:=|%3D)/i],
 		},
 	},
 	images: { formats: ["image/avif", "image/webp"], qualities: [70], minimumCacheTTL: 31536000 },
@@ -58,7 +59,10 @@ const config: NextConfig = {
 				],
 			},
 			...LINK_PAGES.map((source) => ({ source, headers: [{ key: "Referrer-Policy", value: "no-referrer" }] })),
-			{ source: "/invitation", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+			...["/invitation", "/join/:path*"].map((source) => ({
+				source,
+				headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+			})),
 		];
 	},
 };

@@ -208,7 +208,7 @@ export const CATALOG: Catalog = {
 		},
 		{
 			key: "pre-launch-services",
-			name: "Pre-Launch Services",
+			name: "Pre-launch Services",
 			description: "Three pre-launch services, and the debriefs that make the next one better.",
 			phase: 4,
 			category: "launch_prep",

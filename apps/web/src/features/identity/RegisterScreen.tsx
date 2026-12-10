@@ -1,16 +1,28 @@
 "use client";
 
-import { LockKeyIcon, Mail01Icon, UserIcon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons";
-import { accountKind, nativePassword, normalizedEmail, registrationOptions } from "@everyfield/contracts/identity";
+import { Link04Icon, Mail01Icon, Ticket02Icon, UserIcon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons";
+import {
+	accountKind,
+	INVALID_CODE_LINE,
+	invitationCode,
+	joinPath,
+	nativePassword,
+	normalizedEmail,
+	registrationOptions,
+	type InvitationCode,
+	type InvitationCodeContext,
+} from "@everyfield/contracts/identity";
 import { Button, Field, Input, Radio, RadioGroup, Skeleton } from "@everyfield/ui/controls";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { Icon } from "@everyfield/ui/foundations";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
 import { createRead, useRead } from "../../components/read.tsx";
-import { identityApi, loadPage, type Refusal } from "./api";
+import { identityApi, loadPage, refusalOf, type Refusal } from "./api";
 import { AuthFooter, AuthHeading, AuthLink } from "./AuthFrame";
 import { refusalMessage } from "./messages";
 import { FormMessage, Outcome, PasswordInput } from "./parts";
-import { AFTER_SIGN_IN, SignInForm } from "./SignInScreen";
+import { SignInForm } from "./SignInScreen";
+import { InvitationByCode } from "./invitation/InvitationScreen";
 import { lost, type Lost } from "@everyfield/contracts/common";
 
 type Kind = z.infer<typeof accountKind>;
@@ -32,11 +44,12 @@ const KINDS: Record<Kind, { label: string; description: string; organization?: s
 		organization: "Network name",
 	},
 	discovery: {
-		label: "I’m exploring",
+		label: "I’m exploring (Discovery, free)",
 		description: "Free for as long as you need. Read, write and test the call before you start a church.",
 	},
 };
-const ORDER: Kind[] = ["plant_precreation", "sending_church", "sending_network", "discovery"];
+const ORDER: Kind[] = ["plant_precreation", "discovery", "sending_church", "sending_network"];
+const CONNECTED: Kind[] = ["plant_precreation", "discovery"];
 
 type Loaded = Lost | { status: "ok"; options: Options };
 
@@ -48,7 +61,52 @@ const registration = createRead(
 	{ failed: (): Loaded => lost },
 );
 
-export function RegisterScreen() {
+export function RegisterScreen({
+	access,
+	typed,
+	signedIn = false,
+}: {
+	access: InvitationCodeContext | null;
+	typed: string;
+	signedIn?: boolean;
+}) {
+	if (access?.status === "seat")
+		return (
+			<>
+				<CodeShown code={access.code} />
+				<InvitationByCode code={access.code} />
+			</>
+		);
+	if (access?.status === "early_access")
+		return (
+			<>
+				<CodeShown code={access.code} />
+				<InvitedNotice icon={Ticket02Icon}>You’re invited to Everyfield early access.</InvitedNotice>
+				<RegisterFlow kinds={ORDER} code={access.code} />
+			</>
+		);
+	if (access?.status === "organization" && signedIn)
+		return (
+			<AuthHeading title={`An invitation from ${access.organizationName}`}>
+				This code is for new accounts. To connect your church plant or Discovery account with {access.organizationName},
+				go to <AuthLink href="/settings/sharing">Sharing and privacy</AuthLink>.
+			</AuthHeading>
+		);
+	if (access?.status === "organization")
+		return (
+			<>
+				<CodeShown code={access.code} />
+				<InvitedNotice icon={Link04Icon}>
+					{access.organizationName} invited you to Everyfield. Your church plant or Discovery account will be connected
+					to {access.organizationName}.
+				</InvitedNotice>
+				<RegisterFlow kinds={CONNECTED} code={access.code} />
+			</>
+		);
+	return <Gate access={access} typed={typed} />;
+}
+
+function Gate({ access, typed }: { access: InvitationCodeContext | null; typed: string }) {
 	const read = useRead(registration);
 	const loaded = read.value;
 
@@ -85,30 +143,105 @@ export function RegisterScreen() {
 			</div>
 		);
 	const { mode, kinds } = loaded.options;
-	if (mode !== "open" || kinds.length === 0)
-		return (
-			<Outcome
-				icon={LockKeyIcon}
-				tone="violet"
-				title={mode === "invitation_only" ? "Sign-up needs an invitation" : "Sign-up is closed"}
-				actions={
-					<Button asChild variant="primary" className="w-full">
-						<a href="/signin">Sign in</a>
-					</Button>
-				}
-			>
-				{mode === "invitation_only"
-					? "Ask your church or network for an invitation link. If you already have an account, sign in."
-					: "New accounts are paused for now. If you already have an account, sign in."}
-			</Outcome>
-		);
-	return <RegisterFlow kinds={ORDER.filter((k) => kinds.includes(k))} />;
+	if (mode === "open" && access === null && kinds.length)
+		return <RegisterFlow kinds={ORDER.filter((k) => kinds.includes(k))} code={null} />;
+	return (
+		<CodeEntry
+			typed={typed}
+			problem={
+				access?.status === "invalid"
+					? INVALID_CODE_LINE
+					: access?.status === "rate_limited"
+						? refusalMessage("register", { status: "refused", code: "rate_limited", retryAt: access.retryAt })
+						: null
+			}
+		/>
+	);
+}
+
+const CODE_INPUT = {
+	autoCapitalize: "characters",
+	autoComplete: "one-time-code",
+	autoCorrect: "off",
+	spellCheck: false,
+	inputMode: "text",
+} as const;
+
+function CodeEntry({ typed, problem }: { typed: string; problem: string | null }) {
+	const [error, setError] = useState(problem);
+	const [busy, setBusy] = useState(false);
+	const codeRef = useRef<HTMLInputElement>(null);
+
+	function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (busy) return;
+		const code = invitationCode.safeParse(new FormData(event.currentTarget).get("code") ?? "");
+		if (!code.success) {
+			setError(INVALID_CODE_LINE);
+			codeRef.current?.focus();
+			return;
+		}
+		setBusy(true);
+		loadPage(joinPath(code.data));
+	}
+
+	return (
+		<>
+			<AuthHeading title="Enter your invitation code">
+				Everyfield is open by invitation for now. Enter the 6-character code from your invitation.
+			</AuthHeading>
+			<form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-4">
+				<Field label="Invitation code" hint="Letters and numbers, like K7M2QX." error={error ?? undefined}>
+					<Input
+						ref={codeRef}
+						name="code"
+						defaultValue={typed}
+						maxLength={16}
+						enterKeyHint="go"
+						className="tabular-nums"
+						{...CODE_INPUT}
+					/>
+				</Field>
+				<Button type="submit" variant="primary" loading={busy} className="w-full">
+					Continue
+				</Button>
+			</form>
+			<AuthFooter>
+				No code yet? <AuthLink href="/access">Request early access</AuthLink>
+			</AuthFooter>
+			<p className="mt-2 text-center text-sm text-text-2">
+				Already use Everyfield? <AuthLink href="/signin">Sign in</AuthLink>
+			</p>
+		</>
+	);
+}
+
+function CodeShown({ code }: { code: InvitationCode }) {
+	return (
+		<div className="mb-6 flex items-end gap-3">
+			<Field label="Invitation code" className="min-w-0 flex-1">
+				<Input value={code} readOnly className="tabular-nums" {...CODE_INPUT} />
+			</Field>
+			<AuthLink href="/register" className="mb-2.5 shrink-0 text-sm">
+				Use a different code
+			</AuthLink>
+		</div>
+	);
+}
+
+function InvitedNotice({ icon, children }: { icon: typeof Ticket02Icon; children: ReactNode }) {
+	return (
+		<div className="mb-7 flex items-center gap-3 rounded-md bg-blue-50 px-4 py-3.5 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]">
+			<Icon icon={icon} className="size-5 shrink-0 text-blue-700" />
+			<p className="min-w-0 text-sm font-semibold text-pretty text-ink">{children}</p>
+		</div>
+	);
 }
 
 type FieldName = "name" | "email" | "password" | "organizationName";
 type Step = { step: "form" } | { step: "busy" } | { step: "sign_in"; email: string; refusal: Refusal | null };
 
-function RegisterFlow({ kinds }: { kinds: Kind[] }) {
+function RegisterFlow({ kinds, code }: { kinds: Kind[]; code: InvitationCode | null }) {
 	const [kind, setKind] = useState<Kind>(kinds[0] ?? "plant_precreation");
 	const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
 	const [refusal, setRefusal] = useState<string | null>(null);
@@ -157,20 +290,20 @@ function RegisterFlow({ kinds }: { kinds: Kind[] }) {
 			password,
 			requestKey: requestKey.current,
 			...(organization ? { organizationName } : {}),
+			...(code ? { code } : {}),
 		});
 		if (registered.status !== "ok") {
 			setStep({ step: "form" });
 			setRefusal(refusalMessage("register", registered));
 			return;
 		}
-		const signedIn = await identityApi.signIn({ email: email.data, password });
-		if (signedIn.status === "ok" && signedIn.value.status === "signed_in") {
-			loadPage(AFTER_SIGN_IN);
+		const result = registered.value;
+		if (result.status === "signed_in") {
+			loadPage(result.next);
 			return;
 		}
-		const quiet =
-			signedIn.status === "refused" && (signedIn.code === "invalid_credentials" || signedIn.code === "unauthenticated");
-		setStep({ step: "sign_in", email: email.data, refusal: signedIn.status === "ok" || quiet ? null : signedIn });
+		const refusal = result.status === "sign_in_required" && result.refusal ? refusalOf(result.refusal) : null;
+		setStep({ step: "sign_in", email: email.data, refusal });
 	}
 
 	if (step.step === "sign_in")
@@ -191,7 +324,9 @@ function RegisterFlow({ kinds }: { kinds: Kind[] }) {
 	return (
 		<>
 			<AuthHeading title="Create your account">
-				Start your church, explore for free first, or join as a sending church or network.
+				{kinds.includes("sending_network")
+					? "Start your church, explore for free first, or join as a sending church or network."
+					: "Start your church, or explore for free first."}
 			</AuthHeading>
 			<form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-4">
 				<div className="min-w-0">
@@ -234,7 +369,7 @@ function RegisterFlow({ kinds }: { kinds: Kind[] }) {
 				</Field>
 				<FormMessage tone="error">{refusal}</FormMessage>
 				<Button type="submit" variant="primary" loading={busy} className="w-full">
-					Create account
+					{busy ? "Creating your account…" : "Create account"}
 				</Button>
 			</form>
 			<AuthFooter>

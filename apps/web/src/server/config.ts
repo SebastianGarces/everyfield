@@ -28,3 +28,6 @@ export function refuseInvalidServerConfig() {
 }
 
 export const serverEnv = (): ServerEnv => process.env;
+
+export const signupMode = (env: ServerEnv = serverEnv()): "invite_only" | "open" =>
+	env.EVERYFIELD_SIGNUP === "open" ? "open" : "invite_only";

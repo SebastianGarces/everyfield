@@ -215,7 +215,11 @@ export async function workspaceZone(db: Database, owner: { kind: "plant" | "orga
 	return r?.zone ?? "UTC";
 }
 
-export async function subjectFacts(db: Database, viewer: Viewer, deviceZone = "UTC") {
+export async function subjectFacts<Device extends string | null = string>(
+	db: Database,
+	viewer: Viewer,
+	deviceZone: Device = "UTC" as Device,
+): Promise<{ revision: string; zone: string | Device }> {
 	if (viewer.kind === "discovery" || viewer.kind === "account") {
 		const [a] = await db
 			.select({ revision: t.account.revision, zone: t.account.personal_timezone })

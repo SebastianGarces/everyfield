@@ -18,7 +18,15 @@ import {
 	Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { Accordion, DropdownMenu, Toolbar } from "radix-ui";
-import { type ComponentPropsWithRef, type ElementType, type ReactNode } from "react";
+import {
+	type ComponentPropsWithRef,
+	type ElementType,
+	type MouseEvent,
+	type ReactNode,
+	useId,
+	useMemo,
+	useState,
+} from "react";
 import { Button, MenuContent, MenuLabel, MenuSeparator, Menu, MenuTrigger } from "../controls";
 import { cn, Icon, type IconSvgElement } from "../foundations";
 import { StatusBadge } from "./Badges";
@@ -225,13 +233,48 @@ export function WikiTree({
 	);
 }
 
+type TocItem = { id: string; label: string; level?: 2 | 3 };
+
+function TocLinks({
+	items,
+	current,
+	id,
+	onPick,
+}: {
+	items: TocItem[];
+	current?: string;
+	id?: string;
+	onPick?: (event: MouseEvent<HTMLAnchorElement>, id: string) => void;
+}) {
+	return (
+		<ul id={id} className="flex flex-col gap-0.5 border-l-[1.5px] border-line">
+			{items.map((item) => (
+				<li key={item.id}>
+					<a
+						href={`#${item.id}`}
+						onClick={onPick ? (event) => onPick(event, item.id) : undefined}
+						data-scroll={onPick ? "instant" : undefined}
+						aria-current={item.id === current ? "location" : undefined}
+						className={cn(
+							"-ml-[1.5px] block border-l-[1.5px] border-transparent py-1.5 pr-3.5 text-md text-text-3 transition-colors hover:text-ink aria-[current=location]:border-ink aria-[current=location]:font-medium aria-[current=location]:text-ink",
+							item.level === 3 ? "pl-[26px]" : "pl-3.5",
+						)}
+					>
+						{item.label}
+					</a>
+				</li>
+			))}
+		</ul>
+	);
+}
+
 export function Toc({
 	items,
 	current,
 	label = "On this page",
 	className,
 }: {
-	items: { id: string; label: string; level?: 2 | 3 }[];
+	items: TocItem[];
 	current?: string;
 	label?: string;
 	className?: string;
@@ -239,22 +282,57 @@ export function Toc({
 	return (
 		<nav aria-label={label} className={className}>
 			<p className="mb-2.5 text-sm text-text-3">{label}</p>
-			<ul className="flex flex-col gap-0.5 border-l-[1.5px] border-line">
-				{items.map((item) => (
-					<li key={item.id}>
-						<a
-							href={`#${item.id}`}
-							aria-current={item.id === current ? "location" : undefined}
-							className={cn(
-								"-ml-[1.5px] block border-l-[1.5px] border-transparent py-1.5 pr-3.5 text-md text-text-3 transition-colors hover:text-ink aria-[current=location]:border-ink aria-[current=location]:font-medium aria-[current=location]:text-ink",
-								item.level === 3 ? "pl-[26px]" : "pl-3.5",
-							)}
-						>
-							{item.label}
-						</a>
-					</li>
-				))}
-			</ul>
+			<TocLinks items={items} current={current} />
+		</nav>
+	);
+}
+
+export function TocDisclosure({
+	items,
+	current,
+	onJump,
+	className,
+}: {
+	items: TocItem[];
+	current?: string;
+	onJump: (id: string) => void;
+	className?: string;
+}) {
+	const [open, setOpen] = useState(false);
+	const [jump, setJump] = useState<{ id: string } | null>(null);
+	const listId = useId();
+	const land = useMemo(
+		() => (jump ? (node: HTMLDivElement | null) => void (node && onJump(jump.id)) : undefined),
+		[jump, onJump],
+	);
+	return (
+		<nav aria-label="On this page" className={className}>
+			<button
+				type="button"
+				aria-expanded={open}
+				aria-controls={listId}
+				onClick={() => setOpen(!open)}
+				className="group/toc flex h-10 w-full items-center gap-2 rounded-md bg-surface-2 px-3 text-left text-md font-medium text-ink transition-colors hover:bg-surface-3"
+			>
+				<span className="min-w-0 flex-1">On this page</span>
+				<Icon
+					icon={ArrowDown01Icon}
+					size={16}
+					className="text-text-3 transition-transform duration-200 group-aria-expanded/toc:rotate-180 motion-reduce:transition-none"
+				/>
+			</button>
+			<div ref={land} hidden={!open} className="mt-2">
+				<TocLinks
+					id={listId}
+					items={items}
+					current={current}
+					onPick={(event, id) => {
+						event.preventDefault();
+						setOpen(false);
+						setJump({ id });
+					}}
+				/>
+			</div>
 		</nav>
 	);
 }
@@ -397,7 +475,12 @@ export function WikiSourceBar({
 					) : null}
 				</MenuContent>
 			</Menu>
-			<span className="flex min-w-[220px] flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-2 max-app-sm:min-w-full">
+			<span
+				className={cn(
+					"flex min-w-[220px] flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-2 max-app-sm:min-w-full",
+					!named && "max-app-sm:hidden",
+				)}
+			>
 				{named ? (
 					`You're reading ${current.name}'s version. This changes only what you see.`
 				) : (

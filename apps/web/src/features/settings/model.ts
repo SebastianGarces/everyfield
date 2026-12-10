@@ -128,7 +128,10 @@ export const CATEGORY_TEXT: Record<Category, { label: string; description: strin
 	relationship_milestone: { label: "Connections", description: "A connection is approved or ends" },
 	sharing_milestone: { label: "Sharing changes", description: "A church changes what it shares" },
 	phase_milestone: { label: "Phase milestones", description: "A church plant moves to its next phase" },
-	launch_milestone: { label: "Launch milestones", description: "Completed or reopened" },
+	launch_milestone: {
+		label: "Launch milestones",
+		description: "Launch Sunday is set, moved or postponed, or a Launch plan milestone is completed",
+	},
 	wiki_upstream_review: { label: "Wiki review requests", description: "Changes waiting for your review" },
 	scheduled_email_unsubscribe: {
 		label: "Unsubscribes from scheduled email",
@@ -153,6 +156,7 @@ const SENT: ReadonlySet<Category> = new Set([
 	"relationship_milestone",
 	"sharing_milestone",
 	"phase_milestone",
+	"launch_milestone",
 	"wiki_upstream_review",
 	"scheduled_email_unsubscribe",
 	"residency_confirmation",

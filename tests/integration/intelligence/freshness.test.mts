@@ -429,3 +429,30 @@ test("INV-freshness: a run published before the phase input stays fresh until an
 	ok(await commit(p, adults[1]!));
 	assert.equal(await outOfDate(p), true, "a commitment since still marks the older run");
 });
+
+test("INV-freshness: a new contact, a Prospect-to-Attendee move, a later Vision Meeting and a notes edit leave it fresh; a sooner Vision Meeting or the contact's commitment marks it", async () => {
+	const { p } = await church30("Owner Edits");
+	const planned = await scheduled(p, 14);
+	await assess(p);
+
+	const contact = await c0.person(p, "New Contact");
+	assert.equal(await outOfDate(p), false, "a person added with no commitment");
+	ok(await changeStage(p, contact, "attendee"));
+	assert.equal(await outOfDate(p), false, "a Prospect-to-Attendee move with no commitment card");
+	await scheduled(p, 21);
+	assert.equal(await outOfDate(p), false, "a Vision Meeting planned after the next one");
+	ok(
+		await meeting(p, meetingsWriter.edit, {
+			requestKey: key(),
+			expectedRevision: await revision("meeting", planned.id),
+			input: { meetingId: planned.id, patch: { notes: "Bring the welcome cards" } },
+		}),
+	);
+	assert.equal(await outOfDate(p), false, "a notes edit on the next Vision Meeting");
+
+	await scheduled(p, 7);
+	assert.equal(await outOfDate(p), true, "a Vision Meeting planned sooner than the next one");
+	await assess(p);
+	ok(await commit(p, contact));
+	assert.equal(await outOfDate(p), true, "a commitment for the new contact");
+});

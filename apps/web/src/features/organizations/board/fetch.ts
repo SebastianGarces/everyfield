@@ -8,3 +8,5 @@ export const readBoard = (query: unknown) => get("board", query);
 export const readPerson = (personId: string) => get("person", { personId });
 export const reviewMerge = (pair: { sourceId: string; survivorId: string }) =>
 	refusalAs(get("merge", pair), (r) => ({ status: "refused", error: { code: r.code } }) as const);
+export const reviewUnmerge = (mergeId: string) =>
+	refusalAs(get("unmerge", { mergeId }), (r) => ({ status: "refused", error: { code: r.code } }) as const);

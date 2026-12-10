@@ -22,7 +22,7 @@ import {
 } from "@everyfield/contracts/notifications";
 import type { Database } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
-import { defaultDigestCadence } from "@everyfield/contracts/settings";
+import { churchDigestCadence, defaultDigestCadence } from "@everyfield/contracts/settings";
 import { z } from "zod";
 import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { RequestActor, deny, jsonValue, parse, readReply, seatAccess } from "./core.ts";
@@ -63,6 +63,7 @@ const oversightRow = z.object({
 });
 const planterRow = z.object({
 	timezone: z.string().nullable(),
+	church_cadence: z.enum(["off", "daily", "weekly"]).nullable(),
 	in_app: z.boolean().nullable(),
 	cadence: z.enum(["daily", "weekly"]).nullable(),
 	weekday: z.number().int().nullable(),
@@ -150,7 +151,7 @@ export async function readOversightDigest(db: Database, authority: RequestActor,
 export async function readPlanterDigest(db: Database, authority: RequestActor, raw: unknown, now: () => Date) {
 	return readReply(async () => {
 		const input = parse(readPlanterDigestRequest, raw);
-		const result = await db.execute(sql`SELECT p.timezone,
+		const result = await db.execute(sql`SELECT p.timezone, p.digest_cadence AS church_cadence,
 				COALESCE((SELECT enabled FROM notification_preference
 					WHERE account_id = ${authority.actor.accountId}::uuid AND category = 'planter_digest' AND channel = 'in_app'), false) AS in_app,
 				(SELECT cadence FROM notification_preference
@@ -165,7 +166,15 @@ export async function readPlanterDigest(db: Database, authority: RequestActor, r
 				${seatAccess({ session: authority.session, account: authority.actor.accountId, tenant: input.plantId, admin: true })} AS allowed
 			FROM plant p WHERE p.id = ${input.plantId}::uuid`);
 		const row = planterRow.parse(
-			result.rows[0] ?? { timezone: null, in_app: null, cadence: null, weekday: null, hour: null, allowed: false },
+			result.rows[0] ?? {
+				timezone: null,
+				church_cadence: null,
+				in_app: null,
+				cadence: null,
+				weekday: null,
+				hour: null,
+				allowed: false,
+			},
 		);
 		if (!row.allowed || !row.timezone || row.in_app === null || row.weekday === null || row.hour === null)
 			deny("access_denied");
@@ -175,7 +184,11 @@ export async function readPlanterDigest(db: Database, authority: RequestActor, r
 			const resolved = resolveCalendar(input.wall, zone, "automatic");
 			if (resolved.kind !== "resolved") deny("invalid_input");
 			sendAt = resolved.occurrence.instant;
-		} else sendAt = nextDigestInstant(zone, row.cadence ?? "weekly", now(), { weekday: row.weekday, hour: row.hour });
+		} else
+			sendAt = nextDigestInstant(zone, row.cadence ?? churchDigestCadence(row.church_cadence ?? "weekly"), now(), {
+				weekday: row.weekday,
+				hour: row.hour,
+			});
 		return { sendAt, inAppDigest: row.in_app } satisfies z.output<typeof planterDigestResult>;
 	});
 }
@@ -293,8 +306,12 @@ export function renderPlanterDigest(input: {
 	upNext?: { count: number; phaseName: string } | null;
 }) {
 	const up = input.upNext;
+	const heading = [
+		...(input.total > 0 || !up ? [counted(input.total, "open item")] : []),
+		...(up ? [counted(up.count, "new suggested step")] : []),
+	].join(" and ");
 	return {
-		title: `Church digest: ${counted(input.total, "open item")}, ${range(input.start, input.end)}`,
+		title: `Church digest: ${heading}, ${range(input.start, input.end)}`,
 		lines: [
 			...(up ? [`Up next: ${counted(up.count, "new suggested step")} for ${up.phaseName}.`] : []),
 			...input.lines.map((l) =>
@@ -353,7 +370,7 @@ export async function previewPlanterDigest(db: Execute, authority: RequestActor,
 		const row = r.rows[0] ? previewRow.parse(r.rows[0]) : null;
 		if (!row?.allowed) deny("access_denied");
 		const zone = timeZone.parse(row.timezone);
-		const cadence = row.cadence ?? "weekly";
+		const cadence = row.cadence ?? churchDigestCadence(row.church_cadence);
 		if (row.church_cadence === "off") return { zone, cadence, next: null };
 		const slot = { weekday: row.weekday, hour: row.hour };
 		const sendAt = nextDigestInstant(zone, cadence, now(), slot);

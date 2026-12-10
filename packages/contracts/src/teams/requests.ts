@@ -2,7 +2,7 @@ import { z } from "zod";
 import { localDate } from "../common/time.ts";
 import { personId, recordId, requestKey } from "../common/values.ts";
 import { commandEnvelope } from "../common/writes.ts";
-import { roleKey, teamIcon, teamName, teamState, teamText, templateKey } from "./values.ts";
+import { playbookResponsibility, roleKey, teamIcon, teamName, teamState, teamText, templateKey } from "./values.ts";
 
 const description = teamText.nullable().optional();
 const icon = teamIcon.nullable().optional();
@@ -39,6 +39,7 @@ const roleFacts = z.strictObject({
 	leadership: z.boolean().optional(),
 	timeCommitment: teamText.nullable().optional(),
 	desiredSkills: teamText.nullable().optional(),
+	responsibilityKey: playbookResponsibility.nullable().optional(),
 });
 export const createRoleRequest = z.strictObject({
 	requestKey,
@@ -48,6 +49,7 @@ export const createRoleRequest = z.strictObject({
 		leadership: z.boolean().optional(),
 		timeCommitment: teamText.nullable().optional(),
 		desiredSkills: teamText.nullable().optional(),
+		responsibilityKey: playbookResponsibility.nullable().optional(),
 	}),
 });
 export const editRoleRequest = commandEnvelope(roleTarget.extend(roleFacts.shape));
