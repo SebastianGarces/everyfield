@@ -185,7 +185,6 @@ function SetupBody({ lane, present = NONE, into, onDone, form }: SetupProps & { 
 											</StatusBadge>
 										) : null}
 									</div>
-									{into ? null : <TemplateResponsibilities team={t} />}
 									{roles !== undefined && t.roles.length ? (
 										<fieldset className="mb-2 ml-8 flex flex-col">
 											<legend className="sr-only">Roles for {t.name}</legend>
@@ -219,6 +218,7 @@ function SetupBody({ lane, present = NONE, into, onDone, form }: SetupProps & { 
 											})}
 										</fieldset>
 									) : null}
+									{into ? null : <TemplateResponsibilities team={t} />}
 								</li>
 							);
 						})}
