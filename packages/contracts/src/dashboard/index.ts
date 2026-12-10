@@ -37,6 +37,7 @@ export const overviewFrame = z.strictObject({
 	setup: setupGaps,
 	prompts: z.array(promptKey),
 	notSentInvitations: z.int().min(0),
+	invitedBy: z.string().min(1).nullable(),
 });
 export type OverviewFrame = z.infer<typeof overviewFrame>;
 

@@ -48,6 +48,9 @@ export const overviewSubtitle = (
 	showRole: boolean,
 ) => [frame.plantName, phaseText(frame.phase), ...(showRole ? [ROLE_TEXT[frame.role]] : [])].join(" · ");
 
+export const memberWelcome = (frame: { plantName: string; invitedBy?: string | null }) =>
+	frame.invitedBy ? `${frame.invitedBy} invited you to ${frame.plantName}` : `Welcome to ${frame.plantName}`;
+
 export const METRICS = [
 	{
 		key: "recruited",

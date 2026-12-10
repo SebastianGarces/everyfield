@@ -352,6 +352,75 @@
 			]
 		},
 		{
+			"id": "tasks.first-task",
+			"says": "New task for a pending Member invitee, opened from Seats' Give them a first task, and the saved task waiting for them to join.",
+			"routes": [],
+			"catalog": ["TSK-002"],
+			"reach": [
+				{
+					"link": "/tasks"
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "none",
+				"signup": "none",
+				"visitor": "none"
+			},
+			"states": [
+				{
+					"id": "form",
+					"reach": {
+						"manual": "as an Owner, send a Member invitation from Settings, Seats and invitations, then choose Give them a first task; it opens /tasks?invitee=<invitation id>"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "New task"
+						},
+						{
+							"text": "Waiting for them to join.",
+							"match": "contains"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "first-task-for-invitee",
+					"says": "Opened from Give them a first task (/tasks?invitee=<invitation>), New task shows the invitee's email as Assigned to, waiting for them to join, with the usual fields and no note. Saved, the task reads \"Assigned to <email> once they join\" to Owners and Admins and is assigned to no one; accepting that Member invitation (also after a resend) assigns it in the same accept. Revoked, replaced or expired, it stays unassigned. Only Owners and Admins can make one, for their own church's pending Member invitation.",
+					"catalog": ["TSK-002", "IDN-017"],
+					"operations": ["tasks.create", "seats.acceptInvitation"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/first-task.test.mts",
+								"name": "an Owner's first task waits for the invitee by email, assigned to no one, and accepting the invitation assigns it in the same accept"
+							},
+							{
+								"file": "tests/integration/identity/first-task.test.mts",
+								"name": "an expired invitation stops showing its invitee on the first task, and no later accept assigns it"
+							},
+							{
+								"file": "tests/integration/identity/first-task.test.mts",
+								"name": "a resent invitation keeps its first task, which is assigned when the resent invitation is accepted"
+							},
+							{
+								"file": "tests/integration/identity/first-task.test.mts",
+								"name": "a Member cannot give an invitee a task or see its address, and nobody can wait a task on another church's or an Admin invitation"
+							},
+							{
+								"file": "tests/unit/tasks/first-task-form.test.mts",
+								"name": "Give them a first task opens New task with the invitee as the waiting assignee, the usual fields and no note field"
+							}
+						],
+						"cases": []
+					}
+				}
+			]
+		},
+		{
 			"id": "tasks.panel",
 			"says": "One task in a side panel over the list: mark it done or reopen it, its steps, blockers, repeat rule and status history.",
 			"routes": [],

@@ -185,3 +185,8 @@ export function withPage(
 		invitations: { ...page.value, items: add(d.invitations.items, page.value.items, (i) => i.invitationId) },
 	};
 }
+
+export const offersFirstTask = (
+	kind: SeatsData["kind"],
+	subject: { purpose: string; role?: "admin" | "member" | null },
+): boolean => kind === "plant" && subject.purpose === "seat" && subject.role === "member";

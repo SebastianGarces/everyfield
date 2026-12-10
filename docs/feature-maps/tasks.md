@@ -6,7 +6,8 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 ```mermaid
 flowchart LR
   rail(["rail"])
-  s1_link1(["link /tasks?view=all&task={taskId}"])
+  s1_link0(["link /tasks"])
+  s2_link1(["link /tasks?view=all&task={taskId}"])
   s0["tasks.list<br/>/tasks"]
   rail -- "Tasks" --> s0
   s0 -.- s0_st0(("all"))
@@ -22,16 +23,20 @@ flowchart LR
   s0 --- s0_b2["bulk-complete<br/>tests + cases + browser behavior"]
   s0 --- s0_b3["reminders<br/>tests + cases"]
   s0 --- s0_b4["discovery-steps<br/>tests + cases"]
-  s1["tasks.panel<br/>no page"]
-  s0 -- "button #quot;Order welcome cards#quot;" --> s1
-  s1_link1 --> s1
-  s1 -.- s1_st0(("open"))
-  s1 --- s1_b0["structure<br/>tests + cases + browser presence"]
-  s1 --- s1_b1["complete<br/>tests + cases + browser behavior"]
-  s2["tasks.checklists<br/>no page"]
-  s0 -- "button #quot;Phase checklists#quot;" --> s2
-  s2 -.- s2_st0(("browse"))
-  s2 --- s2_b0["checklists<br/>tests + cases"]
+  s1["tasks.first-task<br/>no page"]
+  s1_link0 --> s1
+  s1 -.- s1_st0(("form (manual)"))
+  s1 --- s1_b0["first-task-for-invitee<br/>tests"]
+  s2["tasks.panel<br/>no page"]
+  s0 -- "button #quot;Order welcome cards#quot;" --> s2
+  s2_link1 --> s2
+  s2 -.- s2_st0(("open"))
+  s2 --- s2_b0["structure<br/>tests + cases + browser presence"]
+  s2 --- s2_b1["complete<br/>tests + cases + browser behavior"]
+  s3["tasks.checklists<br/>no page"]
+  s0 -- "button #quot;Phase checklists#quot;" --> s3
+  s3 -.- s3_st0(("browse"))
+  s3 --- s3_b0["checklists<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -175,6 +180,34 @@ A Discovery planter ticks, unticks or reads the article of a starter step.
 - Cases: TARGET-IDN-016
 - Test: `tests/integration/onboarding/discovery-steps.test.mts`: `AC:TARGET-IDN-016 a step ticks and unticks; a retry, a stale revision and an unknown key change nothing`
 - Test: `tests/integration/onboarding/discovery-steps.test.mts`: `AC:TARGET-IDN-016 a Discovery planter reads the six Phase 0 steps, all open, with their catalog titles`
+
+### tasks.first-task
+
+New task for a pending Member invitee, opened from Seats' Give them a first task, and the saved task waiting for them to join.
+
+- Routes: none
+- Personas: `owner` write, `admin` write, `member` none, `signup` none, `visitor` none
+- Catalog: TSK-002
+
+Reach:
+
+- Link `/tasks`
+
+States:
+
+- **form**: heading "New task"; text containing "Waiting for them to join.". Not scripted: as an Owner, send a Member invitation from Settings, Seats and invitations, then choose Give them a first task; it opens /tasks?invitee=<invitation id>.
+
+#### tasks.first-task#first-task-for-invitee
+
+Opened from Give them a first task (/tasks?invitee=<invitation>), New task shows the invitee's email as Assigned to, waiting for them to join, with the usual fields and no note. Saved, the task reads "Assigned to <email> once they join" to Owners and Admins and is assigned to no one; accepting that Member invitation (also after a resend) assigns it in the same accept. Revoked, replaced or expired, it stays unassigned. Only Owners and Admins can make one, for their own church's pending Member invitation.
+
+- Operations: tasks.create, seats.acceptInvitation
+- Catalog: TSK-002, IDN-017
+- Test: `tests/integration/identity/first-task.test.mts`: `an Owner's first task waits for the invitee by email, assigned to no one, and accepting the invitation assigns it in the same accept`
+- Test: `tests/integration/identity/first-task.test.mts`: `an expired invitation stops showing its invitee on the first task, and no later accept assigns it`
+- Test: `tests/integration/identity/first-task.test.mts`: `a resent invitation keeps its first task, which is assigned when the resent invitation is accepted`
+- Test: `tests/integration/identity/first-task.test.mts`: `a Member cannot give an invitee a task or see its address, and nobody can wait a task on another church's or an Admin invitation`
+- Test: `tests/unit/tasks/first-task-form.test.mts`: `Give them a first task opens New task with the invitee as the waiting assignee, the usual fields and no note field`
 
 ### tasks.panel
 

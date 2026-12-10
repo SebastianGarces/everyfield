@@ -778,6 +778,10 @@ export function createInvitationService(config: InvitationConfig) {
 					}),
 					claim("accepted"),
 				);
+				if (selected.kind === "plant" && i.role === "member")
+					cmd.writes.push(sql`INSERT INTO task_assignee (plant_id, task_id, account_id)
+ SELECT w.plant_id, w.task_id, ${a.account_id}::uuid FROM task_invitee w JOIN task k ON k.id=w.task_id AND k.plant_id=w.plant_id
+ WHERE w.invitation_id=${i.id}::uuid AND w.plant_id=${selected.id}::uuid AND k.deleted_at IS NULL ON CONFLICT DO NOTHING`);
 				events.push(await d.event(tx, cmd, id, "create", "membership.created", "0", "1"));
 				result = () =>
 					c.seatInvitationAcceptedResult.parse({

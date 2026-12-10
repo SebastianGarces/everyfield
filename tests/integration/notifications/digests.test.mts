@@ -8,8 +8,9 @@ import {
 	compilePlanterDigest,
 	createNotificationProducer,
 	issueEmailOptOutToken,
+	renderPlanterDigest,
 } from "../../../packages/domain/src/notifications/index.ts";
-import { defaultTitle } from "../../../packages/contracts/src/common/index.ts";
+import { defaultTitle, localDate } from "../../../packages/contracts/src/common/index.ts";
 import { authorizeDigestMail, createDigestWorker, planDigests } from "../../../packages/domain/src/jobs/digest.ts";
 import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
 import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
@@ -203,6 +204,36 @@ test("AC:CASE-NTF-007 the digest names an untitled meeting as the app does, for 
 	);
 	assert.deepEqual(digest.lines.map((l) => l.title).slice(0, 1), ["Vision Meeting #4"]);
 	assert.equal(digest.lines.at(-1)?.title, "Pre-launch Practice");
+});
+
+test("AC:CASE-NTF-007 the church digest heading counts the open items it lists and the Up next steps beside them", () => {
+	const period = { start: "2026-12-07", end: "2026-12-09", today: "2026-12-09" };
+	const items = [
+		{ kind: "task", date: localDate.parse("2026-12-08"), title: "Call the landlord" },
+		{ kind: "meeting", date: localDate.parse("2026-12-10"), title: "Launch team dinner" },
+	] as const;
+	const upNext = { count: 3, phaseName: "Pre-launch" };
+	const render = (input: Partial<Parameters<typeof renderPlanterDigest>[0]>) =>
+		renderPlanterDigest({ ...period, total: items.length, lines: items, ...input });
+	assert.deepEqual(render({ upNext }), {
+		title: "Church digest: 2 open items and 3 new suggested steps, Dec 7, 2026 to Dec 9, 2026",
+		lines: [
+			"Up next: 3 new suggested steps for Pre-launch.",
+			"Overdue task, due Dec 8, 2026: Call the landlord.",
+			"Meeting on Dec 10, 2026: Launch team dinner.",
+		],
+	});
+	assert.deepEqual(render({ upNext: null }), {
+		title: "Church digest: 2 open items, Dec 7, 2026 to Dec 9, 2026",
+		lines: ["Overdue task, due Dec 8, 2026: Call the landlord.", "Meeting on Dec 10, 2026: Launch team dinner."],
+	});
+	assert.deepEqual(render({ total: 0, lines: [], upNext }), {
+		title: "Church digest: 3 new suggested steps, Dec 7, 2026 to Dec 9, 2026",
+		lines: ["Up next: 3 new suggested steps for Pre-launch."],
+	});
+	const cut = render({ total: 102, upNext });
+	assert.equal(cut.title, "Church digest: 102 open items and 3 new suggested steps, Dec 7, 2026 to Dec 9, 2026");
+	assert.equal(cut.lines.at(-1), "100 more in Everyfield.");
 });
 
 const PRIVATE = ["Maria", "Lopez", "PRIVATE", "Hello", "$250", "note"];
