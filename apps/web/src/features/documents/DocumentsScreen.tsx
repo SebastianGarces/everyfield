@@ -884,6 +884,16 @@ function MeetingPicker({
 					...choices.meetings.map((meeting) => ({ value: meeting.id, label: `${meeting.title} · ${meeting.when}` })),
 					{ value: NO_MEETING, label: "No meeting: blank, to fill in by hand" },
 				]}
+				className="*:first:min-w-0 *:first:flex-1"
+				renderValue={(option) => {
+					const meeting = choices.meetings.find((item) => item.id === option.value);
+					return (
+						<span className="flex items-baseline gap-1">
+							<span className="w-0 flex-1 truncate">{meeting ? meeting.title : option.label}</span>
+							{meeting ? <span className="flex-none text-xs text-text-2">{meeting.when}</span> : null}
+						</span>
+					);
+				}}
 			/>
 		</Field>
 	);

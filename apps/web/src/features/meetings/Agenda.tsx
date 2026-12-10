@@ -9,8 +9,6 @@ import {
 	Delete02Icon,
 	Edit02Icon,
 	Note01Icon,
-	PrinterIcon,
-	UserListIcon,
 } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -24,7 +22,6 @@ import {
 	IconButton,
 	Input,
 } from "@everyfield/ui/controls";
-import { Icon } from "@everyfield/ui/foundations";
 import { startTransition, useState } from "react";
 import type { Wait } from "../../components/save/model.ts";
 import { conflictProblem, type ConflictField } from "../../components/save/conflict.ts";
@@ -93,13 +90,11 @@ export function AgendaCard({
 				<div className="mb-4 flex flex-wrap gap-2">
 					<Button asChild variant="secondary" size="sm">
 						<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
-							<Icon icon={PrinterIcon} size={16} />
 							Print agenda
 						</a>
 					</Button>
 					<Button asChild variant="secondary" size="sm">
 						<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
-							<Icon icon={UserListIcon} size={16} />
 							Print sign-in sheet
 						</a>
 					</Button>
