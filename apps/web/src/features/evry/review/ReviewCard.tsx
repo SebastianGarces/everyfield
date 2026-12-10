@@ -123,7 +123,6 @@ import {
 	settingsRefusalText,
 	retryable,
 	reviseInput,
-	savedText,
 	screenFor,
 	shownNotes,
 	showsBefore,
@@ -140,6 +139,7 @@ import {
 	type Phase,
 	type Review,
 } from "./model.ts";
+import { doneText } from "./done.ts";
 import { churchClock, type AppAssetPath } from "@everyfield/contracts/common";
 import { useChurchZone } from "@/components/church-zone";
 import { NativeImage } from "@/components/native";
@@ -325,11 +325,7 @@ function announcement(view: View, review: Review | null, lapsed: boolean, unknow
 			: ((review && mailHead(review, view)?.title) ?? HEAD[view].title).replace("…", "");
 	if (view === "pending" && !(review && review.revision > 1)) return "";
 	if (view === "running") return "Approved. Saving in the background.";
-	const completedMail = view === "completed" && review ? mailHead(review, "completed") : null;
-	if (completedMail) return completedMail.title;
-	if (view === "completed" && review && peopleResult(review)) return `${peopleResult(review)}.`;
-	if (view === "completed" && review?.receipt?.import) return "Import saved.";
-	if (view === "completed") return review ? savedText(review) : "Saved.";
+	if (view === "completed") return (review && (doneText(review) ?? mailHead(review, "completed")?.title)) ?? "Saved.";
 	return [head, note(view, review, lapsed, unknown)].filter(Boolean).join(". ");
 }
 
@@ -375,6 +371,7 @@ export function ReviewCard({
 	const headRef = useFocusRequest(key, keepFocus);
 	const reviseRef = useFocusRequest<HTMLButtonElement>(closes);
 
+	const done = view === "completed" && review ? doneText(review) : null;
 	const why = note(view, review, r.lapsed, unknown);
 	const base = view === "loading" || view === "lost" ? HEAD.pending : HEAD[view];
 	const icon =
@@ -404,7 +401,7 @@ export function ReviewCard({
 				? `Revision ${review.revision}`
 				: null;
 
-	return (
+	const card = (
 		<section
 			data-proposal={proposalId}
 			data-state={view}
@@ -558,6 +555,16 @@ export function ReviewCard({
 				{said.text}
 			</p>
 		</section>
+	);
+	return (
+		<>
+			{card}
+			{done ? (
+				<p data-done={proposalId} className="break-words">
+					{done}
+				</p>
+			) : null}
+		</>
 	);
 }
 

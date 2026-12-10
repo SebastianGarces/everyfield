@@ -14,7 +14,9 @@ import {
 	pollDelay,
 	reviseInput,
 	seatsAccount,
+	standingOf,
 	type Review,
+	type Standing,
 } from "./model.ts";
 
 export type Action = "approve" | "revise" | "cancel" | "retry" | "recheck";
@@ -35,6 +37,7 @@ export type Church = {
 	leave: (proposalId: string) => void;
 	reload: () => void;
 	converted?: () => void;
+	stands?: (proposalId: string, standing: Standing) => void;
 };
 
 export type ReviewPort = Pick<
@@ -89,6 +92,15 @@ export const lapsedOf = (state: Pick<Current, "review" | "ranOut">) =>
 
 export const phaseNow = (state: Pick<Current, "review" | "ranOut" | "load">) =>
 	state.load === "ready" && state.review ? phaseOf(state.review, lapsedOf(state)) : null;
+
+export function standingNow(state: Current): Standing | null {
+	if (state.churchChanged) return "closed";
+	if (state.load === "unavailable") return "closed";
+	if (state.load !== "ready" || !state.review) return null;
+	const { unknown } = state.outcome;
+	if (unknown?.action === "approve" && unknown.revision === state.review.revision) return "approved";
+	return standingOf(state.review, lapsedOf(state));
+}
 
 export function uploadOf(review: Review | null): string | null {
 	if (!review || !isPhoto(review.operation)) return null;
@@ -214,6 +226,8 @@ export function createReviewStore(init: {
 		const sync = () => {
 			const state = view();
 			const watched = readers > 0 && !port.church.changed();
+			const standing = standingNow(state);
+			if (readers > 0 && standing) port.church.stands?.(id, standing);
 
 			const review = state.review;
 			const counting = phaseNow(state) === "pending" || phaseNow(state) === "unconfirmed";

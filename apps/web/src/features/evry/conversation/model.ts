@@ -5,9 +5,11 @@ import {
 	review,
 	shareCode,
 	signupShare,
+	standingOf,
 	type InvitationShare,
 	type Review,
 	type SignupShare,
+	type Standing,
 } from "../review/model.ts";
 
 export const conversation = z.object({
@@ -374,6 +376,22 @@ function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block
 	);
 	return blocks.filter((b) => b.kind !== "result" || !hidden.has(b));
 }
+
+export function withoutOldLine(blocks: Block[], standing: (proposalId: string) => Standing): Block[] {
+	const cards = blocks.flatMap((b) => (b.kind === "review" ? [standing(b.proposalId)] : []));
+	if (cards.includes("waiting") || !cards.includes("approved")) return blocks;
+	const last = blocks.findLastIndex((b) => b.kind === "review");
+	return blocks.filter((b, n) => n < last || b.kind !== "text");
+}
+
+export const standingIn = (
+	standings: Readonly<Record<string, Standing>>,
+	reviews: State["reviews"],
+	proposalId: string,
+): Standing => {
+	const review = reviews[proposalId];
+	return standings[proposalId] ?? (review === null ? "closed" : review ? standingOf(review) : "waiting");
+};
 
 export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Record<string, string>> = {}): Turn[] {
 	const turns = new Map<string, Turn>();

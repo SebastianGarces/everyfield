@@ -56,7 +56,9 @@ import {
 	resendable,
 	retryable,
 	sendNotice,
+	standingIn,
 	turnsOf,
+	withoutOldLine,
 	type Conversation,
 	type Reference,
 	type Send,
@@ -464,7 +466,7 @@ function UserBubble({ children, muted }: { children: ReactNode; muted?: boolean 
 	);
 }
 
-function TurnView({
+export function TurnView({
 	turn,
 	active,
 	stopping,
@@ -494,7 +496,12 @@ function TurnView({
 		leave: (id) => panel.getState().actions.leaveChurch(id),
 		reload: () => panel.getState().actions.reloadForChurch(),
 		converted: () => panel.getState().actions.leaveDiscovery(),
+		stands: (id, standing) => panel.getState().actions.stands(id, standing),
 	}));
+	const answered = Panel.useSelect(
+		(s) => withoutOldLine(turn.blocks, (id) => standingIn(s.standings, reviews, id)) !== turn.blocks,
+	);
+	const blocks = answered ? withoutOldLine(turn.blocks, () => "approved") : turn.blocks;
 	const notice = endNotice(turn.end);
 	const waiting = active && !turn.blocks.length;
 	const hasAnswer = turn.blocks.length > 0 || waiting || notice;
@@ -518,7 +525,7 @@ function TurnView({
 					</span>
 					<div className="flex min-w-0 flex-1 flex-col gap-3 pt-1 leading-[1.55] text-ink-2">
 						<span className="sr-only">Evry: </span>
-						{turn.blocks.map((block, index) =>
+						{blocks.map((block) =>
 							block.kind === "text" ? (
 								block.withheld ? (
 									<p key={block.sequence} className="text-sm text-text-3 italic">
@@ -526,7 +533,7 @@ function TurnView({
 									</p>
 								) : (
 									<div key={block.sequence} className="flex flex-col gap-3">
-										{renderMarkdown(block.text, active && !turn.end && index === turn.blocks.length - 1, CodeBlock)}
+										{renderMarkdown(block.text, active && !turn.end && block === turn.blocks.at(-1), CodeBlock)}
 									</div>
 								)
 							) : block.kind === "result" ? (

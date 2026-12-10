@@ -32,6 +32,7 @@ import {
 	type Send,
 	type State,
 } from "./model.ts";
+import type { Standing } from "../review/model.ts";
 import type { Attached } from "./PhotoAttach.tsx";
 import { lost } from "@everyfield/contracts/common";
 import type { z } from "zod";
@@ -77,7 +78,9 @@ export type EvryPanelState = {
 	churchNotice: string | null;
 	churchRefused: string | null;
 	announcement: string;
+	standings: Readonly<Record<string, Standing>>;
 	actions: {
+		stands: (proposalId: string, standing: Standing) => void;
 		show: (open: boolean) => void;
 		toggle: () => void;
 		setView: (view: View) => void;
@@ -470,7 +473,12 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 			churchNotice: null,
 			churchRefused: null,
 			announcement: "",
+			standings: {},
 			actions: {
+				stands: (proposalId, standing) => {
+					if (get().standings[proposalId] !== standing)
+						set((s) => ({ standings: { ...s.standings, [proposalId]: standing } }));
+				},
 				show,
 				toggle: () => show(!get().open),
 				setView: (view) => {
