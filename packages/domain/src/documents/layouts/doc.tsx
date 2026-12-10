@@ -983,5 +983,6 @@ export function docElement(
 	ctx.log.pair("page text", ctx.p.ink, ctx.p.white, MIN_BODY);
 	ctx.log.pair("field border", ctx.p.fieldBorder, ctx.p.white, MIN_NONTEXT);
 	const pages = doc.page.tile ? tiledPage(r, size, doc.page.tile, box) : flowPages(r, size, mode);
-	return Doc(ctx, `${doc.title}, ${ctx.church}`, `${doc.title}, ${ctx.church}`, pages);
+	const name = [doc.title, ctx.church].filter(Boolean).join(", ");
+	return Doc(ctx, name, name, pages);
 }

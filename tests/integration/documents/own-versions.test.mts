@@ -8,7 +8,7 @@ import {
 	OWNED_VERSION_LIST_MAX,
 	type DocNode,
 } from "../../../packages/contracts/src/documents/index.ts";
-import { docxParts, pdfPages } from "./fixtures/readers.mts";
+import { docxParts, pdfInfo, pdfPages } from "./fixtures/readers.mts";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -52,7 +52,8 @@ const file = async (who: Actor, documentId: string, format: "pdf" | "docx", n?: 
 	});
 const pdf = async (documentId: string, n?: number) => {
 	const f = ok(await file(planter, documentId, "pdf", n));
-	return { name: f.downloadName, text: (await pdfPages(Buffer.from(f.bytes, "base64"))).join(" ") };
+	const bytes = Buffer.from(f.bytes, "base64");
+	return { name: f.downloadName, text: (await pdfPages(bytes)).join(" "), info: await pdfInfo(bytes) };
 };
 const word = async (documentId: string, n?: number) => {
 	const f = ok(await file(planter, documentId, "docx", n));
@@ -153,6 +154,7 @@ test("headings, lists, links and tables, Hebrew and emoji reach both files", asy
 	for (const part of ["תוכנית", "🌱", "שלום", "Why now", "our page", "First step", "Chairs"])
 		assert.ok(printed.text.includes(part), `${part} in ${printed.text}`);
 	assert.equal(printed.text.includes("?"), false);
+	assert.deepEqual(printed.info, { title: "תוכנית 🌱", subject: "תוכנית 🌱", author: undefined });
 	const { name, parts } = await word(doc.id);
 	assert.equal(name, "תוכנית 🌱.docx");
 	const xml = parts["word/document.xml"] ?? "";

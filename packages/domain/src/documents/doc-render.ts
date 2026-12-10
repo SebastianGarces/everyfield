@@ -63,7 +63,7 @@ export async function renderDocPdf(
 	const doc = printedDoc(source);
 	const values = fieldValues(doc);
 	if (Object.values(values).some(unsafe)) throw new RenderFailed();
-	const context = () => renderContext(values.church_name ?? doc.title, values, theme, doc.class, meeting);
+	const context = () => renderContext(values.church_name ?? "", values, theme, doc.class, meeting);
 	try {
 		const mode = needsSplit(doc) ? await splitPoint(context(), doc) : ({ kind: "single" } as const);
 		const checks = hasCheckColumn(doc) ? await checkOffsets(context(), doc, mode) : new Map();
