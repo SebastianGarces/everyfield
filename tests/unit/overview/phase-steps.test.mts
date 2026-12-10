@@ -31,7 +31,8 @@ const titles = (markup: string) =>
 	[...markup.matchAll(/<li[^>]*>.*?<p class="[^"]*font-medium[^"]*">(.*?)<\/p>/g)].map((m) =>
 		(m[1] ?? "").replace(/<[^>]+>/g, "").replace(" (done)", ""),
 	);
-const links = (markup: string) => [...markup.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[2], m[1]]);
+const links = (markup: string) =>
+	[...markup.matchAll(/<a[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => [m[2], m[1]]);
 
 const ADD = "Add the people you already know";
 const VISION = "Plan your first Vision Meeting";
