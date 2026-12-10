@@ -344,6 +344,8 @@ function resumeFrom(f: {
 	extraPeople: boolean;
 	reading: z.infer<typeof c.foundationReading>;
 	values: boolean;
+	practice: boolean;
+	promotion: boolean;
 }) {
 	return c.resumeResult.parse({
 		status: "available",
@@ -367,6 +369,8 @@ function resumeFrom(f: {
 			: { status: "unfinished" },
 		reading: f.reading,
 		values: f.values ? "recorded" : "missing",
+		practiceService: f.practice ? "planned" : "missing",
+		promotionPlan: f.promotion ? "chosen" : "missing",
 	});
 }
 const entryRow = z.object({
@@ -386,6 +390,8 @@ const entryRow = z.object({
 	target_date: z.string().nullable(),
 	schedule_revision: z.string().nullable(),
 	values: z.boolean(),
+	practice: z.boolean(),
+	promotion: z.boolean(),
 	creation: z.unknown(),
 	extra_people: z.boolean(),
 	candidates: z.array(
@@ -444,6 +450,10 @@ export async function plantEntry(tx: Pick<Tx, "execute">, ctx: OnboardingReadCon
   EXISTS(SELECT FROM document d JOIN document_revision dr ON dr.id=d.current_revision_id AND dr.tenant_id=d.tenant_id
    WHERE d.tenant_id=${plantId}::uuid AND d.kind='core_values' AND d.archived_at IS NULL AND length(btrim(dr.body))>0
    AND dr.import_state IS DISTINCT FROM 'failed') AS values,
+  EXISTS(SELECT FROM meeting m WHERE m.plant_id=${plantId}::uuid AND m.type='prelaunch_practice' AND m.retired_at IS NULL
+   AND m.status<>'cancelled') AS practice,
+  EXISTS(SELECT FROM launch_milestone lm WHERE lm.plant_id=${plantId}::uuid AND lm.template_key='promotion.plan'
+   AND lm.removed_at IS NULL AND lm.completed_at IS NOT NULL) AS promotion,
   (SELECT result FROM cr) AS creation,
   EXISTS(SELECT FROM person WHERE plant_id=${plantId}::uuid AND state='live'
    AND id::text IS DISTINCT FROM (SELECT result->'ownerSeat'->>'personId' FROM cr)) AS extra_people,
@@ -488,6 +498,8 @@ export async function plantEntry(tx: Pick<Tx, "execute">, ctx: OnboardingReadCon
 			extraPeople: r.extra_people,
 			reading: readingFrom(plantId, r.candidates, rows),
 			values: r.values,
+			practice: r.practice,
+			promotion: r.promotion,
 		}),
 	};
 }

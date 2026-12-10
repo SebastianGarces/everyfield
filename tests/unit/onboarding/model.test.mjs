@@ -62,6 +62,8 @@ function server() {
 		completion: { status: "unfinished" },
 		reading: { status: "incomplete" },
 		values: "missing",
+		practiceService: "missing",
+		promotionPlan: "missing",
 	});
 	const bump = () => (s.resume.revision = String(Number(s.resume.revision) + 1));
 	function act(op, cmd) {
@@ -352,6 +354,8 @@ const resumeOf = (patch) => ({
 	completion: { status: "unfinished" },
 	reading: { status: "incomplete" },
 	values: "missing",
+	practiceService: "missing",
+	promotionPlan: "missing",
 	...patch,
 });
 const plantEntry = (patch) => ({ kind: "plant", plantName: "Harvest Point", resume: resumeOf(patch) });
