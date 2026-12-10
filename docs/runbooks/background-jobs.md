@@ -1,8 +1,8 @@
 # Background jobs: failures, recovery and the load run
 
 This page is for an operator of the development database or a disposable one. The commands refuse any other database,
-and none of them turns on a production schedule. Production schedules stay off until Sebastian turns them on as
-configuration (release gate G-LOAD, [execution](../architecture/execution.md)).
+and none of them changes a production schedule. Production runs `/api/cron/jobs` on the schedule in `apps/web/vercel.json`
+(see "Cadence and compute cost" below; release gate G-LOAD, [execution](../architecture/execution.md)).
 
 ## See the jobs that need you
 

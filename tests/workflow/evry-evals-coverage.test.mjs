@@ -66,21 +66,14 @@ function coveredOperations() {
 	return covered;
 }
 
-function coverageProblems(operations, covered, baseline) {
-	const problems = [];
-	const known = new Set(operations);
-	for (const op of operations)
-		if (!covered.has(op) && !baseline.includes(op))
-			problems.push(`${op} has no eval case in tests/evry/evals/*.cases.json and is not in the baseline`);
-	for (const op of baseline) {
-		if (!known.has(op))
-			problems.push(`${op} is in the baseline but no adapter exports it: remove it from the baseline`);
-		else if (covered.has(op)) problems.push(`${op} now has an eval case: remove it from the baseline`);
-	}
-	return problems;
+function coverageProblems(operations, covered) {
+	return operations
+		.filter((op) => !covered.has(op))
+		.map(
+			(op) =>
+				`${op} has no eval case: record one in tests/evry/evals/*.cases.json (.agents/skills/test-standard/SKILL.md)`,
+		);
 }
-
-const baseline = JSON.parse(readFileSync(path("tests/workflow/evry-evals-baseline.json"), "utf8"));
 
 test("INV-OPS102: discovery finds exactly the operations and catalog tools the package registers", () => {
 	const { operations, tools } = registered();
@@ -88,27 +81,14 @@ test("INV-OPS102: discovery finds exactly the operations and catalog tools the p
 	assert.deepEqual(discoverCatalogTools(), tools);
 });
 
-test("INV-OPS102: the baseline is sorted, unique and one name each", () => {
-	assert.deepEqual(baseline, [...new Set(baseline)].sort());
-});
-
-test("INV-OPS102: every adapter operation and catalog tool has an eval case or sits in the shrinking baseline", () => {
+test("INV-OPS102: every adapter operation and catalog tool has an eval case", () => {
 	const names = [...discoverOperations(), ...discoverCatalogTools()];
-	assert.deepEqual(coverageProblems(names, coveredOperations(), baseline), []);
+	assert.deepEqual(coverageProblems(names, coveredOperations()), []);
 });
 
-test("INV-OPS102: an uncovered operation or catalog tool, a covered baseline entry and a vanished baseline entry each fail by name", () => {
-	const ops = ["people.a", "people.b"];
-	assert.deepEqual(coverageProblems(ops, new Set(["people.a"]), []), [
-		"people.b has no eval case in tests/evry/evals/*.cases.json and is not in the baseline",
-	]);
-	assert.deepEqual(coverageProblems(["people.a", "evry.pickRows"], new Set(["people.a"]), []), [
-		"evry.pickRows has no eval case in tests/evry/evals/*.cases.json and is not in the baseline",
-	]);
-	assert.deepEqual(coverageProblems(ops, new Set(["people.a", "people.b"]), ["people.b"]), [
-		"people.b now has an eval case: remove it from the baseline",
-	]);
-	assert.deepEqual(coverageProblems(ops, new Set(ops), ["people.gone"]), [
-		"people.gone is in the baseline but no adapter exports it: remove it from the baseline",
+test("INV-OPS102: an uncovered operation or catalog tool fails by name", () => {
+	assert.deepEqual(coverageProblems(["people.a", "people.b", "evry.pickRows"], new Set(["people.a"])), [
+		"people.b has no eval case: record one in tests/evry/evals/*.cases.json (.agents/skills/test-standard/SKILL.md)",
+		"evry.pickRows has no eval case: record one in tests/evry/evals/*.cases.json (.agents/skills/test-standard/SKILL.md)",
 	]);
 });

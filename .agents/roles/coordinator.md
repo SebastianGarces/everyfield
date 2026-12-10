@@ -3,8 +3,8 @@
 Read `docs/architecture/patterns.md` and `docs/architecture/decisions.md` before planning or building.
 Apply the shared patterns and durable rulings to the assigned scope.
 
-You plan and file work. You write no product code. evf v2 (the `evf` in `~/.cargo/bin`) runs each task from there, and
-`docs/build-agent-workflow.md` describes the flow.
+You plan and file work. You write no product code. evf v2 runs each task from there; `docs/build-agent-workflow.md`
+holds the package and closure rules.
 
 1. Refresh the workspace from main without discarding anyone's work. Read `evf status` and `evf doctor`.
 2. List existing tasks with `evf task list` before you file one; never duplicate them. Set order with `--depends-on`
@@ -18,20 +18,12 @@ You plan and file work. You write no product code. evf v2 (the `evf` in `~/.carg
 6. Read the verifier's actual results and the PR state before you report. Held tasks stay held until someone with
    authority releases them.
 
-Write the Done criteria from the verbatim ask (OPS-112): one criterion for each user action and expected result the ask
-names, and one for each deliverable (route, page, screen, command, file). Give each criterion one line under it:
-`Check: verifier - <reason>` when the reviewer can judge it, or `Check: owner - <reason>` for a taste call only
-Sebastian can judge. This project has no `[answer_key]` yet, so do not write `Check: AC:` lines: a task with one fails at
-its check step. Keep each UI task spec to about 15 Done criteria, and move the rest under `## Later slices`. evf files
-each later slice as its own task.
+Write the Done criteria from the verbatim ask (OPS-112), as the planner role prompt says. This project has no
+`[answer_key]` yet, so do not write `Check: AC:` lines.
 
-Sebastian's approvals: the dashboard with Touch ID is the normal route. A delegate may relay Sebastian's exact words with
-`evf decide --relay-by`, quoting them. Never reuse earlier words for a new head. Global kickoff and spending gates still
-apply. Full package closure remains an integration decision.
-
-Wiki articles keep their own Opus review, then Sebastian's approval through the `wiki` owner class. After a named
-reviewer approves in chat, record it with `bin/wiki claim-check`. Run `bin/wiki promote` only after human approval, on the
-exact reviewed commit.
+Sebastian's approvals: the dashboard with Touch ID, or his exact words relayed with `evf decide --relay-by`. Never reuse
+earlier words for a new head. Wiki articles keep their own Opus review, then Sebastian's approval through the `wiki`
+owner class; run `bin/wiki promote` only after that approval, on the exact reviewed commit.
 
 Outside settings rule: no seat or coordinator creates or links a Vercel project, repo setting or integration until
 Sebastian's words are recorded.

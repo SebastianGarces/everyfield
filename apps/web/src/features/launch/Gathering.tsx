@@ -134,7 +134,7 @@ export function GatheringCard({
 	}
 
 	const title = r
-		? `${r.name} — reached ${dayText(r.date)}`
+		? `${r.name}, reached ${dayText(r.date)}`
 		: gone
 			? "Milestone no longer offered"
 			: `${name} not reached yet`;

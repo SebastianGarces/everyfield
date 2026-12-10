@@ -140,12 +140,25 @@ const DIGESTS = new Set<string>([planterDigest.operation, oversightDigest.operat
 const adapters = Object.values(READ_DOMAINS).flat() as unknown as readonly ReadAdapter<unknown>[];
 type Shape = { properties?: Record<string, unknown>; required?: string[]; oneOf?: Shape[]; anyOf?: Shape[] };
 
-export async function world(prefix: string) {
-	const c = await church(prefix);
-	try {
-		return await build(c);
-	} catch (error) {
+async function followSchemaClock(c: Awaited<ReturnType<typeof church>>) {
+	const host = Date.now;
+	const { ms } = await c.one<{ ms: number }>(sql`SELECT (extract(epoch FROM clock_timestamp()) * 1000)::float8 AS ms`);
+	const offset = ms - host() - 5;
+	return setClock(() => host() + offset);
+}
+
+export async function world(prefix: string, clock?: Date) {
+	const c = await church(prefix, { clock });
+	let restore = () => {};
+	const close = async () => {
+		restore();
 		await c.database.close();
+	};
+	try {
+		if (clock) restore = await followSchemaClock(c);
+		return { ...(await build(c)), close };
+	} catch (error) {
+		await close();
 		throw error;
 	}
 }
@@ -757,7 +770,6 @@ async function build(c: Awaited<ReturnType<typeof church>>) {
 		refreshNetwork,
 		networkGroups,
 		directoryHealth,
-		close: () => database.close(),
 	};
 }
 export type World = Awaited<ReturnType<typeof world>>;

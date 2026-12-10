@@ -83,7 +83,7 @@ const offered: Offers = {
 test("when the offered milestones can't load, the Launch plan says so and still shows the milestone the church uses", () => {
 	const page = screen(plan(milestone), lost);
 	assert.match(page, /The milestones your network or sending church offer could not load/);
-	assert.match(page, /Constituted as a church — reached Oct 11, 2026/);
+	assert.match(page, /Constituted as a church, reached Oct 11, 2026/);
 	assert.match(page, /chosen by Hill Country Network/);
 	assert.match(page, /Voted in\./);
 	assert.doesNotMatch(page, /Launch Sunday countdown/);
@@ -104,7 +104,7 @@ test("when the offered milestones can't load on Launch Sunday, the countdown sta
 
 test("a Member reads the path and the record with no control to switch, record, correct or clear", () => {
 	const page = screen(plan(milestone), null, false);
-	assert.match(page, /Constituted as a church — reached Oct 11, 2026/);
+	assert.match(page, /Constituted as a church, reached Oct 11, 2026/);
 	assert.doesNotMatch(page, /Record reached|Correct|Clear record|Use Launch Sunday instead|Use this milestone/);
 	const gone = screen(plan({ ...milestone, offered: null, reached: null }), null, false);
 	assert.match(gone, /No longer offered by Hill Country Network/);
