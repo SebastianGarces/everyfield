@@ -45,13 +45,13 @@ export type DocumentsQuery = {
 };
 
 type MeetingChoice = { id: string; title: string; when: string };
-export type MeetingChoices = { applies: boolean; noun: string; meetings: MeetingChoice[]; defaultId: string | null };
+export type MeetingChoices = { applies: boolean; noun: string; meetings: MeetingChoice[] };
 export const NO_MEETING = "none";
 const MEETING_FIELDS = new Set(["meeting_date", "meeting_number"]);
 
 export function pickedMeeting(choices: MeetingChoices | null, pick: string | null): string | null {
 	if (!choices?.applies || pick === NO_MEETING) return null;
-	return choices.meetings.some((meeting) => meeting.id === pick) ? pick : choices.defaultId;
+	return choices.meetings.some((meeting) => meeting.id === pick) ? pick : (choices.meetings[0]?.id ?? null);
 }
 
 export function formFields(template: Template, meetingId: string | null) {

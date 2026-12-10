@@ -80,30 +80,32 @@ export async function libraryDoc(
 	return fillStatementSlots(await forkTemplate(template, { id: template.id, data }), statement);
 }
 
-const hasMeetingDate = (nodes: readonly BlockNode[]) =>
-	nodes.some((node) => node.type === "writeIn" && node.attrs?.key === "meeting_date");
+const MEETING_NAME: BlockNode = {
+	type: "writeIn",
+	attrs: { label: "Meeting", key: "meeting_name", kind: "text", width: 0 },
+};
 
 function forMeeting(doc: DocDocument, meeting: AgendaMeeting | undefined): DocDocument {
 	if (!meeting) return doc;
-	let named = false;
-	const walk = (nodes: readonly BlockNode[]): BlockNode[] =>
-		nodes.map((node): BlockNode => {
-			if (node.type === "paragraph" && node.attrs?.style === "kicker")
-				return { ...node, content: [{ type: "text", text: meeting.kind }] };
-			if (node.type === "box") return { ...node, content: walk(node.content ?? []) };
-			if (node.type !== "columns") return node;
-			const columns = node.content.map((col) => ({ ...col, content: walk(col.content ?? []) }));
-			if (named || !columns.some((col) => hasMeetingDate(col.content))) return { ...node, content: columns };
-			const empty = columns.findIndex((col) => col.content.length === 0);
-			if (empty < 0) return { ...node, content: columns };
-			named = true;
-			const name: BlockNode = {
-				type: "writeIn",
-				attrs: { label: "Meeting", key: "meeting_name", kind: "text", width: 0 },
-			};
-			return { ...node, content: columns.map((col, i) => (i === empty ? { ...col, content: [name] } : col)) };
-		});
-	return { ...doc, body: { ...doc.body, content: walk(doc.body.content ?? []) } };
+	const kindNamed = (node: BlockNode): BlockNode =>
+		node.type === "paragraph" && node.attrs?.style === "kicker"
+			? { ...node, content: [{ type: "text", text: meeting.kind }] }
+			: node;
+	const content = (doc.body.content ?? []).map((node): BlockNode => {
+		if (node.type !== "columns") return node;
+		const columns = node.content.map((col) => ({ ...col, content: col.content ?? [] }));
+		const dated = columns.some((col) =>
+			col.content.some((inner) => inner.type === "writeIn" && inner.attrs?.key === "meeting_date"),
+		);
+		return {
+			...node,
+			content: columns.map((col) => ({
+				...col,
+				content: dated && col.content.length === 0 ? [MEETING_NAME] : col.content.map(kindNamed),
+			})),
+		};
+	});
+	return { ...doc, body: { ...doc.body, content } };
 }
 
 async function rendering<T>(render: () => Promise<T>): Promise<T> {

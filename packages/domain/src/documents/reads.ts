@@ -134,13 +134,13 @@ async function meetingChoices(db: Reader, authority: RequestActor, raw: unknown)
 	const viewer = plantViewer(authority);
 	if (!viewer) deny("unavailable");
 	const kinds = meetingKindsFor(input.templateId);
-	if (kinds.length === 0) return { applies: false, noun: "", meetings: [], defaultId: null };
+	if (kinds.length === 0) return { applies: false, noun: "", meetings: [] };
 	const found = await readMeetingChoices(db, viewer, kinds);
 	if (!found) deny("unavailable");
 	const thisYear = new Date().getUTCFullYear();
 	const meetings = found.map((m) => ({ id: m.id, title: meetingTitle(m), when: meetingWhen(m, thisYear) }));
 	const noun = kinds.map((kind) => `${kind} meetings`).join(" or ");
-	return { applies: true, noun, meetings, defaultId: meetings[0]?.id ?? null };
+	return { applies: true, noun, meetings };
 }
 
 type Artifact = { db: Database | Transaction; storage: PrivateStorage | null };
