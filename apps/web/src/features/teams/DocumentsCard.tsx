@@ -1,7 +1,10 @@
 import { Card, CardHeader, CardHeading, CardTitle, IntentLink, StatePanel } from "@everyfield/ui/controls";
 import type { MinistryDocuments } from "@everyfield/domain/documents";
 
-const OPENS_IN = { library: "/documents", church: "/documents/church" };
+const templateHref = {
+	library: (id: string) => `/documents?template=${id}#selected-template`,
+	church: (id: string) => `/documents/church?template=${id}`,
+};
 
 export function DocumentsCard({ documents }: { documents: MinistryDocuments | null }) {
 	return (
@@ -26,7 +29,7 @@ export function DocumentsCard({ documents }: { documents: MinistryDocuments | nu
 						links={documents.templates.map((t) => ({
 							key: t.id,
 							name: t.name,
-							href: `${OPENS_IN[t.opensIn]}?template=${t.id}`,
+							href: templateHref[t.opensIn](t.id),
 						}))}
 					/>
 					<Group

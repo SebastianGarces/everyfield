@@ -171,7 +171,8 @@ function TemplatePicker({
 	startWith: string | null;
 }) {
 	const { pathname, params } = useAddress();
-	const [open, setOpen] = useState(startWith !== null);
+	const linked = params.has("template") ? startWith : null;
+	const [open, setOpen] = useState(linked !== null);
 	const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
 	const [edited, setEdited] = useState<ReadonlyMap<string, TemplateDetails>>(new Map());
 	const [message, setMessage] = useState<string | null>(null);
@@ -232,7 +233,7 @@ function TemplatePicker({
 					description="Pick a template. Everyfield copies it for your church plant and fills in your church's details."
 				/>
 				<PickerList
-					startWith={params.has("template") ? startWith : null}
+					startWith={linked}
 					all={all}
 					chosen={pending ? chosen : null}
 					message={message}

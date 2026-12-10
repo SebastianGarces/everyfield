@@ -44,7 +44,7 @@ test("AC:CASE-DOC-001 each template opens where it can be used, and each church 
 	});
 	assert.deepEqual(links(html), [
 		["Child Protection Policy", "/documents/church?template=child-protection-policy"],
-		["Launch Sunday Checklists", "/documents?template=launch-sunday-checklists"],
+		["Launch Sunday Checklists", "/documents?template=launch-sunday-checklists#selected-template"],
 		["Our child safety rules", "/documents/church/d1"],
 		...LIBRARIES,
 	]);

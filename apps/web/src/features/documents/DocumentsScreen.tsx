@@ -592,7 +592,11 @@ export function DocumentsScreen({
 						</div>
 					)}
 				</div>
-				<aside ref={panel} className="scroll-mt-20 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
+				<aside
+					ref={panel}
+					id="selected-template"
+					className="scroll-mt-20 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
+				>
 					<Card className="gap-4">
 						{selected && activeFormat ? (
 							<TemplatePanel
