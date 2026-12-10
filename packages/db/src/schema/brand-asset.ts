@@ -35,7 +35,10 @@ export async function processBrandAsset(
 	bytes: Uint8Array,
 	mediaType: BrandAssetMedia,
 	trim: boolean,
+	fontConfig: string,
 ): Promise<ProcessedAsset> {
+	process.env.FONTCONFIG_FILE = fontConfig;
+	process.env.PANGOCAIRO_BACKEND = "fontconfig";
 	try {
 		if (!matchesSignature(bytes, mediaType)) throw Error("signature");
 		if (mediaType === "image/svg+xml" && !svgIsSafe(Buffer.from(bytes).toString("utf8"))) throw Error("unsafe_svg");

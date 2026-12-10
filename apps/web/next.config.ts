@@ -23,6 +23,7 @@ const config: NextConfig = {
 			"../../packages/reference/src/freeze.json",
 			"../../packages/reference/src/artifacts.json",
 			"../../packages/domain/src/documents/fonts/*.ttf",
+			"../../packages/domain/src/documents/fonts/fonts.conf",
 		],
 	},
 	typescript: { ignoreBuildErrors: true },

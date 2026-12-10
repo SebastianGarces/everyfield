@@ -42,14 +42,14 @@ export function agendaDocument(ctx: Ctx, spec: AgendaSpec) {
 							weight: 700,
 							color: p.ink,
 							use: "agenda start time",
-							figures: true,
+							figures: "columnFigures",
 							style: { marginRight: SP[1] },
 						})}
 						{T(ctx, `${s.minutes} min`, {
 							size: SIZE.xs - 1,
 							color: p.mutedText,
 							use: "agenda minutes",
-							figures: true,
+							figures: "columnFigures",
 						})}
 					</View>,
 					Cellt(ctx, s.title, { bold: true, use: "agenda segment" }),
@@ -98,7 +98,7 @@ export function agendaDocument(ctx: Ctx, spec: AgendaSpec) {
 					color: p.mutedText,
 					use: "agenda kicker",
 					caps: true,
-					figures: true,
+					figures: "inlineFigures",
 				})}
 			</View>
 			<View style={{ borderBottomWidth: 2, borderColor: p.primary, marginTop: SP[2], marginBottom: SP[3] }} />

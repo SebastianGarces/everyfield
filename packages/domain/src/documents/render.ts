@@ -4,12 +4,20 @@ import { renderDocumentWithLayout, type ElementInfo } from "@formepdf/core";
 import type { Style } from "@formepdf/react";
 import { hash } from "../operations/canonical.ts";
 import type { AgendaMeeting } from "./agenda-meeting.ts";
-import { brandFontsLack, fontDigests } from "./fonts.ts";
+import { fontDigests, fontLacks } from "./fonts.ts";
 import { finishForm } from "./pdf-post.ts";
 import { ContrastLog } from "./contrast.ts";
 import type { Ctx } from "./layouts/blocks.tsx";
 import { contentSnapshot } from "./templates/registry.ts";
-import { FALLBACK, makePalette, themeTokensDigest, type RenderClass, type RenderTheme } from "./theme.ts";
+import {
+	FALLBACK,
+	FONT,
+	makePalette,
+	themeFonts,
+	themeTokensDigest,
+	type RenderClass,
+	type RenderTheme,
+} from "./theme.ts";
 
 export const RENDER_PROFILE = {
 	engine: "forme",
@@ -61,17 +69,18 @@ export type PdfRender = {
 
 type Styled = { style?: Style; children?: ReactNode };
 
-function lacksGlyphs(node: ReactNode): boolean {
-	if (typeof node === "string") return brandFontsLack(node);
-	if (Array.isArray(node)) return node.some(lacksGlyphs);
-	return isValidElement<Styled>(node) && lacksGlyphs(node.props.children);
+function lacksGlyphs(node: ReactNode, family: string): boolean {
+	if (typeof node === "string") return fontLacks(family, node);
+	if (Array.isArray(node)) return node.some((child) => lacksGlyphs(child, family));
+	return isValidElement<Styled>(node) && lacksGlyphs(node.props.children, node.props.style?.fontFamily ?? family);
 }
 
 const PRESENTATION_SELECTORS = /[\uFE0E\uFE0F]/gu;
 
 function withFallbacks(element: ReactElement<Styled>): ReactElement<Styled> {
 	const { style, children } = element.props;
-	const fontFamily = style?.fontFamily && [style.fontFamily, ...FALLBACK].join(", ");
+	const own = style?.fontFamily;
+	const fontFamily = own && [own, ...FALLBACK.filter((family) => family !== own)].join(", ");
 	const restyle = (node: ReactNode): ReactNode =>
 		typeof node === "string"
 			? node.replace(PRESENTATION_SELECTORS, "")
@@ -86,13 +95,11 @@ function withFallbacks(element: ReactElement<Styled>): ReactElement<Styled> {
 	});
 }
 
-export function layOut(element: ReactElement) {
-	return renderDocumentWithLayout(
-		isValidElement<Styled>(element) && lacksGlyphs(element) ? withFallbacks(element) : element,
-	);
+export function layOut(element: ReactElement<Styled>) {
+	return renderDocumentWithLayout(lacksGlyphs(element, FONT.body) ? withFallbacks(element) : element);
 }
 
-export async function renderPdfElement(element: ReactElement): Promise<PdfRender> {
+export async function renderPdfElement(element: ReactElement<Styled>): Promise<PdfRender> {
 	const laid = await layOut(element);
 	const text = laid.layout.pages.map((page) => {
 		const lines: string[] = [];
@@ -103,7 +110,7 @@ export async function renderPdfElement(element: ReactElement): Promise<PdfRender
 		for (const node of page.elements) walk(node);
 		return lines;
 	});
-	const done = await finishForm(laid.pdf);
+	const done = await finishForm(laid.pdf, element.props.style?.fontFamily ?? FONT.body);
 	return { bytes: finish(done.bytes), pages: laid.layout.pages.length, text, fields: done.fields };
 }
 
@@ -114,7 +121,16 @@ export function renderContext(
 	documentClass: RenderClass,
 	meeting?: AgendaMeeting,
 ): Ctx {
-	return { p: makePalette(theme), theme, documentClass, church, values, log: new ContrastLog(), meeting };
+	return {
+		p: makePalette(theme),
+		fonts: themeFonts(theme),
+		theme,
+		documentClass,
+		church,
+		values,
+		log: new ContrastLog(),
+		meeting,
+	};
 }
 
 export function digestOf(bytes: Buffer) {
