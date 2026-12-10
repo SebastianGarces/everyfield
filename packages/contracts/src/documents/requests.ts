@@ -154,6 +154,13 @@ export const useForChurchRequest = z.strictObject({
 	requestKey: z.string().trim().min(1).max(80),
 });
 export const ownedDocumentRequest = z.strictObject({ documentId: recordId });
+const ownedVersion = z.int().min(1).max(1_000_000);
+export const ownedVersionRequest = z.strictObject({ documentId: recordId, version: ownedVersion });
+export const ownedFileRequest = z.strictObject({
+	documentId: recordId,
+	version: ownedVersion.optional(),
+	format: z.enum(["pdf", "docx"]),
+});
 export const generatedDocumentRequest = z.strictObject({ documentId: recordId });
 export const listOwnedRequest = z.strictObject({});
 export const listCopySourcesRequest = z.strictObject({});

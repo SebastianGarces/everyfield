@@ -9,8 +9,8 @@ import {
 	type ResourceAuthorizer,
 } from "@everyfield/db/schema";
 import "server-only";
-import { liveRead } from "../access/session.ts";
-import { deny, type PlantViewer } from "./access.ts";
+import { liveRead, type RequestActor } from "../access/session.ts";
+import { deny, plantViewer, type PlantViewer } from "./access.ts";
 
 export const PAGE = 100;
 export const MEDIA = {
@@ -43,6 +43,25 @@ export function gateSql(scope: Scope, admin: boolean) {
 
 export function plantScope(viewer: PlantViewer): Scope {
 	return { kind: "plant", tenantId: viewer.plantId, accountId: viewer.accountId, access: viewer.access };
+}
+
+export function accountScope(authority: RequestActor): Scope | null {
+	if (authority.actor.context.kind !== "account") return null;
+	const accountId = authority.actor.accountId;
+	return {
+		kind: "account",
+		tenantId: accountId,
+		accountId,
+		access: { session: authority.session, owner: { kind: "account", id: accountId } },
+	};
+}
+
+export function ownScope(authority: RequestActor): Scope | null {
+	const account = accountScope(authority);
+	if (account) return account;
+	const viewer = plantViewer(authority);
+	if (!viewer) return null;
+	return { kind: "account", tenantId: viewer.accountId, accountId: viewer.accountId, access: viewer.access };
 }
 
 export function iso(value: unknown) {

@@ -47,6 +47,7 @@ import { BlockShortcuts, LeaveDialog, SaveStatusText, type SaveStatus } from "..
 import { EditorToolbar } from "../church/editor/Toolbar.tsx";
 import { importWritten } from "../fetch.ts";
 import { documentProblem, type WrittenView } from "../model.ts";
+import { OwnDocument } from "./OwnDocument.tsx";
 import { CopiedNote, SECTION, TextRevisionNote } from "./notes.tsx";
 import {
 	EMPTY,
@@ -101,6 +102,7 @@ export default function NativeEditor({
 	const errors = useStore(store, (state) => state.errors);
 	const note = useStore(store, (state) => state.note);
 	const refused = useStore(store, (state) => state.refused);
+	const view = useStore(store, (state) => state.view);
 	const [archiveOpen, setArchiveOpen] = useState(false);
 	const fileInput = useRef<HTMLInputElement>(null);
 
@@ -181,141 +183,164 @@ export default function NativeEditor({
 					title={title.trim() || (saved.id ? saved.title : "New document")}
 					subtitle={SECTION[scope]}
 				/>
-				{saved.kind === "core_values" || doc?.copied || saved.textRevision ? (
-					<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
-						{saved.kind === "core_values" ? (
-							<div>
-								<Tag>Core values</Tag>
-							</div>
-						) : null}
-						{doc?.copied ? <CopiedNote /> : null}
-						{saved.textRevision ? <TextRevisionNote /> : null}
-					</div>
-				) : null}
-				<div className="w-full max-w-[816px] self-center">
-					<Field label="Title" error={errors.title}>
-						<Input
-							ref={doc && !moved?.titleFocused ? undefined : focusOnMount}
-							value={title}
-							maxLength={200}
-							onChange={(event) => {
-								actions.typeTitle(event.target.value);
-								if (editor && actions.unsaved(editor)) armLeaveHold();
-							}}
-						/>
-					</Field>
-				</div>
-				<div className="flex w-full max-w-[816px] flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
-					{conflict ? (
-						<p role="status" aria-live="polite" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-							<span className="text-magenta-600 text-pretty">Not saved. {phase.reason}</span>
-							<Button variant="outline" size="sm" icon={Refresh01Icon} onClick={reload}>
-								Discard my edits and reload
-							</Button>
-						</p>
-					) : saved.id || status.kind !== "saved" ? (
-						<SaveStatusText status={status} revision={saved.revision} accepted={null} onRetry={() => void save()} />
-					) : (
-						<p role="status" className="text-sm text-text-2">
-							New document. Nothing is saved yet.
-						</p>
-					)}
-					<form
-						className="flex flex-wrap items-center gap-2"
-						{...shortcutMark(SAVE_SHORTCUT)}
-						onSubmit={(event) => {
-							event.preventDefault();
-							const fromButton = (event.nativeEvent as SubmitEvent).submitter !== null;
-							void save().then((ok) => ok && fromButton && editor?.view.focus());
-						}}
-					>
-						<Button
-							variant="secondary"
-							size="sm"
-							icon={FileImportIcon}
-							disabled={!canStore || busy || bodyChanged || (saved.id !== null && changed)}
-							onClick={() => fileInput.current?.click()}
-						>
-							Import a text or Word file
-						</Button>
-						<input
-							ref={fileInput}
-							type="file"
-							tabIndex={-1}
-							aria-hidden="true"
-							accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-							className="hidden"
-							onChange={(event) => {
-								const file = event.target.files?.[0];
-								event.target.value = "";
-								if (file && editor) actions.importFile(editor, file);
-							}}
-						/>
-						{saved.id ? (
-							<Menu>
-								<MenuTrigger asChild>
-									<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
-								</MenuTrigger>
-								<MenuContent align="end">
-									{saved.kind === "native" ? (
-										<MenuItem icon={StarIcon} disabled={busy || changed} onSelect={() => void actions.designate(scope)}>
-											Use as core values
-										</MenuItem>
-									) : null}
-									<MenuItem icon={Archive02Icon} onSelect={() => setArchiveOpen(true)}>
-										Archive document
-									</MenuItem>
-								</MenuContent>
-							</Menu>
-						) : null}
-						<Button
-							variant="primary"
-							size="sm"
-							icon={FloppyDiskIcon}
-							loading={busy}
-							disabled={!changed && phase.kind !== "failed"}
-							type="submit"
-						>
-							Save
-						</Button>
-					</form>
-				</div>
-				{changed && saved.id ? (
-					<p className="w-full max-w-[816px] self-center text-sm text-text-2">
-						Save your edits before you import a file or use this document as core values.
-					</p>
-				) : null}
-				{!canStore ? (
-					<p className="w-full max-w-[816px] self-center text-sm text-text-2">
-						Import is not available right now. You can still type and save the text.
-					</p>
-				) : null}
-				{note ? (
-					<p role="status" className="w-full max-w-[816px] self-center text-sm text-text-2 text-pretty">
-						{note}
-					</p>
-				) : null}
-				<div className="sticky top-[calc(var(--ef-topbar-h)+28px)] z-20 w-full max-w-[816px] self-center overflow-hidden rounded-card bg-surface-raised shadow-[0_0_0_1px_var(--ef-line)]">
-					{editor ? (
-						<>
-							<EditorToolbar editor={editor} />
-							<BlockControls editor={editor} palette={null} />
-							{refused ? (
-								<div className="px-3 py-2">
-									<ProblemText data-table-refused="">{TABLE_REFUSED}</ProblemText>
+				<OwnDocument
+					saved={
+						scope === "account" && saved.id ? { id: saved.id, title: saved.title, revision: saved.revision } : null
+					}
+					canEdit
+					unsaved={changed}
+					view={view}
+					onView={actions.show}
+				>
+					{saved.kind === "core_values" || doc?.copied || saved.textRevision ? (
+						<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
+							{saved.kind === "core_values" ? (
+								<div>
+									<Tag>Core values</Tag>
 								</div>
 							) : null}
-						</>
-					) : (
-						<div className="h-[49px]" />
-					)}
-				</div>
-				<InlineAlert className="w-full max-w-[816px] self-center">{errors.body}</InlineAlert>
-				<div className="ef-sheet ef-native">
-					<div className="ef-paper" ref={moved ? settleMoved : undefined}>
-						<EditorContent editor={editor} />
+							{doc?.copied ? <CopiedNote /> : null}
+							{saved.textRevision ? <TextRevisionNote /> : null}
+						</div>
+					) : null}
+					<div className="w-full max-w-[816px] self-center">
+						<Field label="Title" error={errors.title}>
+							<Input
+								ref={doc && !moved?.titleFocused ? undefined : focusOnMount}
+								value={title}
+								maxLength={200}
+								onChange={(event) => {
+									actions.typeTitle(event.target.value);
+									if (editor && actions.unsaved(editor)) armLeaveHold();
+								}}
+							/>
+						</Field>
 					</div>
-				</div>
+					<div className="flex w-full max-w-[816px] flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
+						{conflict ? (
+							<p
+								role="status"
+								aria-live="polite"
+								className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+							>
+								<span className="text-magenta-600 text-pretty">Not saved. {phase.reason}</span>
+								<Button variant="outline" size="sm" icon={Refresh01Icon} onClick={reload}>
+									Discard my edits and reload
+								</Button>
+							</p>
+						) : saved.id || status.kind !== "saved" ? (
+							<SaveStatusText
+								status={status}
+								revision={scope === "account" ? null : saved.revision}
+								accepted={null}
+								onRetry={() => void save()}
+							/>
+						) : (
+							<p role="status" className="text-sm text-text-2">
+								New document. Nothing is saved yet.
+							</p>
+						)}
+						<form
+							className="flex flex-wrap items-center gap-2"
+							{...shortcutMark(SAVE_SHORTCUT)}
+							onSubmit={(event) => {
+								event.preventDefault();
+								const fromButton = (event.nativeEvent as SubmitEvent).submitter !== null;
+								void save().then((ok) => ok && fromButton && editor?.view.focus());
+							}}
+						>
+							<Button
+								variant="secondary"
+								size="sm"
+								icon={FileImportIcon}
+								disabled={!canStore || busy || bodyChanged || (saved.id !== null && changed)}
+								onClick={() => fileInput.current?.click()}
+							>
+								Import a text or Word file
+							</Button>
+							<input
+								ref={fileInput}
+								type="file"
+								tabIndex={-1}
+								aria-hidden="true"
+								accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+								className="hidden"
+								onChange={(event) => {
+									const file = event.target.files?.[0];
+									event.target.value = "";
+									if (file && editor) actions.importFile(editor, file);
+								}}
+							/>
+							{saved.id ? (
+								<Menu>
+									<MenuTrigger asChild>
+										<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
+									</MenuTrigger>
+									<MenuContent align="end">
+										{saved.kind === "native" ? (
+											<MenuItem
+												icon={StarIcon}
+												disabled={busy || changed}
+												onSelect={() => void actions.designate(scope)}
+											>
+												Use as core values
+											</MenuItem>
+										) : null}
+										<MenuItem icon={Archive02Icon} onSelect={() => setArchiveOpen(true)}>
+											Archive document
+										</MenuItem>
+									</MenuContent>
+								</Menu>
+							) : null}
+							<Button
+								variant="primary"
+								size="sm"
+								icon={FloppyDiskIcon}
+								loading={busy}
+								disabled={!changed && phase.kind !== "failed"}
+								type="submit"
+							>
+								Save
+							</Button>
+						</form>
+					</div>
+					{changed && saved.id ? (
+						<p className="w-full max-w-[816px] self-center text-sm text-text-2">
+							Save your edits before you import a file or use this document as core values.
+						</p>
+					) : null}
+					{!canStore ? (
+						<p className="w-full max-w-[816px] self-center text-sm text-text-2">
+							Import is not available right now. You can still type and save the text.
+						</p>
+					) : null}
+					{note ? (
+						<p role="status" className="w-full max-w-[816px] self-center text-sm text-text-2 text-pretty">
+							{note}
+						</p>
+					) : null}
+					<div className="sticky top-[calc(var(--ef-topbar-h)+28px)] z-20 w-full max-w-[816px] self-center overflow-hidden rounded-card bg-surface-raised shadow-[0_0_0_1px_var(--ef-line)]">
+						{editor ? (
+							<>
+								<EditorToolbar editor={editor} />
+								<BlockControls editor={editor} palette={null} />
+								{refused ? (
+									<div className="px-3 py-2">
+										<ProblemText data-table-refused="">{TABLE_REFUSED}</ProblemText>
+									</div>
+								) : null}
+							</>
+						) : (
+							<div className="h-[49px]" />
+						)}
+					</div>
+					<InlineAlert className="w-full max-w-[816px] self-center">{errors.body}</InlineAlert>
+					<div className="ef-sheet ef-native">
+						<div className="ef-paper" ref={moved ? settleMoved : undefined}>
+							<EditorContent editor={editor} />
+						</div>
+					</div>
+				</OwnDocument>
 			</div>
 			<LeaveDialog onSave={save} />
 			<ConfirmDialog

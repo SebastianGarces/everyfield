@@ -16,6 +16,7 @@ import { type RequestActor } from "../access/session.ts";
 import { deny, parse, plantViewer, readPlant, rejectInput, settle } from "./access.ts";
 import { churchWriter, stableId } from "./church-writes.ts";
 import { discoveryTemplate, ownTemplateBody } from "./own-templates.ts";
+import { ownVersions } from "./own-versions.ts";
 import { library } from "./catalog.ts";
 import { cleanOverrides } from "./merge.ts";
 import { forSubject } from "./reads.ts";
@@ -23,10 +24,12 @@ import { ARTIFACT_MAX, digestOf, renderEngineVersion } from "./render.ts";
 import {
 	MEDIA,
 	PAGE,
+	accountScope,
 	gateSql,
 	generatedFrom,
 	historyRows,
 	iso,
+	ownScope,
 	plantScope,
 	postgresCode,
 	refuseStorage,
@@ -61,17 +64,6 @@ function hashOf(body: string) {
 	return createHash("sha256").update(body, "utf8").digest("hex");
 }
 
-function accountScope(authority: RequestActor): Scope | null {
-	if (authority.actor.context.kind !== "account") return null;
-	const accountId = authority.actor.accountId;
-	return {
-		kind: "account",
-		tenantId: accountId,
-		accountId,
-		access: { session: authority.session, owner: { kind: "account", id: accountId } },
-	};
-}
-
 function viewScope(authority: RequestActor) {
 	const viewer = plantViewer(authority);
 	return accountScope(authority) ?? (viewer ? plantScope(viewer) : null);
@@ -83,14 +75,6 @@ function editScope(authority: RequestActor) {
 	const viewer = plantViewer(authority);
 	if (!viewer || viewer.access.role === "member") return null;
 	return plantScope(viewer);
-}
-
-function ownScope(authority: RequestActor): Scope | null {
-	const account = accountScope(authority);
-	if (account) return account;
-	const viewer = plantViewer(authority);
-	if (!viewer) return null;
-	return { kind: "account", tenantId: viewer.accountId, accountId: viewer.accountId, access: viewer.access };
 }
 
 function generateScope(authority: RequestActor) {
@@ -1124,6 +1108,7 @@ export const documentsWriter = {
 	...generatedWriter,
 	...mine(ownedOperations(ownScope, ownScope)),
 	createMineFromTemplate: createOwnFromTemplate,
+	...ownVersions,
 	saveNative,
 	"history.list": historyList,
 	"history.get": historyGet,

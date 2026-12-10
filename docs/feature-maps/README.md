@@ -6,7 +6,7 @@ Each feature directory under `apps/web/src/features/` describes its surfaces: th
 reaches them, the states a verifier can open and the tests, cases and browser steps that prove each behavior.
 Print one surface with `node tools/ci/feature-maps.ts show <surface-id>`.
 
-Routes mapped: 170 of 170. Not yet mapped: 0, listed in [`apps/web/feature-maps.pending.json`](../../apps/web/feature-maps.pending.json).
+Routes mapped: 171 of 171. Not yet mapped: 0, listed in [`apps/web/feature-maps.pending.json`](../../apps/web/feature-maps.pending.json).
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,8 @@ flowchart LR
     f4s2["documents.church-library"]
     f4s3["documents.church-document"]
     f4s4["documents.written"]
-    f4s5["documents.template-picker-preview"]
+    f4s5["documents.written-own"]
+    f4s6["documents.template-picker-preview"]
   end
   subgraph f5["early-access"]
     f5s0["early-access.invitations"]
@@ -190,7 +191,8 @@ flowchart LR
   f4s2 --> f4s3
   links -.-> f4s3
   f4s0 --> f4s4
-  links -.-> f4s5
+  f4s0 --> f4s5
+  links -.-> f4s6
   links -.-> f5s0
   f17s0 --> f6s0
   f14s5 --> f6s1
@@ -312,7 +314,7 @@ flowchart LR
 | [assessment-review](assessment-review.md) | [`apps/web/src/features/assessment-review/feature-map.json`](../../apps/web/src/features/assessment-review/feature-map.json) | 1 | 2 | 1 | 0 | 0 |
 | [boundaries](boundaries.md) | [`apps/web/src/features/boundaries/feature-map.json`](../../apps/web/src/features/boundaries/feature-map.json) | 2 | 1 | 0 | 0 | 0 |
 | [communication](communication.md) | [`apps/web/src/features/communication/feature-map.json`](../../apps/web/src/features/communication/feature-map.json) | 4 | 6 | 10 | 8 | 0 |
-| [documents](documents.md) | [`apps/web/src/features/documents/feature-map.json`](../../apps/web/src/features/documents/feature-map.json) | 6 | 13 | 11 | 7 | 4 |
+| [documents](documents.md) | [`apps/web/src/features/documents/feature-map.json`](../../apps/web/src/features/documents/feature-map.json) | 7 | 14 | 14 | 9 | 5 |
 | [early-access](early-access.md) | [`apps/web/src/features/early-access/feature-map.json`](../../apps/web/src/features/early-access/feature-map.json) | 1 | 1 | 1 | 0 | 0 |
 | [evry](evry.md) | [`apps/web/src/features/evry/feature-map.json`](../../apps/web/src/features/evry/feature-map.json) | 3 | 17 | 8 | 2 | 2 |
 | [feedback](feedback.md) | [`apps/web/src/features/feedback/feature-map.json`](../../apps/web/src/features/feedback/feature-map.json) | 3 | 5 | 4 | 3 | 0 |

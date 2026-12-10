@@ -10,6 +10,7 @@ function library() {
 		).toString();
 		return pdfjs;
 	});
+	loaded.catch(() => (loaded = null));
 	return loaded;
 }
 

@@ -9,10 +9,14 @@ export function bytesOf(encoded: string) {
 }
 
 export function downloadBytes(name: string, format: Format, encoded: string) {
-	const url = URL.createObjectURL(new Blob([bytesOf(encoded)], { type: MIME[format] }));
+	saveFile(new Blob([bytesOf(encoded)], { type: MIME[format] }), fileName(name, format));
+}
+
+export function saveFile(file: Blob, name: string) {
+	const url = URL.createObjectURL(file);
 	const link = document.createElement("a");
 	link.href = url;
-	link.download = fileName(name, format);
+	link.download = name;
 	document.body.append(link);
 	link.click();
 	link.remove();
