@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 export { S3Client };
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database, Transaction } from "../client.ts";
 import { file_object, audit_event } from "./tables.ts";
@@ -334,6 +334,13 @@ export async function createAuthorizedDownload(
 	await authorized(db, authorize, id, "read");
 	return { url, expiresAt: new Date(issuedAt.getTime() + 300_000).toISOString(), expiresInSeconds: 300 as const };
 }
+function deletedFrom(storage: PrivateStorage, key: string) {
+	const command = new DeleteObjectCommand({ Bucket: storage.bucket, Key: key });
+	return storage.client.send(command, { abortSignal: AbortSignal.timeout(10_000) }).then(
+		() => true,
+		() => false,
+	);
+}
 export async function deleteUnreferencedObject(
 	db: Database,
 	storage: PrivateStorage,
@@ -363,13 +370,7 @@ export async function deleteUnreferencedObject(
 		if (!generation) throw unavailable();
 		return { file, generation };
 	});
-	try {
-		await storage.client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: claimed.file.opaque_key }), {
-			abortSignal: AbortSignal.timeout(10_000),
-		});
-	} catch {
-		return { status: "unknown" as const };
-	}
+	if (!(await deletedFrom(storage, claimed.file.opaque_key))) return { status: "unknown" as const };
 	const result = await db
 		.update(file_object)
 		.set({ state: "purged", purged_at: sql`clock_timestamp()`, revision: sql`${file_object.revision}+1` })
@@ -382,4 +383,61 @@ export async function deleteUnreferencedObject(
 		)
 		.returning({ id: file_object.id });
 	return { status: result.length === 1 ? ("inaccessible" as const) : ("unknown" as const) };
+}
+const DELETES_AT_ONCE = 8;
+export async function deleteTenantObjects(
+	db: Database,
+	storage: PrivateStorage,
+	authorize: (tx: Transaction) => Promise<boolean>,
+	tenantId: string,
+	deadline: number,
+) {
+	const { held, claimed } = await db.transaction(async (tx) => {
+		const held = await tx
+			.select({ id: file_object.id })
+			.from(file_object)
+			.where(and(eq(file_object.tenant_id, tenantId), ne(file_object.state, "purged")))
+			.orderBy(asc(file_object.id))
+			.for("update");
+		if (!held.length) return { held: 0, claimed: [] };
+		if (!(await authorize(tx))) throw unavailable();
+		const claimed = await tx
+			.update(file_object)
+			.set({
+				state: "cleanup",
+				claim_generation: sql`${file_object.claim_generation}+1`,
+				revision: sql`${file_object.revision}+1`,
+				purge_requested_at: sql`coalesce(${file_object.purge_requested_at},clock_timestamp())`,
+			})
+			.where(
+				and(
+					eq(file_object.tenant_id, tenantId),
+					ne(file_object.state, "purged"),
+					sql`NOT file_is_referenced(${file_object.id})`,
+				),
+			)
+			.returning({
+				id: file_object.id,
+				key: file_object.opaque_key,
+				generation: sql<string>`${file_object.claim_generation}::text`,
+			});
+		return { held: held.length, claimed };
+	});
+	const waiting = claimed.values();
+	const gone: typeof claimed = [];
+	await Promise.all(
+		Array.from({ length: DELETES_AT_ONCE }, async () => {
+			for (const file of waiting) {
+				if (Date.now() >= deadline) return;
+				if (await deletedFrom(storage, file.key)) gone.push(file);
+			}
+		}),
+	);
+	if (!gone.length) return held === 0;
+	const purged = await db.execute(sql`UPDATE file_object f
+		SET state = 'purged', purged_at = clock_timestamp(), revision = f.revision + 1
+		FROM jsonb_to_recordset(${JSON.stringify(gone)}::jsonb) AS g(id uuid, generation bigint)
+		WHERE f.id = g.id AND f.state = 'cleanup' AND f.claim_generation = g.generation
+		RETURNING f.id`);
+	return purged.rows.length === held;
 }

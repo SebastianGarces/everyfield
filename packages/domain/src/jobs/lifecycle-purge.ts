@@ -1,8 +1,8 @@
 import "server-only";
 import { deletionSubject } from "@everyfield/contracts/settings/native";
-import type { Database } from "@everyfield/db/client";
-import { and, eq, ne } from "@everyfield/db/query";
-import { deleteUnreferencedObject, type PrivateStorage } from "@everyfield/db/schema";
+import type { Database, Transaction } from "@everyfield/db/client";
+import { and, eq } from "@everyfield/db/query";
+import { deleteTenantObjects, type PrivateStorage } from "@everyfield/db/schema";
 import * as t from "@everyfield/db/tables";
 import { createLifecycleCleanup, Refusal, type DeletionRequest } from "../settings/index.ts";
 import {
@@ -42,40 +42,27 @@ async function requestOf(db: Database, claim: Claim): Promise<DeletionRequest | 
 }
 
 async function removeFiles(cleanup: Database, storage: PrivateStorage, input: DeletionRequest, deadline: number) {
-	const files = await cleanup
-		.select({ id: t.file_object.id })
-		.from(t.file_object)
-		.where(and(eq(t.file_object.tenant_id, input.subject.id), ne(t.file_object.state, "purged")));
-	let confirmed = true;
-	for (const file of files) {
-		if (Date.now() >= deadline) return false;
-		const outcome = await deleteUnreferencedObject(
-			cleanup,
-			storage,
-			async (tx, identity) => {
-				if (identity.tenant_id !== input.subject.id) return null;
-				const [w] = await tx
-					.select({ id: t.lifecycle_witness.id })
-					.from(t.lifecycle_witness)
-					.where(
-						and(
-							eq(t.lifecycle_witness.kind, input.subject.kind),
-							eq(t.lifecycle_witness.opaque_subject_id, input.subject.id),
-							eq(t.lifecycle_witness.request_id, input.requestId),
-							eq(t.lifecycle_witness.request_revision, input.revision),
-							eq(t.lifecycle_witness.state, "purging"),
-						),
-					);
-				return w ? { kind: "system", cause: "object_cleanup" } : null;
-			},
-			file.id,
-		).catch((error: unknown) => {
-			logFailure({ component: "lifecycle-purge", outcome: "object_unconfirmed" }, error);
-			return { status: "unknown" as const };
-		});
-		if (outcome.status !== "inaccessible") confirmed = false;
+	const purging = async (tx: Transaction) => {
+		const [w] = await tx
+			.select({ id: t.lifecycle_witness.id })
+			.from(t.lifecycle_witness)
+			.where(
+				and(
+					eq(t.lifecycle_witness.kind, input.subject.kind),
+					eq(t.lifecycle_witness.opaque_subject_id, input.subject.id),
+					eq(t.lifecycle_witness.request_id, input.requestId),
+					eq(t.lifecycle_witness.request_revision, input.revision),
+					eq(t.lifecycle_witness.state, "purging"),
+				),
+			);
+		return !!w;
+	};
+	try {
+		return await deleteTenantObjects(cleanup, storage, purging, input.subject.id, deadline);
+	} catch (error) {
+		logFailure({ component: "lifecycle-purge", outcome: "object_unconfirmed" }, error);
+		return false;
 	}
-	return confirmed;
 }
 
 async function purge(db: Database, cleanup: Database, storage: PrivateStorage, claim: Claim): Promise<JobResult> {

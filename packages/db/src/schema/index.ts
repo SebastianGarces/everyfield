@@ -10,6 +10,7 @@ export {
 	readAuthorizedObjectIfChanged,
 	createAuthorizedDownload,
 	deleteUnreferencedObject,
+	deleteTenantObjects,
 	privateStorage,
 	privateStorageFrom,
 	privateObjectPath,

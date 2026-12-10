@@ -7,6 +7,7 @@ import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { documentsWriter, readMinistryDocuments } from "../../../packages/domain/src/documents/index.ts";
 import { zip } from "../../../packages/domain/src/documents/zip.ts";
 import { runDuePurges } from "../../../packages/domain/src/jobs/lifecycle-purge.ts";
+import { deleteTenantObjects } from "../../../packages/db/src/schema/storage.ts";
 import { runDueObjectCleanup } from "../../../packages/domain/src/jobs/object-cleanup.ts";
 import { queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
@@ -299,6 +300,26 @@ test("INV-storage: cleanup keeps the file of a live or archived upload and remov
 		assert.equal(await fileState(present(id)), "purged");
 		assert.ok(!client.objects.has(keyOf(present(id))));
 	}
+});
+
+test("INV-storage: a tenant's files go together, but one a document still uses stays, and nothing goes without authority", async () => {
+	const live = present(await objectOf(await upload()));
+	const loose = [await sent("Lease.pdf", PDF), await sent("Lease.pdf", PDF)];
+	const remove = (allowed: boolean) =>
+		deleteTenantObjects(cleanup, storage, async () => allowed, database.tenant.id, Infinity);
+	const states = () => Promise.all([live, ...loose].map(fileState));
+	await assert.rejects(remove(false), /unavailable/);
+	assert.deepEqual(await states(), ["ready", "pending", "pending"]);
+	client.down = true;
+	assert.equal(await remove(true), false);
+	assert.deepEqual(await states(), ["ready", "cleanup", "cleanup"]);
+	client.down = false;
+	assert.equal(await remove(true), false);
+	assert.deepEqual(await states(), ["ready", "purged", "purged"]);
+	assert.deepEqual(
+		[live, ...loose].map((id) => client.objects.has(keyOf(id))),
+		[true, false, false],
+	);
 });
 
 test("INV-storage: deleting the church plant removes its uploads and their files", async () => {
