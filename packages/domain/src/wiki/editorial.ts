@@ -37,6 +37,7 @@ import {
 	refused,
 	runRead,
 	runWrite,
+	selectedOwner,
 	type Runner,
 } from "./core.ts";
 
@@ -78,13 +79,9 @@ function votesOf(raw: unknown) {
 
 export function getMine(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	const input = parse(feedbackGetMineRequest, raw);
-	const context = authority.actor.context;
-	const none = () => mineValue({ articleId: input.articleId, currentVote: null, ownHistoryVotes: [] });
-	if (context.kind !== "seat" || context.owner.kind !== "plant") return runRead(async () => none());
-	const owner = context.owner;
 	return runRead(async () => {
 		const result = await db.execute(sql`
-			WITH ${meSql(authority, owner)}
+			WITH ${meSql(authority, selectedOwner(authority))}
 			SELECT
 				EXISTS (SELECT FROM me) AS allowed,
 				COALESCE((
@@ -107,11 +104,7 @@ export function getMine(db: Database | Transaction, authority: RequestActor, raw
 
 export function listMine(db: Database | Transaction, authority: RequestActor, raw: unknown) {
 	const input = parse(feedbackListMineRequest, raw);
-	const context = authority.actor.context;
-	const none = { articles: [], total: 0, nextCursor: null };
-	if (context.kind !== "seat" || context.owner.kind !== "plant")
-		return runRead<z.output<typeof feedbackMineList>>(async () => none);
-	const owner = context.owner;
+	const owner = selectedOwner(authority);
 	const page = input.page ?? 1;
 	return runRead<z.output<typeof feedbackMineList>>(async () => {
 		const result = await db.execute(sql`
@@ -163,12 +156,11 @@ export async function setMineIn(tx: WriteTx, context: PeopleContext, raw: unknow
 }
 function saveVote(run: Runner, authority: RequestActor, raw: unknown) {
 	const input = parse(feedbackSetMineRequest, raw);
-	const context = authority.actor.context;
-	if (context.kind !== "seat" || context.owner.kind !== "plant") return Promise.resolve(refused("access_denied"));
-	const owner = context.owner;
-	return run(owner, "wiki.feedback.setMine", input, feedbackMine, async (tx) => {
+	const owner = selectedOwner(authority);
+	const keeper: Owner = owner.kind === "plant" ? owner : { kind: "account", id: authority.actor.accountId };
+	return run(keeper, "wiki.feedback.setMine", input, feedbackMine, async (tx) => {
 		const result = await tx.execute(sql`
-			WITH ${meSql(authority, owner)},
+			WITH ${corpusCtes({ authority, owner }, { kind: "current" })},
 			prior AS (
 				SELECT a.result->>'currentVote' AS vote, a.occurred_at, a.id
 				FROM audit_event a
@@ -178,10 +170,12 @@ function saveVote(run: Runner, authority: RequestActor, raw: unknown) {
 					AND EXISTS (SELECT FROM me)
 			)
 			SELECT
-				EXISTS (SELECT FROM me) AS allowed,
+				EXISTS (
+					SELECT FROM candidates WHERE article_id = ${input.input.articleId}::uuid AND NOT hidden
+				) AS entitled,
 				COALESCE((SELECT json_agg(vote ORDER BY occurred_at, id) FROM prior), '[]'::json) AS votes`);
-		const row = z.object({ allowed: z.boolean(), votes: z.unknown() }).parse(result.rows[0]);
-		if (!row.allowed) deny("access_denied");
+		const row = z.object({ entitled: z.boolean(), votes: z.unknown() }).parse(result.rows[0]);
+		if (!row.entitled) deny("access_denied");
 		const votes = [...votesOf(row.votes), input.input.vote];
 		return mineValue({
 			articleId: input.input.articleId,

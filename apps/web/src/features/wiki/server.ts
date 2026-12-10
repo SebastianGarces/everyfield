@@ -343,9 +343,7 @@ export async function loadWiki(
 					...(member ? [member] : []),
 				]),
 				mount.producer.getReadingRevision(mount.db, actor, shown.articleId),
-				block === null && seat.plantId && !editing
-					? feedbackVote(mount, actor, shown.articleId).then((v) => ({ vote: v }))
-					: null,
+				block === null && !editing ? feedbackVote(mount, actor, shown.articleId).then((v) => ({ vote: v })) : null,
 				seat.canOrder && !editing ? sourceOrder(mount, actor) : null,
 				block === null && !editing
 					? articleSuggestions(

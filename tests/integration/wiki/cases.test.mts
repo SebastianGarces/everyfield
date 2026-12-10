@@ -364,7 +364,7 @@ test("AC:CASE-WIKI-005 racing and replayed bookmark requests leave one row per w
 	assert.deepEqual([left_.total, JSON.stringify(left_).includes("S1")], [1, false]);
 });
 
-test("AC:CASE-WIKI-006 a reader's later vote replaces the earlier in view and keeps both in their own history, for their church only", async () => {
+test("AC:CASE-WIKI-006 a reader's later vote replaces the earlier in view and keeps both in their own history, and an account with no church keeps a personal one", async () => {
 	const { action, expected } = knowledgeCase("CASE-WIKI-006");
 	const { A } = await w.church();
 	const q = await w.church();
@@ -395,13 +395,19 @@ test("AC:CASE-WIKI-006 a reader's later vote replaces the earlier in view and ke
 				[null, [], expected.result.foreign_vote_body],
 			);
 		}
-		refused(
-			await w.api.setMine(w.db, await w.actor(churchless), w.cmd({ articleId: g1.id, vote: "helpful" })),
-			"access_denied",
-		);
 	});
+	const personal = ok(
+		await w.api.setMine(w.db, await w.actor(churchless), w.cmd({ articleId: g1.id, vote: "helpful" })),
+	);
+	assert.deepEqual([personal.currentVote, personal.ownHistoryVotes], ["helpful", ["helpful"]]);
 	assert.equal((await plants()) - before, expected.result.phantom_plants);
-	assert.equal((await w.one(sql`SELECT count(*)::int AS n FROM audit_event WHERE actor_id=${churchless.id}`)).n, 0);
+	assert.deepEqual(await w.rows(sql`SELECT tenant_id, action FROM audit_event WHERE actor_id=${churchless.id}`), [
+		{ tenant_id: churchless.id, action: "feedback.received" },
+	]);
+	assert.equal(
+		ok(await w.api.getMine(w.db, authority, { articleId: g1.id })).currentVote,
+		expected.result.current_vote,
+	);
 });
 
 test("AC:CASE-WIKI-007 a departed source exports nothing, a font failure offers the print copy, and the printed and PDF copies carry the exact article and footer", async () => {

@@ -5628,7 +5628,7 @@
       "run_by": [
         "tests/integration/wiki/cases.test.mts"
       ],
-      "description": "Current own-plant user rates helpful then unhelpful; no-church account and another plant guess article vote.",
+      "description": "Current own-plant user rates helpful then unhelpful; another plant and a no-church account read no vote of theirs, and the no-church account then saves its own personal rating with no church made.",
       "given": {
         "P": {
           "fixture_type": "plant",

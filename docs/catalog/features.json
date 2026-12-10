@@ -5443,9 +5443,9 @@
   },
   {
     "id": "WIKI-006",
-    "title": "Helpful/unhelpful article rating with current church/user identity",
+    "title": "Helpful/unhelpful article rating with current church or personal account identity",
     "module": "wiki",
-    "behavior": "Own helpful/unhelpful vote under current plant/article/source scope; closed input and conflict detection and no-op semantics. Account-private Discovery reading does not manufacture a church vote. No new admin analysis surface.",
+    "behavior": "Own helpful/unhelpful vote on an article the reader can currently open; closed input and conflict detection and no-op semantics. With a church seat the vote belongs to that church plant. An account without a church seat (organization Owner, Admin or Member, Discovery account or resident) keeps a personal rating on its own account: it is not a church vote, creates no church and names no church or organization. Only the reader sees their own rating. No new admin analysis surface.",
     "spec_file": "docs/product/knowledge-documents.md#article-resolution-and-editing",
     "requirement_ids": [
       "REQ-WIKI-006"
