@@ -13,7 +13,8 @@ import {
 } from "../../../packages/domain/src/organizations/codes.ts";
 import { OrganizationRefusal } from "../../../packages/domain/src/organizations/core.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
-import { carriedChoices, type OnboardingContext } from "../../../packages/contracts/src/onboarding/index.ts";
+import { carriedChoices } from "../../../packages/contracts/src/onboarding/index.ts";
+import type { OnboardingContext } from "../../../packages/contracts/src/onboarding/server.ts";
 import type { WriteTx } from "../../../packages/domain/src/access/session.ts";
 import { auditTransaction, gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
