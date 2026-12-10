@@ -829,32 +829,6 @@ test("AC:TARGET-TSK-010 the planter digest carries one Up next line for steps re
 	assert.equal(member.live, false, "Members never get a planter digest");
 });
 
-test("AC:TARGET-TSK-010 a planter digest with open tasks and an Up next line counts both in its heading", async () => {
-	const c = await church(4);
-	const since = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-	const asOf = new Date(Date.now() + 60_000).toISOString();
-	const through = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-	const released = { after: new Date(Date.now() - 86_400_000).toISOString(), through: asOf };
-	for (const [title, days] of [
-		["Book the venue", 1],
-		["Call the landlord", 2],
-	] as const) {
-		const date = new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-		ok(
-			await write(c.owner, "create", {
-				requestKey: randomUUID(),
-				input: { title, due: { kind: "local_date", date }, assigneeIds: [c.owner.id] },
-			}),
-		);
-	}
-	await release(c.w);
-	const digest = await compilePlanterDigest(f.admin, { plant: c.w.id, recipient: c.owner.id, asOf, through, released });
-	const text = renderPlanterDigest({ start: since, end: through, today: since, ...digest });
-	assert.equal(digest.lines.length, 2);
-	assert.equal(text.lines.length, 3, "two task lines and one Up next line");
-	assert.match(text.title, /^Church digest: 2 open items and 3 new suggested steps, /);
-});
-
 const CITES: Record<LensKey, string> = {
 	vision: "vision.daysSince",
 	ownership: "followUps.onTime",

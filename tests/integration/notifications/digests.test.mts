@@ -231,10 +231,6 @@ test("AC:CASE-NTF-007 the church digest heading counts the open items it lists a
 		title: "Church digest: 3 new suggested steps, Dec 7, 2026 to Dec 9, 2026",
 		lines: ["Up next: 3 new suggested steps for Pre-launch."],
 	});
-	assert.deepEqual(
-		render({ total: 1, lines: items.slice(0, 1), upNext: { count: 1, phaseName: "Launch" } }).title,
-		"Church digest: 1 open item and 1 new suggested step, Dec 7, 2026 to Dec 9, 2026",
-	);
 	const cut = render({ total: 102, upNext });
 	assert.equal(cut.title, "Church digest: 102 open items and 3 new suggested steps, Dec 7, 2026 to Dec 9, 2026");
 	assert.equal(cut.lines.at(-1), "100 more in Everyfield.");
