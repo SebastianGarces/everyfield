@@ -25,7 +25,7 @@ import { currentKey, linkPrefetch, type ShellItem, type ShellLink, type ShellNav
 import { RailTip, ThemeToggle } from "./ThemeToggle";
 
 export type ShellActions = {
-	onSearch: () => void;
+	onSearch?: () => void;
 	onNotifications: () => void;
 	notificationsOpen: boolean;
 	onAskEvry?: () => void;
@@ -151,9 +151,16 @@ function Topbar({
 
 					<div className="flex items-center gap-[14px] max-app-xl:gap-2.5 max-app-md:ml-auto max-app-md:gap-2 app-2xl:justify-self-end">
 						<div className={cn(PILL, "flex h-topbar items-center gap-1.5 px-2")}>
-							<TopIconButton label="Search" shortcut="Meta+K" onClick={actions.onSearch} className="max-app-sm:hidden">
-								<Icon icon={Search01Icon} size={24} />
-							</TopIconButton>
+							{actions.onSearch ? (
+								<TopIconButton
+									label="Search"
+									shortcut="Meta+K"
+									onClick={actions.onSearch}
+									className="max-app-sm:hidden"
+								>
+									<Icon icon={Search01Icon} size={24} />
+								</TopIconButton>
+							) : null}
 							<TopIconButton
 								label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
 								onClick={actions.onNotifications}
@@ -349,7 +356,7 @@ function NarrowMenu({
 }: {
 	nav: ShellNav;
 	current: string | null;
-	onSearch: () => void;
+	onSearch?: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
@@ -384,7 +391,7 @@ function NarrowMenu({
 				<>
 					<div className="mx-3 my-3 h-px bg-line-2" />
 					<HoverGroup current={current} className="grid gap-1 app-sm:grid-cols-2">
-						<MenuSearch onChoose={() => choose(onSearch)} />
+						{onSearch ? <MenuSearch onChoose={() => choose(onSearch)} /> : null}
 						{rest.map((item) => (
 							<MenuRow key={item.key} item={item} current={current === item.key} onChoose={choose} />
 						))}

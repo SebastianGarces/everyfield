@@ -1086,7 +1086,7 @@
 		},
 		{
 			"id": "documents.template-picker-preview",
-			"says": "A design preview of New from template with 60 invented templates, to check search and paging. No database; production returns 404.",
+			"says": "A design preview of New from template with 60 invented templates, to check search and paging. No database; every deployed app returns 404.",
 			"routes": ["/design/documents/templates"],
 			"reach": [
 				{

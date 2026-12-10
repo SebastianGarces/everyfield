@@ -78,3 +78,20 @@ test("the proxy skips the written-document import and no other documents path", 
 	])
 		assert.equal(documents(path), true, `/documents${path} is not proxied`);
 });
+
+test("INV-route: a signed-in visitor opening / or /register lands on their home, a signed-out one sees the page", () => {
+	const session = { cookie: "better-auth.session_token=signed.value" };
+	for (const page of ["/", "/register"]) {
+		const arrival = `https://everyfield.test${page}`;
+		assert.equal(proxied(arrival), true);
+		const signedIn = proxy(new NextRequest(arrival, { headers: session }));
+		assert.deepEqual(
+			[signedIn.status, signedIn.headers.get("location")],
+			[307, `https://everyfield.test/home?from=${encodeURIComponent(page)}`],
+		);
+		const signedOut = proxy(new NextRequest(arrival));
+		assert.deepEqual([signedOut.status, signedOut.headers.get("location")], [200, null]);
+		const posted = proxy(new NextRequest(arrival, { method: "POST", headers: session }));
+		assert.deepEqual([posted.status, posted.headers.get("location")], [200, null]);
+	}
+});

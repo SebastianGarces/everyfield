@@ -59,6 +59,7 @@ test("AC:CASE-ADM-001 the dialog saves its details, takes church and role from t
 	);
 	assert.equal(saved.length, 1);
 	const row = saved[0]!;
+	assert.equal(sent.reference, row.reference, "the thank-you shows the stored reference");
 	assert.deepEqual(
 		{
 			description: row.description,

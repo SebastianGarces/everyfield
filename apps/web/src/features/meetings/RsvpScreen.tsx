@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { lost, meetingWhenText } from "@everyfield/contracts/common";
 
 import { Alert02Icon, Calendar03Icon, Location01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
@@ -19,7 +20,7 @@ export function RsvpScreen({ token, view }: { token: string; view: View }) {
 	if (view.state === "unavailable")
 		return (
 			<Shell>
-				<Notice icon={Alert02Icon} title="This link does not work" level="h1">
+				<Notice icon={Alert02Icon} title="This link does not work" level="h1" onward>
 					It may be mistyped, or the invitation was withdrawn. Ask the person who invited you for a new link.
 				</Notice>
 			</Shell>
@@ -253,11 +254,13 @@ function Notice({
 	icon,
 	title,
 	level: Heading = "h2",
+	onward = false,
 	children,
 }: {
 	icon: typeof Alert02Icon;
 	title: string;
 	level?: "h1" | "h2";
+	onward?: boolean;
 	children: ReactNode;
 }) {
 	return (
@@ -267,6 +270,13 @@ function Notice({
 			</span>
 			<Heading className="font-semibold text-ink">{title}</Heading>
 			<p className="max-w-[320px] text-md text-text-2">{children}</p>
+			{onward ? (
+				<Button asChild variant="secondary" className="mt-4">
+					<Link href="/" prefetch={false}>
+						Go to Everyfield
+					</Link>
+				</Button>
+			) : null}
 		</div>
 	);
 }

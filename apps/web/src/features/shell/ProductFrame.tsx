@@ -3,7 +3,7 @@
 import type { AppAssetPath } from "@everyfield/contracts/common";
 import { BookOpen02Icon, MessageEdit01Icon, Settings02Icon } from "@hugeicons/core-free-icons";
 import { DASHBOARD_HOME, DISCOVERY_HOME, LANDING_ROUTE, ORGANIZATION_HOME } from "@everyfield/contracts/identity";
-import { toast, Toaster } from "@everyfield/ui/controls";
+import { Toaster } from "@everyfield/ui/controls";
 import { initials } from "@everyfield/ui/display";
 import { useViewerZone } from "@everyfield/ui/foundations";
 import { AppShell, RoleBanner, type ShellNav } from "@everyfield/ui/shell";
@@ -29,6 +29,7 @@ import type { Role } from "../people/server.ts";
 import { useWikiChrome, WikiChrome } from "../wiki/chrome.tsx";
 
 const ROLE: Record<Role, string> = { owner: "Owner", admin: "Admin", member: "Member" };
+const PEOPLE_SEARCH = ["/people", "/organization/pipeline"];
 
 type FrameProps = {
 	name: string;
@@ -175,7 +176,11 @@ function Frame({
 		pages: rail.pages.map((p) => (p.key === "notifications" ? { ...p, onNavigate: bell.refresh } : p)),
 		tools: rail.guide ? [feedbackAction, guide, settingsLink] : [feedbackAction, settingsLink],
 	};
-	const later = (what: string) => () => toast({ message: `${what} is not available yet.`, tone: "info" });
+	const onSearch = pathname.startsWith("/wiki")
+		? () => wiki?.openSearch()
+		: PEOPLE_SEARCH.includes(pathname)
+			? () => document.querySelector<HTMLInputElement>("[data-people-search]")?.focus()
+			: undefined;
 	const seat = role ? `${ROLE[role]} seat` : "";
 	return (
 		<AppShell
@@ -203,15 +208,7 @@ function Frame({
 			}
 			unread={bell.unread}
 			width="wide"
-			onSearch={() => {
-				if (pathname.startsWith("/wiki")) {
-					wiki?.openSearch();
-					return;
-				}
-				const search = document.querySelector<HTMLInputElement>("[data-people-search]");
-				if (search) search.focus();
-				else later("Search")();
-			}}
+			onSearch={onSearch}
 			onNotifications={bell.open}
 			notificationsOpen={bell.expanded}
 			onAskEvry={privatePage ? undefined : evry.toggle}

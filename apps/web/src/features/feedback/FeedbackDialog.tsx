@@ -99,8 +99,11 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 					<EvryBot size="xl" mood="happy" />
 					<DialogTitleText>Thank you, {first}</DialogTitleText>
 					<p className="m-0 max-w-[380px] text-md text-text-2">
-						Your feedback is saved, together with the details from <b className="font-semibold text-ink">{page}</b>. If
-						we have a question, we reply to {sent.replyTo}.
+						Your feedback is saved, together with the details from <b className="font-semibold text-ink">{page}</b>.
+						Only the Everyfield team sees it, not your church. If we have a question, we reply to {sent.replyTo}.
+					</p>
+					<p className="m-0 text-sm text-text-2">
+						Reference <span className="font-mono text-ink">{sent.reference}</span>
 					</p>
 					<div className="mt-3 flex gap-2">
 						<Button variant="secondary" onClick={() => setSent(null)}>
