@@ -306,8 +306,12 @@ export function renderPlanterDigest(input: {
 	upNext?: { count: number; phaseName: string } | null;
 }) {
 	const up = input.upNext;
+	const heading = [
+		...(input.total > 0 || !up ? [counted(input.total, "open item")] : []),
+		...(up ? [counted(up.count, "new suggested step")] : []),
+	].join(" and ");
 	return {
-		title: `Church digest: ${counted(input.total, "open item")}, ${range(input.start, input.end)}`,
+		title: `Church digest: ${heading}, ${range(input.start, input.end)}`,
 		lines: [
 			...(up ? [`Up next: ${counted(up.count, "new suggested step")} for ${up.phaseName}.`] : []),
 			...input.lines.map((l) =>
