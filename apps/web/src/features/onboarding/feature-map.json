@@ -329,6 +329,59 @@
 			]
 		},
 		{
+			"id": "onboarding.code-connection",
+			"says": "Setup for an account made with an organization's sign-up code: church plant setup shows what that organization can see once connected, and the plant or Discovery account is connected when it is created.",
+			"routes": [],
+			"catalog": ["IDN-013", "IDN-016", "IDN-020"],
+			"reach": [
+				{
+					"link": "/onboarding"
+				}
+			],
+			"personas": {
+				"signup": "write"
+			},
+			"states": [
+				{
+					"id": "code-disclosure",
+					"reach": {
+						"manual": "sign up as a church plant with an organization's sign-up code, confirm the email, then open /onboarding"
+					},
+					"expect": [
+						{
+							"role": "region",
+							"name": "can see once connected",
+							"match": "contains"
+						},
+						{
+							"role": "button",
+							"name": "Create church"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "code-connection",
+					"says": "An account made with an organization code is connected to that organization when it creates its church plant, sharing every category, or when Discovery starts, with foundations sharing off.",
+					"catalog": ["IDN-013", "IDN-016", "IDN-020"],
+					"operations": ["onboarding.createPlant", "discovery.create"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "a new account made with an organization code confirms its email, sets up a church plant and is connected at once, sharing every category"
+							},
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "a new account made with an organization code that picks Discovery is connected when Discovery starts, with foundations sharing off"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
 			"id": "onboarding.closed-church",
 			"says": "On the same page, an account whose only church is pending deletion or closed: no setup, only Your account and, while the deletion can be cancelled, the cancel page.",
 			"routes": [],

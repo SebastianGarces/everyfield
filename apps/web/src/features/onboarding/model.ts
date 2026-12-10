@@ -1,5 +1,6 @@
 import type * as C from "@everyfield/contracts/onboarding";
 import { counted, dayText } from "@everyfield/contracts/common";
+import { phaseSetupSteps } from "@everyfield/contracts/dashboard";
 import type { Plan } from "@everyfield/contracts/launch";
 import type { z } from "zod";
 import { launchShown, type LaunchShown, type Loaded, type UpNext } from "../overview/model.ts";
@@ -377,7 +378,10 @@ export function phaseLine(journey: JourneyDraft | null, currentPhase: number): {
 	};
 }
 
-export type Missing = { key: "journey" | "launch" | "lead" | "people" | "reading" | "values"; label: string };
+export type Missing = {
+	key: "journey" | "launch" | "lead" | "people" | "reading" | "values" | "practice" | "promotion";
+	label: string;
+};
 export function missingFacts(r: Resume, articleCount: number): Missing[] {
 	const out: Missing[] = [];
 	if (r.journey.status !== "saved" || r.journey.value.answer !== "existing")
@@ -385,9 +389,15 @@ export function missingFacts(r: Resume, articleCount: number): Missing[] {
 	if (r.scheduledLaunchDate === null) out.push({ key: "launch", label: "No launch date yet." });
 	if (r.lead.answer !== "yes") out.push({ key: "lead", label: "No lead role assigned." });
 	if (r.peopleStep !== "saved") out.push({ key: "people", label: "No people added yet." });
-	if (r.reading.status !== "complete")
+	const phase = r.currentPhase;
+	const steps = phaseSetupSteps(phase);
+	if (phase <= 1 && r.reading.status !== "complete")
 		out.push({ key: "reading", label: `The ${articleCount} foundation articles are not all read yet.` });
-	if (r.values === "missing") out.push({ key: "values", label: "Core values not written yet." });
+	if (phase <= 1 && r.values === "missing") out.push({ key: "values", label: "Core values not written yet." });
+	if (steps.includes("plan_practice_service") && r.practiceService === "missing")
+		out.push({ key: "practice", label: "No pre-launch practice service planned yet." });
+	if (steps.includes("choose_promotion_plan") && r.promotionPlan === "missing")
+		out.push({ key: "promotion", label: "No promotion plan chosen yet." });
 	return out;
 }
 

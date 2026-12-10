@@ -9,10 +9,16 @@ import { ChoiceCard, Notice, StepFooter, StepHeading } from "../parts";
 import type { Actions } from "../store";
 import { loadPage } from "../../identity/api";
 import { BasicsForm } from "./Basics";
+import { FirstInvitationDisclosure } from "../../organizations/Disclosure";
 
 type Props = { state: State; actions: Actions };
 
-export function CreateChurch({ state, actions, onBack }: Props & { onBack?: () => void }) {
+export function CreateChurch({
+	state,
+	actions,
+	onBack,
+	connectsTo = null,
+}: Props & { onBack?: () => void; connectsTo?: string | null }) {
 	return (
 		<section data-onboarding-step="church">
 			<StepHeading title="Start your church">
@@ -28,6 +34,7 @@ export function CreateChurch({ state, actions, onBack }: Props & { onBack?: () =
 				onSubmit={() => void actions.run("createPlant", basicsInput(state.drafts.basics))}
 			>
 				<p className="text-sm text-text-2 text-pretty">{SEAT_LINE}</p>
+				{connectsTo ? <FirstInvitationDisclosure organizationName={connectsTo} /> : null}
 			</BasicsForm>
 		</section>
 	);

@@ -1,6 +1,6 @@
 "use client";
 
-import { SETUP_STEPS, type OverviewFrame, type PromptKey, type QuickAction } from "@everyfield/contracts/dashboard";
+import { type OverviewFrame, type PromptKey, type QuickAction } from "@everyfield/contracts/dashboard";
 import { Alert02Icon, CalendarAdd01Icon, FileImportIcon, Tick02Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
@@ -34,7 +34,7 @@ export function GetStarted({ frame }: { frame: OverviewFrame }) {
 function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 	const [hidden, setHidden] = useState<ReadonlySet<PromptKey>>(new Set());
 	const prompts = frame.prompts.filter((p) => !hidden.has(p));
-	const { steps, done } = ownerSteps(frame, prompts);
+	const { steps, done, total } = ownerSteps(frame, prompts);
 
 	async function dismiss(prompt: PromptKey) {
 		setHidden((h) => new Set(h).add(prompt));
@@ -56,7 +56,7 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 					<CardTitle>{frame.firstWeek ? "Your first week" : "Next steps"}</CardTitle>
 					{frame.firstWeek ? (
 						<CardDescription>
-							{`${done} of ${SETUP_STEPS.length} done. These get your people, your meetings and your team into one place.`}
+							{`${done} of ${total} done. These get your people, your meetings and your team into one place.`}
 						</CardDescription>
 					) : steps.some((s) => s.dismissible) ? (
 						<CardDescription>Optional. Dismiss one you don&apos;t need.</CardDescription>
