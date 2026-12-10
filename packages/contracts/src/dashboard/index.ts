@@ -4,9 +4,23 @@ import { instant, localDate } from "../common/time.ts";
 import { meetingType } from "../meetings/values.ts";
 import { phaseNumber } from "../phases/index.ts";
 
-export const SETUP_STEPS = ["add_people", "plan_vision_meeting", "invite_team", "set_launch_date"] as const;
+export const SETUP_STEPS = [
+	"add_people",
+	"plan_vision_meeting",
+	"plan_practice_service",
+	"choose_promotion_plan",
+	"invite_team",
+	"set_launch_date",
+] as const;
 export const setupStep = z.enum(SETUP_STEPS);
 export type SetupStep = z.infer<typeof setupStep>;
+const STEP_PHASES: Partial<Record<SetupStep, readonly number[]>> = {
+	plan_vision_meeting: [0, 1, 2],
+	plan_practice_service: [3, 4],
+	choose_promotion_plan: [4],
+};
+export const phaseSetupSteps = (phase: number): SetupStep[] =>
+	SETUP_STEPS.filter((s) => STEP_PHASES[s]?.includes(phase) ?? true);
 export const setupGaps = z.strictObject({
 	setupComplete: z.boolean(),
 	gaps: z.array(setupStep),
@@ -37,6 +51,7 @@ export const overviewFrame = z.strictObject({
 	setup: setupGaps,
 	prompts: z.array(promptKey),
 	notSentInvitations: z.int().min(0),
+	invitedBy: z.string().min(1).nullable(),
 });
 export type OverviewFrame = z.infer<typeof overviewFrame>;
 

@@ -156,7 +156,7 @@
 			"behaviors": [
 				{
 					"id": "ask-and-read",
-					"says": "A question runs one turn in the signed-in person's own conversation; what Evry read comes back as a card of linked rows from this church only.",
+					"says": "A question runs one turn in the person's own conversation; what Evry read comes back as a card of linked rows from this church only. An Owner's or Admin's Invitations card shows each code and link, with copy.",
 					"catalog": ["EVR-003", "EVR-005", "EVR-008"],
 					"operations": ["evry.submitTurn", "evry.invokeRead"],
 					"proof": {
@@ -241,7 +241,7 @@
 				},
 				{
 					"id": "attach-and-import",
-					"says": "An Owner or Admin attaches a Word or text file in the panel and asks for a church document: Evry shows a review of the import, refuses any file the Documents import refuses with that import's own sentence, and the document is in Documents only after Approve.",
+					"says": "An Owner or Admin attaches a Word or text file and asks for a church document: Evry shows an import review, refuses what the Documents import refuses in its own words, and saves it only on Approve.",
 					"catalog": ["EVR-021", "DOC-016"],
 					"operations": ["documents.importTextOrWord"],
 					"proof": {
@@ -409,7 +409,7 @@
 				},
 				{
 					"id": "approve-change",
-					"says": "A change Evry prepares shows as Review before saving with the exact old and new values; Approve runs it once and its page shows the new value. An invite or resend shows its email's delivery.",
+					"says": "Approve runs a prepared change once and its page shows the new value. An invite or resend shows its email's delivery; a completed invite or resend still pending shows its code and link with copy.",
 					"catalog": ["EVR-012", "EVR-013", "EVR-014"],
 					"operations": ["evry.approveProposal", "evry.executeProposal"],
 					"proof": {

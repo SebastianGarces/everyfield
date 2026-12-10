@@ -1,4 +1,5 @@
 import { dayText } from "@everyfield/contracts/common";
+import { MINISTRY_RESPONSIBILITIES } from "@everyfield/contracts/intelligence";
 import type * as c from "@everyfield/contracts/teams";
 import {
 	Baby01Icon,
@@ -27,7 +28,29 @@ export type ChartNode = Pick<ListedTeam, "id" | "name" | "icon" | "templateKey" 
 	parentId: ListedTeam["id"] | null;
 };
 export type HistoryEntry = z.infer<typeof c.historyEntry>;
-export type TeamPast = { entries: HistoryEntry[]; assignments: z.infer<typeof c.endedAssignment>[] };
+export type RoleResponsibility = c.RoleResponsibility;
+export type PlaybookChoice = RoleResponsibility | "none";
+const PLAYBOOK_LABEL = Object.fromEntries([
+	...MINISTRY_RESPONSIBILITIES.map((r) => [r.key, r.label]),
+	["prayer", "Prayer"],
+]) as Record<RoleResponsibility, string>;
+export const playbookLabel = (key: RoleResponsibility) => PLAYBOOK_LABEL[key];
+export const playbookOptions = (current: PlaybookChoice) => [
+	{ value: "none", label: "None" },
+	...MINISTRY_RESPONSIBILITIES.map((r) => ({ value: r.key, label: r.label })),
+	...(current === "prayer" ? [{ value: current, label: playbookLabel(current) }] : []),
+];
+export type TeamPast = {
+	entries: HistoryEntry[];
+	assignments: z.infer<typeof c.endedAssignment>[];
+	changes: z.infer<typeof c.programChange>[];
+};
+export const PROGRAM_CHANGE: Record<TeamPast["changes"][number]["kind"], string> = {
+	added: "Program added",
+	corrected: "Program corrected",
+	required_list: "Required list changed",
+	retired: "Program retired",
+};
 export type Catalog = z.infer<typeof c.catalogPage>;
 export type TeamState = Team["state"];
 
@@ -102,19 +125,6 @@ export function people(members: readonly Member[]): Person[] {
 	return [...byId.values()];
 }
 
-export function stampText(at: string): string {
-	const date = new Date(at);
-	return Number.isNaN(date.valueOf())
-		? at
-		: date.toLocaleString("en-US", {
-				month: "short",
-				day: "numeric",
-				year: "numeric",
-				hour: "numeric",
-				minute: "2-digit",
-			});
-}
-
 export function problemText(code: string): string {
 	switch (code) {
 		case "conflict":
@@ -170,6 +180,7 @@ const FIELD_LABEL: Record<string, string> = {
 	archived: "Archived",
 	occupantPersonId: "Person",
 	desiredSkills: "Desired skills",
+	responsibilityKey: "Playbook responsibility",
 	retired: "Retired",
 	startedOn: "Start date",
 	endedOn: "End date",
@@ -201,6 +212,12 @@ export function shownValue(key: string, value: unknown): string | null {
 	if (key === "state" && typeof value === "string" && value in STATE_LABEL) return STATE_LABEL[value as TeamState];
 	if (key === "name" || key === "description")
 		return typeof value === "string" ? value : value === null ? "None" : null;
+	if (key === "responsibilityKey")
+		return typeof value === "string" && value in PLAYBOOK_LABEL
+			? playbookLabel(value as RoleResponsibility)
+			: value === null
+				? "None"
+				: null;
 	if (key === "archived") return value === true ? "Yes" : value === false ? "No" : null;
 	if (key === "startedOn" || key === "endedOn")
 		return typeof value === "string" ? dayText(value) : value === null ? "None" : null;

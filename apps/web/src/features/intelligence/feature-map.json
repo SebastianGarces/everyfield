@@ -117,7 +117,7 @@
 			"behaviors": [
 				{
 					"id": "out-of-date",
-					"says": "A change to a record the assessment used marks it out of date with a Refresh button; Refresh shows that a new assessment is being prepared and queues one run.",
+					"says": "The About card names the records that mark it out of date; a change to one marks it out of date with a Refresh button, and other edits leave it fresh; Refresh shows that a new assessment is being prepared and queues one run.",
 					"catalog": ["PI-021", "PI-037"],
 					"operations": ["intelligence.requestRefresh"],
 					"proof": {
@@ -125,6 +125,10 @@
 							{
 								"file": "tests/integration/intelligence/freshness.test.mts",
 								"name": "INV-freshness: an attendance mark, a commitment stage move, an imported person's commitment, a correction, a merge and a removal each mark the assessment out of date before any new run"
+							},
+							{
+								"file": "tests/integration/intelligence/freshness.test.mts",
+								"name": "INV-freshness: a new contact, a Prospect-to-Attendee move, a later Vision Meeting and a notes edit leave it fresh; a sooner Vision Meeting or the contact's commitment marks it"
 							},
 							{
 								"file": "tests/integration/intelligence/orchestration.test.mts",
@@ -249,6 +253,21 @@
 						]
 					},
 					"noOperation": "intelligence.readAssessmentHistory is implemented under a shorter name (packages/domain/src/intelligence/assessment.ts:409), a name that differs from the catalog id"
+				},
+				{
+					"id": "alerts",
+					"says": "Each assessment lists the alerts it raised when published, with standing, value and source; one published before alerts were kept says they were not recorded.",
+					"catalog": ["PI-029"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/intelligence/history-alerts.test.mts",
+								"name": "AC:PI-CASE-020 INV-alerts: a published run stores the alerts its own facts raised with its snapshot, source and formula; a correction and a new run never rewrite them, and a run without stored alerts reads not recorded"
+							}
+						]
+					},
+					"noOperation": "intelligence.readAssessmentHistory is implemented under a shorter name (packages/domain/src/intelligence/assessment.ts:394), a name that differs from the catalog id"
 				}
 			]
 		},

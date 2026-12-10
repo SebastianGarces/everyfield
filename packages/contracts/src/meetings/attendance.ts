@@ -79,6 +79,7 @@ export const recordEvaluationRequest = z.strictObject({
 		evaluatedOn: localDate.optional(),
 	}),
 });
+export const EVALUATION_REASON_LIMIT = 500;
 export const correctEvaluationRequest = z.strictObject({
 	requestKey,
 	expectedRevision: revision,
@@ -86,7 +87,7 @@ export const correctEvaluationRequest = z.strictObject({
 		meetingId,
 		changes: scores.partial(),
 		notes: z.string().trim().min(1).max(5000).nullable().optional(),
-		reason: z.string().trim().min(1).max(500),
+		reason: z.string().trim().min(1).max(EVALUATION_REASON_LIMIT),
 	}),
 });
 export const addAttendeeNoteRequest = create(z.strictObject({ ...target, text: z.string().trim().min(1).max(5000) }));
@@ -213,15 +214,19 @@ export const evaluationMutationResult = z.strictObject({
 });
 export const evaluationHistory = z.strictObject({
 	meetingId,
+	notes: z.string().nullable(),
 	entries: z
 		.array(
 			z.strictObject({
 				kind: z.enum(["recorded", "corrected"]),
 				at: instant,
-				actor: attribution,
+				actor: z.discriminatedUnion("kind", [
+					z.strictObject({ kind: z.literal("current_account"), accountId, name: z.string().min(1).nullable() }),
+					z.strictObject({ kind: z.literal("former_account") }),
+				]),
 				before: scores.partial().nullable(),
 				after: scores.partial(),
-				average: z.strictObject({ before: z.number().nullable(), after: z.number() }),
+				average: z.strictObject({ before: z.number().nullable(), after: z.number() }).nullable(),
 				notesChanged: z.boolean(),
 				reason: z.string().nullable(),
 				revision,

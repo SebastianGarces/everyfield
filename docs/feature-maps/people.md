@@ -7,7 +7,7 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   rail(["rail"])
   s1_link1(["link /people/{personId}"])
-  s4_link0(["link /people/duplicates"])
+  s5_link0(["link /people/duplicates"])
   s0["people.list<br/>/people"]
   rail -- "People" --> s0
   s0 -.- s0_st0(("populated"))
@@ -18,7 +18,8 @@ flowchart LR
   s0 --- s0_b0["search<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["add-person<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["pipeline<br/>tests + cases + browser behavior"]
-  s0 --- s0_b3["export<br/>tests + cases + browser presence"]
+  s0 --- s0_b3["pipeline-warnings<br/>tests + cases + browser behavior"]
+  s0 --- s0_b4["export<br/>tests + cases + browser presence"]
   s1["people.person<br/>/people/[personId]"]
   s0 -- "link #quot;Maria Santos#quot;" --> s1
   s1_link1 --> s1
@@ -41,20 +42,25 @@ flowchart LR
   s3 -.- s3_st0(("populated"))
   s3 --- s3_b0["account-owned-details<br/>tests + cases"]
   s3 --- s3_b1["ministry-training<br/>tests + cases"]
-  s4["people.duplicates<br/>/people/duplicates"]
-  s4_link0 --> s4
-  s4 -.- s4_st0(("empty"))
-  s4 -.- s4_st1(("pairs (setup)"))
-  s4 -.- s4_st2(("member"))
-  s4 -.- s4_st3(("error (manual)"))
-  s4 --- s4_b0["dismiss-restore<br/>tests + cases + browser behavior"]
-  s4 --- s4_b1["merge<br/>tests + cases"]
-  s4 --- s4_b2["dismissed-hint<br/>tests + cases"]
-  s5["people.import<br/>/people/import"]
-  s0 -- "link #quot;Import CSV#quot;" --> s5
-  s5 -.- s5_st0(("choose-file"))
-  s5 -.- s5_st1(("error (manual)"))
-  s5 --- s5_b0["preview-and-import<br/>tests + cases + browser behavior"]
+  s4["people.person-interview<br/>no page"]
+  s1 -- "path" --> s4
+  s4 -.- s4_st0(("populated"))
+  s4 -.- s4_st1(("member"))
+  s4 --- s4_b0["interview-follow-up<br/>tests"]
+  s5["people.duplicates<br/>/people/duplicates"]
+  s5_link0 --> s5
+  s5 -.- s5_st0(("empty"))
+  s5 -.- s5_st1(("pairs (setup)"))
+  s5 -.- s5_st2(("member"))
+  s5 -.- s5_st3(("error (manual)"))
+  s5 --- s5_b0["dismiss-restore<br/>tests + cases + browser behavior"]
+  s5 --- s5_b1["merge<br/>tests + cases"]
+  s5 --- s5_b2["dismissed-hint<br/>tests + cases"]
+  s6["people.import<br/>/people/import"]
+  s0 -- "link #quot;Import CSV#quot;" --> s6
+  s6 -.- s6_st0(("choose-file"))
+  s6 -.- s6_st1(("error (manual)"))
+  s6 --- s6_b0["preview-and-import<br/>tests + cases + browser behavior"]
 ```
 
 ## Surfaces
@@ -160,6 +166,25 @@ agent-browser wait --load networkidle
 agent-browser wait --url "**/people?view=pipeline"
 agent-browser find role region text --name "Prospect"
 agent-browser find role region text --name "Core group"
+```
+
+#### people.list#pipeline-warnings
+
+A pipeline card warns when its person has had no activity for more than the church's warning days, and in the risk tone past its alert days. How warnings work explains both, with the days from Settings, and what overdue means.
+
+- Operations: people.getPipelineData
+- Catalog: PPL-007
+- Cases: TARGET-PPL-007
+- Test: `tests/integration/followups/followups.test.mts`: `AC:TARGET-PPL-007 INV-inactivity: a card warns after the church's inactivity days without activity; new activity clears it`
+- Test: `tests/integration/followups/followups.test.mts`: `AC:TARGET-PPL-007 INV-inactivity: the pipeline's warning levels and shown days follow the church's saved inactivity days`
+- Browser, behavior proof (acts and checks the result), from state populated:
+
+```bash
+agent-browser find role radio click --name "Pipeline" --exact
+agent-browser wait --load networkidle
+agent-browser find role button click --name "How warnings work" --exact
+agent-browser wait --load networkidle
+agent-browser find role dialog text --name "How warnings work" --exact
 ```
 
 #### people.list#export
@@ -409,6 +434,57 @@ Ministry roles lists each current ministry's training with Complete, Required or
 - Catalog: PPL-021, TEAM-010
 - Cases: TARGET-PPL-021
 - Test: `tests/integration/teams/training/training.test.mts`: `AC:TARGET-PPL-021 the person page lists each current ministry's training with its status, and nothing for someone on no ministry`
+
+### people.person-interview
+
+The Interview card on a person: the latest interview's ratings, result and next steps, with a follow-up suggested from the next steps.
+
+- Routes: none
+- Personas: `owner` write, `admin` write, `member` none
+- Catalog: PPL-022
+
+Reach:
+
+- From people.person as `owner`:
+
+```bash
+agent-browser find role heading text --name "Interview" --exact
+```
+
+States:
+
+- **populated**: heading "Maria Santos"; heading "Interview". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/people"
+agent-browser wait --load networkidle
+agent-browser find role link click --name "Maria Santos" --exact
+agent-browser wait --load networkidle
+agent-browser wait --url "**/people/*"
+agent-browser find role heading text --name "Maria Santos" --exact
+agent-browser find role heading text --name "Interview" --exact
+```
+
+- **member**: heading "Maria Santos"; no heading "Interview". As `member`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/people"
+agent-browser wait --load networkidle
+agent-browser find role link click --name "Maria Santos" --exact
+agent-browser wait --load networkidle
+agent-browser wait --url "**/people/*"
+agent-browser find role heading text --name "Maria Santos" --exact
+! agent-browser find role heading text --name "Interview" --exact
+```
+
+#### people.person-interview#interview-follow-up
+
+Make a follow-up under an interview's next steps opens Add follow-up with a title from them; nothing is created until it is saved.
+
+- Operations: tasks.createFollowUp
+- Catalog: PPL-022, TSK-012
+- Test: `tests/unit/followups/suggested-follow-up.test.mts`: `a suggested follow-up opens prefilled from the first line of the next steps and sends nothing`
+- Test: `tests/unit/followups/suggested-follow-up.test.mts`: `saving a suggested follow-up sends one createFollowUp for the person with the edited title, however often it is chosen`
 
 ### people.duplicates
 

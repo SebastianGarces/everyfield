@@ -5,6 +5,7 @@ import {
 	CARE_NOTE,
 	CONTACT,
 	KINDS,
+	setClock,
 	world,
 	type Kind,
 	type Viewer,
@@ -83,6 +84,46 @@ test("INV-privacy: an assessment the planter has not opened moves no count, summ
 		w.actions.dropAssessment,
 		["direct: intelligence.readAssessment", "evry: intelligence.readAssessment all", "summary: intelligence.trends"],
 	);
+});
+
+function chicagoSeven() {
+	const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+	const hour = (ms: number) =>
+		new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" }).format(ms);
+	const slot = ["-05:00", "-06:00"]
+		.map((offset) => Date.parse(`${day}T07:00:00${offset}`))
+		.find((ms) => Number(hour(ms)) === 7);
+	assert.ok(slot);
+	return slot;
+}
+function steppedClock(at: number) {
+	const host = Date.now;
+	let offset = at - host();
+	return {
+		step: (to: number) => {
+			offset = to - host();
+		},
+		restore: setClock(() => host() + offset),
+	};
+}
+
+test("INV-privacy: the oversight digest's 07:00 send slot passing during a comparison moves no digest a viewer reads", async () => {
+	const seven = chicagoSeven();
+	const clock = steppedClock(seven - 300_000);
+	try {
+		await unmoved(
+			["member", "lead", "director", "staff", "foreign"],
+			"admin",
+			w.actions.assess,
+			async () => {
+				clock.step(seven + 60_000);
+				await w.actions.dropAssessment();
+			},
+			["direct: intelligence.readAssessment", "evry: intelligence.readAssessment all", "summary: intelligence.trends"],
+		);
+	} finally {
+		clock.restore();
+	}
 });
 
 test("INV-privacy: a draft message moves no count or summary that the sending church or another church can read", async () => {

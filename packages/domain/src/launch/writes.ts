@@ -1,4 +1,4 @@
-import { type Clock, type RequestIdentity } from "@everyfield/contracts/common";
+import { nextRevision, type Clock, type RequestIdentity } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/launch";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -9,6 +9,7 @@ import { releaseUpNext } from "../tasks/upnext.ts";
 import { seatHeld, type RequestActor } from "../access/session.ts";
 import { auditTransaction } from "../operations/writes.ts";
 import { SEED } from "./catalog.ts";
+import { queueLaunchJob, type LaunchJob } from "./notices.ts";
 import { deny, identityOf, keyed, parse, priorKey, priorRow, replay, scopeOf, settle, type Scope } from "./core.ts";
 import { heldPractices, milestoneJson, milestoneOf, planAfter, systemClock } from "./reads.ts";
 import { gatheringCommands } from "./gathering.ts";
@@ -103,7 +104,14 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 		decide: (current: z.infer<typeof launchRow>) =>
 			| { change: null }
 			| {
-					change: { status: c.LaunchStatus; date: string | null; event: string; reason: string | null; seed: boolean };
+					change: {
+						status: c.LaunchStatus;
+						date: string | null;
+						event: string;
+						reason: string | null;
+						seed: boolean;
+						notice: LaunchJob;
+					};
 			  },
 	) {
 		const scope = scopeOf(authority);
@@ -123,6 +131,7 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 			await tx.execute(sql`WITH up AS (UPDATE launch SET status=${change.status},target_date=${change.date}::date,
 	revision=revision+1 WHERE plant_id=${scope.plantId}::uuid RETURNING revision),
  ${change.seed ? sql`${seedCtes(scope, op)},` : sql``}
+ job AS (${queueLaunchJob(scope.plantId, nextRevision(current.revision), change.notice)}),
  aud AS (INSERT INTO audit_event(id,tenant_id,actor_id,action,kind,subject_type,subject_id,before_value,after_value,
 	before_revision,after_revision,reason,request_key,request_identity,result,command_id,metadata)
 	SELECT ${op}::uuid,${scope.plantId}::uuid,${scope.accountId}::uuid,'launch.changed',
@@ -235,6 +244,7 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 							event: current.status === "planning" ? "scheduled" : moving ? "moved" : "rescheduled",
 							reason: note.note,
 							seed: true,
+							notice: { event: moving ? "moved" : "set", date: q.input.date },
 						},
 					};
 				});
@@ -248,7 +258,16 @@ export function createLaunchWriter(config: { notices: LaunchNotices; clock?: Clo
 					if (current.status !== "scheduled") deny("conflict");
 					const note = c.checkNote(q.input.reason, true);
 					if (!note.ok) deny("invalid_reason", { problem: note.problem });
-					return { change: { status: "postponed", date: null, event: "postponed", reason: note.note, seed: false } };
+					return {
+						change: {
+							status: "postponed",
+							date: null,
+							event: "postponed",
+							reason: note.note,
+							seed: false,
+							notice: { event: "postponed" },
+						},
+					};
 				});
 			});
 		},

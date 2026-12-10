@@ -416,9 +416,17 @@ function articleLink({
 }: Omit<z.infer<typeof navRow>, "sectionKey" | "originalBy">) {
 	return { articleId, revisionId, sourceKind, title, slug };
 }
-function navGroups(articles: z.infer<typeof navRow>[]) {
+function foundationsFirst(articles: z.infer<typeof navRow>[], access: CorpusAccess) {
+	if (access.owner.kind !== "account") return articles;
+	const rank = (id: string) => {
+		const at = foundationArticles.indexOf(id);
+		return at === -1 ? foundationArticles.length : at;
+	};
+	return articles.toSorted((a, b) => rank(a.articleId) - rank(b.articleId));
+}
+function navGroups(rows: z.infer<typeof navRow>[], access: CorpusAccess) {
 	const groups = new Map<string, z.infer<typeof navRow>[]>();
-	for (const article of articles) {
+	for (const article of foundationsFirst(rows, access)) {
 		const name = groupName(article);
 		groups.set(name, [...(groups.get(name) ?? []), article]);
 	}
@@ -442,7 +450,7 @@ export function navigation(db: Database | Transaction, authority: RequestActor, 
 		const result = await db.execute(navigationQuery(access, sourceOf(input.source)));
 		const row = z.object({ allowed: z.boolean(), articles: z.array(navRow).nullable() }).parse(result.rows[0]);
 		if (!row.allowed) deny("access_denied");
-		return { groups: navGroups(row.articles ?? []) } satisfies z.output<typeof navigationResult>;
+		return { groups: navGroups(row.articles ?? [], access) } satisfies z.output<typeof navigationResult>;
 	});
 }
 export function articleNeighbors(db: Database | Transaction, authority: RequestActor, raw: unknown) {
@@ -465,7 +473,7 @@ export function articleNeighbors(db: Database | Transaction, authority: RequestA
 			errorCode: row.related ? null : "content_access_denied",
 		};
 		if (!row.related) return value;
-		const groups = navGroups(row.articles);
+		const groups = navGroups(row.articles, access);
 		const byId = new Map(row.articles.map((article) => [article.articleId, article]));
 		const steps = stepsAround(treeModel(groups, new Set()), input.articleId);
 		const stepOf = (step: Step | null) => {

@@ -19,6 +19,7 @@ import {
 	mergeLive,
 	NOT_AVAILABLE,
 	opened,
+	shared,
 	turnsOf,
 	conversationEvent,
 	liveText,
@@ -137,6 +138,7 @@ async function readAll(
 		if (next.status !== "ok") return next;
 		read.events.push(...next.value.events);
 		Object.assign(read.reviews, next.value.reviews);
+		Object.assign(read.invitationShares, next.value.invitationShares);
 		read.more = next.value.more;
 		read.run = next.value.run;
 	}
@@ -239,15 +241,20 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 			if (!reading(conversationId)) return;
 			if (r.status === "refused") return stopped(r.error);
 			if (r.status === "lost") return set({ stream: "lost" });
-			update((chat) => merge(chat, r.value.events));
+			update((chat) => shared(merge(chat, r.value.events), r.value));
 			if (r.value.run) set({ stream: "lost" });
 			else update((chat) => ({ ...chat, activeTurnId: null, stopping: false }));
+		};
+
+		const readShares = async (conversationId: string, sequence: number) => {
+			const r = await port.readConversation(conversationId, sequence - 1);
+			if (r.status === "ok" && reading(conversationId)) update((chat) => shared(chat, r.value));
 		};
 
 		const catchUp = async (conversationId: string) => {
 			const r = await port.readConversation(conversationId, cursor(get().chat));
 			if (r.status !== "ok" || !reading(conversationId)) return;
-			update((chat) => merge(chat, r.value.events));
+			update((chat) => shared(merge(chat, r.value.events), r.value));
 			if (!r.value.run) update((chat) => ({ ...chat, activeTurnId: null, stopping: false }));
 		};
 
@@ -381,7 +388,10 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 			const current = () => source === next;
 			const onEvent = (e: MessageEvent<string>) => {
 				const event = message(conversationEvent, e.data);
-				if (current() && event) update((c) => merge(c, [event]));
+				if (!current() || !event) return;
+				update((c) => merge(c, [event]));
+				if (event.kind === "tool_result" && event.body.operation === "seats.listInvitations")
+					void readShares(wanted, event.sequence);
 			};
 			for (const kind of KINDS) next.addEventListener(kind, onEvent);
 			next.addEventListener("live", (e) => {

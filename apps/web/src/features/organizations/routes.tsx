@@ -1,7 +1,5 @@
 import { signIn } from "@/server/sign-in";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { viewerZone, ZONE_COOKIE } from "../../components/viewer-zone";
 import { Card } from "@everyfield/ui/controls";
 import { NotAvailable } from "../access/AccessStates";
 import {
@@ -12,6 +10,7 @@ import {
 	readHistory,
 	readDiscoverySharing,
 	readPipelineConsents,
+	readOrganizationCodes,
 	readPlantSharing,
 	readSharedFoundations,
 	receivedFor,
@@ -43,7 +42,6 @@ export async function SharingPage() {
 	if (who.kind !== "viewer") return refused;
 	const { mount: m, viewer } = who;
 	const listed = viewer.kind !== "account";
-	const deviceZone = viewerZone((await cookies()).get(ZONE_COOKIE)?.value) ?? "UTC";
 	const [
 		residencies,
 		facts,
@@ -57,9 +55,10 @@ export async function SharingPage() {
 		discovery,
 		foundations,
 		prompts,
+		codes,
 	] = await Promise.all([
 		ownResidencyLinks(),
-		listed ? subjectFacts(m.db, viewer, deviceZone) : { revision: "0", zone: deviceZone },
+		listed ? subjectFacts(m.db, viewer, null) : { revision: "0", zone: null },
 		viewer.canManage ? targetsFor(m.db, viewer, new Set()) : Promise.resolve([]),
 		readPipelineConsents(m.db, who.authority),
 		viewer.kind === "sending_network" && viewer.selected.kind === "organization"
@@ -79,6 +78,9 @@ export async function SharingPage() {
 		listed ? readDiscoverySharing(m.db, who.authority) : {},
 		listed ? readSharedFoundations(m.db, who.authority) : {},
 		viewer.kind === "plant" ? sharingPrompts(who.authority) : [],
+		viewer.selected.kind === "organization" && viewer.canManage
+			? query(m, who.authority, viewer.selected, readOrganizationCodes)
+			: null,
 	]);
 	if (!listed && residencies.length === 0) return refused;
 	const { pending, withdrawn } = sent;
@@ -100,6 +102,7 @@ export async function SharingPage() {
 		residencies,
 		connections: history ? { history, pending, received, sharing, discovery, foundations, withdrawn } : null,
 		prompts,
+		codes: codes?.status === "ok" && codes.value ? { ...codes.value, origin: m.origin } : null,
 	};
 	return <RealSharing data={data} />;
 }

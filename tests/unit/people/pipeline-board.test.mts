@@ -12,6 +12,7 @@ const { parseQuery } = await import("../../../apps/web/src/features/people/model
 
 const COLUMNS = ["prospect", "attendee", "following_up", "interviewed", "core_group"] as const;
 const board = (revision: string, names: readonly string[]) => ({
+	inactivity: { warningDays: 7, alertDays: 14 },
 	groups: COLUMNS.map((column) => ({
 		column,
 		revision,

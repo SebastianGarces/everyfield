@@ -10,11 +10,12 @@ import {
 	IconButton,
 	SearchInput,
 } from "@everyfield/ui/controls";
-import { Tag, Toc, WikiSourceBar, type WikiPhase, WikiTree } from "@everyfield/ui/display";
+import { Tag, Toc, TocDisclosure, WikiSourceBar, type WikiPhase, WikiTree } from "@everyfield/ui/display";
 import Link from "next/link";
 import { observeHeadings } from "@everyfield/ui/foundations";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { addressHash, writeHash } from "../../components/location.ts";
 import { leaveBeaconMark, shortcutMark } from "../../components/save/leave.ts";
 import { useLocalStore, useShallow, useStore } from "../../components/store.ts";
 import { recordArticleView, saveBookmark, saveProgress, saveSourceOrder, type OrderSave } from "./actions.ts";
@@ -347,6 +348,14 @@ const RAIL = `${RAIL_FIXED} ${SCROLL}`;
 
 const ARTICLE_SCROLL_ID = "wiki-scroll";
 
+function jumpToHeading(id: string) {
+	if (addressHash() !== `#${id}`) return writeHash(`#${id}`);
+	const heading = document.getElementById(id);
+	const page = document.scrollingElement;
+	if (!heading || !page) return;
+	page.scrollTop += heading.getBoundingClientRect().top - parseFloat(getComputedStyle(heading).scrollMarginTop);
+}
+
 function scrollColumn(): HTMLElement | null {
 	const column = document.getElementById(ARTICLE_SCROLL_ID);
 	return column && getComputedStyle(column).overflowY !== "visible" ? column : null;
@@ -478,7 +487,15 @@ export function ArticleColumns({
 					aria-label={fixed ? "Article" : undefined}
 					className={fixed ? `${ARTICLE_FIXED} ${SCROLL}` : "min-w-0"}
 				>
-					<div className={`mb-6 ${BELOW_WIDE_ONLY}`}>{toc}</div>
+					{headings.length ? (
+						<TocDisclosure
+							key={pathname}
+							items={headings}
+							current={heading}
+							onJump={jumpToHeading}
+							className={`mb-6 ${BELOW_WIDE_ONLY}`}
+						/>
+					) : null}
 					{children}
 				</div>
 				<div ref={watchHeadings} className={fixed ? `${RAIL} ${RAIL_TOC_PAD}` : RAIL_STICKY}>

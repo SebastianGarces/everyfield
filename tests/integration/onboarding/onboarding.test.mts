@@ -1041,7 +1041,7 @@ test("AC:TARGET-IDN-016 an unlinked Discovery may accept a seat, then conversion
 		people: accountPersonProducer,
 		addressBlocked: () => sql`false`,
 		async enqueueMail(tx, input, command) {
-			const token = input.text.match(/http:\/\/onboarding\.example\.test\/invitation#proof=([^\s]+)/);
+			const token = input.text.match(/http:\/\/onboarding\.example\.test\/(?:invitation#proof=|join\/)([^\s]+)/);
 			if (token?.[1]) proof = decodeURIComponent(token[1]);
 			return mail.append(
 				tx,
@@ -2449,7 +2449,7 @@ function invitationsWith(seen: (proof: string) => void) {
 		people: accountPersonProducer,
 		addressBlocked: () => sql`false`,
 		async enqueueMail(tx, input, command) {
-			const token = input.text.match(/#proof=([^\s]+)/);
+			const token = input.text.match(/(?:#proof=|\/join\/)([^\s]+)/);
 			if (token?.[1]) seen(decodeURIComponent(token[1]));
 			return mail.append(
 				tx,

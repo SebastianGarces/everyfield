@@ -69,13 +69,15 @@ MayChangeSeat(op, actorRole, targetRole, to) ==
        \/ op = "changeOrdinaryRole" /\ to \in InvitableRoles
        \/ op = "remove" /\ to = None
 
-\* invitations.ts invite: an Owner or Admin invites an ordinary role.
+\* invitations.ts invite: an Owner or Admin invites an ordinary role, and the invite
+\* revokes any older pending invitation to the same address in that workspace.
 MayInvite(inviterRole, role) == inviterRole \in Administrators /\ role \in InvitableRoles
 
 \* invitations.ts change (revoke): an Owner or Admin of the invitation's workspace.
 MayRevoke(actorRole) == actorRole \in Administrators
 
-\* invitations.ts accept: a pending, unexpired invitation, by an account with no live seat.
+\* invitations.ts accept: a pending, unexpired invitation, by any account with no live
+\* seat that holds its code; the invitation records who accepted it.
 MayAccept(state, seated) == state = "pending" /\ ~seated
 
 \* Resolving the request actor (RequestActor.resolve, then the operation's own
@@ -171,7 +173,11 @@ Invite(s, i, w, role, to) ==
     /\ sessions[s] = "live"
     /\ invitations[i].state = "unused"
     /\ \E mine \in LiveSeatIn(s[1], w) : MayInvite(seats[mine].role, role)
-    /\ invitations' = [invitations EXCEPT ![i] = [state |-> "pending", ws |-> w, role |-> role, to |-> to]]
+    /\ invitations' = [j \in Invitations |->
+                          IF j = i THEN [state |-> "pending", ws |-> w, role |-> role, to |-> to]
+                          ELSE IF invitations[j].state = "pending" /\ invitations[j].ws = w /\ invitations[j].to = to
+                               THEN [invitations[j] EXCEPT !.state = "revoked"]
+                               ELSE invitations[j]]
     /\ last' = Step("invite", s, i, TRUE)
     /\ UNCHANGED <<seats, sessions, requests, data>>
 
@@ -196,12 +202,11 @@ Accept(s, i) ==
     IN
     /\ sessions[s] = "live"
     /\ inv.state # "unused"
-    /\ inv.to = a
     /\ MayAccept(inv.state, Seated(a))
     /\ \E k \in 1..MaxSeats : seats[<<a, k>>].state = "unused"
     /\ seats' = [seats EXCEPT ![<<a, NextFree(a)>>] =
                    [state |-> "live", ws |-> inv.ws, role |-> inv.role, rev |-> 1, inv |-> i]]
-    /\ invitations' = [invitations EXCEPT ![i].state = "accepted"]
+    /\ invitations' = [invitations EXCEPT ![i].state = "accepted", ![i].to = a]
     /\ last' = Step("accept", s, i, TRUE)
     /\ UNCHANGED <<sessions, requests, data>>
 
@@ -318,7 +323,7 @@ AcceptOnlyPending ==
          (invitations'[i].state = "accepted" /\ invitations[i].state # "accepted") =>
             invitations[i].state = "pending"]_vars
 
-\* (e) Each acceptance yields exactly one seat, for the addressed account, in the
+\* (e) Each acceptance yields exactly one seat, for the account that accepted it, in the
 \* invitation's workspace.
 OneSeatPerAcceptance ==
     \A i \in Invitations :

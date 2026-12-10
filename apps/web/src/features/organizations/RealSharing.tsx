@@ -1,5 +1,6 @@
 "use client";
 
+import type { OrganizationCode } from "@everyfield/contracts/identity";
 import type { pipelineAggregateAccessResult, pipelineConsentResult } from "@everyfield/contracts/organizations";
 import { PageHeader } from "@everyfield/ui/controls";
 import { useMemo } from "react";
@@ -21,13 +22,14 @@ import {
 	saveSharingChoice,
 } from "./real";
 import { ResidencySharing, type ResidencyRow } from "./Residency";
+import { SignupCodes } from "./SignupCodes";
 import type { SharingPrompt } from "@everyfield/contracts/wiki";
 import { WikiSharingCard } from "../wiki/prompt-card.tsx";
 
 export type SharingPageData = {
 	kind: "plant" | "sending_church" | "sending_network" | "discovery" | "account";
 	canManage: boolean;
-	zone: string;
+	zone: string | null;
 	revision: string;
 	names: Record<string, string>;
 	targets: InviteTarget[];
@@ -36,6 +38,7 @@ export type SharingPageData = {
 	residencies: ({ linkId: string; organizationName: string } & ResidencyRow)[];
 	connections: ConnectionsData | null;
 	prompts: SharingPrompt[];
+	codes: { items: OrganizationCode[]; zone: string; origin: string } | null;
 };
 
 const INTRO: Record<SharingPageData["kind"], string> = {
@@ -88,6 +91,14 @@ export function RealSharing({ data }: { data: SharingPageData }) {
 					}
 				/>
 			)}
+			{data.codes ? (
+				<SignupCodes
+					initial={data.codes.items}
+					zone={data.codes.zone}
+					origin={data.codes.origin}
+					revision={data.revision}
+				/>
+			) : null}
 			{data.pipeline.map(({ networkName, consent }) => (
 				<PipelineTotals
 					key={consent.relationshipId}

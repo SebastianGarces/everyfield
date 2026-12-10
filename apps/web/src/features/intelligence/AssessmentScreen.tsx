@@ -50,10 +50,10 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { cn, Icon, observeIntersection, subscribeMinute, type IconSvgElement } from "@everyfield/ui/foundations";
+import { cn, Icon, observeIntersection, useEveryMinute, type IconSvgElement } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { markAssessmentSeen, submitAssessmentFeedback } from "./assessment-actions.ts";
 import type { ActionOutcome } from "./assessment-model.ts";
@@ -79,6 +79,9 @@ import type { ReadFailure } from "../../components/get-reads.ts";
 
 type Props = { view: AssessmentView; facts: PlantFacts; outOfDate: boolean };
 type Point = Assessment["focus"];
+
+const FRESHNESS_RULE =
+	"It goes out of date when a record it counts changes: commitments, held meetings and attendance, follow-ups, ministry roles, training or your answers.";
 
 const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
 	vision: ViewIcon,
@@ -168,6 +171,7 @@ function Current({
 							{a.daysToLaunch !== null ? ` · ${launchDistanceText(a.daysToLaunch)}` : ""}
 						</span>
 					</p>
+					<p className="text-sm text-text-2 text-pretty">{FRESHNESS_RULE}</p>
 					{otherPhase !== null ? (
 						<Alert tone="warning" data-current-phase={otherPhase}>
 							Your church is now in <b>{phaseText(otherPhase)}</b>. This assessment was written for Phase {a.phase}, so
@@ -668,17 +672,9 @@ function CitationDialog({
 	);
 }
 
-const unchanged = () => 0;
-const noSubscribe = () => () => {};
-
-function useRecheckEachMinute(on: boolean) {
-	const router = useRouter();
-	const subscribe = useCallback(() => subscribeMinute(() => router.refresh()), [router]);
-	useSyncExternalStore(on ? subscribe : noSubscribe, unchanged, unchanged);
-}
-
 function ColdStart({ view, facts }: { view: AssessmentView; facts: PlantFacts }) {
-	useRecheckEachMinute(view.newest?.state === "preparing" || view.newest?.state === "deferred");
+	const router = useRouter();
+	useEveryMinute(view.newest?.state === "preparing" || view.newest?.state === "deferred", () => router.refresh());
 	const { results, steps, noSteps } = coldStartGuidance(view.newest, facts, view.currentPhase);
 	const { title, body } = firstAssessmentText(view.newest, view.currentPhase);
 	return (

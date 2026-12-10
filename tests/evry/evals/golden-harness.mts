@@ -347,8 +347,15 @@ const pinnedTimes = (text: string) =>
 	text
 		.replace(SEEDED, `${seedStart}0:00.000Z`)
 		.replace(SEEDED_TEXT, (_, at: string, half: string) => `${at}0:00${half}`);
+const REVISION = /("sourceRevision":")([0-9a-f]{64})"/g;
 function withPinnedSeed(model: LanguageModelV4): LanguageModelV4 {
 	const real: string[] = [];
+	const revisions: string[] = [];
+	const pinnedRevisions = (text: string) =>
+		text.replace(REVISION, (_, key: string, hash: string) => {
+			if (!revisions.includes(hash)) revisions.push(hash);
+			return `${key}${(revisions.indexOf(hash) + 1).toString(16).padStart(64, "0")}"`;
+		});
 	const pinned = (id: string) => {
 		if (id.startsWith(PINNED)) return id;
 		if (!real.includes(id)) real.push(id);
@@ -356,7 +363,7 @@ function withPinnedSeed(model: LanguageModelV4): LanguageModelV4 {
 	};
 	const pin = (options: LanguageModelV4CallOptions): LanguageModelV4CallOptions => ({
 		...options,
-		prompt: JSON.parse(pinnedTimes(JSON.stringify(options.prompt)).replace(UUID, pinned)),
+		prompt: JSON.parse(pinnedRevisions(pinnedTimes(JSON.stringify(options.prompt))).replace(UUID, pinned)),
 	});
 	const unpin = (text: string) => text.replace(UUID, (id) => real.find((r) => pinned(r) === id) ?? id);
 	return {

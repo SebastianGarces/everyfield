@@ -202,6 +202,43 @@
 							}
 						]
 					}
+				},
+				{
+					"id": "foundations-first",
+					"says": "A Discovery planter's article list starts with the six Foundation articles in Foundation order, then the rest of the phase.",
+					"catalog": ["WIKI-002"],
+					"operations": ["wiki.navigation"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/wiki/discovery-suggestions.test.mts",
+								"name": "a Discovery planter's article list starts with the six foundations in foundations order, then the rest of the phase"
+							}
+						]
+					}
+				},
+				{
+					"id": "phone-layout",
+					"says": "On a phone the article's text starts on the first screen: On this page is one closed button that opens the headings, choosing a heading jumps there and closes the list, and the source bar is the Source menu alone, with Published and the tags inside the menu.",
+					"catalog": ["WIKI-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/wiki/contents-toggle.test.mts",
+								"name": "the phone contents start as one closed On this page button that names the list it controls"
+							},
+							{
+								"file": "tests/unit/wiki/contents-toggle.test.mts",
+								"name": "pressing On this page opens the article's headings below it and pressing it again closes them"
+							},
+							{
+								"file": "tests/unit/wiki/contents-toggle.test.mts",
+								"name": "choosing a heading closes the list before the page jumps, so the section lands in view"
+							}
+						]
+					},
+					"noOperation": "layout only: the reader shows headings and sources it already read"
 				}
 			]
 		},

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { invokeRead, readCatalog, READ_DOMAINS, type EvryActor } from "../../../../../packages/evry/src/index.ts";
 import type { ReadAdapter } from "../../../../../packages/evry/src/catalog/types.ts";
 import { actor, db, setup, teardown } from "../../../runtime/support.mts";
-import { localDate, seedMeetings, type Seeded } from "../support.mts";
+import { meetingsWriter } from "../../../../../packages/domain/src/meetings/index.ts";
+import { localDate, native, seedMeetings, type Seeded } from "../support.mts";
 
 let owner: EvryActor, member: EvryActor, seeded: Seeded;
 before(async () => {
@@ -147,4 +148,49 @@ test("INV-meetings-plant-only: an organization seat has no meetings tools", asyn
 		false,
 	);
 	await assert.rejects(invokeRead(db, org, adapter("meetings.list"), {}), { code: "access_denied" });
+});
+
+test("INV-meetings-search: meetings.list finds a named meeting by title across every date in one call, outside the default window too, and returns every same-title match or none", async () => {
+	const founders = await native<{ meeting: { id: string } }>(owner, meetingsWriter.schedule as never, {
+		input: { type: "orientation", title: "Founders breakfast", date: localDate(-120), time: "08:00" },
+	});
+	for (let week = 2; week <= 26; week++)
+		await native(owner, meetingsWriter.schedule as never, {
+			input: { type: "orientation", title: "Prayer walk", date: localDate(7 * week), time: "08:00" },
+		});
+	const firstPage = await read(owner, "meetings.list", {});
+	assert.equal(
+		firstPage.rows.some((r) => r.id === founders.meeting.id),
+		false,
+	);
+	const found = await read(owner, "meetings.list", { window: "upcoming", search: "  founders BREAKFAST " });
+	assert.deepEqual(
+		found.rows.map((r) => [r.id, r.label, r.fields.date]),
+		[[founders.meeting.id, "Founders breakfast", localDate(-120)]],
+	);
+	assert.deepEqual([found.status, found.total], ["available", 1]);
+	const none = await read(owner, "meetings.list", { search: "Harvest dinner" });
+	assert.deepEqual([none.status, none.rows, none.total], ["available", [], 0]);
+	assert.match(String(none.facts?.noTitleMatch), /^No meeting title contains "Harvest dinner"\./);
+	assert.equal(found.facts, undefined);
+	assert.deepEqual((await read(owner, "meetings.list", { search: "100%" })).rows, []);
+	const several = await read(owner, "meetings.list", { search: "vision NIGHT" });
+	assert.deepEqual(
+		several.rows.map((r) => [r.id, r.label, r.fields.date]),
+		[
+			[seeded.vision.id, "Vision night", localDate(2)],
+			[seeded.last.id, "Vision night", localDate(-7)],
+			[seeded.middle.id, "Vision night", localDate(-14)],
+			[seeded.first.id, "Vision night", localDate(-21)],
+		],
+	);
+});
+
+test("INV-meetings-summary-names: an attendance summary names its meeting and date beside the counts, so an answer can say which meeting it counted", async () => {
+	const r = await read(owner, "meetings.attendanceSummary", { meetingId: seeded.last.id });
+	assert.deepEqual(
+		r.rows.map((m) => [m.id, m.label, m.fields.date, m.fields.attended, m.fields.finalized]),
+		[[seeded.last.id, "Vision night", localDate(-7), "24", true]],
+	);
+	assert.match(String(r.facts?.counted), /^Vision night, .+: name this meeting and its date with its counts\.$/);
 });

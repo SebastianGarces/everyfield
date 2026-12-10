@@ -3,6 +3,8 @@
 import { counted } from "@everyfield/contracts/common";
 import type { z } from "zod";
 import {
+	joinLink,
+	type InvitationCode,
 	appointAdminRequest,
 	demoteSeatRequest,
 	invitationDelivery,
@@ -16,7 +18,10 @@ import {
 	invitationRevokedResult,
 	invitationSentResult,
 } from "@everyfield/contracts/identity";
-import { Mail01Icon } from "@hugeicons/core-free-icons";
+import { Mail01Icon, Task01Icon, UserCheck01Icon } from "@hugeicons/core-free-icons";
+import { firstTaskPath } from "@everyfield/contracts/tasks";
+import Link from "next/link";
+import { ShareCode } from "../../../components/ShareCode.tsx";
 import {
 	Button,
 	Card,
@@ -31,8 +36,8 @@ import {
 } from "@everyfield/ui/controls";
 import { avatarRoute } from "@everyfield/contracts/settings";
 import { Avatar, StatusBadge, Tag } from "@everyfield/ui/display";
-import { Icon, subscribeMinute } from "@everyfield/ui/foundations";
-import { useCallback, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Icon, useEveryMinute } from "@everyfield/ui/foundations";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { NotAvailable } from "../../access/AccessStates";
 import { Refusal, useIntent } from "../../../components/intent.ts";
 import { armLeaveHold, leaveHoldMark, useLeaveRequest } from "../../../components/save/leave.ts";
@@ -49,10 +54,13 @@ import {
 	formatMoment,
 	invitationText,
 	joinedText,
+	offersFirstTask,
 	placeWord,
 	ROLE_NAME,
 	type Invitations,
 	type PendingInvitation,
+	type UsedInvitation,
+	usedText,
 	parseSeats,
 	type Seat,
 	type SeatsData,
@@ -86,14 +94,6 @@ const sending = (invitation: z.infer<typeof invitationSentResult>["invitation"])
 	delivery: invitationDelivery.parse({ state: "sending", since: new Date().toISOString() }),
 });
 
-const unchanged = () => 0;
-const noSubscribe = () => () => {};
-
-function useDeliveryRefresh(on: boolean, refresh: () => Promise<void>) {
-	const subscribe = useCallback(() => subscribeMinute(() => void refresh()), [refresh]);
-	useSyncExternalStore(on ? subscribe : noSubscribe, unchanged, unchanged);
-}
-
 class SeatRefusal extends Refusal {
 	constructor(
 		code: string,
@@ -113,7 +113,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 	const attempt = useRef(0);
 	const frameSeat = useOwnSeatChange();
 
-	const refreshDeliveries = useCallback(async () => {
+	useEveryMinute("data" in state && awaitingDelivery(state.data), async () => {
 		try {
 			const r = await readInvitations();
 			if (r.status !== "ok") return;
@@ -122,8 +122,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 		} catch {
 			return;
 		}
-	}, []);
-	useDeliveryRefresh("data" in state && awaitingDelivery(state.data), refreshDeliveries);
+	});
 
 	const reload = useCallback(async () => {
 		const mine = ++attempt.current;
@@ -206,6 +205,9 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 					place={place}
 				/>
 			) : null}
+			{data.canManage && data.invitations?.used.length ? (
+				<UsedCard used={data.invitations.used} zone={data.zone} />
+			) : null}
 		</Shell>
 	);
 }
@@ -228,13 +230,17 @@ const ROLE_OPTIONS = [
 	{ value: "member", label: "Member" },
 	{ value: "admin", label: "Admin" },
 ];
+const ROLE_HINT: Record<string, string> = {
+	member: "Reads what their seat allows and works on tasks assigned to them.",
+	admin: "Can also add and change people, meetings and tasks. The usual choice for a spouse or co-leader.",
+};
 
 function inviteRefused(code: string | null, retryAt: string | null, zone: string, place: string): string {
 	switch (code) {
 		case "invitation_rate_limited":
 			return `This address has had 3 invitations in the last 30 days.${retryAt ? ` You can invite it again after ${formatMoment(retryAt, zone)}.` : ""}`;
 		case "invitation_unavailable":
-			return "An invitation to this address is already waiting. Resend it from the list below.";
+			return "This address can't be invited right now. Reload the list, then try again.";
 		case "address_blocked":
 			return "Invitation not sent: this address is blocked after an earlier bounce.";
 		case "conflict":
@@ -256,7 +262,10 @@ function InviteCard({
 	const [email, setEmail] = useState("");
 	const [role, setRole] = useState<"member" | "admin">("member");
 	const [checked, setChecked] = useState(false);
-	const [retryAt, setRetryAt] = useState<string | null>(null);
+	const [after, setAfter] = useState<
+		{ retryAt: string | null } | { code: InvitationCode; email: string; firstTask: string | null } | null
+	>(null);
+	const retryAt = after && "retryAt" in after ? after.retryAt : null;
 	const intent = useIntent<InviteCommand>("seat-invite");
 	const locked = intent.held !== null || intent.pending !== null;
 	const parsed = normalizedEmail.safeParse(email);
@@ -284,7 +293,7 @@ function InviteCard({
 				try {
 					return await sendInvitation("invite", command);
 				} catch (e) {
-					setRetryAt(e instanceof SeatRefusal ? e.retryAt : null);
+					setAfter({ retryAt: e instanceof SeatRefusal ? e.retryAt : null });
 					stale = e instanceof SeatRefusal && e.code === "conflict";
 					throw e;
 				}
@@ -295,11 +304,20 @@ function InviteCard({
 			setEmail("");
 			setChecked(false);
 			const { invitation, mailDelayed } = result.reply;
+			setAfter(
+				invitation.code
+					? {
+							code: invitation.code,
+							email: invitation.recipientEmail,
+							firstTask: offersFirstTask(data.kind, invitation.subject) ? invitation.invitationId : null,
+						}
+					: null,
+			);
 			onApply(
 				(d) => withInvitation(d, sending(invitation)),
 				mailDelayed
-					? `The invitation to ${invitation.recipientEmail} is saved, but its email is delayed. You do not need to send it again unless it expires.`
-					: `Invitation created for ${invitation.recipientEmail}. Its email is on its way, and the list below shows if it can't be sent.`,
+					? `The invitation to ${invitation.recipientEmail} is saved, but its email is delayed. You can share its code or link instead.`
+					: `Invitation created for ${invitation.recipientEmail}. Its email is on its way, and you can also share the code or link.`,
 			);
 		} else if (stale) onStale();
 	}
@@ -309,7 +327,7 @@ function InviteCard({
 			<CardTitle id="invite-title" size="sm">
 				Invite someone
 			</CardTitle>
-			<CardDescription>They get an email link that works for 30 days.</CardDescription>
+			<CardDescription>They get an email with a code and a link that work once, for 30 days.</CardDescription>
 			<form
 				noValidate
 				onSubmit={submit}
@@ -339,6 +357,13 @@ function InviteCard({
 						options={ROLE_OPTIONS}
 						value={role}
 						disabled={locked}
+						renderValue={(o) => o.label}
+						renderOption={(o) => (
+							<span className="flex max-w-[280px] flex-col py-0.5">
+								<span>{o.label}</span>
+								<span className="text-sm text-text-2 text-pretty">{ROLE_HINT[o.value]}</span>
+							</span>
+						)}
 						onValueChange={(v) => setRole(v === "admin" ? "admin" : "member")}
 					/>
 				</Field>
@@ -370,6 +395,25 @@ function InviteCard({
 					) : undefined
 				}
 			/>
+			{after && "code" in after ? (
+				<div className="mt-4" aria-label={`Invitation for ${after.email}`} role="group">
+					<p className="mb-2 text-sm text-text-2">
+						Invitation for <span className="font-medium break-all text-ink">{after.email}</span>
+					</p>
+					<ShareCode code={after.code} link={joinLink(data.origin, after.code)} />
+					{after.firstTask ? (
+						<div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+							<Button asChild variant="secondary" size="sm">
+								<Link href={firstTaskPath(after.firstTask)} prefetch={false}>
+									<Icon icon={Task01Icon} size={16} />
+									Give them a first task
+								</Link>
+							</Button>
+							<span className="text-sm text-text-2 text-pretty">It becomes theirs when they join.</span>
+						</div>
+					) : null}
+				</div>
+			) : null}
 			<LeaveQuestion />
 		</Card>
 	);
@@ -658,9 +702,13 @@ function PendingCard({
 				const at = formatMoment(result.reply.invitation.sentAt, data.zone);
 				onApply((d) => withInvitation(d, sending(result.reply.invitation)), null);
 				setSent(
-					result.reply.mailDelayed
-						? `The invitation to ${invitation.recipientEmail} was saved with a new link at ${at}, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`
-						: `Sent again to ${invitation.recipientEmail} at ${at}. The old link no longer works, and the list below shows if the email can't be sent.`,
+					result.reply.invitation.code
+						? result.reply.mailDelayed
+							? `The invitation to ${invitation.recipientEmail} was saved at ${at}, but its email is delayed. Its code and link stay the same.`
+							: `Sent again to ${invitation.recipientEmail} at ${at}. Its code and link stay the same.`
+						: result.reply.mailDelayed
+							? `The invitation to ${invitation.recipientEmail} was saved with a new link at ${at}, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`
+							: `Sent again to ${invitation.recipientEmail} at ${at}. The old link no longer works, and the list below shows if the email can't be sent.`,
 				);
 			}
 			return;
@@ -727,7 +775,7 @@ function PendingCard({
 						return (
 							<li
 								key={slot}
-								className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5 first:border-t-0"
+								className="flex flex-wrap items-start gap-x-3 gap-y-2 border-t border-line py-3.5 first:border-t-0"
 							>
 								<span
 									aria-hidden="true"
@@ -739,6 +787,13 @@ function PendingCard({
 									<p className="font-semibold break-all text-ink">{invitation.recipientEmail}</p>
 									<p className="text-sm text-text-3">{invitationText(invitation, data.zone)}</p>
 									{invitation.status === "pending" && <DeliveryLine delivery={invitation.delivery} zone={data.zone} />}
+									{invitation.code ? (
+										<ShareCode
+											className="mt-2.5"
+											code={invitation.code}
+											link={joinLink(data.origin, invitation.code)}
+										/>
+									) : null}
 								</div>
 								{invitation.status === "expired" ? (
 									<div className="flex flex-col items-end gap-1 max-app-sm:w-full max-app-sm:items-start max-app-sm:pl-11">
@@ -759,7 +814,7 @@ function PendingCard({
 										</Button>
 										<ConfirmDialog
 											title="Revoke this invitation?"
-											description={`The link sent to ${invitation.recipientEmail} stops working. You can invite them to your ${place} again later.`}
+											description={`The ${invitation.code ? "code and link" : "link"} sent to ${invitation.recipientEmail} ${invitation.code ? "stop" : "stops"} working. You can invite them to your ${place} again later.`}
 											confirmLabel="Revoke invitation"
 											onConfirm={() => act("revoke", invitation)}
 											trigger={
@@ -825,5 +880,43 @@ function DeliveryLine({ delivery, zone }: { delivery: PendingInvitation["deliver
 			</StatusBadge>
 			<span>{view.detail}</span>
 		</p>
+	);
+}
+
+function UsedCard({ used, zone }: { used: UsedInvitation[]; zone: string }) {
+	return (
+		<Card as="section" aria-labelledby="used-title">
+			<div className="flex items-baseline justify-between gap-3">
+				<CardTitle id="used-title" size="sm">
+					Joined with an invitation
+				</CardTitle>
+				<span className="text-sm text-text-3">{used.length}</span>
+			</div>
+			<CardDescription>Invitations used in the last 30 days, and who joined with each.</CardDescription>
+			<ul className="mt-3 flex flex-col">
+				{used.map((u) => (
+					<li key={u.invitationId} className="flex items-center gap-3 border-t border-line py-3.5 first:border-t-0">
+						<span
+							aria-hidden="true"
+							className="grid size-8 flex-none place-items-center rounded-full bg-surface-2 text-text-2"
+						>
+							<Icon icon={UserCheck01Icon} size={16} />
+						</span>
+						<div className="min-w-0 flex-1">
+							<p className="font-semibold break-all text-ink">
+								{u.joined.displayName ?? u.joined.email ?? "Removed account"}
+							</p>
+							{u.joined.displayName && u.joined.email ? (
+								<p className="text-sm break-all text-text-2">{u.joined.email}</p>
+							) : null}
+							<p className="text-sm text-text-3">{usedText(u, zone)}</p>
+							{u.joined.email !== u.recipientEmail ? (
+								<p className="text-sm text-text-3 break-all">Invited as {u.recipientEmail}</p>
+							) : null}
+						</div>
+					</li>
+				))}
+			</ul>
+		</Card>
 	);
 }

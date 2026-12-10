@@ -7,6 +7,7 @@ import type { z } from "zod";
 
 export type MeetingType = z.infer<typeof c.meetingType>;
 export type MeetingStatus = z.infer<typeof c.meetingStatus>;
+export type MeetingSubtype = z.infer<typeof c.meetingSubtype>;
 export type Summary = z.infer<typeof c.meetingSummary>;
 export type Detail = z.infer<typeof c.meetingDetail>;
 export type Guest = z.infer<typeof c.guest>;
@@ -20,6 +21,7 @@ export type Attendee = z.infer<typeof c.attendee>;
 export type Attendance = z.infer<typeof c.attendanceList>;
 export type Analytics = z.infer<typeof c.meetingAnalytics>;
 export type Evaluation = z.infer<typeof c.evaluation>;
+export type EvaluationHistory = z.infer<typeof c.evaluationHistory>;
 export type Scores = z.infer<typeof c.scores>;
 export type Factor = keyof Scores;
 export type Classification = z.infer<typeof c.classification>;
@@ -80,6 +82,20 @@ export const TYPE_LABEL: Record<MeetingType, string> = {
 	orientation: "Orientation",
 	team_meeting: "Team meeting",
 	prelaunch_practice: "Pre-launch practice",
+};
+export const SUBTYPES = [
+	"regular",
+	"training",
+	"planning",
+	"special",
+	"rehearsal",
+] as const satisfies readonly MeetingSubtype[];
+export const SUBTYPE_LABEL: Record<MeetingSubtype, string> = {
+	regular: "Regular",
+	training: "Training",
+	planning: "Planning",
+	special: "Special",
+	rehearsal: "Rehearsal",
 };
 export const TYPE_SHORT: Record<MeetingType, string> = {
 	vision_meeting: "Vision",
@@ -143,12 +159,17 @@ export const rsvpBucket = (g: Pick<Guest, "rsvp" | "presence">): Rsvp | null =>
 	g.rsvp === "pending" && g.presence === "attended" ? null : g.rsvp;
 export const replyOf = (g: Pick<Guest, "rsvp" | "presence" | "walkIn">): Reply =>
 	g.walkIn ? "walk_in" : (rsvpBucket(g) ?? "attended");
-export const RSVP_SOURCE_LABEL = {
+const RSVP_SOURCE_LABEL = {
 	invitation: "from the invitation",
 	token: "from their link",
 	own: "answered in Everyfield",
-	admin: "set by an Admin",
 } as const;
+export function rsvpSourceText(g: Pick<Guest, "rsvpSource" | "rsvpAt" | "rsvpBy">, zone: string): string | null {
+	if (g.rsvpSource === null) return null;
+	if (g.rsvpSource !== "admin") return RSVP_SOURCE_LABEL[g.rsvpSource];
+	const by = `set by ${g.rsvpBy ?? "an Admin"}`;
+	return g.rsvpAt ? `${by}, ${churchTime(g.rsvpAt, zone)}` : by;
+}
 
 export const CARD_RESPONSES = [
 	"ready_commit",
@@ -196,6 +217,31 @@ export const FACTORS: { key: Factor; label: string; hint: string }[] = [
 ];
 export const scoreText = (n: number) => n.toFixed(1);
 export const deltaText = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(1);
+
+export function historyLines(log: EvaluationHistory, zone: string) {
+	const lastNotes = log.entries.findLastIndex((e) => e.notesChanged);
+	return log.entries.map((e, n) => ({
+		revision: e.revision,
+		title: `${e.kind === "recorded" ? "Recorded" : "Corrected"} ${churchTime(e.at, zone)}`,
+		average:
+			e.average === null
+				? "Average unchanged"
+				: e.average.before === null || e.average.before === e.average.after
+					? `Average ${scoreText(e.average.after)}`
+					: `Average ${scoreText(e.average.before)} → ${scoreText(e.average.after)}`,
+		changes: e.before
+			? (FACTORS.filter((f) => e.after[f.key] !== undefined)
+					.map((f) => `${f.label} ${e.before?.[f.key] ?? "–"} → ${e.after[f.key]}`)
+					.join(" · ") || "Scores unchanged") + (e.notesChanged ? " · notes corrected" : "")
+			: null,
+		notes: n === lastNotes ? (log.notes === null ? "Notes removed" : `Notes now read: ${log.notes}`) : null,
+		reason: e.reason,
+		by:
+			e.actor.kind === "former_account"
+				? "By someone who no longer has a seat"
+				: `By ${e.actor.name ?? "an Owner or Admin"}`,
+	}));
+}
 
 export const WINDOWS = ["all", "upcoming", "past", "held"] as const;
 export type Window = (typeof WINDOWS)[number];

@@ -775,6 +775,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 					onOpenChange={(next) => (next ? openDialog("history") : closeDialog())}
 					history={history.got}
 					revision={saved.revision}
+					zone={m.zone}
 					onRetry={() => history.load(saved.revision)}
 				/>
 			) : null}

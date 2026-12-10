@@ -264,7 +264,7 @@
       "checkConstraints": {
         "admission_attempt_ck_0": {
           "name": "admission_attempt_ck_0",
-          "value": "(kind = ANY (ARRAY['login'::text, 'password_change'::text, 'registration'::text, 'reset'::text, 'email_change'::text, 'seat_invite'::text, 'relationship_invite'::text]))"
+          "value": "(kind = ANY (ARRAY['login'::text, 'password_change'::text, 'registration'::text, 'reset'::text, 'email_change'::text, 'seat_invite'::text, 'relationship_invite'::text, 'invitation_code'::text]))"
         },
         "admission_attempt_ck_1": {
           "name": "admission_attempt_ck_1",
@@ -2079,6 +2079,12 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "alerts": {
+          "name": "alerts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2219,6 +2225,10 @@
         "assessment_run_published": {
           "name": "assessment_run_published",
           "value": "(((outcome = 'published'::text) = (result IS NOT NULL)) AND ((outcome = 'published'::text) = (available_at IS NOT NULL)) AND ((grounding = 'degraded'::text) = (model_input IS NULL)) AND ((grounding = 'degraded'::text) = (outcome = 'degraded'::text)) AND ((reference_release IS NULL) = (reference_activation IS NULL)) AND ((outcome = 'deferred'::text) = (retry_at IS NOT NULL)) AND ((outcome = ANY (ARRAY['pending'::text, 'deferred'::text])) = (settled_at IS NULL)))"
+        },
+        "assessment_run_alerts": {
+          "name": "assessment_run_alerts",
+          "value": "((alerts IS NULL) OR ((outcome = 'published'::text) AND (jsonb_typeof(alerts) = 'array'::text)))"
         },
         "assessment_run_budget": {
           "name": "assessment_run_budget",
@@ -8034,6 +8044,206 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.early_access_invitation": {
+      "name": "early_access_invitation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_uses": {
+          "name": "max_uses",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "early_access_invitation_created_by_fk": {
+          "name": "early_access_invitation_created_by_fk",
+          "tableFrom": "early_access_invitation",
+          "tableTo": "account",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "early_access_invitation_pkey": {
+          "name": "early_access_invitation_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "early_access_invitation_code_key": {
+          "name": "early_access_invitation_code_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "early_access_invitation_code": {
+          "name": "early_access_invitation_code",
+          "value": "(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)"
+        },
+        "early_access_invitation_uses": {
+          "name": "early_access_invitation_uses",
+          "value": "((max_uses >= 1) AND (max_uses <= 500))"
+        },
+        "early_access_invitation_expiry": {
+          "name": "early_access_invitation_expiry",
+          "value": "(expires_at > created_at)"
+        },
+        "early_access_invitation_revoked": {
+          "name": "early_access_invitation_revoked",
+          "value": "((revoked_at IS NULL) OR (revoked_at >= created_at))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.early_access_invitation_use": {
+      "name": "early_access_invitation_use",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "invitation_id": {
+          "name": "invitation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        }
+      },
+      "indexes": {
+        "early_access_invitation_use_invitation": {
+          "name": "early_access_invitation_use_invitation",
+          "columns": [
+            {
+              "expression": "invitation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "early_access_invitation_use_invitation_fk": {
+          "name": "early_access_invitation_use_invitation_fk",
+          "tableFrom": "early_access_invitation_use",
+          "tableTo": "early_access_invitation",
+          "columnsFrom": [
+            "invitation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "early_access_invitation_use_account_fk": {
+          "name": "early_access_invitation_use_account_fk",
+          "tableFrom": "early_access_invitation_use",
+          "tableTo": "account",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "early_access_invitation_use_pkey": {
+          "name": "early_access_invitation_use_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "early_access_invitation_use_account_key": {
+          "name": "early_access_invitation_use_account_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "account_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.early_access_request": {
       "name": "early_access_request",
       "schema": "",
@@ -10592,6 +10802,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'EveryField invitation'"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -10794,6 +11010,10 @@
         "invitation_ck_6": {
           "name": "invitation_ck_6",
           "value": "((purpose = 'residency_link'::text) = (resident_person_id IS NOT NULL))"
+        },
+        "invitation_code": {
+          "name": "invitation_code",
+          "value": "((code IS NULL) OR ((purpose = 'seat'::text) AND (code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)))"
         }
       },
       "isRLSEnabled": false
@@ -16157,6 +16377,275 @@
           "value": "(((NOT gathering_milestone_offered) OR (gathering_milestone_name IS NOT NULL)) AND ((gathering_milestone_name IS NULL) OR ((length(btrim(gathering_milestone_name)) > 0) AND (length(gathering_milestone_name) <= 120))) AND ((gathering_milestone_description IS NULL) OR (length(gathering_milestone_description) <= 2000)))"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.organization_code": {
+      "name": "organization_code",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_uses": {
+          "name": "max_uses",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "organization_code_organization": {
+          "name": "organization_code_organization",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "organization_code_organization_fk": {
+          "name": "organization_code_organization_fk",
+          "tableFrom": "organization_code",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "organization_code_created_by_fk": {
+          "name": "organization_code_created_by_fk",
+          "tableFrom": "organization_code",
+          "tableTo": "account",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "organization_code_pkey": {
+          "name": "organization_code_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "organization_code_code_key": {
+          "name": "organization_code_code_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "organization_code_code": {
+          "name": "organization_code_code",
+          "value": "(code ~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$'::text)"
+        },
+        "organization_code_uses": {
+          "name": "organization_code_uses",
+          "value": "((max_uses >= 2) AND (max_uses <= 500))"
+        },
+        "organization_code_expiry": {
+          "name": "organization_code_expiry",
+          "value": "(expires_at > created_at)"
+        },
+        "organization_code_revoked": {
+          "name": "organization_code_revoked",
+          "value": "((revoked_at IS NULL) OR (revoked_at >= created_at))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.organization_code_use": {
+      "name": "organization_code_use",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code_id": {
+          "name": "code_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        },
+        "affiliation_id": {
+          "name": "affiliation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "organization_code_use_code": {
+          "name": "organization_code_use_code",
+          "columns": [
+            {
+              "expression": "code_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "organization_code_use_affiliation": {
+          "name": "organization_code_use_affiliation",
+          "columns": [
+            {
+              "expression": "affiliation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "organization_code_use_code_fk": {
+          "name": "organization_code_use_code_fk",
+          "tableFrom": "organization_code_use",
+          "tableTo": "organization_code",
+          "columnsFrom": [
+            "code_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "organization_code_use_account_fk": {
+          "name": "organization_code_use_account_fk",
+          "tableFrom": "organization_code_use",
+          "tableTo": "account",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "organization_code_use_affiliation_fk": {
+          "name": "organization_code_use_affiliation_fk",
+          "tableFrom": "organization_code_use",
+          "tableTo": "affiliation",
+          "columnsFrom": [
+            "affiliation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "organization_code_use_pkey": {
+          "name": "organization_code_use_pkey",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "organization_code_use_account_key": {
+          "name": "organization_code_use_account_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "account_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.organization_person_removal": {
@@ -25103,6 +25592,98 @@
           "columns": [
             "task_id",
             "account_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.task_invitee": {
+      "name": "task_invitee",
+      "schema": "",
+      "columns": {
+        "plant_id": {
+          "name": "plant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "invitation_id": {
+          "name": "invitation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        }
+      },
+      "indexes": {
+        "task_invitee_invitation": {
+          "name": "task_invitee_invitation",
+          "columns": [
+            {
+              "expression": "invitation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "task_invitee_task_fk": {
+          "name": "task_invitee_task_fk",
+          "tableFrom": "task_invitee",
+          "tableTo": "task",
+          "columnsFrom": [
+            "task_id",
+            "plant_id"
+          ],
+          "columnsTo": [
+            "id",
+            "plant_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "task_invitee_invitation_fk": {
+          "name": "task_invitee_invitation_fk",
+          "tableFrom": "task_invitee",
+          "tableTo": "invitation",
+          "columnsFrom": [
+            "invitation_id",
+            "plant_id"
+          ],
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "task_invitee_pkey": {
+          "name": "task_invitee_pkey",
+          "columns": [
+            "task_id"
           ]
         }
       },

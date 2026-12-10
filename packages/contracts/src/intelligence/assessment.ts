@@ -2,7 +2,7 @@ import { z } from "zod";
 import { defineSafeError, recordId, type Reply } from "../common/values.ts";
 import { dayText } from "../common/day.ts";
 import { instant, localDate } from "../common/time.ts";
-import { phaseNumber } from "../phases/index.ts";
+import { phaseNumber, type PhaseNumber } from "../phases/index.ts";
 import { definitionOf } from "./signals.ts";
 import { ADULT_TARGET, GROWTH_SLOWED_DAYS, GROWTH_STALLED_DAYS, VISION_TARGET_DAYS, type PlantFacts } from "./facts.ts";
 import { assessedCriterion, concern, lensTile, ownFeedback } from "./views.ts";
@@ -105,7 +105,7 @@ export function readinessCatalog(f: PlantFacts): FactEntry[] {
 	);
 }
 
-export function factCatalog(f: PlantFacts): FactEntry[] {
+export function factCatalog(f: PlantFacts, phase: PhaseNumber): FactEntry[] {
 	const a = f.committedAdults,
 		g = f.growth,
 		v = f.vision,
@@ -115,10 +115,17 @@ export function factCatalog(f: PlantFacts): FactEntry[] {
 		t = f.training;
 	const unknownIf = (status: string, value: number | string | null) => (status === "unknown" ? null : value);
 	const entries: FactEntry[] = [
-		{ key: "committedAdults.status", label: "Committed adults (Phase 1 criterion)", value: a.status, status: a.status },
+		{
+			key: "committedAdults.status",
+			label: phase <= 1 ? "Committed adults (Phase 1 criterion)" : "Committed-adult status",
+			value: a.status,
+			status: a.status,
+		},
 		{ key: "committedAdults.count", label: "Committed adults", value: a.exact, status: a.status },
 		{ key: "committedAdults.atLeast", label: "Committed adults known so far", value: a.known, status: a.status },
-		{ key: "committedAdults.target", label: "Phase 1 committed-adult target", value: ADULT_TARGET, status: null },
+		...(phase <= 1
+			? [{ key: "committedAdults.target", label: "Phase 1 committed-adult target", value: ADULT_TARGET, status: null }]
+			: []),
 		{
 			key: "committedAdults.needsClassifying",
 			label: "People who need an adult or child classification",
@@ -215,7 +222,7 @@ export function factCatalog(f: PlantFacts): FactEntry[] {
 	if (s) {
 		entries.push({
 			key: "firstService.status",
-			label: "First service held (Phase 5 criterion)",
+			label: phase <= 1 || phase === 5 ? "First service held (Phase 5 criterion)" : "First service held",
 			value: s.status,
 			status: s.status,
 		});

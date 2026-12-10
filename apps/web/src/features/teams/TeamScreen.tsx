@@ -73,19 +73,15 @@ import {
 } from "./dialogs.tsx";
 import { TrainingTab } from "./training/TrainingTab.tsx";
 import {
-	changedFields,
 	asPersonId,
 	asRecordId,
 	asRevision,
-	diffLines,
-	historyTitle,
+	playbookLabel,
 	iconKey,
 	newSetup,
 	people,
 	planTeamEdit,
 	problemText,
-	stampText,
-	type HistoryEntry,
 	type TeamPast,
 	type Member,
 	type Role,
@@ -98,8 +94,8 @@ import { SetupDialog } from "./Setup.tsx";
 import { apply, type Change } from "./page-state.ts";
 import { ResponsibilitiesPanel } from "./responsibilities/Responsibilities.tsx";
 import type { TeamView } from "./server.ts";
-import { loadProblem, failedIcon } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
+import { HistoryList, PastAssignments, TrainingChanges } from "./History.tsx";
 
 type Picked = NonNullable<PersonForm["person"]>;
 const onlyOpenRole = (open: readonly { id: string }[]) => {
@@ -253,12 +249,14 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 
 	const openRole = data.roles?.find((r) => r.id === roleLane.editing?.roleId);
 	function saveRole(form: RoleForm) {
+		const responsibility = form.responsibility === "none" ? null : form.responsibility;
 		const facts = {
 			name: form.name.trim(),
 			description: optional(form.description),
 			leadership: form.leadership,
 			timeCommitment: optional(form.timeCommitment),
 			desiredSkills: optional(form.desiredSkills),
+			...(responsibility === "prayer" ? {} : { responsibilityKey: responsibility }),
 		};
 		const before = roles?.find((r) => r.id === form.roleId);
 		const shown: Role = {
@@ -267,6 +265,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			revision: asRevision(form.revision || "0"),
 			templateKey: before?.templateKey ?? null,
 			retired: false,
+			responsibilityKey: responsibility,
 			occupantPersonId: before?.occupantPersonId ?? null,
 			occupantName: before?.occupantName ?? null,
 			...facts,
@@ -945,6 +944,9 @@ function RoleSlot({
 					{detail}
 					{!r.occupantPersonId && r.desiredSkills ? ` · ${r.desiredSkills}` : ""}
 				</p>
+				{r.responsibilityKey ? (
+					<p className="text-sm text-text-3">Playbook: {playbookLabel(r.responsibilityKey)}</p>
+				) : null}
 			</div>
 			{pending ? <Spinner size={16} /> : null}
 			{can && !pending && !r.occupantPersonId ? (
@@ -1104,98 +1106,12 @@ function PeopleCard({
 function HistoryCard({ teamId, revision }: { teamId: string; revision: string }) {
 	const history = useRead(histories, { teamId, revision });
 	const past = history.value?.status === "ok" ? history.value.value.assignments : [];
+	const changes = history.value?.status === "ok" ? history.value.value.changes : [];
 	return (
 		<div className="flex flex-col gap-5">
+			{changes.length ? <TrainingChanges changes={changes} /> : null}
 			{past.length ? <PastAssignments assignments={past} /> : null}
 			<HistoryList state={history.value ?? null} />
 		</div>
-	);
-}
-
-function PastAssignments({ assignments }: { assignments: TeamPast["assignments"] }) {
-	return (
-		<Card as="section" aria-labelledby="past-training-title">
-			<CardHeader>
-				<CardHeading>
-					<CardTitle id="past-training-title">Earlier training assignments</CardTitle>
-					<CardDescription>People who were on a training list and no longer are, newest first.</CardDescription>
-				</CardHeading>
-			</CardHeader>
-			<ul className="flex flex-col divide-y divide-line">
-				{assignments.map((a) => (
-					<li key={a.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-3">
-						<span className="min-w-0 wrap-anywhere">
-							<span className="font-medium text-ink">{a.personName}</span>
-							<span className="text-text-2"> · {a.programName}</span>
-						</span>
-						<span className="text-sm text-text-3">
-							{dayText(a.assignedOn)} to {dayText(a.endedOn)}
-						</span>
-					</li>
-				))}
-			</ul>
-		</Card>
-	);
-}
-
-function HistoryList({ state }: { state: Outcome<TeamPast> | ReadFailure | null }): ReactNode {
-	return (
-		<Card as="section" aria-labelledby="history-title">
-			<CardHeader>
-				<CardHeading>
-					<CardTitle id="history-title">History</CardTitle>
-					<CardDescription>Every change to this ministry, newest first.</CardDescription>
-				</CardHeading>
-			</CardHeader>
-			{state === null ? (
-				<p role="status" className="flex items-center gap-2 py-4 text-sm text-text-3">
-					<Spinner size={16} /> Loading the history…
-				</p>
-			) : state.status !== "ok" ? (
-				<StatePanel tone="error" title="The history did not load" icon={failedIcon(state)} headingLevel="h3">
-					{loadProblem(state, "Nothing was changed. Open the tab again in a moment.")}
-				</StatePanel>
-			) : state.value.entries.length === 0 ? (
-				<p className="py-4 text-sm text-text-3">No changes are recorded yet.</p>
-			) : (
-				<ol className="flex flex-col divide-y divide-line">
-					{state.value.entries.map((e) => (
-						<li key={e.id} className="flex flex-col gap-1 py-3">
-							<p className="flex flex-wrap items-baseline justify-between gap-2">
-								<span className="font-medium text-ink">{historyTitle(e)}</span>
-								<span className="text-sm text-text-3">
-									<time dateTime={e.occurredAt}>{stampText(e.occurredAt)}</time>
-									{e.actorName ? ` · ${e.actorName}` : null}
-								</span>
-							</p>
-							{e.about ? (
-								<p className="text-sm text-ink">
-									{e.about.personName ? `${e.about.personName} · ${e.about.roleName}` : e.about.roleName}
-								</p>
-							) : null}
-							<Diff entry={e} />
-							{e.reason ? <p className="text-sm text-text-2">Reason: {e.reason}</p> : null}
-						</li>
-					))}
-				</ol>
-			)}
-		</Card>
-	);
-}
-
-function Diff({ entry: e }: { entry: HistoryEntry }) {
-	const lines = diffLines(e);
-	if (!lines.length) {
-		const fields = changedFields(e);
-		return fields ? <p className="text-sm text-text-2">{fields}</p> : null;
-	}
-	return (
-		<ul className="flex flex-col gap-0.5 text-sm text-text-2">
-			{lines.map((l) => (
-				<li key={l.label} className="wrap-anywhere">
-					{l.label}: {l.from} → {l.to}
-				</li>
-			))}
-		</ul>
 	);
 }

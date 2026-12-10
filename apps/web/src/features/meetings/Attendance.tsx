@@ -3,7 +3,7 @@
 import { counted, dateText, lost } from "@everyfield/contracts/common";
 
 import { CheckListIcon, Clock01Icon, Edit02Icon, StarIcon } from "@hugeicons/core-free-icons";
-import { averageOf } from "@everyfield/contracts/meetings";
+import { averageOf, EVALUATION_REASON_LIMIT } from "@everyfield/contracts/meetings";
 import {
 	Alert,
 	Button,
@@ -46,6 +46,7 @@ import {
 	classificationLabel,
 	deltaText,
 	FACTORS,
+	historyLines,
 	PRESENCE_LABEL,
 	PRESENCE_TONE,
 	problemText,
@@ -879,6 +880,8 @@ function EvaluationForm({
 	const savedNow = reloaded !== undefined && reloaded === evaluation?.revision ? evaluation : null;
 	const first = useRef<HTMLDivElement>(null);
 	const reasonRef = useRef<HTMLTextAreaElement>(null);
+	const reasonLength = reason.trim().length;
+	const reasonTooLong = reasonLength > EVALUATION_REASON_LIMIT;
 	return (
 		<DialogContent size="lg">
 			<form
@@ -893,7 +896,7 @@ function EvaluationForm({
 					}
 					if (correcting && !changed)
 						return first.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
-					if (correcting && reason.trim() === "") return reasonRef.current?.focus();
+					if (correcting && (reason.trim() === "" || reasonTooLong)) return reasonRef.current?.focus();
 					onSubmit({ scores, notes: notes.trim(), reason: reason.trim() });
 				}}
 			>
@@ -965,22 +968,18 @@ function EvaluationForm({
 					{correcting ? (
 						<Field
 							label="Reason for the correction"
-							hint="It stays in the history with the earlier scores."
+							hint={`It stays in the history with the earlier scores. Up to ${EVALUATION_REASON_LIMIT} characters.`}
 							error={
-								touched && !changed
-									? "Change a score or the notes first."
-									: touched && reason.trim() === ""
-										? "Enter a reason."
-										: (named.reason ?? null)
+								reasonTooLong
+									? `Shorten the reason to ${EVALUATION_REASON_LIMIT} characters (now ${reasonLength.toLocaleString("en-US")}).`
+									: touched && !changed
+										? "Change a score or the notes first."
+										: touched && reason.trim() === ""
+											? "Enter a reason."
+											: (named.reason ?? null)
 							}
 						>
-							<Textarea
-								ref={reasonRef}
-								value={reason}
-								onChange={(e) => setReason(e.target.value)}
-								maxLength={500}
-								rows={2}
-							/>
+							<Textarea ref={reasonRef} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
 						</Field>
 					) : null}
 					<InlineAlert>
@@ -1023,12 +1022,14 @@ export function HistoryDialog({
 	onOpenChange,
 	history,
 	revision,
+	zone,
 	onRetry,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	history: { revision: string; value: Outcome<History> | ReadFailure } | null;
 	revision: string;
+	zone: string;
 	onRetry: () => void;
 }) {
 	const r = history?.revision === revision ? history.value : null;
@@ -1050,32 +1051,16 @@ export function HistoryDialog({
 						</div>
 					) : (
 						<ol className="flex flex-col">
-							{r.value.entries.map((e) => (
+							{historyLines(r.value, zone).map((e) => (
 								<li key={e.revision} className="flex flex-col gap-1.5 border-t border-line py-3.5 first:border-t-0">
 									<p className="flex flex-wrap items-center justify-between gap-2">
-										<span className="font-medium text-ink">
-											{e.kind === "recorded" ? "Recorded" : "Corrected"}{" "}
-											<span className="font-normal text-text-3">{dateText(e.at.slice(0, 10))}</span>
-										</span>
-										<span className="text-sm text-text-2 tabular-nums">
-											Average{" "}
-											{e.average.before === null
-												? scoreText(e.average.after)
-												: `${scoreText(e.average.before)} → ${scoreText(e.average.after)}`}
-										</span>
+										<span className="font-medium text-ink">{e.title}</span>
+										<span className="text-sm text-text-2 tabular-nums">{e.average}</span>
 									</p>
-									{e.before ? (
-										<p className="text-sm text-text-2">
-											{FACTORS.filter((f) => e.after[f.key] !== undefined)
-												.map((f) => `${f.label} ${e.before?.[f.key] ?? "–"} → ${e.after[f.key]}`)
-												.join(" · ") || "Scores unchanged"}
-											{e.notesChanged ? " · notes changed" : ""}
-										</p>
-									) : null}
+									{e.changes ? <p className="text-sm text-text-2">{e.changes}</p> : null}
+									{e.notes ? <p className="text-sm whitespace-pre-line text-text-2">{e.notes}</p> : null}
 									{e.reason ? <p className="text-sm text-text-3">Reason: {e.reason}</p> : null}
-									{e.actor.kind === "former_account" ? (
-										<p className="text-xs text-text-3">By someone who no longer has a seat</p>
-									) : null}
+									<p className="text-xs text-text-3">{e.by}</p>
 								</li>
 							))}
 						</ol>

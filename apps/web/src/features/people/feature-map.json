@@ -13,7 +13,8 @@
 		"PPL-016",
 		"PPL-017",
 		"PPL-018",
-		"PPL-019"
+		"PPL-019",
+		"PPL-022"
 	],
 	"surfaces": [
 		{
@@ -250,6 +251,49 @@
 									"role": "region",
 									"name": "Core group",
 									"match": "contains"
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				},
+				{
+					"id": "pipeline-warnings",
+					"says": "A pipeline card warns when its person has had no activity for more than the church's warning days, and in the risk tone past its alert days. How warnings work explains both, with the days from Settings, and what overdue means.",
+					"catalog": ["PPL-007"],
+					"operations": ["people.getPipelineData"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/followups/followups.test.mts",
+								"name": "AC:TARGET-PPL-007 INV-inactivity: a card warns after the church's inactivity days without activity; new activity clears it"
+							},
+							{
+								"file": "tests/integration/followups/followups.test.mts",
+								"name": "AC:TARGET-PPL-007 INV-inactivity: the pipeline's warning levels and shown days follow the church's saved inactivity days"
+							}
+						],
+						"cases": ["TARGET-PPL-007"],
+						"browser": {
+							"state": "populated",
+							"steps": [
+								{
+									"click": {
+										"role": "radio",
+										"name": "Pipeline"
+									}
+								},
+								{
+									"click": {
+										"role": "button",
+										"name": "How warnings work"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "dialog",
+									"name": "How warnings work"
 								}
 							],
 							"kind": "behavior"
@@ -787,6 +831,117 @@
 						"cases": ["TARGET-PPL-021"]
 					},
 					"operations": ["teams.personTraining"]
+				}
+			]
+		},
+		{
+			"id": "people.person-interview",
+			"says": "The Interview card on a person: the latest interview's ratings, result and next steps, with a follow-up suggested from the next steps.",
+			"routes": [],
+			"catalog": ["PPL-022"],
+			"reach": [
+				{
+					"from": "people.person",
+					"persona": "owner",
+					"path": [
+						{
+							"expect": {
+								"role": "heading",
+								"name": "Interview"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "none"
+			},
+			"states": [
+				{
+					"id": "populated",
+					"reach": {
+						"persona": "owner",
+						"open": "/people",
+						"path": [
+							{
+								"click": {
+									"role": "link",
+									"name": "Maria Santos"
+								}
+							},
+							{
+								"expect": {
+									"url": "/people/{personId}"
+								}
+							}
+						],
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Maria Santos"
+						},
+						{
+							"role": "heading",
+							"name": "Interview"
+						}
+					]
+				},
+				{
+					"id": "member",
+					"reach": {
+						"persona": "member",
+						"open": "/people",
+						"path": [
+							{
+								"click": {
+									"role": "link",
+									"name": "Maria Santos"
+								}
+							},
+							{
+								"expect": {
+									"url": "/people/{personId}"
+								}
+							}
+						],
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Maria Santos"
+						},
+						{
+							"absent": {
+								"role": "heading",
+								"name": "Interview"
+							}
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "interview-follow-up",
+					"says": "Make a follow-up under an interview's next steps opens Add follow-up with a title from them; nothing is created until it is saved.",
+					"catalog": ["PPL-022", "TSK-012"],
+					"operations": ["tasks.createFollowUp"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/followups/suggested-follow-up.test.mts",
+								"name": "a suggested follow-up opens prefilled from the first line of the next steps and sends nothing"
+							},
+							{
+								"file": "tests/unit/followups/suggested-follow-up.test.mts",
+								"name": "saving a suggested follow-up sends one createFollowUp for the person with the edited title, however often it is chosen"
+							}
+						]
+					}
 				}
 			]
 		},

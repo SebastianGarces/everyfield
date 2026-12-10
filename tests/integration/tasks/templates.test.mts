@@ -182,6 +182,7 @@ const WIKI_WORDING = {
 		"promotion-campaign": "Getting Launch Sunday in front of your community, on paper and on screens.",
 		"pre-launch-services": "Three pre-launch services, and the debriefs that make the next one better.",
 	} as Record<string, string>,
+	names: { "pre-launch-services": "Pre-launch Services" } as Record<string, string>,
 	removed: [
 		"post-meeting-follow-up/call-the-undecided",
 		"small-group-leader-training/leader-session-two",
@@ -325,7 +326,7 @@ test("AC:TARGET-TSK-009 the catalog keeps the 20 reference checklists item by it
 		CATALOG.checklists.map((k) => ({ ...k, items: k.items.map(({ description: _, subtasks: __, ...i }) => i) })),
 		reference.map((k) => ({
 			key: k.key,
-			name: k.name,
+			name: WIKI_WORDING.names[k.key] ?? k.name,
 			description: WIKI_WORDING.checklists[k.key] ?? k.description,
 			phase: k.phase,
 			category: k.category,

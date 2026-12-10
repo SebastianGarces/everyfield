@@ -10,10 +10,10 @@ const pointsOf = (d: c.DraftOutput) => [d.focus, ...d.supporting, ...d.positives
 const RANK: Record<c.Urgency, number> = { urgent: 0, watch: 1, positive: 2, info: 3 };
 const STANDING = { urgent: "attention", watch: "watch", positive: "strength", info: "noted" } as const;
 
-function catalogOf(facts: unknown): { facts: c.PlantFacts | null; entries: Map<string, c.FactEntry> } {
+function catalogOf(phase: number, facts: unknown): { facts: c.PlantFacts | null; entries: Map<string, c.FactEntry> } {
 	const parsed = c.plantFacts.safeParse(facts);
 	if (!parsed.success) return { facts: null, entries: new Map() };
-	const all = [...c.factCatalog(parsed.data), ...c.readinessCatalog(parsed.data)];
+	const all = [...c.factCatalog(parsed.data, phase), ...c.readinessCatalog(parsed.data)];
 	return { facts: parsed.data, entries: new Map(all.map((f) => [f.key, f])) };
 }
 const evidenceOf = (entries: Map<string, c.FactEntry>, keys: readonly string[]): c.EvidenceFact[] =>
@@ -22,8 +22,8 @@ const evidenceOf = (entries: Map<string, c.FactEntry>, keys: readonly string[]):
 		return f ? [{ key: f.key, label: f.label, value: f.value }] : [];
 	});
 
-export function lensesOf(facts: unknown, draft: c.DraftOutput): c.LensTile[] {
-	const { facts: f, entries } = catalogOf(facts);
+export function lensesOf(phase: number, facts: unknown, draft: c.DraftOutput): c.LensTile[] {
+	const { facts: f, entries } = catalogOf(phase, facts);
 	const points = pointsOf(draft);
 	return c.LENSES.map((lens) => {
 		const measured = lens.facts.some((g) => {
@@ -58,7 +58,7 @@ export function lensesOf(facts: unknown, draft: c.DraftOutput): c.LensTile[] {
 }
 
 export function criteriaOf(catalog: Catalog, phase: number, facts: unknown): c.AssessedCriterion[] {
-	const { facts: f, entries } = catalogOf(facts);
+	const { facts: f, entries } = catalogOf(phase, facts);
 	const results: Partial<Record<CriterionKey, CriterionStatus>> = f
 		? { ...c.launchCriteria(f.launch), ...f.criteria }
 		: {};
@@ -240,8 +240,18 @@ const OBSERVED: Record<c.LensKey, (f: c.PlantFacts) => Observed> = {
 };
 const SEVERITY_RANK = { high: 0, medium: 1 } as const;
 
-function drilldownOf(facts: unknown, cited: ReadonlySet<c.LensKey>): c.DrilldownItem[] {
-	const { facts: f, entries } = catalogOf(facts);
+export type DerivedAlert = Pick<c.TrendAlert, "family" | "severity" | "evidence">;
+export function alertsOf(phase: number, facts: unknown): DerivedAlert[] | null {
+	const { facts: f, entries } = catalogOf(phase, facts);
+	if (!f) return null;
+	return c.ALERT_FAMILIES.flatMap((family) => {
+		const severity = OBSERVED[family](f);
+		return severity ? [{ family, severity, evidence: evidenceOf(entries, c.ALERT_EVIDENCE[family]) }] : [];
+	}).sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+}
+
+function drilldownOf(phase: number, facts: unknown, cited: ReadonlySet<c.LensKey>): c.DrilldownItem[] {
+	const { facts: f, entries } = catalogOf(phase, facts);
 	if (!f) return [];
 	return c.LENSES.flatMap((lens, order) => {
 		const severity = OBSERVED[lens.key](f);
@@ -253,7 +263,7 @@ function drilldownOf(facts: unknown, cited: ReadonlySet<c.LensKey>): c.Drilldown
 		.map((x) => x.item);
 }
 
-export function focusOf(runId: string, facts: unknown, draft: c.DraftOutput): c.FocusView {
+export function focusOf(runId: string, phase: number, facts: unknown, draft: c.DraftOutput): c.FocusView {
 	const lensesOfPoint = (p: c.DraftPoint) => [
 		...new Set(p.citations.map(c.lensOfKey).filter((l): l is c.LensKey => l !== null)),
 	];
@@ -264,7 +274,7 @@ export function focusOf(runId: string, facts: unknown, draft: c.DraftOutput): c.
 		primary: point(draft.focus),
 		supplements: draft.supporting.map(point),
 		positives: draft.positives.map(point),
-		drilldown: drilldownOf(facts, cited),
+		drilldown: drilldownOf(phase, facts, cited),
 	});
 }
 

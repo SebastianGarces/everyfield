@@ -22,6 +22,7 @@ import {
 	pairOf,
 	type RelationshipNotice,
 } from "../organizations/core.ts";
+import { codeLinkColumns, codeLinkOf, codeLinkWrites, withCodeLink, type CodeLink } from "../organizations/codes.ts";
 import { accountPersonProducer } from "../people/index.ts";
 import { creationEntry } from "../phases/creation-entry/index.ts";
 import { normalizeDescription } from "@everyfield/contracts/tasks";
@@ -75,6 +76,7 @@ const conversionStart = z.object({
 	seats: z.number().int(),
 	discovery: z.object({ id: z.uuid(), revision: revisionId, converted: z.boolean(), steps: z.unknown() }).nullable(),
 	links: z.array(affiliationJson),
+	coded: z.array(z.uuid()),
 });
 function liveAffiliationsOf(accountId: string) {
 	const where = and(eq(t.affiliation.account_id, accountId), isNull(t.affiliation.ended_at));
@@ -82,19 +84,28 @@ function liveAffiliationsOf(accountId: string) {
 	return where;
 }
 export async function profile(tx: Tx, accountId: string, d: typeof t.discovery.$inferSelect) {
-	const links = await loadAffiliations(tx, liveAffiliationsOf(accountId));
-	const relationships = links
-		.filter((a) => a.active)
-		.map(
-			(a) =>
-				({
-					relationshipId: a.id,
-					organization: organizationOwner.parse(pairOf(a).organization),
-					revision: a.revision,
-					consentRevision: a.consent_revision,
-					choices: choices(a),
-				}) satisfies z.output<typeof c.conversionRelationship>,
-		);
+	const links = (await loadAffiliations(tx, liveAffiliationsOf(accountId))).filter((a) => a.active);
+	const coded = new Set(
+		links.length
+			? (
+					await tx
+						.select({ id: t.organization_code_use.affiliation_id })
+						.from(t.organization_code_use)
+						.where(eq(t.organization_code_use.account_id, accountId))
+				).map((u) => u.id)
+			: [],
+	);
+	const relationships = links.map(
+		(a) =>
+			({
+				relationshipId: a.id,
+				organization: organizationOwner.parse(pairOf(a).organization),
+				revision: a.revision,
+				consentRevision: a.consent_revision,
+				choices: choices(a),
+				fromCode: coded.has(a.id),
+			}) satisfies z.output<typeof c.discoveryRelationship>,
+	);
 	return {
 		discoveryId: d.id,
 		revision: d.revision,
@@ -192,6 +203,44 @@ async function provision(
 		creation,
 	};
 }
+async function connectByCode(
+	tx: Tx,
+	cx: NewCommand,
+	link: CodeLink,
+	subject: { kind: "plant"; id: string; name: string } | { kind: "discovery"; accountId: string; name: string },
+) {
+	const id = randomUUID(),
+		plant = subject.kind === "plant";
+	await tx.insert(t.affiliation).values({
+		id,
+		plant_id: plant ? subject.id : null,
+		account_id: plant ? null : subject.accountId,
+		organization_id: link.organization.id,
+		accepted_at: now,
+		recognition_operation_id: cx.id,
+		share_people: plant,
+		share_meetings: plant,
+		share_tasks: plant,
+		share_ministry_teams: plant,
+		share_wiki: plant,
+		share_activity: plant,
+		shared_findings: plant,
+	});
+	const pair = plant
+		? { kind: "plant", subject: { kind: "plant", id: subject.id }, organization: link.organization }
+		: { kind: "discovery", accountId: subject.accountId, organization: link.organization };
+	const approved = await event(
+		tx,
+		cx,
+		id,
+		"affiliation.approved",
+		"accept",
+		tenantId.parse(plant ? subject.id : subject.accountId),
+	);
+	setAuditDetails(cx, approved, { pair, sourceInvitationId: null }, null);
+	cx.writes.push(...codeLinkWrites(link, subject, id, cx.id));
+	return id;
+}
 async function currentCreation<
 	T extends { plant: { id: string }; currentPhase: number; revision: string; materialRevision: string },
 >(tx: Tx, ctx: WriteContext, value: T) {
@@ -218,17 +267,18 @@ export function creation(effects: OnboardingEffects) {
 				const cx = await begin(tx, ctx, a.account.id, "onboarding.createPlant", q);
 				if (cx.kind === "replay")
 					return c.createPlantResult.parse(await currentCreation(tx, ctx, c.createPlantResult.parse(cx.value)));
-				const state = startRow.parse(
-					(
-						await tx.execute(sql`SELECT (SELECT count(*) FROM (SELECT id FROM seat WHERE account_id=${a.account.id}::uuid
+				const started = (
+					await tx.execute(sql`SELECT (SELECT count(*) FROM (SELECT id FROM seat WHERE account_id=${a.account.id}::uuid
  AND ended_at IS NULL FOR UPDATE) s)::int AS seats, EXISTS(SELECT FROM onboarding_setup WHERE account_id=${a.account.id}::uuid) AS setup,
- EXISTS(SELECT FROM discovery WHERE account_id=${a.account.id}::uuid) AS discovery`)
-					).rows[0],
-				);
+ EXISTS(SELECT FROM discovery WHERE account_id=${a.account.id}::uuid) AS discovery, ${codeLinkColumns} ${withCodeLink(a.account.id)}`)
+				).rows[0];
+				const state = startRow.parse(started);
 				if (state.seats || state.setup) deny("active_seat_conflict");
 				if (state.discovery) deny("association_resolution_required");
 				revision(q.expectedRevision, a.account.revision);
 				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name, false);
+				const link = codeLinkOf(started);
+				if (link) await connectByCode(tx, cx, link, { kind: "plant", id: result.plant.id, name: q.input.name });
 				await effects.enqueue(
 					tx,
 					{
@@ -260,7 +310,7 @@ export function creation(effects: OnboardingEffects) {
 					return c.createDiscoveryResult.parse(cx.value);
 				}
 				const state = await tx.execute(
-					sql`SELECT EXISTS(SELECT FROM seat WHERE account_id=${a.account.id}::uuid AND ended_at IS NULL) AS seated,EXISTS(SELECT FROM discovery WHERE account_id=${a.account.id}::uuid) AS discovery`,
+					sql`SELECT EXISTS(SELECT FROM seat WHERE account_id=${a.account.id}::uuid AND ended_at IS NULL) AS seated,EXISTS(SELECT FROM discovery WHERE account_id=${a.account.id}::uuid) AS discovery, ${codeLinkColumns} ${withCodeLink(a.account.id)}`,
 				);
 				if (z.boolean().parse(state.rows[0]?.seated)) deny("active_seat_conflict");
 				if (z.boolean().parse(state.rows[0]?.discovery)) deny("conflict");
@@ -286,6 +336,14 @@ export function creation(effects: OnboardingEffects) {
 						.where(eq(t.account.id, a.account.id)),
 				);
 				await event(tx, cx, d.id, "identity.domain_accepted", "create");
+				const link = codeLinkOf(state.rows[0]);
+				const linked = link
+					? await connectByCode(tx, cx, link, {
+							kind: "discovery",
+							accountId: a.account.id,
+							name: a.principal.display_name,
+						})
+					: null;
 				await effects.enqueue(
 					tx,
 					{
@@ -300,7 +358,19 @@ export function creation(effects: OnboardingEffects) {
 				const savedProfile = {
 					discoveryId: d.id,
 					revision: d.revision,
-					relationships: [],
+					relationships:
+						link && linked
+							? [
+									{
+										relationshipId: linked,
+										organization: organizationOwner.parse(link.organization),
+										revision: "1",
+										consentRevision: "1",
+										choices: off,
+										fromCode: true,
+									} satisfies z.input<typeof c.discoveryRelationship>,
+								]
+							: [],
 					reading: await ownReading(tx, a.account.id),
 					documentProposals: [],
 				};
@@ -332,7 +402,9 @@ export function creation(effects: OnboardingEffects) {
  held_links AS MATERIALIZED (${lockingAffiliations(sql`l.account_id=${a.account.id}::uuid AND l.ended_at IS NULL
   AND EXISTS(SELECT FROM held_discovery WHERE NOT converted AND revision=${q.expectedRevision})`)})
  SELECT (SELECT count(*) FROM held_seats)::int AS seats, (SELECT row_to_json(held_discovery) FROM held_discovery) AS discovery,
-  (SELECT coalesce(json_agg(held_links ORDER BY held_links.id),'[]') FROM held_links) AS links`)
+  (SELECT coalesce(json_agg(held_links ORDER BY held_links.id),'[]') FROM held_links) AS links,
+  (SELECT coalesce(json_agg(u.affiliation_id),'[]') FROM organization_code_use u
+   WHERE u.account_id=${a.account.id}::uuid AND u.affiliation_id IN (SELECT id FROM held_links)) AS coded`)
 					).rows[0],
 				);
 				if (held.seats) deny("active_seat_conflict");
@@ -358,8 +430,8 @@ export function creation(effects: OnboardingEffects) {
 					const old = matched(selection);
 					revision(selection.expectedRelationshipRevision, old.revision);
 					revision(selection.expectedConsentRevision, old.consent_revision);
-					const before = choices(old);
-					if (Object.entries(selection.choices).some(([k, on]) => on && !before[k as keyof typeof before]))
+					const allowed = c.carriedChoices({ fromCode: held.coded.includes(old.id), choices: choices(old) });
+					if (Object.entries(selection.choices).some(([k, on]) => on && !allowed[k as keyof typeof allowed]))
 						deny("unavailable");
 					selected.push({ old, selection });
 				}

@@ -256,6 +256,43 @@ const newerText = (newest: c.NewestRun | null) =>
 			: null;
 const trendText = (v: c.TrendValue) =>
 	v.state === "measured" ? v.value : v.state === "unknown" ? "Unknown" : "Not measured";
+const ALERT_STANDING: Record<c.TrendAlert["severity"], string> = { high: "Attention", medium: "Watch" };
+const raisedText = (a: c.RunAlerts) =>
+	a.state === "not_recorded"
+		? "Not recorded: this assessment was published before Everyfield kept alerts"
+		: a.alerts.length
+			? `${a.alerts.length} raised`
+			: "None raised";
+
+export function historyRows(history: c.AssessmentHistory): SourceRow[] {
+	const measured = new Map(history.runs.map((r) => [r.runId, r.measuredOn]));
+	return history.runs.flatMap((r, n) => [
+		{
+			kind: "item" as const,
+			id: r.runId,
+			label: dayText(r.measuredOn),
+			fields: {
+				latest: n === 0,
+				phase: `Phase ${r.phase}`,
+				...Object.fromEntries(c.TREND_FACTS.map((f, i) => [f.label, trendText(present(r.values[i]))])),
+				Alerts: raisedText(r.alerts),
+			},
+		},
+		...(r.alerts.state === "recorded" ? r.alerts.alerts : []).map((a) => ({
+			kind: "signal" as const,
+			id: `${a.runId}:${a.family}`,
+			label: c.ALERT_LABEL[a.family][a.severity],
+			fields: {
+				assessment: a.runId,
+				standing: ALERT_STANDING[a.severity],
+				value: evidence(a.evidence),
+				measuredOn: dayText(present(measured.get(a.runId))),
+				sourceRevision: a.sourceRevision,
+				formulaVersion: a.formulaVersion,
+			},
+		})),
+	]);
+}
 
 export const readAssessmentHistory: ReadAdapter<Record<string, never>> = {
 	operation: "intelligence.readAssessmentHistory",
@@ -269,25 +306,14 @@ export const readAssessmentHistory: ReadAdapter<Record<string, never>> = {
 		const view = valueOf(await assessments.readAssessment(tx, actor.authority, {}));
 		const [latest] = history.runs;
 		if (!latest) return noAssessment(operation);
-		return result(
-			operation,
-			history.runs.map((r, n) => ({
-				kind: "item",
-				id: r.runId,
-				label: dayText(r.measuredOn),
-				fields: {
-					latest: n === 0,
-					phase: `Phase ${r.phase}`,
-					...Object.fromEntries(c.TREND_FACTS.map((f, i) => [f.label, trendText(present(r.values[i]))])),
-				},
-			})),
-			{
-				assessed: true,
-				newer: newerText(view.newest),
-				published: `The latest published assessment was measured ${dayText(latest.measuredOn)}.`,
-				screen: "[Trends](/intelligence/trends)",
-			},
-		);
+		return result(operation, historyRows(history), {
+			assessed: true,
+			newer: newerText(view.newest),
+			published: `The latest published assessment was measured ${dayText(latest.measuredOn)}.`,
+			alerts:
+				"Each signal row is an alert the assessment named in its assessment field raised when it was published, stored with it and never recomputed. Not recorded is not None raised.",
+			screen: "[Trends](/intelligence/trends)",
+		});
 	},
 };
 

@@ -708,6 +708,11 @@ const FIXTURE = [
 const NOV4_MAIL =
 	"suppressed address of Leo Pratt, message QA delivery check, suppressed admin address, past restore of the admin address";
 
+const QUIET_PEOPLE = { "Kim Wu": 11, "Tom Baker": 11, "Mia Hall": 30, "David Kim": 30 };
+const QUIET = Object.entries(QUIET_PEOPLE)
+	.map(([name, days]) => `no activity for ${days} days ${name}`)
+	.join(", ");
+
 function oldRows(rows: Array<Record<string, unknown>>, before: Array<Record<string, unknown>>) {
 	const row = (r: Record<string, unknown>) => r.row as Record<string, unknown>;
 	const seats = new Set(before.filter((r) => r.t === "seat").map((r) => row(r).account_id));
@@ -725,7 +730,9 @@ function oldRows(rows: Array<Record<string, unknown>>, before: Array<Record<stri
 						...r,
 						row: { ...row(r), material_revision: null, street: null, state_province: null, country: null },
 					}
-				: r,
+				: r.t === "person" && String(row(r).display_name) in QUIET_PEOPLE
+					? { ...r, row: { ...row(r), created_at: null } }
+					: r,
 		);
 }
 const LAST_WEEK = {
@@ -975,6 +982,27 @@ test("INV-qa-seed: the seed writes the Owner's check-ins through the private-car
 	assert.deepEqual([last.ordinal, last.answer.answers, last.answer.note], [13, LAST_WEEK.answers, LAST_WEEK.note]);
 });
 
+test("INV-qa-seed: Harvest Point's pipeline warns on two quiet people past the warning days and two past the alert days; the rest are active", async () => {
+	const { seen, query } = await fresh();
+	const [limits] = await query("SELECT warning_days, alert_days FROM plant WHERE name = 'Harvest Point (QA)'");
+	assert.equal(seen.owner.people.status, "ok");
+	const pipeline = seen.owner.people.value;
+	assert.deepEqual(pipeline.inactivity, { warningDays: limits!.warning_days, alertDays: limits!.alert_days });
+	const warned: Record<string, [string, string]> = {};
+	let active = 0;
+	for (const group of pipeline.groups)
+		for (const card of group.cards)
+			if (card.inactivity.level === "none") active++;
+			else warned[card.person.displayName] = [group.column, card.inactivity.level];
+	assert.deepEqual(warned, {
+		"Kim Wu": ["attendee", "warning"],
+		"Tom Baker": ["core_group", "warning"],
+		"Mia Hall": ["prospect", "alert"],
+		"David Kim": ["attendee", "alert"],
+	});
+	assert.ok(active > Object.keys(warned).length, `${active} active`);
+});
+
 test("INV-privacy: the QA organization logins read no check-in and no person of the church", async () => {
 	const { seen } = await fresh();
 	const refused = (code: string) => ({
@@ -1049,7 +1077,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 	assert.deepEqual(upgrade, [
 		`QA seed wrote: login ${QA_LOGINS.network}, login ${QA_LOGINS.sending}, login ${QA_LOGINS.member2}, ` +
 			`login ${QA_LOGINS.signup}, login ${QA_LOGINS.triage}, feedback triage grant, spare member seat Owen Price, ` +
-			`task Confirm the launch Sunday sound check, ${NOV4_MAIL.replace("message QA delivery check", "church mailing address, message QA delivery check")}, ` +
+			`task Confirm the launch Sunday sound check, ${QUIET}, ${NOV4_MAIL.replace("message QA delivery check", "church mailing address, message QA delivery check")}, ` +
 			`${ORGS.network}, ${ORGS.network} admin seat, ` +
 			`connection ${ORGS.network}, ${ORGS.sending}, ${ORGS.sending} owner seat, connection ${ORGS.sending}, ` +
 			`login ${QA_LOGINS.riverside}, church Riverside (QA), onboarding Riverside (QA), person Ana Lee in Riverside (QA), ` +

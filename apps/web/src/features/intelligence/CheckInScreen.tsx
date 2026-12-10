@@ -38,10 +38,12 @@ import {
 	AREA,
 	complete,
 	draftOf,
+	historyOf,
 	LEVEL_LABEL,
 	missingAreas,
 	refusalText,
 	savedAt,
+	savedTime,
 	submitLabel,
 	supportNote,
 	thisWeekOf,
@@ -199,6 +201,8 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 
 	const missing = incomplete ? missingAreas(draft) : [];
 	const conflict = failure?.error?.code === "revision_conflict";
+	const saved = savedTime(editing);
+	const history = historyOf(editing, shown.zone);
 
 	return (
 		<>
@@ -230,10 +234,8 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 							</CardTitle>
 							<CardDescription>Pick the word that fits. There is no score.</CardDescription>
 						</CardHeading>
-						{editing.answer?.answeredAt ? (
-							<span className="flex-none pt-1 text-sm text-text-3">
-								Saved {savedAt(editing.answer.answeredAt, shown.zone)}
-							</span>
+						{saved ? (
+							<span className="flex-none pt-1 text-sm text-text-3">Saved {savedAt(saved, shown.zone)}</span>
 						) : null}
 					</CardHeader>
 					<div>
@@ -298,6 +300,33 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 					<p role="status" className="mt-2 min-h-5 text-right text-sm text-text-3">
 						{status}
 					</p>
+					{history.length ? (
+						<section aria-labelledby="care-history" className="mt-2 border-t border-line pt-4">
+							<h3 id="care-history" className="text-sm font-semibold text-ink">
+								This week’s history
+							</h3>
+							<ol className="mt-2 flex flex-col gap-3">
+								{history.map((entry) => (
+									<li key={entry.revision} className="text-sm">
+										<div>
+											<span className="font-medium text-ink">{entry.title}</span>
+											<span className="text-text-3">
+												{" "}
+												· {entry.who}, {entry.when}
+											</span>
+										</div>
+										{entry.changes.length ? (
+											<ul className="mt-0.5 text-text-2">
+												{entry.changes.map((change) => (
+													<li key={change}>{change}</li>
+												))}
+											</ul>
+										) : null}
+									</li>
+								))}
+							</ol>
+						</section>
+					) : null}
 				</Card>
 				<div className="flex flex-col gap-5">
 					<Card variant="callout" tone="violet">

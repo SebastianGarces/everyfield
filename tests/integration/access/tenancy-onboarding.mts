@@ -80,6 +80,8 @@ const fresh = (plant: Planter["plant"]) => ({
 	scheduleRevision: "1",
 	scheduledLaunchDate: null,
 	values: "missing",
+	practiceService: "missing",
+	promotionPlan: "missing",
 });
 
 const entryOf = (p: Planter) => ({ kind: "plant", plantName: p.name, resume: fresh(p.plant) });

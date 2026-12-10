@@ -245,7 +245,7 @@
 		},
 		{
 			"id": "identity.register",
-			"says": "Create an account to start a church, join as a sending church or network, or explore.",
+			"says": "Sign-up is invite-only: with no code it asks for an invitation code and links to Request early access; a valid code from a link or typed in opens Create your account.",
 			"routes": ["/register"],
 			"catalog": ["IDN-002", "IDN-003"],
 			"reach": [
@@ -276,11 +276,14 @@
 					"expect": [
 						{
 							"role": "heading",
-							"name": "Create your account"
+							"name": "Enter your invitation code"
 						},
 						{
-							"role": "button",
-							"name": "Create account"
+							"role": "link",
+							"name": "Request early access"
+						},
+						{
+							"noText": "Create account"
 						}
 					]
 				}
@@ -321,6 +324,243 @@
 						"cases": ["TARGET-IDN-030"]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "invite-only",
+					"says": "Without a valid code no path creates an account; a wrong, used-up, revoked or expired code gets one answer, and repeated wrong codes from one network are refused.",
+					"catalog": ["IDN-002", "IDN-003"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "a wrong, used-up, revoked or expired code gets the same answer, for early-access and team codes alike"
+							},
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "repeated wrong codes from one network are refused, even a valid one, until the hour passes, and another network is unaffected"
+							},
+							{
+								"file": "tests/integration/identity/invitations.test.mts",
+								"name": "AC:TARGET-IDN-003 invite-only sign-up admits only a live invitation code, and never says whether an account exists"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "kinds",
+					"says": "Who is signing up? lists “I’m exploring (Discovery, free)” right after “I’m planting a church”.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "sign-up names the exploring option with Discovery and lists it right after planting a church"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "pending",
+					"says": "Create account reads “Creating your account…” and stays disabled until the answer comes back; a second press sends nothing.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a second Create account press while the first is pending sends no second request and the button says it is working"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "one-request",
+					"says": "Create account makes the account and signs it in within one request, then opens Confirm your email first directly, in at most 18 statements; an address that already has an account and a different password gets Sign in to continue with the address filled in.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/registration-statements.test.mts",
+								"name": "INV-census: one new-address registration reaches its signed-in pending session in one request and at most 18 statements"
+							},
+							{
+								"file": "tests/unit/identity/refusals.test.mts",
+								"name": "INV-account-privacy: a sign-up whose first sign-in is refused says nothing about the account beyond refusalMessage"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "confirm-help",
+					"says": "After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out, frees the invitation code the unconfirmed account used and opens Create your account with that code filled in.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Confirm your email first names the sender, the spam folder and the hour the link lasts"
+							},
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Wrong address on Confirm your email first signs the account out and opens the sign-up form of the freed invitation code"
+							},
+							{
+								"file": "tests/unit/onboarding/confirm-email.test.mts",
+								"name": "Wrong address on Confirm your email first signs the account out and opens Create your account when no code was used"
+							},
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "Wrong address frees the unconfirmed account's early-access use and hands back the code, and a confirmed account keeps its use"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				}
+			]
+		},
+		{
+			"id": "identity.join",
+			"says": "An invitation link /join/CODE fills the code in: early access opens Create your account, a team code says who invited you to which church plant, and an organization code says which organization the new church plant or Discovery account joins.",
+			"routes": ["/join/[code]"],
+			"catalog": ["IDN-002", "IDN-003", "IDN-017"],
+			"reach": [
+				{
+					"link": "/join/{code}",
+					"fill": {
+						"code": "the code in the invitation email, on the early-access page or in an organization's Sharing and privacy"
+					}
+				}
+			],
+			"personas": {
+				"visitor": "write",
+				"owner": "write"
+			},
+			"states": [
+				{
+					"id": "invalid",
+					"reach": {
+						"persona": "visitor",
+						"open": "/join/ZZZZZZ",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Enter your invitation code"
+						},
+						{
+							"role": "textbox",
+							"name": "Invitation code"
+						}
+					]
+				},
+				{
+					"id": "early-access",
+					"reach": {
+						"manual": "as a staff account, create an invitation on /early-access, then open its link signed out"
+					},
+					"expect": [
+						{
+							"text": "You’re invited to Everyfield early access."
+						},
+						{
+							"role": "heading",
+							"name": "Create your account"
+						}
+					]
+				},
+				{
+					"id": "team",
+					"reach": {
+						"manual": "as owner, invite an address on /settings/seats, then open the invitation's link signed out"
+					},
+					"expect": [
+						{
+							"role": "button",
+							"name": "I already have an account"
+						}
+					]
+				},
+				{
+					"id": "organization",
+					"reach": {
+						"manual": "as network, create a sign-up code on /settings/sharing, then open its link signed out"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Create your account"
+						},
+						{
+							"role": "radio",
+							"name": "I’m planting a church",
+							"match": "contains"
+						}
+					]
+				},
+				{
+					"id": "organization-signed-in",
+					"reach": {
+						"manual": "as owner, open an organization sign-up code's link"
+					},
+					"expect": [
+						{
+							"text": "This code is for new accounts.",
+							"match": "contains"
+						},
+						{
+							"role": "link",
+							"name": "Sharing and privacy"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "code-sign-up",
+					"says": "A code admits sign-up up to its use limit and only until it expires or is revoked; each new account still confirms its email.",
+					"catalog": ["IDN-002", "IDN-003"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "an early-access code admits sign-up up to its use limit, each new account still confirms its email, and staff see who used it"
+							},
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "a team code admits a new account with any address, and re-inviting the address or revoking stops the old code at once"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "organization-code",
+					"says": "An organization code admits new accounts up to its limit, only as a church plant or Discovery account, and one racing for the last use gets the invalid-code line.",
+					"catalog": ["IDN-020"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "a used-up, expired, revoked or wrong organization code gets the same answer as a wrong code, and revoking keeps earlier connections"
+							},
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "two sign-ups racing for the last use of an organization code make exactly one account"
+							}
+						]
+					},
+					"noOperation": "sign-up runs through the Better Auth handler at /api/auth; the catalog's accounts.register name is not used in code"
 				}
 			]
 		},
@@ -579,6 +819,25 @@
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				},
 				{
+					"id": "next",
+					"says": "After Confirm email, a signed-in person continues straight to where they start (Discovery, church setup or their invitation, through /home); a signed-out person is offered Sign in, which lands in the same place.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a person who confirms their email while signed in goes straight on to where they start"
+							},
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "a person who confirms their email while signed out is offered Sign in"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
 					"id": "used-link",
 					"says": "A link used again answers already confirmed and writes no event, audit row or mail.",
 					"catalog": ["IDN-002"],
@@ -675,7 +934,7 @@
 				{
 					"id": "other-account",
 					"reach": {
-						"manual": "as owner, invite an address from /settings/seats, then open its emailed link signed in as another account"
+						"manual": "as a network owner, send a residency link to an address, then open it signed in as another account"
 					},
 					"expect": [
 						{
@@ -753,8 +1012,27 @@
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				},
 				{
+					"id": "join-address",
+					"says": "Joining from an invitation shows the invited address read-only and registers with it.",
+					"catalog": ["IDN-017"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/first-steps.test.mts",
+								"name": "the invitation join form shows the invited address read-only and creates the account with that address"
+							},
+							{
+								"file": "tests/integration/identity/invitations.test.mts",
+								"name": "AC:TARGET-IDN-017 AC:TARGET-IDN-003 AC:ROLE43-006 ordinary invitation hides account resolution and persists hashed expiring proof"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
 					"id": "link-states",
-					"says": "An expired link says so and names the inviter and the Owner; a link opened under another account names the invited email and offers to switch, and accepting there stays refused; an invited account that already holds a seat is told one seat per account.",
+					"says": "An expired link says so and names the inviter and the Owner; a residency link opened under another account names the invited email and offers to switch, and accepting there stays refused; a team code joins any account, and one that already holds a seat is told one seat per account.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.acceptInvitation"],
 					"proof": {
@@ -765,7 +1043,7 @@
 							},
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
-								"name": "INV-claim: a different signed-in account learns the invited address and is refused, while the invited account that already holds a seat is told one seat per account"
+								"name": "INV-claim: a team code is not tied to the invited address, so a different signed-in account joins with it, while an account that already holds a seat is told one seat per account"
 							},
 							{
 								"file": "tests/integration/identity/invitation-landing.test.mts",
@@ -878,7 +1156,7 @@
 		},
 		{
 			"id": "identity.seats",
-			"says": "Seats and invitations: who can sign in to the church, pending invitations with whether each email went out, roles and removal.",
+			"says": "Seats and invitations: who can sign in to the church, pending invitations with their code, link and whether each email went out, who joined with an invitation, roles and removal.",
 			"routes": ["/settings/seats"],
 			"endpoints": ["/settings/seats/read"],
 			"catalog": ["IDN-017", "IDN-019"],
@@ -956,11 +1234,11 @@
 				{
 					"id": "mail-delayed",
 					"reach": {
-						"manual": "as owner, open /settings/seats and send or resend an invitation with the outbound-mail switch off (bin/flag set outbound-mail off --all on the app's own database; turn it back on afterwards)"
+						"manual": "as owner, send or resend an invitation on /settings/seats with outbound-mail off (bin/flag on the app's database; turn it back on after)"
 					},
 					"expect": [
 						{
-							"text": "is saved, but its email is delayed.",
+							"text": "but its email is delayed.",
 							"match": "contains"
 						}
 					]
@@ -996,7 +1274,7 @@
 				{
 					"id": "delivery-not-sent",
 					"reach": {
-						"manual": "as owner, invite an address on /settings/seats, then make its mail fail (provider refusal, hard bounce or a blocked address) and run the mail job; or reach Settings from the Overview getting-started item \"Invite your spouse or co-leader\""
+						"manual": "as owner, invite an address on /settings/seats, then make its mail fail (refusal, bounce or block) and run the mail job"
 					},
 					"expect": [
 						{
@@ -1014,7 +1292,7 @@
 			"behaviors": [
 				{
 					"id": "invite",
-					"says": "Send invitation queues an email link that works for 30 days and lists it under Waiting for an answer as Sending until the mail job decides it.",
+					"says": "Send invitation queues an email with a code and link that work once for 30 days, shows both to copy, and lists it as Sending under Waiting for an answer until mail is decided. Roles show a hint.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.invite", "seats.listInvitations"],
 					"proof": {
@@ -1026,6 +1304,10 @@
 							{
 								"file": "tests/integration/identity/invitations.test.mts",
 								"name": "AC:ROLE43-006 INV-settings-member INV-invitations: pending and Member actors cannot send or list administrative invitations"
+							},
+							{
+								"file": "tests/integration/identity/invitation-codes.test.mts",
+								"name": "the team invitation list shows who joined with a code and when"
 							}
 						],
 						"cases": ["TARGET-IDN-017", "ROLE43-006"],
@@ -1121,7 +1403,7 @@
 				},
 				{
 					"id": "delivery",
-					"says": "Each pending invitation shows whether its latest email is Sending, Sent, Delayed or Not sent with a reason; the list re-reads each minute while a row is Sending or Delayed, and Resend on a Not sent or Delayed row skips the resend wait but keeps the 3-in-30-days limit.",
+					"says": "Each pending invitation shows whether its latest email is Sending, Sent, Delayed or Not sent with a reason; the list re-reads each minute while one is Sending or Delayed; Resend on such a row skips the resend wait, not the 3-in-30-days limit.",
 					"catalog": ["IDN-017"],
 					"operations": ["seats.listInvitations", "seats.resendInvitation"],
 					"proof": {
@@ -1135,6 +1417,82 @@
 								"name": "INV-invitation-delivery: Resend on a Not sent row skips the resend wait, reads Sending again, and the 4th send to the address is refused by the 3-in-30-days limit"
 							}
 						]
+					}
+				}
+			]
+		},
+		{
+			"id": "identity.first-task-offer",
+			"says": "The Give them a first task offer in Seats' confirmation after a church plant's Owner or Admin sends a Member invitation.",
+			"routes": [],
+			"catalog": ["IDN-017"],
+			"reach": [
+				{
+					"link": "/settings/seats"
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "none",
+				"signup": "none",
+				"visitor": "none"
+			},
+			"states": [
+				{
+					"id": "manage",
+					"reach": {
+						"persona": "owner",
+						"open": "/settings/seats",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "button",
+							"name": "Send invitation"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "first-task-offer",
+					"says": "After a Member invitation from a church plant's Seats, the confirmation offers Give them a first task, which opens New task in Tasks for that invitee. An Admin invitation, or an organization's, offers none. There is no personal note.",
+					"catalog": ["IDN-017", "TSK-002"],
+					"operations": ["seats.invite"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/seats-leave-hold.test.mts",
+								"name": "after an Owner or Admin sends a Member invitation from a church plant's Seats, they are offered a first task for that invitee; an Admin invitation offers none"
+							}
+						],
+						"cases": [],
+						"browser": {
+							"state": "manage",
+							"steps": [
+								{
+									"type": "map-first-task@example.test",
+									"into": "Email address"
+								},
+								{
+									"click": {
+										"role": "button",
+										"name": "Send invitation"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "link",
+									"name": "Give them a first task"
+								},
+								{
+									"text": "It becomes theirs when they join."
+								}
+							],
+							"kind": "behavior"
+						}
 					}
 				}
 			]

@@ -27,6 +27,7 @@ export const taskItem = z.strictObject({
 	due,
 	overdue: z.boolean().nullable(),
 	assignees: z.array(assignee).max(MAX_ASSIGNEES),
+	invitee: z.strictObject({ email: z.string() }).optional(),
 	followUpOwners: z.array(followUpOwner).max(MAX_ASSIGNEES),
 	followUpOrigin: followUpOrigin.nullable(),
 	relation: z.strictObject({ kind: z.enum(["person", "meeting", "team"]), id: recordId, label: z.string() }).nullable(),

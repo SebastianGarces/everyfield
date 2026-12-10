@@ -814,6 +814,11 @@ test("AC:TARGET-TSK-010 the planter digest carries one Up next line for steps re
 	assert.deepEqual(digest.upNext, { count: 3, phaseName: "Pre-launch" });
 	const text = renderPlanterDigest({ start: since, end: through, today: since, ...digest });
 	assert.deepEqual(text.lines, ["Up next: 3 new suggested steps for Pre-launch."]);
+	assert.match(
+		text.title,
+		/^Church digest: 3 new suggested steps, /,
+		"an Up next only digest names its steps, not 0 open items",
+	);
 	const member = await compilePlanterDigest(f.admin, {
 		plant: c.w.id,
 		recipient: c.member.id,
@@ -891,7 +896,7 @@ test("AC:TARGET-TSK-010 the lens standings that order Up next are the ones the P
 	const weak: Weak = { attention: ["prayer", "cohesion"], watch: ["cohesion", "training", "vision"] };
 	await assessed(c.w, 1, weak);
 	await release(c.w);
-	const tiles = lensesOf({}, draftOf(weak));
+	const tiles = lensesOf(1, {}, draftOf(weak));
 	const standing = Object.fromEntries(tiles.map((t) => [t.key, t.standing]));
 	assert.deepEqual(
 		[standing.prayer, standing.cohesion, standing.training, standing.vision],

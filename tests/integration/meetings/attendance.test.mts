@@ -12,6 +12,7 @@ import {
 	guestsWriter,
 	describeRsvpToken,
 	meetingsReader,
+	meetingsWriter,
 	previewMeetingsWrite,
 	withMeetingsWrite,
 	type AttendanceWriter,
@@ -37,6 +38,14 @@ import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
 import { createNotificationService } from "../../../packages/domain/src/jobs/notifications.ts";
 import { taskReminders } from "../../../apps/web/src/features/tasks/reminders.ts";
 import { ok, raced, refused } from "../../support/fixture.mts";
+import { dashboardReader } from "../../../packages/domain/src/dashboard/index.ts";
+import { historyLines, listRequest, parseQuery } from "../../../apps/web/src/features/meetings/model.ts";
+import { cardView } from "../../../apps/web/src/features/evry/conversation/resultView.ts";
+import { evaluationHistory as evryHistory } from "../../../packages/evry/src/adapters/meetings/reads/index.ts";
+import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
+import { evryActor } from "../../../packages/evry/src/context/actor.ts";
+import { churchTime } from "../../../packages/contracts/src/common/index.ts";
+import { METRICS } from "../../../apps/web/src/features/overview/model.ts";
 
 let f: Fixture;
 let writer: AttendanceWriter;
@@ -375,6 +384,35 @@ test("AC:TARGET-MTG-020 AC:TARGET-MTG-012 an Owner can finalize a Vision meeting
 	const cancelled = await meeting("vision_meeting", at);
 	await f.admin.execute(sql`UPDATE meeting SET status='cancelled' WHERE id=${cancelled}`);
 	refused(await finalize(owner, cancelled, [alex]), "status_transition");
+});
+
+test("a Vision Meeting finalized six days ahead stays upcoming and counts as held only once it has started", async () => {
+	const at = new Date(Date.now() + 6 * 24 * 3600_000).toISOString();
+	const v = await meeting("vision_meeting", at);
+	const card = METRICS.find((m) => m.key === "visionMeetings") ?? assert.fail("no Vision Meetings card");
+	const heldList = listRequest(parseQuery(new URL(card.href, "https://everyfield.test").searchParams));
+	const counts = async () => ({
+		overview: ok(await dashboardReader.readMetrics(f.db, owner.actor)).visionMeetings,
+		held: ok(await read(owner, meetingsReader.list, heldList)).total,
+		upcoming: ok(await read(owner, meetingsReader.list, { window: "upcoming" })).total,
+	});
+	const before = await counts();
+	ok(await finalize(owner, v, [await person("Six Days Ahead")]));
+	const { r } = await one<{ r: string }>(sql`SELECT revision::text r FROM meeting WHERE id=${v}`);
+	ok(
+		await write(owner, meetingsWriter.changeStatus, {
+			requestKey: key(),
+			expectedRevision: r,
+			input: { meetingId: v, to: "completed" },
+		}),
+	);
+	assert.deepEqual(await counts(), before, "finalized ahead is upcoming, not held");
+	await f.admin.execute(sql`UPDATE meeting SET starts_at = clock_timestamp() - interval '1 hour' WHERE id=${v}`);
+	assert.deepEqual(
+		await counts(),
+		{ overview: before.overview + 1, held: before.held + 1, upcoming: before.upcoming - 1 },
+		"once it has started it counts",
+	);
 });
 
 test("AC:TARGET-MTG-020 AC:TARGET-MTG-012 AC:TARGET-TSK-017 AC:GAP-PPL-020 AC:CASE-OPS-004 finalize commits attendance, progression and generated work together", async () => {
@@ -740,6 +778,142 @@ test("BUG-01aca6707 AC:TARGET-MTG-014: the evaluation modal's payload saves for 
 	}
 });
 
+test("an evaluation correction reason at the limit saves whole and the History reads it back", async () => {
+	const all = Object.fromEntries(
+		[
+			"attendanceScore",
+			"locationScore",
+			"logisticsScore",
+			"agendaScore",
+			"vibeScore",
+			"messageScore",
+			"closeScore",
+			"nextStepsScore",
+		].map((k) => [k, 4]),
+	);
+	const v = await meeting("vision_meeting", "2026-10-14T23:00:00Z");
+	ok(await finalize(owner, v, [await person("Long reason guest")]));
+	const saved = ok(
+		await write(owner, writer.recordEvaluation, { requestKey: key(), input: { meetingId: v, scores: all } }),
+	);
+	const reason = "The sign-in sheet was read twice and the room count was off by one. ".repeat(8).slice(0, 500);
+	const correct = (why: string, revision: string, vibeScore: number) =>
+		write(owner, writer.correctEvaluation, {
+			requestKey: key(),
+			expectedRevision: revision,
+			input: { meetingId: v, changes: { vibeScore }, reason: why },
+		});
+	const over = refused(await correct(`${reason}x`, saved.evaluation.revision, 2), "invalid_input");
+	assert.ok(over.details.issues.some((x: { path: string }) => x.path === "input.reason"));
+	ok(await correct(reason, saved.evaluation.revision, 2));
+	const entries = ok(await read(owner, reads.evaluationHistory, { meetingId: v })).entries;
+	assert.deepEqual(
+		entries.map((e) => [e.kind, e.reason]),
+		[
+			["recorded", null],
+			["corrected", reason],
+		],
+	);
+});
+
+test("a notes-only evaluation correction reads in the History with its notes, who made it and when", async () => {
+	const all = (n: number) =>
+		Object.fromEntries(
+			[
+				"attendanceScore",
+				"locationScore",
+				"logisticsScore",
+				"agendaScore",
+				"vibeScore",
+				"messageScore",
+				"closeScore",
+				"nextStepsScore",
+			].map((k) => [k, n]),
+		);
+	const v = await meeting("vision_meeting", "2026-10-21T23:00:00Z");
+	ok(await finalize(owner, v, [await person("Notes-only guest")]));
+	const correct = async (input: Record<string, unknown>) =>
+		ok(
+			await write(owner, writer.correctEvaluation, {
+				requestKey: key(),
+				expectedRevision: (await shownEvaluation(owner, v)).revision,
+				input: { meetingId: v, ...input },
+			}),
+		);
+	ok(await write(owner, writer.recordEvaluation, { requestKey: key(), input: { meetingId: v, scores: all(4) } }));
+	const reason = "Sign-in sheet recount 🙂\nSecond line. ".repeat(20).slice(0, 500);
+	await correct({ changes: { attendanceScore: 5 }, reason });
+	await correct({ changes: {}, notes: "Room was warm and full", reason: "Typo in notes." });
+	await correct({ changes: {}, notes: "Room was warm, full and loud", reason });
+
+	const history = ok(await read(owner, reads.evaluationHistory, { meetingId: v }));
+	assert.deepEqual(
+		history.entries.map((e) => [e.kind, e.average, e.notesChanged, e.reason]),
+		[
+			["recorded", { before: null, after: 4 }, false, null],
+			["corrected", { before: 4, after: 4.1 }, false, reason],
+			["corrected", null, true, "Typo in notes."],
+			["corrected", null, true, reason],
+		],
+	);
+	assert.equal(history.notes, "Room was warm, full and loud");
+	const audited = await rows<{ at: Date }>(
+		sql`SELECT occurred_at AS at FROM audit_event WHERE subject_id=${v} AND kind <> 'noop'
+			AND metadata->>'event' IN ('evaluation_recorded','evaluation_corrected') ORDER BY occurred_at, id`,
+	);
+	assert.deepEqual(
+		history.entries.map((e) => [e.at, e.actor]),
+		audited.map(({ at }) => [
+			new Date(at).toISOString(),
+			{ kind: "current_account", accountId: owner.id, name: "Synthetic person" },
+		]),
+	);
+
+	const zone = "America/Chicago";
+	const last = history.entries.at(-1)!;
+	assert.deepEqual(
+		historyLines(history, zone).map(({ title, average, changes, notes, by }) => [title, average, changes, notes, by]),
+		[
+			[`Recorded ${churchTime(history.entries[0]!.at, zone)}`, "Average 4.0", null, null, "By Synthetic person"],
+			[
+				`Corrected ${churchTime(history.entries[1]!.at, zone)}`,
+				"Average 4.0 → 4.1",
+				"Attendance 4 → 5",
+				null,
+				"By Synthetic person",
+			],
+			[
+				`Corrected ${churchTime(history.entries[2]!.at, zone)}`,
+				"Average unchanged",
+				"Scores unchanged · notes corrected",
+				null,
+				"By Synthetic person",
+			],
+			[
+				`Corrected ${churchTime(last.at, zone)}`,
+				"Average unchanged",
+				"Scores unchanged · notes corrected",
+				"Notes now read: Room was warm, full and loud",
+				"By Synthetic person",
+			],
+		],
+	);
+	const former = { ...history, entries: [{ ...last, actor: { kind: "former_account" as const } }] };
+	assert.equal(historyLines(former, zone)[0]!.by, "By someone who no longer has a seat");
+
+	const evry = await invokeRead(f.db, evryActor(owner.actor), evryHistory, { meetingId: v });
+	assert.deepEqual(
+		evry.rows.map((r) => [r.label, r.fields.averageBefore, r.fields.average]),
+		[
+			["Recorded", null, "4"],
+			["Corrected", "4", "4.1"],
+			["Corrected", null, "unchanged"],
+			["Corrected", null, "unchanged"],
+		],
+	);
+	assert.equal(cardView("meetings.evaluationHistory", evry, null).rows.length, 4);
+});
+
 test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as zero", async () => {
 	const w = await f.workspace();
 	await f.admin.execute(sql`UPDATE plant SET timezone='America/Chicago' WHERE id=${w.id}`);
@@ -912,6 +1086,51 @@ test("AC:GAP-MTG-017 AC:TARGET-MTG-017 an attendee note names its attended meeti
 	assert.equal((await one(sql`SELECT count(*)::int n FROM person_note`)).n, 1);
 	const progress = ok(await read(owner, reads.linkedTaskProgress, { meetingId: v }));
 	assert.deepEqual(progress.followUps, { total: 1, open: 1, complete: 0, closed: 0, needsOwner: 1 });
+
+	await f.admin.execute(sql`UPDATE meeting SET title='Fall Vision Night' WHERE id=${v}`);
+	const guest = ok(await meetingsReader.listGuests(f.db, owner.actor, { meetingId: v })).guests.find(
+		(g) => g.person.personId === alex,
+	)!;
+	ok(
+		await write(owner, guestsWriter.recordCard, {
+			requestKey: key(),
+			expectedRevision: guest.revision,
+			input: { meetingId: v, personId: alex, response: "ready_commit" },
+		}),
+	);
+	const feed = async (who: Seated) =>
+		ok(
+			await gatedTransaction(f.db, (tx) =>
+				peopleReader.getActivities(
+					tx,
+					new PeopleReadContext(who.actor),
+					activityRequest.parse({ personId: alex, kinds: ["note", "meeting"] }),
+				),
+			),
+		).items.map((i) =>
+			i.kind === "note" ? ["note", i.meeting] : i.kind === "card" ? ["card", i.response, i.meeting, i.actor] : [i.kind],
+		);
+	const named = { id: v, title: "Fall Vision Night" };
+	const shown = await feed(owner);
+	assert.deepEqual(shown.length, 2);
+	assert.deepEqual(
+		new Set(shown.map((e) => JSON.stringify(e))),
+		new Set([
+			JSON.stringify(["note", named]),
+			JSON.stringify(["card", "ready_commit", named, { kind: "current_account", accountId: owner.id }]),
+		]),
+		"the person's activity names the meeting on the note and shows the card's outcome",
+	);
+	assert.deepEqual(await feed(member), [["note", named]], "a Member does not see response cards");
+	const plain = ok(
+		await gatedTransaction(f.db, (tx) =>
+			peopleReader.getActivities(tx, new PeopleReadContext(owner.actor), activityRequest.parse({ personId: alex })),
+		),
+	).items;
+	assert.ok(
+		plain.every((i) => i.kind !== "card"),
+		"cards stay out of the default feed Evry reads",
+	);
 });
 
 test("AC:TARGET-TSK-012 a meeting counts a follow-up whose stored owner is no longer committed as Needs owner", async () => {
@@ -2449,7 +2668,7 @@ test("AC:GAP-MTG-015 AC:TARGET-MTG-015 a reviewed correction keeps the old ratin
 				every(3),
 				{ before: null, after: 3 },
 				null,
-				{ kind: "current_account", accountId: c.admin.id },
+				{ kind: "current_account", accountId: c.admin.id, name: "Synthetic person" },
 			],
 			[
 				"corrected",
@@ -2457,7 +2676,7 @@ test("AC:GAP-MTG-015 AC:TARGET-MTG-015 a reviewed correction keeps the old ratin
 				{ attendanceScore: 4 },
 				{ before: 3, after: 3.1 },
 				"Correct entered rating",
-				{ kind: "current_account", accountId: c.admin.id },
+				{ kind: "current_account", accountId: c.admin.id, name: "Synthetic person" },
 			],
 		],
 	);
