@@ -42,9 +42,16 @@ const localClock = (localTime: string) => {
 	return clock(h, min);
 };
 
-export function churchDay(at: Date | string, zone: string): string {
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function churchDay(at: Date | string | number, zone: string): string {
 	const { y, m, d } = civil(new Date(at), zone);
-	return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+	return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+export function churchMinute(at: Date | string | number, zone: string): string {
+	const { y, m, d, h, min } = civil(new Date(at), zone);
+	return `${y}-${pad(m)}-${pad(d)}T${pad(h)}:${pad(min)}`;
 }
 
 export function churchClock(at: Date | string, zone: string): string {

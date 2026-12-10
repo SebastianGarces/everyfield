@@ -15,7 +15,7 @@ import {
 type Surface = Record<string, unknown>;
 let w: World;
 before(async () => {
-	w = await world("private_counts");
+	w = await world("private_counts", new Date(chicagoSeven() + 5 * 3_600_000));
 });
 after(() => w?.close());
 

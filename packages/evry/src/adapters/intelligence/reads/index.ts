@@ -1,3 +1,4 @@
+import { churchDay } from "@everyfield/contracts/common";
 import * as signalsContract from "@everyfield/contracts/intelligence";
 import * as c from "@everyfield/contracts/phases";
 import type { HistoryEntry } from "@everyfield/contracts/launch";
@@ -30,10 +31,6 @@ const complete = (operation: string, rows: SourceRow[], exclusions: string[] = [
 	exclusions,
 });
 
-const localDay = (at: string, zone: string) =>
-	new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-		new Date(at),
-	);
 export const STATUS_WORDS: Record<c.CriterionStatus, string> = {
 	met: "met",
 	not_met: "not met",
@@ -100,7 +97,7 @@ function journeyRow(zone: string, e: c.JourneyEntry, id: string): SourceRow {
 		direction: e.kind === "movement" ? e.direction : null,
 		reason: e.kind === "movement" ? e.reason : null,
 		by,
-		on: localDay(e.occurredAt, zone),
+		on: churchDay(e.occurredAt, zone),
 	});
 }
 
@@ -121,7 +118,7 @@ const readHistory: ReadAdapter<z.infer<typeof none>> = {
 			fields: {
 				current: true,
 				phase: String(h.state.phase),
-				since: latest ? localDay(latest.occurredAt, zone) : null,
+				since: latest ? churchDay(latest.occurredAt, zone) : null,
 				timeZone: zone,
 				declarable: h.state.declarable,
 			},
@@ -245,7 +242,7 @@ const readJourney: ReadAdapter<z.infer<typeof none>> = {
 										toDate: e.change.to,
 										reason: e.change.reason,
 										by: e.actor?.displayName || null,
-										on: localDay(e.at, zone),
+										on: churchDay(e.at, zone),
 									},
 								} satisfies SourceRow,
 							},

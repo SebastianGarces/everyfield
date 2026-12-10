@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { addDays, dayText } from "@everyfield/contracts/common";
+import { addDays, churchDay, dayText } from "@everyfield/contracts/common";
 import { captured, present } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -35,7 +35,7 @@ function today(prompt: Prompt) {
 	const system = prompt.find((m) => m.role === "system");
 	const at = system ? /Current time \(trusted server clock\): (\S+?)\.?$/m.exec(system.content)?.[1] : undefined;
 	const now = at ? new Date(at) : new Date();
-	return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(now);
+	return churchDay(now, "America/Chicago");
 }
 function dateIn(text: string, prompt: Prompt): string | null {
 	const day = today(prompt);
