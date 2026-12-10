@@ -2739,6 +2739,7 @@
         "sending_goal",
         "settings_preview",
         "task_assignee",
+        "task_invitee",
         "training_assignment",
         "training_credit",
         "training_program",
@@ -7958,7 +7959,8 @@
       "producer_table_names": [
         "contact_outcome",
         "record",
-        "task_assignee"
+        "task_assignee",
+        "task_invitee"
       ],
       "consumer_table_names": [
         "audit_event",
@@ -8209,7 +8211,8 @@
         "job",
         "mail",
         "notice",
-        "task_assignee"
+        "task_assignee",
+        "task_invitee"
       ],
       "proof_stage": "producer or adapter portions, with downstream native/assistant integration owned separately",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -8535,7 +8538,8 @@
         "notice",
         "reference_version",
         "task",
-        "task_assignee"
+        "task_assignee",
+        "task_invitee"
       ],
       "proof_stage": "producer or adapter portions, with downstream native/assistant integration owned separately",
       "contract_consumption_rule": "Selected context does not change feature ownership or authorized access."
@@ -26717,6 +26721,7 @@
         "tag",
         "task",
         "task_assignee",
+        "task_invitee",
         "team",
         "team_role",
         "team_tenure",
@@ -32961,6 +32966,7 @@
         "tag",
         "task",
         "task_assignee",
+        "task_invitee",
         "team",
         "team_role",
         "team_tenure",

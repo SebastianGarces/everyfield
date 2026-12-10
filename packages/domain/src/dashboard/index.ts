@@ -96,7 +96,15 @@ const frameRow = z.object({
 	created_on: z.string().nullable(),
 	dismissed: z.unknown(),
 	invitations: z.array(latestInvitationMail).nullable(),
+	invited_by: z.string().nullable(),
 });
+const invitedBy = (scope: Scope) => sql`(SELECT nullif(btrim(n.display_name),'') FROM seat s
+	JOIN invitation i ON i.id=s.invitation_id AND i.tenant_id=s.plant_id AND i.purpose='seat' AND i.role='member'
+		AND i.state='accepted' AND i.accepted_account_id=s.account_id
+	CROSS JOIN LATERAL seat_identity(i.inviter_id) n
+	WHERE s.id=${scope.seatId}::uuid AND s.role='member' AND s.ended_at IS NULL
+		AND NOT EXISTS(SELECT FROM lifecycle_witness w WHERE w.kind='account' AND w.opaque_subject_id=i.inviter_id
+			AND w.state<>'cancelled'))`;
 const pendingSeatMail = (p: SQL) => sql`(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]') FROM (
 	SELECT coalesce(i.resent_at,i.created_at) AS queued_at, clock_timestamp() AS read_at, latest.*
 	FROM invitation i ${latestInvitationMailOf(sql`i`)}
@@ -154,7 +162,8 @@ export const dashboardReader = {
 	to_char((clock_timestamp() AT TIME ZONE pl.timezone)::date,'YYYY-MM-DD') AS today,
 	to_char(((SELECT min(t.occurred_at) FROM phase_transition t WHERE t.plant_id=pl.id AND t.kind='creation')
 		AT TIME ZONE pl.timezone)::date,'YYYY-MM-DD') AS created_on,
-	${dismissedColumn(scope)}, CASE WHEN g.admin THEN ${pendingSeatMail(p)} END AS invitations, q.*
+	${dismissedColumn(scope)}, CASE WHEN g.admin THEN ${pendingSeatMail(p)} END AS invitations,
+	${scope.member ? invitedBy(scope) : sql`NULL::text`} AS invited_by, q.*
  FROM (SELECT ${scope.live} AS ok, ${scope.admin} AS admin) g
  LEFT JOIN plant pl ON g.ok AND pl.id=${p}
  LEFT JOIN LATERAL (SELECT ${gapColumns(p)}) q ON pl.id IS NOT NULL`);
@@ -177,6 +186,7 @@ export const dashboardReader = {
 				notSentInvitations: admin
 					? (r.invitations ?? []).filter((m) => invitationDeliveryOf(m).state === "not_sent").length
 					: 0,
+				invitedBy: r.invited_by,
 			});
 		});
 	},

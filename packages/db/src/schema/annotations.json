@@ -20839,6 +20839,64 @@
 				}
 			},
 			"foreignKeys": {}
+		},
+		"task_invitee": {
+			"table": {
+				"name": "task_invitee",
+				"domain": "tasks",
+				"purpose": "A task an Owner or Admin gave to a pending Member invitation from Seats (\"Give them a first task\", T-950). Accepting that invitation assigns the task to the new account.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-012"],
+				"replaces": [],
+				"producer_work_packages": ["WP-023"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-023"],
+					"rule": "T-950 first task for an invitee through Drizzle Kit."
+				},
+				"feature_ids": ["TSK-002", "TSK-016"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tasks",
+				"invariants": [
+					"At most one waiting invitee per task (primary key).",
+					"The invitation belongs to the task's plant (compound foreign keys).",
+					"Only seats.acceptInvitation of that invitation turns the row into a task_assignee; a revoked, replaced or expired invitation assigns no one."
+				],
+				"revision": "Inserted by tasks.create; never updated.",
+				"idempotency": "The create request key makes a retried create write no second row.",
+				"deletion": "Goes with its task or its invitation.",
+				"physical_verified": false
+			},
+			"columns": {
+				"plant_id": {
+					"note": ""
+				},
+				"task_id": {
+					"note": "Real FK with plant_id to task(id, plant_id)."
+				},
+				"invitation_id": {
+					"note": "Real FK with plant_id to invitation(id, tenant_id): the pending Member invitation the task waits for."
+				},
+				"added_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"task_id,plant_id->task(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A waiting invitee goes with its task."
+					}
+				},
+				"invitation_id,plant_id->invitation(id,tenant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A waiting invitee goes with its invitation."
+					}
+				}
+			}
 		}
 	}
 }

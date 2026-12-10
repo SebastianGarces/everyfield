@@ -18,7 +18,9 @@ import {
 	invitationRevokedResult,
 	invitationSentResult,
 } from "@everyfield/contracts/identity";
-import { Mail01Icon, UserCheck01Icon } from "@hugeicons/core-free-icons";
+import { Mail01Icon, Task01Icon, UserCheck01Icon } from "@hugeicons/core-free-icons";
+import { firstTaskPath } from "@everyfield/contracts/tasks";
+import Link from "next/link";
 import { ShareCode } from "../../../components/ShareCode.tsx";
 import {
 	Button,
@@ -52,6 +54,7 @@ import {
 	formatMoment,
 	invitationText,
 	joinedText,
+	offersFirstTask,
 	placeWord,
 	ROLE_NAME,
 	type Invitations,
@@ -259,7 +262,9 @@ function InviteCard({
 	const [email, setEmail] = useState("");
 	const [role, setRole] = useState<"member" | "admin">("member");
 	const [checked, setChecked] = useState(false);
-	const [after, setAfter] = useState<{ retryAt: string | null } | { code: InvitationCode; email: string } | null>(null);
+	const [after, setAfter] = useState<
+		{ retryAt: string | null } | { code: InvitationCode; email: string; firstTask: string | null } | null
+	>(null);
 	const retryAt = after && "retryAt" in after ? after.retryAt : null;
 	const intent = useIntent<InviteCommand>("seat-invite");
 	const locked = intent.held !== null || intent.pending !== null;
@@ -299,7 +304,15 @@ function InviteCard({
 			setEmail("");
 			setChecked(false);
 			const { invitation, mailDelayed } = result.reply;
-			setAfter(invitation.code ? { code: invitation.code, email: invitation.recipientEmail } : null);
+			setAfter(
+				invitation.code
+					? {
+							code: invitation.code,
+							email: invitation.recipientEmail,
+							firstTask: offersFirstTask(data.kind, invitation.subject) ? invitation.invitationId : null,
+						}
+					: null,
+			);
 			onApply(
 				(d) => withInvitation(d, sending(invitation)),
 				mailDelayed
@@ -388,6 +401,17 @@ function InviteCard({
 						Invitation for <span className="font-medium break-all text-ink">{after.email}</span>
 					</p>
 					<ShareCode code={after.code} link={joinLink(data.origin, after.code)} />
+					{after.firstTask ? (
+						<div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+							<Button asChild variant="secondary" size="sm">
+								<Link href={firstTaskPath(after.firstTask)} prefetch={false}>
+									<Icon icon={Task01Icon} size={16} />
+									Give them a first task
+								</Link>
+							</Button>
+							<span className="text-sm text-text-2 text-pretty">It becomes theirs when they join.</span>
+						</div>
+					) : null}
 				</div>
 			) : null}
 			<LeaveQuestion />

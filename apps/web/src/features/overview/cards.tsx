@@ -1,5 +1,5 @@
 import { counted, dayText } from "@everyfield/contracts/common";
-import type { Activity, Metrics } from "@everyfield/contracts/dashboard";
+import type { Activity, Metrics, OverviewFrame } from "@everyfield/contracts/dashboard";
 import type { Plan } from "@everyfield/contracts/launch";
 import {
 	BookOpen01Icon,
@@ -28,7 +28,7 @@ import { formatCount, List, ListRow, StatusBadge, type Tone } from "@everyfield/
 import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import { milestonesDone, shownOf } from "../launch/model.ts";
-import { entryByline, entryText, launchShown, METRICS, type Loaded } from "./model.ts";
+import { entryByline, entryText, launchShown, memberWelcome, METRICS, type Loaded } from "./model.ts";
 
 export function CardFailed({ what, loaded }: { what: string; loaded: Exclude<Loaded<unknown>, { status: "ok" }> }) {
 	return (
@@ -116,17 +116,18 @@ const MEMBER_START: { title: string; detail: string; href: string; icon: IconSvg
 	{ title: "Wiki", detail: "Read the church planting guides.", href: "/wiki", icon: BookOpen01Icon, tone: "violet" },
 ];
 
-export function MemberStart() {
+export function MemberStart({ frame }: { frame: Pick<OverviewFrame, "plantName" | "invitedBy"> }) {
 	return (
 		<Card>
 			<CardHeader>
 				<CardHeading>
-					<CardTitle>What you can do here</CardTitle>
+					<CardTitle>{memberWelcome(frame)}</CardTitle>
 					<CardDescription>
 						Your Member seat lets you work on your own tasks and read the rest of the church.
 					</CardDescription>
 				</CardHeading>
 			</CardHeader>
+			<h3 className="section-label mb-1 font-sans text-text-3">What you can do here</h3>
 			<List>
 				{MEMBER_START.map((m) => (
 					<ListRow

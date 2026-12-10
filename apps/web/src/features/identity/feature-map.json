@@ -1368,6 +1368,82 @@
 					}
 				}
 			]
+		},
+		{
+			"id": "identity.first-task-offer",
+			"says": "The Give them a first task offer in Seats' confirmation after a church plant's Owner or Admin sends a Member invitation.",
+			"routes": [],
+			"catalog": ["IDN-017"],
+			"reach": [
+				{
+					"link": "/settings/seats"
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "none",
+				"signup": "none",
+				"visitor": "none"
+			},
+			"states": [
+				{
+					"id": "manage",
+					"reach": {
+						"persona": "owner",
+						"open": "/settings/seats",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "button",
+							"name": "Send invitation"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "first-task-offer",
+					"says": "After a Member invitation from a church plant's Seats, the confirmation offers Give them a first task, which opens New task in Tasks for that invitee. An Admin invitation, or an organization's, offers none. There is no personal note.",
+					"catalog": ["IDN-017", "TSK-002"],
+					"operations": ["seats.invite"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/unit/identity/seats-leave-hold.test.mts",
+								"name": "after an Owner or Admin sends a Member invitation from a church plant's Seats, they are offered a first task for that invitee; an Admin invitation offers none"
+							}
+						],
+						"cases": [],
+						"browser": {
+							"state": "manage",
+							"steps": [
+								{
+									"type": "map-first-task@example.test",
+									"into": "Email address"
+								},
+								{
+									"click": {
+										"role": "button",
+										"name": "Send invitation"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "link",
+									"name": "Give them a first task"
+								},
+								{
+									"text": "It becomes theirs when they join."
+								}
+							],
+							"kind": "behavior"
+						}
+					}
+				}
+			]
 		}
 	]
 }

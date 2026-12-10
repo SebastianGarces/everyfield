@@ -25,6 +25,7 @@ export const createTaskRequest = z.strictObject({
 		due: dueInput.default({ kind: "undated" }),
 		assigneeIds: assigneeIds.default([]),
 		relation: relation.nullable().default(null),
+		invitationId: recordId.nullable().default(null),
 	}),
 });
 export const editTaskRequest = commandEnvelope(
@@ -128,3 +129,6 @@ const bulkItems = z
 	.max(100);
 export const bulkCompleteRequest = z.strictObject({ requestKey, items: bulkItems });
 export const bulkRescheduleRequest = z.strictObject({ requestKey, items: bulkItems, due: dueInput });
+
+export const FIRST_TASK_PARAM = "invitee";
+export const firstTaskPath = (invitationId: string) => `/tasks?${FIRST_TASK_PARAM}=${encodeURIComponent(invitationId)}`;
