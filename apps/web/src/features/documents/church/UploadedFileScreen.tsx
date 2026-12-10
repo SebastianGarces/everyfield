@@ -4,6 +4,7 @@ import { Archive02Icon, Delete02Icon, Download01Icon } from "@hugeicons/core-fre
 import { CHURCH_UPLOAD_TYPES, type ChurchUploadRecord } from "@everyfield/contracts/documents";
 import { Button, Card, ConfirmDialog, PageHeader } from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList, Tag } from "@everyfield/ui/display";
+import { Icon } from "@everyfield/ui/foundations";
 import { useChurchZone } from "../../../components/church-zone.ts";
 import { fileSize } from "../../../components/FilePicker.tsx";
 import { savedWhen } from "../model.ts";
@@ -35,8 +36,11 @@ export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUpload
 				}
 				actions={
 					<>
-						<Button asChild variant="primary" icon={Download01Icon}>
-							<a href={`/documents/church/${upload.id}/download`}>Download</a>
+						<Button asChild variant="primary">
+							<a href={`/documents/church/${upload.id}/download`}>
+								<Icon icon={Download01Icon} size={18} />
+								Download
+							</a>
 						</Button>
 						{canManage && !upload.archived ? (
 							<ConfirmDialog
@@ -82,7 +86,7 @@ export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUpload
 					be downloaded.
 				</p>
 			) : null}
-			<Card>
+			<Card className="max-w-[640px]">
 				<KeyValueList>
 					<KeyValue k="File type" value={type} />
 					<KeyValue k="Size" value={fileSize(upload.byteCount)} />

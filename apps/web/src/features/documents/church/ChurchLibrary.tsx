@@ -88,7 +88,7 @@ export function ChurchLibrary({ documents, uploads, templates, churchTemplates, 
 				size="xl"
 				breadcrumb={[{ label: "Documents", href: "/documents" }, { label: "Church documents" }]}
 				title="Church documents"
-				subtitle="Your church plant's own copies of templates, and files you uploaded. A copy previews as the real PDF and downloads as PDF and Word, and a budget as Excel too."
+				subtitle="Your church plant's own copies of templates, and the files it uploaded. A copy previews as the real PDF and downloads as PDF and Word, and a budget as Excel too."
 				actions={
 					canManage ? (
 						<>

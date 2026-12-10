@@ -32,7 +32,8 @@ const typeOfName = (name: string) =>
 export const churchUploadFault = z.enum(["empty", "too_large", "type", "macros", "content"]);
 export type ChurchUploadFault = z.infer<typeof churchUploadFault>;
 
-export const CHURCH_UPLOAD_ACCEPTS = "PDF, Word (.docx), Excel (.xlsx), JPEG or PNG, up to 10 MB";
+const KINDS = "PDF, Word (.docx), Excel (.xlsx), JPEG or PNG";
+export const CHURCH_UPLOAD_ACCEPTS = `${KINDS}, up to 10 MB`;
 const FAULT_TEXT: Record<ChurchUploadFault, string> = {
 	empty: "This file is empty.",
 	too_large: "This file is over 10 MB.",
@@ -41,7 +42,7 @@ const FAULT_TEXT: Record<ChurchUploadFault, string> = {
 	content: "This file is damaged, locked with a password, or not the type its name says.",
 };
 export const churchUploadProblem = (fault: ChurchUploadFault) =>
-	`${FAULT_TEXT[fault]} Choose a file that is ${CHURCH_UPLOAD_ACCEPTS}.`;
+	`${FAULT_TEXT[fault]} Choose a ${KINDS} file up to 10 MB.`;
 
 export function checkChurchUpload(file: {
 	name: string;

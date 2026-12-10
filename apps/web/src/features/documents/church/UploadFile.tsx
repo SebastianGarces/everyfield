@@ -16,7 +16,7 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { Upload01Icon } from "@hugeicons/core-free-icons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FilePicker } from "../../../components/FilePicker.tsx";
 import { chosenFile, fileProblem, suggestedName, uploadFile, type ChosenFile, type UploadStep } from "./upload.ts";
 
@@ -31,6 +31,7 @@ export function UploadFileButton() {
 	const [open, setOpen] = useState(false);
 	const [form, setForm] = useState(BLANK);
 	const [step, setStep] = useState<UploadStep | null>(null);
+	const running = useRef(false);
 	const name = form.name.trim();
 
 	function change(next: boolean) {
@@ -47,10 +48,12 @@ export function UploadFileButton() {
 
 	async function upload() {
 		const { chosen } = form;
-		if (step || !chosen || !name) return;
+		if (running.current || !chosen || !name) return;
+		running.current = true;
 		setForm((now) => ({ ...now, failed: null }));
 		setStep({ at: "sending", share: 0 });
 		const result = await uploadFile(chosen, name, setStep);
+		running.current = false;
 		setStep(null);
 		if (result.status === "uploaded") {
 			setOpen(false);

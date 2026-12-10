@@ -168,7 +168,7 @@ test("AC:DOC-016 a file that is empty, too large, unsupported, with macros or no
 	] as const) {
 		const text = problem(await sign(owner, name, size));
 		assert.match(text, says);
-		assert.match(text, /PDF, Word \(\.docx\), Excel \(\.xlsx\), JPEG or PNG, up to 10 MB/);
+		assert.match(text, /PDF, Word \(\.docx\), Excel \(\.xlsx\), JPEG or PNG file up to 10 MB/);
 	}
 	const macroWord = "application/vnd.ms-word.document.macroEnabled.main+xml";
 	for (const [name, bytes, says] of [
