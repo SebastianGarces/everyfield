@@ -397,7 +397,7 @@
     "id": "IDN-011",
     "title": "Church profile, locality, timezone, inactivity and digest schedule",
     "module": "identity",
-    "behavior": "Owner/Admin edit plant name and independent nullable street/city/region/country/profile fields; validate trimmed nonempty name and bounded fields, IANA timezone, weekday 0\u20136/hour 0\u201323, inactivity warning/alert 1\u2013365 with warning<alert. Fresh defaults are America/Chicago and weekly digest Sunday 16:00. Street is excluded from organization directory/oversight; configured locality uses the shared geography contract. Timezone changes preview future schedules/reminders; past instants, LocalDate deadlines and one-time appointments remain. Inactivity/overdue computations use church-local dates. Missing optional locality is not an inferred population/area.",
+    "behavior": "Owner/Admin edit plant name and independent nullable street/city/region/country/profile fields; validate trimmed nonempty name and bounded fields, IANA timezone, weekday 0\u20136/hour 0\u201323, inactivity warning/alert 1\u2013365 with warning<alert. Church setup asks for the church plant's time zone, pre-filled from the browser: it must be a valid IANA zone and there is no default zone. The weekly digest defaults to Sunday 16:00. Street is excluded from organization directory/oversight; configured locality uses the shared geography contract. Timezone changes preview future schedules/reminders; past instants, LocalDate deadlines and one-time appointments remain. Inactivity/overdue computations use church-local dates. Missing optional locality is not an inferred population/area.",
     "spec_file": "docs/product/identity-access.md#req-idn-011",
     "requirement_ids": [
       "REQ-IDN-011",

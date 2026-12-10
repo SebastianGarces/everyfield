@@ -1,12 +1,14 @@
 "use client";
 
 import { Checkbox, Field, Input } from "@everyfield/ui/controls";
+import { useBrowserZone } from "@everyfield/ui/foundations";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { basicsProblems, type BasicsDraft } from "../model";
+import { ZonePicker } from "../../settings/flows/ZonePicker";
+import { basicsInput, basicsProblems, prefilledBasics, type BasicsDraft } from "../model";
 import { StepFooter } from "../parts";
 
 export function BasicsForm({
-	draft,
+	draft: saved,
 	onEdit,
 	onSubmit,
 	busy,
@@ -16,14 +18,16 @@ export function BasicsForm({
 }: {
 	draft: BasicsDraft;
 	onEdit: (draft: BasicsDraft) => void;
-	onSubmit: () => void;
+	onSubmit: (input: ReturnType<typeof basicsInput>) => void;
 	busy: boolean;
 	onBack?: () => void;
 	submitLabel: string;
 	children?: ReactNode;
 }) {
 	const [shown, setShown] = useState<ReturnType<typeof basicsProblems>>({});
+	const draft = prefilledBasics(saved, useBrowserZone());
 	const nameRef = useRef<HTMLInputElement>(null);
+	const zoneRef = useRef<HTMLButtonElement>(null);
 	const confirmRef = useRef<HTMLButtonElement>(null);
 	const set = (patch: Partial<BasicsDraft>) => onEdit({ ...draft, ...patch });
 
@@ -32,8 +36,9 @@ export function BasicsForm({
 		const problems = basicsProblems(draft);
 		setShown(problems);
 		if (problems.name) return nameRef.current?.focus();
+		if (problems.timeZone) return zoneRef.current?.focus();
 		if (problems.confirmed) return confirmRef.current?.focus();
-		onSubmit();
+		onSubmit(basicsInput(draft));
 	}
 
 	return (
@@ -89,6 +94,17 @@ export function BasicsForm({
 						</Field>
 					</div>
 				</fieldset>
+				<ZonePicker
+					ref={zoneRef}
+					label="Time zone"
+					value={draft.timeZone}
+					onChange={(timeZone) => {
+						set({ timeZone });
+						setShown({ ...shown, timeZone: undefined });
+					}}
+					hint="Sets due dates, reminders and the start of each week. You can change it later in Settings."
+					error={shown.timeZone}
+				/>
 				{children}
 				<div>
 					<Checkbox

@@ -56,6 +56,7 @@ export const userMessageBody = z.strictObject({
 	references: z.array(reference).default([]),
 	attachments: z.array(attachment).default([]),
 	retryOf: z.int().optional(),
+	browserZone: z.string().optional(),
 });
 const submitInput = z.strictObject({
 	requestKey,
@@ -287,6 +288,7 @@ async function submitStatement(
 		references: input.references,
 		...(input.attachments.length ? { attachments: input.attachments } : {}),
 		...(retryOf ? { retryOf } : {}),
+		...(actor.contextKind === "account" && actor.browserZone ? { browserZone: actor.browserZone } : {}),
 	};
 	const attached = input.attachments.map((a) => a.id);
 	const r = await db.execute(sql`

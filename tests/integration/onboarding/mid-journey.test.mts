@@ -67,7 +67,9 @@ async function finishAt(a: Account, plant: Plant, revision: string, phase: numbe
 
 async function signedUpAt(phase: number) {
 	const a = await account("planter");
-	const made = ok(await call("createPlant", a, command({ name: "Cole Creek Church", confirmed: true })));
+	const made = ok(
+		await call("createPlant", a, command({ name: "Cole Creek Church", timeZone: "America/Chicago", confirmed: true })),
+	);
 	await finishAt(a, made.plant, made.revision, phase);
 	return a;
 }
@@ -85,6 +87,7 @@ async function convertedAt(phase: number) {
 				{
 					discoveryId: started.profile.discoveryId,
 					name: "Rivera Commons",
+					timeZone: "America/Chicago",
 					confirmed: true,
 					relationships: [],
 					ended: [],

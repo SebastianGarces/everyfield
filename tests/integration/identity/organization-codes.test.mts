@@ -113,7 +113,7 @@ async function setUp(native: ReturnType<Fixture["native"]>, email: string, kind:
 	const command = {
 		requestKey: key(),
 		expectedRevision: "1",
-		input: kind === "discovery" ? {} : { name: "Cedar Hill Church", confirmed: true },
+		input: kind === "discovery" ? {} : { name: "Cedar Hill Church", timeZone: "America/Chicago", confirmed: true },
 	};
 	const made = await gatedTransaction(f.db, async (tx) =>
 		kind === "discovery"
@@ -442,6 +442,7 @@ function conversion(
 		input: {
 			discoveryId: profile.discoveryId,
 			name: "Cedar Hill Church",
+			timeZone: "America/Chicago",
 			confirmed: true,
 			relationships: profile.relationships
 				.filter((r) => !ending.includes(r.organization.id))

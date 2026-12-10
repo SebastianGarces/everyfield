@@ -191,7 +191,7 @@ async function fill(admin: Database, runtime: Database, authDb: Database): Promi
 					{
 						requestKey: randomUUID(),
 						expectedRevision: "1",
-						input: { name: CHURCH, locality: { city: "Austin" }, confirmed: true },
+						input: { name: CHURCH, locality: { city: "Austin" }, timeZone: "America/Chicago", confirmed: true },
 					} as never,
 				),
 			),

@@ -95,7 +95,11 @@ function helpers(on: World) {
 				onboarding.createPlant(
 					tx,
 					{ session: A.session, selected: { kind: "account", id: accountId.parse(A.id) } },
-					{ requestKey: randomUUID(), expectedRevision: "1", input: { name: "Harvest Point", confirmed: true } },
+					{
+						requestKey: randomUUID(),
+						expectedRevision: "1",
+						input: { name: "Harvest Point", timeZone: "America/Chicago", confirmed: true },
+					},
 				),
 			),
 		);

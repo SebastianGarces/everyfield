@@ -58,7 +58,7 @@ export async function seedSetup(admin: Database, runtime: Database, native: Nati
 			await native.onboarding.createPlant(
 				tx,
 				as("setupOwner") as never,
-				command({ name: SETUP_CHURCH, confirmed: true }) as never,
+				command({ name: SETUP_CHURCH, timeZone: "America/Chicago", confirmed: true }) as never,
 			),
 		),
 	);

@@ -166,7 +166,9 @@ async function run(
 		if (!session || !checked || checked.accountId !== turn.account_id || checked.owner.id !== turn.tenant_id)
 			throw new EvryRefusal("access_denied");
 		const selfPersonId = await traced("self row", () => resolveSelf(db, checked));
-		const actor: EvryActor = { ...checked, selfPersonId };
+		const { browserZone } = turn.message.body;
+		const held = { selfPersonId, ...(browserZone && { browserZone }) };
+		const actor: EvryActor = { ...checked, ...held };
 		const residency = await traced("residency", () => resolveResidency(db, actor));
 		const launchTeamGoal = await traced("launch goal", () => resolveLaunchTeamGoal(db, actor));
 		const emptyChurch = await traced("empty church", () => resolveEmptyChurch(db, actor));
@@ -294,7 +296,7 @@ async function run(
 				fail(new EvryRefusal("access_denied"));
 				return null;
 			}
-			return (current = { ...fresh, selfPersonId });
+			return (current = { ...fresh, ...held });
 		};
 		const read = async <I>(adapter: ReadAdapter<I>, input: I) => {
 			const fresh = await admit();

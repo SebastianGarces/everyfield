@@ -263,10 +263,10 @@ export async function caseWorld(
 		const viewer = await readViewer(db, session as never);
 		return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
 	};
-	const actorOf = async (a: Actor) => {
+	const actorOf = async (a: Actor): Promise<EvryActor> => {
 		const actor = await freshActor(a.session);
 		assert.ok(actor, "a live session");
-		return actor;
+		return { ...actor, browserZone: "America/Chicago" };
 	};
 	const authorityOf = async (a: Actor) => {
 		const authority = await RequestActor.resolve(db, a.session);

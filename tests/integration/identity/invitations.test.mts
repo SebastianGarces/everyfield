@@ -1329,7 +1329,7 @@ test("AC:TARGET-IDN-002 two concurrent registrations of one address make one acc
 			const command = {
 				requestKey: key(),
 				expectedRevision: "1",
-				input: kind === "discovery" ? {} : { name: "Harvest Point", confirmed: true },
+				input: kind === "discovery" ? {} : { name: "Harvest Point", timeZone: "America/Chicago", confirmed: true },
 			};
 			const context = { session: sessionId, selected: { kind: "account" as const, id: accountId.parse(a.id) } };
 			const provision = () =>

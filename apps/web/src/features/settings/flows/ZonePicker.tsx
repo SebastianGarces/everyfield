@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox, Field } from "@everyfield/ui/controls";
-import { useMemo } from "react";
+import { useMemo, type Ref } from "react";
 import { allZones, zoneLabel } from "../../../components/time.ts";
 
 export function ZonePicker({
@@ -10,12 +10,14 @@ export function ZonePicker({
 	onChange,
 	hint,
 	error,
+	ref,
 }: {
 	label: string;
 	value: string | null;
 	onChange: (zone: string) => void;
 	hint?: string;
 	error?: string;
+	ref?: Ref<HTMLButtonElement>;
 }) {
 	const options = useMemo(
 		() => allZones().map((zone) => ({ value: zone, label: zoneLabel(zone), description: zone })),
@@ -24,6 +26,7 @@ export function ZonePicker({
 	return (
 		<Field label={label} hint={hint} error={error}>
 			<Combobox
+				ref={ref}
 				options={options}
 				value={value ? [value] : []}
 				onValueChange={(next) => next[0] && onChange(next[0])}
