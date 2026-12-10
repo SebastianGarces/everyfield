@@ -291,8 +291,6 @@ export function renderKey(input: {
 	format: Format;
 	overrides: Record<string, string>;
 	church: Record<string, string>;
-	meetingId?: string | null;
 }) {
-	const base = [input.templateId, input.version, input.format, sorted(input.overrides), sorted(input.church)];
-	return JSON.stringify(input.meetingId ? [...base, input.meetingId] : base);
+	return JSON.stringify([input.templateId, input.version, input.format, sorted(input.overrides), sorted(input.church)]);
 }

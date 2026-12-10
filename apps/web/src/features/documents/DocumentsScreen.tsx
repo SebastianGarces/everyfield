@@ -164,7 +164,7 @@ function requestFor(
 	const church = churchValues(resolved);
 	const plain = format === "pdf" && Object.keys(overrides).length === 0;
 	const keyOf = (values: Record<string, string>) =>
-		renderKey({ templateId: template.id, version, format, overrides, church: values, meetingId });
+		renderKey({ templateId: template.id, version, format, overrides, church: values });
 	return {
 		templateId: template.id,
 		format,
@@ -398,7 +398,8 @@ export function DocumentsScreen({
 		if (!current) return;
 		const next = requestFor(selected, activeFormat, overrides, version, current, church, meetingId);
 		if (!download) {
-			setRequest(next);
+			if (next.meetingId && reading?.signature === next.signature) reply.retry();
+			else setRequest(next);
 			return;
 		}
 		const name = selected.name;

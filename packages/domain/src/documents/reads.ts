@@ -135,14 +135,10 @@ async function meetingChoices(db: Reader, authority: RequestActor, raw: unknown)
 	if (!viewer) deny("unavailable");
 	const kinds = meetingKindsFor(input.templateId);
 	if (kinds.length === 0) return { applies: false, noun: "", meetings: [], defaultId: null };
-	const found = await readMeetingChoices(db, viewer);
+	const found = await readMeetingChoices(db, viewer, kinds);
 	if (!found) deny("unavailable");
 	const thisYear = new Date().getUTCFullYear();
-	const fitting = found.filter((m) => {
-		const kind = agendaKindOf(m);
-		return kind !== null && kinds.includes(kind);
-	});
-	const meetings = fitting.map((m) => ({ id: m.id, title: meetingTitle(m), when: meetingWhen(m, thisYear) }));
+	const meetings = found.map((m) => ({ id: m.id, title: meetingTitle(m), when: meetingWhen(m, thisYear) }));
 	const noun = kinds.map((kind) => `${kind} meetings`).join(" or ");
 	return { applies: true, noun, meetings, defaultId: meetings[0]?.id ?? null };
 }

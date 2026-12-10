@@ -54,33 +54,22 @@ export function churchMinute(at: Date | string | number, zone: string): string {
 	return `${y}-${pad(m)}-${pad(d)}T${pad(h)}:${pad(min)}`;
 }
 
-export function churchClock(at: Date | string, zone: string): string {
+export function churchClock(at: Date | string, zone: string, label: ZoneLabel = "generic"): string {
 	const when = new Date(at);
 	const { h, min } = civil(when, zone);
-	return `${clock(h, min)} ${zoneAbbr(zone, when)}`;
+	return `${clock(h, min)} ${zoneAbbr(zone, when, label)}`;
 }
 
-export function churchTime(at: Date | string, zone: string, thisYear?: number): string {
-	return `${dateText(churchDay(at, zone), thisYear)} · ${churchClock(at, zone)}`;
+export function churchTime(at: Date | string, zone: string, thisYear?: number, label: ZoneLabel = "generic"): string {
+	return `${dateText(churchDay(at, zone), thisYear)} · ${churchClock(at, zone, label)}`;
 }
 
-export function localChurchClock(
-	localDate: string,
-	localTime: string,
-	zone: string,
-	label: ZoneLabel = "generic",
-): string {
-	return `${localClock(localTime)} ${zoneAbbr(zone, `${localDate}T${localTime}:00Z`, label)}`;
+export function localChurchClock(localDate: string, localTime: string, zone: string): string {
+	return `${localClock(localTime)} ${zoneAbbr(zone, `${localDate}T${localTime}:00Z`)}`;
 }
 
-export function localChurchTime(
-	localDate: string,
-	localTime: string,
-	zone: string,
-	thisYear?: number,
-	label: ZoneLabel = "generic",
-): string {
-	return `${dateText(localDate, thisYear)} · ${localChurchClock(localDate, localTime, zone, label)}`;
+export function localChurchTime(localDate: string, localTime: string, zone: string, thisYear?: number): string {
+	return `${dateText(localDate, thisYear)} · ${localChurchClock(localDate, localTime, zone)}`;
 }
 
 type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };

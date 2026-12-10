@@ -449,7 +449,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				title: null,
 				visionNumber: 41,
 				localDate: "2026-11-10",
-				localTime: "18:30",
+				startsAt: "2026-11-11T00:30:00+00:00",
 				zone: "America/Chicago",
 				venueName: "Harbor Hall",
 				venueAddress: "12 Dock Street",
@@ -504,7 +504,7 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 				title: null,
 				visionNumber: null,
 				localDate: "2026-11-10",
-				localTime: "18:30",
+				startsAt: "2026-11-11T00:30:00+00:00",
 				zone: "America/Chicago",
 				venueName: null,
 				venueAddress: null,
@@ -584,5 +584,39 @@ describe("AC:CASE-DOC-001 api document templates", { concurrency: 1 }, () => {
 
 		assert.deepEqual(await counts(), before);
 		assert.equal(await countOf("audit_event"), audit);
+	});
+
+	test("AC:DOC-007 AC:CASE-DOC-007 the meetings offered for an agenda are of its kind, however many newer meetings of another kind there are", async () => {
+		const plant = (await database.plant({ name: "Weekly Plant", timezone: "America/Chicago" })).id;
+		const owner = await RequestActor.resolve(db, (await database.actor({ kind: "plant", id: plant }, "owner")).session);
+		assert.ok(owner instanceof RequestActor);
+		const leadership = randomUUID();
+		const vision = randomUUID();
+		await admin.execute(
+			sql`INSERT INTO team(id,plant_id,name,state,sort_order,template_key) VALUES(${leadership},${plant},'Leadership team','active',1,'leadership')`,
+		);
+		await admin.execute(
+			sql`INSERT INTO meeting(id,plant_id,type,title,local_date,local_time,timezone,starts_at,resolver_version,status,attendance_revision)
+				VALUES(${vision},${plant},'vision_meeting','First vision night','2025-03-10','18:00','America/Chicago','2025-03-10T23:00:00Z','test','planning',1)`,
+		);
+		await admin.execute(
+			sql`INSERT INTO meeting(plant_id,type,team_id,local_date,local_time,timezone,starts_at,resolver_version,status,attendance_revision)
+				SELECT ${plant},'team_meeting',${leadership},d::date,'18:00','UTC',d,'test','planning',1
+				FROM generate_series('2025-04-01T18:00:00Z'::timestamptz, '2025-05-30T18:00:00Z'::timestamptz, interval '1 day') d`,
+		);
+		const offered = async (templateId: string) =>
+			ok(await documentsReader.meetingChoices(db, owner, { templateId })).meetings;
+		const visions = await offered("vision-meeting-agenda");
+		assert.deepEqual(
+			visions.map((m) => [m.id, m.title]),
+			[[vision, "First vision night"]],
+		);
+		assert.equal(visions[0]?.when, "Mon Mar 10, 2025 · 6:00 PM CDT");
+		const boards = await offered("board-meeting-agenda");
+		assert.equal(boards.length, 60);
+		assert.equal(
+			boards.some((m) => m.id === vision),
+			false,
+		);
 	});
 });

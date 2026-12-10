@@ -68,14 +68,15 @@ export function sharedPreview(
 	alias: PreviewAlias | null = null,
 	meetingId: string | null = null,
 ): Promise<PreviewReply> {
+	if (meetingId) return postPreview(templateId, format, overrides, meetingId);
 	const known = renders.get(key);
 	if (known) return known;
 	const earlier = alias ? renders.get(alias.key) : undefined;
 	const reply = earlier
 		? earlier.then((settled) =>
-				alias && printed(settled, alias.church) ? settled : postPreview(templateId, format, overrides, meetingId),
+				alias && printed(settled, alias.church) ? settled : postPreview(templateId, format, overrides),
 			)
-		: postPreview(templateId, format, overrides, meetingId);
+		: postPreview(templateId, format, overrides);
 	remember(key, reply);
 	if (alias && !earlier) remember(alias.key, reply);
 	return reply;

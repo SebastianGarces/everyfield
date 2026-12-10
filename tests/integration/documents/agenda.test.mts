@@ -34,7 +34,7 @@ const meetingOf = (over: Partial<MeetingRead> = {}): MeetingRead => ({
 	title: null,
 	visionNumber: 12,
 	localDate: "2026-11-10",
-	localTime: "18:30",
+	startsAt: "2026-11-11T00:30:00+00:00",
 	zone: "America/Chicago",
 	venueName: "Harbor Hall",
 	venueAddress: "12 Dock Street",
@@ -331,11 +331,11 @@ describe("meeting documents print church time with its zone, whatever the proces
 		assert.equal(new Date("2027-03-13T23:30:00Z").getTimezoneOffset(), 300, "the process runs on Eastern");
 		const before = await render(
 			"vision-meeting-agenda",
-			meetingOf({ localDate: "2027-03-13", title: "QA vision meeting" }),
+			meetingOf({ localDate: "2027-03-13", startsAt: "2027-03-14T00:30:00+00:00", title: "QA vision meeting" }),
 		);
 		const after = await render(
 			"vision-meeting-agenda",
-			meetingOf({ localDate: "2027-03-20", title: "QA vision meeting" }),
+			meetingOf({ localDate: "2027-03-20", startsAt: "2027-03-20T23:30:00+00:00", title: "QA vision meeting" }),
 		);
 		for (const [r, date, zone] of [
 			[before, "Sat Mar 13, 2027", "CST"],
@@ -353,9 +353,32 @@ describe("meeting documents print church time with its zone, whatever the proces
 		}
 	});
 
+	test("AC:DOC-007 AC:CASE-DOC-007 on the morning the clocks change, the agenda prints the zone in force when the meeting starts", async () => {
+		const morning = await render(
+			"vision-meeting-agenda",
+			meetingOf({ localDate: "2027-03-14", startsAt: "2027-03-14T12:00:00+00:00" }),
+		);
+		assert.ok(lines(morning).includes("Sun Mar 14, 2027"));
+		assert.deepEqual(timeLines(morning), ["7:00 AM CDT", "7:00 AM CDT", "7:10 AM CDT", "7:35 AM CDT"]);
+		const whenOf = (over: Partial<MeetingRead>) => agendaMeetingOf(meetingOf(over), 2026).when;
+		assert.equal(
+			whenOf({ localDate: "2027-03-14", startsAt: "2027-03-14T16:00:00+00:00", zone: "America/Los_Angeles" }),
+			"Sun Mar 14, 2027 · 9:00 AM PDT",
+		);
+		assert.equal(
+			whenOf({ localDate: "2026-11-01", startsAt: "2026-11-01T16:30:00+00:00", zone: "America/Los_Angeles" }),
+			"Sun Nov 1 · 8:30 AM PST",
+		);
+	});
+
 	test("AC:DOC-006 AC:CASE-DOC-006 the guest sign-in sheet for a meeting fills its date, time with zone, number and name", async () => {
 		const m = agendaMeetingOf(
-			meetingOf({ localDate: "2026-12-12", title: "QA vision meeting", visionNumber: 3 }),
+			meetingOf({
+				localDate: "2026-12-12",
+				startsAt: "2026-12-13T00:30:00+00:00",
+				title: "QA vision meeting",
+				visionNumber: 3,
+			}),
 			2026,
 		);
 		const r = await renderTemplatePdf({ id: "guest-sign-in-sheet" }, { church_name: CHURCH }, undefined, m);
