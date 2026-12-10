@@ -46,12 +46,10 @@ export async function readMinistryDocuments(db: Database, authority: RequestActo
 	return settle(async (): Promise<MinistryDocuments> => {
 		const viewer = plantViewer(authority);
 		if (!viewer) deny("unavailable");
-		const [ids, church, { templates }] = await Promise.all([
-			ministryTemplateIds(db, viewer, teamId),
-			churchWriter.listChurch(db, authority, {}),
-			library(),
-		]);
+		const ids = await ministryTemplateIds(db, viewer, teamId);
+		const church = await churchWriter.listChurch(db, authority, {});
 		if (church.status !== "ok") deny("unavailable");
+		const { templates } = await library();
 		return {
 			templates: ids.flatMap((id): MinistryDocuments["templates"] => {
 				const listed = templates.find((template) => template.id === id);
