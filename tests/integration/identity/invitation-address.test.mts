@@ -139,7 +139,7 @@ test("a new account made from an early-access code stays unconfirmed and cannot 
 		const command = {
 			requestKey: key(),
 			expectedRevision: "1",
-			input: kind === "discovery" ? {} : { name: "Harvest Point", confirmed: true },
+			input: kind === "discovery" ? {} : { name: "Harvest Point", timeZone: "America/Chicago", confirmed: true },
 		};
 		const start = () =>
 			gatedTransaction(f.db, async (tx) =>

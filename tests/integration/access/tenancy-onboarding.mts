@@ -30,7 +30,7 @@ async function planter(t: Tenancy, name: string) {
 			producer.createPlant(tx, ctx, {
 				requestKey: key(),
 				expectedRevision: "1",
-				input: { name, locality: { city: "Boston" }, confirmed: true },
+				input: { name, locality: { city: "Boston" }, timeZone: "America/Chicago", confirmed: true },
 			}),
 		),
 	);

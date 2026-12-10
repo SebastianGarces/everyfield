@@ -105,7 +105,7 @@ try {
 			{
 				requestKey: randomUUID(),
 				expectedRevision: "1",
-				input: { name: "Request Church", locality: { city: "Austin" }, confirmed: true },
+				input: { name: "Request Church", locality: { city: "Austin" }, timeZone: "America/Chicago", confirmed: true },
 			},
 		),
 	);

@@ -13,9 +13,10 @@ export type EvryActor = {
 	readonly seatId: string | null;
 	readonly selfPersonId: string | null;
 	readonly discovery?: boolean;
+	readonly browserZone?: string;
 };
 
-export function evryActor(authority: RequestActor, discovery = false): EvryActor {
+export function evryActor(authority: RequestActor, discovery = false, browserZone: string | null = null): EvryActor {
 	const { actor } = authority;
 	const owner = actor.context.owner;
 	return {
@@ -28,6 +29,7 @@ export function evryActor(authority: RequestActor, discovery = false): EvryActor
 		seatId: actor.context.kind === "seat" ? actor.context.seatId : null,
 		selfPersonId: null,
 		...(discovery && actor.context.kind === "account" ? { discovery: true } : {}),
+		...(browserZone ? { browserZone } : {}),
 	};
 }
 

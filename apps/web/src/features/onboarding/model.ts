@@ -3,6 +3,7 @@ import { counted, dayText } from "@everyfield/contracts/common";
 import { phaseSetupSteps } from "@everyfield/contracts/dashboard";
 import type { Plan } from "@everyfield/contracts/launch";
 import type { z } from "zod";
+import { viewerZone } from "../../components/viewer-zone.ts";
 import { launchShown, type LaunchShown, type Loaded, type UpNext } from "../overview/model.ts";
 
 export type Resume = Extract<z.infer<typeof C.resumeResult>, { status: "available" }>;
@@ -48,7 +49,14 @@ export type JourneyDraft =
 export type LaunchDraft = { answer: "planned"; date: string } | { answer: "no_date" } | { answer: "skip" };
 export type LeadDraft =
 	{ answer: "yes"; roleName: string; teamName: string; seniorPastor: boolean } | { answer: "no" } | { answer: "skip" };
-export type BasicsDraft = { name: string; city: string; stateProvince: string; country: string; confirmed: boolean };
+export type BasicsDraft = {
+	name: string;
+	city: string;
+	stateProvince: string;
+	country: string;
+	timeZone: string | null;
+	confirmed: boolean;
+};
 
 export type Drafts = {
 	basics: BasicsDraft;
@@ -57,7 +65,14 @@ export type Drafts = {
 	lead: LeadDraft | null;
 	ending: string[];
 };
-const EMPTY_BASICS: BasicsDraft = { name: "", city: "", stateProvince: "", country: "", confirmed: false };
+const EMPTY_BASICS: BasicsDraft = {
+	name: "",
+	city: "",
+	stateProvince: "",
+	country: "",
+	timeZone: null,
+	confirmed: false,
+};
 export const DEFAULT_LEAD = { roleName: "Lead pastor", teamName: "Leadership", seniorPastor: false } as const;
 function emptyDrafts(): Drafts {
 	return { basics: EMPTY_BASICS, journey: null, launch: null, lead: null, ending: [] };
@@ -185,7 +200,7 @@ const optional = (value: string) => (value.trim() ? value.trim() : null);
 export function basicsInput(b: BasicsDraft) {
 	const locality = { city: optional(b.city), stateProvince: optional(b.stateProvince), country: optional(b.country) };
 	const any = locality.city || locality.stateProvince || locality.country;
-	return { name: b.name.trim(), ...(any ? { locality } : {}), confirmed: true as const };
+	return { name: b.name.trim(), ...(any ? { locality } : {}), timeZone: b.timeZone, confirmed: true as const };
 }
 export function leadInput(draft: LeadDraft) {
 	if (draft.answer !== "yes") return { answer: draft.answer };
@@ -200,10 +215,16 @@ export function leadInput(draft: LeadDraft) {
 	};
 }
 
-export function basicsProblems(b: BasicsDraft): { name?: string; confirmed?: string } {
+export const prefilledBasics = (b: BasicsDraft, browserZone: string | null): BasicsDraft => ({
+	...b,
+	timeZone: b.timeZone ?? viewerZone(browserZone),
+});
+
+export function basicsProblems(b: BasicsDraft): { name?: string; timeZone?: string; confirmed?: string } {
 	return {
 		...(b.name.trim() ? {} : { name: "Enter your church’s name." }),
 		...(b.name.trim().length > 200 ? { name: "Use 200 characters or fewer." } : {}),
+		...(b.timeZone ? {} : { timeZone: "Choose your church’s time zone." }),
 		...(b.confirmed ? {} : { confirmed: "Confirm that you are setting up this church yourself." }),
 	};
 }

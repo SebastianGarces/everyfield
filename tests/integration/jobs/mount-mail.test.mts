@@ -189,7 +189,7 @@ test("INV-mount-mail: one tick sends the identity, relationship, settings and on
 			{
 				requestKey: randomUUID(),
 				expectedRevision: "1",
-				input: { name: "Harvest Point", locality: { city: "Boston" }, confirmed: true },
+				input: { name: "Harvest Point", locality: { city: "Boston" }, timeZone: "America/Chicago", confirmed: true },
 			} as never,
 		),
 	);

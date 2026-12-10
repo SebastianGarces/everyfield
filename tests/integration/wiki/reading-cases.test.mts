@@ -35,7 +35,11 @@ async function founded() {
 	const owner = await w.f.actor(null, "owner", { account: { registration_kind: "planter" } });
 	const made = ok(
 		await gatedTransaction(w.db, (tx) =>
-			onboarding.createPlant(tx, context(owner), w.cmd({ name: "P", confirmed: true }, "1")),
+			onboarding.createPlant(
+				tx,
+				context(owner),
+				w.cmd({ name: "P", timeZone: "America/Chicago", confirmed: true }, "1"),
+			),
 		),
 	);
 	return { owner, P: { kind: "plant" as const, id: made.plant.id as string } };

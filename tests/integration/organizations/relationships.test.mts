@@ -420,7 +420,14 @@ test("AC:TARGET-IDN-021 a Discovery conversion and an organization ending that l
 				onboarding.convertDiscovery(
 					c,
 					{ session: d.session, selected: { kind: "account", id: accountId.parse(d.account) } },
-					S.command({ discoveryId: discovery!.id, name: "New plant", confirmed: true, relationships: [], ended: [] }),
+					S.command({
+						discoveryId: discovery!.id,
+						name: "New plant",
+						timeZone: "America/Chicago",
+						confirmed: true,
+						relationships: [],
+						ended: [],
+					}),
 				),
 			),
 	);
@@ -727,6 +734,7 @@ test("a church plant converted from Discovery shows each kept connection's appro
 	const q = S.command({
 		discoveryId: discovery!.id,
 		name: "Rivera Commons",
+		timeZone: "America/Chicago",
 		confirmed: true,
 		relationships: [await kept(church), await kept(network)],
 		ended: [

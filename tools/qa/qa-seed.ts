@@ -296,7 +296,7 @@ async function fill(
 						{
 							requestKey: randomUUID(),
 							expectedRevision: "1",
-							input: { name, locality: { city }, confirmed: true },
+							input: { name, locality: { city }, timeZone: "America/Chicago", confirmed: true },
 						} as never,
 					),
 				),

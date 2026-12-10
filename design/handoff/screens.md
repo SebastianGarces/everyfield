@@ -12,7 +12,7 @@ All app pages are desktop only and sit inside the app shell (top bar, rail, cont
 
 | Prototype route | Screen | Route | v2 path | Work packages | States drawn |
 |---|---|---|---|---|---|
-| `#/overview` | Overview dashboard | `/` | `/dashboard` | WP-048, WP-044 | live, first week, loading, error, no access, member |
+| `#/overview` | Overview dashboard | `/overview` | `/dashboard` | WP-048, WP-044 | live, first week, loading, error, no access, member |
 | `#/people` | People list and pipeline (wide) | `/people` | none | WP-011, WP-012 | live, loading, error, no access, empty, member |
 | `#/people/maria-santos` | Person | `/people/[personId]` | `/people/[id]/*` tabs | WP-011, WP-012, WP-014, WP-023 | live, member |
 | `#/people/import` | CSV import review | `/people/import` | none | WP-013 | live |
@@ -38,20 +38,18 @@ All app pages are desktop only and sit inside the app shell (top bar, rail, cont
 | `#/help` | Help center | `/help` | none | future feature, not in v3 scope; design kept for later | live |
 | `#/help/article` | Help how-to | `/help/[slug]` | none | future feature, not in v3 scope; design kept for later | live |
 
-A Member seat is not view-only. A Member reads what the seat allows and acts on their own duties (REQ-IDN-029). On Tasks, a Member completes or reopens a task assigned to them and adds steps under their own task, one level deep (REQ-TSK-003, REQ-TSK-005). New tasks, assigning, rescheduling, other people's tasks and broad administration stay hidden. The prototype's Member preview hides every action marked `data-edit`, shows a banner, and on Tasks shows the Member's own tasks. The prototype marks actions on Overview, People, the person page and Tasks. In the build, the server decides what each seat may do, and the UI hides actions the seat cannot use.
-
 ## Bare pages
 
 No top bar or rail.
 
 | Prototype route | Screen | Route | Work packages |
 |---|---|---|---|
-| `#/signin` | Sign in, with an invitation notice | `/sign-in` | WP-005, WP-008 |
+| `#/signin` | Sign in, with an invitation notice | `/signin` | WP-005, WP-008 |
 | `#/onboarding` | Onboarding, phase step | `/onboarding` | WP-009 |
 
 ## Settings
 
-Settings is a dialog over the current page, not a page. Each section has its own link so it can be shared. In the App Router, use an intercepting route (`@modal/(.)settings/[section]`) so the link opens the dialog over the page and a fresh load still works.
+Settings is a dialog over the current page, not a page. Each section has its own link so it can be shared, and a fresh load of that link still works.
 
 | Prototype route | Section | Route | Work packages |
 |---|---|---|---|
@@ -87,7 +85,7 @@ The main app is desktop only. These screens need a phone layout because people u
 | Door check-in | Meeting page, Start check-in | `/meetings/[meetingId]/check-in` | yes | WP-022 |
 | Public RSVP | Meeting invitation email | `/rsvp/[token]` (same as v2) | no, token link | WP-021 |
 | Follow-up call | Tasks or a notification | `/follow-ups/[taskId]` | yes | WP-023 |
-| Accept a seat invitation | Seat invitation email | `/invite/[token]` | creates an account | WP-008 |
+| Accept a seat invitation | Seat invitation email | `/invitation` | creates an account | WP-008 |
 | RSVP confirmed, change answer | RSVP confirmation email | `/rsvp/[token]` | no, token link | WP-021 |
 | Email preferences | Footer of every church email | `/email-preferences/[token]` (v2 used `/unsubscribe`) | no, token link | WP-030, WP-028 |
 | Messages unsubscribe | Footer of every Messages email to a CRM person | `/unsubscribe/[token]` | no, token link | WP-028 |
@@ -145,7 +143,6 @@ Each prototype screen or flow and the features it serves. Feature IDs are in [`d
 | Public site, privacy and terms (`design/everyfield-marketing.html`) | ADM-006, ADM-007 | WP-097 initial site; WP-049 product privacy update | designed; copy review open for five pages (see `review_status` in [`marketing-copy.json`](../marketing-copy.json)) |
 | Help center and how-to (`#/help`, `#/help/article`) | none in v3 | none in v3 | future feature, design kept for later |
 
-
 ### Flows not drawn
 
 These flows have requirements but no drawing. Do not wait for a drawing. The owning UI package composes each one from existing components and patterns.
@@ -161,7 +158,7 @@ These flows have requirements but no drawing. Do not wait for a drawing. The own
 | Church Documents from editable templates and their PDF and Word export | DOC-022, DOC-023 | WP-037 | not designed |
 | Your own feedback and its status | ADM-001, ADM-002 (REQ-KNOW-029) | WP-049 | not designed |
 | Discovery without a plant | IDN-016, ADM-004 (REQ-ADM-004) | WP-007, WP-009, WP-048 | not designed |
-| Wiki source order in Settings | WIKI-001 (REQ-KNOW-191) | WP-034, WP-035 | not designed; composed as the Wiki sources section at `/settings/wiki`, see the [README](README.md#not-designed-yet) |
+| Wiki source order in Settings | WIKI-001 (REQ-KNOW-191) | WP-034, WP-035 | not designed; composed as the Wiki sources section at `/settings/wiki` |
 | Organization relationship invitations: send, accept, decline | IDN-020 | WP-007, WP-008 | not designed |
 | Leave a relationship, sever an organization, association history | IDN-021 | WP-007 | not designed |
 | Network sending-church roster and member detail | IDN-024 | WP-047 | not designed |

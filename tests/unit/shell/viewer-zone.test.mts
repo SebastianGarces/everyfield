@@ -7,7 +7,15 @@ test("BUG-780e84a6b: a forged or unknown ef-zone value gives no zone instead of 
 	assert.equal(viewerZone("%E0%A4%A"), null);
 	assert.equal(viewerZone("America%2FNew_York"), null);
 	assert.equal(viewerZone("Mars/Olympus"), null);
+	assert.equal(viewerZone("+05:00"), null);
+	assert.equal(viewerZone("undefined"), null);
 	assert.equal(viewerZone(undefined), null);
+});
+
+test("a zone another browser spells differently is the same zone here", () => {
+	const named = new Intl.DateTimeFormat("en", { timeZone: "Asia/Kolkata" }).resolvedOptions().timeZone;
+	for (const spelling of ["Asia/Kolkata", "Asia/Calcutta"]) assert.equal(viewerZone(spelling), named);
+	assert.equal(viewerZone("US/Eastern"), "America/New_York");
 });
 
 test("AC: the send window bounds read the viewer's wall clock in the viewer's zone, whatever zone renders them", async () => {
