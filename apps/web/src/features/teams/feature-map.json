@@ -238,7 +238,7 @@
 		},
 		{
 			"id": "teams.ministry",
-			"says": "One ministry: its roles and who fills them, responsibilities, people, training, history, leader and team meetings.",
+			"says": "One ministry: its roles and who fills them, responsibilities, people, training, history, leader, team meetings, and the documents and templates that belong to it.",
 			"routes": ["/ministries/[teamId]"],
 			"catalog": ["TEAM-001", "TEAM-004", "TEAM-005"],
 			"reach": [
@@ -474,6 +474,46 @@
 									"role": "combobox",
 									"name": "Playbook responsibility",
 									"match": "contains"
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "ministry-documents",
+					"says": "The Documents card links the templates mapped to the ministry and the church documents made from them, and the full libraries.",
+					"catalog": ["DOC-001"],
+					"operations": ["documents.templates.contextual"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/documents/ministry-documents.test.mts",
+								"name": "INV-tenancy: a ministry lists only its own church's live documents made from its templates"
+							},
+							{
+								"file": "tests/integration/documents/ministry-documents.test.mts",
+								"name": "AC:CASE-DOC-001 a renamed ministry keeps its templates, and a ministry the church made with a predefined name gets none"
+							}
+						],
+						"cases": ["CASE-DOC-001"],
+						"browser": {
+							"kind": "behavior",
+							"state": "worship",
+							"steps": [
+								{
+									"click": {
+										"role": "link",
+										"name": "Church documents"
+									}
+								}
+							],
+							"expect": [
+								{
+									"url": "/documents/church"
+								},
+								{
+									"role": "heading",
+									"name": "Church documents"
 								}
 							]
 						}

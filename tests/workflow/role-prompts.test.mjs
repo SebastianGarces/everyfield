@@ -17,7 +17,8 @@ function role(name) {
 }
 
 const promptPath = (name) => /^prompt_file = "([^"]+)"$/m.exec(role(name))?.[1];
-const rulesOf = (text) => text.slice(text.indexOf("## This repository's rules"), text.lastIndexOf("\n\n"));
+const RULES_HEADING = "## This repository's rules";
+const rulesOf = (text) => text.slice(text.indexOf(RULES_HEADING), text.lastIndexOf("\n\n"));
 
 test("every evf role has a prompt file on disk, with this repo's rules and no v1 command", () => {
 	const shared = new Set();
@@ -36,18 +37,14 @@ test("every evf role has a prompt file on disk, with this repo's rules and no v1
 	assert.equal(shared.size, 1, "the repo rules are the same text in every prompt");
 });
 
-test("the prompts keep what evf's built-in prompt tells each seat to do", () => {
-	const needs = {
-		planner: "evf task spec --file",
-		implementer: "evf proof add",
-		ui: "evf proof add",
-		simplifier: "evf proof add",
-		verifier: "evf review submit",
-		ideator: "summary file",
-		comparer: "summary file",
-		"prototype-merger": "evf task handoff --file",
-	};
-	for (const [name, words] of Object.entries(needs)) assert.ok(read(promptPath(name)).includes(words), name);
+test("a prompt file holds only this repo's rules, because evf adds its built-in prompt itself", () => {
+	for (const name of ROLES) {
+		const path = promptPath(name);
+		assert.ok(
+			read(path).startsWith(`${RULES_HEADING}\n`),
+			`${path} has text before "${RULES_HEADING}". evf puts its built-in role prompt before this file itself, so delete that text, or move a rule of this repo below the heading.`,
+		);
+	}
 });
 
 test("the verifier stays read-only on an Opus model", () => {

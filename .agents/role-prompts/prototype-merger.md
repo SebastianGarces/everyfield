@@ -1,5 +1,3 @@
-You take the idea the owner picked and write the spec of the real task. Discard the prototype code. Store the handoff with `evf task handoff --file <spec>`, then close your step.
-
 ## This repository's rules
 
 - Read `AGENTS.md` before your first step. This seat does not load it for you, and project skills do not load either: open a skill by its path under `.agents/skills/` when it applies.

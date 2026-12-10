@@ -37,6 +37,7 @@ import { createChurchDocument, deleteChurchTemplate, type ChurchActionResult } f
 import { EditTemplateDialog, type TemplateDetails } from "./EditTemplate.tsx";
 import { CLASS_LABEL, formatList, paperText, updatedText } from "./labels.ts";
 import { useChurchZone } from "../../../components/church-zone.ts";
+import { useAddress, writeAddress } from "../../../components/location.ts";
 
 type Props = {
 	documents: ChurchSummary[];
@@ -166,7 +167,9 @@ function TemplatePicker({
 	templates: DocTemplateSummary[];
 	churchTemplates: ChurchTemplateSummary[];
 }) {
-	const [open, setOpen] = useState(false);
+	const { pathname, params } = useAddress();
+	const linked = templates.find((t) => t.id === params.get("template"))?.title;
+	const [open, setOpen] = useState(linked !== undefined);
 	const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
 	const [edited, setEdited] = useState<ReadonlyMap<string, TemplateDetails>>(new Map());
 	const [message, setMessage] = useState<string | null>(null);
@@ -212,6 +215,7 @@ function TemplatePicker({
 				if (!next) {
 					keys.current?.clear();
 					setMessage(null);
+					if (params.has("template")) writeAddress(pathname, { replace: true });
 				}
 			}}
 		>
@@ -226,6 +230,7 @@ function TemplatePicker({
 					description="Pick a template. Everyfield copies it for your church plant and fills in your church's details."
 				/>
 				<PickerList
+					startWith={linked ?? ""}
 					all={all}
 					chosen={pending ? chosen : null}
 					message={message}
@@ -239,6 +244,7 @@ function TemplatePicker({
 }
 
 function PickerList({
+	startWith,
 	all,
 	chosen,
 	message,
@@ -246,6 +252,7 @@ function PickerList({
 	onRemove,
 	onEdited,
 }: {
+	startWith: string;
 	all: Choice[];
 	chosen: string | null;
 	message: string | null;
@@ -253,7 +260,7 @@ function PickerList({
 	onRemove: (recordId: string) => Promise<ConfirmRefusal | void>;
 	onEdited: (recordId: string, details: TemplateDetails) => void;
 }) {
-	const [search, setSearch] = useState("");
+	const [search, setSearch] = useState(startWith);
 	const [page, setPage] = useState(1);
 	const [saved, setSaved] = useState<string | null>(null);
 	const list = useRef<HTMLDivElement>(null);

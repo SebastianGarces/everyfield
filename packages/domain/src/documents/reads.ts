@@ -27,6 +27,7 @@ import {
 	type AgendaKind,
 } from "./agenda-meeting.ts";
 import { readAgendaKind, readMeetingChoices, type MeetingRead } from "./meeting-read.ts";
+import { ministryTemplateIds } from "./ministry-templates.ts";
 import { cleanOverrides, resolveMerge, type ResolvedMerge } from "./merge.ts";
 import { renderPreview } from "./library-render.ts";
 import { RenderFailed, digestOf, renderEngineVersion } from "./render.ts";
@@ -98,7 +99,15 @@ export const documentsReader = {
 	async "templates.contextual"(db: Reader, authority: RequestActor, raw: unknown) {
 		return settle(async () => {
 			const input = parse(c.contextualTemplatesRequest, raw);
-			const viewer = input.meetingId && !input.teamId ? plantViewer(authority) : null;
+			const viewer = input.meetingId && input.teamId ? null : plantViewer(authority);
+			if (viewer && input.teamId) {
+				const ids = await ministryTemplateIds(db, viewer, input.teamId);
+				const loaded = await library();
+				return pageOf(
+					loaded.version,
+					ids.flatMap((id) => loaded.templates.filter((template) => template.id === id)),
+				);
+			}
 			if (viewer && input.meetingId) {
 				const found = await readAgendaKind(db, viewer, input.meetingId);
 				if (!found.open) deny("unavailable");
