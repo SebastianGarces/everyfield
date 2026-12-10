@@ -27,7 +27,7 @@ async function register(native: Native, body: Record<string, unknown>) {
 	const response = await native("register", { password: PASSWORD, requestKey: key(), ...body }, undefined, {
 		"x-test-ip": nextIp(),
 	});
-	assert.deepEqual(await response.json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await response.json(), { status: "signed_in", next: "/onboarding" });
 }
 async function signIn(native: Native, email: string) {
 	const response = await native("sign-in/email", { email, password: PASSWORD });

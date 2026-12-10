@@ -17,11 +17,11 @@ import { Icon } from "@everyfield/ui/foundations";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
 import { createRead, useRead } from "../../components/read.tsx";
-import { identityApi, loadPage, type Refusal } from "./api";
+import { identityApi, loadPage, refusalOf, type Refusal } from "./api";
 import { AuthFooter, AuthHeading, AuthLink } from "./AuthFrame";
 import { refusalMessage } from "./messages";
 import { FormMessage, Outcome, PasswordInput } from "./parts";
-import { AFTER_SIGN_IN, SignInForm } from "./SignInScreen";
+import { SignInForm } from "./SignInScreen";
 import { InvitationByCode } from "./invitation/InvitationScreen";
 import { lost, type Lost } from "@everyfield/contracts/common";
 
@@ -297,14 +297,13 @@ function RegisterFlow({ kinds, code }: { kinds: Kind[]; code: InvitationCode | n
 			setRefusal(refusalMessage("register", registered));
 			return;
 		}
-		const signedIn = await identityApi.signIn({ email: email.data, password });
-		if (signedIn.status === "ok" && signedIn.value.status === "signed_in") {
-			loadPage(AFTER_SIGN_IN);
+		const result = registered.value;
+		if (result.status === "signed_in") {
+			loadPage(result.next);
 			return;
 		}
-		const quiet =
-			signedIn.status === "refused" && (signedIn.code === "invalid_credentials" || signedIn.code === "unauthenticated");
-		setStep({ step: "sign_in", email: email.data, refusal: signedIn.status === "ok" || quiet ? null : signedIn });
+		const refusal = result.status === "sign_in_required" && result.refusal ? refusalOf(result.refusal) : null;
+		setStep({ step: "sign_in", email: email.data, refusal });
 	}
 
 	if (step.step === "sign_in")

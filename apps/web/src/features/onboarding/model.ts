@@ -1,5 +1,8 @@
 import type * as C from "@everyfield/contracts/onboarding";
+import { counted, dayText } from "@everyfield/contracts/common";
+import type { Plan } from "@everyfield/contracts/launch";
 import type { z } from "zod";
+import { launchShown, type LaunchShown, type Loaded, type UpNext } from "../overview/model.ts";
 
 export type Resume = Extract<z.infer<typeof C.resumeResult>, { status: "available" }>;
 type DiscoveryProfile = Extract<z.infer<typeof C.discoveryProfileResult>, { status: "active" }>["profile"];
@@ -386,4 +389,44 @@ export function missingFacts(r: Resume, articleCount: number): Missing[] {
 		out.push({ key: "reading", label: `The ${articleCount} foundation articles are not all read yet.` });
 	if (r.values === "missing") out.push({ key: "values", label: "Core values not written yet." });
 	return out;
+}
+
+type WelcomePart<T> = { status: "ok"; value: T } | { status: "failed" };
+export type Welcome = {
+	steps: WelcomePart<{ key: string; title: string }[]>;
+	launch: WelcomePart<LaunchShown>;
+};
+export const WELCOME_FAILED: Welcome = { steps: { status: "failed" }, launch: { status: "failed" } };
+
+export function welcomeOf(upNext: Loaded<UpNext>, launch: Loaded<Plan>): Welcome {
+	return {
+		steps:
+			upNext.status === "ok"
+				? {
+						status: "ok",
+						value: upNext.value.steps.slice(0, 3).map((s) => ({ key: s.key, title: s.title })),
+					}
+				: { status: "failed" },
+		launch: launch.status === "ok" ? { status: "ok", value: launchShown(launch.value) } : { status: "failed" },
+	};
+}
+
+export function countdownWords(shown: LaunchShown): { figure: string; note: string } | null {
+	const day = (date: string) => dayText(date, { weekday: "short" });
+	switch (shown.kind) {
+		case "held":
+			return { figure: day(shown.date), note: "Held" };
+		case "ahead":
+			return { figure: counted(shown.days, "day"), note: `Until ${day(shown.date)}` };
+		case "today":
+			return { figure: "Today", note: day(shown.date) };
+		case "overdue":
+			return { figure: day(shown.date), note: "This date has passed and no Launch Sunday is recorded yet." };
+		case "implausible":
+			return { figure: "Check the date", note: `Launch Sunday is saved as ${shown.date}, which looks wrong.` };
+		case "postponed":
+			return { figure: "Postponed", note: "No date is set right now." };
+		case "none":
+			return null;
+	}
 }

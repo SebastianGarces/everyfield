@@ -1,0 +1,6 @@
+{
+	"public": {
+		"model.ts": "the Launch Sunday countdown state the Welcome screen at the end of church setup shows",
+		"server.ts": "the Up next and Launch Sunday loads the Welcome screen at the end of church setup reads"
+	}
+}

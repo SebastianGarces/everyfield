@@ -36,7 +36,8 @@ flowchart LR
   s2 --- s2_b2["invite-only<br/>tests"]
   s2 --- s2_b3["kinds<br/>tests"]
   s2 --- s2_b4["pending<br/>tests"]
-  s2 --- s2_b5["confirm-help<br/>tests"]
+  s2 --- s2_b5["one-request<br/>tests"]
+  s2 --- s2_b6["confirm-help<br/>tests"]
   s3["identity.join<br/>/join/[code]"]
   s3_link0 --> s3
   s3 -.- s3_st0(("invalid"))
@@ -296,6 +297,15 @@ Create account reads “Creating your account…” and stays disabled until the
 - No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
 - Catalog: IDN-002
 - Test: `tests/unit/identity/first-steps.test.mts`: `a second Create account press while the first is pending sends no second request and the button says it is working`
+
+#### identity.register#one-request
+
+Create account makes the account and signs it in within one request, then opens Confirm your email first directly, in at most 18 statements; an address that already has an account and a different password gets Sign in to continue with the address filled in.
+
+- No operation: sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code
+- Catalog: IDN-002
+- Test: `tests/integration/identity/registration-statements.test.mts`: `INV-census: one new-address registration reaches its signed-in pending session in one request and at most 18 statements`
+- Test: `tests/unit/identity/refusals.test.mts`: `INV-account-privacy: a sign-up whose first sign-in is refused says nothing about the account beyond refusalMessage`
 
 #### identity.register#confirm-help
 

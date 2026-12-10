@@ -95,7 +95,6 @@ test("a second Create account press while the first is pending sends no second r
 	const sent = server({
 		"registration-options": () => Response.json(ALL_KINDS),
 		register: () => new Promise<Response>((resolve) => (answer = resolve)),
-		"sign-in/email": () => Response.json({ status: "signed_in", returnTo: null }),
 	});
 	const at = await mount(RegisterScreen, { access: null, typed: "" });
 	await pressSubmit(at, ACCOUNT);
@@ -107,19 +106,19 @@ test("a second Create account press while the first is pending sends no second r
 		sent.map((s) => s.path),
 		["registration-options", "register"],
 	);
-	await at.run(() => answer(Response.json({ status: "pending_domain", accountId: crypto.randomUUID() })));
+	await at.run(() => answer(Response.json({ status: "signed_in", next: "/onboarding" })));
 	assert.deepEqual(
 		sent.map((s) => s.path),
-		["registration-options", "register", "sign-in/email"],
+		["registration-options", "register"],
 	);
+	assert.equal(loaded.at(-1), "/onboarding");
 	await at.unmount();
 });
 
 test("the invitation join form shows the invited address read-only and creates the account with that address", async () => {
 	const invited = "invited@example.test";
 	const sent = server({
-		register: () => Response.json({ status: "pending_domain", accountId: crypto.randomUUID() }),
-		"sign-in/email": () => Response.json({ status: "signed_in", returnTo: null }),
+		register: () => Response.json({ status: "signed_in", next: "/onboarding" }),
 	});
 	const joined: string[] = [];
 	const at = await mount(JoinForm, {
@@ -135,10 +134,7 @@ test("the invitation join form shows the invited address read-only and creates t
 	await pressSubmit(at, { name: "Uma Lee", email: "typed@example.test", password: "a long password" });
 	assert.deepEqual(
 		sent.map((s) => [s.path, s.body.email]),
-		[
-			["register", invited],
-			["sign-in/email", invited],
-		],
+		[["register", invited]],
 	);
 	assert.deepEqual(joined, [invited]);
 	await at.unmount();

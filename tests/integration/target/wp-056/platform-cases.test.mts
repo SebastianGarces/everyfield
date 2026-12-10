@@ -74,6 +74,7 @@ test("AC:PLATFORM-001 requests hold only the exact origin, a live Postgres sessi
 	const owner = await seed.actor(P, "owner");
 	const email = "platform@example.test";
 	assert.equal((await identity.register(web, email)).status, 200);
+	await web.db.execute(sql`DELETE FROM auth_session WHERE user_id=(SELECT id FROM auth_user WHERE email=${email})`);
 
 	await t.test("only the exact origin is accepted, on sign-in and on a session route", async () => {
 		const ran: string[] = [];

@@ -185,7 +185,7 @@ test("a new account made with an organization code confirms its email, sets up a
 	});
 
 	const r = await register(native, { code: made.code.toLowerCase() });
-	assert.deepEqual([r.status, r.answer, r.accounts], [200, { status: "continue_identity_proof" }, 1]);
+	assert.deepEqual([r.status, r.answer, r.accounts], [200, { status: "signed_in", next: "/onboarding" }, 1]);
 	await native.deliver();
 	assert.equal(
 		native.identityMail.filter((m) => m.address === r.email && m.purpose === "email_verification").length,
@@ -244,7 +244,7 @@ test("a new account made with an organization code that picks Discovery is conne
 	const o = await organization("sending_church");
 	const made = await o.create(2, 30);
 	const r = await register(native, { kind: "discovery", code: made.code });
-	assert.deepEqual([r.status, r.answer], [200, { status: "continue_identity_proof" }]);
+	assert.deepEqual([r.status, r.answer], [200, { status: "signed_in", next: "/onboarding" }]);
 	const { accountId: id, made: discovery } = await setUp(native, r.email, "discovery");
 	const [link] = await links(o.w.id);
 	assert.deepEqual([link?.account_id, link?.plant_id, link?.share_foundations], [id, null, false]);

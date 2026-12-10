@@ -524,6 +524,15 @@
 							"match": "contains"
 						},
 						{
+							"role": "heading",
+							"name": "Phase ",
+							"match": "contains"
+						},
+						{
+							"role": "link",
+							"name": "See all of Up next"
+						},
+						{
 							"role": "link",
 							"name": "Go to Overview"
 						}
@@ -635,7 +644,7 @@
 				},
 				{
 					"id": "finish-and-resume",
-					"says": "Finish setup records completion and keeps real gaps; the one closing screen is headed Welcome to the church, with the answers and Go to Overview; a returning Owner picks up at the first unanswered step.",
+					"says": "Finish setup records completion and keeps real gaps; the one closing screen is headed Welcome to the church, shows its phase, the Launch Sunday countdown and the first three Up next steps, then the answers and Go to Overview; a returning Owner picks up at the first unanswered step.",
 					"catalog": ["IDN-015"],
 					"operations": ["onboarding.complete", "onboarding.getResume"],
 					"proof": {
