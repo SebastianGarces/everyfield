@@ -4,10 +4,12 @@ import { join } from "node:path";
 import { area, commentsExempt, ratchet, repoPath, root, sqlMarkers } from "./ratchet.mjs";
 import {
 	COUNTER_TEXT,
+	EM_DASH,
 	MARKETING_STEP,
 	SCOPE,
 	TIME_NAME,
 	classProblems,
+	emDashToken,
 	isMarketing,
 	headingLike,
 	labelLike,
@@ -3082,8 +3084,12 @@ const noSlopStyling = ratcheted("no-slop-styling", (context, push) => {
 		const message = approvedFor === "marketing" ? marketingMessage(kind, token) : slopMessage(kind, token);
 		push({ node, fn: enclosingName(node), message });
 	};
+	const copy = (value, node) => {
+		if (!marketing && EM_DASH.test(value)) report(node, "em-dash", emDashToken(value));
+	};
 	const strings = (value, node) => {
 		if (typeof value !== "string") return;
+		copy(value, node);
 		for (const [kind, token, approvedFor] of classProblems(value, path)) report(node, kind, token, approvedFor);
 	};
 	const counterString = (node) =>
@@ -3104,6 +3110,7 @@ const noSlopStyling = ratcheted("no-slop-styling", (context, push) => {
 			for (const [kind, token] of styleProblems(props)) report(node, kind, token);
 		},
 		JSXText(node) {
+			copy(node.value, node);
 			if (COUNTER_TEXT.test(node.value)) report(node, "counter", JSON.stringify(node.value.trim()));
 		},
 		JSXExpressionContainer(node) {

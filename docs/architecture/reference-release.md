@@ -32,6 +32,6 @@ The current plant prompt uses the complete exact reviewed rubric with the separa
 
 Rollback appends a new reviewed activation of a revalidated prior complete generation. It preserves history and attribution, and rechecks current schema/profile/content eligibility and deletion/entitlement policy. It does not restore cancelled mail, deleted tenant subjects, personal reading state or organization customizations. Even identical old content has a new activation identity, so earlier workers remain stale.
 
-## Future proof
+## Proof
 
-REFREL-001 through REFREL-008 require repeat install/no-op and changed-hash refusal, coherent second-release switching, missing-derivative failure, concurrent promotion/stale-worker refusal, new attributable rollback, departed-source denial, incorrect-hash/secret rejection and assessment freshness fencing. Reader credit and organization custom/hide behavior survive eligible global updates. These are future SQL, browser and model proofs. This document authorizes no CMS platform, paid model usage or provider setup.
+REFREL-001 through REFREL-008 require repeat install/no-op and changed-hash refusal, coherent second-release switching, missing-derivative failure, concurrent promotion/stale-worker refusal, new attributable rollback, departed-source denial, incorrect-hash/secret rejection and assessment freshness fencing. Reader credit and organization custom/hide behavior survive eligible global updates. The tests named for these cases prove them. This document authorizes no CMS platform, paid model usage or provider setup.
