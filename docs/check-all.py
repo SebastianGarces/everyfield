@@ -41,6 +41,7 @@ CHECKS = [
                    '--playbook', 'docs/reference/playbook.md',
                    '--bootstrap', 'docs/reference/bootstrap/global-seed-payload.json']),
     ('text lint', [TEXT_LINT]),
+    ('text lint self-test', [TEXT_LINT, '--self-test']),
 ]
 
 

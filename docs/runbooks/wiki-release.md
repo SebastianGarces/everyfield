@@ -1,8 +1,8 @@
 # Global Wiki release runbook (T-28)
 
 This runbook publishes the pinned global Wiki release on the production database. Planters then read the living seed
-(`docs/reference/wiki/seed.json`, 124 articles) instead of the original 96-article starter, and the Guide on
-Settings > Brand kit shows real help. The release is pinned as `wiki-seed-f38baeb7f295` in
+(`docs/reference/wiki/seed.json`) instead of the original 96-article starter, and the Guide on
+Settings > Brand kit shows real help. The release key, `<release>` below, is pinned in
 [approved.ts](../../packages/reference/src/starter/manifest/approved.ts). The command is the reference package's
 [Wiki install command](../../packages/reference/src/starter/verify/cli.ts). It is idempotent: once the pinned release
 is active, a rerun changes nothing.
@@ -71,7 +71,7 @@ The command refuses before it writes when:
 - `--schema` is given (it is for development seed schemas only);
 - no account has that id ("No account has that id.").
 
-It then reads the current activation. When `wiki-seed-f38baeb7f295` is not active, it adds a ten-minute session for
+It then reads the current activation. When `<release>` is not active, it adds a ten-minute session for
 the operator, installs and activates the release in one transaction, and deletes that session again, also on failure.
 The activation and its audit event carry the operator's account id.
 
@@ -80,15 +80,15 @@ The activation and its audit event carry the operator's account id.
 The last line is one JSON object. On the first run, with `N` the activation number you noted:
 
 ```json
-{"release":"wiki-seed-f38baeb7f295","activationNumber":"N+1","replayed":false,"insertedArticles":124,"activeRelease":"wiki-seed-f38baeb7f295","previousRelease":"<prior release key>","changed":true}
+{"release":"<release>","activationNumber":"N+1","replayed":false,"insertedArticles":<articles>,"activeRelease":"<release>","previousRelease":"<prior release key>","changed":true}
 ```
 
-`insertedArticles` is 124 when this release is new on the database, and 0 when it already exists there from an earlier
+`insertedArticles` is the article count when this release is new on the database, and 0 when it already exists there from an earlier
 activation. `previousRelease` is null when the database had no Wiki activation. Keep this line: `previousRelease` is
 the release a rollback goes back to.
 
 On the development database the run printed
-`{"release":"wiki-seed-f38baeb7f295","activationNumber":"2","replayed":false,"insertedArticles":124,"activeRelease":"wiki-seed-f38baeb7f295","previousRelease":"R1","changed":true}`.
+`{"release":"<release>","activationNumber":"2","replayed":false,"insertedArticles":<articles>,"activeRelease":"<release>","previousRelease":"R1","changed":true}`.
 
 A failure prints `Wiki install failed: <code>`, sometimes with a detail after the code, and exits 1. The prior release keeps serving. The codes are:
 
@@ -104,7 +104,7 @@ A failure prints `Wiki install failed: <code>`, sometimes with a detail after th
 Run the same command again. It must print, with the same number:
 
 ```json
-{"activeRelease":"wiki-seed-f38baeb7f295","activationNumber":"N+1","changed":false}
+{"activeRelease":"<release>","activationNumber":"N+1","changed":false}
 ```
 
 It writes nothing and adds no activation. Then check in the app: `/wiki/administrative/technology/building-your-churchs-brand`

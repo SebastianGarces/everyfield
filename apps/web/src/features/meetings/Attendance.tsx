@@ -1,6 +1,6 @@
 "use client";
 
-import { counted, dateText, lost } from "@everyfield/contracts/common";
+import { churchDay, counted, dateText, lost } from "@everyfield/contracts/common";
 
 import { CheckListIcon, Clock01Icon, Edit02Icon, StarIcon } from "@hugeicons/core-free-icons";
 import { averageOf, EVALUATION_REASON_LIMIT } from "@everyfield/contracts/meetings";
@@ -40,7 +40,6 @@ import { AssigneePicker, warmAssignees } from "../tasks/AssigneePicker.tsx";
 import { previewSettlement, setPresence } from "./actions.ts";
 import { evaluationHistory } from "./fetch.ts";
 import {
-	civilDate,
 	CLASSIFICATION_LABEL,
 	classificationCount,
 	classificationLabel,
@@ -165,7 +164,7 @@ export function AttendanceCard({
 								<Spinner size={12} /> Saving…
 							</span>
 						) : final ? (
-							`Final since ${dateText(civilDate(final.at, m.zone))}`
+							`Final since ${dateText(churchDay(final.at, m.zone))}`
 						) : open ? (
 							"Not final yet"
 						) : m.status === "cancelled" ? (

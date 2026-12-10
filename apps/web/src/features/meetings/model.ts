@@ -1,5 +1,5 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { churchTime, daysBetween } from "@everyfield/contracts/common";
+import { churchDay, churchTime, daysBetween } from "@everyfield/contracts/common";
 import { meetingStatusMachine, targets } from "@everyfield/contracts/machines";
 import type * as c from "@everyfield/contracts/meetings";
 import type { Status } from "@everyfield/ui/display";
@@ -300,13 +300,8 @@ export function whenText(m: { startsAt: string; zone: string }, thisYear?: numbe
 	return churchTime(m.startsAt, m.zone, thisYear);
 }
 
-export function civilDate(instant: string, zone: string): string {
-	return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-		new Date(instant),
-	);
-}
 export function untilText(m: { localDate: string; zone: string }, now: string): string {
-	const days = daysBetween(civilDate(now, m.zone), m.localDate);
+	const days = daysBetween(churchDay(now, m.zone), m.localDate);
 	if (days <= 0) return "today";
 	if (days === 1) return "tomorrow";
 	if (days < 14) return `in ${days} days`;

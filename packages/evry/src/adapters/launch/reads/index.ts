@@ -1,4 +1,4 @@
-import { dayText, localDate } from "@everyfield/contracts/common";
+import { churchDay, dayText, localDate } from "@everyfield/contracts/common";
 import { countdown, GUEST_NAME_MAX, type History, type Milestone, type Plan } from "@everyfield/contracts/launch";
 import type { Transaction } from "@everyfield/db/client";
 import { createLaunchReader } from "@everyfield/domain/launch";
@@ -98,11 +98,6 @@ export const readCountdown = {
 	},
 } satisfies ReadAdapter<Record<string, never>>;
 
-const localDayOf = (at: string, timeZone: string) =>
-	new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-		new Date(at),
-	);
-
 const isOpen = (status: string) => status !== "complete" && status !== "no_longer_needed";
 const done = (m: Milestone) => m.completion !== null && !m.needsReview;
 const overdue = (t: Milestone["tasks"][number], today: string) =>
@@ -135,7 +130,7 @@ export const readWorkspace = {
 					done: m.tasks.filter((t) => t.status === "complete").length,
 					total: m.tasks.length,
 					completed: done(m),
-					completedOn: m.completion ? dayText(localDayOf(m.completion.at, plan.timeZone), { weekday: "short" }) : null,
+					completedOn: m.completion ? dayText(churchDay(m.completion.at, plan.timeZone), { weekday: "short" }) : null,
 					completedBy: m.completion ? (m.completion.by?.displayName ?? "A former account") : null,
 					needsReview: m.needsReview,
 					openTasks: open.length,
@@ -307,7 +302,7 @@ export const readJournal = {
 		const history = await loaded(tx, (t) => reader.readJournal(t, actor.authority));
 		if (!history) return unloaded("launch.readJournal");
 		const since = input.since;
-		const entries = history.entries.filter((e) => !since || localDayOf(e.at, history.timeZone) >= since);
+		const entries = history.entries.filter((e) => !since || churchDay(e.at, history.timeZone) >= since);
 		return result(
 			"launch.readJournal",
 			entries.map((e) => entryRow(e, history.timeZone)),

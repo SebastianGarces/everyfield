@@ -890,7 +890,7 @@ test("INV-result-card-follow-ups: follow-up, contact log and account rows name o
 	assert.deepEqual(
 		log.rows.map((r) => [r.name, r.line, r.mark?.text ?? null, r.href]),
 		[
-			["Call — conversation", "Nov 5, 2026 · Recorded by Ana Rivera", null, `/people/${P1}`],
+			["Call: conversation", "Nov 5, 2026 · Recorded by Ana Rivera", null, `/people/${P1}`],
 			["Attempt, no conversation", "Nov 5, 2026 · Text message · Recorded by Ana Rivera", "Corrected", `/people/${P1}`],
 			["Admin completion", "Nov 5, 2026 · Recorded by Ana Rivera", null, `/people/${P1}`],
 		],

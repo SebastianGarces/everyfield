@@ -1,4 +1,4 @@
 {
-	"why": "Seed ASCII-art blocks that stay until OPS-97 migrates them to ```diagram blocks. tools/wiki/README.md explains the entries. This list only shrinks.",
+	"why": "Seed ASCII-art blocks that stay until OPS-97 migrates them to ```diagram blocks. tests/diagram.test.ts pins the entry format. This list only shrinks.",
 	"entries": []
 }

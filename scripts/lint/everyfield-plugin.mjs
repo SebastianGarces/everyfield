@@ -4,10 +4,12 @@ import { join } from "node:path";
 import { area, commentsExempt, ratchet, repoPath, root, sqlMarkers } from "./ratchet.mjs";
 import {
 	COUNTER_TEXT,
+	EM_DASH,
 	MARKETING_STEP,
 	SCOPE,
 	TIME_NAME,
 	classProblems,
+	emDashToken,
 	isMarketing,
 	headingLike,
 	labelLike,
@@ -3082,8 +3084,12 @@ const noSlopStyling = ratcheted("no-slop-styling", (context, push) => {
 		const message = approvedFor === "marketing" ? marketingMessage(kind, token) : slopMessage(kind, token);
 		push({ node, fn: enclosingName(node), message });
 	};
+	const copy = (value, node) => {
+		if (!marketing && EM_DASH.test(value)) report(node, "em-dash", emDashToken(value));
+	};
 	const strings = (value, node) => {
 		if (typeof value !== "string") return;
+		copy(value, node);
 		for (const [kind, token, approvedFor] of classProblems(value, path)) report(node, kind, token, approvedFor);
 	};
 	const counterString = (node) =>
@@ -3104,6 +3110,7 @@ const noSlopStyling = ratcheted("no-slop-styling", (context, push) => {
 			for (const [kind, token] of styleProblems(props)) report(node, kind, token);
 		},
 		JSXText(node) {
+			copy(node.value, node);
 			if (COUNTER_TEXT.test(node.value)) report(node, "counter", JSON.stringify(node.value.trim()));
 		},
 		JSXExpressionContainer(node) {
@@ -4786,6 +4793,48 @@ const civilDay = {
 	},
 };
 
+const CHURCH_TIME_HOMES = new Set([
+	"packages/contracts/src/common/church-time.ts",
+	"packages/contracts/src/common/time.ts",
+]);
+const LOCALE_METHODS = new Set(["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]);
+const isCivilLocale = (node) => {
+	const value = unwrapped(node);
+	return value?.type === "Literal" && value.value === "en-CA";
+};
+const isLocaleCall = (node) => {
+	const value = unwrapped(node);
+	return value?.type === "CallExpression" && LOCALE_METHODS.has(memberName(unwrapped(value.callee)) ?? "");
+};
+const churchTime = {
+	meta: { type: "problem" },
+	create(context) {
+		if (CHURCH_TIME_HOMES.has(repoPath(context.filename))) return {};
+		const report = (node, what) =>
+			context.report({
+				node,
+				message: `${what} Use churchDay(at, zone) for the YYYY-MM-DD day or churchMinute(at, zone) for the YYYY-MM-DDTHH:mm wall time, from @everyfield/contracts/common.`,
+			});
+		const civilFormat = (node) => {
+			const name = calleeName(unwrapped(node.callee));
+			if (name === "DateTimeFormat" && isCivilLocale(node.arguments[0]))
+				report(node, 'This builds a civil day or wall time with the "en-CA" locale.');
+		};
+		return {
+			NewExpression(node) {
+				civilFormat(node);
+				if (calleeName(unwrapped(node.callee)) === "Date" && isLocaleCall(node.arguments[0]))
+					report(node, "This reparses a formatted date string, so the host's own zone decides the instant.");
+			},
+			CallExpression(node) {
+				civilFormat(node);
+				if (LOCALE_METHODS.has(memberName(unwrapped(node.callee)) ?? "") && isCivilLocale(node.arguments[0]))
+					report(node, 'This builds a civil day or wall time with the "en-CA" locale.');
+			},
+		};
+	},
+};
+
 const REF_CODE = /^(?:apps\/web|packages\/ui)\/src\//;
 const HOOK = /^use(?:[A-Z0-9]|$)/;
 const MEMO_HOOKS = new Set(["useCallback", "useMemo"]);
@@ -5154,6 +5203,7 @@ export default {
 		"revision-bump": revisionBump,
 		"no-json-cast": noJsonCast,
 		"civil-day": civilDay,
+		"church-time": churchTime,
 		"stable-ref": stableRef,
 		"server-clock": serverClock,
 		"no-scroll-into-view": noScrollIntoView,

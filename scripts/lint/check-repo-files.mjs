@@ -56,6 +56,34 @@ for (const file of scripted) {
 		failures.push(`${file}: sets VERCEL_ENV; only a Vercel deployment may, since it opens the mail guard`);
 }
 
+const SECOND_STACK = [
+	[/^(?:lucide|lucide-react|react-icons|@heroicons\/.+|@tabler\/icons-react|@phosphor-icons\/.+)$/, "Hugeicons only"],
+	[
+		/^(?:hono|elysia|express|fastify|bullmq|ioredis|@temporalio\/.+|inngest|@tanstack\/react-query|swr)$/,
+		"Next.js server actions and route handlers are the backend; no separate server, queue, workflow engine or client query cache",
+	],
+];
+const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+for (const file of repoFiles().filter((f) => f === "package.json" || f.endsWith("/package.json"))) {
+	const manifest = JSON.parse(read(file));
+	for (const name of DEPENDENCY_FIELDS.flatMap((field) => Object.keys(manifest[field] ?? {})))
+		for (const [pattern, why] of SECOND_STACK)
+			if (pattern.test(name)) failures.push(`${file}: depends on ${name}; ${why}`);
+}
+
+const PROOF_MEDIA = /\.(?:png|jpe?g|webp|gif|webm|mp4|zip|trace)$/i;
+const PRODUCT_MEDIA = [
+	/^apps\/web\/src\/app\/(?:.+\/)?(?:opengraph|twitter)-image\.png$/,
+	/^apps\/web\/src\/marketing\/photo\/files\//,
+	/^apps\/web\/public\//,
+	/^design\/assets\/photos\//,
+	/^tests\/integration\/documents\/fixtures\//,
+];
+for (const file of repoFiles().filter((f) => PROOF_MEDIA.test(f) && !PRODUCT_MEDIA.some((place) => place.test(f))))
+	failures.push(
+		`${file}: screenshots, traces, videos and archives stay outside the repository; keep proof under .git/evf-evidence/ or ~/dev/everyfield-evidence/`,
+	);
+
 if (failures.length) {
 	console.error(`Repo file checks failed (scripts/lint/check-repo-files.mjs):\n${failures.join("\n")}`);
 	process.exit(1);
