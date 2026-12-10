@@ -4069,6 +4069,39 @@ const midnight = (d: string) => Date.parse(d + "T00:00:00Z");
 	);
 });
 
+const CHURCH_TIME_SOURCE = `export const a = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-CA", o).format(d);
+export const b = (d: Date) => d.toLocaleDateString("en-CA");
+export const c = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-CA", o);
+export const e = (d: Date, o: Intl.DateTimeFormatOptions) => new Date(d.toLocaleString("en-US", o));
+export const f = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", o).format(d);
+export const g = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short" });
+export const h = (n: number) => n.toLocaleString("en-US");
+export const i = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-US", o);
+`;
+
+test("INV-lint: an en-CA civil-day format and a reparsed locale string are refused in app and package source, naming churchDay and churchMinute", () => {
+	const files = ["apps/web/src/features/x/day.ts", "apps/web/src/components/x.ts", "packages/evry-scripted/src/x.ts"];
+	const hits = lint(Object.fromEntries(files.map((file) => [file, CHURCH_TIME_SOURCE])), undefined, true).filter(
+		(hit) => hit.includes(" church-time "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => hit.split(" ")[0]),
+		files.toSorted().flatMap((file) => [1, 2, 3, 4].map((line) => `${file}:${line}`)),
+	);
+	assert.match(hits[0], /churchDay.*churchMinute.*@everyfield\/contracts\/common/);
+});
+
+test("INV-lint: the church-time rule allows the church-time and time modules themselves", () => {
+	assert.deepEqual(
+		lint({
+			"packages/contracts/src/common/church-time.ts": CHURCH_TIME_SOURCE,
+			"packages/contracts/src/common/time.ts": CHURCH_TIME_SOURCE,
+			"packages/contracts/src/common/other.ts": CHURCH_TIME_SOURCE,
+		}).filter((hit) => hit.endsWith(" church-time")),
+		[1, 2, 3, 4].map((line) => `packages/contracts/src/common/other.ts:${line} church-time`),
+	);
+});
+
 test("INV-lint: the root config refuses hand-written count text in package source, except packages/ui/src, which cannot import contracts", () => {
 	const source = `export const a = (n: number) => (n === 1 ? "task" : "tasks");
 `;

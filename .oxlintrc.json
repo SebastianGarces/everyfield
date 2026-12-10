@@ -251,7 +251,8 @@
 		{
 			"files": ["apps/web/src/**", "packages/*/src/**"],
 			"rules": {
-				"everyfield/no-double-cast": "error"
+				"everyfield/no-double-cast": "error",
+				"everyfield/church-time": "error"
 			}
 		},
 		{

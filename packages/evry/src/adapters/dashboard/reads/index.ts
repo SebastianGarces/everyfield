@@ -1,4 +1,4 @@
-import { dayText } from "@everyfield/contracts/common";
+import { churchDay, dayText } from "@everyfield/contracts/common";
 import {
 	METRIC_HREF,
 	PROMPT_STEP,
@@ -119,7 +119,7 @@ function entryRow(e: ActivityEntry, zone: string, self: string | null): SourceRo
 		label,
 		fields: {
 			change: c.kind,
-			date: new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(e.at)),
+			date: churchDay(e.at, zone),
 			when: localWhen(e.at, zone),
 			by: e.actor?.displayName ?? "Everyfield",
 			personId,
