@@ -6,6 +6,20 @@ import type { Database } from "../../../../packages/db/src/client.ts";
 
 export type Seeded = { id: string; title: string; text: string | null };
 
+export async function seedUpload(admin: Database, tenant: string, title: string) {
+	const id = randomUUID();
+	const object = randomUUID();
+	const hash = "a".repeat(64);
+	await admin.execute(sql`INSERT INTO file_object(id,tenant_id,purpose,opaque_key,media_type,byte_count,max_bytes,sha256,state,upload_key,claim_generation)
+		VALUES(${object},${tenant},'native_import',${`private/${tenant}/${object}`},'application/pdf',9,9,${hash},'ready',${object},0)`);
+	await admin.execute(
+		sql`INSERT INTO document(id,tenant_id,kind,title) VALUES(${id},${tenant},'church_file',${title})`,
+	);
+	await admin.execute(sql`INSERT INTO document_revision(tenant_id,document_id,version_number,body,content_hash,import_object_id,import_state,recorded_at)
+		VALUES(${tenant},${id},1,'',${hash},${object},'ready',clock_timestamp())`);
+	return id;
+}
+
 export async function seedDocument(
 	admin: Database,
 	tenant: string,

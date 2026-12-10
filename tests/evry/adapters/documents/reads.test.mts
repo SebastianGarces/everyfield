@@ -14,7 +14,7 @@ import type { ReadAdapter } from "../../../../packages/evry/src/catalog/types.ts
 import { allowedWrites } from "../../../../packages/evry/src/proposals/store.ts";
 import { claimDue } from "../../../../packages/domain/src/jobs/queue.ts";
 import { actor, admin, db, otherPlant, plant, setup, sql, teardown } from "../../runtime/support.mts";
-import { seedDocument, type Seeded } from "./seed.mts";
+import { seedDocument, seedUpload, type Seeded } from "./seed.mts";
 
 after(teardown);
 
@@ -24,6 +24,7 @@ const read = (who: EvryActor, operation: string, input: unknown = {}) =>
 
 let docs: Record<"coreValues" | "september" | "october" | "draft" | "empty" | "policy", Seeded>;
 let theirs: Record<"agenda" | "policy", Seeded>;
+let upload: string;
 before(async () => {
 	await setup();
 	docs = {
@@ -48,6 +49,7 @@ before(async () => {
 		empty: await seedDocument(admin, plant, "native", "Blank Page", "", 4),
 		policy: await seedDocument(admin, plant, "church_document", "Conflict of Interest Policy", null, 2),
 	};
+	upload = await seedUpload(admin, plant, "Building Lease");
 	theirs = {
 		agenda: await seedDocument(
 			admin,
@@ -113,6 +115,14 @@ test("the list shows each live document of the church with its type and link, an
 		church.rows.map((r) => r.id),
 		[docs.policy.id],
 	);
+});
+
+test("AC:DOC-016 an uploaded church file stays out of the document reads and proposals", async () => {
+	const owner = await actor("owner");
+	assert.deepEqual((await read(owner, "documents.listOwned", { title: "building lease" })).rows, []);
+	assert.deepEqual((await read(owner, "documents.read", { documentId: upload })).rows, []);
+	assert.equal(await propose(owner, "documents.archive", { documentId: upload }), null);
+	assert.equal(await propose(owner, "documents.exportNative", { documentId: upload, format: "pdf" }), null);
 });
 
 test("a document read returns its actual saved text, so a comparison quotes what each agenda says", async () => {
