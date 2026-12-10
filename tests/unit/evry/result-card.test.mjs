@@ -918,8 +918,18 @@ test("INV-meetings-agenda: the agenda card leads with the app's print link, open
 		"meetings.readAgenda",
 		result("meetings.readAgenda", [
 			{ kind: "meeting", id: M1, label: "Launch team orientation", fields: { print: `/meetings/${M1}/agenda` } },
-			{ kind: "item", id: "s1", label: "Welcome and coffee", fields: { order: "1", minutes: "15", starts: "16:00" } },
-			{ kind: "item", id: "s2", label: "Our story and vision", fields: { order: "2", minutes: "20", starts: "16:15" } },
+			{
+				kind: "item",
+				id: "s1",
+				label: "Welcome and coffee",
+				fields: { order: "1", minutes: "15", starts: "4:00 PM CT" },
+			},
+			{
+				kind: "item",
+				id: "s2",
+				label: "Our story and vision",
+				fields: { order: "2", minutes: "20", starts: "4:15 PM CT" },
+			},
 		]),
 		null,
 	);
@@ -927,10 +937,38 @@ test("INV-meetings-agenda: the agenda card leads with the app's print link, open
 		view.rows.map((r) => [r.name, r.line, r.href, r.newTab ?? false]),
 		[
 			["Print agenda", "Launch team orientation", `/meetings/${M1}/agenda`, true],
-			["Welcome and coffee", "4:00 pm · 15 min", null, false],
-			["Our story and vision", "4:15 pm · 20 min", null, false],
+			["Welcome and coffee", "4:00 PM CT · 15 min", null, false],
+			["Our story and vision", "4:15 PM CT · 20 min", null, false],
 		],
 	);
+});
+
+test("INV-meetings-agenda: an agenda card saved with bare 24-hour starts shows them in its own meeting's zone, or without a zone when none was saved", () => {
+	const lines = (saved) =>
+		cardView(
+			"meetings.readAgenda",
+			result("meetings.readAgenda", [
+				{ kind: "meeting", id: M1, label: "Vision night", fields: { print: `/meetings/${M1}/agenda`, ...saved } },
+				{ kind: "item", id: "s1", label: "Welcome", fields: { order: "1", minutes: "10", starts: "18:30" } },
+				{ kind: "item", id: "s2", label: "Fellowship", fields: { order: "2", minutes: "30", starts: "00:05" } },
+			]),
+			null,
+		)
+			.rows.slice(1)
+			.map((r) => r.line);
+	assert.deepEqual(lines({ date: "2026-12-13", zone: "America/Chicago" }), [
+		"6:30 PM CT · 10 min",
+		"12:05 AM CT · 30 min",
+	]);
+	assert.deepEqual(lines({ date: "2026-07-12", zone: "America/Chicago" }), [
+		"6:30 PM CT · 10 min",
+		"12:05 AM CT · 30 min",
+	]);
+	assert.deepEqual(lines({ date: "2026-07-12", zone: "America/Phoenix" }), [
+		"6:30 PM MST · 10 min",
+		"12:05 AM MST · 30 min",
+	]);
+	assert.deepEqual(lines({ date: "2026-12-13" }), ["6:30 pm · 10 min", "12:05 am · 30 min"]);
 });
 
 test("INV-result-card-dates: calendar cards name the local date and time, the zone and a repeated or skipped time", () => {

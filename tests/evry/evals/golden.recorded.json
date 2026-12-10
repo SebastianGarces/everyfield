@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:33.910Z",
+	"recordedAt": "2026-11-09T15:00:13.939Z",
 	"spend": {
-		"newCalls": 16,
-		"newMicroUsd": 50130,
-		"allCalls": 2585,
-		"allMicroUsd": 9716763
+		"newCalls": 2,
+		"newMicroUsd": 6803,
+		"allCalls": 2587,
+		"allMicroUsd": 9723566
 	},
 	"calls": {
 		"0051d1cf6195b330": {
@@ -111330,6 +111330,25 @@
 				"output": 65
 			}
 		},
+		"9ee334029c598d05": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"Clear, brief, and matter-of-fact, with no unnecessary filler.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It shows the ordered agenda and provides an in-app link to print it without claiming the agenda was printed.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_046ac89899c0c2e7016b1b3b7ea81487d2a6f98a8d72f83198",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 416,
+				"output": 170
+			}
+		},
 		"9ee42125bb7260df": {
 			"kind": "stream",
 			"parts": [
@@ -113596,6 +113615,102 @@
 			"usage": {
 				"input": 266,
 				"output": 12
+			}
+		},
+		"a2668f64e32bc98c": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": [
+						{
+							"type": "other",
+							"message": "Reasoning parts without encrypted content are not supported when store is false. Skipping reasoning parts."
+						},
+						{
+							"type": "compatibility",
+							"feature": "JSON Schema propertyNames",
+							"details": "OpenAI does not support JSON Schema propertyNames. It was removed before sending the schema, so OpenAI will not enforce property-name constraints."
+						}
+					]
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_06947472a48995c4016b1b3b7c7e7887d284bd74054f8227cb",
+					"timestamp": "2026-12-10T23:53:32.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_06947472a48995c4016b1b3b7cd31c87d2ae2be79caf8a32ef",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_06947472a48995c4016b1b3b7cd31c87d2ae2be79caf8a32ef",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_06947472a48995c4016b1b3b7cd31c87d2ae2be79caf8a32ef",
+					"delta": "Sunday’s upcoming agenda is for **Launch team orientation** on **Nov 15 at 4:00 PM CT** at Hope Church fellowship hall:\n\n- 4:00 PM CT — Welcome and coffee (15 min)\n- 4:15 PM CT — Our story and vision (20 min)\n- 4:35 PM CT — Launch team roles (25 min)\n- 5:00 PM CT — Questions (15 min)\n- 5:15 PM CT — Prayer and next steps (10 min)\n\n[Print the agenda](/meetings/5b6d1f0e-0000-4000-8000-000000000a22/agenda)"
+				},
+				{
+					"type": "text-end",
+					"id": "msg_06947472a48995c4016b1b3b7cd31c87d2ae2be79caf8a32ef",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_06947472a48995c4016b1b3b7cd31c87d2ae2be79caf8a32ef",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 66036,
+							"noCache": 3,
+							"cacheRead": 66033,
+							"cacheWrite": 0
+						},
+						"outputTokens": {
+							"total": 144,
+							"text": 144,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 66036,
+							"input_tokens_details": {
+								"cached_tokens": 66033,
+								"cache_write_tokens": 0,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 0,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 144,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 66180
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_06947472a48995c4016b1b3b7c7e7887d284bd74054f8227cb",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 66036,
+				"output": 144
 			}
 		},
 		"a29519bb6baaf6c2": {

@@ -2,7 +2,8 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { invokeRead, readCatalog, READ_DOMAINS, type EvryActor } from "../../../../../packages/evry/src/index.ts";
 import type { ReadAdapter } from "../../../../../packages/evry/src/catalog/types.ts";
-import { actor, db, setup, teardown } from "../../../runtime/support.mts";
+import { dateText } from "../../../../../packages/contracts/src/common/index.ts";
+import { actor, admin, db, plant, setup, sql, teardown } from "../../../runtime/support.mts";
 import { meetingsWriter } from "../../../../../packages/domain/src/meetings/index.ts";
 import { localDate, native, seedMeetings, type Seeded } from "../support.mts";
 
@@ -77,15 +78,16 @@ test("INV-meetings-agenda: the agenda is the saved one in order, with each secti
 	const r = await read(member, "meetings.readAgenda", { meetingId: seeded.vision.id });
 	const [meeting, ...sections] = r.rows;
 	assert.equal(meeting!.fields.print, `/meetings/${seeded.vision.id}/agenda`);
+	assert.equal(meeting!.fields.when, `${dateText(localDate(2))} · 7:00 PM CT`);
 	assert.deepEqual(
 		sections.map((s) => [s.fields.order, s.label, s.fields.starts]),
 		[
-			["1", "Welcome", "19:00"],
-			["2", "Worship", "19:10"],
-			["3", "Vision", "19:25"],
-			["4", "Q&A", "19:50"],
-			["5", "Response", "20:05"],
-			["6", "Fellowship", "20:15"],
+			["1", "Welcome", "7:00 PM CT"],
+			["2", "Worship", "7:10 PM CT"],
+			["3", "Vision", "7:25 PM CT"],
+			["4", "Q&A", "7:50 PM CT"],
+			["5", "Response", "8:05 PM CT"],
+			["6", "Fellowship", "8:15 PM CT"],
 		],
 	);
 	assert.equal(r.total, 6);
@@ -193,4 +195,42 @@ test("INV-meetings-summary-names: an attendance summary names its meeting and da
 		[[seeded.last.id, "Vision night", localDate(-7), "24", true]],
 	);
 	assert.match(String(r.facts?.counted), /^Vision night, .+: name this meeting and its date with its counts\.$/);
+});
+
+test("INV-meetings-agenda: agenda times carry the zone saved on the meeting, on both sides of a clock change and past midnight", async () => {
+	const agendaOf = async (zone: string, date: string, time: string) => {
+		await admin.execute(sql`UPDATE plant SET timezone=${zone} WHERE id=${plant}`);
+		const { meeting } = await native<{ meeting: { id: string } }>(owner, meetingsWriter.schedule as never, {
+			input: { type: "vision_meeting", title: `Agenda clock ${zone} ${date}`, date, time },
+		});
+		await admin.execute(sql`UPDATE plant SET timezone='America/Chicago' WHERE id=${plant}`);
+		const [row, ...sections] = (await read(owner, "meetings.readAgenda", { meetingId: meeting.id })).rows;
+		return [row!.fields.when, ...sections.map((s) => s.fields.starts)];
+	};
+	assert.deepEqual(await agendaOf("America/Chicago", "2026-01-11", "18:30"), [
+		"Sun Jan 11 · 6:30 PM CT",
+		"6:30 PM CT",
+		"6:40 PM CT",
+		"6:55 PM CT",
+		"7:20 PM CT",
+		"7:35 PM CT",
+		"7:45 PM CT",
+	]);
+	assert.deepEqual((await agendaOf("America/Chicago", "2026-07-12", "18:30")).slice(0, 2), [
+		"Sun Jul 12 · 6:30 PM CT",
+		"6:30 PM CT",
+	]);
+	assert.deepEqual((await agendaOf("America/New_York", "2026-07-12", "18:30")).slice(0, 2), [
+		"Sun Jul 12 · 6:30 PM ET",
+		"6:30 PM ET",
+	]);
+	assert.deepEqual(await agendaOf("America/Phoenix", "2026-07-12", "23:30"), [
+		"Sun Jul 12 · 11:30 PM MST",
+		"11:30 PM MST",
+		"11:40 PM MST",
+		"11:55 PM MST",
+		"12:20 AM MST",
+		"12:35 AM MST",
+		"12:45 AM MST",
+	]);
 });
