@@ -55,7 +55,7 @@ const unsuffixed = (name: string) => name.replace(/_t\d+$/, "");
 
 const isSignature = (name: string) => name === "signature" || name.endsWith("_signature");
 
-export async function finishForm(pdf: Uint8Array) {
+export async function finishForm(pdf: Uint8Array, bodyFont: string) {
 	const doc = await PDFDocument.load(pdf, { updateMetadata: false });
 	const form = doc.getForm();
 	const fields: { name: string; type: "Sig" | "Tx" | "Btn"; tooltip: string }[] = [];
@@ -76,7 +76,7 @@ export async function finishForm(pdf: Uint8Array) {
 	linkWidgetsToForms(doc);
 	const acro = doc.catalog.lookup(PDFName.of("AcroForm"));
 	if (acro instanceof PDFDict) {
-		const font = embeddedBodyFont(doc);
+		const font = embeddedFont(doc, bodyFont);
 		if (font) {
 			const fonts = doc.context.obj({ Helv: font });
 			acro.set(PDFName.of("DR"), doc.context.obj({ Font: fonts }));
@@ -89,7 +89,8 @@ export async function finishForm(pdf: Uint8Array) {
 	};
 }
 
-function embeddedBodyFont(doc: PDFDocument): PDFRef | null {
+function embeddedFont(doc: PDFDocument, family: string): PDFRef | null {
+	const stem = family.replaceAll(" ", "");
 	for (const page of doc.getPages()) {
 		const resources = page.node.Resources();
 		const fonts = resources?.lookup(PDFName.of("Font"));
@@ -98,7 +99,7 @@ function embeddedBodyFont(doc: PDFDocument): PDFRef | null {
 			if (!(value instanceof PDFRef)) continue;
 			const font = doc.context.lookup(value);
 			const base = font instanceof PDFDict ? font.get(PDFName.of("BaseFont")) : undefined;
-			if (base instanceof PDFName && base.decodeText().includes("DMSans")) return value;
+			if (base instanceof PDFName && base.decodeText().includes(stem)) return value;
 		}
 	}
 	return null;

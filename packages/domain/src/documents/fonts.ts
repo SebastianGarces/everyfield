@@ -1,48 +1,89 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { FALLBACK, FONT } from "./theme.ts";
+import type { FontId } from "@everyfield/contracts/branding";
+import { FONT, type ThemeFonts } from "./theme.ts";
 
-const FILES: [file: string, family: string, weight: number, style: "normal" | "italic"][] = [
-	["DMSans-Regular.ttf", FONT.body, 400, "normal"],
-	["DMSans-Medium.ttf", FONT.body, 500, "normal"],
-	["DMSans-Bold.ttf", FONT.body, 700, "normal"],
-	["DMSans-Italic.ttf", FONT.body, 400, "italic"],
-	["DMSans-BoldItalic.ttf", FONT.body, 700, "italic"],
-	["EFFigures-Regular.ttf", FONT.figures, 400, "normal"],
-	["EFFigures-Medium.ttf", FONT.figures, 500, "normal"],
-	["EFFigures-Bold.ttf", FONT.figures, 700, "normal"],
-	["DMSerifDisplay-Regular.ttf", FONT.display, 400, "normal"],
-	["NotoSansHebrew-Regular.ttf", FALLBACK[0], 400, "normal"],
-	["NotoSansHebrew-Medium.ttf", FALLBACK[0], 500, "normal"],
-	["NotoSansHebrew-Bold.ttf", FALLBACK[0], 700, "normal"],
-	["NotoEmoji-Regular.ttf", FALLBACK[1], 400, "normal"],
+type Face = { file: string; family: string; fontWeight: number; fontStyle: "normal" | "italic" };
+const face = (file: string, family: string, fontWeight: number, fontStyle: Face["fontStyle"] = "normal"): Face => ({
+	file,
+	family,
+	fontWeight,
+	fontStyle,
+});
+const fourFaces = (family: FontId) => {
+	const stem = family.replaceAll(" ", "");
+	return [
+		face(`${stem}-Regular.ttf`, family, 400),
+		face(`${stem}-Bold.ttf`, family, 700),
+		face(`${stem}-Italic.ttf`, family, 400, "italic"),
+		face(`${stem}-BoldItalic.ttf`, family, 700, "italic"),
+	];
+};
+
+const BRAND_FACES: Record<FontId, Face[]> = {
+	"DM Sans": [
+		face("DMSans-Regular.ttf", "DM Sans", 400),
+		face("DMSans-Medium.ttf", "DM Sans", 500),
+		face("DMSans-Bold.ttf", "DM Sans", 700),
+		face("DMSans-Italic.ttf", "DM Sans", 400, "italic"),
+		face("DMSans-BoldItalic.ttf", "DM Sans", 700, "italic"),
+	],
+	"DM Serif Display": [face("DMSerifDisplay-Regular.ttf", "DM Serif Display", 400)],
+	"Playfair Display": fourFaces("Playfair Display"),
+	Lora: fourFaces("Lora"),
+	Merriweather: fourFaces("Merriweather"),
+	"Source Serif 4": fourFaces("Source Serif 4"),
+	Inter: fourFaces("Inter"),
+	"Source Sans 3": fourFaces("Source Sans 3"),
+	"Work Sans": fourFaces("Work Sans"),
+	"Nunito Sans": fourFaces("Nunito Sans"),
+};
+const SERIF_DISPLAY_ITALIC = face("DMSerifDisplay-Italic.ttf", "DM Serif Display", 400, "italic");
+const FIGURES = [
+	face("EFFigures-Regular.ttf", FONT.figures, 400),
+	face("EFFigures-Medium.ttf", FONT.figures, 500),
+	face("EFFigures-Bold.ttf", FONT.figures, 700),
+];
+const NOTO = [
+	face("NotoSansHebrew-Regular.ttf", "Noto Sans Hebrew", 400),
+	face("NotoSansHebrew-Medium.ttf", "Noto Sans Hebrew", 500),
+	face("NotoSansHebrew-Bold.ttf", "Noto Sans Hebrew", 700),
+	face("NotoEmoji-Regular.ttf", "Noto Emoji", 400),
 ];
 
 function fontFile(name: string) {
 	return fileURLToPath(new URL(name, import.meta.url).href);
 }
+const readFont = (file: string) => new Uint8Array(readFileSync(fontFile(`fonts/${file}`)));
 
-type Loaded = { family: string; src: Uint8Array; fontWeight: number; fontStyle: "normal" | "italic"; file: string };
-let loaded: Loaded[] | undefined;
+export const svgFontConfig = () => fontFile("fonts/fonts.conf");
 
-export function documentFonts() {
-	loaded ??= FILES.map(([file, family, fontWeight, fontStyle]) => ({
-		file,
-		family,
-		fontWeight,
-		fontStyle,
-		src: new Uint8Array(readFileSync(fontFile(`fonts/${file}`))),
-	}));
-	return loaded;
+const sources = new Map<string, Uint8Array>();
+function source(file: string) {
+	const known = sources.get(file) ?? readFont(file);
+	sources.set(file, known);
+	return known;
+}
+
+export function documentFonts({ display, body }: Pick<ThemeFonts, "display" | "body">) {
+	const heading = display === FONT.body || display === body ? [] : BRAND_FACES[display];
+	return [
+		...BRAND_FACES[FONT.body],
+		...(body === FONT.body ? [] : BRAND_FACES[body]),
+		...(body === FONT.display ? [SERIF_DISPLAY_ITALIC] : []),
+		...FIGURES,
+		...heading,
+		...NOTO,
+	].map((font) => ({ ...font, src: source(font.file) }));
 }
 
 let digests: { file: string; sha256: string }[] | undefined;
 
 export function fontDigests() {
-	digests ??= documentFonts().map((font) => ({
-		file: font.file,
-		sha256: createHash("sha256").update(font.src).digest("hex"),
+	digests ??= [...Object.values(BRAND_FACES).flat(), SERIF_DISPLAY_ITALIC, ...FIGURES, ...NOTO].map(({ file }) => ({
+		file,
+		sha256: createHash("sha256").update(readFont(file)).digest("hex"),
 	}));
 	return digests;
 }
@@ -83,14 +124,23 @@ function cmapCodes(src: Uint8Array) {
 	return codes;
 }
 
-const PRIMARY = new Set(["DMSans-Regular.ttf", "DMSerifDisplay-Regular.ttf"]);
-let covered: Set<number> | undefined;
+const covered = new Map<string, Set<number>>();
 
-export function brandFontsLack(text: string) {
-	covered ??= new Set(documentFonts().flatMap((font) => (PRIMARY.has(font.file) ? [...cmapCodes(font.src)] : [])));
+function coverage(family: string) {
+	const known = covered.get(family);
+	if (known) return known;
+	const regular = [...FIGURES, ...Object.values(BRAND_FACES).flat()].find((font) => font.family === family);
+	if (!regular) throw new Error(`no document font is named ${family}`);
+	const codes = cmapCodes(source(regular.file));
+	covered.set(family, codes);
+	return codes;
+}
+
+export function fontLacks(family: string, text: string) {
+	const codes = coverage(family);
 	for (const char of text) {
 		const code = char.codePointAt(0) ?? 0;
-		if (code > 0x20 && !/\s/u.test(char) && !covered.has(code)) return true;
+		if (code > 0x20 && !/\s/u.test(char) && !codes.has(code)) return true;
 	}
 	return false;
 }
