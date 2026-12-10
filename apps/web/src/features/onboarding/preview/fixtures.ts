@@ -105,13 +105,19 @@ function freshResume(plantId: string): Raw {
 		promotionPlan: "missing",
 	};
 }
-function relationship(org: string, kind: "sending_church" | "sending_network", choices: Partial<typeof OFF>) {
+function relationship(
+	org: string,
+	kind: "sending_church" | "sending_network",
+	choices: Partial<typeof OFF>,
+	fromCode = false,
+) {
 	return {
 		relationshipId: id(),
 		organization: { kind: "organization", id: org, organizationKind: kind },
 		revision: "2",
 		consentRevision: "1",
 		choices: { ...OFF, ...choices },
+		fromCode,
 	};
 }
 function reading(articleId: string) {

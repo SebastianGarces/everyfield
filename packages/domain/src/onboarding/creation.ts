@@ -76,6 +76,7 @@ const conversionStart = z.object({
 	seats: z.number().int(),
 	discovery: z.object({ id: z.uuid(), revision: revisionId, converted: z.boolean(), steps: z.unknown() }).nullable(),
 	links: z.array(affiliationJson),
+	coded: z.array(z.uuid()),
 });
 function liveAffiliationsOf(accountId: string) {
 	const where = and(eq(t.affiliation.account_id, accountId), isNull(t.affiliation.ended_at));
@@ -83,19 +84,28 @@ function liveAffiliationsOf(accountId: string) {
 	return where;
 }
 export async function profile(tx: Tx, accountId: string, d: typeof t.discovery.$inferSelect) {
-	const links = await loadAffiliations(tx, liveAffiliationsOf(accountId));
-	const relationships = links
-		.filter((a) => a.active)
-		.map(
-			(a) =>
-				({
-					relationshipId: a.id,
-					organization: organizationOwner.parse(pairOf(a).organization),
-					revision: a.revision,
-					consentRevision: a.consent_revision,
-					choices: choices(a),
-				}) satisfies z.output<typeof c.conversionRelationship>,
-		);
+	const links = (await loadAffiliations(tx, liveAffiliationsOf(accountId))).filter((a) => a.active);
+	const coded = new Set(
+		links.length
+			? (
+					await tx
+						.select({ id: t.organization_code_use.affiliation_id })
+						.from(t.organization_code_use)
+						.where(eq(t.organization_code_use.account_id, accountId))
+				).map((u) => u.id)
+			: [],
+	);
+	const relationships = links.map(
+		(a) =>
+			({
+				relationshipId: a.id,
+				organization: organizationOwner.parse(pairOf(a).organization),
+				revision: a.revision,
+				consentRevision: a.consent_revision,
+				choices: choices(a),
+				fromCode: coded.has(a.id),
+			}) satisfies z.output<typeof c.discoveryRelationship>,
+	);
 	return {
 		discoveryId: d.id,
 		revision: d.revision,
@@ -357,7 +367,8 @@ export function creation(effects: OnboardingEffects) {
 										revision: "1",
 										consentRevision: "1",
 										choices: off,
-									} satisfies z.input<typeof c.conversionRelationship>,
+										fromCode: true,
+									} satisfies z.input<typeof c.discoveryRelationship>,
 								]
 							: [],
 					reading: await ownReading(tx, a.account.id),
@@ -391,7 +402,9 @@ export function creation(effects: OnboardingEffects) {
  held_links AS MATERIALIZED (${lockingAffiliations(sql`l.account_id=${a.account.id}::uuid AND l.ended_at IS NULL
   AND EXISTS(SELECT FROM held_discovery WHERE NOT converted AND revision=${q.expectedRevision})`)})
  SELECT (SELECT count(*) FROM held_seats)::int AS seats, (SELECT row_to_json(held_discovery) FROM held_discovery) AS discovery,
-  (SELECT coalesce(json_agg(held_links ORDER BY held_links.id),'[]') FROM held_links) AS links`)
+  (SELECT coalesce(json_agg(held_links ORDER BY held_links.id),'[]') FROM held_links) AS links,
+  (SELECT coalesce(json_agg(u.affiliation_id),'[]') FROM organization_code_use u
+   WHERE u.account_id=${a.account.id}::uuid AND u.affiliation_id IN (SELECT id FROM held_links)) AS coded`)
 					).rows[0],
 				);
 				if (held.seats) deny("active_seat_conflict");
@@ -417,8 +430,8 @@ export function creation(effects: OnboardingEffects) {
 					const old = matched(selection);
 					revision(selection.expectedRelationshipRevision, old.revision);
 					revision(selection.expectedConsentRevision, old.consent_revision);
-					const before = choices(old);
-					if (Object.entries(selection.choices).some(([k, on]) => on && !before[k as keyof typeof before]))
+					const allowed = c.carriedChoices({ fromCode: held.coded.includes(old.id), choices: choices(old) });
+					if (Object.entries(selection.choices).some(([k, on]) => on && !allowed[k as keyof typeof allowed]))
 						deny("unavailable");
 					selected.push({ old, selection });
 				}
