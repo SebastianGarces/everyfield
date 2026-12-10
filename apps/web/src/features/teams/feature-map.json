@@ -503,17 +503,17 @@
 								{
 									"click": {
 										"role": "link",
-										"name": "Launch Sunday Checklists"
+										"name": "Church documents"
 									}
 								}
 							],
 							"expect": [
 								{
-									"url": "/documents?template=launch-sunday-checklists"
+									"url": "/documents/church"
 								},
 								{
 									"role": "heading",
-									"name": "Launch Sunday Checklists"
+									"name": "Church documents"
 								}
 							]
 						}
