@@ -1,6 +1,6 @@
 import * as c from "@everyfield/contracts/documents";
 import type { Database, Transaction } from "@everyfield/db/client";
-import { sql, type SQL } from "@everyfield/db/query";
+import { sql } from "@everyfield/db/query";
 import { queueJobsFor } from "../jobs/queue.ts";
 import {
 	readAuthorizedObject,

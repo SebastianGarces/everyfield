@@ -59,13 +59,15 @@ export async function uploadFile(
 ): Promise<UploadResult> {
 	const { file, requestKey } = chosen;
 	onStep({ at: "sending", share: 0 });
-	if (!usable(chosen)) {
+	let signed = usable(chosen) ? chosen.signed : null;
+	if (!signed) {
 		const issued = await sendTwice(() => signChurchUpload({ fileName: file.name, byteLength: file.size }));
 		if (issued.status === "lost") return refused(NOTHING_SAVED);
 		if (issued.status === "refused") return refused(issued.reason ?? NOTHING_SAVED, issued.code);
-		Object.assign(chosen, { signed: issued.value, signedAt: Date.now(), stored: false });
+		signed = issued.value;
+		Object.assign(chosen, { signed, signedAt: Date.now(), stored: false });
 	}
-	const signed = chosen.signed!;
+	const { uploadId } = signed;
 	if (!chosen.stored) {
 		const put = await putFile(signed, file, (share) => onStep({ at: "sending", share }));
 		if (put === "refused") chosen.signed = null;
@@ -73,7 +75,7 @@ export async function uploadFile(
 		chosen.stored = true;
 	}
 	onStep({ at: "saving" });
-	const saved = await sendTwice(() => saveChurchUpload({ uploadId: signed.uploadId, title, requestKey }));
+	const saved = await sendTwice(() => saveChurchUpload({ uploadId, title, requestKey }));
 	if (saved.status === "ok") return { status: "uploaded" };
 	if (saved.status === "lost") return refused(UNCONFIRMED);
 	chosen.signed = null;

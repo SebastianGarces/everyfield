@@ -22,7 +22,7 @@ const database = await fixture({
 	roles: { runtime: ["runtime"], cleanup: ["cleanup"] },
 });
 const { admin, schema } = database;
-const db = database.pools.runtime;
+const { runtime: db, cleanup } = database.pools as Record<"runtime" | "cleanup", typeof database.admin>;
 const { owner, admin: planterAdmin, member } = database.actors;
 const other = await database.plant({ name: "Other Church" });
 const stranger = await database.actor(other, "owner");
@@ -332,7 +332,7 @@ test("INV-storage: deleting the church plant removes its uploads and their files
 		),
 	);
 	await freezeClock(admin, schema, new Date(Date.now() + 31 * 86_400_000));
-	assert.equal(await runDuePurges(db, database.pools.cleanup, storage, 10), 1);
+	assert.equal(await runDuePurges(db, cleanup, storage, 10), 1);
 	const left =
 		await admin.execute(sql`SELECT (SELECT count(*)::int FROM document WHERE tenant_id = ${subject.id}::uuid) AS documents,
 		(SELECT count(*)::int FROM file_object WHERE tenant_id = ${subject.id}::uuid AND state <> 'purged') AS files`);

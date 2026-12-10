@@ -3,7 +3,7 @@
 import { Delete02Icon, Edit02Icon, SignatureIcon, UserRemove01Icon, UserCheck01Icon } from "@hugeicons/core-free-icons";
 import { dayText, lost } from "@everyfield/contracts/common";
 import { COMMITMENT_MAX_BYTES, commitmentMime } from "@everyfield/contracts/people";
-import { Button, Field, Input, Radio, RadioGroup, SearchInput, Spinner, Textarea } from "@everyfield/ui/controls";
+import { Field, Input, Radio, RadioGroup, SearchInput, Spinner, Textarea } from "@everyfield/ui/controls";
 import { createDebouncer } from "@everyfield/ui/foundations";
 import { useId, useState } from "react";
 import { localToday } from "../../../components/clock.ts";

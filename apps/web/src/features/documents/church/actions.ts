@@ -216,10 +216,7 @@ export async function acceptTemplateChanges(
 type UploadReply<T> = Outcome<T, string, { reason?: string }>;
 const uploadDenied = refusedUpload({ code: "access_denied" });
 
-export async function signChurchUpload(input: {
-	fileName: string;
-	byteLength: number;
-}): Promise<UploadReply<SignedChurchUpload>> {
+export async function signChurchUpload(input: unknown): Promise<UploadReply<SignedChurchUpload>> {
 	const actor = await viewerActor();
 	if (!actor) return uploadDenied;
 	const reply = await write("upload_sign_failed", () =>
@@ -229,11 +226,7 @@ export async function signChurchUpload(input: {
 	return reply.status === "ok" ? reply : refusedUpload(reply.error);
 }
 
-export async function saveChurchUpload(input: {
-	uploadId: string;
-	title: string;
-	requestKey: string;
-}): Promise<UploadReply<{ documentId: string }>> {
+export async function saveChurchUpload(input: unknown): Promise<UploadReply<{ documentId: string }>> {
 	const actor = await viewerActor();
 	if (!actor) return uploadDenied;
 	const reply = await write("upload_save_failed", () =>
