@@ -508,6 +508,9 @@
 	"documents.listCopySources": {
 		"limit": 1
 	},
+	"documents.meetingChoices": {
+		"limit": 1
+	},
 	"documents.preview": {
 		"limit": 17,
 		"repeats": "The private storage protocol (putPrivateObject, readAuthorizedObject) runs the caller's authority check, and reads the stored file row, in each of its short transactions (claim, finalize, and a replay read when a rival finished first) so the provider call holds no lock. A preview reads the theme's logo and cover photo at most, so the check and the file row repeat four times."
