@@ -2893,7 +2893,7 @@
       "feature_ids": [
         "WIKI-006"
       ],
-      "text": "Own helpful/unhelpful vote under current plant/article/source scope; closed input and conflict detection and no-op semantics. Account-private Discovery reading does not manufacture a church vote. No new admin analysis surface.",
+      "text": "Own helpful/unhelpful vote on an article the reader can currently open; closed input and conflict detection and no-op semantics. With a church seat the vote belongs to that church plant. An account without a church seat (organization Owner, Admin or Member, Discovery account or resident) keeps a personal rating on its own account: it is not a church vote, creates no church and names no church or organization. Only the reader sees their own rating. No new admin analysis surface.",
       "spec": "docs/product/knowledge-documents.md#article-resolution-and-editing",
       "operations": [
         "wiki.feedback.getMine",
@@ -2912,18 +2912,18 @@
       "behavior_rules": [
         {
           "operation": "wiki.feedback.setMine",
-          "rule": "Visible information for plant_owner|plant_admin|plant_member: canonical article id, source id, published version, rating, revision, changed."
+          "rule": "Visible information for authenticated_self|plant_owner|plant_admin|plant_member|organization_owner|organization_admin|organization_member: canonical article id, source id, published version, rating, revision, changed."
         },
         {
           "operation": "wiki.feedback.setMine",
-          "rule": "Feedback requires the approved actual current plant context and exact currently entitled source/version; no phantom plant for preplant account."
+          "rule": "Feedback requires an article the reader can currently open. A reader with a church seat rates in that current plant; an account without one keeps a personal rating on its own account, never a church vote, with no phantom plant and no organization as its owner."
         },
         {
           "operation": "wiki.feedback.setMine",
           "rule": "Supported rating values: helpful, unhelpful."
         }
       ],
-      "title": "Helpful/unhelpful article rating with current church/user identity"
+      "title": "Helpful/unhelpful article rating with current church or personal account identity"
     },
     {
       "id": "REQ-WIKI-007",

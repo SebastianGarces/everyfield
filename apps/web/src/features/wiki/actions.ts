@@ -213,7 +213,6 @@ export async function setFeedback(raw: unknown): Promise<FeedbackResult> {
 	const input = parsed.data;
 	const ready = await actorMount();
 	if (ready.status !== "ready") return ready;
-	if (!plantContext(ready.actor).plantId) return { status: "denied" };
 	return transient(
 		{ component: "wiki", outcome: "feedback-failed" },
 		async () => {

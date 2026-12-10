@@ -337,14 +337,14 @@
 			"behaviors": [
 				{
 					"id": "rate",
-					"says": "Helpful or Unhelpful records the reader's one rating.",
+					"says": "One rating per reader; without a church seat it is personal, not a church vote.",
 					"catalog": ["WIKI-006"],
 					"operations": ["wiki.feedback.setMine", "wiki.feedback.getMine"],
 					"proof": {
 						"tests": [
 							{
 								"file": "tests/integration/wiki/wiki.test.mts",
-								"name": "AC:CASE-WIKI-006 own feedback reads only while the reader's plant seat and lifecycle are live, as setMine writes"
+								"name": "AC:CASE-WIKI-006 INV-tenancy: a rating without a church seat is its reader's alone"
 							}
 						],
 						"cases": ["CASE-WIKI-006"],
