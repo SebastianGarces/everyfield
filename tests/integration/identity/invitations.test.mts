@@ -956,7 +956,7 @@ test("AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native inv
 		invitationProof: i.proof,
 		requestKey: key(),
 	});
-	assert.deepEqual(await unrelated.json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await unrelated.json(), { status: "signed_in", next: "/onboarding" });
 	assert.equal(await count(t.auth_user, eq(t.auth_user.email, address)), 1);
 	const duplicate = await send({
 		kind: "invitation",
@@ -966,7 +966,7 @@ test("AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native inv
 		invitationProof: i.proof,
 		requestKey: key(),
 	});
-	assert.deepEqual(await duplicate.json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await duplicate.json(), { status: "sign_in_required", refusal: null });
 	assert.equal(duplicate.headers.get("set-cookie"), null);
 	const confirmations = async (email: string) => {
 		await native.deliver();
@@ -983,7 +983,7 @@ test("AC:TARGET-IDN-002 AC:TARGET-IDN-003 AC:TARGET-IDN-030 AC:SEC-03 native inv
 		undefined,
 		{ "x-test-ip": "127.0.0.22" },
 	);
-	assert.deepEqual(await created.json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await created.json(), { status: "signed_in", next: "/onboarding" });
 	assert.equal(await confirmations(newEmail), 1);
 	const resent = await native("send-verification-email", { email: newEmail }, undefined, { "x-test-ip": "127.0.0.22" });
 	assert.equal(resent.status, 200);
@@ -1311,10 +1311,14 @@ test("AC:TARGET-IDN-002 two concurrent registrations of one address make one acc
 		const answers = await Promise.all(
 			[email, " " + email.toUpperCase() + " "].map((address) => registerAt(native, `127.0.2.${++n}`, address, kind)),
 		);
+		const nexts: string[] = [];
 		for (const answer of answers) {
-			assert.deepEqual(await answer.json(), { status: "continue_identity_proof" });
-			assert.equal(answer.headers.get("set-cookie"), null);
+			const body = await answer.json();
+			assert.equal(body.status, "signed_in");
+			assert.notEqual(answer.headers.get("set-cookie"), null);
+			nexts.push(body.next);
 		}
+		assert.deepEqual(nexts.sort(), ["/home", "/onboarding"], "one registration made the account, the other signed in");
 		const a = await identityOf(email);
 		assert.deepEqual([a.state, a.kind], ["pending_domain", stored]);
 		assert.equal(await liveSeats(a.id), 0);
@@ -1397,17 +1401,25 @@ test("AC:TARGET-IDN-003 invite-only sign-up admits only a live invitation code, 
 	const register = async (native: ReturnType<Fixture["native"]>, ip: string, email: string, extra = {}) => {
 		const response = await registerAt(native, ip, email, "discovery", extra);
 		const body = await response.json();
-		assert.equal(response.headers.get("set-cookie"), null);
-		return [response.status, body, await count(t.auth_user, eq(t.auth_user.email, email))];
+		const signedIn = response.headers.get("set-cookie") !== null;
+		return [response.status, body, await count(t.auth_user, eq(t.auth_user.email, email)), signedIn];
 	};
 	const mail = () => key() + "@example.test";
 	const without = await register(gated, "127.0.4.1", mail());
-	assert.deepEqual([without[0], (without[1] as { code: string }).code, without[2]], [400, "invalid_code", 0]);
+	assert.deepEqual(
+		[without[0], (without[1] as { code: string }).code, without[2], without[3]],
+		[400, "invalid_code", 0, false],
+	);
 	const wrong = await register(gated, "127.0.4.1", mail(), { code: "K7M2QX" });
-	assert.deepEqual([wrong[0], (wrong[1] as { code: string }).code, wrong[2]], [400, "invalid_code", 0]);
-	assert.deepEqual((await register(open, "127.0.4.2", mail())).slice(0, 2), [
+	assert.deepEqual(
+		[wrong[0], (wrong[1] as { code: string }).code, wrong[2], wrong[3]],
+		[400, "invalid_code", 0, false],
+	);
+	assert.deepEqual(await register(open, "127.0.4.2", mail()), [
 		200,
-		{ status: "continue_identity_proof" },
+		{ status: "signed_in", next: "/onboarding" },
+		1,
+		true,
 	]);
 
 	let ip = 2;
@@ -1425,7 +1437,10 @@ test("AC:TARGET-IDN-003 invite-only sign-up admits only a live invitation code, 
 		assert.ok(shown.invitation.organizationName);
 		const invited = (email: string, proof = i.proof) =>
 			registerAt(gated, `127.0.4.${++ip}`, email, "invitation", { invitationProof: proof }).then((r) => r.json());
-		assert.deepEqual(await invited(live.recipient.email, "forged-proof"), { status: "continue_identity_proof" });
+		assert.deepEqual(await invited(live.recipient.email, "forged-proof"), {
+			status: "sign_in_required",
+			refusal: null,
+		});
 		assert.equal(await count(t.auth_user, eq(t.auth_user.email, live.recipient.email)), 0);
 		const at = eq(t.invitation.id, i.result.invitation.invitationId);
 		const { created_at } = (await f.admin.select().from(t.invitation).where(at))[0]!;
@@ -1440,7 +1455,7 @@ test("AC:TARGET-IDN-003 invite-only sign-up admits only a live invitation code, 
 			assert.equal(await count(t.auth_user, eq(t.auth_user.email, live.recipient.email)), 0);
 			await f.admin.update(t.invitation).set({ state: "pending", revision: "1", created_at }).where(at);
 		}
-		assert.deepEqual(await invited(live.recipient.email), { status: "continue_identity_proof" });
+		assert.deepEqual(await invited(live.recipient.email), { status: "signed_in", next: "/onboarding" });
 		const a = await identityOf(live.recipient.email);
 		assert.deepEqual([a.state, a.kind], ["pending_domain", stored]);
 		assert.equal(await liveSeats(a.id), 0);

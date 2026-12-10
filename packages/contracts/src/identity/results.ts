@@ -46,7 +46,8 @@ export const signedOutResult = z.strictObject({ status: z.literal("signed_out") 
 export const startedOverResult = z.strictObject({ status: z.literal("signed_out"), code: invitationCode.nullable() });
 export const otherSessionsRevokedResult = z.strictObject({ status: z.literal("other_sessions_revoked") });
 export const registrationResult = z.discriminatedUnion("status", [
-	z.strictObject({ status: z.literal("continue_identity_proof") }),
+	z.strictObject({ status: z.literal("signed_in"), next: z.string().startsWith("/") }),
+	z.strictObject({ status: z.literal("sign_in_required"), refusal: identityError.nullable() }),
 	z.strictObject({ status: z.literal("pending_domain"), accountId }),
 	z.strictObject({ status: z.literal("active"), accountId }),
 ]);

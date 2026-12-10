@@ -379,6 +379,25 @@
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
 				},
 				{
+					"id": "one-request",
+					"says": "Create account makes the account and signs it in within one request, then opens Confirm your email first directly, in at most 18 statements; an address that already has an account and a different password gets Sign in to continue with the address filled in.",
+					"catalog": ["IDN-002"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/registration-statements.test.mts",
+								"name": "INV-census: one new-address registration reaches its signed-in pending session in one request and at most 18 statements"
+							},
+							{
+								"file": "tests/unit/identity/refusals.test.mts",
+								"name": "INV-account-privacy: a sign-up whose first sign-in is refused says nothing about the account beyond refusalMessage"
+							}
+						]
+					},
+					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
 					"id": "confirm-help",
 					"says": "After sign-up, Confirm your email first names the sender, says to check spam and that the link lasts 1 hour, and Wrong address? signs out, frees the invitation code the unconfirmed account used and opens Create your account with that code filled in.",
 					"catalog": ["IDN-002"],

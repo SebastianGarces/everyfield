@@ -18498,7 +18498,7 @@
         "result": {
           "registration": "pending_domain",
           "business_access": false,
-          "public_result": "continue_identity_proof",
+          "public_result": "signed_in",
           "grants_created": 0
         },
         "event": null

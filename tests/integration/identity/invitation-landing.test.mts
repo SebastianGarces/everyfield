@@ -45,7 +45,7 @@ test("INV-invitations: a new invitee who signs up from the link and confirms the
 		undefined,
 		{ "x-test-ip": "127.0.0.31" },
 	);
-	assert.deepEqual(await registered.json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await registered.json(), { status: "signed_in", next: "/onboarding" });
 	const [user] = await f.admin.select().from(t.auth_user).where(eq(t.auth_user.email, email));
 	assert.ok(user);
 	const [account] = await f.admin.select().from(t.account).where(eq(t.account.auth_user_id, user.id));

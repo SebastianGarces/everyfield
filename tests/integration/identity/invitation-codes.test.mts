@@ -58,7 +58,7 @@ test("an early-access code admits sign-up up to its use limit, each new account 
 	const used: string[] = [];
 	for (let n = 0; n < 2; n++) {
 		const r = await register(native, nextIp(), { code: made.code });
-		assert.deepEqual([r.status, r.answer, r.accounts], [200, { status: "continue_identity_proof" }, 1]);
+		assert.deepEqual([r.status, r.answer, r.accounts], [200, { status: "signed_in", next: "/onboarding" }, 1]);
 		const [account] = await f.admin
 			.select()
 			.from(t.account)
@@ -95,7 +95,7 @@ test("a sign-up to an address that already has an account spends no use of the c
 		undefined,
 		{ "x-test-ip": nextIp() },
 	);
-	assert.deepEqual(await r.json(), { status: "continue_identity_proof" });
+	assert.deepEqual(await r.json(), { status: "sign_in_required", refusal: null });
 	const listed = (await early.list(staff)).items.find((i) => i.invitationId === made.invitationId)!;
 	assert.deepEqual([listed.state, listed.uses], ["open", []]);
 });
@@ -192,7 +192,10 @@ test("a team code admits a new account with any address, and re-inviting the add
 	assert.equal((await native.resolveCode(second.invitation.code!, nextIp())).status, "seat");
 
 	const other = await register(native, nextIp(), { kind: "invitation", invitationProof: second.invitation.code });
-	assert.deepEqual([other.status, other.answer, other.accounts], [200, { status: "continue_identity_proof" }, 1]);
+	assert.deepEqual(
+		[other.status, other.answer, other.accounts],
+		[200, { status: "signed_in", next: "/onboarding" }, 1],
+	);
 
 	await f.invitations.revoke(await f.actor(s.sender.session), {
 		requestKey: key(),
@@ -260,7 +263,10 @@ test("Wrong address frees the unconfirmed account's early-access use and hands b
 	assert.equal(await f.admin.$count(t.auth_user, eq(t.auth_user.email, typo.email)), 1);
 
 	const fixed = await register(native, nextIp(), { code: made.code });
-	assert.deepEqual([fixed.status, fixed.answer, fixed.accounts], [200, { status: "continue_identity_proof" }, 1]);
+	assert.deepEqual(
+		[fixed.status, fixed.answer, fixed.accounts],
+		[200, { status: "signed_in", next: "/onboarding" }, 1],
+	);
 	await f.admin.update(t.auth_user).set({ email_verified: true }).where(eq(t.auth_user.email, fixed.email));
 	const confirmed = await native("start-over", {}, await signIn(fixed.email));
 	assert.deepEqual(await confirmed.json(), { status: "signed_out", code: null });
