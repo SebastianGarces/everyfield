@@ -187,6 +187,7 @@ async function invited(email: string) {
 	s.recipient.email = email;
 	return { s, i: await f.invitation(s) };
 }
+const SIGNED_UP = [200, { status: "signed_in", next: "/onboarding" }, true] as const;
 async function register(native: ReturnType<Fixture["native"]>, email: string, i: { proof: string }) {
 	const registered = await native(
 		"register",
@@ -194,8 +195,9 @@ async function register(native: ReturnType<Fixture["native"]>, email: string, i:
 		undefined,
 		{ "x-test-ip": nextIp() },
 	);
-	assert.deepEqual(await answer(registered), [200, { status: "continue_identity_proof" }]);
-	assert.equal(registered.headers.get("set-cookie"), null);
+	const body = await registered.json();
+	if (body.refusal) delete body.refusal.correlationId;
+	return [registered.status, body, registered.headers.get("set-cookie") !== null] as const;
 }
 async function signedIn(native: ReturnType<Fixture["native"]>, email: string, password = PASSWORD) {
 	const response = await native("sign-in/email", { email, password }, undefined, { "x-test-ip": nextIp() });
@@ -233,7 +235,11 @@ test("AC:AUTH-001 a credential that committed grants nothing while any later acc
 	const q = await bystander();
 	const email = "alex@example.test";
 	const { s, i } = await invited(email);
-	await failingWrite(f.admin, { on: "account", event: "INSERT" }, () => register(native, email, i));
+	assert.deepEqual(
+		await failingWrite(f.admin, { on: "account", event: "INSERT" }, () => register(native, email, i)),
+		[200, { status: "sign_in_required", refusal: { code: "unavailable", details: {}, retry: "never" } }, false],
+		"the registration answers that sign-in could not finish, and opens no session",
+	);
 	const created = await f.admin.select().from(t.auth_user).where(eq(t.auth_user.email, email));
 	assert.equal(created.length, 1, "the credential committed before the account write failed");
 	await credentialKept(created[0]!.id);
@@ -394,7 +400,7 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 	assert.notEqual(credentialBefore, "[]");
 	const existing = await attempt(known.s.recipient.email, known.i.proof);
 	const asCasey = await attempt(casey.email, known.i.proof);
-	assert.deepEqual(existing, [200, { status: "continue_identity_proof" }, null], "an existing address");
+	assert.deepEqual(existing, [200, { status: "sign_in_required", refusal: null }, null], "an existing address");
 	assert.deepEqual(asCasey, existing, "the signed-in thief's own address");
 	assert.equal(await knownUser(), credentialBefore, "the existing credential is not replaced");
 	const signIn = async (email: string) => {
@@ -433,7 +439,7 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 	);
 
 	const email = unknown.s.recipient.email;
-	await register(native, email, unknown.i);
+	assert.deepEqual(await register(native, email, unknown.i), SIGNED_UP);
 	const first = await identityOf(email);
 	assert.deepEqual([first.state, first.kind], ["pending_domain", "planter"]);
 	for (const changed of [
@@ -449,7 +455,7 @@ test("AC:AUTH-003 a stolen invitation preview, an existing or unknown address an
 		const [status, body] = await answer(again);
 		assert.deepEqual(
 			changed.kind === "invitation" ? [status, body] : [status, body.code],
-			changed.kind === "invitation" ? [200, { status: "continue_identity_proof" }] : [400, "invalid_code"],
+			changed.kind === "invitation" ? [200, { status: "signed_in", next: "/home" }] : [400, "invalid_code"],
 		);
 		const now = await identityOf(email);
 		assert.deepEqual(
@@ -471,7 +477,7 @@ test("AC:AUTH-004 a committed resume whose response and session were lost replay
 	const native = f.native("invite_only");
 	const email = `alex-${key()}@example.test`;
 	const { s, i } = await invited(email);
-	await register(native, email, i);
+	assert.deepEqual(await register(native, email, i), SIGNED_UP);
 	const a = await identityOf(email);
 	await f.admin.update(t.auth_user).set({ email_verified: true }).where(eq(t.auth_user.id, a.user));
 	const first = await signedIn(native, email);

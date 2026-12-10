@@ -4,6 +4,7 @@ import {
 	invitationCode,
 	invitationCodeContext,
 	LANDING_ROUTE,
+	landingFor,
 	passwordRecoveryRequest,
 	passwordRecoveryResult,
 	recoverPasswordRequest,
@@ -182,7 +183,7 @@ export function createIdentityService(config: IdentityConfig) {
 		organizationName: string | null,
 	) {
 		return transaction(config.db, async (tx) => {
-			await tx
+			const [inserted] = await tx
 				.insert(tables.account)
 				.values({
 					auth_user_id: authUser,
@@ -191,9 +192,11 @@ export function createIdentityService(config: IdentityConfig) {
 					registration_digest: intent,
 					registration_organization_name: organizationName,
 				})
-				.onConflictDoNothing({ target: [tables.account.auth_user_id] });
-			const row = await tx.select().from(tables.account).where(eq(tables.account.auth_user_id, authUser));
-			return userRow.parse(row[0]);
+				.onConflictDoNothing({ target: [tables.account.auth_user_id] })
+				.returning();
+			const row =
+				inserted ?? (await tx.select().from(tables.account).where(eq(tables.account.auth_user_id, authUser)))[0];
+			return userRow.parse(row);
 		});
 	}
 	async function deliver(user: { id: string; email: string }, purpose: IdentityMail["purpose"], token: string) {
@@ -268,6 +271,80 @@ export function createIdentityService(config: IdentityConfig) {
 			.object({ user: z.object({ id: z.uuid() }), session: z.object({ id: z.uuid(), expiresAt: z.coerce.date() }) })
 			.parse(raw);
 		return { response, authUser: s.user.id, value: await readIdentitySession(config.db, s) };
+	}
+	async function passwordSignIn(
+		request: Request,
+		email: string,
+		password: string,
+		ip: string | null,
+		created: string | null,
+	): Promise<{ status: "signed_in"; response: Response } | { status: "deletion_scheduled" }> {
+		const reservation = await budget.reserve("login", email, ip);
+		const result = await call(request, "sign-in/email", { email, password });
+		if (!result.ok) {
+			await budget.finish(reservation, false);
+			deny("invalid_credentials");
+		}
+		const resultBody = z.object({ token: z.string(), user: z.object({ id: z.uuid() }) }).parse(await result.json());
+		try {
+			await budget.finish(reservation, true);
+			if (created === resultBody.user.id) return { status: "signed_in", response: result };
+			const found = await lookupIdentityAccount(config.db, resultBody.user.id);
+			if (found?.blocked) {
+				await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
+				if (!found.scheduled) deny("unauthenticated");
+				return { status: "deletion_scheduled" };
+			}
+			if (!found) {
+				const native = await config.authDb
+					.select({ email: tables.auth_user.email, created_at: tables.auth_user.created_at })
+					.from(tables.auth_user)
+					.where(eq(tables.auth_user.id, resultBody.user.id));
+				const u = z.object({ email: z.email(), created_at: z.date() }).parse(native[0]);
+				const saved = await budget.registrationIntent(u.email, u.created_at);
+				if (!saved) return { status: "signed_in", response: result };
+				const intent = z
+					.object({
+						kind: z.enum(["planter", "discovery", "sending_church", "network"]),
+						intent: z.string().regex(/^[a-f0-9]{64}$/),
+						organizationName: z.string().nullable().default(null),
+					})
+					.parse(JSON.parse(saved));
+				await pending(resultBody.user.id, intent.kind, intent.intent, intent.organizationName);
+			}
+			return { status: "signed_in", response: result };
+		} catch (error) {
+			await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
+			throw error;
+		}
+	}
+	async function registeredSignIn(
+		request: Request,
+		email: string,
+		password: string,
+		ip: string | null,
+		created: string | null,
+		correlationId: string,
+	): Promise<Response> {
+		try {
+			const signedIn = await passwordSignIn(request, email, password, ip, created);
+			if (signedIn.status === "deletion_scheduled") return json({ status: "sign_in_required", refusal: null });
+			const next = created ? landingFor({ status: "pending_domain", plant: "none" }) : LANDING_ROUTE;
+			return cookies(
+				json({ status: "signed_in", next } satisfies z.output<typeof registrationResult>),
+				signedIn.response,
+			);
+		} catch (error) {
+			const code = error instanceof identityRefusals.Refusal ? error.code : "unavailable";
+			if (code === "invalid_credentials" || code === "unauthenticated")
+				return json({ status: "sign_in_required", refusal: null });
+			if (code === "unavailable") config.diagnostic({ correlationId, outcome: "unknown" });
+			const details = error instanceof identityRefusals.Refusal ? error.details : {};
+			return json({
+				status: "sign_in_required",
+				refusal: identityRefusals.refused(code, details, correlationId).error,
+			} satisfies z.output<typeof registrationResult>);
+		}
 	}
 	function cookies(result: Response, source: Response) {
 		for (const value of source.headers.getSetCookie()) result.headers.append("set-cookie", value);
@@ -366,7 +443,7 @@ export function createIdentityService(config: IdentityConfig) {
 					(invitation?.status !== "pending" ||
 						!(await config.invitations?.registrationEligible(v.invitationProof, v.email)))
 				)
-					return json({ status: "continue_identity_proof" });
+					return registeredSignIn(request, v.email, v.password, ip, null, correlationId);
 				const admitted =
 					v.kind !== "invitation" && config.signup === "invite_only"
 						? await admitCode(v.code ?? "", ip, earlyAccessOf)
@@ -404,12 +481,12 @@ export function createIdentityService(config: IdentityConfig) {
 						config.diagnostic({ correlationId, outcome: "reporting_pending" });
 					}
 					if (registration) await budget.finish(registration, true);
-					return json({ status: "continue_identity_proof" });
+					return registeredSignIn(request, v.email, v.password, ip, null, correlationId);
 				}
 				const claim = admitted ? await earlyAccess.claim(admitted) : null;
 				if (admitted && !claim) deny("invalid_code");
 				const result = await call(request, "sign-up/email", { email: v.email, name: v.name, password: v.password });
-				let used = false;
+				let used: string | null = null;
 				if (result.ok) {
 					const created = z.object({ user: z.object({ id: z.uuid() }) }).safeParse(await result.json());
 					const row = await config.authDb
@@ -421,7 +498,7 @@ export function createIdentityService(config: IdentityConfig) {
 							const account = await pending(z.uuid().parse(row[0].id), kind, intent, organizationName);
 							if (created.success && created.data.user.id === row[0].id) {
 								if (claim) await earlyAccess.attach(claim, account.id);
-								used = true;
+								used = row[0].id;
 								later("send-verification-email", v.email, correlationId);
 							}
 						} catch {
@@ -431,47 +508,13 @@ export function createIdentityService(config: IdentityConfig) {
 				} else config.diagnostic({ correlationId, outcome: "unknown" });
 				if (claim && !used) await earlyAccess.release(claim);
 				if (registration) await budget.finish(registration, true);
-				return json({ status: "continue_identity_proof" });
+				return registeredSignIn(request, v.email, v.password, ip, used, correlationId);
 			}
 			if (path === "sign-in/email") {
-				const v = signInRequest.parse(input),
-					reservation = await budget.reserve("login", v.email, ip);
-				const result = await call(request, path, { email: v.email, password: v.password });
-				if (!result.ok) {
-					await budget.finish(reservation, false);
-					deny("invalid_credentials");
-				}
-				const resultBody = z.object({ token: z.string(), user: z.object({ id: z.uuid() }) }).parse(await result.json());
-				try {
-					await budget.finish(reservation, true);
-					const found = await lookupIdentityAccount(config.db, resultBody.user.id);
-					if (found?.blocked) {
-						await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
-						if (!found.scheduled) deny("unauthenticated");
-						return json({ status: "deletion_scheduled" });
-					}
-					if (!found) {
-						const native = await config.authDb
-							.select({ email: tables.auth_user.email, created_at: tables.auth_user.created_at })
-							.from(tables.auth_user)
-							.where(eq(tables.auth_user.id, resultBody.user.id));
-						const u = z.object({ email: z.email(), created_at: z.date() }).parse(native[0]);
-						const saved = await budget.registrationIntent(u.email, u.created_at);
-						if (!saved) return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
-						const intent = z
-							.object({
-								kind: z.enum(["planter", "discovery", "sending_church", "network"]),
-								intent: z.string().regex(/^[a-f0-9]{64}$/),
-								organizationName: z.string().nullable().default(null),
-							})
-							.parse(JSON.parse(saved));
-						await pending(resultBody.user.id, intent.kind, intent.intent, intent.organizationName);
-					}
-					return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), result);
-				} catch (error) {
-					await config.authDb.delete(tables.auth_session).where(eq(tables.auth_session.token, resultBody.token));
-					throw error;
-				}
+				const v = signInRequest.parse(input);
+				const signedIn = await passwordSignIn(request, v.email, v.password, ip, null);
+				if (signedIn.status === "deletion_scheduled") return json(signedIn);
+				return cookies(json({ status: "signed_in", returnTo: safeReturn(v.returnTo) }), signedIn.response);
 			}
 			if (path === "request-password-reset" || path === "send-verification-email") {
 				const v = passwordRecoveryRequest.parse(input);

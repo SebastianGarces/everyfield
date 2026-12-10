@@ -828,7 +828,8 @@ test("AC:PROVIDER48-001 a fault at the credential, the claim, the seat or the au
 		assert.deepEqual(await rowsAfter(), nothing, on);
 	}
 	assert.deepEqual(await (await register(native, { kind: "invitation", invitationProof: invited.proof })).json(), {
-		status: "continue_identity_proof",
+		status: "signed_in",
+		next: "/home",
 	});
 	await f.admin.execute(sql`UPDATE auth_user SET email_verified=true WHERE email=${email}`);
 	const login = await native("sign-in/email", { email, password });
