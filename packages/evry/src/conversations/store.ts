@@ -28,6 +28,8 @@ import {
 	readable,
 	reviewMap,
 	reviewsOf,
+	signupCodes,
+	signupCodesOf,
 } from "../proposals/review.ts";
 import { attachment, attachmentsOf, attachmentState, ATTACHMENTS, stagedIn } from "../attachments/store.ts";
 
@@ -210,6 +212,10 @@ export async function openLatestConversation(db: Database, actor: EvryActor) {
 	);
 }
 
+const listedIn = (page: SQL, operation: string, kind: string) =>
+	sql`SELECT (r->>'id')::uuid FROM (${page}) e CROSS JOIN jsonb_array_elements(coalesce(e.body->'result'->'rows','[]'::jsonb)) r
+		WHERE e.kind='tool_result' AND e.body->>'operation'=${operation} AND r->>'kind'=${kind} AND r->>'id' ~ ${UUID_TEXT}`;
+
 async function conversationPage(db: Database, actor: EvryActor, id: SQL, cursor: number) {
 	const page = sql`SELECT * FROM conversation_event WHERE conversation_id=c.id AND sequence>${cursor} ORDER BY sequence LIMIT ${EVENT_PAGE}`;
 	const r = await db.execute(sql`
@@ -218,11 +224,8 @@ async function conversationPage(db: Database, actor: EvryActor, id: SQL, cursor:
 			coalesce((SELECT jsonb_agg(jsonb_build_object('sequence',e.sequence,'turnId',e.turn_id,'kind',e.kind,'body',e.body,'createdAt',e.created_at) ORDER BY e.sequence)
 				FROM (${retainedEvents(page)}) e), '[]'::jsonb) AS events,
 			${reviewsOf(actor, sql`SELECT DISTINCT (e.body->'result'->>'proposalId')::uuid FROM (${page}) e WHERE e.kind='tool_result' AND e.body->'result'->>'proposalId' IS NOT NULL`)} AS reviews,
-			${invitationCodesOf(
-				actor,
-				sql`SELECT (r->>'id')::uuid FROM (${page}) e CROSS JOIN jsonb_array_elements(coalesce(e.body->'result'->'rows','[]'::jsonb)) r
-				WHERE e.kind='tool_result' AND e.body->>'operation'='seats.listInvitations' AND r->>'kind'='invitation' AND r->>'id' ~ ${UUID_TEXT}`,
-			)} AS invitation_codes
+			${invitationCodesOf(actor, listedIn(page, "seats.listInvitations", "invitation"))} AS invitation_codes,
+			${signupCodesOf(actor, listedIn(page, "associations.listCodes", "signup_code"))} AS signup_codes
 		FROM conversation c WHERE c.id=${id} AND ${visible(actor, "c")}`);
 	if (!r.rows.length) return null;
 	const row = z
@@ -232,6 +235,7 @@ async function conversationPage(db: Database, actor: EvryActor, id: SQL, cursor:
 			events: z.array(eventRow),
 			reviews: reviewMap,
 			invitation_codes: invitationCodes,
+			signup_codes: signupCodes,
 		})
 		.parse(r.rows[0]);
 	return {
@@ -242,6 +246,7 @@ async function conversationPage(db: Database, actor: EvryActor, id: SQL, cursor:
 		events: row.events,
 		reviews: row.reviews,
 		invitationCodes: row.invitation_codes,
+		signupCodes: row.signup_codes,
 		more: row.events.length === EVENT_PAGE,
 	};
 }
@@ -447,7 +452,7 @@ export async function retryTurn(db: Database, actor: EvryActor, conversationId: 
 }
 
 const REVIEW_PAGE = 24;
-const reviewRow = proposalRow.omit({ invitationShare: true }).extend({
+const reviewRow = proposalRow.omit({ invitationShare: true, signupCode: true }).extend({
 	delivery: z.strictObject({ delivered: z.number(), total: z.number() }).nullable(),
 });
 export type ReviewOutcome = z.infer<typeof reviewRow>;

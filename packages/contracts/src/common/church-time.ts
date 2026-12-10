@@ -70,6 +70,18 @@ export function localChurchTime(localDate: string, localTime: string, zone: stri
 	return `${dateText(localDate, thisYear)} · ${localChurchClock(localDate, localTime, zone)}`;
 }
 
+export function formatStamp(instant: string, zone: string): string {
+	return new Intl.DateTimeFormat("en-US", {
+		timeZone: zone,
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+		hour: "numeric",
+		minute: "2-digit",
+		timeZoneName: "short",
+	}).format(new Date(instant));
+}
+
 type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };
 
 export function meetingWhenText(m: MeetingWhen): string {

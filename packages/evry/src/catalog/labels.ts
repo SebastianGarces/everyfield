@@ -1,3 +1,5 @@
+import { formatStamp } from "@everyfield/contracts/common";
+import type { SignupCode } from "@everyfield/contracts/identity";
 import { PHASE_NAME as CATALOG_PHASE_NAME } from "@everyfield/contracts/phases";
 
 export const ROLE_LABEL = { owner: "Owner", admin: "Admin", member: "Member" } as const;
@@ -13,6 +15,39 @@ export const SHARING_CATEGORY_LABEL = {
 } as const;
 export type SharingCategory = keyof typeof SHARING_CATEGORY_LABEL;
 export const SHARING_CATEGORIES = Object.keys(SHARING_CATEGORY_LABEL) as [SharingCategory, ...SharingCategory[]];
+
+const SIGNUP_CODE_STATE = {
+	open: "Open",
+	used: "Used up",
+	expired: "Expired",
+	revoked: "Revoked",
+} as const satisfies Record<SignupCode["state"], string>;
+type ShownSignupCode = Omit<SignupCode, "code">;
+export const signupCodeMade = (c: ShownSignupCode) => formatStamp(c.createdAt, c.zone);
+export const signupCodeUse = (c: ShownSignupCode) => `Used ${c.used} of ${c.maxUses}`;
+export const signupCodeEnds = (c: ShownSignupCode) =>
+	c.state === "revoked" && c.revokedAt
+		? `revoked ${formatStamp(c.revokedAt, c.zone)}`
+		: `${c.state === "expired" ? "expired" : "expires"} ${formatStamp(c.expiresAt, c.zone)}`;
+export const signupCodeSourceRow = (c: ShownSignupCode) => ({
+	kind: "signup_code" as const,
+	id: c.codeId,
+	label: `Made ${signupCodeMade(c)}`,
+	fields: {
+		state: SIGNUP_CODE_STATE[c.state],
+		uses: signupCodeUse(c),
+		ends: signupCodeEnds(c),
+		joined:
+			c.uses
+				.map((u) =>
+					[u.displayName ?? "Removed account", u.email, `joined ${formatStamp(u.at, c.zone)}`]
+						.filter(Boolean)
+						.join(" · "),
+				)
+				.join("\n") || null,
+		...(c.used > c.uses.length && { joinedShown: `Latest ${c.uses.length} of ${c.used} people` }),
+	},
+});
 
 export const ZONE_NAME: Readonly<Record<string, string>> = {
 	"America/New_York": "Eastern",

@@ -39,6 +39,7 @@ test("the Invitations card shows each pending invitation's own code and link wit
 		originalTotal: null,
 		photos: {},
 		shares: SHARES,
+		signupCodes: {},
 	});
 	for (const [email, id] of [
 		["ana@example.test", ANA],
@@ -65,6 +66,7 @@ test("Copy code and Copy link put exactly the code and the link on the clipboard
 		originalTotal: null,
 		photos: {},
 		shares: SHARES,
+		signupCodes: {},
 	});
 	await card.click("Copy code");
 	assert.deepEqual(written, ["K7M2QX"]);
@@ -83,6 +85,7 @@ test("Copy code and Copy link put exactly the code and the link on the clipboard
 		originalTotal: null,
 		photos: {},
 		shares: SHARES,
+		signupCodes: {},
 	});
 	await failing.click("Copy code");
 	assert.ok(failing.lines().includes("Couldn't copy. Select the text to copy it."));
@@ -101,6 +104,7 @@ test("a sharing-invitation card with the same row id never shows a seat code", a
 		originalTotal: null,
 		photos: {},
 		shares: SHARES,
+		signupCodes: {},
 	});
 	assert.doesNotMatch(card.text(), /K7M2QX|Copy/);
 	await card.unmount();

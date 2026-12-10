@@ -842,6 +842,13 @@ const VIEWS: Record<string, OpView> = {
 		counts: "invitation",
 		empty: "No link invitation is waiting.",
 	},
+	"associations.listCodes": {
+		title: "Sign-up codes",
+		noun: ["code", "codes"],
+		icon: "signup_code",
+		counts: "signup_code",
+		empty: "No sign-up codes yet.",
+	},
 	"associations.getHistory": {
 		title: "Link history",
 		noun: ["entry", "entries"],
@@ -1197,6 +1204,9 @@ export type RowView = {
 	preview?: TemplateFill;
 	ownPhoto?: true;
 	invitation?: string;
+	signupCode?: string;
+	people?: string[];
+	peopleShown?: string;
 };
 export type TemplateFill = {
 	templateId: string;
@@ -1269,6 +1279,7 @@ function noTasks(facts: Record<string, unknown>) {
 }
 function emptyText(view: OpView, operation: string, facts: Record<string, unknown>): string {
 	if (operation === "tasks.list") return noTasks(facts);
+	if (operation === "associations.listCodes" && text(facts.refused)) return String(facts.refused);
 	if (operation === "wiki.contextGuide" && text(facts.page)) return `${String(facts.page)} has no guide.`;
 	if (operation === "wiki.articles.list" && text(facts.section))
 		return facts.sectionFound === false
@@ -2060,6 +2071,20 @@ function rowView(operation: string, row: SourceRow): RowView {
 				avatar: null,
 				invitation: row.id,
 			};
+		case "signup_code": {
+			const joined = text(fields.joined);
+			const shown = text(fields.joinedShown);
+			return {
+				...plain,
+				name: row.label,
+				line: [text(fields.uses), text(fields.ends)].filter(Boolean).join(" · "),
+				mark: { kind: "status", text: String(fields.state), warn: false },
+				avatar: null,
+				signupCode: row.id,
+				...(joined && { people: joined.split("\n") }),
+				...(shown && { peopleShown: `${shown}. Sharing and privacy lists everyone.` }),
+			};
+		}
 		case "connection":
 			return {
 				...plain,
@@ -2755,7 +2780,11 @@ export function cardView(
 	if (!missing) facts.push(...wikiFacts(operation, totals));
 	if (result.withheldRows)
 		facts.push(`${counted(result.withheldRows, "row is", "rows are")} no longer available and not shown.`);
-	if (result.completeness === "partial")
+	if (operation === "associations.listCodes" && !missing && result.completeness === "partial")
+		facts.push(
+			`This list is partial. In all: ${counted(result.total ?? rowCount, "code")} and ${counted(num(totals.joinedInAll), "person", "people")} joined.${result.next !== null ? ` Ask Evry for page ${result.next}.` : ""}`,
+		);
+	else if (result.completeness === "partial")
 		facts.push(
 			result.next !== null
 				? `More ${many} match. Ask Evry for page ${result.next}.`

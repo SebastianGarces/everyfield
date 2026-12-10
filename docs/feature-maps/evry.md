@@ -92,7 +92,7 @@ agent-browser find role textbox text --name "Message Evry" --exact
 
 #### evry.panel#ask-and-read
 
-A question runs one turn in the person's own conversation; what Evry read comes back as a card of linked rows from this church only. An Owner's or Admin's Invitations card shows each code and link, with copy.
+A question runs one turn in the person's own conversation; what Evry read comes back as a card of linked rows from this church only. Owners and Admins copy codes and links on Invitations and Sign-up codes.
 
 - Operations: evry.submitTurn, evry.invokeRead
 - Catalog: EVR-003, EVR-005, EVR-008
@@ -210,7 +210,7 @@ After a seat moves church, Approve on the old church's change is refused and it 
 
 #### evry.review#approve-change
 
-Approve runs a prepared change once and its page shows the new value. An invite or resend shows its email's delivery; a completed invite or resend still pending shows its code and link with copy.
+Approve runs a prepared change once and its page shows the new value. An invite or resend shows its email's delivery; a new invite, resend or sign-up code still open shows its code and link with copy.
 
 - Operations: evry.approveProposal, evry.executeProposal
 - Catalog: EVR-012, EVR-013, EVR-014

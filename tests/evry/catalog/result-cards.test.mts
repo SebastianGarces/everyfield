@@ -489,6 +489,11 @@ const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResu
 			VALUES(${id},${PLANT},${GRACE_AUSTIN},'Hope Fellowship',1)`);
 		return read("associations.listInvitations", {});
 	},
+	"associations.listCodes": async () => {
+		await church.admin.execute(sql`INSERT INTO organization_code(organization_id,code,max_uses,expires_at)
+			VALUES(${church.actors.network.owner.id},${"CARD22"},25,clock_timestamp()+interval '30 days')`);
+		return withNative("associations.listCodes", church.actors.network, {});
+	},
 	"associations.getHistory": () => withNative("associations.getHistory", church.actors.owner, {}),
 	"settings.getSection": () => withNative("settings.getSection", church.actors.owner, { section: "church" }),
 	"organizations.getProfile": () => withNative("organizations.getProfile", church.actors.network, {}),

@@ -1,7 +1,14 @@
 import { appPage } from "@everyfield/contracts/wiki";
 import { z } from "zod";
 import { plainText } from "../../../components/markdown.ts";
-import { review, shareCode, type InvitationShare, type Review } from "../review/model.ts";
+import {
+	review,
+	shareCode,
+	signupShare,
+	type InvitationShare,
+	type Review,
+	type SignupShare,
+} from "../review/model.ts";
 
 export const conversation = z.object({
 	id: z.string(),
@@ -100,6 +107,7 @@ const sourceRow = z.object({
 		"item",
 		"seat",
 		"invitation",
+		"signup_code",
 		"connection",
 		"step",
 		"relationship",
@@ -201,6 +209,10 @@ export const readConversation = z.object({
 		z.string(),
 		z.lazy(() => shareCode),
 	),
+	signupCodes: z.record(
+		z.string(),
+		z.lazy(() => signupShare),
+	),
 	more: z.boolean(),
 });
 export type ReadConversation = z.infer<typeof readConversation>;
@@ -245,6 +257,7 @@ export type State = {
 	live: Readonly<Record<string, string>>;
 	reviews: Readonly<Record<string, Review | null>>;
 	invitationShares: Readonly<Record<string, InvitationShare>>;
+	signupCodes: Readonly<Record<string, SignupShare>>;
 };
 
 export const EMPTY: State = {
@@ -256,6 +269,7 @@ export const EMPTY: State = {
 	live: {},
 	reviews: {},
 	invitationShares: {},
+	signupCodes: {},
 };
 
 export const UNSHOWN = new Set(["evry.readDraft", "evry.updateDraft", "evry.readReview"]);
@@ -272,12 +286,14 @@ export function opened(read: ReadConversation): State {
 		activeTurnId: read.run?.turnId ?? null,
 		reviews: read.reviews,
 		invitationShares: read.invitationShares,
+		signupCodes: read.signupCodes,
 	};
 }
 
-export const shared = (state: State, read: Pick<ReadConversation, "invitationShares">): State => ({
+export const shared = (state: State, read: Pick<ReadConversation, "invitationShares" | "signupCodes">): State => ({
 	...state,
 	invitationShares: { ...state.invitationShares, ...read.invitationShares },
+	signupCodes: { ...state.signupCodes, ...read.signupCodes },
 });
 
 export const cursor = (state: State) => state.events.at(-1)?.sequence ?? 0;

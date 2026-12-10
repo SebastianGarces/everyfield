@@ -123,6 +123,7 @@ const LATER = new Set<string>([
 	...PLAN_WRITES,
 	...Object.keys(INVITATION_COMMANDS),
 	...WORKFLOW_READS.map((a) => a.operation),
+	"associations.listCodes",
 	"documents.importTextOrWord",
 	...Object.keys(WIKI_COMMANDS).filter((op) => op.startsWith("wiki.organizationArticles.")),
 	"organizationIntelligence.readHistory",

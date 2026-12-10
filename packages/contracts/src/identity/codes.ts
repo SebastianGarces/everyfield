@@ -71,6 +71,8 @@ export const organizationCode = z.strictObject({
 	state: earlyAccessInvitation.shape.state,
 });
 export type OrganizationCode = z.infer<typeof organizationCode>;
+export const signupCode = organizationCode.extend({ used: z.number().int().min(0), zone: z.string().min(1) });
+export type SignupCode = z.infer<typeof signupCode>;
 export const organizationCodeList = z.strictObject({
 	items: z.array(organizationCode).max(200),
 	zone: z.string().min(1),
