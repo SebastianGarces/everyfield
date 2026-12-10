@@ -65,7 +65,11 @@ async function preLaunchPlant() {
 		nativePorts().onboarding.createPlant(
 			tx,
 			{ session: accounts.seatless.session, selected: { kind: "account", id: accounts.seatless.id } } as never,
-			{ requestKey: randomUUID(), expectedRevision: "1", input: { name: "Harbor Church", confirmed: true } } as never,
+			{
+				requestKey: randomUUID(),
+				expectedRevision: "1",
+				input: { name: "Harbor Church", timeZone: "America/Chicago", confirmed: true },
+			} as never,
 		),
 	);
 	assert.equal(created.status, "ok");

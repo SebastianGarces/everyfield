@@ -5,10 +5,12 @@ import {
 	tenantId,
 	timeZone,
 	nextRevision,
+	type TimeZone,
 } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/onboarding";
 import { organizationOwner, plantOwner, sharingChoices } from "@everyfield/contracts/organizations";
 import { and, eq, isNull, sql } from "@everyfield/db/query";
+import { canonicalTimeZone } from "@everyfield/db/schema";
 import * as t from "@everyfield/db/tables";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -70,7 +72,6 @@ const off = {
 	shared_findings: false,
 } satisfies z.output<typeof sharingChoices>;
 export const pending = { status: "pending" } as const;
-const ZONE = timeZone.parse("America/Chicago");
 const startRow = z.object({ seats: z.number().int(), setup: z.boolean(), discovery: z.boolean() });
 const conversionStart = z.object({
 	seats: z.number().int(),
@@ -114,6 +115,13 @@ export async function profile(tx: Tx, accountId: string, d: typeof t.discovery.$
 		documentProposals: [],
 	};
 }
+function supportedZone(input: TimeZone): TimeZone {
+	try {
+		return timeZone.parse(canonicalTimeZone(input));
+	} catch {
+		return deny("invalid_input");
+	}
+}
 async function eligible(tx: Tx, ctx: WriteContext, kind: "planter" | "discovery") {
 	if (ctx.selected.kind !== "account") deny("unavailable");
 	const a = await actor(tx, ctx, true, true);
@@ -138,6 +146,7 @@ async function provision(
 	cx: NewCommand,
 	account: typeof t.account.$inferSelect,
 	input: z.infer<typeof c.plantBasics>,
+	zone: TimeZone,
 	displayName: string,
 	leads: boolean,
 ) {
@@ -149,7 +158,7 @@ async function provision(
 		.values({
 			id: plantId,
 			name: input.name,
-			timezone: ZONE,
+			timezone: zone,
 			warning_days: 7,
 			alert_days: 14,
 			digest_weekday: 0,
@@ -263,6 +272,7 @@ export function creation(effects: OnboardingEffects) {
 		async createPlant(tx: Tx, ctx: WriteContext, raw: unknown) {
 			return reply(tx, async () => {
 				const q = parse(c.createPlantRequest, raw),
+					zone = supportedZone(q.input.timeZone),
 					a = await eligible(tx, ctx, "planter");
 				const cx = await begin(tx, ctx, a.account.id, "onboarding.createPlant", q);
 				if (cx.kind === "replay")
@@ -276,7 +286,7 @@ export function creation(effects: OnboardingEffects) {
 				if (state.seats || state.setup) deny("active_seat_conflict");
 				if (state.discovery) deny("association_resolution_required");
 				revision(q.expectedRevision, a.account.revision);
-				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name, false);
+				const result = await provision(tx, cx, a.account, q.input, zone, a.principal.display_name, false);
 				const link = codeLinkOf(started);
 				if (link) await connectByCode(tx, cx, link, { kind: "plant", id: result.plant.id, name: q.input.name });
 				await effects.enqueue(
@@ -383,6 +393,7 @@ export function creation(effects: OnboardingEffects) {
 		async convertDiscovery(tx: Tx, ctx: WriteContext, raw: unknown) {
 			return reply(tx, async () => {
 				const q = parse(c.convertDiscoveryRequest, raw),
+					zone = supportedZone(q.input.timeZone),
 					a = await eligible(tx, ctx, "discovery");
 				const cx = await begin(tx, ctx, a.account.id, "discovery.convertToPlant", q);
 				if (cx.kind === "replay")
@@ -438,11 +449,11 @@ export function creation(effects: OnboardingEffects) {
 				for (const ending of q.input.ended) revision(ending.expectedRelationshipRevision, matched(ending).revision);
 				const decided = new Set([...q.input.relationships, ...q.input.ended].map((r) => r.relationshipId));
 				if (links.some((link) => link.active && !decided.has(link.id))) deny("conflict");
-				const result = await provision(tx, cx, a.account, q.input, a.principal.display_name, true);
+				const result = await provision(tx, cx, a.account, q.input, zone, a.principal.display_name, true);
 				const done = doneSteps(d.steps);
 				carryTasks(
 					{ ...cx, actor: { accountId: a.account.id, plantId: result.plant.id } },
-					ZONE,
+					zone,
 					{ accountId: accountId.parse(a.account.id), displayName: a.principal.display_name, seated: true },
 					starter.items.map((i) => ({
 						title: i.title,

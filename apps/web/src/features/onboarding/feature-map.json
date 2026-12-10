@@ -53,8 +53,8 @@
 							"name": "Start your church"
 						},
 						{
-							"role": "textbox",
-							"name": "Church name"
+							"role": "combobox",
+							"name": "Time zone"
 						},
 						{
 							"role": "button",
@@ -181,7 +181,7 @@
 			"behaviors": [
 				{
 					"id": "create-church",
-					"says": "A church name and the box saying you set it up yourself create the church in Phase 1, with you as its Owner.",
+					"says": "A name, a time zone (filled from the browser) and the self-setup box create the church in Phase 1, with you as Owner.",
 					"catalog": ["IDN-013"],
 					"operations": ["onboarding.createPlant"],
 					"proof": {
@@ -806,7 +806,7 @@
 				},
 				{
 					"id": "start-church",
-					"says": "Start a church names each sending church or network, keeps every link unless the planter ends it, and says who can cover the seat.",
+					"says": "Start a church names each sending church or network, asks for the time zone the church and its carried tasks use, keeps every link unless the planter ends it, and says who can cover the seat.",
 					"catalog": ["IDN-016"],
 					"operations": ["discovery.convertToPlant"],
 					"proof": {

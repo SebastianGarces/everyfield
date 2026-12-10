@@ -79,7 +79,7 @@ async function up(origin: string) {
 			{
 				requestKey: randomUUID(),
 				expectedRevision: "1",
-				input: { name: "Harvest Point", locality: { city: "Austin" }, confirmed: true },
+				input: { name: "Harvest Point", locality: { city: "Austin" }, timeZone: "America/Chicago", confirmed: true },
 			} as never,
 		),
 	);

@@ -189,7 +189,10 @@ async function conversion(p: Account) {
 	const profile = ok(await gatedTransaction(db, (tx) => api.getDiscoveryProfile(tx, ctx(p), {})));
 	if (profile.status !== "active") assert.fail(JSON.stringify(profile));
 	const { discoveryId, revision } = profile.profile;
-	return command({ discoveryId, name: "New Hope", confirmed: true, relationships: [], ended: [] }, revision);
+	return command(
+		{ discoveryId, name: "New Hope", timeZone: "Pacific/Auckland", confirmed: true, relationships: [], ended: [] },
+		revision,
+	);
 }
 const convert = async (p: Account, q?: object) =>
 	gatedTransaction(db, async (tx) => api.convertDiscovery(tx, ctx(p), q ?? (await conversion(p))));
@@ -220,9 +223,20 @@ test("AC:TARGET-IDN-016 AC:TARGET-TSK-015 conversion carries every step into the
 	view = ok(await tick(p, view, THIRD));
 	const doneAt = new Map(view.steps.map((s) => [s.title, s.doneAt]));
 	const q = await conversion(p);
+	for (const timeZone of [undefined, "Mars/Olympus", "Etc/GMT+5"])
+		refused(await convert(p, { ...q, requestKey: randomUUID(), input: { ...q.input, timeZone } }), "invalid_input");
+	assert.equal(ok(await steps(p)).steps.length, KEYS.length, "a refused conversion leaves Discovery open");
 	const converted = ok(await convert(p, q));
 	if (converted.status !== "converted") assert.fail(JSON.stringify(converted));
 	const plant = converted.plant.id;
+	const zones = await admin.execute(
+		sql`SELECT DISTINCT p.timezone FROM plant p JOIN task t ON t.plant_id=p.id WHERE p.id=${plant}::uuid`,
+	);
+	assert.deepEqual(
+		zones.rows,
+		[{ timezone: "Pacific/Auckland" }],
+		"the church and its carried tasks read the chosen zone",
+	);
 	const carried = await tasksOf(plant);
 	assert.deepEqual(
 		carried.map((r) => [r.title, r.status, r.due_kind, r.category, r.assignees]),
