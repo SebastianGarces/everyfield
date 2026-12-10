@@ -74,6 +74,25 @@ The Wiki home's **Suggested** list for a Discovery planter (a seatless account w
 | DOC-013 | Budget Worksheet — XLSX; monthly/annual planner with live formulas/totals. |
 | DOC-014 | Launch Sunday Checklists — PDF; authoritative checklist content/layout. |
 
+### Documents on a ministry page
+
+Each ministry page has a Documents card for every Owner, Admin and Member. It lists the templates mapped to the ministry, then the church plant's live church documents made from those templates, and links to Documents and Church documents. The mapping follows the ministry's template key, never its name, so a renamed ministry keeps its templates:
+
+| Ministry template key | Templates |
+|---|---|
+| leadership | board-meeting-agenda, bylaws, conflict-of-interest-policy, financial-controls-policy, first-year-budget, budget-worksheet |
+| administration | first-year-budget, budget-worksheet, financial-controls-policy |
+| worship | launch-sunday-checklists |
+| childrens_ministry | child-protection-policy, launch-sunday-checklists |
+| assimilation | response-card, guest-sign-in-sheet, follow-up-letter, launch-sunday-checklists |
+| small_groups | member-expectations |
+| facilities | launch-sunday-checklists |
+| technology | launch-sunday-checklists |
+| prayer | prayer-letter, launch-sunday-checklists |
+| promotion, and ministries the church made itself | none |
+
+A template in the Documents library opens there, selected. A template that is only under Church documents, New from template opens that picker on the template, and only Owners and Admins see it listed. The card never lists archived or deleted documents. A ministry with nothing mapped says so.
+
 DOC-002 merges only the catalog's closed fields; explicit nonempty input wins authorized defaults. Use current plant name, actual named leader identity rather than current requester's name, and typed launch local date. Each field ≤2,000 characters, combined merge text ≤16 KiB and subject IDs same scoped parent; required catalog fields are enforced server-side. Unknown format is rejected for mutation; browse may offer the first supported format. Preview is side-effect-free and generation is typed POST/command, never a mutating GET.
 
 Render the same approved immutable template content/version and frozen inputs for preview and saved output. Preview gives exact PDF bytes, structural DOCX paragraphs/tables/footer or XLSX sheets/cells/formulas with truthful layout limitations. Bounds: artifact ≤8 MiB, parsed XML ≤2 million characters, ≤1,000 content blocks, XLSX ≤20 sheets/500 rows/50 columns. Test real file open/MIME/formulas and hash equality, not filenames/screenshots alone. Exports are editable external artifacts; changes/signatures/response cards never ingest back automatically, create financial records, contact facts or training credit.

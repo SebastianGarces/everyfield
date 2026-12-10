@@ -87,6 +87,7 @@ import {
 	type Role,
 	type SetupForm,
 } from "./model.ts";
+import { DocumentsCard } from "./DocumentsCard.tsx";
 import { MeetingsCard } from "./MeetingsCard.tsx";
 import { ChartTree } from "./OrgChart.tsx";
 import { LeaderLine, TeamBadge, TeamIcon } from "./parts.tsx";
@@ -561,6 +562,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 						now={data.now}
 						canPlan={data.admin && !t.archived}
 					/>
+					<DocumentsCard documents={data.documents} />
 					<Card>
 						<CardHeader>
 							<CardHeading>
