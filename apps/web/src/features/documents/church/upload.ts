@@ -1,13 +1,13 @@
 import { BAD_FILE } from "./refusal.ts";
-import { churchUploadProblem, checkChurchUpload } from "@everyfield/contracts/documents";
+import { churchUploadProblem, checkChurchUpload, type SignedChurchUpload } from "@everyfield/contracts/documents";
 import { sendTwice } from "../../../components/save/model.ts";
-import { putFile, type SignedPut } from "../../../components/save/put-file.ts";
+import { putFile } from "../../../components/save/put-file.ts";
 import { saveChurchUpload, signChurchUpload } from "./actions.ts";
 
 export type ChosenFile = {
 	file: File;
 	requestKey: string;
-	signed: SignedPut | null;
+	signed: SignedChurchUpload | null;
 	signedAt: number;
 	stored: boolean;
 };
@@ -46,7 +46,7 @@ export const suggestedName = (file: File) =>
 		.slice(0, 200)
 		.trim();
 
-const usable = (chosen: ChosenFile): chosen is ChosenFile & { signed: SignedPut } =>
+const usable = (chosen: ChosenFile) =>
 	!!chosen.signed &&
 	(chosen.stored
 		? Date.now() - chosen.signedAt < STORED_FOR_MS

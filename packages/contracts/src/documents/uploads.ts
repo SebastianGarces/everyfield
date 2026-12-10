@@ -29,8 +29,7 @@ export const churchUploadTypeOf = (mediaType: string) =>
 const typeOfName = (name: string) =>
 	churchUploadType.options.find((type) => CHURCH_UPLOAD_TYPES[type].endings.includes(endingOf(name))) ?? null;
 
-export const churchUploadFault = z.enum(["empty", "too_large", "type", "macros", "content"]);
-export type ChurchUploadFault = z.infer<typeof churchUploadFault>;
+export type ChurchUploadFault = "empty" | "too_large" | "type" | "macros" | "content";
 
 const KINDS = "PDF, Word (.docx), Excel (.xlsx), JPEG or PNG";
 export const CHURCH_UPLOAD_ACCEPTS = `${KINDS}, up to 10 MB`;

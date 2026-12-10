@@ -1,7 +1,5 @@
-export type SignedPut = { uploadId: string; url: string; headers: Record<string, string>; expiresAt: string };
-
 export function putFile(
-	signed: SignedPut,
+	signed: { url: string; headers: Record<string, string> },
 	file: File,
 	onProgress: (share: number) => void,
 ): Promise<"stored" | "lost" | "refused"> {

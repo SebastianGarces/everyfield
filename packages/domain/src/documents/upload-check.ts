@@ -15,7 +15,6 @@ const JPEG = Buffer.from([0xff, 0xd8, 0xff]);
 
 export function uploadFault(source: Uint8Array, type: ChurchUploadType): ChurchUploadFault | null {
 	const bytes = Buffer.from(source.buffer, source.byteOffset, source.byteLength);
-	if (bytes.length === 0) return "empty";
 	switch (type) {
 		case "pdf":
 			return bytes.subarray(0, 1024).includes("%PDF-") ? null : "content";

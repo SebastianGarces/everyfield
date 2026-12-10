@@ -51,7 +51,6 @@ export function UploadFileButton() {
 		if (running.current || !chosen || !name) return;
 		running.current = true;
 		setForm((now) => ({ ...now, failed: null }));
-		setStep({ at: "sending", share: 0 });
 		const result = await uploadFile(chosen, name, setStep);
 		running.current = false;
 		setStep(null);
