@@ -56,28 +56,38 @@ const gapColumns = (p: SQL) => sql`
 	NOT EXISTS(SELECT FROM person x WHERE x.plant_id=${p} AND x.state='live' AND NOT ${seatPerson}) AS gap_add_people,
 	NOT EXISTS(SELECT FROM meeting m WHERE m.plant_id=${p} AND m.type='vision_meeting' AND m.retired_at IS NULL
 		AND m.status<>'cancelled') AS gap_plan_vision_meeting,
+	NOT EXISTS(SELECT FROM meeting m WHERE m.plant_id=${p} AND m.type='prelaunch_practice' AND m.retired_at IS NULL
+		AND m.status<>'cancelled') AS gap_plan_practice_service,
+	NOT EXISTS(SELECT FROM launch_milestone lm WHERE lm.plant_id=${p} AND lm.template_key='promotion.plan'
+		AND lm.removed_at IS NULL AND lm.completed_at IS NOT NULL) AS gap_choose_promotion_plan,
 	(SELECT count(*) FROM seat s WHERE s.plant_id=${p} AND s.ended_at IS NULL)
 		+ (SELECT count(*) FROM invitation i WHERE i.tenant_id=${p} AND i.purpose='seat' AND i.state='pending') <= 1
 		AS gap_invite_team,
 	NOT EXISTS(SELECT FROM launch l WHERE l.plant_id=${p} AND (l.target_date IS NOT NULL OR l.actual_date IS NOT NULL))
 		AS gap_set_launch_date,
-	(SELECT onboarding_completed_at IS NOT NULL FROM plant WHERE id=${p}) AS setup_complete`;
+	(SELECT onboarding_completed_at IS NOT NULL FROM plant WHERE id=${p}) AS setup_complete,
+	(SELECT phase FROM plant WHERE id=${p}) AS gap_phase`;
 const gapRow = z.object({
 	gap_add_people: z.boolean(),
 	gap_plan_vision_meeting: z.boolean(),
+	gap_plan_practice_service: z.boolean(),
+	gap_choose_promotion_plan: z.boolean(),
 	gap_invite_team: z.boolean(),
 	gap_set_launch_date: z.boolean(),
 	setup_complete: z.boolean(),
+	gap_phase: z.int(),
 });
 function gapsOf(raw: unknown): c.SetupGaps {
 	const r = gapRow.parse(raw);
 	const open: Record<c.SetupStep, boolean> = {
 		add_people: r.gap_add_people,
 		plan_vision_meeting: r.gap_plan_vision_meeting,
+		plan_practice_service: r.gap_plan_practice_service,
+		choose_promotion_plan: r.gap_choose_promotion_plan,
 		invite_team: r.gap_invite_team,
 		set_launch_date: r.gap_set_launch_date,
 	};
-	return { setupComplete: r.setup_complete, gaps: c.SETUP_STEPS.filter((s) => open[s]) };
+	return { setupComplete: r.setup_complete, gaps: c.phaseSetupSteps(r.gap_phase).filter((s) => open[s]) };
 }
 
 const PROMPT_SECTION = "overview_prompts";
