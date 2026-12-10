@@ -144,8 +144,7 @@ async function meetingChoices(db: Reader, authority: RequestActor, raw: unknown)
 	});
 	const meetings = fitting.map((m) => ({ id: m.id, title: meetingTitle(m), when: meetingWhen(m, thisYear) }));
 	const noun = kinds.map((kind) => `${kind} meetings`).join(" or ");
-	const defaultId = (fitting.find((m) => m.upcoming) ?? fitting[0])?.id ?? null;
-	return { applies: true, noun, meetings, defaultId };
+	return { applies: true, noun, meetings, defaultId: meetings[0]?.id ?? null };
 }
 
 type Artifact = { db: Database | Transaction; storage: PrivateStorage | null };

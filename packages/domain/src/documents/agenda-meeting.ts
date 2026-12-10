@@ -17,7 +17,7 @@ export const AGENDA_TEMPLATE: Record<AgendaKind, string> = {
 	board: "board-meeting-agenda",
 };
 export const SIGN_IN_TEMPLATE = "guest-sign-in-sheet";
-export const PRINTED_ZONE: ZoneLabel = "specific";
+const PRINTED_ZONE: ZoneLabel = "specific";
 
 export type AgendaMeeting = {
 	title: string;
@@ -46,9 +46,7 @@ export function meetingKindsFor(templateId: string): AgendaKind[] {
 	);
 }
 
-type MeetingWhen = Pick<MeetingRead, "localDate" | "localTime" | "zone">;
-
-export function meetingWhen(m: MeetingWhen, thisYear: number): string {
+export function meetingWhen(m: Pick<MeetingRead, "localDate" | "localTime" | "zone">, thisYear: number): string {
 	return localChurchTime(m.localDate, m.localTime, m.zone, thisYear, PRINTED_ZONE);
 }
 

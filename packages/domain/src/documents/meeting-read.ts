@@ -49,8 +49,8 @@ export function meetingFactsSql(plantId: string, meetingId: string): SQL {
 const MEETING_CHOICES_MAX = 60;
 const meetingChoice = meetingRead
 	.pick({ type: true, title: true, visionNumber: true, localDate: true, localTime: true, zone: true, leadership: true })
-	.extend({ id: z.string(), upcoming: z.boolean() });
-export type MeetingChoice = z.infer<typeof meetingChoice>;
+	.extend({ id: z.string() });
+type MeetingChoice = z.infer<typeof meetingChoice>;
 
 export async function readMeetingChoices(db: Reader, viewer: PlantViewer): Promise<MeetingChoice[] | null> {
 	const found = await db.execute(sql`SELECT a.access_live, k.choices
@@ -59,7 +59,7 @@ export async function readMeetingChoices(db: Reader, viewer: PlantViewer): Promi
 		LEFT JOIN LATERAL (SELECT coalesce(jsonb_agg(jsonb_build_object(
 				'id', x.id, 'type', x.type, 'title', x.title, 'visionNumber', x.vision_number,
 				'localDate', x.local_date::text, 'localTime', to_char(x.local_time, 'HH24:MI'), 'zone', x.timezone,
-				'leadership', x.leadership, 'upcoming', x.upcoming)
+				'leadership', x.leadership)
 				ORDER BY x.upcoming DESC, CASE WHEN x.upcoming THEN x.starts_at END, x.starts_at DESC, x.id), '[]'::jsonb) AS choices
 			FROM (SELECT m.id, m.type, m.title, m.vision_number, m.local_date, m.local_time, m.timezone, m.starts_at,
 					coalesce(t.template_key='leadership', false) AS leadership, m.starts_at >= now() AS upcoming

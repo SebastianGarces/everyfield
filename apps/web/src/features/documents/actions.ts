@@ -22,7 +22,7 @@ export async function generateDocument(
 	format: unknown,
 	overrides: unknown,
 	requestKey: string,
-	meetingId: string | null = null,
+	meetingId: string | null,
 ): Promise<DocumentOutcome<SavedFile>> {
 	const storage = privateStorage();
 	if (!storage) return storageMissing;

@@ -44,7 +44,7 @@ export type DocumentsQuery = {
 	meeting: string | null;
 };
 
-export type MeetingChoice = { id: string; title: string; when: string };
+type MeetingChoice = { id: string; title: string; when: string };
 export type MeetingChoices = { applies: boolean; noun: string; meetings: MeetingChoice[]; defaultId: string | null };
 export const NO_MEETING = "none";
 const MEETING_FIELDS = new Set(["meeting_date", "meeting_number"]);
@@ -183,7 +183,7 @@ export function overridesOf(
 	template: Template,
 	drafts: Record<string, string>,
 	resolved: Resolved | null,
-	meetingId: string | null = null,
+	meetingId: string | null,
 ) {
 	const overrides: Record<string, string> = {};
 	for (const field of formFields(template, meetingId)) {
