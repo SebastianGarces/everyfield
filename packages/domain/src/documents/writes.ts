@@ -140,7 +140,7 @@ function ownedOperations(view: ScopeOf, edit: ScopeOf) {
 						r.id AS revision_id
 					FROM (SELECT ${gateSql(scope, false)} AS ok) g
 					LEFT JOIN document d ON g.ok AND d.tenant_id = ${scope.tenantId}::uuid AND d.current_revision_id IS NOT NULL
-						AND d.kind NOT IN ('church_document', 'church_template') AND d.archived_at IS NULL
+						AND d.kind NOT IN ('church_document', 'church_template', 'church_file') AND d.archived_at IS NULL
 					LEFT JOIN document_revision r ON r.id = d.current_revision_id AND r.tenant_id = d.tenant_id
 					ORDER BY r.recorded_at DESC NULLS LAST
 					LIMIT ${PAGE}`,
@@ -630,7 +630,7 @@ async function readOwned(db: Database | Transaction, authority: RequestActor, ra
 		FROM (SELECT ${gateSql(scope, false)} AS ok) g
 		LEFT JOIN document d ON g.ok AND d.id = ${input.documentId}::uuid AND d.tenant_id = ${scope.tenantId}::uuid
 			AND d.current_revision_id IS NOT NULL
-			AND d.kind NOT IN ('church_document', 'church_template')
+			AND d.kind NOT IN ('church_document', 'church_template', 'church_file')
 		LEFT JOIN document_revision r ON r.id = d.current_revision_id AND r.tenant_id = d.tenant_id`,
 	);
 	if (!found[0]?.ok || !found[0].id) deny("unavailable");
@@ -1006,7 +1006,7 @@ async function mutateOwned(
 			FROM document d
 			JOIN document_revision r ON r.id = d.current_revision_id AND r.tenant_id = d.tenant_id
 			JOIN gate ON gate.ok
-			WHERE d.id = ${documentId}::uuid AND d.tenant_id = ${scope.tenantId}::uuid AND d.kind NOT IN ('church_document', 'church_template')
+			WHERE d.id = ${documentId}::uuid AND d.tenant_id = ${scope.tenantId}::uuid AND d.kind NOT IN ('church_document', 'church_template', 'church_file')
 		),
 		updated AS (
 			UPDATE document SET

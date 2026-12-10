@@ -8,9 +8,19 @@ import {
 	readMinistryDocuments,
 } from "../../../packages/domain/src/documents/index.ts";
 import { templateFill } from "../../../packages/domain/src/documents/template-fill.ts";
-import { casesFor, seedStorage, tenancyCase, type Tenancy, type TenancyOwner } from "./tenancy-case.mts";
+import { casesFor, seedStorage, stubStorage, tenancyCase, type Tenancy, type TenancyOwner } from "./tenancy-case.mts";
 
 const seeding = seedStorage("tenancy-seed");
+const PDF = Buffer.from("%PDF-1.7 church A lease");
+const uploading = stubStorage("tenancy-seed", (operation) =>
+	operation === "GetBucketAclCommand"
+		? { Grants: [{ Grantee: { ID: "private-owner" }, Permission: "FULL_CONTROL" }] }
+		: {
+				ContentLength: PDF.length,
+				ContentType: "application/pdf",
+				Body: { transformToByteArray: async () => PDF },
+			},
+);
 const POLICY = "conflict-of-interest-policy";
 const AGENDA = "vision-meeting-agenda";
 
@@ -52,6 +62,17 @@ export async function seedDocuments(t: Tenancy) {
 			requestKey: key(),
 		}),
 	);
+	const signed = ok(
+		await docs.signChurchUpload(db, owner, { fileName: "lease.pdf", byteLength: PDF.length }, uploading),
+	);
+	a.upload = ok(
+		await docs.saveChurchUpload(
+			db,
+			owner,
+			{ uploadId: signed.uploadId, title: `${MARK} lease`, requestKey: key() },
+			uploading,
+		),
+	).documentId;
 	const values = ok(
 		await docs.saveNative(db, owner, {
 			title: `${MARK} core values`,
@@ -155,14 +176,21 @@ export function documentsCases(t: Tenancy, who: TenancyOwner) {
 		w("read", () => docs.read(db, who.actor, { documentId: a.native }), gone(a.native)),
 		w("history.list", () => docs["history.list"](db, who.actor, {}), { value: { entries: [] } }),
 		w("history.get", () => docs["history.get"](db, who.actor, { ...doc, revision: 1 }), gone(a.churchDoc)),
-		w("listChurch", () => docs.listChurch(db, who.actor, {}), { value: { documents: [], templates: [] } }),
-		w("listArchivedChurch", () => docs.listArchivedChurch(db, who.actor, {}), { value: { documents: [] } }),
+		w("listChurch", () => docs.listChurch(db, who.actor, {}), { value: { documents: [], uploads: [], templates: [] } }),
+		w("listArchivedChurch", () => docs.listArchivedChurch(db, who.actor, {}), {
+			value: { documents: [], uploads: [] },
+		}),
 		w("listCopySources", () => docs.listCopySources(db, who.actor, {}), { value: { documents: [] } }),
 		w("listExports", () => docs.listExports(db, who.actor, doc), gone(a.churchDoc)),
 		w("listOwned", () => docs.listOwned(db, who.actor, {}), { value: { documents: [] } }),
 		w("listMine", () => docs.listMine(db, who.actor, {}), { value: { documents: [] } }),
 		w("readMine", () => docs.readMine(db, who.actor, { documentId: a.personalDoc }), gone(a.personalDoc)),
 		w("readChurch", () => docs.readChurch(db, who.actor, doc), gone(a.churchDoc)),
+		w("readChurchUpload", () => docs.readChurchUpload(db, who.actor, { documentId: a.upload }), gone(a.upload)),
+		w("downloadChurchUpload", () => docs.downloadChurchUpload(db, who.actor, { documentId: a.upload }, storage), {
+			...gone(a.upload),
+			control: (value) => assert.match(value.url, new RegExp(`/private/${t.plantA.id}/`)),
+		}),
 		w("readChurchFile", () => docs.readChurchFile(db, who.actor, { ...doc, format: "pdf" }, storage), {
 			...gone(a.churchDoc),
 			control: (value) => assert.deepEqual([value.revision, value.bytes.length > 0], [2, true]),

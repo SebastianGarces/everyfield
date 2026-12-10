@@ -79,6 +79,7 @@ export type Seeded = Record<
 	| "native"
 	| "personalDoc"
 	| "generated"
+	| "upload"
 	| "venue"
 	| "vision"
 	| "teamMeeting"

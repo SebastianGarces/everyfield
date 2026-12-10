@@ -20,6 +20,9 @@
 	"GET /documents/church/[documentId] (archived, member)": {
 		"limit": 4
 	},
+	"GET /documents/church/[documentId] (uploaded, member)": {
+		"limit": 5
+	},
 	"GET /documents/church/[documentId]/file": {
 		"limit": 2
 	},
@@ -531,6 +534,19 @@
 		"limit": 1
 	},
 	"documents.restoreChurch": {
+		"limit": 1
+	},
+	"documents.saveChurchUpload": {
+		"limit": 1,
+		"retry": 4
+	},
+	"documents.signChurchUpload": {
+		"limit": 1
+	},
+	"documents.downloadChurchUpload": {
+		"limit": 9
+	},
+	"documents.readChurchUpload": {
 		"limit": 1
 	},
 	"documents.saveChurchTemplate": {

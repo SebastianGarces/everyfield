@@ -74,7 +74,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-034 | Wiki browsing/search/progress/bookmarks | 80 | 22 | 88 | 5 | 4 |
 | WP-035 | Wiki feedback/admin/revalidation | 89 | 7 | 88 | 3 | 4 |
 | WP-036 | Document template and format contracts | 27 | 5 | 15 | 3 | 2 |
-| WP-037 | Generated files and native owned documents | 27 | 21 | 30 | 3 | 2.5 |
+| WP-037 | Generated files and native owned documents | 27 | 22 | 30 | 3 | 2.5 |
 | WP-039 | Check-ins manual signals and corrections | 15 | 11 | 41 | 6 | 2 |
 | WP-045 | Launch plan/readiness/milestones | 19 | 11 | 20 | 7 | 2 |
 | WP-046 | Launch outcomes/events/history | 43 | 11 | 45 | 8 | 3 |

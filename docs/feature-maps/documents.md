@@ -6,8 +6,8 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 ```mermaid
 flowchart LR
   rail(["rail"])
-  s3_link1(["link /documents/church/{documentId}"])
-  s5_link0(["link /design/documents/templates"])
+  s4_link1(["link /documents/church/{documentId}"])
+  s6_link0(["link /design/documents/templates"])
   s0["documents.library<br/>/documents"]
   rail -- "Documents" --> s0
   s0 -.- s0_st0(("templates"))
@@ -35,28 +35,32 @@ flowchart LR
   s2 -.- s2_st8(("error (manual)"))
   s2 --- s2_b0["new-from-template<br/>tests + cases + browser behavior"]
   s2 --- s2_b1["restore<br/>tests + browser behavior"]
-  s3["documents.church-document<br/>/documents/church/[documentId]"]
-  s2 -- "link containing #quot;Bylaws#quot;" --> s3
-  s3_link1 --> s3
-  s3 -.- s3_st0(("bylaws (setup)"))
-  s3 -.- s3_st1(("loading (manual)"))
-  s3 -.- s3_st2(("loading-documents (manual)"))
-  s3 -.- s3_st3(("error (manual)"))
-  s3 --- s3_b0["save<br/>tests + browser presence"]
-  s3 --- s3_b1["archive<br/>tests + browser behavior"]
-  s3 --- s3_b2["export<br/>tests + cases + browser presence"]
-  s4["documents.written<br/>/documents/written/[documentId]"]
-  s0 -- "link #quot;New document#quot;" --> s4
-  s0 -- "link #quot;QA welcome letter#quot;" --> s4
-  s4 -.- s4_st0(("new"))
+  s3["documents.church-upload<br/>no page"]
+  s2 -- "button #quot;Upload a file#quot;" --> s3
+  s3 -.- s3_st0(("button"))
+  s3 --- s3_b0["upload<br/>tests + browser presence"]
+  s4["documents.church-document<br/>/documents/church/[documentId]"]
+  s2 -- "link containing #quot;Bylaws#quot;" --> s4
+  s4_link1 --> s4
+  s4 -.- s4_st0(("bylaws (setup)"))
   s4 -.- s4_st1(("loading (manual)"))
   s4 -.- s4_st2(("loading-documents (manual)"))
   s4 -.- s4_st3(("error (manual)"))
-  s4 --- s4_b0["write-and-save<br/>tests + cases + browser behavior"]
-  s4 --- s4_b1["import<br/>tests + cases + browser presence"]
-  s5["documents.template-picker-preview<br/>/design/documents/templates"]
-  s5_link0 --> s5
-  s5 -.- s5_st0(("picker"))
+  s4 --- s4_b0["save<br/>tests + browser presence"]
+  s4 --- s4_b1["archive<br/>tests + browser behavior"]
+  s4 --- s4_b2["export<br/>tests + cases + browser presence"]
+  s5["documents.written<br/>/documents/written/[documentId]"]
+  s0 -- "link #quot;New document#quot;" --> s5
+  s0 -- "link #quot;QA welcome letter#quot;" --> s5
+  s5 -.- s5_st0(("new"))
+  s5 -.- s5_st1(("loading (manual)"))
+  s5 -.- s5_st2(("loading-documents (manual)"))
+  s5 -.- s5_st3(("error (manual)"))
+  s5 --- s5_b0["write-and-save<br/>tests + cases + browser behavior"]
+  s5 --- s5_b1["import<br/>tests + cases + browser presence"]
+  s6["documents.template-picker-preview<br/>/design/documents/templates"]
+  s6_link0 --> s6
+  s6 -.- s6_st0(("picker"))
 ```
 
 ## Surfaces
@@ -206,7 +210,7 @@ agent-browser find role combobox text --name "Meeting" --exact
 
 ### documents.church-library
 
-Church documents: the church plant's own editable copies of templates, and the archived ones.
+Church documents: the church plant's own editable copies of templates, the files it uploaded, and the archived ones.
 
 - Routes: `/documents/church`, `/documents/church/archived`
 - Personas: `owner` write, `admin` write, `member` read, `resident` none
@@ -329,13 +333,61 @@ agent-browser wait --load networkidle
 agent-browser find role button click --name "Restore document" --exact
 agent-browser wait --load networkidle
 agent-browser wait --url "**/documents/church?restored=1"
-agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"The document was restored. It is back in the library and can be edited again.\")"
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"The document was restored. It is back in the library.\")"
 agent-browser find role link text --name "Bylaws"
+```
+
+### documents.church-upload
+
+An uploaded file as a church document: the Upload a file dialog, and the page with its type, size, uploader and Download.
+
+- Routes: none
+- Endpoints: `/documents/church/[documentId]/download`
+- Personas: `owner` write, `admin` write, `member` read
+- Catalog: DOC-016
+
+Reach:
+
+- From documents.church-library as `owner`:
+
+```bash
+agent-browser find role button click --name "Upload a file" --exact
+agent-browser wait --load networkidle
+```
+
+States:
+
+- **button**: button "Upload a file". As `owner`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/documents/church"
+agent-browser wait --load networkidle
+agent-browser find role button text --name "Upload a file" --exact
+```
+
+#### documents.church-upload#upload
+
+Upload a file keeps a PDF, Word (.docx), Excel (.xlsx), JPEG or PNG file up to 10 MB exactly as it is, as a church document that every seat opens and downloads; any other file is refused with the reason. The tests prove the upload; the browser proof shows the control and what it accepts.
+
+- Operations: documents.saveChurchUpload
+- Catalog: DOC-016
+- Test: `tests/integration/documents/church-uploads.test.mts`: `AC:DOC-016 an Owner or Admin uploads each accepted type, and every seat downloads the same bytes under the document's name`
+- Test: `tests/integration/documents/church-uploads.test.mts`: `AC:DOC-016 a file that is empty, too large, unsupported, with macros or not what its name says is refused, and nothing is added`
+- Test: `tests/integration/documents/church-uploads.test.mts`: `AC:DOC-016 an upload that did not arrive or cannot be read saves nothing, and the same request saves one document`
+- Test: `tests/integration/documents/church-uploads.test.mts`: `INV-tenancy: only an Owner or Admin of the church plant uploads, and another church plant cannot tell an upload from an unknown id`
+- Test: `tests/integration/documents/church-uploads.test.mts`: `AC:DOC-016 an archived upload leaves the library and still downloads, a restored one comes back, and a deleted one opens for no one`
+- Browser, presence proof only (the control is there; the tests prove the outcome), from state button:
+
+```bash
+agent-browser find role button click --name "Upload a file" --exact
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "Upload a file" --exact
+agent-browser find role button text --name "Choose a file"
 ```
 
 ### documents.church-document
 
-One church document: edit it, see its revisions, download it as PDF or Word, archive or delete it.
+One church document: edit it, see its revisions, download it as PDF or Word, archive or delete it. An uploaded file shows its details and downloads as it was uploaded.
 
 - Routes: `/documents/church/[documentId]`
 - Endpoints: `/documents/church/[documentId]/exports`, `/documents/church/[documentId]/exports/[exportId]`, `/documents/church/[documentId]/file`
@@ -405,7 +457,7 @@ agent-browser wait --load networkidle
 agent-browser find role button click --name "Archive document" --exact
 agent-browser wait --load networkidle
 agent-browser wait --url "**/documents/church?archived=1"
-agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"The document was archived. Its revisions and saved exports stay available.\")"
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"The document was archived. Its link still opens it, and Archived documents lists it.\")"
 ```
 
 #### documents.church-document#export

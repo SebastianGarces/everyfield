@@ -11,7 +11,7 @@ import { runDueObjectCleanup } from "../../../packages/domain/src/jobs/object-cl
 import { queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import { deletionOperations } from "../../../packages/domain/src/settings/index.ts";
-import { fixture, ok, refused, type Actor } from "../../support/fixture.mts";
+import { fixture, ok, raced, refused, type Actor } from "../../support/fixture.mts";
 import { freezeClock } from "../target/sql/knowledge/support.mts";
 import { MemoryClient } from "./storage.mts";
 import { present } from "./support.mts";
@@ -120,7 +120,7 @@ const objectOf = async (documentId: string) =>
 const fileState = async (id: string) =>
 	(await admin.execute<{ state: string }>(sql`SELECT state FROM file_object WHERE id = ${id}::uuid`)).rows[0]?.state;
 
-test("AC:DOC-025 an Owner or Admin uploads each accepted type, and every seat downloads the same bytes under the document's name", async () => {
+test("AC:DOC-016 an Owner or Admin uploads each accepted type, and every seat downloads the same bytes under the document's name", async () => {
 	const endings = ["pdf", "docx", "xlsx", "jpg", "png"];
 	for (const [index, [fileName, bytes]] of Object.entries(FILES).entries()) {
 		const who = index % 2 ? planterAdmin : owner;
@@ -146,7 +146,7 @@ test("AC:DOC-025 an Owner or Admin uploads each accepted type, and every seat do
 	}
 });
 
-test("AC:DOC-025 the browser sends the bytes straight to private storage, and the download name never doubles its extension", async () => {
+test("AC:DOC-016 the browser sends the bytes straight to private storage, and the download name never doubles its extension", async () => {
 	const signed = ok(await sign(owner, "Large.pdf", 10 * 1024 * 1024));
 	const url = new URL(signed.url);
 	assert.equal(url.host, "example.invalid");
@@ -156,7 +156,7 @@ test("AC:DOC-025 the browser sends the bytes straight to private storage, and th
 	assert.match(name ?? "", /filename="Lease- 2026\.pdf"/);
 });
 
-test("AC:DOC-025 a file that is empty, too large, unsupported, with macros or not what its name says is refused, and nothing is added", async () => {
+test("AC:DOC-016 a file that is empty, too large, unsupported, with macros or not what its name says is refused, and nothing is added", async () => {
 	const before = await counts();
 	const problem = (result: Parameters<typeof refused>[0]) => refused(result, "invalid_input").details.issues[0].problem;
 	for (const [name, size, says] of [
@@ -186,7 +186,7 @@ test("AC:DOC-025 a file that is empty, too large, unsupported, with macros or no
 	assert.deepEqual(await counts(), before);
 });
 
-test("AC:DOC-025 an upload that did not arrive or cannot be read saves nothing, and the same request saves one document", async () => {
+test("AC:DOC-016 an upload that did not arrive or cannot be read saves nothing, and the same request saves one document", async () => {
 	const before = present(await counts());
 	const requestKey = randomUUID();
 	const signed = ok(await sign(owner, "Lease.pdf", PDF.length));
@@ -201,7 +201,9 @@ test("AC:DOC-025 an upload that did not arrive or cannot be read saves nothing, 
 	refused(await save(owner, input));
 	assert.deepEqual(await counts(), before);
 	client.down = false;
-	const twice = (await Promise.all([save(owner, input), save(owner, input)])).map(ok);
+	const pressed = () => save(owner, input);
+	const lock = sql`SELECT FROM file_object WHERE id = ${signed.uploadId}::uuid FOR UPDATE`;
+	const twice = (await raced(admin, db, lock, [pressed, pressed])).map(ok);
 	const again = ok(await save(owner, { uploadId: await sent("Lease.pdf", PDF), requestKey }));
 	assert.equal(new Set([...twice, again].map((saved) => saved.documentId)).size, 1);
 	refused(await save(owner, { ...input, title: "Another name" }), "conflict");
@@ -241,7 +243,7 @@ test("INV-tenancy: only an Owner or Admin of the church plant uploads, and anoth
 		refused(await change(operation, member, documentId), "access_denied");
 });
 
-test("AC:DOC-025 an archived upload leaves the library and still downloads, a restored one comes back, and a deleted one opens for no one", async () => {
+test("AC:DOC-016 an archived upload leaves the library and still downloads, a restored one comes back, and a deleted one opens for no one", async () => {
 	const id = await upload();
 	ok(await change("archiveChurch", planterAdmin, id));
 	assert.ok(!(await listed(owner)).includes(id));
@@ -260,7 +262,7 @@ test("AC:DOC-025 an archived upload leaves the library and still downloads, a re
 	refused(await documentsWriter.restoreChurch(db, await authority(owner), { documentId: id }));
 });
 
-test("AC:DOC-025 template documents and ministry documents read as before beside an upload", async () => {
+test("AC:DOC-016 template documents and ministry documents read as before beside an upload", async () => {
 	const id = await upload();
 	const actor = await authority(owner);
 	const made = ok(
@@ -274,6 +276,8 @@ test("AC:DOC-025 template documents and ministry documents read as before beside
 	refused(await read(owner, made.id));
 	refused(await documentsWriter.readChurch(db, actor, { documentId: id }));
 	refused(await documentsWriter.read(db, actor, { documentId: id }));
+	refused(await documentsWriter.archive(db, actor, { documentId: id, expectedRevision: "1" }));
+	refused(await documentsWriter.designateCoreValues(db, actor, { documentId: id, expectedRevision: "1" }));
 	assert.deepEqual(ok(await documentsWriter.listOwned(db, actor, {})).documents, []);
 	assert.deepEqual(ok(await readMinistryDocuments(db, actor, randomUUID())), { templates: [], documents: [] });
 });

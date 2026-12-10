@@ -340,7 +340,7 @@
 		},
 		{
 			"id": "documents.church-library",
-			"says": "Church documents: the church plant's own editable copies of templates, and the archived ones.",
+			"says": "Church documents: the church plant's own editable copies of templates, the files it uploaded, and the archived ones.",
 			"routes": ["/documents/church", "/documents/church/archived"],
 			"catalog": ["DOC-022"],
 			"reach": [
@@ -639,7 +639,7 @@
 									"url": "/documents/church?restored=1"
 								},
 								{
-									"text": "The document was restored. It is back in the library and can be edited again."
+									"text": "The document was restored. It is back in the library."
 								},
 								{
 									"role": "link",
@@ -653,8 +653,105 @@
 			]
 		},
 		{
+			"id": "documents.church-upload",
+			"says": "An uploaded file as a church document: the Upload a file dialog, and the page with its type, size, uploader and Download.",
+			"routes": [],
+			"endpoints": ["/documents/church/[documentId]/download"],
+			"catalog": ["DOC-016"],
+			"reach": [
+				{
+					"from": "documents.church-library",
+					"persona": "owner",
+					"path": [
+						{
+							"click": {
+								"role": "button",
+								"name": "Upload a file"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "read"
+			},
+			"states": [
+				{
+					"id": "button",
+					"reach": {
+						"persona": "owner",
+						"open": "/documents/church",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "button",
+							"name": "Upload a file"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "upload",
+					"says": "Upload a file keeps a PDF, Word (.docx), Excel (.xlsx), JPEG or PNG file up to 10 MB exactly as it is, as a church document that every seat opens and downloads; any other file is refused with the reason. The tests prove the upload; the browser proof shows the control and what it accepts.",
+					"catalog": ["DOC-016"],
+					"operations": ["documents.saveChurchUpload"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/documents/church-uploads.test.mts",
+								"name": "AC:DOC-016 an Owner or Admin uploads each accepted type, and every seat downloads the same bytes under the document's name"
+							},
+							{
+								"file": "tests/integration/documents/church-uploads.test.mts",
+								"name": "AC:DOC-016 a file that is empty, too large, unsupported, with macros or not what its name says is refused, and nothing is added"
+							},
+							{
+								"file": "tests/integration/documents/church-uploads.test.mts",
+								"name": "AC:DOC-016 an upload that did not arrive or cannot be read saves nothing, and the same request saves one document"
+							},
+							{
+								"file": "tests/integration/documents/church-uploads.test.mts",
+								"name": "INV-tenancy: only an Owner or Admin of the church plant uploads, and another church plant cannot tell an upload from an unknown id"
+							},
+							{
+								"file": "tests/integration/documents/church-uploads.test.mts",
+								"name": "AC:DOC-016 an archived upload leaves the library and still downloads, a restored one comes back, and a deleted one opens for no one"
+							}
+						],
+						"browser": {
+							"kind": "presence",
+							"state": "button",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Upload a file"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "heading",
+									"name": "Upload a file"
+								},
+								{
+									"role": "button",
+									"name": "Choose a file",
+									"match": "contains"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
 			"id": "documents.church-document",
-			"says": "One church document: edit it, see its revisions, download it as PDF or Word, archive or delete it.",
+			"says": "One church document: edit it, see its revisions, download it as PDF or Word, archive or delete it. An uploaded file shows its details and downloads as it was uploaded.",
 			"routes": ["/documents/church/[documentId]"],
 			"endpoints": [
 				"/documents/church/[documentId]/exports",
@@ -844,7 +941,7 @@
 									"url": "/documents/church?archived=1"
 								},
 								{
-									"text": "The document was archived. Its revisions and saved exports stay available."
+									"text": "The document was archived. Its link still opens it, and Archived documents lists it."
 								}
 							]
 						}
