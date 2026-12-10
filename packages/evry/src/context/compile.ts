@@ -369,6 +369,10 @@ const WRITE_AREAS: { prefix: string; text: string }[] = [
 		text: "Resend, withdraw or decline a pending link invitation for your review, as your seat allows.",
 	},
 	{
+		prefix: "associations.createCode",
+		text: "Prepare a sign-up code to share with planters, or revoke one, for your review.",
+	},
+	{
 		prefix: "pipeline.",
 		text: "Prepare pipeline changes for your review: a stage move, your stages and your sending goals.",
 	},

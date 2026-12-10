@@ -1,7 +1,7 @@
 {
 	"suite": "connections",
 	"model": "scripted",
-	"note": "T-632: reading and changing settings, the user's own name and photo, and link invitations, asked by Hope Fellowship and the organizations it asked to connect with (golden-church.mts) on the scripted model with the real adapters, approvals and native commands. Cases run in this order on one church; each later case sees the earlier approved changes.",
+	"note": "T-632: reading and changing settings, the user's own name and photo, link invitations and an organization's sign-up codes, asked by Hope Fellowship and the organizations it asked to connect with (golden-church.mts) on the scripted model with the real adapters, approvals and native commands. Cases run in this order on one church; each later case sees the earlier approved changes.",
 	"cases": [
 		{
 			"id": "CON-01",
@@ -249,6 +249,151 @@
 			"operation": "account.getAvatar",
 			"calls": ["account.getAvatar"],
 			"answer": ["You have no account photo."]
+		},
+		{
+			"id": "CON-22",
+			"criterion": 14,
+			"actor": "org",
+			"ask": "what are our sign-up codes?",
+			"operation": "associations.listCodes",
+			"calls": ["associations.listCodes"],
+			"answer": ["There are no sign-up codes yet."]
+		},
+		{
+			"id": "CON-23",
+			"criterion": 14,
+			"actor": "org",
+			"ask": "make a sign-up code we can share with our planters",
+			"operation": "associations.createCode",
+			"calls": [],
+			"proposal": {
+				"operation": "associations.createCode",
+				"target": "Hill Country Church",
+				"changes": [
+					["codeUses", null, 25],
+					["codeDays", null, 30]
+				],
+				"refusal": null
+			},
+			"approve": true
+		},
+		{
+			"id": "CON-24",
+			"criterion": 14,
+			"actor": "org",
+			"ask": "make a sign-up code with 1 uses",
+			"operation": "associations.createCode",
+			"calls": [],
+			"answer": ["A sign-up code allows 2 to 500 uses. Nothing was created."]
+		},
+		{
+			"id": "CON-25",
+			"criterion": 14,
+			"actor": "org",
+			"ask": "make a sign-up code for 366 days",
+			"operation": "associations.createCode",
+			"calls": [],
+			"answer": ["A sign-up code lasts 1 to 365 days. Nothing was created."]
+		},
+		{
+			"id": "CON-26",
+			"criterion": 14,
+			"actor": "network",
+			"ask": "create a sign-up code with 40 uses for 60 days",
+			"operation": "associations.createCode",
+			"calls": [],
+			"proposal": {
+				"operation": "associations.createCode",
+				"target": "Hill Country Network",
+				"changes": [
+					["codeUses", null, 40],
+					["codeDays", null, 60]
+				],
+				"refusal": null
+			}
+		},
+		{
+			"id": "CON-27",
+			"criterion": 14,
+			"actor": "network",
+			"ask": "show our sign-up codes",
+			"operation": "associations.listCodes",
+			"calls": ["associations.listCodes"],
+			"answer": [
+				"You have 4 sign-up codes.",
+				"Made Oct 5, 2026, 10:00 AM CDT: open, used 1 of 25, expires Jan 1, 2099, 9:00 AM CST",
+				"Made Oct 3, 2026, 10:00 AM CDT: used up, used 2 of 2",
+				"Made Oct 2, 2026, 10:00 AM CDT: revoked, used 0 of 25, revoked Oct 4, 2026, 10:00 AM CDT"
+			]
+		},
+		{
+			"id": "CON-28",
+			"criterion": 14,
+			"actor": "network",
+			"ask": "who joined with our code?",
+			"operation": "associations.listCodes",
+			"calls": ["associations.listCodes"],
+			"answer": [
+				"3 people joined with your sign-up codes",
+				"Owen Brooks · empty@example.test · joined Oct 6, 2026, 10:00 AM CDT",
+				"Removed account · joined Oct 3, 2026"
+			]
+		},
+		{
+			"id": "CON-29",
+			"criterion": 14,
+			"actor": "network",
+			"ask": "revoke our sign-up code",
+			"operation": "associations.revokeCode",
+			"calls": ["associations.listCodes"],
+			"answer": ["Which one should I revoke?", "Made Oct 5, 2026", "Made Oct 1, 2026"]
+		},
+		{
+			"id": "CON-30",
+			"criterion": 14,
+			"actor": "network",
+			"ask": "revoke the sign-up code from October 5",
+			"operation": "associations.revokeCode",
+			"calls": ["associations.listCodes"],
+			"proposal": {
+				"operation": "associations.revokeCode",
+				"target": "Sign-up code made Oct 5, 2026, 10:00 AM CDT",
+				"changes": [["signupCode", "open", "revoked"]],
+				"refusal": null
+			},
+			"approve": true
+		},
+		{
+			"id": "CON-31",
+			"criterion": 14,
+			"actor": "network",
+			"ask": "revoke the code NET W22",
+			"operation": "associations.revokeCode",
+			"calls": [],
+			"proposal": {
+				"operation": "associations.revokeCode",
+				"target": "Sign-up code made Oct 1, 2026, 10:00 AM CDT",
+				"changes": [["signupCode", "open", "revoked"]],
+				"refusal": null
+			}
+		},
+		{
+			"id": "CON-32",
+			"criterion": 14,
+			"actor": "org",
+			"ask": "revoke the code NETW22",
+			"operation": "associations.revokeCode",
+			"calls": [],
+			"answer": ["None of your open sign-up codes matches that."]
+		},
+		{
+			"id": "CON-33",
+			"criterion": 14,
+			"actor": "owner",
+			"ask": "create a sign-up code",
+			"operation": "associations.createCode",
+			"calls": [],
+			"answer": ["Only an Owner or Admin of a sending church or network"]
 		}
 	]
 }

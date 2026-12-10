@@ -1,5 +1,6 @@
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 import { liveAccess, liveRead } from "@everyfield/domain/access";
+import { selectCodes, signupCodeRow, usableCode } from "@everyfield/domain/organizations";
 import { invitationDeliveryOf, latestInvitationMail, latestInvitationMailOf } from "@everyfield/domain/identity";
 import { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
@@ -14,6 +15,8 @@ import { NOTIFICATION_COMMANDS } from "../adapters/notifications/commands/index.
 import { untouchedMail } from "../adapters/communication/reads/index.ts";
 import { FOLLOWUP_COMMANDS } from "../adapters/followups/commands/index.ts";
 import { ASSESSMENT_INTELLIGENCE_COMMANDS, INTELLIGENCE_COMMANDS } from "../adapters/intelligence/commands/index.ts";
+import { organizationAdmin } from "../adapters/native.ts";
+import { SIGNUP_CODES } from "../adapters/relationships/reads/index.ts";
 import { PEOPLE_COMMANDS } from "../adapters/people/commands/index.ts";
 import { ASSESSMENT_COMMANDS } from "../adapters/people-assessments/commands/index.ts";
 import { SETTINGS_COMMANDS } from "../adapters/settings/index.ts";
@@ -163,6 +166,7 @@ const targetKind = z.enum([
 	"plant",
 	"seat",
 	"invitation",
+	"signup_code",
 	"connection",
 	"organization",
 	"account",
@@ -235,6 +239,7 @@ export const proposalRow = z.strictObject({
 	closed: z.literal(true).optional(),
 	invitationDelivery: latestInvitationMail.transform(invitationDeliveryOf).optional(),
 	invitationShare: z.strictObject({ code: invitationCode }).optional(),
+	signupCode: signupCodeRow.optional(),
 });
 export type Proposal = z.infer<typeof proposalRow>;
 
@@ -258,8 +263,29 @@ export const invitationCodesOf = (actor: EvryActor, ids: SQL) =>
 		: sql`'{}'::jsonb`;
 export const invitationCodes = z.record(z.uuid(), invitationCode);
 
+const ownCodes = (actor: EvryActor) =>
+	sql`i.organization_id=${actor.owner.id}::uuid AND ${liveRead(liveAccess(actor.authority), true)}`;
+const signupCodeOf = <AliasName extends string>(actor: EvryActor, alias: SqlLiteral<AliasName>) => {
+	if (!organizationAdmin(actor)) return sql`'{}'::jsonb`;
+	const p = sql.raw(alias);
+	const made = sql`${p}.operation='associations.createCode' AND ${p}.outcome='completed'
+		AND i.id=(${p}.receipt->>'receiptId')::uuid AND ${usableCode(sql`i`)}`;
+	const revoked = sql`${p}.operation='associations.revokeCode' AND i.id=(${p}.review->'target'->>'id')::uuid`;
+	return sql`CASE WHEN ${p}.operation IN ('associations.createCode','associations.revokeCode')
+		THEN coalesce((SELECT jsonb_build_object('signupCode',to_jsonb(x)) FROM (${selectCodes(sql`((${made}) OR (${revoked})) AND ${ownCodes(actor)}`, 0)}) x),'{}'::jsonb)
+		ELSE '{}'::jsonb END`;
+};
+export const signupCodesOf = (actor: EvryActor, ids: SQL) =>
+	organizationAdmin(actor)
+		? sql`coalesce((SELECT jsonb_object_agg(x.id,to_jsonb(x)) FROM (${selectCodes(sql`i.id IN (${ids}) AND ${ownCodes(actor)}`, SIGNUP_CODES.latest)}) x),'{}'::jsonb)`
+		: sql`'{}'::jsonb`;
+export const signupCodes = z.record(z.uuid(), signupCodeRow);
+
+export const shownProjection = <AliasName extends string>(actor: EvryActor, alias: SqlLiteral<AliasName>) =>
+	sql`${projection(alias)}||${signupCodeOf(actor, alias)}`;
+
 export const currentReview = (actor: EvryActor, id: SQL) =>
-	sql`SELECT ${projection("p")}||${invitationShareRow(actor)} AS proposal FROM proposal p WHERE p.id=${id} AND ${readable(actor)}`;
+	sql`SELECT ${shownProjection(actor, "p")}||${invitationShareRow(actor)} AS proposal FROM proposal p WHERE p.id=${id} AND ${readable(actor)}`;
 
 export const reviewsOf = (actor: EvryActor, ids: SQL) =>
 	sql`coalesce((SELECT jsonb_object_agg(x.id,(${currentReview(actor, sql`x.id`)})) FROM (${ids}) x(id)),'{}'::jsonb)`;

@@ -120,6 +120,8 @@ const CHURCH = {
 	opened: "That conversation is from your old church. Reload to use Evry for your new church.",
 };
 
+const LISTS_CODES = new Set(["seats.listInvitations", "associations.listCodes"]);
+
 async function readAll(
 	port: EvryPort,
 	id: string,
@@ -139,6 +141,7 @@ async function readAll(
 		read.events.push(...next.value.events);
 		Object.assign(read.reviews, next.value.reviews);
 		Object.assign(read.invitationShares, next.value.invitationShares);
+		Object.assign(read.signupCodes, next.value.signupCodes);
 		read.more = next.value.more;
 		read.run = next.value.run;
 	}
@@ -390,7 +393,7 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 				const event = message(conversationEvent, e.data);
 				if (!current() || !event) return;
 				update((c) => merge(c, [event]));
-				if (event.kind === "tool_result" && event.body.operation === "seats.listInvitations")
+				if (event.kind === "tool_result" && LISTS_CODES.has(event.body.operation))
 					void readShares(wanted, event.sequence);
 			};
 			for (const kind of KINDS) next.addEventListener(kind, onEvent);

@@ -60,6 +60,7 @@ const page = {
 	events: [],
 	reviews: {},
 	invitationShares: {},
+	signupCodes: {},
 	more: false,
 };
 const photo = new Uint8Array([137, 80, 78, 71]);

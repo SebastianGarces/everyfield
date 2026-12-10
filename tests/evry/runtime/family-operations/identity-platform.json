@@ -35,9 +35,12 @@
 			"operations": [
 				"account.getAvatar",
 				"account.removeAvatar",
+				"associations.createCode",
 				"associations.declineInvitation",
+				"associations.listCodes",
 				"associations.listInvitations",
 				"associations.resendInvitation",
+				"associations.revokeCode",
 				"associations.revokeInvitation",
 				"organizations.getProfile",
 				"settings.getSection",

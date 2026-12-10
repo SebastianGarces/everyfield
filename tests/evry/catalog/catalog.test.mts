@@ -217,6 +217,7 @@ test("AC:INH-REGRESSION-CAPABILITIES INV-catalog: every installed model tool is 
 		"launch.readDebrief",
 		"associations.listInvitations",
 		"associations.getHistory",
+		"associations.listCodes",
 		"settings.getSection",
 		"organizations.getProfile",
 		"account.getAvatar",
@@ -530,7 +531,12 @@ test("INV-organization-catalog: only an organization Owner or Admin gets the two
 		"wiki.articles.list",
 		"wiki.tableOfContents",
 	];
-	const ownReads = ["associations.listInvitations", "associations.getHistory", "settings.getSection"];
+	const ownReads = [
+		"associations.listInvitations",
+		"associations.getHistory",
+		"associations.listCodes",
+		"settings.getSection",
+	];
 	const orgWiki = [
 		"wiki.organizationArticles.add",
 		"wiki.organizationArticles.edit",
@@ -553,6 +559,8 @@ test("INV-organization-catalog: only an organization Owner or Admin gets the two
 				"associations.resendInvitation",
 				"associations.revokeInvitation",
 				"associations.declineInvitation",
+				"associations.createCode",
+				"associations.revokeCode",
 				"account.removeAvatar",
 				"organizations.updateProfile",
 				"pipeline.proposeStageMove",
@@ -612,7 +620,7 @@ test("INV-organization-catalog: only an organization Owner or Admin gets the two
 		"wiki.tableOfContents",
 		"documents.listOwned",
 		"documents.read",
-		...ownReads,
+		...ownReads.filter((o) => o !== "associations.listCodes"),
 		"account.getAvatar",
 		"settings.saveSection",
 		"associations.resendInvitation",
@@ -760,7 +768,7 @@ test("INV-row-liveness: no liveness rule names a table r or c, which the queries
 	assert.deepEqual(outerAliases("FROM person live_r WHERE live_r.kind='r'"), []);
 });
 
-const TOOL_SCHEMA_BUDGET = 222_000;
+const TOOL_SCHEMA_BUDGET = 223_000;
 
 test("INV-tool-schemas: the Evry catalog's model-facing JSON schemas stay within their byte budget", async () => {
 	const idle = {

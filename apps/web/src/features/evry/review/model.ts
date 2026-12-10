@@ -7,11 +7,24 @@ import {
 	personPhotoPath,
 } from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
-import { invitationCode, invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
+import {
+	invitationCode,
+	invitationDelivery,
+	signupCode,
+	type InvitationDelivery,
+} from "@everyfield/contracts/identity";
 import { z } from "zod";
 import { deliveryUndecided, deliveryView } from "../../identity/seats/delivery.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
-import { ROLE_LABEL, SHARING_CATEGORIES, SHARING_CATEGORY_LABEL, ZONE_NAME } from "@everyfield/evry/labels";
+import {
+	ROLE_LABEL,
+	SHARING_CATEGORIES,
+	SHARING_CATEGORY_LABEL,
+	signupCodeEnds,
+	signupCodeMade,
+	signupCodeUse,
+	ZONE_NAME,
+} from "@everyfield/evry/labels";
 import { SOURCE_LABEL, STAGE_LABEL, type SourceValue, type StageValue } from "../../people/model.ts";
 import { CATEGORY_LABEL, PRIORITY_LABEL } from "../../tasks/model.ts";
 import { TASK_REFUSAL, type ProjectedError } from "../conversation/model.ts";
@@ -178,6 +191,8 @@ const SETTINGS_OPERATIONS = [
 	"associations.revokeInvitation",
 	"associations.declineInvitation",
 	"associations.end",
+	"associations.createCode",
+	"associations.revokeCode",
 	"settings.saveSection",
 	"account.finalizeAvatar",
 	"account.removeAvatar",
@@ -341,6 +356,8 @@ const importOutcome = z.object({
 
 export const shareCode = z.object({ code: invitationCode, link: z.url() });
 export type InvitationShare = z.infer<typeof shareCode>;
+export const signupShare = signupCode.extend({ link: z.url() });
+export type SignupShare = z.infer<typeof signupShare>;
 
 export const review = z.object({
 	id: z.string(),
@@ -371,6 +388,7 @@ export const review = z.object({
 					"plant",
 					"seat",
 					"invitation",
+					"signup_code",
 					"connection",
 					"organization",
 					"account",
@@ -415,6 +433,7 @@ export const review = z.object({
 	mailDelayed: z.literal(true).optional(),
 	invitationDelivery: invitationDelivery.optional(),
 	invitationShare: shareCode.optional(),
+	signupCode: signupShare.optional(),
 	now: z.string(),
 	closed: z.literal(true).optional(),
 });
@@ -655,6 +674,9 @@ const FIELD_LABEL: Record<string, string> = {
 	timeZone: "Time zone",
 	digestSchedule: "Church digest",
 	connection: "Connection",
+	codeUses: "Uses",
+	codeDays: "Lasts",
+	signupCode: "Sign-up code",
 	recipientEmail: "Sent to",
 	accountName: "Account name",
 	accountPhoto: "Photo",
@@ -805,6 +827,8 @@ export function valueText(field: string, value: unknown): string | null {
 	if (typeof value === "boolean" && SHARED.has(field)) return value ? "Shared" : "Not shared";
 	const word = WORDS[field]?.[String(value)];
 	if (word) return word;
+	if (field === "codeUses") return counted(Number(value), "account");
+	if (field === "codeDays") return counted(Number(value), "day");
 	if (field === "timeZone") return zoneText(String(value));
 	if (field === "stage") return STAGE_LABEL[value as StageValue] ?? String(value);
 	if (field === "source") return SOURCE_LABEL[value as SourceValue] ?? String(value);
@@ -850,6 +874,7 @@ const WORDS: Record<string, Record<string, string>> = {
 		revoked: "Revoked",
 		declined: "Declined",
 	},
+	signupCode: { open: "Open", revoked: "Revoked" },
 	accountPhoto: { shown: "Your photo", none: "None, your initials show" },
 	connection: {
 		connected: "Connected",
@@ -883,7 +908,7 @@ export function settingsLink(
 		return { href: "/onboarding", label: "Open setup" };
 	if (operation.startsWith("organizations."))
 		return { href: "/settings/organization", label: "Open Organization profile" };
-	return { href: "/settings/sharing", label: "Open Sharing" };
+	return { href: "/settings/sharing", label: operation.endsWith("Code") ? "Open Sharing and privacy" : "Open Sharing" };
 }
 
 export const isPhoto = (operation: Operation) =>
@@ -998,6 +1023,16 @@ export function invitationShare(review: Review) {
 			? "Share the code or link with them instead. Either one works until the invitation expires."
 			: "They can also join with this code or link.",
 	};
+}
+
+const CODE_GONE =
+	"This code no longer works, or you can't see it now. Sharing and privacy lists your organization's sign-up codes.";
+export function signupCodeShown(review: Review, completed: boolean) {
+	const code = review.signupCode;
+	if (review.operation === "associations.createCode" && completed)
+		return code ? { share: code, text: `${signupCodeUse(code)} · ${signupCodeEnds(code)}` } : { text: CODE_GONE };
+	if (review.operation !== "associations.revokeCode" || !code) return null;
+	return { code: code.code, text: `Made ${signupCodeMade(code)} · ${signupCodeUse(code)}` };
 }
 
 export const emailUndecided = (review: Review) => {
@@ -1144,6 +1179,8 @@ const OWN_SAVED: Partial<Record<Operation, (who: string, changes: readonly Chang
 	"development.completeMilestone": (who) => `${who}'s milestone is recorded as finished.`,
 	"organizationIntelligence.requestRefresh": () => "Network Intelligence has a new run.",
 	"organizationIntelligence.submitFeedback": () => "Your rating is updated.",
+	"associations.createCode": (who) => `${who} has a new sign-up code.`,
+	"associations.revokeCode": () => "The code and its link no longer work.",
 	"organizations.correctReportingLocation": () => "The reporting place and Region are updated.",
 };
 
@@ -1337,6 +1374,8 @@ const TITLE: Record<Operation, string> = {
 	"associations.revokeInvitation": "Withdraw a link invitation",
 	"associations.declineInvitation": "Decline a link invitation",
 	"associations.end": "End a connection",
+	"associations.createCode": "Create a sign-up code",
+	"associations.revokeCode": "Revoke a sign-up code",
 	"settings.saveSection": "Change a setting",
 	"account.finalizeAvatar": "Change your photo",
 	"account.removeAvatar": "Remove your photo",
@@ -1976,6 +2015,7 @@ const ADDS = new Set<Operation>([
 	"people.createCommitment",
 	"seats.invite",
 	"associations.invite",
+	"associations.createCode",
 	"onboarding.createPlant",
 	"discovery.create",
 	"discovery.convertToPlant",

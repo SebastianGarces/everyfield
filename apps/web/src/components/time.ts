@@ -8,6 +8,8 @@ import {
 	zoneAbbr,
 } from "@everyfield/contracts/common";
 
+export { formatStamp } from "@everyfield/contracts/common";
+
 export const zonedFieldLabel = (label: string, zone: string, now: number | null) =>
 	`${label} (${zoneAbbr(zone, new Date(now ?? 0))})`;
 
@@ -49,18 +51,6 @@ export function formatInstant(instant: string, zone: string, withZone = false): 
 		hour: "numeric",
 		minute: "2-digit",
 		...(withZone ? { timeZoneName: "short" as const } : {}),
-	}).format(new Date(instant));
-}
-
-export function formatStamp(instant: string, zone: string): string {
-	return new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		year: "numeric",
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		timeZoneName: "short",
 	}).format(new Date(instant));
 }
 
