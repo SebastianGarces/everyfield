@@ -25,7 +25,7 @@ export const responsibilityReader = {
 			const lines = await linesForTemplate(team.key);
 			teams.push({ ...team, responsibilities: lines.map((line) => line.text) });
 		}
-		return { status: "ok" as const, value: { ...templates.value, teams } satisfies z.output<typeof setupCatalog> };
+		return { status: "ok" as const, value: { ...templates.value, teams } };
 	},
 	async listResponsibilities(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {

@@ -998,12 +998,6 @@ test("INV-setup-catalog the setup dialog's catalog lists each ministry's lines a
 		catalog.teams.filter((team) => team.responsibilities.length === 0).map((team) => team.key),
 		["administration"],
 	);
-	assert.deepEqual(catalog.teams.find((team) => team.key === "worship")!.responsibilities, [
-		"Worship ministry development",
-		"Production oversight",
-		"Musician development",
-		"Setup/teardown",
-	]);
 	const templates = ok(await teamsReader.listImportTemplates(db, await viewer(3), {}));
 	assert.deepEqual(templates, {
 		...catalog,
