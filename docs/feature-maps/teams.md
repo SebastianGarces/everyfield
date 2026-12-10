@@ -16,7 +16,8 @@ flowchart LR
   s0 -.- s0_st4(("error (manual)"))
   s0 -.- s0_st5(("locked"))
   s0 --- s0_b0["create<br/>tests + cases + browser behavior"]
-  s0 --- s0_b1["organization-view<br/>tests + cases + browser behavior"]
+  s0 --- s0_b1["setup-responsibilities<br/>tests + browser presence"]
+  s0 --- s0_b2["organization-view<br/>tests + cases + browser behavior"]
   s1["teams.ministry<br/>/ministries/[teamId]"]
   s0 -- "link containing #quot;Worship#quot;" --> s1
   s1_link1 --> s1
@@ -106,6 +107,22 @@ agent-browser wait --load networkidle
 agent-browser wait --url "**/ministries/*"
 agent-browser find role heading text --name "Map Outreach" --exact
 agent-browser find role button text --name "Appoint leader" --exact
+```
+
+#### teams.list#setup-responsibilities
+
+Set up from templates lists each ministry's Playbook responsibilities to read before setup, and adds none of them.
+
+- Operations: teams.listImportTemplates
+- Catalog: TEAM-003, TEAM-007
+- Test: `tests/integration/teams/responsibilities/responsibilities.test.mts`: `INV-setup-catalog the setup dialog's catalog lists each ministry's lines as its offer does, stores nothing and leaves the template list alone`
+- Browser, presence proof only (the control is there; the tests prove the outcome), from state populated:
+
+```bash
+agent-browser find role button click --name "Set up from templates" --exact
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "Set up ministries" --exact
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Responsibilities are listed here to read. Setup does not add them. Choose them afterwards on each ministry's Responsibilities tab.\")"
 ```
 
 #### teams.list#organization-view

@@ -1,10 +1,12 @@
+import type { setupCatalog } from "@everyfield/contracts/teams";
 import * as c from "@everyfield/contracts/teams/responsibilities";
 import { sql } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
 import type { RequestActor } from "../../access/session.ts";
 import { deny, one, parse, read, type Reader, type Viewer } from "../core.ts";
-import { responsibilityReview, type StoredLine } from "./playbook.ts";
+import { teamsReader } from "../reads.ts";
+import { linesForTemplate, responsibilityReview, type StoredLine } from "./playbook.ts";
 
 const pageOf = (page: number | undefined) => page ?? 1;
 
@@ -15,6 +17,17 @@ async function teamRow(db: Reader, viewer: Viewer, query: ReturnType<typeof sql>
 }
 
 export const responsibilityReader = {
+	async readSetupCatalog(db: Reader, authority: RequestActor, raw: unknown) {
+		const templates = await teamsReader.listImportTemplates(db, authority, raw);
+		if (templates.status !== "ok") return templates;
+		const teams = await Promise.all(
+			templates.value.teams.map(async (team) => ({
+				...team,
+				responsibilities: (await linesForTemplate(team.key)).map((line) => line.text),
+			})),
+		);
+		return { status: "ok" as const, value: { ...templates.value, teams } satisfies z.output<typeof setupCatalog> };
+	},
 	async listResponsibilities(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			const input = parse(c.listRequest, raw);

@@ -9,6 +9,7 @@ import { RequestActor, type WriteTx } from "../../../../packages/domain/src/acce
 import {
 	responsibilityReader,
 	responsibilityWriter,
+	teamsReader,
 	teamsWriter,
 } from "../../../../packages/domain/src/teams/index.ts";
 import {
@@ -976,4 +977,36 @@ test("INV-tenancy a non-admin cannot change a missing, foreign or other team's l
 			AND completed_on IS NOT NULL AND text='Gate probe'`),
 		2,
 	);
+});
+
+test("INV-setup-catalog the setup dialog's catalog lists each ministry's lines as its offer does, stores nothing and leaves the template list alone", async () => {
+	const before = await marks();
+	const catalog = ok(await responsibilityReader.readSetupCatalog(db, await viewer(3), {}));
+	assert.deepEqual(await marks(), before);
+	assert.equal(catalog.teams.length, 10);
+	const { team } = ok(await run(teamsWriter.create, { requestKey: key(), input: { name: "Setup lines" } }, 3));
+	for (const { key: templateKey, responsibilities } of catalog.teams) {
+		await admin.execute(sql`UPDATE team SET template_key=${templateKey} WHERE id=${team.id}`);
+		const offer = ok(await responsibilityReader.previewResponsibilities(db, await viewer(3), { teamId: team.id }));
+		assert.deepEqual(
+			responsibilities,
+			offer.lines.map((line) => line.text),
+			templateKey,
+		);
+	}
+	assert.deepEqual(
+		catalog.teams.filter((team) => team.responsibilities.length === 0).map((team) => team.key),
+		["administration"],
+	);
+	assert.deepEqual(catalog.teams.find((team) => team.key === "worship")!.responsibilities, [
+		"Worship ministry development",
+		"Production oversight",
+		"Musician development",
+		"Setup/teardown",
+	]);
+	const templates = ok(await teamsReader.listImportTemplates(db, await viewer(3), {}));
+	assert.deepEqual(templates, {
+		...catalog,
+		teams: catalog.teams.map(({ key: templateKey, name, roles }) => ({ key: templateKey, name, roles })),
+	});
 });

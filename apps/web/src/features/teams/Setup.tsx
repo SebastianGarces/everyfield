@@ -17,7 +17,7 @@ import {
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { Icon } from "@everyfield/ui/foundations";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { DialogNotice, SaveButton, type SaveIntent } from "../../components/save/parts.tsx";
 import { importTemplates } from "./actions.ts";
@@ -140,6 +140,12 @@ function SetupBody({ lane, present = NONE, into, onDone, form }: SetupProps & { 
 			<DialogBody className="flex flex-col gap-4 pb-1">
 				<DialogNotice />
 				<InlineAlert>{lane.problem}</InlineAlert>
+				{!into && f.step === "choose" && catalog?.status === "ok" ? (
+					<p className="text-sm text-text-2">
+						Responsibilities are listed here to read. Setup does not add them. Choose them afterwards on each ministry's
+						Responsibilities tab.
+					</p>
+				) : null}
 				{catalog === null ? (
 					<p role="status" className="flex items-center gap-2 py-6 text-sm text-text-3">
 						<Spinner size={16} /> Loading the templates…
@@ -179,6 +185,7 @@ function SetupBody({ lane, present = NONE, into, onDone, form }: SetupProps & { 
 											</StatusBadge>
 										) : null}
 									</div>
+									{into ? null : <TemplateResponsibilities team={t} />}
 									{roles !== undefined && t.roles.length ? (
 										<fieldset className="mb-2 ml-8 flex flex-col">
 											<legend className="sr-only">Roles for {t.name}</legend>
@@ -278,5 +285,29 @@ function SetupBody({ lane, present = NONE, into, onDone, form }: SetupProps & { 
 				)}
 			</DialogFooter>
 		</>
+	);
+}
+
+function TemplateResponsibilities({ team }: { team: Catalog["teams"][number] }) {
+	const titleId = useId();
+	if (team.responsibilities.length === 0)
+		return (
+			<p className="mb-3 ml-8 text-sm text-text-3">
+				The Playbook lists no responsibilities for {team.name}. Add your own later.
+			</p>
+		);
+	return (
+		<div className="mb-3 ml-8 text-sm">
+			<p id={titleId} className="text-text-3">
+				<span className="sr-only">{team.name} </span>Responsibilities
+			</p>
+			<ul aria-labelledby={titleId} className="list-disc pl-4 text-text-2 sm:columns-2 sm:gap-6">
+				{team.responsibilities.map((line) => (
+					<li key={line} className="break-inside-avoid wrap-anywhere">
+						{line}
+					</li>
+				))}
+			</ul>
+		</div>
 	);
 }
