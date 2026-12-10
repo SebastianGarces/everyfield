@@ -931,7 +931,8 @@
 				"member": "read",
 				"resident": "write",
 				"signup": "none",
-				"triage": "write"
+				"triage": "write",
+				"discovery": "write"
 			},
 			"states": [
 				{
@@ -1081,6 +1082,194 @@
 							]
 						}
 					}
+				}
+			]
+		},
+		{
+			"id": "documents.written-own",
+			"says": "An account's own written document: preview it, download it as PDF or Word, and read its saved versions.",
+			"routes": [],
+			"endpoints": ["/documents/written/[documentId]/file"],
+			"catalog": ["DOC-016"],
+			"reach": [
+				{
+					"from": "documents.library",
+					"persona": "discovery",
+					"path": [
+						{
+							"click": {
+								"role": "link",
+								"name": "Notes on my calling"
+							}
+						},
+						{
+							"expect": {
+								"url": "/documents/written/{documentId}"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"owner": "read",
+				"admin": "read",
+				"member": "read",
+				"resident": "read",
+				"signup": "none",
+				"triage": "read",
+				"discovery": "read"
+			},
+			"states": [
+				{
+					"id": "own",
+					"reach": {
+						"persona": "discovery",
+						"open": "/documents",
+						"path": [
+							{
+								"click": {
+									"role": "link",
+									"name": "Notes on my calling"
+								}
+							}
+						],
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "radio",
+							"name": "Edit"
+						},
+						{
+							"role": "radio",
+							"name": "Preview"
+						},
+						{
+							"role": "radio",
+							"name": "Version history"
+						},
+						{
+							"role": "button",
+							"name": "Download PDF"
+						},
+						{
+							"role": "button",
+							"name": "Download Word"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "preview-own",
+					"says": "Preview shows the pages of the last saved version as the PDF prints them, in the neutral Everyfield theme. Unsaved edits stay in the editor and a line says they are not in the preview. The controls show only on an account's own saved document, also after it is archived or the account takes a church seat.",
+					"catalog": ["DOC-016"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/documents/own-versions.test.mts",
+								"name": "headings, lists, links and tables, Hebrew and emoji reach both files"
+							},
+							{
+								"file": "tests/integration/documents/own-versions.test.mts",
+								"name": "an archived own document keeps its versions and downloads, and counts no new version"
+							}
+						],
+						"browser": {
+							"kind": "behavior",
+							"state": "own",
+							"steps": [
+								{
+									"click": {
+										"role": "radio",
+										"name": "Preview"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "region",
+									"name": "Preview"
+								}
+							]
+						}
+					},
+					"noOperation": "a plain read of the account's own saved version, with no catalog entry"
+				},
+				{
+					"id": "download-own",
+					"says": "Download PDF and Download Word save the last saved version as a file named after the document. Nothing is stored. Any other account gets the answer of an unknown document.",
+					"catalog": ["DOC-016"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/documents/own-versions.test.mts",
+								"name": "an earlier version reads and downloads its own text and leaves the current document alone"
+							},
+							{
+								"file": "tests/integration/documents/own-versions.test.mts",
+								"name": "INV-tenancy: every other account, and an unknown version, gets the answer of an unknown document"
+							}
+						],
+						"browser": {
+							"kind": "presence",
+							"state": "own",
+							"steps": [],
+							"expect": [
+								{
+									"role": "button",
+									"name": "Download PDF"
+								},
+								{
+									"role": "button",
+									"name": "Download Word"
+								}
+							]
+						}
+					},
+					"noOperation": "a plain read of the account's own saved version, with no catalog entry"
+				},
+				{
+					"id": "versions-own",
+					"says": "Version history lists the saved versions, newest first, with the time in the viewer's zone and the current one marked. Choosing one shows its text read-only and downloads that version. A list over 1,000 versions says it shows only the newest.",
+					"catalog": ["DOC-016"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/documents/own-versions.test.mts",
+								"name": "a planter's own document lists every saved version, newest first, with the stored times"
+							},
+							{
+								"file": "tests/integration/documents/own-versions.test.mts",
+								"name": "a long history lists the newest versions and says it is cut short"
+							}
+						],
+						"browser": {
+							"kind": "behavior",
+							"state": "own",
+							"steps": [
+								{
+									"click": {
+										"role": "radio",
+										"name": "Version history"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "region",
+									"name": "Version history"
+								},
+								{
+									"text": "Saved versions"
+								}
+							]
+						}
+					},
+					"noOperation": "a plain read of the account's own saved version, with no catalog entry"
 				}
 			]
 		},

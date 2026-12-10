@@ -162,6 +162,20 @@ export function documentsCases(t: Tenancy, who: TenancyOwner) {
 		w("listOwned", () => docs.listOwned(db, who.actor, {}), { value: { documents: [] } }),
 		w("listMine", () => docs.listMine(db, who.actor, {}), { value: { documents: [] } }),
 		w("readMine", () => docs.readMine(db, who.actor, { documentId: a.personalDoc }), gone(a.personalDoc)),
+		w("listMineVersions", () => docs.listMineVersions(db, who.actor, { documentId: a.personalDoc }), {
+			...gone(a.personalDoc),
+			control: (value) => assert.equal(value.versions.length, 1),
+		}),
+		w(
+			"readMineVersion",
+			() => docs.readMineVersion(db, who.actor, { documentId: a.personalDoc, version: 1 }),
+			gone(a.personalDoc),
+		),
+		w(
+			"readMineFile",
+			() => docs.readMineFile(db, who.actor, { documentId: a.personalDoc, format: "pdf" }),
+			gone(a.personalDoc),
+		),
 		w("readChurch", () => docs.readChurch(db, who.actor, doc), gone(a.churchDoc)),
 		w("readChurchFile", () => docs.readChurchFile(db, who.actor, { ...doc, format: "pdf" }, storage), {
 			...gone(a.churchDoc),

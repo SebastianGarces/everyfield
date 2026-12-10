@@ -7,6 +7,7 @@ import { clean } from "../church/editor/document-json.ts";
 import { blocksFromEditor, blocksToEditor } from "../church/editor/table-json.ts";
 import { documentProblem, type WrittenView } from "../model.ts";
 import { SaveChain } from "../save-chain.ts";
+import type { OwnView } from "./OwnDocument.tsx";
 import { lost } from "@everyfield/contracts/common";
 
 export const EMPTY: DocNode = { type: "doc", content: [{ type: "paragraph" }] };
@@ -63,7 +64,9 @@ export type NativeEditorState = {
 	errors: { title?: string; body?: string };
 	note: string | null;
 	refused: boolean;
+	view: OwnView;
 	actions: {
+		show: (view: OwnView) => void;
 		began: (editor: Editor) => void;
 		typeTitle: (title: string) => void;
 		refuse: () => void;
@@ -160,7 +163,9 @@ export function createNativeEditorStore({
 			errors: {},
 			note: null,
 			refused: false,
+			view: "text",
 			actions: {
+				show: (view) => set({ view }),
 				began: (editor) => {
 					if (!get().saved.doc) set((state) => ({ saved: { ...state.saved, doc: editor.state.doc } }));
 					editor.on("tableChangeRefused", get().actions.refuse);

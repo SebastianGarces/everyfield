@@ -14,7 +14,7 @@ export function Doc(ctx: Ctx, title: string, subject: string, pages: ReactNode) 
 		<Document
 			title={title}
 			subject={subject}
-			author={ctx.church}
+			author={ctx.church || undefined}
 			creator="Everyfield"
 			lang="en-US"
 			tagged

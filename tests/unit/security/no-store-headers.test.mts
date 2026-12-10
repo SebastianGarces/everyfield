@@ -94,6 +94,16 @@ const cases: { route: string; respond: () => Promise<Response>; status: number; 
 		headers: { "cache-control": PRIVATE, ...json },
 	},
 	{
+		route: "documents/written/versions.ts ownFileRoute",
+		respond: async () =>
+			(await load("features/documents/written/versions.ts", "ownFileRoute", signedOut("viewerActor")))(
+				get("/x?format=pdf"),
+				params({ documentId: "00000000-0000-4000-8000-000000000001" }),
+			),
+		status: 404,
+		headers: { "cache-control": PRIVATE, ...text },
+	},
+	{
 		route: "documents/written/import-route.ts importRoute",
 		respond: async () =>
 			(await load("features/documents/written/import-route.ts", "importRoute", signedOut("viewerActor")))(post()),

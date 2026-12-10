@@ -19,6 +19,7 @@
 	"tests/integration/documents/ministry-documents.test.mts",
 	"tests/integration/documents/network-statement.test.mts",
 	"tests/integration/documents/owned.test.mts",
+	"tests/integration/documents/own-versions.test.mts",
 	"tests/integration/documents/published-templates.test.mts",
 	"tests/integration/documents/template-brand.test.mts",
 	"tests/integration/documents/template-cases.test.mts",
