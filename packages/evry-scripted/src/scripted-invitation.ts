@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { addDays, weekdayOf } from "@everyfield/contracts/common";
+import { addDays, churchDay, weekdayOf } from "@everyfield/contracts/common";
 import { randomUUID } from "node:crypto";
 import { captured } from "@everyfield/evry";
 
@@ -47,7 +47,7 @@ const rowsOf = (o: Output | undefined, kind: string) => (o?.rows ?? []).filter((
 function churchToday(prompt: Prompt) {
 	const system = prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 	const clock = /Current time \(trusted server clock\): (\S+?)\.?(?:\s|$)/.exec(system)?.[1];
-	return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(clock ? new Date(clock) : new Date());
+	return churchDay(clock ? new Date(clock) : new Date(), "America/Chicago");
 }
 function nextWeekday(today: string, name: string) {
 	return addDays(today, (DAYS.indexOf(name.toLowerCase()) - weekdayOf(today) + 7) % 7 || 7);

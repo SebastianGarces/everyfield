@@ -1,6 +1,7 @@
 import {
 	MEETING_TYPE_TITLE,
 	addCivilDays,
+	churchDay,
 	calendarContext,
 	counted,
 	dayText,
@@ -75,30 +76,16 @@ const actions =
 
 export const OVERSIGHT_SLOT = { weekday: 1, hour: 7 } as const;
 
-const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
 export function nextDigestInstant(
 	zone: TimeZone,
 	cadence: "daily" | "weekly",
 	now: Date,
 	slot: { weekday: number; hour: number } = { weekday: 0, hour: 16 },
 ): Instant {
-	const start = new Date(now);
 	const hour = String(slot.hour).padStart(2, "0");
-	const weekday = weekdays[slot.weekday] ?? "Sun";
 	for (let day = 0; day < 14; day++) {
-		const probe = new Date(start.getTime() + day * 86_400_000);
-		const parts = new Intl.DateTimeFormat("en-CA", {
-			timeZone: zone,
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			weekday: "short",
-			hourCycle: "h23",
-		}).formatToParts(probe);
-		const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
-		const date = localDate.parse(`${part("year")}-${part("month")}-${part("day")}`);
-		if (cadence === "weekly" && part("weekday") !== weekday) continue;
+		const date = localDate.parse(churchDay(now.getTime() + day * 86_400_000, zone));
+		if (cadence === "weekly" && weekdayOf(date) !== slot.weekday) continue;
 		const resolved = resolveCalendar(localDateTime.parse(`${date}T${hour}:00:00`), zone, "automatic");
 		if (resolved.kind !== "resolved") continue;
 		if (Date.parse(resolved.occurrence.instant) > now.getTime()) return resolved.occurrence.instant;

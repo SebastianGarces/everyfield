@@ -1,12 +1,9 @@
-import { localDate, localDateTime, resolveCalendar, revision, type TimeZone } from "@everyfield/contracts/common";
+import { churchDay, localDate, localDateTime, resolveCalendar, revision } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/tasks";
 import { randomUUID } from "node:crypto";
 import "server-only";
 import type { LockedTask, TaskRow } from "./queries.ts";
 import { newTask } from "./writes.ts";
-
-const localDateOf = (at: Date, zone: TimeZone) =>
-	localDate.parse(new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(at));
 
 function timedAt(row: LockedTask) {
 	if (row.due_time === null) throw Error(`Timed task ${row.id} stores no due time`);
@@ -16,7 +13,7 @@ export function successorOf(row: LockedTask, at: Date): TaskRow[] | null {
 	const rule = row.rule;
 	if (!rule || rule.stopped || row.has_successor || row.parent_id) return null;
 	const zone = row.plant_zone;
-	const base = row.due_kind === "undated" ? localDateOf(at, zone) : localDate.parse(row.due_date);
+	const base = row.due_kind === "undated" ? localDate.parse(churchDay(at, zone)) : localDate.parse(row.due_date);
 	const date = c.nextOccurrenceDate(base, rule.frequency);
 	if (rule.until && date > rule.until) return null;
 	const time = rule.local_time ? `${rule.local_time}:00` : row.due_kind === "timed" ? timedAt(row) : null;
