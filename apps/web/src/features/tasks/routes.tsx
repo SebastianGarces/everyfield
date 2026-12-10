@@ -3,6 +3,7 @@ import { requireSeat } from "@/server/sign-in";
 import { recordId } from "@everyfield/contracts/common";
 import { Card, PageState, Skeleton } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { parseQuery, querySearch } from "./model.ts";
 import { Fresh } from "./fresh.tsx";
 import { firstTaskInvitee, loadTasksPage } from "./server.ts";
@@ -20,7 +21,8 @@ export async function TasksPage({ searchParams }: { searchParams: Search }) {
 	if (session.discovery) return <DiscoveryStepsPage session={session} />;
 	const raw = params(await searchParams);
 	const query = parseQuery(raw);
-	const open = recordId.safeParse(raw.get("task"));
+	const asked = raw.get("task");
+	const open = recordId.safeParse(asked);
 	const invited = recordId.safeParse(raw.get(FIRST_TASK_PARAM));
 	const viewer = await requireSeat(`/tasks${querySearch(query)}`);
 	if (!viewer)
@@ -29,6 +31,7 @@ export async function TasksPage({ searchParams }: { searchParams: Search }) {
 				Tasks belong to a church plant account. You have no current seat in one, so there is nothing to show here.
 			</PageState>
 		);
+	if (asked !== null && !open.success) notFound();
 	const [loaded, invitee] = await Promise.all([
 		loadTasksPage(viewer, query, open.success ? open.data : null),
 		invited.success ? firstTaskInvitee(viewer, invited.data) : null,
@@ -39,6 +42,7 @@ export async function TasksPage({ searchParams }: { searchParams: Search }) {
 				This is a loading problem, not an empty list. Your tasks are safe. Reload the page in a moment.
 			</PageState>
 		);
+	if (loaded.value.missing) notFound();
 	return (
 		<Fresh loading={<TasksLoading />}>
 			<TasksScreen

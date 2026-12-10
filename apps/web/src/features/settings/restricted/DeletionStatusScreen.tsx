@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
 	Alert02Icon,
 	Calendar03Icon,
@@ -54,6 +55,15 @@ export function DeletionStatusScreen(props: Props) {
 						<Deletion {...props} />
 					</Suspense>
 				</Card>
+				<p className="mt-6 text-center text-sm">
+					<Link
+						href="/"
+						prefetch={false}
+						className="rounded-md font-semibold text-ink underline-offset-4 hover:underline"
+					>
+						Back to Everyfield
+					</Link>
+				</p>
 			</div>
 		</main>
 	);

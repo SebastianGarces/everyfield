@@ -176,7 +176,7 @@
 		},
 		{
 			"id": "shell.design-preview",
-			"says": "A design preview of the product frame as an Owner, a Member or a residency account, with sample data and no database. Production returns 404.",
+			"says": "A design preview of the product frame as an Owner, a Member or a residency account, with sample data and no database. Every deployed app returns 404.",
 			"routes": ["/design", "/design/shell/[role]/[[...page]]"],
 			"reach": [
 				{
@@ -265,7 +265,7 @@
 		},
 		{
 			"id": "shell.package-preview",
-			"says": "Design previews of the shared UI package inside the product frame as an Owner: controls, display parts and foundations, with sample data and no database. Production returns 404.",
+			"says": "Design previews of the shared UI package inside the product frame as an Owner: controls, display parts and foundations, with sample data and no database. Every deployed app returns 404.",
 			"routes": ["/design/controls", "/design/display", "/design/foundations"],
 			"reach": [
 				{

@@ -150,6 +150,7 @@ export async function loadTasksPage(viewer: PlantSeat, query: TaskQuery, open: s
 				page: list.value,
 				counts: counts.value,
 				opened: opened?.status === "ok" ? opened.value : null,
+				missing: opened?.status === "refused",
 			},
 		};
 	});

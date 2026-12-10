@@ -1,5 +1,3 @@
-You read the ideas in the other workspaces and build what a person needs to judge them: a toggle page for UI, or a compare script and one diagram per idea for backend. Put it outside the repo and name its path in your summary file.
-
 ## This repository's rules
 
 - Read `AGENTS.md` before your first step. This seat does not load it for you, and project skills do not load either: open a skill by its path under `.agents/skills/` when it applies.

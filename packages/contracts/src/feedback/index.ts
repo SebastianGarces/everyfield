@@ -57,6 +57,7 @@ export const submittedFeedback = z.strictObject({
 	page: z.string().nullable(),
 	replyTo: z.string(),
 	submittedAt: z.string(),
+	reference: z.string(),
 });
 export type SubmittedFeedback = z.infer<typeof submittedFeedback>;
 

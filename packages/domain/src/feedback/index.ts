@@ -163,7 +163,7 @@ const TRIAGE_COLUMNS = sql`f.id, f.category, f.description, f.status, f.revision
 async function replay(db: Pick<Database, "execute">, sender: FeedbackSender, requestKey: string) {
 	const [row] = await rows(
 		db,
-		sql`SELECT f.id, f.category, f.page_label, ${AT} AS at,
+		sql`SELECT f.id, f.category, f.page_label, f.reference, ${AT} AS at,
  (SELECT email FROM access_account_contact(f.account_id)) AS email FROM feedback f
  WHERE EXISTS(SELECT FROM (${sendGate(sender)}) g WHERE g.state='ok') AND f.account_id=${senderAccount(sender)}::uuid
  AND f.request_key=${requestKey}::uuid`,
@@ -178,6 +178,7 @@ const submitted = (row: Record<string, unknown>) =>
 		page: row.page_label,
 		replyTo: row.email,
 		submittedAt: row.at,
+		reference: row.reference,
 	});
 
 export const feedbackWriter = {
@@ -202,18 +203,18 @@ ins AS (
   ${input.screenHeight}::int, ${input.theme}, ${server.appVersion}
  FROM gate WHERE gate.ok
  ON CONFLICT (account_id, request_key) DO NOTHING
- RETURNING id, category, page_label, submitted_at
+ RETURNING id, category, page_label, reference, submitted_at
 ), job AS (${queueJobsFor(sql`FROM ins`, { kind: "feedback_publication", tenant: sql`${account}::uuid`, subject: sql`id`, key: sql`'feedback/' || id::text`, conflict: "skip" })}
 ), aud AS (
  INSERT INTO audit_event (tenant_id, actor_id, action, kind, subject_id)
  SELECT ${account}::uuid, ${account}::uuid, 'feedback.received', 'create', id FROM ins RETURNING 1
 ), saved AS (
- SELECT id, category, page_label, submitted_at FROM ins
+ SELECT id, category, page_label, reference, submitted_at FROM ins
  UNION ALL
- SELECT f.id, f.category, f.page_label, f.submitted_at FROM feedback f JOIN gate ON gate.ok
+ SELECT f.id, f.category, f.page_label, f.reference, f.submitted_at FROM feedback f JOIN gate ON gate.ok
  WHERE f.account_id=${account}::uuid AND f.request_key=${input.requestKey}::uuid
 )
-SELECT (SELECT state FROM found) AS state, f.id, f.category, f.page_label, ${AT} AS at,
+SELECT (SELECT state FROM found) AS state, f.id, f.category, f.page_label, f.reference, ${AT} AS at,
  (SELECT email FROM access_account_contact(${account}::uuid)) AS email
 FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT * FROM saved LIMIT 1) f ON true`,
 			);

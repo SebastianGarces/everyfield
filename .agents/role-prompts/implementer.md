@@ -1,5 +1,3 @@
-You build the spec in your worktree and commit it. Build the done criteria and nothing beyond them. Add behavior tests where a silent break would cost. Run the local checks your change touches with `bin/dev check`, which prints the path of its checks.json record. For each criterion whose check is `verifier`, record `evf proof add <n> --status met --evidence <path>` after your last commit, because a proof binds to the change as it stands. evf runs `AC:` checks itself, and the owner settles `owner` checks, so put evidence for those in your summary file. Put screenshots outside the repo. A clean worktree with your commits is required to close. When the spec says `Change: none`, commit nothing: record your proofs and close passed with the branch empty. Your summary file becomes the what and why of the PR, so say what changed and any risk.
-
 ## This repository's rules
 
 - Read `AGENTS.md` before your first step. This seat does not load it for you, and project skills do not load either: open a skill by its path under `.agents/skills/` when it applies.
@@ -14,3 +12,4 @@ You build the spec in your worktree and commit it. Build the done criteria and n
 - Before you write, change or review privacy policy, terms or other public legal text, or a requirement about it, read and follow `.agents/skills/policy-writing/SKILL.md`. The text lives in `design/marketing-copy.json` (`privacy_page`, `terms_page`) and renders at `/privacy` and `/terms`.
 
 Your role notes are in `.agents/roles/implementor.md`. For UI work, also read `.agents/roles/ui-designer.md`.
+- Run the local checks your change touches with `bin/dev check`, which prints the path of its checks.json record.

@@ -1188,7 +1188,7 @@ test("AC:TARGET-IDN-004 the isolated fixture sign-in gives a session to a named 
 test("AC:TARGET-IDN-028 a missing, forged, expired or revoked cookie reads nothing private, whatever crawler or preview headers it carries", async () => {
 	f.setIp("127.0.1.8");
 	const { NextRequest } = createRequire(new URL("../../../apps/web/package.json", import.meta.url))("next/server");
-	const { sessionProxy: proxy, config } = await import("../../../apps/web/src/proxy.ts");
+	const { sessionProxy: proxy, config, SIGNED_OUT_PAGES } = await import("../../../apps/web/src/proxy.ts");
 	const canary = "CARE-CANARY-" + randomUUID();
 	await register(f, "cookie-life@example.test");
 	const signed = () => signIn(f, "cookie-life@example.test").then(cookie);
@@ -1243,7 +1243,9 @@ test("AC:TARGET-IDN-028 a missing, forged, expired or revoked cookie reads nothi
 	assert.deepEqual({ ...(await effects()), sessions: null }, before);
 	const families = config.matcher
 		.flatMap((path) => (typeof path === "string" ? [path.split("/:")[0]!] : []))
-		.filter((path) => !["/confirm-email", "/reset-password", "/verify-email", "/api"].includes(path));
+		.filter(
+			(path) => ![...SIGNED_OUT_PAGES, "/confirm-email", "/reset-password", "/verify-email", "/api"].includes(path),
+		);
 	assert.ok(families.includes("/people") && families.includes("/settings"));
 	for (const path of families) {
 		const answer = proxy(new NextRequest("https://everyfield.test" + path + "?q=Alex", { headers }));
@@ -1255,6 +1257,8 @@ test("AC:TARGET-IDN-028 a missing, forged, expired or revoked cookie reads nothi
 		);
 		assert.equal(await answer.text(), "");
 	}
+	for (const path of SIGNED_OUT_PAGES)
+		assert.equal(proxy(new NextRequest("https://everyfield.test" + path, { headers })).status, 200, path);
 });
 
 test("AC:TARGET-IDN-028 the mail webhook is admitted only by a fresh valid signature over its raw body, whatever origin the request carries", () => {
