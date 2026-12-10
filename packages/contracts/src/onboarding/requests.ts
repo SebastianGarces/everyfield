@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { localDate } from "../common/time.ts";
+import { localDate, timeZone } from "../common/time.ts";
 import { recordId, revision } from "../common/values.ts";
 import { commandEnvelope } from "../common/writes.ts";
 import { organizationOwner, sharingChoices } from "../organizations/subjects.ts";
@@ -9,7 +9,12 @@ import { templateKey } from "../tasks/index.ts";
 const name = z.string().trim().min(1).max(200);
 const localityPart = z.string().trim().max(200).nullable().optional();
 export const locality = z.strictObject({ city: localityPart, stateProvince: localityPart, country: localityPart });
-export const plantBasics = z.strictObject({ name, locality: locality.optional(), confirmed: z.literal(true) });
+export const plantBasics = z.strictObject({
+	name,
+	locality: locality.optional(),
+	timeZone,
+	confirmed: z.literal(true),
+});
 export const createPlantRequest = commandEnvelope(plantBasics);
 export const createDiscoveryRequest = commandEnvelope(z.strictObject({}));
 export const getDiscoveryProfileRequest = z.strictObject({});

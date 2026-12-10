@@ -36,6 +36,7 @@ type Case = {
 	id: string;
 	criterion: number;
 	actor: SetupName;
+	zone?: null;
 	ask: string;
 	calls: string[];
 	answer?: string[];
@@ -60,7 +61,11 @@ const freshActor = async (session: string) => {
 	const viewer = await readViewer(db, session as never);
 	return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
 };
-const actorOf = async (who: SetupName) => (await freshActor(SETUP_SPECS[who].session))!;
+const BROWSER = "America/New_York";
+const actorOf = async (who: SetupName, zone: string | null = BROWSER): Promise<EvryActor> => ({
+	...(await freshActor(SETUP_SPECS[who].session))!,
+	...(zone && { browserZone: zone }),
+});
 const noReminders = async () => {
 	throw Error("unexpected task reminder replan");
 };
@@ -153,7 +158,7 @@ const rows = async (query: ReturnType<typeof sql>) => (await db.execute(query)).
 const discoveryOf = (who: SetupName) =>
 	rows(sql`SELECT (converted_at IS NOT NULL) AS closed FROM discovery WHERE account_id=${SETUP_SPECS[who].account}`);
 const churchOf = (who: SetupName) =>
-	rows(sql`SELECT p.name, p.phase, s.role, pe.display_name AS person FROM seat s JOIN plant p ON p.id=s.plant_id
+	rows(sql`SELECT p.name, p.phase, p.timezone, s.role, pe.display_name AS person FROM seat s JOIN plant p ON p.id=s.plant_id
 		LEFT JOIN person pe ON pe.tenant_id=p.id AND pe.linked_account_id=s.account_id
 		WHERE s.account_id=${SETUP_SPECS[who].account} AND s.ended_at IS NULL`);
 const seatsOf = (who: SetupName) =>
@@ -256,6 +261,7 @@ const SETTLED: Record<string, { before?: () => Promise<void>; after?: () => Prom
 		before: async () => assert.deepEqual(await seatsOf("discovery"), []),
 		after: async () => {
 			assert.deepEqual(await seatsOf("discovery"), [{ name: "Harvest Point", role: "owner" }]);
+			assert.equal((await churchOf("discovery"))[0]?.timezone, BROWSER);
 			assert.deepEqual(
 				await rows(sql`SELECT o.name FROM affiliation a JOIN organization o ON o.id=a.organization_id JOIN seat s ON s.plant_id=a.plant_id
 					WHERE s.account_id=${SETUP_SPECS.discovery.account} AND a.ended_at IS NULL`),
@@ -269,7 +275,7 @@ const SETTLED: Record<string, { before?: () => Promise<void>; after?: () => Prom
 		before: async () => assert.deepEqual(await seatsOf("starter"), []),
 		after: async () => {
 			assert.deepEqual(await churchOf("starter"), [
-				{ name: "Riverside Church", phase: 1, role: "owner", person: "Riley Park" },
+				{ name: "Riverside Church", phase: 1, timezone: BROWSER, role: "owner", person: "Riley Park" },
 			]);
 			assert.deepEqual(await rows(sql`SELECT count(*)::int AS n FROM plant WHERE name='Riverside Church'`), [{ n: 1 }]);
 		},
@@ -311,7 +317,7 @@ const SETTLED: Record<string, { before?: () => Promise<void>; after?: () => Prom
 		before: async () => assert.deepEqual(await discoveryOf("sender"), [{ closed: false }]),
 		after: async () => {
 			assert.deepEqual(await churchOf("sender"), [
-				{ name: "Grace Point", phase: 1, role: "owner", person: "Morgan Hale" },
+				{ name: "Grace Point", phase: 1, timezone: BROWSER, role: "owner", person: "Morgan Hale" },
 			]);
 			assert.deepEqual(
 				await rows(sql`SELECT o.name, a.share_people AS people, a.share_meetings AS meetings FROM affiliation a
@@ -332,7 +338,7 @@ const SETTLED: Record<string, { before?: () => Promise<void>; after?: () => Prom
 
 test("INV-evry-onboarding: every setup and Discovery case passes on the scripted model, and each approved change reads back on /onboarding", async () => {
 	for (const c of cases) {
-		const actor = await actorOf(c.actor);
+		const actor = await actorOf(c.actor, c.zone);
 		const conversation = (await createConversation(db, actor, { requestKey: randomUUID() })).id;
 		await SETTLED[c.id]?.before?.();
 		const turn = await ask(actor, conversation, c.ask);
@@ -360,6 +366,7 @@ test("INV-evry-onboarding: every setup and Discovery case passes on the scripted
 			);
 		if (expected.refusal !== undefined)
 			assert.equal(proposal.review.refusal ?? null, expected.refusal, `${c.id} refusal`);
+		if (expected.refusal) await assert.rejects(approveAndRun(actor, proposal), `${c.id} cannot be approved`);
 		if (c.revise) {
 			proposal = await reviseProposal(
 				db,

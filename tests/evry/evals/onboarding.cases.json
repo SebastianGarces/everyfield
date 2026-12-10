@@ -204,6 +204,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Harvest Point"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					}
 				],
 				"notes": [
@@ -296,6 +301,38 @@
 			"answer": ["Not yet: People, meetings, teams, tasks and other church records open when you start your church."]
 		},
 		{
+			"id": "ONB-38",
+			"criterion": 9,
+			"actor": "discovery",
+			"zone": null,
+			"ask": "turn my Discovery space into a church called Harvest Point",
+			"calls": ["discovery.getProfile"],
+			"proposal": {
+				"operation": "discovery.convertToPlant",
+				"target": "Dana Brooks",
+				"changes": [
+					{
+						"field": "church",
+						"before": null,
+						"after": "Harvest Point"
+					},
+					{
+						"field": "link:{NETWORK}",
+						"before": {
+							"organization": "Hill Country Network",
+							"kind": "Network",
+							"share": []
+						},
+						"after": {
+							"carries": true,
+							"share": []
+						}
+					}
+				],
+				"refusal": "Your church needs a time zone, and your browser did not give one Everyfield supports. Open setup to choose it and start your church there. Nothing changes here."
+			}
+		},
+		{
 			"id": "ONB-19",
 			"criterion": 9,
 			"actor": "discovery",
@@ -309,6 +346,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Harvest Point"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					},
 					{
 						"field": "link:{NETWORK}",
@@ -349,6 +391,26 @@
 			"answer": ["Finish setup first:"]
 		},
 		{
+			"id": "ONB-39",
+			"criterion": 9,
+			"actor": "starter",
+			"zone": null,
+			"ask": "start a church called Riverside Church",
+			"calls": [],
+			"proposal": {
+				"operation": "onboarding.createPlant",
+				"target": "Riley Park",
+				"changes": [
+					{
+						"field": "church",
+						"before": null,
+						"after": "Riverside Church"
+					}
+				],
+				"refusal": "Your church needs a time zone, and your browser did not give one Everyfield supports. Open setup to choose it and start your church there. Nothing changes here."
+			}
+		},
+		{
 			"id": "ONB-22",
 			"criterion": 13,
 			"actor": "starter",
@@ -362,6 +424,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Riverside Church"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					}
 				],
 				"notes": [
@@ -470,6 +537,11 @@
 						"after": "Grace Point"
 					},
 					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
+					},
+					{
 						"field": "link:{GRACE_AUSTIN}",
 						"before": {
 							"organization": "Grace Austin",
@@ -517,6 +589,11 @@
 						"after": "Grace Point"
 					},
 					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
+					},
+					{
 						"field": "link:{GRACE_AUSTIN}",
 						"before": {
 							"organization": "Grace Austin",
@@ -554,6 +631,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Grace Point"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					},
 					{
 						"field": "link:{GRACE_AUSTIN}",

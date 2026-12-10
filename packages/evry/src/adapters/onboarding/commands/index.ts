@@ -133,7 +133,11 @@ export const complete = nativeWrite({
 const place = name.optional();
 const basics = { name, city: place, stateProvince: place, country: place };
 type Basics = { name: string; city?: string; stateProvince?: string; country?: string };
-function plantBasics(value: Basics) {
+const ZONE_NEEDED =
+	"Your church needs a time zone, and your browser did not give one Everyfield supports. Open setup to choose it and start your church there. Nothing changes here.";
+const saying = (refusal: string | null) => sql`${JSON.stringify(refusal ? { refusal } : {})}::jsonb`;
+function plantBasics(actor: EvryActor, value: Basics) {
+	const zone = actor.browserZone;
 	const place = {
 		city: value.city ?? null,
 		stateProvince: value.stateProvince ?? null,
@@ -143,8 +147,15 @@ function plantBasics(value: Basics) {
 	const changes: SQL[] = [change("church", sql`'null'::jsonb`, value.name)];
 	for (const field of ["city", "stateProvince", "country"] as const)
 		if (value[field]) changes.push(change(field, sql`'null'::jsonb`, value[field]));
+	if (zone) changes.push(change("timeZone", sql`'null'::jsonb`, zone));
 	return {
-		input: { name: value.name, ...(any ? { locality: place } : {}), confirmed: true },
+		input: {
+			name: value.name,
+			...(any ? { locality: place } : {}),
+			...(zone ? { timeZone: zone } : {}),
+			confirmed: true,
+		},
+		refusal: zone ? null : ZONE_NEEDED,
 		changes: sql`jsonb_build_array(${sql.join(changes, sql`,`)})`,
 	};
 }
@@ -164,13 +175,13 @@ export const createPlant = notForDiscovery(
 		input: z.strictObject(basics),
 		allowed: accountContext,
 		review(actor, value) {
-			const b = plantBasics(value);
+			const b = plantBasics(actor, value);
 			const discovery =
 				"You have a Discovery space, so it becomes your church instead. Ask me to turn your Discovery space into a church.";
 			return sql`SELECT jsonb_build_object('target',${you},'changes',${b.changes},
 				'notes',${notes([`You become the Owner of ${value.name}. It starts in ${phaseText(1)}, from today.`, NEXT_STEPS])})
 				||CASE WHEN EXISTS(SELECT FROM discovery d WHERE d.account_id=a.id AND d.converted_at IS NULL)
-					THEN jsonb_build_object('refusal',${discovery}::text) ELSE '{}'::jsonb END AS review,
+					THEN ${saying(discovery)} ELSE ${saying(b.refusal)} END AS review,
 			jsonb_build_object('expectedRevision',a.revision::text,'input',${JSON.stringify(b.input)}::jsonb) AS args
 			${seatless(actor)}`;
 		},
@@ -249,7 +260,7 @@ export const convertToPlant = nativeWrite({
 				organization: r.organization,
 				expectedRelationshipRevision: r.revision,
 			}));
-		const b = plantBasics(value);
+		const b = plantBasics(actor, value);
 		const rows = JSON.stringify(
 			links.map((l) => ({
 				id: l.r.organization.id,
@@ -264,8 +275,8 @@ export const convertToPlant = nativeWrite({
 				'after',jsonb_build_object('carries',x.carries,'share',x.share)) ORDER BY o.name,o.id),'[]'::jsonb)
 			FROM jsonb_to_recordset(${rows}::jsonb) x(id uuid,kind text,now jsonb,carries boolean,share jsonb) JOIN organization o ON o.id=x.id)`;
 		const refusal = unknown
-			? sql`jsonb_build_object('refusal','That organization is not linked to your Discovery space, so its link can''t end. Nothing changes.'::text)`
-			: sql`'{}'::jsonb`;
+			? "That organization is not linked to your Discovery space, so its link can't end. Nothing changes."
+			: b.refusal;
 		return sql`SELECT jsonb_build_object('target',${you},'changes',${b.changes}||${linkChanges},
 				'notes',${notes([
 					`Your Discovery space becomes ${value.name}, in ${phaseText(1)}. You become its Owner, and your documents and reading stay yours.`,
@@ -277,7 +288,7 @@ export const convertToPlant = nativeWrite({
 					DISCOVERY_CHATS_STAY,
 					SEAT,
 					NEXT_STEPS,
-				])})||${refusal} AS review,
+				])})||${saying(refusal)} AS review,
 			jsonb_build_object('expectedRevision',d.revision::text,'input',${JSON.stringify({ ...b.input, discoveryId: profile.discoveryId, relationships, ended })}::jsonb) AS args
 			FROM discovery d JOIN account a ON a.id=d.account_id CROSS JOIN LATERAL seat_identity(a.id) n
 			WHERE d.id=${profile.discoveryId}::uuid AND a.id=${actor.accountId}::uuid AND d.converted_at IS NULL

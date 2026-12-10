@@ -69,7 +69,11 @@ async function seated(w: Workspace, role: "owner" | "admin" | "member") {
 async function church(name = "Harvest Point") {
 	const a = await f.account("pending_domain");
 	await f.admin.execute(sql`UPDATE account SET registration_kind='planter' WHERE id=${a.id}`);
-	const create = { requestKey: randomUUID(), expectedRevision: "1", input: { name, confirmed: true } };
+	const create = {
+		requestKey: randomUUID(),
+		expectedRevision: "1",
+		input: { name, timeZone: "America/Chicago", confirmed: true },
+	};
 	const run = () =>
 		gatedTransaction(f.db, (tx) =>
 			onboarding.createPlant(

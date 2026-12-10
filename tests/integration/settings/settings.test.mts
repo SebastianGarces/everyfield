@@ -180,7 +180,7 @@ async function plant(a?: Pick<Account, "id" | "session"> & { user: string }) {
 			onboarding.createPlant(
 				tx,
 				{ session: a.session, selected: { kind: "account", id: a.id } },
-				command({ name: "Harvest Point", confirmed: true }, row!.revision),
+				command({ name: "Harvest Point", timeZone: "America/Chicago", confirmed: true }, row!.revision),
 			),
 		),
 	);
@@ -4197,6 +4197,7 @@ test("AC:TARGET-IDN-014 the Owner of a church converted from Discovery hands the
 					{
 						discoveryId: started.profile.discoveryId,
 						name: "Grace Hill",
+						timeZone: "America/Chicago",
 						confirmed: true,
 						relationships: [],
 						ended: [],

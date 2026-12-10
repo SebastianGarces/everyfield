@@ -225,13 +225,13 @@ Three truly adjacent answered weeks of Strained or Struggling in the same author
 
 ### IDN-011 — Church profile, locality, timezone and inactivity
 
-**REQ-IDN-011.** Owner/Admin edit plant name and independent nullable street/city/region/country/profile fields; validate trimmed nonempty name and bounded fields, IANA timezone, weekday 0–6/hour 0–23, inactivity warning/alert 1–365 with warning<alert. Fresh defaults are America/Chicago and weekly digest Sunday 16:00. Street is excluded from organization directory/oversight; configured locality uses the shared geography contract. Timezone changes preview future schedules/reminders; past instants, LocalDate deadlines and one-time appointments remain. Inactivity/overdue computations use church-local dates. Missing optional locality is not an inferred population/area.
+**REQ-IDN-011.** Owner/Admin edit plant name and independent nullable street/city/region/country/profile fields; validate trimmed nonempty name and bounded fields, IANA timezone, weekday 0–6/hour 0–23, inactivity warning/alert 1–365 with warning<alert. Church setup asks for the church plant's time zone, pre-filled from the browser: it must be a valid IANA zone and there is no default zone. The weekly digest defaults to Sunday 16:00. Street is excluded from organization directory/oversight; configured locality uses the shared geography contract. Timezone changes preview future schedules/reminders; past instants, LocalDate deadlines and one-time appointments remain. Inactivity/overdue computations use church-local dates. Missing optional locality is not an inferred population/area.
 
 **Target operations:** `settings.getSection`, `settings.saveSection`.
 
 **Acceptance:** AC-IDN-011--IDN-011. **Named cases:** TARGET-IDN-011.
 
-**TARGET-IDN-011 fixture:** Partial locality, explicit nullable clears, warning=alert, invalid zone, UTC day differing local day, zone-change future preview and street in oversight. **Expected:** Valid independent fields save with audit; invalid arithmetic refuses atomically; local badges/digest are stable across DST and oversight excludes street.
+**TARGET-IDN-011 fixture:** Partial locality, explicit nullable clears, warning=alert, invalid zone, UTC day differing local day, zone-change future preview, street in oversight and a church set up in New York. **Expected:** The new church keeps the New York zone it was set up with; valid independent fields save with audit; invalid arithmetic refuses atomically; local badges/digest are stable across DST and oversight excludes street.
 
 
 <a id="req-idn-012"></a>

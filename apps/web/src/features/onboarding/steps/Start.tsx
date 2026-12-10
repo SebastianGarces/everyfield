@@ -4,7 +4,7 @@ import { DISCOVERY_HOME } from "@everyfield/contracts/identity";
 import { DISCOVERY_CHATS_STAY } from "@everyfield/contracts/onboarding";
 import { Checkbox, InlineAlert } from "@everyfield/ui/controls";
 import { useState } from "react";
-import { basicsInput, type Relationship, type State } from "../model";
+import type { Relationship, State } from "../model";
 import { ChoiceCard, Notice, StepFooter, StepHeading } from "../parts";
 import type { Actions } from "../store";
 import { loadPage } from "../../identity/api";
@@ -31,7 +31,7 @@ export function CreateChurch({
 				busy={state.pending === "createPlant"}
 				onBack={onBack}
 				submitLabel="Create church"
-				onSubmit={() => void actions.run("createPlant", basicsInput(state.drafts.basics))}
+				onSubmit={(basics) => void actions.run("createPlant", basics)}
 			>
 				<p className="text-sm text-text-2 text-pretty">{SEAT_LINE}</p>
 				{connectsTo ? <FirstInvitationDisclosure organizationName={connectsTo} /> : null}
@@ -121,9 +121,9 @@ export function ConvertDiscovery({ state, actions, names }: Props & { names: Rec
 				busy={state.pending === "convertDiscovery"}
 				onBack={() => loadPage(DISCOVERY_HOME)}
 				submitLabel="Create church"
-				onSubmit={() =>
+				onSubmit={(basics) =>
 					void actions.run("convertDiscovery", {
-						...basicsInput(state.drafts.basics),
+						...basics,
 						discoveryId: profile.discoveryId,
 						relationships: profile.relationships
 							.filter((r) => !ending.has(r.relationshipId))

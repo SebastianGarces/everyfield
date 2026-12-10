@@ -80,7 +80,7 @@ agent-browser wait --load networkidle
 
 States:
 
-- **create-church**: URL `/onboarding?step=church`; heading "Start your church"; textbox "Church name"; button "Create church". As `signup`, on the QA seed:
+- **create-church**: URL `/onboarding?step=church`; heading "Start your church"; textbox "Church name"; combobox "Time zone"; button "Create church". As `signup`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/onboarding"
@@ -88,6 +88,7 @@ agent-browser wait --load networkidle
 agent-browser wait --url "**/onboarding?step=church"
 agent-browser find role heading text --name "Start your church" --exact
 agent-browser find role textbox text --name "Church name" --exact
+agent-browser find role combobox text --name "Time zone" --exact
 agent-browser find role button text --name "Create church" --exact
 ```
 
@@ -133,12 +134,12 @@ agent-browser wait --url "**/signin?returnTo=%2Fonboarding"
 
 #### onboarding.setup#create-church
 
-A church name and the box saying you set it up yourself create the church in Phase 1, with you as its Owner.
+A name, a time zone (filled from the browser) and the self-setup box create the church in Phase 1, with you as Owner.
 
 - Operations: onboarding.createPlant
 - Catalog: IDN-013
 - Cases: TARGET-IDN-013
-- Test: `tests/integration/onboarding/onboarding.test.mts`: `AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 AC:DC-027 AC:DC-029 AC:DC-031 creation is atomic, ungated, leader bootstrap and replay never demote`
+- Test: `tests/integration/onboarding/onboarding.test.mts`: `AC:TARGET-IDN-011 AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 AC:DC-027 AC:DC-029 AC:DC-031 creation is atomic, ungated, leader bootstrap and replay never demote`
 - Browser, behavior proof (acts and checks the result), from state create-church:
 
 ```bash
@@ -419,7 +420,7 @@ agent-browser find role heading text --name "Starter steps" --exact
 
 #### onboarding.discovery-home#start-church
 
-Start a church names each sending church or network, keeps every link unless the planter ends it, and says who can cover the seat.
+Start a church names each sending church or network, asks for the time zone the church and its carried tasks use, keeps every link unless the planter ends it, and says who can cover the seat.
 
 - Operations: discovery.convertToPlant
 - Catalog: IDN-016

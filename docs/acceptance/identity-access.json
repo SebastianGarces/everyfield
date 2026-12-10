@@ -14407,9 +14407,10 @@
       ],
       "status": "run",
       "run_by": [
-        "tests/integration/settings/settings.test.mts"
+        "tests/integration/settings/settings.test.mts",
+        "tests/integration/onboarding/onboarding.test.mts"
       ],
-      "description": "Partial locality, explicit nullable clears, warning=alert, invalid zone, UTC day differing local day, zone-change future preview and street in oversight.",
+      "description": "Partial locality, explicit nullable clears, warning=alert, invalid zone, UTC day differing local day, zone-change future preview, street in oversight and a church set up in New York.",
       "given": {
         "P": {
           "fixture_type": "plant",
@@ -14492,6 +14493,77 @@
               "WP-007"
             ],
             "reason": "The original scenario exercises plant.updateProfile and its current feature effects, not an earlier producer in isolation. Own the runnable end-to-end case where these operations are available."
+          }
+        }
+      ],
+      "subcases": [
+        {
+          "name": "setup-zone-from-browser",
+          "given": {
+            "execution": {
+              "fixture_type": "test_execution",
+              "browser_timezone": "America/New_York"
+            }
+          },
+          "actor": {
+            "account": "A",
+            "session": "session-A",
+            "context": null
+          },
+          "clock": {
+            "now": "2026-10-13T16:00:00Z",
+            "zone": "America/New_York"
+          },
+          "action": {
+            "operation": "onboarding.createPlant",
+            "arguments": {
+              "name": "Harvest Point",
+              "time_zone": "America/New_York",
+              "request_key": "create-plant-setup-zone-from-browser"
+            }
+          },
+          "expected": {
+            "state": {},
+            "result": {
+              "timezone": "America/New_York",
+              "digest_weekday": 0,
+              "digest_hour": 16
+            },
+            "event": null
+          }
+        },
+        {
+          "name": "setup-zone-missing",
+          "given": {
+            "execution": {
+              "fixture_type": "test_execution",
+              "browser_timezone": null
+            }
+          },
+          "actor": {
+            "account": "A",
+            "session": "session-A",
+            "context": null
+          },
+          "clock": {
+            "now": "2026-10-13T16:00:00Z",
+            "zone": "America/New_York"
+          },
+          "action": {
+            "operation": "onboarding.createPlant",
+            "arguments": {
+              "name": "Harvest Point",
+              "time_zone": null,
+              "request_key": "create-plant-setup-zone-missing"
+            }
+          },
+          "expected": {
+            "state": {},
+            "result": {
+              "error_code": "invalid_input",
+              "plants": 0
+            },
+            "event": null
           }
         }
       ]
@@ -14654,6 +14726,7 @@
         "operation": "onboarding.createPlant",
         "arguments": {
           "name": "Harvest Point",
+          "time_zone": "America/New_York",
           "request_key": "create-plant-1"
         }
       },
@@ -14697,6 +14770,7 @@
             "operation": "onboarding.createPlant",
             "arguments": {
               "name": "Harvest Point",
+              "time_zone": "America/New_York",
               "request_key": "create-plant-1"
             }
           },
