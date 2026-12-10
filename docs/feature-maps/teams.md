@@ -26,7 +26,8 @@ flowchart LR
   s1 -.- s1_st3(("error (manual)"))
   s1 --- s1_b0["add-role<br/>tests + cases + browser behavior"]
   s1 --- s1_b1["playbook-responsibility<br/>tests + browser presence"]
-  s1 --- s1_b2["appoint-leader<br/>tests + cases + browser presence"]
+  s1 --- s1_b2["ministry-documents<br/>tests + cases + browser behavior"]
+  s1 --- s1_b3["appoint-leader<br/>tests + cases + browser presence"]
 ```
 
 ## Surfaces
@@ -129,7 +130,7 @@ agent-browser find role button text --name "Download PDF" --exact
 
 ### teams.ministry
 
-One ministry: its roles and who fills them, responsibilities, people, training, history, leader and team meetings.
+One ministry: its roles and who fills them, responsibilities, people, training, history, leader, team meetings, and the documents and templates that belong to it.
 
 - Routes: `/ministries/[teamId]`
 - Personas: `owner` write, `admin` write, `member` read
@@ -224,6 +225,24 @@ agent-browser wait --load networkidle
 agent-browser find role menuitem click --name "New blank role" --exact
 agent-browser wait --load networkidle
 agent-browser find role combobox text --name "Playbook responsibility"
+```
+
+#### teams.ministry#ministry-documents
+
+The Documents card links the templates mapped to the ministry and the church documents made from them, and the full libraries.
+
+- Operations: documents.templates.contextual
+- Catalog: DOC-001
+- Cases: CASE-DOC-001
+- Test: `tests/integration/documents/ministry-documents.test.mts`: `INV-tenancy: a ministry lists only its own church's live documents made from its templates`
+- Test: `tests/integration/documents/ministry-documents.test.mts`: `AC:CASE-DOC-001 a renamed ministry keeps its templates, and a ministry the church made with a predefined name gets none`
+- Browser, behavior proof (acts and checks the result), from state worship:
+
+```bash
+agent-browser find role link click --name "Church documents" --exact
+agent-browser wait --load networkidle
+agent-browser wait --url "**/documents/church"
+agent-browser find role heading text --name "Church documents" --exact
 ```
 
 #### teams.ministry#appoint-leader

@@ -316,6 +316,7 @@ function openedMinistry(form: TeamForm, nodes: TeamView["nodes"], admin: boolean
 		members: [],
 		past: [],
 		meetings: { items: [], total: 0 },
+		documents: { templates: [], documents: [] },
 		now: new Date().toISOString(),
 		canChange: false,
 		admin,

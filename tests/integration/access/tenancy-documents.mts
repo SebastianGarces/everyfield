@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/src/query.ts";
 import { nativeFromText } from "../../../packages/contracts/src/documents/index.ts";
-import { documentsReader, documentsWriter as docs } from "../../../packages/domain/src/documents/index.ts";
+import {
+	documentsReader,
+	documentsWriter as docs,
+	readMinistryDocuments,
+} from "../../../packages/domain/src/documents/index.ts";
 import { templateFill } from "../../../packages/domain/src/documents/template-fill.ts";
 import { casesFor, seedStorage, tenancyCase, type Tenancy, type TenancyOwner } from "./tenancy-case.mts";
 
@@ -101,6 +105,14 @@ export function documentsCases(t: Tenancy, who: TenancyOwner) {
 				assert.deepEqual(
 					value.templates.map((x) => x.id),
 					[AGENDA],
+				),
+		}),
+		tenancyCase("documents:readMinistryDocuments", () => readMinistryDocuments(db, who.actor, a.ministry), {
+			value: { templates: [], documents: [] },
+			control: (value) =>
+				assert.deepEqual(
+					value.templates.map((x) => x.id),
+					["launch-sunday-checklists"],
 				),
 		}),
 		r("resolveContext", () => documentsReader.resolveContext(db, who.actor, agenda), {
