@@ -38,38 +38,37 @@ import { evryNative } from "./native";
 import { parseJson } from "../platform/json.ts";
 import { privateNoStoreNoTransform } from "../platform/cache-control.ts";
 import { serverConfig } from "../config.ts";
-import { joinLink, type InvitationCode } from "@everyfield/contracts/identity";
+import { joinLink, type InvitationCode, type SignupCode } from "@everyfield/contracts/identity";
 
 type IdParams = { params: Promise<{ id: string }> };
 
-const linked = <P extends Proposal>(p: P) =>
-	p.invitationShare
-		? {
-				...p,
-				invitationShare: {
-					...p.invitationShare,
-					link: joinLink(serverConfig().IDENTITY_ORIGIN, p.invitationShare.code),
-				},
-			}
-		: p;
+const withLink = <C extends { code: InvitationCode }>(c: C) => ({
+	...c,
+	link: joinLink(serverConfig().IDENTITY_ORIGIN, c.code),
+});
+const linked = <P extends Proposal>(p: P) => ({
+	...p,
+	...(p.invitationShare && { invitationShare: withLink(p.invitationShare) }),
+	...(p.signupCode && { signupCode: withLink(p.signupCode) }),
+});
 
 const shownPage = async <
-	P extends { reviews: Record<string, Proposal | null>; invitationCodes: Record<string, InvitationCode> },
+	P extends {
+		reviews: Record<string, Proposal | null>;
+		invitationCodes: Record<string, InvitationCode>;
+		signupCodes: Record<string, SignupCode>;
+	},
 >(
 	db: Database,
 	actor: EvryActor,
-	{ invitationCodes, ...page }: P,
+	{ invitationCodes, signupCodes, ...page }: P,
 ) => ({
 	...page,
 	reviews: Object.fromEntries(
 		Object.entries(await withMailDelays(db, actor, page.reviews)).map(([id, p]) => [id, p && linked(p)]),
 	),
-	invitationShares: Object.fromEntries(
-		Object.entries(invitationCodes).map(([id, code]) => [
-			id,
-			{ code, link: joinLink(serverConfig().IDENTITY_ORIGIN, code) },
-		]),
-	),
+	invitationShares: Object.fromEntries(Object.entries(invitationCodes).map(([id, code]) => [id, withLink({ code })])),
+	signupCodes: Object.fromEntries(Object.entries(signupCodes).map(([id, code]) => [id, withLink(code)])),
 });
 
 async function shownReply<R extends { proposal: Proposal }>(

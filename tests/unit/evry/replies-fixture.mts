@@ -232,6 +232,7 @@ export const readPage = {
 		[PROPOSAL.withheld]: null,
 	},
 	invitationShares: {},
+	signupCodes: {},
 	more: false,
 } satisfies Omit<Awaited<ReturnType<typeof readConversation>>, "invitationCodes"> & { invitationShares: object };
 export const opened = { ...readPage, pipeline: true, churchName: "Grace Austin" };

@@ -113,8 +113,8 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-080 | Evry documents draft/propose/execute adapters | 0 | 13 | 4 | 0 | 1.5 |
 | WP-081 | Evry notifications reads/helper adapters | 2 | 8 | 8 | 0 | 1.5 |
 | WP-082 | Evry notifications draft/propose/execute adapters | 2 | 26 | 3 | 0 | 1.5 |
-| WP-083 | Evry platform reads/helper adapters | 0 | 39 | 0 | 0 | 2 |
-| WP-084 | Evry platform draft/propose/execute adapters | 1 | 53 | 1 | 0 | 2 |
+| WP-083 | Evry platform reads/helper adapters | 0 | 40 | 0 | 0 | 2 |
+| WP-084 | Evry platform draft/propose/execute adapters | 1 | 55 | 1 | 0 | 2 |
 | WP-085 | Evry named helpers and candidate preparation | 1 | 2 | 9 | 0 | 1.5 |
 | WP-055 | Evry autonomy policy/evals/human ownership | 28 | 5 | 31 | 0 | 2 |
 | WP-091 | Identity, people, meetings, tasks, teams, Evry and operations integration | 10 | 0 | 82 | 0 | 2.5 |

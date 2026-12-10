@@ -4,8 +4,10 @@ import {
 	organizationCode,
 	organizationCodeList,
 	revokeOrganizationCodeRequest,
+	signupCode,
 	type InvitationCode,
 	type OrganizationCode,
+	type SignupCode,
 } from "@everyfield/contracts/identity";
 import type { Database, Transaction } from "@everyfield/db/client";
 import { sql, type SQL, type SQLWrapper } from "@everyfield/db/query";
@@ -37,6 +39,8 @@ const row = z.object({
 	expires_at: z.coerce.date(),
 	revoked_at: z.coerce.date().nullable(),
 	now: z.coerce.date(),
+	used: z.number().int(),
+	zone: z.string(),
 	uses: z.array(
 		z.object({ display_name: z.string().nullable(), email: z.string().nullable(), used_at: z.coerce.date() }),
 	),
@@ -44,33 +48,40 @@ const row = z.object({
 
 const organizationLive = (organization: SQL) => sql`NOT EXISTS(SELECT FROM lifecycle_witness w
  WHERE w.kind='organization' AND w.opaque_subject_id=${organization} AND w.state <> 'cancelled')`;
-const usable = (i: SQL) => sql`${i}.revoked_at IS NULL AND ${i}.expires_at>clock_timestamp()
+export const usable = (i: SQL) => sql`${i}.revoked_at IS NULL AND ${i}.expires_at>clock_timestamp()
  AND (SELECT count(*) FROM organization_code_use u WHERE u.code_id=${i}.id)<${i}.max_uses
  AND ${organizationLive(sql`${i}.organization_id`)}`;
 
-function view(r: z.infer<typeof row>): OrganizationCode {
-	return organizationCode.parse({
-		codeId: r.id,
-		code: r.code,
-		maxUses: r.max_uses,
-		uses: r.uses.map((u) => ({ displayName: u.display_name, email: u.email, at: u.used_at.toISOString() })),
-		createdAt: r.created_at.toISOString(),
-		expiresAt: r.expires_at.toISOString(),
-		revokedAt: r.revoked_at?.toISOString() ?? null,
-		state: r.revoked_at ? "revoked" : r.uses.length >= r.max_uses ? "used" : r.expires_at <= r.now ? "expired" : "open",
-	});
-}
+const shown = (r: z.infer<typeof row>): z.input<typeof organizationCode> => ({
+	codeId: r.id,
+	code: r.code,
+	maxUses: r.max_uses,
+	uses: r.uses.map((u) => ({ displayName: u.display_name, email: u.email, at: u.used_at.toISOString() })),
+	createdAt: r.created_at.toISOString(),
+	expiresAt: r.expires_at.toISOString(),
+	revokedAt: r.revoked_at?.toISOString() ?? null,
+	state: r.revoked_at ? "revoked" : r.used >= r.max_uses ? "used" : r.expires_at <= r.now ? "expired" : "open",
+});
+const view = (r: z.infer<typeof row>): OrganizationCode => organizationCode.parse(shown(r));
+export const signupCodeRow = row.transform((r): SignupCode =>
+	signupCode.parse({ ...shown(r), used: r.used, zone: r.zone }),
+);
 
-const select = (where: SQL) => sql`SELECT i.id, i.code, i.max_uses, i.created_at, i.expires_at, i.revoked_at,
- clock_timestamp() AS now, coalesce((SELECT jsonb_agg(jsonb_build_object('display_name', n.display_name,
- 'email', c.email, 'used_at', u.used_at) ORDER BY u.used_at) FROM organization_code_use u
+export const selectCodes = (
+	where: SQL,
+	latest: number | null = null,
+) => sql`SELECT i.id, i.code, i.max_uses, i.created_at, i.expires_at, i.revoked_at,
+ clock_timestamp() AS now, (SELECT count(*)::int FROM organization_code_use u WHERE u.code_id=i.id) AS used,
+ (SELECT o.timezone FROM organization o WHERE o.id=i.organization_id) AS zone, coalesce((SELECT jsonb_agg(jsonb_build_object('display_name', n.display_name,
+ 'email', c.email, 'used_at', u.used_at) ORDER BY u.used_at) FROM (SELECT l.account_id, l.used_at
+ FROM organization_code_use l WHERE l.code_id=i.id ORDER BY l.used_at DESC, l.id LIMIT ${latest}::int) u
  LEFT JOIN LATERAL seat_identity(u.account_id) n ON u.account_id IS NOT NULL
  LEFT JOIN LATERAL access_account_contact(u.account_id) c ON u.account_id IS NOT NULL
- WHERE u.code_id=i.id), '[]'::jsonb) AS uses
+), '[]'::jsonb) AS uses
  FROM organization_code i WHERE ${where}`;
 
 async function readCode(tx: Reader, organization: string, id: string) {
-	const found = await tx.execute(select(sql`i.id=${id}::uuid AND i.organization_id=${organization}::uuid`));
+	const found = await tx.execute(selectCodes(sql`i.id=${id}::uuid AND i.organization_id=${organization}::uuid`));
 	return found.rows[0] ? view(row.parse(found.rows[0])) : refuse();
 }
 
@@ -120,13 +131,33 @@ export async function readOrganizationCodes(tx: WriteTx, session: Session, selec
 	const actor = await currentActor(tx, session, selected);
 	if (actor.status !== "active" || !manages(actor, selected)) return null;
 	const found = await tx.execute(
-		sql`${select(sql`i.organization_id=${selected.id}::uuid`)} ORDER BY i.created_at DESC, i.id LIMIT 200`,
+		sql`${selectCodes(sql`i.organization_id=${selected.id}::uuid`)} ORDER BY i.created_at DESC, i.id LIMIT 200`,
 	);
 	const zone = await tx.execute(sql`SELECT timezone AS zone FROM organization WHERE id=${selected.id}::uuid`);
 	return organizationCodeList.parse({
 		items: row.array().parse(found.rows).map(view),
 		zone: z.object({ zone: z.string() }).parse(zone.rows[0]).zone,
 	});
+}
+
+export async function readSignupCodes(
+	tx: WriteTx,
+	session: Session,
+	selected: Owner,
+	{ page, size, latest }: { page: number; size: number; latest: number },
+) {
+	const actor = await currentActor(tx, session, selected);
+	if (actor.status !== "active" || !manages(actor, selected)) return null;
+	const mine = sql`i.organization_id=${selected.id}::uuid`;
+	const found = await tx.execute(
+		sql`${selectCodes(mine, latest)} ORDER BY i.created_at DESC, i.id LIMIT ${size} OFFSET ${(page - 1) * size}`,
+	);
+	const totals = await tx.execute(sql`SELECT count(*)::int AS codes, (SELECT count(*)::int FROM organization_code_use u
+ JOIN organization_code c ON c.id=u.code_id WHERE c.organization_id=${selected.id}::uuid) AS joined FROM organization_code i WHERE ${mine}`);
+	return {
+		items: signupCodeRow.array().parse(found.rows),
+		...z.object({ codes: z.number(), joined: z.number() }).parse(totals.rows[0]),
+	};
 }
 
 export async function describeOrganizationCode(db: Database, code: InvitationCode) {

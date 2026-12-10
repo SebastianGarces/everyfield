@@ -1,6 +1,21 @@
 import { sql, type SQL } from "@everyfield/db/query";
-import { readSharingDisclosure } from "@everyfield/domain/organizations";
-import { normalizedEmail } from "@everyfield/contracts/identity";
+import {
+	createOrganizationCode,
+	readSharingDisclosure,
+	revokeOrganizationCode,
+	selectCodes,
+	signupCodeRow,
+	usableCode,
+} from "@everyfield/domain/organizations";
+import {
+	invitationCode,
+	normalizedEmail,
+	ORGANIZATION_CODE_DEFAULT_DAYS,
+	ORGANIZATION_CODE_DEFAULT_USES,
+	ORGANIZATION_CODE_MAX_DAYS,
+	ORGANIZATION_CODE_MAX_USES,
+	ORGANIZATION_CODE_MIN_USES,
+} from "@everyfield/contracts/identity";
 import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import {
@@ -11,11 +26,13 @@ import {
 	notes,
 	organizationAdmin,
 	plantAdmin,
+	reviewed,
 	rowId,
 	target,
 } from "../../native.ts";
 import { COLUMN } from "../../sharing/commands/index.ts";
-import { SHARING_CATEGORIES, SHARING_CATEGORY_LABEL } from "../../../catalog/labels.ts";
+import { SHARING_CATEGORIES, SHARING_CATEGORY_LABEL, signupCodeMade } from "../../../catalog/labels.ts";
+import { EvryRefusal } from "../../../context/errors.ts";
 import { gatedTransaction } from "@everyfield/domain/operations";
 
 const KIND_TEXT = { sending_church: "sending church", sending_network: "network" } as const;
@@ -190,10 +207,84 @@ export const declineInvitation = nativeWrite({
 	},
 });
 
+const USES = `${ORGANIZATION_CODE_MIN_USES} to ${ORGANIZATION_CODE_MAX_USES}`;
+const DAYS = `1 to ${ORGANIZATION_CODE_MAX_DAYS}`;
+const outside = (n: number, min: number, max: number) => n < min || n > max;
+
+export const createCode = nativeWrite({
+	operation: "associations.createCode",
+	description: `Propose a sign-up code to share with many planters; each new account made with it is connected at once. uses is how many accounts it can make: ${USES}, or ${ORGANIZATION_CODE_DEFAULT_USES} when left out. days is how long it lasts: ${DAYS}, or ${ORGANIZATION_CODE_DEFAULT_DAYS} when left out. No code exists until the user approves the exact review. Then the card shows the code and link; you never see them.`,
+	input: z.strictObject({ uses: z.int().optional(), days: z.int().optional() }),
+	allowed: organizationAdmin,
+	review(actor, { uses = ORGANIZATION_CODE_DEFAULT_USES, days = ORGANIZATION_CODE_DEFAULT_DAYS }) {
+		const wrong = [
+			outside(uses, ORGANIZATION_CODE_MIN_USES, ORGANIZATION_CODE_MAX_USES) && `allows ${USES} uses`,
+			outside(days, 1, ORGANIZATION_CODE_MAX_DAYS) && `lasts ${DAYS} days`,
+		].filter(Boolean);
+		if (wrong.length)
+			throw new EvryRefusal("invalid_input", `A sign-up code ${wrong.join(" and ")}. Nothing was created.`);
+		return sql`SELECT jsonb_build_object('target',${target("organization", sql`o.id`, sql`o.name`)},
+				'changes',jsonb_build_array(${change("codeUses", sql`'null'::jsonb`, uses)},${change("codeDays", sql`'null'::jsonb`, days)}),
+				'notes',${notes([
+					"Each new account made with this code is connected with you at once, whether it is a church plant or a Discovery account. There is no approval step.",
+				])}) AS review,
+			jsonb_build_object('expectedRevision',o.revision::text,'input',jsonb_build_object('maxUses',${uses}::int,'days',${days}::int,
+				'earlierCodes',(SELECT count(*) FROM organization_code c WHERE c.organization_id=o.id))) AS args
+			FROM organization o WHERE o.id=${actor.owner.id}::uuid`;
+	},
+	async run(tx, context, request) {
+		const { maxUses, days } = request.input as { maxUses: number; days: number };
+		const made = await createOrganizationCode(tx, context.session, context.selected, {
+			...request,
+			input: { maxUses, days },
+		});
+		return { receiptId: made.codeId };
+	},
+});
+
+const NO_OPEN_CODE =
+	"None of your open sign-up codes matches that. A code that was revoked, used up or expired has already stopped working.";
+export const revokeCode = nativeWrite({
+	operation: "associations.revokeCode",
+	description:
+		"Propose revoking one open sign-up code. When more than one open code fits what the user said, ask which one first. Nothing changes until the user approves the exact review.",
+	input: z.strictObject({
+		code: z.string().max(64).describe("Its id from associations.listCodes, or the code the user typed"),
+	}),
+	allowed: organizationAdmin,
+	async review(actor, value, { db }) {
+		const id = z.uuid().safeParse(value.code.trim());
+		const typed = invitationCode.safeParse(value.code);
+		if (!id.success && !typed.success) throw new EvryRefusal("not_found", NO_OPEN_CODE);
+		const which = id.success ? sql`i.id=${id.data}::uuid` : sql`i.code=${typed.data}`;
+		const found = await db.execute(
+			sql`SELECT x.*,(SELECT o.revision::text FROM organization o WHERE o.id=${actor.owner.id}::uuid) AS revision
+				FROM (${selectCodes(sql`${which} AND i.organization_id=${actor.owner.id}::uuid AND ${usableCode(sql`i`)}`, 0)}) x`,
+		);
+		const [row] = found.rows;
+		if (!row) throw new EvryRefusal("not_found", NO_OPEN_CODE);
+		const code = signupCodeRow.parse(row);
+		return reviewed(
+			{
+				target: { kind: "signup_code", id: code.codeId, label: `Sign-up code made ${signupCodeMade(code)}` },
+				changes: [{ field: "signupCode", before: "open", after: "revoked" }],
+				notes: ["The code and its link stop working at once. Connections already made with it stay."],
+			},
+			{ expectedRevision: row.revision, input: { codeId: code.codeId } },
+		);
+	},
+	async run(tx, context, request) {
+		const revoked = await revokeOrganizationCode(tx, context.session, context.selected, request);
+		return { receiptId: revoked.codeId };
+	},
+});
+
 export const RELATIONSHIP_COMMANDS = {
 	"associations.invite": invite,
 	"associations.resendInvitation": resendInvitation,
 	"associations.revokeInvitation": revokeInvitation,
 	"associations.declineInvitation": declineInvitation,
 	"associations.end": end,
+	"associations.createCode": createCode,
+	"associations.revokeCode": revokeCode,
 } as const;

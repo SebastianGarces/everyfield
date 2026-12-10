@@ -7,6 +7,7 @@ import type {
 } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
 import { addDays, counted, countWord, dayText, weekdayOf } from "@everyfield/contracts/common";
+import { signupCodeStep } from "./scripted-codes.ts";
 import { connectionStep } from "./scripted-connections.ts";
 import { accountTurn } from "./scripted-account.ts";
 import { documentTurn } from "./scripted-documents.ts";
@@ -1033,6 +1034,8 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (account) return account;
 	const documents = documentTurn(options, text);
 	if (documents) return documents;
+	const code = signupCodeStep(options, text);
+	if (code) return code;
 	const connection = connectionStep(options, text);
 	if (connection) return connection;
 	const planter = planterStep(options, text);

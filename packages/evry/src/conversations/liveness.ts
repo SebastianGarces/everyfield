@@ -100,6 +100,10 @@ const ROW_LIVENESS: Record<SourceRow["kind"], Rule> = {
 	signal: null,
 	seat: null,
 	invitation: null,
+	signup_code: (id, organization, account) =>
+		sql`(EXISTS(SELECT FROM seat live_s WHERE live_s.account_id=${account} AND live_s.organization_id=${organization} AND live_s.ended_at IS NULL
+			AND live_s.accepted_at<=clock_timestamp() AND live_s.role<>'member')
+			AND EXISTS(SELECT FROM organization_code live_c WHERE live_c.id=${id} AND live_c.organization_id=${organization}))`,
 	connection: null,
 	step: null,
 	relationship: null,
