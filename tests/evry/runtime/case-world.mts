@@ -263,10 +263,10 @@ export async function caseWorld(
 		const viewer = await readViewer(db, session as never);
 		return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
 	};
-	const actorOf = async (a: Actor, zone: string | null = "America/Chicago"): Promise<EvryActor> => {
+	const actorOf = async (a: Actor): Promise<EvryActor> => {
 		const actor = await freshActor(a.session);
 		assert.ok(actor, "a live session");
-		return zone ? { ...actor, browserZone: zone } : actor;
+		return { ...actor, browserZone: "America/Chicago" };
 	};
 	const authorityOf = async (a: Actor) => {
 		const authority = await RequestActor.resolve(db, a.session);
@@ -310,7 +310,6 @@ export async function caseWorld(
 		during?: () => Promise<void>;
 		map?: (text: string) => string;
 		requestKey?: string;
-		zone?: string | null;
 		model?: LanguageModelV4;
 		at?: Date;
 		onError?: "stop" | "go_on";
@@ -348,7 +347,7 @@ export async function caseWorld(
 		return { played, outcome };
 	}
 	async function ask(a: Actor, text: string, play: Play, options: Options = {}): Promise<Turn> {
-		const who = await actorOf(a, options.zone);
+		const who = await actorOf(a);
 		const conversation = options.conversation ?? (await converse(who));
 		await submitTurn(db, who, conversation, {
 			requestKey: options.requestKey ?? randomUUID(),

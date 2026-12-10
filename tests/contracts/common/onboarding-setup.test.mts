@@ -105,6 +105,5 @@ test("INV-setup-time-zone: creating a church, or turning Discovery into one, nee
 		assert.equal(given.input.timeZone, "America/New_York");
 		for (const timeZone of [undefined, null, "", "Mars/Olympus", "+05:00"])
 			assert.equal(schema.safeParse(envelope({ ...input, timeZone })).success, false, String(timeZone));
-		assert.equal(schema.safeParse(envelope(input)).success, false, "no time zone");
 	}
 });
