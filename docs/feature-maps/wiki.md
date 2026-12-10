@@ -189,12 +189,12 @@ agent-browser find role button text --name "Add to my tasks"
 
 #### wiki.article#rate
 
-Helpful or Unhelpful records the reader's one rating.
+One rating per reader; without a church seat it is personal, not a church vote.
 
 - Operations: wiki.feedback.setMine, wiki.feedback.getMine
 - Catalog: WIKI-006
 - Cases: CASE-WIKI-006
-- Test: `tests/integration/wiki/wiki.test.mts`: `AC:CASE-WIKI-006 own feedback reads only while the reader's plant seat and lifecycle are live, as setMine writes`
+- Test: `tests/integration/wiki/wiki.test.mts`: `AC:CASE-WIKI-006 INV-tenancy: a rating without a church seat is its reader's alone`
 - Browser, behavior proof (acts and checks the result), from state article:
 
 ```bash

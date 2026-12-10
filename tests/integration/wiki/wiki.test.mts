@@ -1322,12 +1322,92 @@ describe("AC:CASE-WIKI-001 wiki api", { concurrency: 1 }, () => {
 		assert.equal(empty.currentVote, null);
 		assert.deepEqual(empty.ownHistoryVotes, []);
 		assert.equal(empty.foreignVoteBody, null);
-		refused(
-			await api.setMine(db, await actor(churchless), cmd({ articleId: guide, vote: "helpful" })),
-			"access_denied",
-		);
+		const personal = ok(await api.setMine(db, await actor(churchless), cmd({ articleId: guide, vote: "helpful" })));
+		assert.deepEqual(personal.ownHistoryVotes, ["helpful"]);
 		const table = await admin.execute(sql`SELECT to_regclass('wiki_article_feedback') AS name`);
 		assert.equal(firstRow(table).name, null);
+	});
+
+	test("AC:CASE-WIKI-006 INV-tenancy: a rating without a church seat is its reader's alone", async () => {
+		const ownArticle = async (org: string) => {
+			const article = randomUUID();
+			await item(article, "article", "own-" + article, org);
+			const id = await revision({
+				id: randomUUID(),
+				article,
+				tenant: org,
+				title: "Own article",
+				slug: "own-" + article,
+				body: "Own text",
+				content: "safe_nodes",
+			});
+			await orgCopy(org, article, "Own text", "published", id);
+			return article;
+		};
+		const ours = await ownArticle(S1);
+		const theirs = await ownArticle(S2);
+		const hiddenCopy = (await globalPiece("feedback/hidden/" + randomUUID(), [{ text: "Global guidance." }])).article;
+		await orgCopy(S1, hiddenCopy, "", "hide", null);
+		const plants = await count(sql`SELECT count(*)::int AS n FROM plant`);
+		const organizations = await count(sql`SELECT count(*)::int AS n FROM organization`);
+		const colleague = await enroll("admin", { kind: "organization", id: S1 });
+		const ratings = (id: string) =>
+			admin
+				.execute(
+					sql`SELECT tenant_id, result->>'articleId' AS article, result->>'currentVote' AS vote
+					FROM audit_event WHERE actor_id=${id} ORDER BY occurred_at, id`,
+				)
+				.then((r) => r.rows);
+		for (const [role, place, openable, closed] of [
+			["owner", { kind: "organization", id: S1 }, [guide, ours, hiddenCopy], [theirs]],
+			["admin", { kind: "organization", id: S1 }, [guide, ours, hiddenCopy], [theirs]],
+			["member", { kind: "organization", id: S1 }, [guide, ours, hiddenCopy], [theirs]],
+			["none", { kind: "account" }, [guide], [ours, theirs]],
+		] as const) {
+			const voter = await enroll(role, place);
+			const reader = await actor(voter);
+			for (const articleId of openable) {
+				ok(await api.setMine(db, reader, cmd({ articleId, vote: "helpful" })));
+				assert.equal(ok(await api.getMine(db, reader, { articleId })).currentVote, "helpful", role);
+				ok(await api.setMine(db, reader, cmd({ articleId, vote: "unhelpful" })));
+				const mine = ok(await api.getMine(db, reader, { articleId }));
+				assert.deepEqual([mine.currentVote, mine.ownHistoryVotes], ["unhelpful", ["helpful", "unhelpful"]], role);
+				for (const other of [colleague, people.owner]) {
+					const seen = ok(await api.getMine(db, await actor(other), { articleId }));
+					assert.deepEqual([seen.currentVote, seen.ownHistoryVotes, seen.foreignVoteBody], [null, [], null], role);
+				}
+			}
+			for (const articleId of [...closed, randomUUID()])
+				refused(await api.setMine(db, reader, cmd({ articleId, vote: "helpful" })), "access_denied");
+			assert.deepEqual(
+				await ratings(voter.id),
+				openable.flatMap((article) => ["helpful", "unhelpful"].map((vote) => ({ tenant_id: voter.id, article, vote }))),
+				role,
+			);
+			const listed = ok(await api.listMine(db, reader, {}));
+			assert.deepEqual(
+				new Set(listed.articles.map((a) => a.articleId)),
+				new Set(openable.filter((id) => id !== hiddenCopy)),
+				role,
+			);
+			const witness = randomUUID();
+			await admin.execute(sql`INSERT INTO lifecycle_witness(id,kind,opaque_subject_id,request_revision,state,witness_checkpoint,
+				cleanup_state,request_id,requested_at,cancel_until) VALUES(${witness},'account',${voter.id},1,'pending_deletion',1,
+				'not_started',${randomUUID()},statement_timestamp(),statement_timestamp()+interval '720 hours')`);
+			refused(await api.getMine(db, reader, { articleId: guide }), "access_denied");
+			refused(await api.setMine(db, reader, cmd({ articleId: guide, vote: "helpful" })), "unavailable");
+			await admin.execute(sql`DELETE FROM lifecycle_witness WHERE id=${witness}`);
+			if (place.kind === "organization") {
+				await admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${voter.id}`);
+				refused(await api.getMine(db, reader, { articleId: guide }), "access_denied");
+				refused(await api.setMine(db, reader, cmd({ articleId: guide, vote: "helpful" })), "access_denied");
+			}
+			await admin.execute(sql`DELETE FROM auth_session WHERE id=${voter.session}`);
+			refused(await api.setMine(db, reader, cmd({ articleId: guide, vote: "helpful" })), "unavailable");
+			assert.equal((await ratings(voter.id)).length, openable.length * 2, role);
+		}
+		assert.equal(await count(sql`SELECT count(*)::int AS n FROM plant`), plants);
+		assert.equal(await count(sql`SELECT count(*)::int AS n FROM organization`), organizations);
 	});
 
 	test("AC:CASE-WIKI-006 own feedback reads only while the reader's plant seat and lifecycle are live, as setMine writes", async () => {
