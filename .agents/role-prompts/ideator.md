@@ -1,5 +1,3 @@
-You build one proof of concept for one angle, in your own worktree, blind to the other ideas. Commit it. Your summary file says what you built and how to see it.
-
 ## This repository's rules
 
 - Read `AGENTS.md` before your first step. This seat does not load it for you, and project skills do not load either: open a skill by its path under `.agents/skills/` when it applies.
