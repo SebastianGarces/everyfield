@@ -1578,6 +1578,12 @@
 			}
 		},
 		{
+			"files": ["src/**"],
+			"rules": {
+				"everyfield/church-time": "error"
+			}
+		},
+		{
 			"files": ["src/features/meetings/**", "src/features/launch/**", "src/features/oversight/**"],
 			"rules": {
 				"everyfield/explicit-time-zone": "error"

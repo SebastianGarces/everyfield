@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
 	churchClock,
 	churchDay,
+	churchMinute,
 	churchTime,
 	localChurchClock,
 	localChurchTime,
@@ -58,4 +59,42 @@ test("a meeting-local clock time carries the church's zone, standard or daylight
 	assert.equal(localChurchClock("2026-12-14", "19:00", CHICAGO), "7:00 PM CT");
 	assert.equal(localChurchClock("2026-07-05", "09:05", "America/New_York"), "9:05 AM ET");
 	assert.equal(localChurchClock("2026-07-05", "00:30", "America/Los_Angeles"), "12:30 AM PT");
+});
+
+test("a church minute is the wall date and 24-hour time of an instant in the church's zone", () => {
+	assert.equal(churchMinute(NINE_THIRTY_PM_CENTRAL, CHICAGO), "2026-12-14T21:30");
+	assert.equal(churchMinute(new Date(SEVEN_PM_CENTRAL), CHICAGO), "2026-12-14T19:00");
+	assert.equal(churchMinute(Date.parse("2026-12-14T15:04:59.999Z"), CHICAGO), "2026-12-14T09:04");
+});
+
+test("east of UTC the church day and minute run ahead of the UTC day", () => {
+	assert.equal(churchMinute("2026-12-14T16:30:00.000Z", "Asia/Tokyo"), "2026-12-15T01:30");
+	assert.equal(churchDay("2026-12-14T16:30:00.000Z", "Asia/Tokyo"), "2026-12-15");
+	assert.equal(churchMinute("2026-12-14T10:59:00.000Z", "Pacific/Auckland"), "2026-12-14T23:59");
+	assert.equal(churchDay("2026-12-14T10:59:00.000Z", "Pacific/Auckland"), "2026-12-14");
+	assert.equal(churchDay("2026-12-14T11:00:00.000Z", "Pacific/Auckland"), "2026-12-15");
+});
+
+test("midnight is 00:00 of the new day, never 24:00", () => {
+	assert.equal(churchMinute("2026-12-14T06:00:00.000Z", CHICAGO), "2026-12-14T00:00");
+	assert.equal(churchMinute("2026-12-14T11:00:00.000Z", "Pacific/Auckland"), "2026-12-15T00:00");
+	assert.equal(churchMinute("2026-12-14T00:00:00.000Z", "UTC"), "2026-12-14T00:00");
+});
+
+test("the church minute skips the spring-forward hour and repeats the fall-back hour", () => {
+	assert.equal(churchMinute("2026-03-08T07:59:00.000Z", CHICAGO), "2026-03-08T01:59");
+	assert.equal(churchMinute("2026-03-08T08:00:00.000Z", CHICAGO), "2026-03-08T03:00");
+	assert.equal(churchMinute("2026-11-01T06:30:00.000Z", CHICAGO), "2026-11-01T01:30");
+	assert.equal(churchMinute("2026-11-01T07:30:00.000Z", CHICAGO), "2026-11-01T01:30");
+	assert.equal(churchMinute("2026-04-04T13:59:00.000Z", "Pacific/Auckland"), "2026-04-05T02:59");
+	assert.equal(churchMinute("2026-04-04T14:00:00.000Z", "Pacific/Auckland"), "2026-04-05T02:00");
+});
+
+test("the church day turns at local midnight on both sides of a daylight saving change", () => {
+	assert.equal(churchDay("2026-03-08T05:59:00.000Z", CHICAGO), "2026-03-07");
+	assert.equal(churchDay("2026-03-08T06:00:00.000Z", CHICAGO), "2026-03-08");
+	assert.equal(churchDay("2026-03-09T04:59:00.000Z", CHICAGO), "2026-03-08");
+	assert.equal(churchDay("2026-03-09T05:00:00.000Z", CHICAGO), "2026-03-09");
+	assert.equal(churchDay("2026-11-02T05:59:00.000Z", CHICAGO), "2026-11-01");
+	assert.equal(churchDay("2026-11-02T06:00:00.000Z", CHICAGO), "2026-11-02");
 });

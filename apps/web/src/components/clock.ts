@@ -1,1 +1,3 @@
-export const localToday = () => new Date().toLocaleDateString("en-CA");
+import { churchDay } from "@everyfield/contracts/common";
+
+export const localToday = () => churchDay(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);

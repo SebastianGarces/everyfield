@@ -1,4 +1,11 @@
-import { accountAvatarPath, counted, countWord, dayText, personPhotoPath } from "@everyfield/contracts/common";
+import {
+	accountAvatarPath,
+	churchMinute,
+	counted,
+	countWord,
+	dayText,
+	personPhotoPath,
+} from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
 import {
 	invitationCode,
@@ -1563,23 +1570,6 @@ export const reportTime = (at: string, review: Review) => {
 	return zone ? sendTime({ at, zone }) : null;
 };
 
-function localTime({ at, zone }: SendTime) {
-	const p = Object.fromEntries(
-		new Intl.DateTimeFormat("en-CA", {
-			timeZone: zone,
-			hourCycle: "h23",
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-		})
-			.formatToParts(new Date(at))
-			.map((x) => [x.type, x.value]),
-	);
-	return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
-}
-
 const GROUP_LABEL: Record<string, string> = {
 	all: "Everyone",
 	core_group: "Core group",
@@ -2160,7 +2150,7 @@ export function reviseInput(review: Review, edits: Record<string, string> = {}):
 		case "communication.scheduleReviewed":
 		case "communication.rescheduleReviewed": {
 			const at = sendTimeOf(review, "after");
-			return at ? { communicationId: target.id, sendAt: localTime(at) } : null;
+			return at ? { communicationId: target.id, sendAt: churchMinute(at.at, at.zone) } : null;
 		}
 		case "communication.cancelScheduledReviewed":
 			return { communicationId: target.id };
