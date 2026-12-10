@@ -446,7 +446,7 @@
       "feature_ids": [
         "DOC-016"
       ],
-      "text": "Native documents have exactly one immutable account or plant owner and same-owner immutable revision lineage. Reuse safe editor for save/render/edit/archive/core_values designation; only ready saved nonempty current native text supplies values evidence. UTF8 TXT/modern DOCX imports parse into native content under 10MiB/40MiB expanded/2000 entries/2 million text/15s bounds; reject macros/external fetch/path traversal/unsupported legacy DOC. Explicit Use for this church copies one selected authorized account revision into one actual plant-owned document with lineage, leaving original/private unrelated assets intact. An account keeps its own native documents when it holds a plant seat: it lists, reads, edits, imports into and archives them as its own, and no other seat in the church, no organization and no church Evry request reads them. A seat that ends leaves them with the account. An account previews and downloads its own saved documents as a PDF or Word file in the neutral Everyfield theme, and reads and downloads each earlier saved version, also after the document is archived or the account takes a church seat. These files are made on request from the saved version and are not stored.",
+      "text": "Native documents have exactly one immutable account or plant owner and same-owner immutable revision lineage. Reuse safe editor for save/render/edit/archive/core_values designation; only ready saved nonempty current native text supplies values evidence. UTF8 TXT/modern DOCX imports parse into native content under 10MiB/40MiB expanded/2000 entries/2 million text/15s bounds; reject macros/external fetch/path traversal/unsupported legacy DOC. Explicit Use for this church copies one selected authorized account revision into one actual plant-owned document with lineage, leaving original/private unrelated assets intact. An account keeps its own native documents when it holds a plant seat: it lists, reads, edits, imports into and archives them as its own, and no other seat in the church, no organization and no church Evry request reads them. A seat that ends leaves them with the account. An account previews and downloads its own saved documents as a PDF or Word file in the neutral Everyfield theme, and reads and downloads each earlier saved version, also after the document is archived or the account takes a church seat. These files are made on request from the saved version and are not stored. A church plant's Owner or Admin can also upload a PDF, Word (.docx), Excel (.xlsx), JPEG or PNG file up to 10 MB as a Church Document. It is kept exactly as uploaded, sits in the Church Documents library marked as an uploaded file, and every seat in the church plant opens and downloads it. An empty, oversized, unsupported, macro-enabled or mismatched file is refused and adds nothing, and the same request makes one document. Archive, restore and delete work as for other Church Documents; the stored file stays while the document exists and goes when the document or the church plant is deleted. A Member, another church plant, a seatless account and Evry cannot upload.",
       "spec": "docs/product/knowledge-documents.md#native-owned-writing",
       "operations": [
         "documents.listOwned",
@@ -455,7 +455,8 @@
         "documents.importTextOrWord",
         "documents.designateCoreValues",
         "documents.archive",
-        "documents.readCoreValuesEvidence"
+        "documents.readCoreValuesEvidence",
+        "documents.saveChurchUpload"
       ],
       "acceptance_ids": [
         "AC-DOC-016--DOC-016"

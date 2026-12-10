@@ -12,6 +12,7 @@
 	"tests/integration/documents/church-restore.test.mts",
 	"tests/integration/documents/church-template-compare.test.mts",
 	"tests/integration/documents/church-templates.test.mts",
+	"tests/integration/documents/church-uploads.test.mts",
 	"tests/integration/documents/church.test.mts",
 	"tests/integration/documents/discovery.test.mts",
 	"tests/integration/documents/documents.test.mts",

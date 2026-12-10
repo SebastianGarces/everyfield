@@ -30,6 +30,7 @@ import { KeyValue, KeyValueList, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { startTransition, useOptimistic, useRef, useState, useTransition } from "react";
 import type { Outcome } from "../../../components/save/model.ts";
+import { fileSize } from "../../../components/FilePicker.tsx";
 import { localToday } from "../../../components/clock.ts";
 import { NoticeInDialog, SaveNotice, useSaveIntent } from "../../../components/save/parts.tsx";
 import { newerRevision, STAGE_LABEL } from "../model.ts";
@@ -41,7 +42,6 @@ import {
 	blankCommitment,
 	CorrectionDialog,
 	fileKind,
-	fileSize,
 	LifecycleDialog,
 	RecordCommitmentDialog,
 	type CommitmentDraft,

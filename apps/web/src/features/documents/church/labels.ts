@@ -69,3 +69,5 @@ export const updatedText = (iso: string, zone: string) => `Updated ${dayText(chu
 
 export const archivedText = (iso: string, by: string | null, zone: string) =>
 	`Archived ${dayText(churchDay(iso, zone))} by ${by ?? "a former member"}`;
+
+export const uploadedText = (iso: string, zone: string) => `Uploaded ${dayText(churchDay(iso, zone))}`;

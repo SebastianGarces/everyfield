@@ -3,6 +3,7 @@ import { defineSafeError, recordId, sha256Text as sha256, tenantId, type Reply }
 import { phaseNumber } from "../phases/index.ts";
 import { docDocument, type DocDifference } from "./format/index.ts";
 import { nativeBody } from "./native.ts";
+import { CHURCH_UPLOAD_MAX_BYTES, churchUploadType } from "./uploads.ts";
 import { documentCategory, documentFormat, templateId } from "./values.ts";
 
 const issue = z.strictObject({ path: z.string().max(200), problem: z.string().max(200) });
@@ -189,6 +190,7 @@ export const docBrand = z.strictObject({
 	assets: z.strictObject({ logo: brandAsset, mark: brandAsset, photo: brandAsset }),
 });
 export type DocBrand = z.infer<typeof docBrand>;
+const archivedMark = z.strictObject({ at: z.iso.datetime(), by: z.string().min(1).max(255).nullable() }).nullable();
 export const churchDocument = z.strictObject({
 	id: recordId,
 	tenantId: tenantId,
@@ -203,7 +205,7 @@ export const churchDocument = z.strictObject({
 	revisionId: recordId,
 	body: docDocument,
 	contentHash: sha256,
-	archived: z.strictObject({ at: z.iso.datetime(), by: z.string().min(1).max(255).nullable() }).nullable(),
+	archived: archivedMark,
 	provenance: z
 		.array(
 			z.strictObject({ key: z.string().max(80), value: z.string().max(2000).nullable(), source: z.string().max(40) }),
@@ -253,8 +255,32 @@ export const churchTemplateSummary = z.strictObject({
 	page: z.strictObject({ width: z.number().positive(), height: z.number().positive(), perSheet: z.int().min(1) }),
 	source: z.strictObject({ documentId: recordId, revisionId: recordId, revision: z.int().min(1) }),
 });
+export const churchUploadSummary = z.strictObject({
+	id: recordId,
+	title: z.string().min(1).max(200),
+	type: churchUploadType,
+	uploadedAt: z.iso.datetime(),
+});
+export type ChurchUploadSummary = z.infer<typeof churchUploadSummary>;
+export const churchUploadRecord = churchUploadSummary.extend({
+	tenantId: tenantId,
+	byteCount: z.int().min(1).max(CHURCH_UPLOAD_MAX_BYTES),
+	uploadedBy: z.string().min(1).max(255).nullable(),
+	revision: revisionToken,
+	archived: archivedMark,
+});
+export type ChurchUploadRecord = z.infer<typeof churchUploadRecord>;
+export const signedChurchUpload = z.strictObject({
+	uploadId: recordId,
+	url: z.url(),
+	headers: z.record(z.string(), z.string()),
+	expiresAt: z.iso.datetime(),
+});
+export type SignedChurchUpload = z.infer<typeof signedChurchUpload>;
+export const savedChurchUpload = z.strictObject({ documentId: recordId });
 export const churchLibrary = z.strictObject({
 	documents: z.array(churchSummary).max(200),
+	uploads: z.array(churchUploadSummary).max(200),
 	templates: z.array(churchTemplateSummary).max(200),
 });
 export const deletedChurchTemplate = z.strictObject({ templateId: recordId, deleted: z.literal(true) });
@@ -323,9 +349,14 @@ export const archivedChurchSummary = z.strictObject({
 	archivedBy: z.string().min(1).max(255).nullable(),
 });
 export type ArchivedChurchSummary = z.infer<typeof archivedChurchSummary>;
+export const archivedChurchUpload = archivedChurchSummary
+	.omit({ documentClass: true })
+	.extend({ type: churchUploadType });
+export type ArchivedChurchUpload = z.infer<typeof archivedChurchUpload>;
 export const ARCHIVED_CHURCH_LIST_MAX = 200;
 export const archivedChurchList = z.strictObject({
 	documents: z.array(archivedChurchSummary).max(ARCHIVED_CHURCH_LIST_MAX),
+	uploads: z.array(archivedChurchUpload).max(ARCHIVED_CHURCH_LIST_MAX),
 });
 export type ChurchSummary = z.infer<typeof churchSummary>;
 export const brandingResult = z.strictObject({ documentId: recordId, useChurchBranding: z.boolean() });

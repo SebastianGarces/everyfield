@@ -29,18 +29,25 @@ import {
 } from "@everyfield/ui/controls";
 import { Pagination, Tag } from "@everyfield/ui/display";
 import { Icon, cn } from "@everyfield/ui/foundations";
-import type { ChurchSummary, ChurchTemplateSummary } from "@everyfield/contracts/documents";
+import {
+	CHURCH_UPLOAD_TYPES,
+	type ChurchSummary,
+	type ChurchTemplateSummary,
+	type ChurchUploadSummary,
+} from "@everyfield/contracts/documents";
 import type { DocTemplateSummary } from "@everyfield/domain/documents";
 import Link from "next/link";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { createChurchDocument, deleteChurchTemplate, type ChurchActionResult } from "./actions.ts";
 import { EditTemplateDialog, type TemplateDetails } from "./EditTemplate.tsx";
-import { CLASS_LABEL, formatList, paperText, updatedText } from "./labels.ts";
+import { CLASS_LABEL, formatList, paperText, updatedText, uploadedText } from "./labels.ts";
+import { UploadFileButton } from "./UploadFile.tsx";
 import { useChurchZone } from "../../../components/church-zone.ts";
 import { useAddress, writeAddress } from "../../../components/location.ts";
 
 type Props = {
 	documents: ChurchSummary[];
+	uploads: ChurchUploadSummary[];
 	templates: DocTemplateSummary[];
 	churchTemplates: ChurchTemplateSummary[];
 	canManage: boolean;
@@ -49,19 +56,39 @@ type Props = {
 
 const NOTICE = {
 	deleted: "The document was deleted.",
-	archived: "The document was archived. Its revisions and saved exports stay available.",
-	restored: "The document was restored. It is back in the library and can be edited again.",
+	archived: "The document was archived. Its link still opens it, and Archived documents lists it.",
+	restored: "The document was restored. It is back in the library.",
 };
 
-export function ChurchLibrary({ documents, templates, churchTemplates, canManage, notice }: Props) {
-	const zone = useChurchZone();
+function entriesOf(documents: ChurchSummary[], uploads: ChurchUploadSummary[], zone: string) {
+	const made = documents.map((doc) => ({
+		id: doc.id,
+		title: doc.title,
+		at: doc.updatedAt,
+		from: `from ${doc.templateName ?? doc.templateId} v${doc.templateVersion}`,
+		when: updatedText(doc.updatedAt, zone),
+		tag: CLASS_LABEL[doc.documentClass],
+	}));
+	const uploaded = uploads.map((file) => ({
+		id: file.id,
+		title: file.title,
+		at: file.uploadedAt,
+		from: CHURCH_UPLOAD_TYPES[file.type].label,
+		when: uploadedText(file.uploadedAt, zone),
+		tag: "Uploaded file",
+	}));
+	return [...made, ...uploaded].toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+export function ChurchLibrary({ documents, uploads, templates, churchTemplates, canManage, notice }: Props) {
+	const entries = entriesOf(documents, uploads, useChurchZone());
 	return (
 		<>
 			<PageHeader
 				size="xl"
 				breadcrumb={[{ label: "Documents", href: "/documents" }, { label: "Church documents" }]}
 				title="Church documents"
-				subtitle="Your church plant's own copies of Everyfield templates and of your church's templates. Each one previews as the real PDF and downloads as PDF and Word, and a budget as Excel too."
+				subtitle="Your church plant's own copies of templates, and the files it uploaded. A copy previews as the real PDF and downloads as PDF and Word, and a budget as Excel too."
 				actions={
 					canManage ? (
 						<>
@@ -71,6 +98,7 @@ export function ChurchLibrary({ documents, templates, churchTemplates, canManage
 									Archived documents
 								</Link>
 							</Button>
+							<UploadFileButton />
 							<TemplatePicker templates={templates} churchTemplates={churchTemplates} />
 						</>
 					) : null
@@ -84,12 +112,12 @@ export function ChurchLibrary({ documents, templates, churchTemplates, canManage
 					{NOTICE[notice]}
 				</p>
 			) : null}
-			{documents.length === 0 ? (
+			{entries.length === 0 ? (
 				<Card>
 					<EmptyState icon={File02Icon} title="No church documents yet" headingLevel="h2">
 						{canManage
-							? "Choose New from template to make your church plant's first document."
-							: "An Owner or Admin of your church plant makes documents from a template."}
+							? "Choose New from template to make your church plant's first document, or Upload a file to add one you already have."
+							: "An Owner or Admin of your church plant makes documents from a template or uploads them."}
 					</EmptyState>
 				</Card>
 			) : (
@@ -98,7 +126,7 @@ export function ChurchLibrary({ documents, templates, churchTemplates, canManage
 						Your documents
 					</h2>
 					<ul className="flex flex-col gap-3">
-						{documents.map((doc) => (
+						{entries.map((doc) => (
 							<li key={doc.id}>
 								<IntentLink
 									href={`/documents/church/${doc.id}`}
@@ -112,11 +140,10 @@ export function ChurchLibrary({ documents, templates, churchTemplates, canManage
 									<span className="flex min-w-0 flex-1 flex-col gap-1">
 										<span className="text-lg font-medium text-ink text-pretty">{doc.title}</span>
 										<span className="text-sm text-text-3">
-											from {doc.templateName ?? doc.templateId} v{doc.templateVersion} ·{" "}
-											{updatedText(doc.updatedAt, zone)}
+											{doc.from} · {doc.when}
 										</span>
 									</span>
-									<Tag>{CLASS_LABEL[doc.documentClass]}</Tag>
+									<Tag>{doc.tag}</Tag>
 									<Icon
 										icon={ArrowRight01Icon}
 										size={18}

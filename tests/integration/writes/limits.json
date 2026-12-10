@@ -20,6 +20,9 @@
 	"GET /documents/church/[documentId] (archived, member)": {
 		"limit": 4
 	},
+	"GET /documents/church/[documentId] (uploaded, member)": {
+		"limit": 5
+	},
 	"GET /documents/church/[documentId]/file": {
 		"limit": 2
 	},
@@ -533,6 +536,19 @@
 	"documents.restoreChurch": {
 		"limit": 1
 	},
+	"documents.saveChurchUpload": {
+		"limit": 1,
+		"retry": 4
+	},
+	"documents.signChurchUpload": {
+		"limit": 1
+	},
+	"documents.downloadChurchUpload": {
+		"limit": 9
+	},
+	"documents.readChurchUpload": {
+		"limit": 1
+	},
 	"documents.saveChurchTemplate": {
 		"limit": 3
 	},
@@ -803,9 +819,9 @@
 		"reason": "Background job, not a user request: the scheduled runner's mail-callbacks step applies each stored provider callback whose email now has its provider id, one event per transaction, so the census measures one event and the bounded scan (at most 100 events) is not one budget. Statement timeout, one locked read of the event and its mail, then mail, event, job and audit writes. Its largest first run: 2 transaction, 1 locked read, 1 read, 4 write."
 	},
 	"lifecycle.purge": {
-		"limit": 25,
-		"reason": "Background deletion after the cancellation deadline, not a user request (RT-6a reviewed, kept). Three committed stages around the external storage removal so a crash resumes at the right stage: each stage authorizes, then locks the root and its witness in one statement; the content purge and subject purge are one database function each; the owned-file removal adds its own claim and purge statements. The scheduled worker (T-128) authorizes each stage with its job's claim fence (one locked read per stage) and lists the subject's files once (one read), so a lost lease stops the purge before it writes. Its largest first run, one owned file: 8 transaction, 7 locked read, 7 read, 3 write.",
-		"reads": "2 reads in a row, twice per purge. In the content and subject stages the root-and-witness lock is followed by the stage's purge function, which writes but is a SELECT of a database function, so the census reads it as a read; it may run only after code checks the witness's request, revision and state and refuses a conflict. In the owned-file removal the shared deleteUnreferencedObject helper locks the file and hands its identity to this job's callback, which reads the witness to decide whether the helper may delete.",
+		"limit": 23,
+		"reason": "Background deletion after the cancellation deadline, not a user request (RT-6a reviewed, kept). Three committed stages around the external storage removal so a crash resumes at the right stage: each stage authorizes, then locks the root and its witness in one statement; the content purge and subject purge are one database function each; the owned-file removal claims every unreferenced file of the subject in one transaction and marks the files the provider deleted in one more statement, whatever their number. The scheduled worker (T-128) authorizes each stage with its job's claim fence (one locked read per stage), so a lost lease stops the purge before it writes. Its largest first run, with any number of owned files: 8 transaction, 7 locked read, 5 read, 3 write.",
+		"reads": "2 reads in a row, twice per purge. In the content and subject stages the root-and-witness lock is followed by the stage's purge function, which writes but is a SELECT of a database function, so the census reads it as a read; it may run only after code checks the witness's request, revision and state and refuses a conflict. In the owned-file removal deleteTenantObjects locks the subject's files, then this job's callback reads the witness to decide whether it may delete. The claim that checks file_is_referenced is a third statement, so it sees a reference committed while the lock waited.",
 		"repeats": "Each of the three committed stages runs its claim fence and re-reads the account, the plant and the deletion request, so those statements repeat once per stage, three times, not per row."
 	},
 	"mail.dispatch": {

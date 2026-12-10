@@ -14,7 +14,13 @@ mock.module(web.resolve("next/navigation"), {
 });
 const feature = new URL("../../../apps/web/src/features/documents/church/", import.meta.url);
 mock.module(new URL("actions.ts", feature).href, {
-	namedExports: { createChurchDocument() {}, deleteChurchTemplate() {}, editChurchTemplate() {} },
+	namedExports: {
+		createChurchDocument() {},
+		deleteChurchTemplate() {},
+		editChurchTemplate() {},
+		saveChurchUpload() {},
+		signChurchUpload() {},
+	},
 });
 const { renderToStaticMarkup } = web("react-dom/server");
 const { createElement } = web("react");
@@ -25,13 +31,15 @@ function picker(address: string) {
 	const html: string = renderToStaticMarkup(
 		createElement(ChurchLibrary, {
 			documents: [],
+			uploads: [],
 			templates: [{ id: "child-protection-policy", title: "Child Protection Policy" }],
 			churchTemplates: [],
 			canManage: true,
 			notice: null,
 		}),
 	);
-	return html.match(/<button[^>]*data-state="(open|closed)"[^>]*>/)?.[1];
+	const button = html.split("<button").find((part) => part.includes("New from template"));
+	return button?.match(/data-state="(open|closed)"/)?.[1];
 }
 
 test("INV-documents: New from template opens by itself only while the address names a template", () => {

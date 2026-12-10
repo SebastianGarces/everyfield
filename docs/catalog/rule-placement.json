@@ -4873,6 +4873,11 @@
       "requirement": "REQ-IDN-020",
       "operation": "associations.revokeCode",
       "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "requirement": "REQ-DOC-016",
+      "operation": "documents.saveChurchUpload",
+      "reason": "T-910 (QA rows CDOC.08.OW, CDOC.08.AD): an Owner or Admin uploads a file as a Church Document, kept exactly as uploaded and downloaded by every seat in the church plant. Owner/Admin only; not offered to Evry."
     }
   ],
   "rule_additions": [
@@ -5483,6 +5488,11 @@
       "id": "associations.revokeCode",
       "requirement": "REQ-IDN-020",
       "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "id": "documents.saveChurchUpload",
+      "requirement": "REQ-DOC-016",
+      "reason": "T-910 (QA rows CDOC.08.OW, CDOC.08.AD): an Owner or Admin uploads a file as a Church Document, kept exactly as uploaded and downloaded by every seat in the church plant. Owner/Admin only; not offered to Evry."
     }
   ],
   "shared_rewrites": {

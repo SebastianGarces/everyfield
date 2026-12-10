@@ -158,6 +158,18 @@ try {
 		});
 		assert.equal(r.status, "ok", JSON.stringify(r));
 	}
+	const uploadedDocument = randomUUID();
+	{
+		const object = randomUUID();
+		const key = `private/${plant.id}/${object}`;
+		await admin.execute(sql`INSERT INTO file_object(id,tenant_id,purpose,opaque_key,media_type,byte_count,max_bytes,sha256,state,upload_key,claim_generation)
+			VALUES(${object},${plant.id},'native_import',${key},'application/pdf',9,9,${"a".repeat(64)},'ready',${object},0)`);
+		await admin.execute(
+			sql`INSERT INTO document(id,tenant_id,kind,title) VALUES(${uploadedDocument},${plant.id},'church_file','Lease')`,
+		);
+		await admin.execute(sql`INSERT INTO document_revision(tenant_id,document_id,version_number,body,content_hash,import_object_id,import_state,recorded_at)
+			VALUES(${plant.id},${uploadedDocument},1,'',${"a".repeat(64)},${object},'ready',clock_timestamp())`);
+	}
 	const saveWritten = async (body, documentId, expectedRevision = "0") => {
 		const actor = await RequestActor.resolve(runtime, owner.sessionId);
 		const r = await documentsWriter.saveNative(runtime, actor, {
@@ -461,6 +473,7 @@ try {
 		["GET /documents/church/[documentId]", `/documents/church/${policyDocument}`, owner.cookie],
 		["GET /documents/church/[documentId] (archived)", `/documents/church/${archivedDocument}`, owner.cookie],
 		["GET /documents/church/[documentId] (archived, member)", `/documents/church/${archivedDocument}`, member.cookie],
+		["GET /documents/church/[documentId] (uploaded, member)", `/documents/church/${uploadedDocument}`, member.cookie],
 		["GET /documents/church/[documentId]/file", `/documents/church/${policyDocument}/file?format=pdf`, member.cookie],
 		["GET /documents/written/[documentId]", `/documents/written/${writtenDocument.id}`, owner.cookie],
 		["GET /documents/written/[documentId] (member)", `/documents/written/${writtenDocument.id}`, member.cookie],

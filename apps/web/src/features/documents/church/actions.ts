@@ -2,14 +2,15 @@
 
 import { requestDatabase } from "@/server/database";
 import { viewerActor } from "@/server/request-context";
-import type { ChurchTemplateSummary, DocDocument } from "@everyfield/contracts/documents";
+import type { ChurchTemplateSummary, DocDocument, SignedChurchUpload } from "@everyfield/contracts/documents";
+import { privateStorage } from "@everyfield/db/schema";
 import { documentsWriter } from "@everyfield/domain/documents";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { refusedWith } from "./refusal.ts";
+import { refusedUpload, refusedWith } from "./refusal.ts";
 import type { LogWord } from "@everyfield/domain/log";
 import { transient } from "../../../server/platform/transient.ts";
-import { lost, type Lost } from "@everyfield/contracts/common";
+import { lost, type Lost, type Outcome } from "@everyfield/contracts/common";
 
 const denied = { ...refusedWith("access_denied"), code: "access_denied" } as const;
 const write = <const O extends string, T>(outcome: LogWord<O>, body: () => Promise<T>) =>
@@ -210,4 +211,29 @@ export async function acceptTemplateChanges(
 	if (reply.status !== "ok")
 		return { status: "refused", code: reply.error.code, message: refusedWith(reply.error.code).message };
 	return { status: "accepted", revision: reply.value.revision, document: reply.value.body };
+}
+
+type UploadReply<T> = Outcome<T, string, { reason?: string }>;
+const uploadDenied = refusedUpload({ code: "access_denied" });
+
+export async function signChurchUpload(input: unknown): Promise<UploadReply<SignedChurchUpload>> {
+	const actor = await viewerActor();
+	if (!actor) return uploadDenied;
+	const reply = await write("upload_sign_failed", () =>
+		documentsWriter.signChurchUpload(requestDatabase(), actor, input, privateStorage()),
+	);
+	if (reply.status === "lost") return reply;
+	return reply.status === "ok" ? reply : refusedUpload(reply.error);
+}
+
+export async function saveChurchUpload(input: unknown): Promise<UploadReply<{ documentId: string }>> {
+	const actor = await viewerActor();
+	if (!actor) return uploadDenied;
+	const reply = await write("upload_save_failed", () =>
+		documentsWriter.saveChurchUpload(requestDatabase(), actor, input, privateStorage()),
+	);
+	if (reply.status === "lost") return reply;
+	if (reply.status !== "ok") return refusedUpload(reply.error);
+	revalidatePath("/documents/church");
+	return reply;
 }
