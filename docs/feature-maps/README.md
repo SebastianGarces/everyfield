@@ -90,10 +90,11 @@ flowchart LR
   end
   subgraph f14["onboarding"]
     f14s0["onboarding.setup"]
-    f14s1["onboarding.closed-church"]
-    f14s2["onboarding.steps"]
-    f14s3["onboarding.design-preview"]
-    f14s4["onboarding.discovery-home"]
+    f14s1["onboarding.code-connection"]
+    f14s2["onboarding.closed-church"]
+    f14s3["onboarding.steps"]
+    f14s4["onboarding.design-preview"]
+    f14s5["onboarding.discovery-home"]
   end
   subgraph f15["organizations"]
     f15s0["organizations.pipeline"]
@@ -104,8 +105,9 @@ flowchart LR
     f15s5["organizations.enrollment"]
     f15s6["organizations.reviews"]
     f15s7["organizations.sharing"]
-    f15s8["organizations.respond"]
-    f15s9["organizations.design-preview"]
+    f15s8["organizations.signup-codes"]
+    f15s9["organizations.respond"]
+    f15s10["organizations.design-preview"]
   end
   subgraph f16["oversight"]
     f16s0["oversight.plants"]
@@ -189,7 +191,7 @@ flowchart LR
   links -.-> f4s4
   links -.-> f5s0
   f17s0 --> f6s0
-  f14s4 --> f6s1
+  f14s5 --> f6s1
   f6s0 --> f6s2
   f3s0 --> f7s0
   links -.-> f7s1
@@ -232,9 +234,10 @@ flowchart LR
   f17s0 --> f14s0
   links -.-> f14s0
   links -.-> f14s1
-  f14s0 --> f14s2
-  links -.-> f14s3
-  rail -- "Home" --> f14s4
+  links -.-> f14s2
+  f14s0 --> f14s3
+  links -.-> f14s4
+  rail -- "Home" --> f14s5
   rail -- "Pipeline" --> f15s0
   f15s0 --> f15s1
   f15s0 --> f15s2
@@ -244,8 +247,9 @@ flowchart LR
   rail -- "Sent for review" --> f15s6
   rail -- "Sharing" --> f15s7
   rail -- "Connections" --> f15s7
-  links -.-> f15s8
+  f15s7 --> f15s8
   links -.-> f15s9
+  links -.-> f15s10
   rail -- "Church plants" --> f16s0
   f16s0 --> f16s1
   f16s0 --> f16s2
@@ -311,13 +315,13 @@ flowchart LR
 | [evry](evry.md) | [`apps/web/src/features/evry/feature-map.json`](../../apps/web/src/features/evry/feature-map.json) | 3 | 17 | 8 | 2 | 2 |
 | [feedback](feedback.md) | [`apps/web/src/features/feedback/feature-map.json`](../../apps/web/src/features/feedback/feature-map.json) | 3 | 5 | 4 | 3 | 0 |
 | [followups](followups.md) | [`apps/web/src/features/followups/feature-map.json`](../../apps/web/src/features/followups/feature-map.json) | 2 | 3 | 6 | 3 | 1 |
-| [identity](identity.md) | [`apps/web/src/features/identity/feature-map.json`](../../apps/web/src/features/identity/feature-map.json) | 11 | 13 | 30 | 5 | 1 |
+| [identity](identity.md) | [`apps/web/src/features/identity/feature-map.json`](../../apps/web/src/features/identity/feature-map.json) | 11 | 13 | 31 | 5 | 1 |
 | [intelligence](intelligence.md) | [`apps/web/src/features/intelligence/feature-map.json`](../../apps/web/src/features/intelligence/feature-map.json) | 4 | 5 | 6 | 2 | 1 |
 | [launch](launch.md) | [`apps/web/src/features/launch/feature-map.json`](../../apps/web/src/features/launch/feature-map.json) | 4 | 2 | 7 | 5 | 0 |
 | [meetings](meetings.md) | [`apps/web/src/features/meetings/feature-map.json`](../../apps/web/src/features/meetings/feature-map.json) | 4 | 7 | 10 | 4 | 4 |
 | [notifications](notifications.md) | [`apps/web/src/features/notifications/feature-map.json`](../../apps/web/src/features/notifications/feature-map.json) | 2 | 4 | 6 | 0 | 1 |
-| [onboarding](onboarding.md) | [`apps/web/src/features/onboarding/feature-map.json`](../../apps/web/src/features/onboarding/feature-map.json) | 5 | 4 | 12 | 4 | 1 |
-| [organizations](organizations.md) | [`apps/web/src/features/organizations/feature-map.json`](../../apps/web/src/features/organizations/feature-map.json) | 10 | 21 | 21 | 11 | 3 |
+| [onboarding](onboarding.md) | [`apps/web/src/features/onboarding/feature-map.json`](../../apps/web/src/features/onboarding/feature-map.json) | 6 | 4 | 13 | 4 | 1 |
+| [organizations](organizations.md) | [`apps/web/src/features/organizations/feature-map.json`](../../apps/web/src/features/organizations/feature-map.json) | 11 | 21 | 22 | 11 | 3 |
 | [oversight](oversight.md) | [`apps/web/src/features/oversight/feature-map.json`](../../apps/web/src/features/oversight/feature-map.json) | 3 | 5 | 5 | 4 | 0 |
 | [overview](overview.md) | [`apps/web/src/features/overview/feature-map.json`](../../apps/web/src/features/overview/feature-map.json) | 4 | 2 | 12 | 1 | 3 |
 | [people](people.md) | [`apps/web/src/features/people/feature-map.json`](../../apps/web/src/features/people/feature-map.json) | 7 | 13 | 18 | 7 | 2 |
@@ -327,7 +331,7 @@ flowchart LR
 | [shell](shell.md) | [`apps/web/src/features/shell/feature-map.json`](../../apps/web/src/features/shell/feature-map.json) | 4 | 6 | 0 | 0 | 0 |
 | [tasks](tasks.md) | [`apps/web/src/features/tasks/feature-map.json`](../../apps/web/src/features/tasks/feature-map.json) | 4 | 2 | 9 | 4 | 1 |
 | [teams](teams.md) | [`apps/web/src/features/teams/feature-map.json`](../../apps/web/src/features/teams/feature-map.json) | 2 | 3 | 5 | 3 | 2 |
-| [wiki](wiki.md) | [`apps/web/src/features/wiki/feature-map.json`](../../apps/web/src/features/wiki/feature-map.json) | 2 | 4 | 9 | 4 | 1 |
+| [wiki](wiki.md) | [`apps/web/src/features/wiki/feature-map.json`](../../apps/web/src/features/wiki/feature-map.json) | 2 | 4 | 10 | 4 | 1 |
 | [app](app.md) | [`apps/web/src/app/feature-map.json`](../../apps/web/src/app/feature-map.json) | 9 | 13 | 2 | 0 | 0 |
 
 ## Become a persona

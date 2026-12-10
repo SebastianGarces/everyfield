@@ -44,7 +44,10 @@ flowchart LR
   s3 -.- s3_st0(("invalid"))
   s3 -.- s3_st1(("early-access (manual)"))
   s3 -.- s3_st2(("team (manual)"))
+  s3 -.- s3_st3(("organization (manual)"))
+  s3 -.- s3_st4(("organization-signed-in (manual)"))
   s3 --- s3_b0["code-sign-up<br/>tests"]
+  s3 --- s3_b1["organization-code<br/>tests"]
   s4["identity.recover<br/>/recover-password"]
   s4_link0 --> s4
   s4 -.- s4_st0(("form"))
@@ -322,7 +325,7 @@ After sign-up, Confirm your email first names the sender, says to check spam and
 
 ### identity.join
 
-An invitation link /join/CODE fills the code in: early access opens Create your account, a team code says who invited you to which church plant and lets you create an account or sign in and join.
+An invitation link /join/CODE fills the code in: early access opens Create your account, a team code says who invited you to which church plant, and an organization code says which organization the new church plant or Discovery account joins.
 
 - Routes: `/join/[code]`
 - Personas: `visitor` write, `owner` write
@@ -330,7 +333,7 @@ An invitation link /join/CODE fills the code in: early access opens Create your 
 
 Reach:
 
-- Link `/join/{code}` where `{code}` is the code in the invitation email or on the early-access page
+- Link `/join/{code}` where `{code}` is the code in the invitation email, on the early-access page or in an organization's Sharing and privacy
 
 States:
 
@@ -345,6 +348,8 @@ agent-browser find role textbox text --name "Invitation code" --exact
 
 - **early-access**: text "You’re invited to Everyfield early access."; heading "Create your account". Not scripted: as a staff account, create an invitation on /early-access, then open its link signed out.
 - **team**: button "I already have an account". Not scripted: as owner, invite an address on /settings/seats, then open the invitation's link signed out.
+- **organization**: heading "Create your account"; radio containing "I’m planting a church". Not scripted: as network, create a sign-up code on /settings/sharing, then open its link signed out.
+- **organization-signed-in**: text containing "This code is for new accounts."; link "Sharing and privacy". Not scripted: as owner, open an organization sign-up code's link.
 
 #### identity.join#code-sign-up
 
@@ -354,6 +359,15 @@ A code admits sign-up up to its use limit and only until it expires or is revoke
 - Catalog: IDN-002, IDN-003
 - Test: `tests/integration/identity/invitation-codes.test.mts`: `an early-access code admits sign-up up to its use limit, each new account still confirms its email, and staff see who used it`
 - Test: `tests/integration/identity/invitation-codes.test.mts`: `a team code admits a new account with any address, and re-inviting the address or revoking stops the old code at once`
+
+#### identity.join#organization-code
+
+An organization code admits new accounts up to its limit, only as a church plant or Discovery account, and one racing for the last use gets the invalid-code line.
+
+- No operation: sign-up runs through the Better Auth handler at /api/auth; the catalog's accounts.register name is not used in code
+- Catalog: IDN-020
+- Test: `tests/integration/identity/organization-codes.test.mts`: `a used-up, expired, revoked or wrong organization code gets the same answer as a wrong code, and revoking keeps earlier connections`
+- Test: `tests/integration/identity/organization-codes.test.mts`: `two sign-ups racing for the last use of an organization code make exactly one account`
 
 ### identity.recover
 

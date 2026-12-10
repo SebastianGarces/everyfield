@@ -274,10 +274,27 @@ export function associationText(e: Pick<AssociationEvent, "occurrence" | "organi
 
 export function associationNotices(e: AssociationEvent): SQLWrapper {
 	const { title, text } = associationText(e);
-	const key = `${e.organizationId}/relationship_milestone/${e.sourceId}/${e.revision}/${e.occurrence}`;
+	return organizationNotices({
+		organizationId: e.organizationId,
+		key: `${e.organizationId}/relationship_milestone/${e.sourceId}/${e.revision}/${e.occurrence}`,
+		sourceId: e.sourceId,
+		revision: e.revision,
+		title,
+		text,
+	});
+}
+
+export function organizationNotices(e: {
+	organizationId: string;
+	key: string;
+	sourceId: string;
+	revision: string;
+	title: string;
+	text: string;
+}): SQLWrapper {
 	return sql`INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,title,safe_body,eligible_at,created_at)
-		SELECT gen_random_uuid(),${e.organizationId}::uuid,s.account_id,'relationship','relationship_decision',${key},${e.sourceId}::uuid,${e.revision}::bigint,
-			${title},${text},clock_timestamp(),clock_timestamp()
+		SELECT gen_random_uuid(),${e.organizationId}::uuid,s.account_id,'relationship','relationship_decision',${e.key},${e.sourceId}::uuid,${e.revision}::bigint,
+			${e.title},${e.text},clock_timestamp(),clock_timestamp()
 		FROM (SELECT DISTINCT account_id FROM seat WHERE organization_id=${e.organizationId}::uuid AND role IN ('owner','admin')
 			AND ended_at IS NULL AND accepted_at<=clock_timestamp()) s
 		WHERE coalesce((SELECT enabled FROM notification_preference p WHERE p.account_id=s.account_id

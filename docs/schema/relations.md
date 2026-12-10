@@ -248,6 +248,11 @@ Generated from `target.json`. Compound FK owner pairs and named exceptions are p
 | `onboarding_setup(plant_id)` | `plant(id)` | no_action |  |
 | `organization(id)` | `tenant(id)` | restrict |  |
 | `organization(id)` | `record(id)` | restrict | Root identity FK uses id as owner; record CHECK kind not in ('account','plant','organization') or tenant_id = id enforces equal ownership, and the trusted subtype trigger validates the exact root kind. |
+| `organization_code(created_by)` | `account(id)` | set_null | The creator is the organization's Owner or Admin account, kept only for attribution. |
+| `organization_code(organization_id)` | `organization(id)` | cascade |  |
+| `organization_code_use(account_id)` | `account(id)` | set_null | The joining account is not the organization's tenant; the organization sees its name and email only as the person who used its code. |
+| `organization_code_use(affiliation_id)` | `affiliation(id)` | set_null | The connection's owner is the new church plant or Discovery account; the use only records which connection the code made. |
+| `organization_code_use(code_id)` | `organization_code(id)` | cascade | The code belongs to the organization; the use is reached only through the code's organization Owner or Admin. |
 | `organization_person_removal(organization_id)` | `organization(id)` | restrict |  |
 | `organization_person_removal(id, organization_id)` | `record(id, tenant_id)` | restrict |  |
 | `organization_person_removal(person_record_id, organization_id)` | `record(id, tenant_id)` | restrict |  |
