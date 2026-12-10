@@ -11,12 +11,15 @@ const face = (file: string, family: string, fontWeight: number, fontStyle: Face[
 	fontWeight,
 	fontStyle,
 });
-const fourFaces = (stem: string, family: FontId) => [
-	face(`${stem}-Regular.ttf`, family, 400),
-	face(`${stem}-Bold.ttf`, family, 700),
-	face(`${stem}-Italic.ttf`, family, 400, "italic"),
-	face(`${stem}-BoldItalic.ttf`, family, 700, "italic"),
-];
+const fourFaces = (family: FontId) => {
+	const stem = family.replaceAll(" ", "");
+	return [
+		face(`${stem}-Regular.ttf`, family, 400),
+		face(`${stem}-Bold.ttf`, family, 700),
+		face(`${stem}-Italic.ttf`, family, 400, "italic"),
+		face(`${stem}-BoldItalic.ttf`, family, 700, "italic"),
+	];
+};
 
 const BRAND_FACES: Record<FontId, Face[]> = {
 	"DM Sans": [
@@ -27,14 +30,14 @@ const BRAND_FACES: Record<FontId, Face[]> = {
 		face("DMSans-BoldItalic.ttf", "DM Sans", 700, "italic"),
 	],
 	"DM Serif Display": [face("DMSerifDisplay-Regular.ttf", "DM Serif Display", 400)],
-	"Playfair Display": fourFaces("PlayfairDisplay", "Playfair Display"),
-	Lora: fourFaces("Lora", "Lora"),
-	Merriweather: fourFaces("Merriweather", "Merriweather"),
-	"Source Serif 4": fourFaces("SourceSerif4", "Source Serif 4"),
-	Inter: fourFaces("Inter", "Inter"),
-	"Source Sans 3": fourFaces("SourceSans3", "Source Sans 3"),
-	"Work Sans": fourFaces("WorkSans", "Work Sans"),
-	"Nunito Sans": fourFaces("NunitoSans", "Nunito Sans"),
+	"Playfair Display": fourFaces("Playfair Display"),
+	Lora: fourFaces("Lora"),
+	Merriweather: fourFaces("Merriweather"),
+	"Source Serif 4": fourFaces("Source Serif 4"),
+	Inter: fourFaces("Inter"),
+	"Source Sans 3": fourFaces("Source Sans 3"),
+	"Work Sans": fourFaces("Work Sans"),
+	"Nunito Sans": fourFaces("Nunito Sans"),
 };
 const SERIF_DISPLAY_ITALIC = face("DMSerifDisplay-Italic.ttf", "DM Serif Display", 400, "italic");
 const FIGURES = [

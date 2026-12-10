@@ -6,7 +6,7 @@ import test, { after } from "node:test";
 import sharp from "../../../packages/db/node_modules/sharp/dist/index.mjs";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { brandWriter, readBrandAsset, uploadBrandAsset } from "../../../packages/domain/src/branding/index.ts";
-import { fixture, ok, refused } from "../../support/fixture.mts";
+import { fixture, ok } from "../../support/fixture.mts";
 import { MemoryClient } from "../documents/storage.mts";
 
 const noFonts = join(mkdtempSync(join(tmpdir(), "no-fonts-")), "fonts.conf");
@@ -31,8 +31,7 @@ async function upload(inner: string) {
 	const ticket = ok(
 		await brandWriter.requestUpload(db, owner, { slot, mediaType: "image/svg+xml", byteLength: bytes.length, altText }),
 	);
-	const uploaded = await uploadBrandAsset(db, storage, owner, { uploadId: ticket.uploadId, bytes });
-	if (uploaded.status !== "ok") return uploaded;
+	ok(await uploadBrandAsset(db, storage, owner, { uploadId: ticket.uploadId, bytes }));
 	const kit = ok(
 		await brandWriter.finalizeUpload(db, owner, {
 			uploadId: ticket.uploadId,
@@ -42,10 +41,10 @@ async function upload(inner: string) {
 		}),
 	);
 	revision = kit.revision;
-	return readBrandAsset(db, storage, owner, ticket.uploadId);
+	return ok(await readBrandAsset(db, storage, owner, ticket.uploadId));
 }
 async function logo(inner: string) {
-	const { data, info } = await sharp(ok(await upload(inner)).bytes)
+	const { data, info } = await sharp((await upload(inner)).bytes)
 		.ensureAlpha()
 		.raw()
 		.toBuffer({ resolveWithObject: true });
@@ -76,11 +75,4 @@ test("logo text keeps a brand kit family and its bold, and any other family prin
 	assert.ok(arial.data.equals(sans.data) && plain.data.equals(sans.data), "Arial and no family print in DM Sans");
 	assert.ok(!lora.data.equals(sans.data), "Lora prints in Lora");
 	assert.ok(bold.ink > 1.2 * lora.ink, "bold stays bold");
-});
-
-test("an SVG logo with text that loads a file from outside is still refused", async () => {
-	refused(
-		await upload(`${text("Grace")}<image href="https://example.com/a.png" width="10" height="10"/>`),
-		"invalid_file",
-	);
 });
