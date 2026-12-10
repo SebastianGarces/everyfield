@@ -70,9 +70,9 @@
   "contract_status": "Reviewed starting design; builders may change it through a reviewed migration.",
   "as_of": "2026-10-17",
   "implementation_authorized": false,
-  "table_count": 137,
-  "column_count": 1505,
-  "foreign_key_count": 427,
+  "table_count": 138,
+  "column_count": 1509,
+  "foreign_key_count": 429,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
     "date": "YYYY-MM-DD local calendar date, never UTC midnight instant.",
@@ -45760,6 +45760,143 @@
           "task_assignee_fk_0",
           "task_assignee_fk_1",
           "task_assignee_fk_2"
+        ],
+        "checks": []
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "task_invitee",
+      "domain": "tasks",
+      "purpose": "A task an Owner or Admin gave to a pending Member invitation from Seats (\"Give them a first task\", T-950). Accepting that invitation assigns the task to the new account.",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-B-012"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-023"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "additional_producers": [
+          "WP-023"
+        ],
+        "rule": "T-950 first task for an invitee through Drizzle Kit."
+      },
+      "feature_ids": [
+        "TSK-002",
+        "TSK-016"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "tasks",
+      "invariants": [
+        "At most one waiting invitee per task (primary key).",
+        "The invitation belongs to the task's plant (compound foreign keys).",
+        "Only seats.acceptInvitation of that invitation turns the row into a task_assignee; a revoked, replaced or expired invitation assigns no one."
+      ],
+      "revision": "Inserted by tasks.create; never updated.",
+      "idempotency": "The create request key makes a retried create write no second row.",
+      "deletion": "Goes with its task or its invitation.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "plant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "Real FK with plant_id to task(id, plant_id).",
+          "name": "task_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "Real FK with plant_id to invitation(id, tenant_id): the pending Member invitation the task waits for.",
+          "name": "invitation_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "added_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "clock_timestamp()"
+        }
+      ],
+      "primary_key": [
+        "task_id"
+      ],
+      "unique_keys": [],
+      "foreign_keys": [
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "A waiting invitee goes with its invitation."
+          },
+          "columns": [
+            "invitation_id",
+            "plant_id"
+          ],
+          "references": {
+            "table": "invitation",
+            "columns": [
+              "id",
+              "tenant_id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "A waiting invitee goes with its task."
+          },
+          "columns": [
+            "task_id",
+            "plant_id"
+          ],
+          "references": {
+            "table": "task",
+            "columns": [
+              "id",
+              "plant_id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {
+        "task_invitee_invitation": {
+          "name": "task_invitee_invitation",
+          "isUnique": false,
+          "columns": [
+            {
+              "expression": "invitation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "constraint_names": {
+        "primary": [
+          "task_invitee_pkey"
+        ],
+        "unique": [],
+        "foreign": [
+          "task_invitee_task_fk",
+          "task_invitee_invitation_fk"
         ],
         "checks": []
       },
