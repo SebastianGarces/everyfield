@@ -20,12 +20,11 @@ export const responsibilityReader = {
 	async readSetupCatalog(db: Reader, authority: RequestActor, raw: unknown) {
 		const templates = await teamsReader.listImportTemplates(db, authority, raw);
 		if (templates.status !== "ok") return templates;
-		const teams = await Promise.all(
-			templates.value.teams.map(async (team) => ({
-				...team,
-				responsibilities: (await linesForTemplate(team.key)).map((line) => line.text),
-			})),
-		);
+		const teams: z.output<typeof setupCatalog>["teams"] = [];
+		for (const team of templates.value.teams) {
+			const lines = await linesForTemplate(team.key);
+			teams.push({ ...team, responsibilities: lines.map((line) => line.text) });
+		}
 		return { status: "ok" as const, value: { ...templates.value, teams } satisfies z.output<typeof setupCatalog> };
 	},
 	async listResponsibilities(db: Reader, authority: RequestActor, raw: unknown) {

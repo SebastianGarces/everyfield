@@ -142,8 +142,8 @@ function SetupBody({ lane, present = NONE, into, onDone, form }: SetupProps & { 
 				<InlineAlert>{lane.problem}</InlineAlert>
 				{!into && f.step === "choose" && catalog?.status === "ok" ? (
 					<p className="text-sm text-text-2">
-						Responsibilities are listed here to read. Setup does not add them. Choose them afterwards on each ministry's
-						Responsibilities tab.
+						Responsibilities are listed here to read. Setup does not add them. Choose them afterwards on the
+						Responsibilities tab of each ministry.
 					</p>
 				) : null}
 				{catalog === null ? (
