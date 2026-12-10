@@ -94,6 +94,8 @@ const setupFacts = {
 	completion,
 	reading: foundationReading,
 	values: z.enum(["missing", "recorded"]),
+	practiceService: z.enum(["missing", "planned"]),
+	promotionPlan: z.enum(["missing", "chosen"]),
 };
 export const resumeResult = z.union([
 	z.strictObject({ status: z.literal("unavailable") }),

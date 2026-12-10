@@ -5,7 +5,7 @@ import {
 	METRIC_HREF,
 	PROMPT_STEP,
 	PROMPTS,
-	SETUP_STEPS,
+	phaseSetupSteps,
 	type ActivityEntry,
 	type OverviewFrame,
 	type PromptKey,
@@ -85,6 +85,16 @@ export const STEP_TEXT: Record<SetupStep, { title: string; detail: string; actio
 			detail: "Pick a date, a place and who to invite.",
 			action: { label: "Plan", href: "/meetings" },
 		},
+		plan_practice_service: {
+			title: "Plan a pre-launch practice service",
+			detail: "Run a full Sunday with your teams before the public one.",
+			action: { label: "Plan", href: "/meetings" },
+		},
+		choose_promotion_plan: {
+			title: "Choose your promotion plan",
+			detail: "Pick the channels your budget supports.",
+			action: { label: "Choose", href: "/launch" },
+		},
 		invite_team: {
 			title: "Invite your spouse or co-leader",
 			detail: "Seats are free for your planting team.",
@@ -108,7 +118,7 @@ export const notSentNote = (n: number) =>
 
 const PROMPT_OF: Partial<Record<SetupStep, PromptKey>> = Object.fromEntries(PROMPTS.map((p) => [PROMPT_STEP[p], p]));
 export function ownerSteps(
-	frame: Pick<OverviewFrame, "firstWeek" | "setup" | "notSentInvitations">,
+	frame: Pick<OverviewFrame, "phase" | "firstWeek" | "setup" | "notSentInvitations">,
 	prompts: readonly PromptKey[],
 ) {
 	const notSent = (s: SetupStep) => (s === "invite_team" ? frame.notSentInvitations : 0);
@@ -117,11 +127,13 @@ export function ownerSteps(
 		const p = PROMPT_OF[s];
 		return p !== undefined && prompts.includes(p) ? p : null;
 	};
-	const shown = SETUP_STEPS.filter((s) =>
+	const all = phaseSetupSteps(frame.phase);
+	const shown = all.filter((s) =>
 		notSent(s) > 0 ? true : frame.firstWeek ? !open(s) || !PROMPT_OF[s] || !!offered(s) : !!offered(s),
 	);
 	return {
-		done: SETUP_STEPS.filter((s) => !open(s)).length,
+		done: all.filter((s) => !open(s)).length,
+		total: all.length,
 		steps: shown.map((s) => ({
 			step: s,
 			done: !open(s),

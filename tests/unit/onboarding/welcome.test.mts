@@ -140,6 +140,8 @@ const resume = (completion: unknown) => ({
 	completion,
 	reading: { status: "incomplete" },
 	values: "missing",
+	practiceService: "missing",
+	promotionPlan: "missing",
 });
 const finish = (completion: unknown) =>
 	markup(

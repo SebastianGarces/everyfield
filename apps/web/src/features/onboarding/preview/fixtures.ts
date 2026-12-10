@@ -101,6 +101,8 @@ function freshResume(plantId: string): Raw {
 		completion: { status: "unfinished" },
 		reading: { status: "incomplete" },
 		values: "missing",
+		practiceService: "missing",
+		promotionPlan: "missing",
 	};
 }
 function relationship(org: string, kind: "sending_church" | "sending_network", choices: Partial<typeof OFF>) {
