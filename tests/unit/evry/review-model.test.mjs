@@ -694,6 +694,20 @@ test("INV-native-handoff: a Documents, Wiki, Launch, Plant Intelligence or Setti
 	);
 });
 
+test("BUG-open-setup: Open setup opens the church form on the cards that start a church, and plain setup on the others", async () => {
+	const { settingsLink } = await import("../../../apps/web/src/features/evry/review/model.ts");
+	const account = { kind: "account", id: "a", label: "Riley Hart" };
+	for (const [operation, href] of [
+		["onboarding.createPlant", "/onboarding?start=church"],
+		["discovery.convertToPlant", "/onboarding?start=church"],
+		["discovery.create", "/onboarding"],
+		["onboarding.declareJourney", "/onboarding"],
+		["onboarding.complete", "/onboarding"],
+		["identity.answerLeadOnboarding", "/onboarding"],
+	])
+		assert.deepEqual(settingsLink(operation, account), { href, label: "Open setup" }, operation);
+});
+
 test("INV-native-handoff: a pipeline, program or Network Intelligence change Evry could not make points to its screen", () => {
 	const refused = (operation, target) =>
 		review({

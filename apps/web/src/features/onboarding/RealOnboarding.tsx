@@ -18,12 +18,14 @@ export function RealOnboarding({
 	articles,
 	linkNames = {},
 	connectsTo = null,
+	startChurch = false,
 }: {
 	entry: Entry;
 	step: StepKey | null;
 	articles: Article[];
 	linkNames?: Record<string, string>;
 	connectsTo?: string | null;
+	startChurch?: boolean;
 }) {
 	const [port] = useState(() => createPort({ entry: loadOnboardingEntry, command: runOnboardingCommand }));
 	return (
@@ -34,6 +36,7 @@ export function RealOnboarding({
 			articles={articles}
 			linkNames={linkNames}
 			connectsTo={connectsTo}
+			startChurch={startChurch}
 			leave={(to) => loadPage(to === "sign_in" ? SIGN_IN : ONBOARDING_HOME)}
 			account={<SessionActions />}
 		/>

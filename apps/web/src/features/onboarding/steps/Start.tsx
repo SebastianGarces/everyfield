@@ -60,9 +60,10 @@ export function StartDiscovery({ state, actions, onBack }: Props & { onBack?: ()
 	);
 }
 
-export function ChooseStart({ state, actions }: Props) {
-	const [choice, setChoice] = useState<"plant" | "discovery" | null>(null);
-	const [chosen, setChosen] = useState<"plant" | "discovery" | null>(null);
+export function ChooseStart({ state, actions, startChurch }: Props & { startChurch: boolean }) {
+	const asked = startChurch ? "plant" : null;
+	const [choice, setChoice] = useState<"plant" | "discovery" | null>(asked);
+	const [chosen, setChosen] = useState<"plant" | "discovery" | null>(asked);
 	const [problem, setProblem] = useState(false);
 	if (chosen === "plant") return <CreateChurch state={state} actions={actions} onBack={() => setChosen(null)} />;
 	if (chosen === "discovery") return <StartDiscovery state={state} actions={actions} onBack={() => setChosen(null)} />;
