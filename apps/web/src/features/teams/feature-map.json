@@ -185,6 +185,41 @@
 					}
 				},
 				{
+					"id": "setup-responsibilities",
+					"says": "Set up from templates lists each ministry's Playbook responsibilities to read before setup, and adds none of them.",
+					"catalog": ["TEAM-003", "TEAM-007"],
+					"operations": ["teams.listImportTemplates"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/teams/responsibilities/responsibilities.test.mts",
+								"name": "INV-setup-catalog the setup dialog's catalog lists each ministry's lines as its offer does, stores nothing and leaves the template list alone"
+							}
+						],
+						"browser": {
+							"kind": "presence",
+							"state": "populated",
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Set up from templates"
+									}
+								}
+							],
+							"expect": [
+								{
+									"role": "heading",
+									"name": "Set up ministries"
+								},
+								{
+									"text": "Responsibilities are listed here to read. Setup does not add them. Choose them afterwards on the Responsibilities tab of each ministry."
+								}
+							]
+						}
+					}
+				},
+				{
 					"id": "organization-view",
 					"says": "Organization view draws the teams as a chart that downloads as SVG or PDF.",
 					"catalog": ["TEAM-012"],

@@ -192,6 +192,10 @@ export function teamsCases(t: Tenancy, who: TenancyOwner) {
 			partial: { format: "pdf", lines: [], nodes: [] },
 		}),
 
+		rs("readSetupCatalog", () => responsibilityReader.readSetupCatalog(db, who.actor, {}), {
+			partial: { version: "2", newTenantRows: 0 },
+			control: (value) => assert.equal(value.teams.length, TEMPLATES.length),
+		}),
 		rs("listResponsibilities", () => responsibilityReader.listResponsibilities(db, who.actor, ministry), unavailable),
 		rs(
 			"previewResponsibilities",

@@ -51,7 +51,7 @@ export const PROGRAM_CHANGE: Record<TeamPast["changes"][number]["kind"], string>
 	required_list: "Required list changed",
 	retired: "Program retired",
 };
-export type Catalog = z.infer<typeof c.catalogPage>;
+export type Catalog = z.infer<typeof c.setupCatalog>;
 export type TeamState = Team["state"];
 
 export const asPersonId = (id: string) => id as Member["personId"];

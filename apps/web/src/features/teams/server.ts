@@ -7,7 +7,7 @@ import type { TeamsReply } from "@everyfield/contracts/teams";
 import type { Database } from "@everyfield/db/client";
 import { readMinistryDocuments } from "@everyfield/domain/documents";
 import { logFailure } from "@everyfield/domain/log";
-import { teamsReader, withParents, withTeamsWrite } from "@everyfield/domain/teams";
+import { responsibilityReader, teamsReader, withParents, withTeamsWrite } from "@everyfield/domain/teams";
 import "server-only";
 import type { ChartNode, ListedTeam, Member, Role, Team } from "./model.ts";
 import { readDb, guardedWrite } from "../../server/platform/tx.ts";
@@ -100,6 +100,7 @@ export const readRevision = (viewer: Viewer, teamId: string) =>
 	read(viewer, (db, a) => teamsReader.readRevision(db, a, { teamId }));
 export const readHistory = (viewer: Viewer, teamId: string) =>
 	read(viewer, (db, a) => teamsReader.listHistory(db, a, { teamId }));
-export const readCatalog = (viewer: Viewer) => read(viewer, (db, a) => teamsReader.listImportTemplates(db, a, {}));
+export const readCatalog = (viewer: Viewer) =>
+	read(viewer, (db, a) => responsibilityReader.readSetupCatalog(db, a, {}));
 export const readExport = (viewer: Viewer, includeArchived: boolean) =>
 	read(viewer, (db, a) => teamsReader.readOrgChartExport(db, a, { includeArchived }));

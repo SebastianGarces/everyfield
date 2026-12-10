@@ -157,6 +157,9 @@ export const catalogPage = z.strictObject({
 	teams: z.array(catalogTeam).max(20),
 	newTenantRows: z.literal(0),
 });
+export const setupCatalog = catalogPage.extend({
+	teams: z.array(catalogTeam.extend({ responsibilities: z.array(z.string().min(1).max(2000)).max(20) })).max(20),
+});
 
 export const initializeResult = z.strictObject({
 	...receipt,
