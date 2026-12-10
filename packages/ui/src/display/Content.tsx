@@ -290,13 +290,11 @@ export function Toc({
 export function TocDisclosure({
 	items,
 	current,
-	label = "On this page",
 	onJump,
 	className,
 }: {
 	items: TocItem[];
 	current?: string;
-	label?: string;
 	onJump: (id: string) => void;
 	className?: string;
 }) {
@@ -308,7 +306,7 @@ export function TocDisclosure({
 		[jump, onJump],
 	);
 	return (
-		<nav aria-label={label} className={className}>
+		<nav aria-label="On this page" className={className}>
 			<button
 				type="button"
 				aria-expanded={open}
@@ -316,7 +314,7 @@ export function TocDisclosure({
 				onClick={() => setOpen(!open)}
 				className="group/toc flex h-10 w-full items-center gap-2 rounded-md bg-surface-2 px-3 text-left text-md font-medium text-ink transition-colors hover:bg-surface-3"
 			>
-				<span className="min-w-0 flex-1">{label}</span>
+				<span className="min-w-0 flex-1">On this page</span>
 				<Icon
 					icon={ArrowDown01Icon}
 					size={16}
