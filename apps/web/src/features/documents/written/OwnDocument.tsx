@@ -1,0 +1,204 @@
+"use client";
+
+import { Clock01Icon, Download01Icon, Edit02Icon, File02Icon, ViewIcon } from "@hugeicons/core-free-icons";
+import { lost } from "@everyfield/contracts/common";
+import { Button, InlineAlert, SegmentedControl, Skeleton, StatePanel } from "@everyfield/ui/controls";
+import { startTransition, useActionState, useOptimistic, useState, type ReactNode } from "react";
+import { createRead, useRead } from "../../../components/read.tsx";
+import { loadProblem } from "../../../components/read-failed.ts";
+import { ChurchPdf } from "../church/ChurchPdf.tsx";
+import { loadVersion, loadVersions } from "../fetch.ts";
+import { FORMAT_LABEL } from "../model.ts";
+import { VersionList } from "../VersionList.tsx";
+import { NativeProse } from "./NativeProse.tsx";
+import { downloadOwnFile, ownFileHref, type OwnFormat } from "./own-file.ts";
+
+export type OwnView = "text" | "preview" | "history";
+
+const LETTER = { width: 612, height: 792 };
+const FORMATS = ["pdf", "docx"] as const;
+
+export function OwnDocument({
+	saved,
+	canEdit,
+	unsaved,
+	view,
+	onView,
+	children,
+}: {
+	saved: { id: string; title: string; revision: string } | null;
+	canEdit: boolean;
+	unsaved: boolean;
+	view: OwnView;
+	onView: (view: OwnView) => void;
+	children: ReactNode;
+}) {
+	const shown = saved ? view : "text";
+	return (
+		<>
+			{saved ? (
+				<div className="flex w-full max-w-[816px] flex-col gap-3 self-center">
+					<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+						<SegmentedControl<OwnView>
+							label="Document view"
+							size="sm"
+							value={shown}
+							onValueChange={onView}
+							options={[
+								canEdit
+									? { value: "text", label: "Edit", icon: Edit02Icon }
+									: { value: "text", label: "Read", icon: File02Icon },
+								{ value: "preview", label: "Preview", icon: ViewIcon },
+								{ value: "history", label: "Version history", icon: Clock01Icon },
+							]}
+						/>
+						{shown === "history" ? null : <OwnDownloads documentId={saved.id} version={null} />}
+					</div>
+					{unsaved ? (
+						<p role="status" className="text-sm text-text-2 text-pretty">
+							Preview, downloads and version history use your last saved version. Your unsaved edits are not in them.
+						</p>
+					) : null}
+				</div>
+			) : null}
+			{saved && shown === "preview" ? (
+				<section aria-label="Preview" className="w-full max-w-[816px] self-center">
+					<ChurchPdf
+						key={saved.revision}
+						canRetry
+						title={saved.title}
+						src={ownFileHref(saved.id, "pdf")}
+						page={LETTER}
+					/>
+				</section>
+			) : null}
+			{saved && shown === "history" ? <OwnVersions key={saved.revision} documentId={saved.id} /> : null}
+			<div className={shown === "text" ? "flex flex-col gap-4" : "hidden"}>{children}</div>
+		</>
+	);
+}
+
+function OwnDownloads({ documentId, version }: { documentId: string; version: number | null }) {
+	const [busy, showBusy] = useOptimistic<OwnFormat | null>(null);
+	const [failed, download, pending] = useActionState(async (_: boolean, format: OwnFormat) => {
+		showBusy(format);
+		return !(await downloadOwnFile(documentId, format, version));
+	}, false);
+	return (
+		<div className="flex flex-col gap-2">
+			<div className="flex flex-wrap items-center gap-2">
+				{FORMATS.map((format) => (
+					<Button
+						key={format}
+						variant="secondary"
+						size="sm"
+						icon={Download01Icon}
+						loading={busy === format}
+						disabled={pending && busy !== format}
+						aria-label={version === null ? undefined : `Download version ${version} as ${FORMAT_LABEL[format]}`}
+						onClick={() => startTransition(() => download(format))}
+					>
+						{`Download ${FORMAT_LABEL[format]}`}
+					</Button>
+				))}
+			</div>
+			<InlineAlert>
+				{failed && !pending ? "The file did not download. Nothing was changed. Try again." : null}
+			</InlineAlert>
+		</div>
+	);
+}
+
+const versionLists = createRead(loadVersions, { failed: () => lost });
+const versions = createRead(loadVersion, { failed: () => lost });
+
+function LoadFailed({ title, read, retry }: { title: string; read: { status: string }; retry: () => void }) {
+	return (
+		<StatePanel
+			tone="error"
+			title={title}
+			headingLevel="h2"
+			actions={
+				<Button variant="secondary" onClick={retry}>
+					Try again
+				</Button>
+			}
+		>
+			{loadProblem(read, "This is a loading problem.")} Nothing was changed.
+		</StatePanel>
+	);
+}
+
+function OwnVersions({ documentId }: { documentId: string }) {
+	const list = useRead(versionLists, documentId);
+	const [chosen, setChosen] = useState<number | null>(null);
+	if (!list.value)
+		return (
+			<div aria-busy="true" className="flex flex-col gap-2">
+				<span className="sr-only" role="status">
+					Loading the version history
+				</span>
+				<Skeleton className="h-14 w-full max-w-[300px]" />
+				<Skeleton className="h-14 w-full max-w-[300px]" />
+			</div>
+		);
+	if (list.value.status !== "ok")
+		return <LoadFailed title="The version history did not load" read={list.value} retry={list.retry} />;
+	const { versions: rows, current, truncated } = list.value.value;
+	const shown = chosen ?? current;
+	return (
+		<section
+			aria-label="Version history"
+			className="grid gap-5 lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)] lg:items-start"
+		>
+			<div className="flex flex-col gap-2 lg:sticky lg:top-[calc(var(--ef-topbar-h)+28px)]">
+				<VersionList
+					heading="Saved versions"
+					noun="Version"
+					rows={rows}
+					current={current}
+					shown={shown}
+					onChoose={setChosen}
+					heightClass="max-h-[min(60vh,560px)] max-lg:max-h-[232px]"
+				/>
+				{truncated ? (
+					<p className="text-sm text-text-2 text-pretty">
+						Only the newest {rows.length} versions are listed. Older versions are kept but not shown here.
+					</p>
+				) : null}
+			</div>
+			<OwnVersion key={shown} documentId={documentId} version={shown} current={shown === current} />
+		</section>
+	);
+}
+
+function OwnVersion({ documentId, version, current }: { documentId: string; version: number; current: boolean }) {
+	const read = useRead(versions, documentId, version);
+	return (
+		<div className="flex min-w-0 flex-col gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+				<p role="status" className="text-sm text-text-2">
+					<span className="font-semibold text-ink tabular-nums">Version {version}</span>
+					{current ? ", your current version" : ", read-only"}
+				</p>
+				<OwnDownloads documentId={documentId} version={version} />
+			</div>
+			{read.value === undefined ? (
+				<div aria-busy="true">
+					<Skeleton className="h-[640px] w-full rounded-none" />
+				</div>
+			) : read.value.status === "ok" ? (
+				<>
+					{read.value.value.textRevision ? (
+						<p className="text-sm text-text-2 text-pretty">
+							This version was saved as plain text before the editor, so each line shows as a paragraph.
+						</p>
+					) : null}
+					<NativeProse body={read.value.value.body} label={`${read.value.value.title}, version ${version}`} />
+				</>
+			) : (
+				<LoadFailed title={`Version ${version} did not load`} read={read.value} retry={read.retry} />
+			)}
+		</div>
+	);
+}

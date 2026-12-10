@@ -29,7 +29,7 @@ export function SaveStatusText({
 	onRetry,
 }: {
 	status: SaveStatus;
-	revision: string;
+	revision: string | null;
 	accepted: string | null;
 	onRetry: () => void;
 }) {
@@ -42,7 +42,7 @@ export function SaveStatusText({
 			{status.kind === "saved" ? (
 				<span>
 					{accepted ? `${accepted} ` : "Saved "}
-					<span className="tabular-nums">· Revision {revision}</span>
+					{revision === null ? null : <span className="tabular-nums">· Revision {revision}</span>}
 				</span>
 			) : status.kind === "dirty" ? (
 				<span>Unsaved changes</span>

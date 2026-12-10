@@ -1,7 +1,13 @@
 import { requestDatabase } from "@/server/database";
 import { viewerActor } from "@/server/request-context";
 import { privateStorage } from "@everyfield/db/schema";
-import { documentFormat, type ChurchCompare, type ChurchTemplateSummary } from "@everyfield/contracts/documents";
+import {
+	documentFormat,
+	type ChurchCompare,
+	type ChurchTemplateSummary,
+	type OwnedVersion,
+	type OwnedVersionList,
+} from "@everyfield/contracts/documents";
 import { documentsReader, documentsWriter } from "@everyfield/domain/documents";
 import "server-only";
 import { z } from "zod";
@@ -11,6 +17,7 @@ import type { CopySource, MeetingChoices, OwnedView, Resolved, SavedFile } from 
 import { presentOwned, presentSaved, refused, runAs, storageMissing, type DocumentOutcome } from "./outcome.ts";
 import { transient } from "../../server/platform/transient.ts";
 import { meetingsOf, mineOf } from "./server.ts";
+import { notAvailable, versionOf, versionsOf } from "./written/versions.ts";
 import { lost, type Lost } from "@everyfield/contracts/common";
 
 export type CompareResult =
@@ -81,6 +88,16 @@ export const GET = defineReads(
 					})),
 				};
 			}),
+		),
+		versions: get(
+			z.strictObject({ documentId: z.string() }),
+			async ({ actor }, input): Promise<DocumentOutcome<OwnedVersionList>> =>
+				actor ? runAs(actor, (db, a) => versionsOf(db, a, input)) : notAvailable,
+		),
+		version: get(
+			z.strictObject({ documentId: z.string(), version: z.number() }),
+			async ({ actor }, input): Promise<DocumentOutcome<OwnedVersion>> =>
+				actor ? runAs(actor, (db, a) => versionOf(db, a, input)) : notAvailable,
 		),
 		templates: get(z.undefined(), async ({ actor }): Promise<ChurchTemplates> => {
 			if (!actor) return refusedWith("access_denied");

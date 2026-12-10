@@ -1,14 +1,14 @@
 "use client";
 
 import { counted, lost, type Lost } from "@everyfield/contracts/common";
-import { Skeleton, StatePanel } from "@everyfield/ui/controls";
+import { Button, Skeleton, StatePanel } from "@everyfield/ui/controls";
 import { observeIntersection, observeSize } from "@everyfield/ui/foundations";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { createRead, useRead } from "../../../components/read.tsx";
 import { closePdf, drawPage, openPdf } from "../pdf.ts";
 
-type Props = { title: string; src: string; page: { width: number; height: number } };
+type Props = { title: string; src: string; page: { width: number; height: number }; canRetry?: boolean };
 
 type PdfFile = { status: "ok"; bytes: Uint8Array } | Lost;
 
@@ -93,16 +93,34 @@ function pdfPages(bytes: Uint8Array, events: { opened: (pages: number) => void; 
 
 type Pages = ReturnType<typeof pdfPages>;
 
-export function ChurchPdf({ title, src, page }: Props) {
+export function ChurchPdf({ title, src, page, canRetry = false }: Props) {
 	const file = useRead(pdfFiles, src);
-	if (file.value?.status === "lost") return <Failed />;
-	return file.value ? <PdfPages title={title} bytes={file.value.bytes} page={page} /> : <Loading page={page} />;
+	const failed = <Failed retry={canRetry ? file.retry : null} />;
+	if (file.value?.status === "lost") return failed;
+	return file.value ? (
+		<PdfPages title={title} bytes={file.value.bytes} page={page} failure={failed} />
+	) : (
+		<Loading page={page} />
+	);
 }
 
-function Failed() {
+function Failed({ retry }: { retry: (() => void) | null }) {
 	return (
-		<StatePanel tone="error" title="The preview did not load" headingLevel="h2">
-			The PDF did not render. Nothing was changed. Reload the page to try again.
+		<StatePanel
+			tone="error"
+			title="The preview did not load"
+			headingLevel="h2"
+			actions={
+				retry ? (
+					<Button variant="secondary" onClick={retry}>
+						Try again
+					</Button>
+				) : undefined
+			}
+		>
+			{retry
+				? "The PDF did not load. Nothing was changed."
+				: "The PDF did not render. Nothing was changed. Reload the page to try again."}
 		</StatePanel>
 	);
 }
@@ -120,13 +138,23 @@ function Loading({ page }: { page: Props["page"] }) {
 	);
 }
 
-function PdfPages({ title, bytes, page }: { title: string; bytes: Uint8Array; page: Props["page"] }) {
+function PdfPages({
+	title,
+	bytes,
+	page,
+	failure,
+}: {
+	title: string;
+	bytes: Uint8Array;
+	page: Props["page"];
+	failure: ReactNode;
+}) {
 	const [pages, setPages] = useState(0);
 	const [failed, setFailed] = useState(false);
 	const [pdf] = useState(() => pdfPages(bytes, { opened: setPages, failed: () => setFailed(true) }));
 	const attach = useCallback((node: HTMLDivElement | null) => pdf.attach(node), [pdf]);
 
-	if (failed) return <Failed />;
+	if (failed) return failure;
 	return (
 		<div ref={attach} className="flex flex-col gap-5" aria-busy={pages ? undefined : true}>
 			<p className="sr-only" role="status">

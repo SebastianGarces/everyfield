@@ -592,7 +592,16 @@
 	"documents.listMine": {
 		"limit": 1
 	},
+	"documents.listMineVersions": {
+		"limit": 1
+	},
 	"documents.readMine": {
+		"limit": 1
+	},
+	"documents.readMineFile": {
+		"limit": 1
+	},
+	"documents.readMineVersion": {
 		"limit": 1
 	},
 	"documents.saveMine": {

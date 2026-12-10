@@ -137,6 +137,22 @@ export const ownedListItem = ownedDocument.omit({ body: true, textRevision: true
 export const ownedDocumentPage = z.strictObject({
 	documents: z.array(ownedListItem).max(100),
 });
+const ownedVersionSummary = z.strictObject({ number: z.int().min(1), recordedAt: z.iso.datetime() });
+export const OWNED_VERSION_LIST_MAX = 1000;
+export const ownedVersionList = z.strictObject({
+	current: z.int().min(1),
+	versions: z.array(ownedVersionSummary).min(1).max(OWNED_VERSION_LIST_MAX),
+	truncated: z.boolean(),
+});
+export type OwnedVersionList = z.infer<typeof ownedVersionList>;
+export const ownedVersion = ownedVersionSummary.extend({
+	documentId: recordId,
+	title: z.string().min(1).max(200),
+	current: z.boolean(),
+	body: nativeBody,
+	textRevision: z.boolean(),
+});
+export type OwnedVersion = z.infer<typeof ownedVersion>;
 export const copySource = z.strictObject({
 	id: recordId,
 	title: z.string().min(1).max(200),
@@ -276,6 +292,12 @@ export const churchFile = z.strictObject({
 	mediaType: z.string().min(1).max(120),
 	downloadName: z.string().min(1).max(220),
 	digest: sha256,
+	bytes: z.string().min(1),
+});
+export const ownedFile = z.strictObject({
+	format: z.enum(["pdf", "docx"]),
+	mediaType: z.string().min(1).max(120),
+	downloadName: z.string().min(1).max(260),
 	bytes: z.string().min(1),
 });
 export const savedExport = z.strictObject({

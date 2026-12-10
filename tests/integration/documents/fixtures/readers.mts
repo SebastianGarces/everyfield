@@ -9,6 +9,7 @@ type PdfJs = {
 	getDocument(options: { data: Uint8Array }): {
 		promise: Promise<{
 			numPages: number;
+			getMetadata(): Promise<{ info: { Title?: string; Subject?: string; Author?: string } }>;
 			getPage(n: number): Promise<{ getTextContent(): Promise<{ items: { str?: string }[] }> }>;
 		}>;
 	};
@@ -20,9 +21,18 @@ async function loadPdfJs(): Promise<PdfJs> {
 }
 let pdfjs: PdfJs | undefined;
 
-export async function pdfPages(bytes: Uint8Array): Promise<string[]> {
+async function openPdf(bytes: Uint8Array) {
 	pdfjs ??= await loadPdfJs();
-	const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+	return pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+}
+
+export async function pdfInfo(bytes: Uint8Array) {
+	const { info } = await (await openPdf(bytes)).getMetadata();
+	return { title: info.Title, subject: info.Subject, author: info.Author };
+}
+
+export async function pdfPages(bytes: Uint8Array): Promise<string[]> {
+	const doc = await openPdf(bytes);
 	const pages: string[] = [];
 	for (let n = 1; n <= doc.numPages; n++) {
 		const content = await (await doc.getPage(n)).getTextContent();

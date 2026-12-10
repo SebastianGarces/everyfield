@@ -12,6 +12,8 @@ export const listSavedDocuments = () => get("saved");
 export const loadWrittenDocuments = () => get("written");
 export const loadMyDocuments = () => get("mine");
 export const loadCopySources = () => get("sources");
+export const loadVersions = (documentId: string) => get("versions", { documentId });
+export const loadVersion = (documentId: string, version: number) => get("version", { documentId, version });
 export const listChurchTemplates = () => get("templates");
 export const compareWithTemplate = (documentId: string) => refusalAs(get("compare", { documentId }), () => lost);
 export const downloadSavedDocument = (documentId: string) => get("download", { documentId });

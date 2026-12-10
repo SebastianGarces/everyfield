@@ -32,7 +32,7 @@ import { resolveMerge } from "../../../packages/domain/src/documents/merge.ts";
 import { fillStatementSlots } from "../../../packages/domain/src/documents/network-statement.ts";
 import { NEUTRAL_THEME } from "../../../packages/domain/src/documents/theme.ts";
 import { buildLedgerWorkbook } from "../../../packages/domain/src/documents/xlsx.ts";
-import { docxParts, pdfPages, wordText } from "./fixtures/readers.mts";
+import { docxParts, pdfInfo, pdfPages, wordText } from "./fixtures/readers.mts";
 
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const folder = new URL("../../../packages/domain/src/documents/templates/", import.meta.url);
@@ -95,6 +95,8 @@ test("AC:CASE-DOC-022 the eleven template files load through the contract parser
 
 test("AC:CASE-DOC-023 the conflict-of-interest policy prints its text, numbered headings, footer and adoption fields", async () => {
 	const pdf = await renderDocPdf(await fork("conflict-of-interest-policy"));
+	const named = "Conflict of Interest Policy, Harbor City Church";
+	assert.deepEqual(await pdfInfo(pdf.bytes), { title: named, subject: named, author: "Harbor City Church" });
 	assert.equal(pdf.pages, 2);
 	const pages = await pdfPages(pdf.bytes);
 	assert.match(

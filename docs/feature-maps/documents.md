@@ -7,7 +7,7 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 flowchart LR
   rail(["rail"])
   s4_link1(["link /documents/church/{documentId}"])
-  s6_link0(["link /design/documents/templates"])
+  s7_link0(["link /design/documents/templates"])
   s0["documents.library<br/>/documents"]
   rail -- "Documents" --> s0
   s0 -.- s0_st0(("templates"))
@@ -58,9 +58,15 @@ flowchart LR
   s5 -.- s5_st3(("error (manual)"))
   s5 --- s5_b0["write-and-save<br/>tests + cases + browser behavior"]
   s5 --- s5_b1["import<br/>tests + cases + browser presence"]
-  s6["documents.template-picker-preview<br/>/design/documents/templates"]
-  s6_link0 --> s6
-  s6 -.- s6_st0(("picker"))
+  s6["documents.written-own<br/>no page"]
+  s0 -- "link #quot;Notes on my calling#quot;" --> s6
+  s6 -.- s6_st0(("own"))
+  s6 --- s6_b0["preview-own<br/>tests + browser behavior"]
+  s6 --- s6_b1["download-own<br/>tests + browser presence"]
+  s6 --- s6_b2["versions-own<br/>tests + browser behavior"]
+  s7["documents.template-picker-preview<br/>/design/documents/templates"]
+  s7_link0 --> s7
+  s7 -.- s7_st0(("picker"))
 ```
 
 ## Surfaces
@@ -481,7 +487,7 @@ A written document: write or import text, save it, and use it for the church.
 
 - Routes: `/documents/written/[documentId]`
 - Endpoints: `/documents/written/import`
-- Personas: `owner` write, `admin` write, `member` read, `resident` write, `signup` none, `triage` write
+- Personas: `owner` write, `admin` write, `member` read, `resident` write, `signup` none, `triage` write, `discovery` write
 - Catalog: DOC-016
 
 Reach:
@@ -553,6 +559,89 @@ Import a text or Word file turns a UTF-8 text or modern Word file into the docum
 
 ```bash
 agent-browser find role button text --name "Import a text or Word file" --exact
+```
+
+### documents.written-own
+
+An account's own written document: preview it, download it as PDF or Word, and read its saved versions.
+
+- Routes: none
+- Endpoints: `/documents/written/[documentId]/file`
+- Personas: `owner` read, `admin` read, `member` read, `resident` read, `signup` none, `triage` read, `discovery` read
+- Catalog: DOC-016
+
+Reach:
+
+- From documents.library as `discovery`:
+
+```bash
+agent-browser find role link click --name "Notes on my calling" --exact
+agent-browser wait --load networkidle
+agent-browser wait --url "**/documents/written/*"
+```
+
+States:
+
+- **own**: radio "Edit"; radio "Preview"; radio "Version history"; button "Download PDF"; button "Download Word". As `discovery`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/documents"
+agent-browser wait --load networkidle
+agent-browser find role link click --name "Notes on my calling" --exact
+agent-browser wait --load networkidle
+agent-browser find role radio text --name "Edit" --exact
+agent-browser find role radio text --name "Preview" --exact
+agent-browser find role radio text --name "Version history" --exact
+agent-browser find role button text --name "Download PDF" --exact
+agent-browser find role button text --name "Download Word" --exact
+```
+
+#### documents.written-own#preview-own
+
+Preview shows the pages of the last saved version as the PDF prints them, in the neutral Everyfield theme. Unsaved edits stay in the editor and a line says they are not in the preview. The controls show only on an account's own saved document, also after it is archived or the account takes a church seat.
+
+- No operation: a plain read of the account's own saved version, with no catalog entry
+- Catalog: DOC-016
+- Test: `tests/integration/documents/own-versions.test.mts`: `headings, lists, links and tables, Hebrew and emoji reach both files`
+- Test: `tests/integration/documents/own-versions.test.mts`: `an archived own document keeps its versions and downloads, and counts no new version`
+- Browser, behavior proof (acts and checks the result), from state own:
+
+```bash
+agent-browser find role radio click --name "Preview" --exact
+agent-browser wait --load networkidle
+agent-browser find role region text --name "Preview" --exact
+```
+
+#### documents.written-own#download-own
+
+Download PDF and Download Word save the last saved version as a file named after the document. Nothing is stored. Any other account gets the answer of an unknown document.
+
+- No operation: a plain read of the account's own saved version, with no catalog entry
+- Catalog: DOC-016
+- Test: `tests/integration/documents/own-versions.test.mts`: `an earlier version reads and downloads its own text and leaves the current document alone`
+- Test: `tests/integration/documents/own-versions.test.mts`: `INV-tenancy: every other account, and an unknown version, gets the answer of an unknown document`
+- Browser, presence proof only (the control is there; the tests prove the outcome), from state own:
+
+```bash
+agent-browser find role button text --name "Download PDF" --exact
+agent-browser find role button text --name "Download Word" --exact
+```
+
+#### documents.written-own#versions-own
+
+Version history lists the saved versions, newest first, with the time in the viewer's zone and the current one marked. Choosing one shows its text read-only and downloads that version. A list over 1,000 versions says it shows only the newest.
+
+- No operation: a plain read of the account's own saved version, with no catalog entry
+- Catalog: DOC-016
+- Test: `tests/integration/documents/own-versions.test.mts`: `a planter's own document lists every saved version, newest first, with the stored times`
+- Test: `tests/integration/documents/own-versions.test.mts`: `a long history lists the newest versions and says it is cut short`
+- Browser, behavior proof (acts and checks the result), from state own:
+
+```bash
+agent-browser find role radio click --name "Version history" --exact
+agent-browser wait --load networkidle
+agent-browser find role region text --name "Version history" --exact
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Saved versions\")"
 ```
 
 ### documents.template-picker-preview
