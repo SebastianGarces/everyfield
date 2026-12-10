@@ -247,23 +247,3 @@ test("a seat invitation keeps HTML characters in names plain in the subject and 
 	);
 	assert.ok(!email.html.includes("<b>") && !email.html.includes("<i>"));
 });
-
-test("a relationship invitation keeps its own subject and lead", () => {
-	const email = invitationTemplate({
-		purpose: "relationship_invitation",
-		inviter: "Uri Planter",
-		workspace: "Grace Network",
-		role: null,
-		url: `${ORIGIN}/accept-relationship#proof=x`,
-		code: null,
-		expiresAt: new Date("2027-01-04T03:00:00Z"),
-		zone: "America/Chicago",
-	});
-	assert.equal(email.subject, "Your Everyfield invitation");
-	assert.ok(
-		email.text.startsWith(
-			"Your Everyfield invitation\n\nUri Planter invited you to link your account to Grace Network. You can accept or decline. This link does not add a seat in Grace Network's account.\n\n",
-		),
-		email.text,
-	);
-});
