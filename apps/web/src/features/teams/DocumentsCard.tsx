@@ -36,7 +36,7 @@ export function DocumentsCard({ documents }: { documents: MinistryDocuments | nu
 				</div>
 			)}
 			<p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:no-underline">
-				<IntentLink href="/documents">All documents</IntentLink>
+				<IntentLink href="/documents">Documents library</IntentLink>
 				<IntentLink href="/documents/church">Church documents</IntentLink>
 			</p>
 		</Card>

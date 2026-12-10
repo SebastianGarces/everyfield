@@ -19,7 +19,7 @@ const rendered = (documents: unknown): string => renderToStaticMarkup(createElem
 const links = (html: string) =>
 	[...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(([, href, name]) => [name, href]);
 const LIBRARIES = [
-	["All documents", "/documents"],
+	["Documents library", "/documents"],
 	["Church documents", "/documents/church"],
 ];
 
