@@ -1,6 +1,7 @@
 import {
 	MEETING_TYPE_TITLE,
 	addCivilDays,
+	churchDay,
 	calendarContext,
 	counted,
 	dayText,
@@ -22,7 +23,7 @@ import {
 } from "@everyfield/contracts/notifications";
 import type { Database } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
-import { defaultDigestCadence } from "@everyfield/contracts/settings";
+import { churchDigestCadence, defaultDigestCadence } from "@everyfield/contracts/settings";
 import { z } from "zod";
 import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { RequestActor, deny, jsonValue, parse, readReply, seatAccess } from "./core.ts";
@@ -39,9 +40,10 @@ export function owedPeriod(
 ) {
 	const now = instant.parse(asOf),
 		zone = timeZone.parse(config.zone);
+	const slot = (date: string) => automatic(`${date}T${String(config.hour).padStart(2, "0")}:00:00`, zone);
 	const today = calendarContext(zone, frozenClock(now)).localDate;
 	let end = today;
-	if (automatic(`${end}T${String(config.hour).padStart(2, "0")}:00:00`, zone) > now) end = addCivilDays(end, -1);
+	if (slot(end) > now) end = addCivilDays(end, -1);
 	if (config.cadence === "weekly") {
 		const weekday = weekdayOf(end);
 		end = addCivilDays(end, -((weekday - config.weekday + 7) % 7));
@@ -51,7 +53,8 @@ export function owedPeriod(
 		? addCivilDays(localDate.parse(coveredThrough), 1)
 		: addCivilDays(end, config.cadence === "weekly" ? -6 : 0);
 	if (start > end) return null;
-	return { start, end, next: addCivilDays(end, config.cadence === "weekly" ? 7 : 1), zone, today };
+	const released = { after: slot(addCivilDays(start, -1)), through: slot(end) };
+	return { start, end, next: addCivilDays(end, config.cadence === "weekly" ? 7 : 1), zone, today, released };
 }
 
 const oversightRow = z.object({
@@ -61,6 +64,7 @@ const oversightRow = z.object({
 });
 const planterRow = z.object({
 	timezone: z.string().nullable(),
+	church_cadence: z.enum(["off", "daily", "weekly"]).nullable(),
 	in_app: z.boolean().nullable(),
 	cadence: z.enum(["daily", "weekly"]).nullable(),
 	weekday: z.number().int().nullable(),
@@ -72,30 +76,16 @@ const actions =
 
 export const OVERSIGHT_SLOT = { weekday: 1, hour: 7 } as const;
 
-const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
 export function nextDigestInstant(
 	zone: TimeZone,
 	cadence: "daily" | "weekly",
 	now: Date,
 	slot: { weekday: number; hour: number } = { weekday: 0, hour: 16 },
 ): Instant {
-	const start = new Date(now);
 	const hour = String(slot.hour).padStart(2, "0");
-	const weekday = weekdays[slot.weekday] ?? "Sun";
 	for (let day = 0; day < 14; day++) {
-		const probe = new Date(start.getTime() + day * 86_400_000);
-		const parts = new Intl.DateTimeFormat("en-CA", {
-			timeZone: zone,
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			weekday: "short",
-			hourCycle: "h23",
-		}).formatToParts(probe);
-		const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
-		const date = localDate.parse(`${part("year")}-${part("month")}-${part("day")}`);
-		if (cadence === "weekly" && part("weekday") !== weekday) continue;
+		const date = localDate.parse(churchDay(now.getTime() + day * 86_400_000, zone));
+		if (cadence === "weekly" && weekdayOf(date) !== slot.weekday) continue;
 		const resolved = resolveCalendar(localDateTime.parse(`${date}T${hour}:00:00`), zone, "automatic");
 		if (resolved.kind !== "resolved") continue;
 		if (Date.parse(resolved.occurrence.instant) > now.getTime()) return resolved.occurrence.instant;
@@ -148,7 +138,7 @@ export async function readOversightDigest(db: Database, authority: RequestActor,
 export async function readPlanterDigest(db: Database, authority: RequestActor, raw: unknown, now: () => Date) {
 	return readReply(async () => {
 		const input = parse(readPlanterDigestRequest, raw);
-		const result = await db.execute(sql`SELECT p.timezone,
+		const result = await db.execute(sql`SELECT p.timezone, p.digest_cadence AS church_cadence,
 				COALESCE((SELECT enabled FROM notification_preference
 					WHERE account_id = ${authority.actor.accountId}::uuid AND category = 'planter_digest' AND channel = 'in_app'), false) AS in_app,
 				(SELECT cadence FROM notification_preference
@@ -163,7 +153,15 @@ export async function readPlanterDigest(db: Database, authority: RequestActor, r
 				${seatAccess({ session: authority.session, account: authority.actor.accountId, tenant: input.plantId, admin: true })} AS allowed
 			FROM plant p WHERE p.id = ${input.plantId}::uuid`);
 		const row = planterRow.parse(
-			result.rows[0] ?? { timezone: null, in_app: null, cadence: null, weekday: null, hour: null, allowed: false },
+			result.rows[0] ?? {
+				timezone: null,
+				church_cadence: null,
+				in_app: null,
+				cadence: null,
+				weekday: null,
+				hour: null,
+				allowed: false,
+			},
 		);
 		if (!row.allowed || !row.timezone || row.in_app === null || row.weekday === null || row.hour === null)
 			deny("access_denied");
@@ -173,7 +171,11 @@ export async function readPlanterDigest(db: Database, authority: RequestActor, r
 			const resolved = resolveCalendar(input.wall, zone, "automatic");
 			if (resolved.kind !== "resolved") deny("invalid_input");
 			sendAt = resolved.occurrence.instant;
-		} else sendAt = nextDigestInstant(zone, row.cadence ?? "weekly", now(), { weekday: row.weekday, hour: row.hour });
+		} else
+			sendAt = nextDigestInstant(zone, row.cadence ?? churchDigestCadence(row.church_cadence ?? "weekly"), now(), {
+				weekday: row.weekday,
+				hour: row.hour,
+			});
 		return { sendAt, inAppDigest: row.in_app } satisfies z.output<typeof planterDigestResult>;
 	});
 }
@@ -200,7 +202,13 @@ const meetingTitleSql = sql`coalesce(nullif(btrim(m.title), ''),
 
 export async function compilePlanterDigest(
 	db: Execute,
-	input: { plant: string; recipient: string; asOf: string; through: string; since?: string },
+	input: {
+		plant: string;
+		recipient: string;
+		asOf: string;
+		through: string;
+		released?: { after: string; through: string };
+	},
 ) {
 	const r = await db.execute(sql`WITH items AS (
 			SELECT 'task' AS kind, coalesce(t.due_date, (t.due_at AT TIME ZONE p.timezone)::date) AS date, t.title
@@ -219,10 +227,10 @@ export async function compilePlanterDigest(
 			CASE WHEN (SELECT ok FROM live) THEN (SELECT count(*) FROM items) ELSE 0 END::int AS total,
 			CASE WHEN (SELECT ok FROM live) THEN coalesce((SELECT json_agg(json_build_object('kind', kind, 'date', date, 'title', title))
 				FROM (SELECT * FROM items ORDER BY date, kind DESC, title LIMIT ${DIGEST_LINES}) shown), '[]'::json) ELSE '[]'::json END AS lines,
-			CASE WHEN (SELECT ok FROM live) AND ${input.since ?? null}::date IS NOT NULL THEN (SELECT count(*)::int FROM up_next_step u
-				JOIN plant p ON p.id = u.plant_id WHERE u.plant_id = ${input.plant}::uuid AND u.phase = p.phase
-				AND u.released_at >= (${input.since ?? null}::date::timestamp AT TIME ZONE p.timezone)
-				AND u.released_at <= ${input.asOf}::timestamptz) END AS up_next,
+			CASE WHEN (SELECT ok FROM live) AND ${input.released?.after ?? null}::timestamptz IS NOT NULL THEN (SELECT count(*)::int
+				FROM up_next_step u JOIN plant p ON p.id = u.plant_id WHERE u.plant_id = ${input.plant}::uuid AND u.phase = p.phase
+				AND u.released_at > ${input.released?.after ?? null}::timestamptz
+				AND u.released_at <= ${input.released?.through ?? null}::timestamptz) END AS up_next,
 			(SELECT phase FROM plant WHERE id = ${input.plant}::uuid) AS phase`);
 	const row = compiled(planterItem)
 		.extend({ up_next: z.number().int().nullable(), phase: z.number().int() })
@@ -285,8 +293,12 @@ export function renderPlanterDigest(input: {
 	upNext?: { count: number; phaseName: string } | null;
 }) {
 	const up = input.upNext;
+	const heading = [
+		...(input.total > 0 || !up ? [counted(input.total, "open item")] : []),
+		...(up ? [counted(up.count, "new suggested step")] : []),
+	].join(" and ");
 	return {
-		title: `Church digest: ${counted(input.total, "open item")}, ${range(input.start, input.end)}`,
+		title: `Church digest: ${heading}, ${range(input.start, input.end)}`,
 		lines: [
 			...(up ? [`Up next: ${counted(up.count, "new suggested step")} for ${up.phaseName}.`] : []),
 			...input.lines.map((l) =>
@@ -345,7 +357,7 @@ export async function previewPlanterDigest(db: Execute, authority: RequestActor,
 		const row = r.rows[0] ? previewRow.parse(r.rows[0]) : null;
 		if (!row?.allowed) deny("access_denied");
 		const zone = timeZone.parse(row.timezone);
-		const cadence = row.cadence ?? "weekly";
+		const cadence = row.cadence ?? churchDigestCadence(row.church_cadence);
 		if (row.church_cadence === "off") return { zone, cadence, next: null };
 		const slot = { weekday: row.weekday, hour: row.hour };
 		const sendAt = nextDigestInstant(zone, cadence, now(), slot);
@@ -356,7 +368,7 @@ export async function previewPlanterDigest(db: Execute, authority: RequestActor,
 			recipient: me,
 			asOf: sendAt,
 			through: period.next,
-			since: period.start,
+			released: period.released,
 		});
 		if (!digest.live) deny("access_denied");
 		const text = renderPlanterDigest({ ...period, ...digest });

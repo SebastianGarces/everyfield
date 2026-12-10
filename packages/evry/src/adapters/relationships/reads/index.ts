@@ -1,12 +1,13 @@
 import { owner } from "@everyfield/contracts/common";
 import type { RelationshipPair } from "@everyfield/contracts/organizations";
 import { liveAccess } from "@everyfield/domain/access";
-import { idsIn, linkInvitations, namesFor } from "@everyfield/domain/organizations";
+import { idsIn, linkInvitations, namesFor, readSignupCodes } from "@everyfield/domain/organizations";
 import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import type { ReadAdapter, SourceResult } from "../../../catalog/types.ts";
-import { anySeat, rowId } from "../../native.ts";
+import { signupCodeSourceRow } from "../../../catalog/labels.ts";
+import { anySeat, organizationSeat, rowId } from "../../native.ts";
 
 const KIND_TEXT = {
 	plant: "church plant",
@@ -122,4 +123,37 @@ export const getHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 	},
 };
 
-export const CONNECTION_READS = [listInvitations, getHistory] as const;
+export const SIGNUP_CODES = { page: 10, latest: 20 } as const;
+const codesInput = z.strictObject({ page: z.int().min(1).max(1_000).optional() });
+export const listCodes: ReadAdapter<z.infer<typeof codesInput>> = {
+	operation: "associations.listCodes",
+	description:
+		"This organization's sign-up codes, newest first, with uses, state, end and who joined. The card shows each code and link with copy; you never see them. Only an Owner or Admin can see, create or revoke them.",
+	input: codesInput,
+	allowed: organizationSeat,
+	async invoke(tx, actor, { page = 1 }): Promise<SourceResult> {
+		actor.authority.observe(tx);
+		const list = await readSignupCodes(tx, actor.session, owner.parse(actor.owner), {
+			page,
+			size: SIGNUP_CODES.page,
+			latest: SIGNUP_CODES.latest,
+		});
+		const next = list && page * SIGNUP_CODES.page < list.codes ? page + 1 : null;
+		return {
+			operation: "associations.listCodes",
+			status: list ? "available" : "not_found",
+			rows: list?.items.map(signupCodeSourceRow) ?? [],
+			total: list?.codes ?? 0,
+			page,
+			next,
+			completeness:
+				next !== null || page > 1 || list?.items.some((c) => c.used > c.uses.length) ? "partial" : "complete",
+			exclusions: [],
+			facts: list
+				? { joinedInAll: list.joined }
+				: { refused: "Only an Owner or Admin can see, create or revoke your organization's sign-up codes." },
+		};
+	},
+};
+
+export const CONNECTION_READS = [listInvitations, getHistory, listCodes] as const;

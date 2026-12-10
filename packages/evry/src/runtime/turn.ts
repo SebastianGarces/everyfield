@@ -10,6 +10,7 @@ import { sameContext, type EvryActor } from "../context/actor.ts";
 import { resolveLeadsTeam, resolveSelf } from "../context/self.ts";
 import { resolveResidency } from "../context/residency.ts";
 import { resolveEmptyChurch } from "../context/empty-church.ts";
+import { discoveryStartHere, memberWelcome } from "../context/first-answer.ts";
 import { resolveLaunchTeamGoal } from "../context/launch-goal.ts";
 import {
 	BOUNDARY_TEXT,
@@ -165,7 +166,9 @@ async function run(
 		if (!session || !checked || checked.accountId !== turn.account_id || checked.owner.id !== turn.tenant_id)
 			throw new EvryRefusal("access_denied");
 		const selfPersonId = await traced("self row", () => resolveSelf(db, checked));
-		const actor: EvryActor = { ...checked, selfPersonId };
+		const { browserZone } = turn.message.body;
+		const held = { selfPersonId, ...(browserZone && { browserZone }) };
+		const actor: EvryActor = { ...checked, ...held };
 		const residency = await traced("residency", () => resolveResidency(db, actor));
 		const launchTeamGoal = await traced("launch goal", () => resolveLaunchTeamGoal(db, actor));
 		const emptyChurch = await traced("empty church", () => resolveEmptyChurch(db, actor));
@@ -190,6 +193,14 @@ async function run(
 				classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor, leads) : BOUNDARY_TEXT[classified.kind];
 			const pointer = classified.kind === "pastoral_boundary" ? await stepPointer(db, actor, request) : null;
 			if (pointer) text = `${text} ${pointer}`;
+			const start =
+				classified.kind === "pastoral_boundary"
+					? null
+					: await traced("start here", () => discoveryStartHere(db, actor, deps.native ?? null));
+			if (start) text = `${text}\n\n${start}`;
+			const welcome =
+				classified.kind === "capabilities" ? await traced("member welcome", () => memberWelcome(db, actor)) : null;
+			if (welcome) text = `${welcome}\n\n${text}`;
 			await save("assistant_text", { text });
 			return await finish();
 		}
@@ -285,7 +296,7 @@ async function run(
 				fail(new EvryRefusal("access_denied"));
 				return null;
 			}
-			return (current = { ...fresh, selfPersonId });
+			return (current = { ...fresh, ...held });
 		};
 		const read = async <I>(adapter: ReadAdapter<I>, input: I) => {
 			const fresh = await admit();

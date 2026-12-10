@@ -30,6 +30,7 @@ flowchart LR
   s1 --- s1_b1["guests<br/>tests + cases + browser presence"]
   s1 --- s1_b2["results<br/>tests + cases"]
   s1 --- s1_b3["print-agenda<br/>tests + cases + browser presence"]
+  s1 --- s1_b4["print-sign-in<br/>tests + cases + browser presence"]
   s2["meetings.check-in<br/>/meetings/[meetingId]/check-in"]
   s1 -- "link #quot;Start check-in#quot;" --> s2
   s2_link1 --> s2
@@ -152,7 +153,7 @@ agent-browser find role dialog text --name "Places" --exact
 One meeting: its status, guests and RSVPs, kit, agenda, results and evaluation.
 
 - Routes: `/meetings/[meetingId]`
-- Endpoints: `/meetings/[meetingId]/agenda`, `/meetings/read`
+- Endpoints: `/meetings/[meetingId]/agenda`, `/meetings/[meetingId]/sign-in`, `/meetings/read`
 - Personas: `owner` write, `admin` write, `member` read
 - Catalog: MTG-001, MTG-002, MTG-005, MTG-007, MTG-012, MTG-013, MTG-014
 
@@ -252,6 +253,21 @@ A Vision meeting has Print agenda, which opens its agenda as a printable page.
 
 ```bash
 agent-browser find role link text --name "Print agenda" --exact
+```
+
+#### meetings.detail#print-sign-in
+
+Next to Print agenda, Print sign-in sheet opens the Guest Sign-in Sheet PDF for this meeting, with its name, its date and start time in church time with the zone, and its vision number filled in.
+
+- Operations: meetings.readAgenda
+- Catalog: DOC-006, MTG-005
+- Cases: CASE-DOC-006
+- Test: `tests/integration/documents/agenda.test.mts`: `AC:DOC-006 AC:CASE-DOC-006 the guest sign-in sheet for a meeting fills its date, time with zone, number and name`
+- Test: `tests/integration/documents/agenda.test.mts`: `AC:DOC-007 AC:DOC-011 AC:CASE-DOC-007 the agenda before and after the spring clock change prints CST, then CDT, at the planned clock time`
+- Browser, presence proof only (the control is there; the tests prove the outcome), from state populated:
+
+```bash
+agent-browser find role link text --name "Print sign-in sheet" --exact
 ```
 
 ### meetings.check-in

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
 	answerLeadRequest,
 	completeOnboardingRequest,
+	convertDiscoveryRequest,
 	createPlantRequest,
 	declareJourneyRequest,
 } from "../../../packages/contracts/src/onboarding/requests.ts";
@@ -35,13 +36,14 @@ test("INV-onboarding-authority: a setup command request carries no plant, at the
 	}
 });
 
-test("AC:WP009-MUL-006 ordinary plant creation takes only the account's confirmed name and place, and refuses an organization actor, a seat transfer, commissioning, a geographic attestation and a chosen phase", () => {
+test("AC:WP009-MUL-006 ordinary plant creation takes only the account's confirmed name, place and time zone, and refuses an organization actor, a seat transfer, commissioning, a geographic attestation and a chosen phase", () => {
 	const command = {
 		requestKey: "confirmed-creation",
 		expectedRevision: "0",
 		input: {
 			name: "  Harvest Point  ",
 			locality: { city: "  Boston  ", stateProvince: null, country: null },
+			timeZone: "America/New_York",
 			confirmed: true,
 		},
 	};
@@ -51,6 +53,7 @@ test("AC:WP009-MUL-006 ordinary plant creation takes only the account's confirme
 		input: {
 			name: "Harvest Point",
 			locality: { city: "Boston", stateProvince: null, country: null },
+			timeZone: "America/New_York",
 			confirmed: true,
 		},
 	};
@@ -86,4 +89,21 @@ test("AC:WP009-MUL-006 ordinary plant creation takes only the account's confirme
 	}
 	for (const confirmed of [false, undefined])
 		assert.equal(createPlantRequest.safeParse({ ...command, input: { ...command.input, confirmed } }).success, false);
+});
+
+test("INV-setup-time-zone: creating a church, or turning Discovery into one, needs a time zone, and no request gets a default", () => {
+	const basics = { name: "Harvest Point", confirmed: true };
+	const requests = [
+		{ schema: createPlantRequest, input: basics },
+		{
+			schema: convertDiscoveryRequest,
+			input: { ...basics, discoveryId: randomUUID(), relationships: [], ended: [] },
+		},
+	];
+	for (const { schema, input } of requests) {
+		const given = schema.parse(envelope({ ...input, timeZone: "America/New_York" }));
+		assert.equal(given.input.timeZone, "America/New_York");
+		for (const timeZone of [undefined, null, "", "Mars/Olympus", "+05:00"])
+			assert.equal(schema.safeParse(envelope({ ...input, timeZone })).success, false, String(timeZone));
+	}
 });

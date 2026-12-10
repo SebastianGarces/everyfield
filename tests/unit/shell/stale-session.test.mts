@@ -1,5 +1,6 @@
 import "../runs-in/render-module-mocks.mjs";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { mock, test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -9,6 +10,13 @@ const web = createRequire(new URL("../../../apps/web/package.json", import.meta.
 const resolved = (specifier: string) => pathToFileURL(web.resolve(specifier)).href;
 const { NextRequest } = web("next/server");
 const unused = () => assert.fail("not used on the way out of a stale session");
+
+const everyExportUnused = (path: string) =>
+	Object.fromEntries(
+		[...readFileSync(new URL(at(path)), "utf8").matchAll(/^export (?:async function|function|const) (\w+)/gm)].map(
+			([, name]) => [name, unused],
+		),
+	);
 
 mock.module(resolved("server-only"), { exports: {} });
 mock.module(resolved("next/navigation"), {
@@ -24,7 +32,7 @@ mock.module(resolved("next/navigation"), {
 });
 let viewer: { status: string } = { status: "unauthenticated" };
 mock.module(at("server/request-context.ts"), {
-	exports: { getViewer: async () => viewer, seatOf: unused, organizationSeatOf: unused },
+	exports: { ...everyExportUnused("server/request-context.ts"), getViewer: async () => viewer },
 });
 const cookie = (name: string, secure: boolean) => ({
 	name,
@@ -32,7 +40,7 @@ const cookie = (name: string, secure: boolean) => ({
 });
 mock.module(at("server/identity/index.ts"), {
 	exports: {
-		readVerificationLink: unused,
+		...everyExportUnused("server/identity/index.ts"),
 		requestAuth: () => ({
 			$context: Promise.resolve({
 				authCookies: {

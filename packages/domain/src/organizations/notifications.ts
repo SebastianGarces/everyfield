@@ -34,8 +34,12 @@ const holds = (occurrence: SQLWrapper) =>
 
 const planRow = z.object({
 	organization: z.string(),
+	organization_id: z.uuid(),
+	organization_kind: z.enum(["sending_church", "sending_network"]),
+	plant: z.string(),
 	holds: z.boolean(),
 	recipients: z.array(z.uuid()),
+	overseers: z.array(z.uuid()),
 });
 function milestoneNotice(occurrence: Milestone, organization: string) {
 	const name = organization.slice(0, 400);
@@ -46,28 +50,51 @@ function milestoneNotice(occurrence: Milestone, organization: string) {
 	}[occurrence];
 }
 
+const overseen = (organization: string, plant: string) => {
+	const church = plant.slice(0, 200);
+	return {
+		title: `Sharing changed: ${church}`,
+		text: `The church plant ${church} changed what it shares with ${organization.slice(0, 200)}.`,
+	};
+};
+
 export async function planMilestoneNotice(
 	db: Reader,
 	plantId: string,
 	input: { affiliationId: string; occurrence: Milestone; revision: string },
 ) {
-	const r = await db.execute(sql`SELECT o.name AS organization, ${holds(sql`${input.occurrence}::text`)} AS holds,
+	const r = await db.execute(sql`SELECT o.name AS organization, o.id AS organization_id, o.kind AS organization_kind,
+			p.name AS plant, ${holds(sql`${input.occurrence}::text`)} AS holds,
 			ARRAY(SELECT DISTINCT s.account_id FROM seat s WHERE s.plant_id = a.plant_id AND s.role IN ('owner', 'admin')
-				AND ${seatHeld("s")} ORDER BY 1) AS recipients
-		FROM affiliation a JOIN organization o ON o.id = a.organization_id
+				AND ${seatHeld("s")} ORDER BY 1) AS recipients,
+			ARRAY(SELECT DISTINCT s.account_id FROM seat s WHERE ${input.occurrence}::text = 'sharing'
+				AND s.organization_id = a.organization_id AND s.role IN ('owner', 'admin') AND ${seatHeld("s")} ORDER BY 1) AS overseers
+		FROM affiliation a JOIN organization o ON o.id = a.organization_id JOIN plant p ON p.id = a.plant_id
 		WHERE a.id = ${sql.param(input.affiliationId)}::uuid AND a.plant_id = ${sql.param(plantId)}::uuid
 			AND a.revision >= ${sql.param(input.revision)}::bigint`);
 	if (!r.rows[0]) return null;
 	const row = planRow.parse(r.rows[0]);
-	return { holds: row.holds, recipients: row.recipients, ...milestoneNotice(input.occurrence, row.organization) };
+	return {
+		holds: row.holds,
+		recipients: row.recipients,
+		...milestoneNotice(input.occurrence, row.organization),
+		organization: {
+			id: row.organization_id,
+			kind: row.organization_kind,
+			recipients: row.overseers,
+			...overseen(row.organization, row.plant),
+		},
+	};
 }
 
 export function relationshipMailGrants(input: SQLWrapper): SQLWrapper {
 	return sql`SELECT i.id FROM ${input}
 		JOIN notice n ON n.id=i.notice AND n.recipient_id=i.recipient AND n.purpose='relationship_decision'
 			AND split_part(n.logical_key,'/',2) IN ('relationship_milestone','sharing_milestone')
-		JOIN affiliation a ON a.id=n.source_record_id AND a.plant_id=n.tenant_id
-		JOIN seat s ON s.account_id=i.recipient AND s.plant_id=a.plant_id AND s.role IN ('owner','admin') AND ${seatHeld("s")}
+		JOIN affiliation a ON a.id=n.source_record_id AND n.tenant_id IN (a.plant_id,a.organization_id)
+		JOIN seat s ON s.account_id=i.recipient AND s.role IN ('owner','admin') AND ${seatHeld("s")}
+			AND CASE WHEN n.tenant_id=a.plant_id THEN s.plant_id=a.plant_id
+				ELSE s.organization_id=a.organization_id AND split_part(n.logical_key,'/',2)='sharing_milestone' END
 		WHERE ${holds(sql`split_part(n.logical_key,'/',5)`)}
 		FOR SHARE OF n, a, s`;
 }
@@ -207,4 +234,70 @@ export function reviewMailGrants(input: SQLWrapper): SQLWrapper {
 		JOIN seat s ON s.id=r.reviewer_seat_id AND s.account_id=i.recipient AND ${seatHeld("s")}
 		WHERE ${reviewShared}
 		FOR SHARE OF n, r, s`;
+}
+
+export type AssociationEvent = {
+	occurrence: "approved" | "declined" | "ended";
+	organizationId: string;
+	organizationName: string;
+	discoveryAccountId: string;
+	discoveryName: string;
+	sourceId: string;
+	revision: string;
+	operationId: string;
+};
+
+export function associationText(e: Pick<AssociationEvent, "occurrence" | "organizationName" | "discoveryName">) {
+	const person = e.discoveryName.slice(0, 150),
+		org = e.organizationName.slice(0, 150);
+	switch (e.occurrence) {
+		case "approved":
+			return {
+				title: `Connected: ${person}`,
+				subject: `${person} and ${org} are now connected on Everyfield`,
+				text: `${person}'s Discovery account is now connected with ${org}. ${org} sees only what ${person} chooses to share, and either side can end the connection at any time.`,
+			};
+		case "declined":
+			return {
+				title: `Connection request declined: ${person}`,
+				subject: `${org} declined ${person}'s connection request`,
+				text: `${org} declined the request to connect ${person}'s Discovery account. Nothing is shared between them.`,
+			};
+		case "ended":
+			return {
+				title: `Connection ended: ${person}`,
+				subject: `${person} and ${org} are no longer connected`,
+				text: `The connection between ${person}'s Discovery account and ${org} ended. ${org} no longer sees what ${person} shared.`,
+			};
+	}
+}
+
+export function associationNotices(e: AssociationEvent): SQLWrapper {
+	const { title, text } = associationText(e);
+	return organizationNotices({
+		organizationId: e.organizationId,
+		key: `${e.organizationId}/relationship_milestone/${e.sourceId}/${e.revision}/${e.occurrence}`,
+		sourceId: e.sourceId,
+		revision: e.revision,
+		title,
+		text,
+	});
+}
+
+export function organizationNotices(e: {
+	organizationId: string;
+	key: string;
+	sourceId: string;
+	revision: string;
+	title: string;
+	text: string;
+}): SQLWrapper {
+	return sql`INSERT INTO notice(id,tenant_id,recipient_id,category,purpose,logical_key,source_record_id,source_revision,title,safe_body,eligible_at,created_at)
+		SELECT gen_random_uuid(),${e.organizationId}::uuid,s.account_id,'relationship','relationship_decision',${e.key},${e.sourceId}::uuid,${e.revision}::bigint,
+			${e.title},${e.text},clock_timestamp(),clock_timestamp()
+		FROM (SELECT DISTINCT account_id FROM seat WHERE organization_id=${e.organizationId}::uuid AND role IN ('owner','admin')
+			AND ended_at IS NULL AND accepted_at<=clock_timestamp()) s
+		WHERE coalesce((SELECT enabled FROM notification_preference p WHERE p.account_id=s.account_id
+			AND p.category='relationship_milestone' AND p.channel='in_app'),true)
+		ON CONFLICT (recipient_id,logical_key) DO NOTHING`;
 }

@@ -151,8 +151,8 @@ test("AC:PI-CASE-018 a legacy index citation never reads as the stored answer: t
 	const key = `attestations.${typed.path.split(".").at(-1)}`;
 	const [legacyPath, legacyValue] = given<string>(k, "legacy_citation").split("=") as [string, string];
 	const stored = () =>
-		c0.one<{ facts: unknown; result: StoredRun["result"] }>(
-			sql`SELECT facts,result FROM assessment_run WHERE id=${r.id}`,
+		c0.one<{ facts: unknown; phase: number; result: StoredRun["result"] }>(
+			sql`SELECT facts,phase,result FROM assessment_run WHERE id=${r.id}`,
 		);
 	const cite = (citations: Record<string, unknown>) =>
 		replica(sql`UPDATE assessment_run SET result=jsonb_set(result,'{citations}',(result->'citations')||${JSON.stringify(citations)}::jsonb)
@@ -168,7 +168,7 @@ test("AC:PI-CASE-018 a legacy index citation never reads as the stored answer: t
 		[legacyPath]: fact(legacyPath, answer(legacyValue === "true")),
 	});
 	const before = await stored();
-	const snapshotValue = c.factCatalog(c.plantFacts.parse(before.facts)).find((f) => f.key === key)!.value;
+	const snapshotValue = c.factCatalog(c.plantFacts.parse(before.facts), before.phase).find((f) => f.key === key)!.value;
 	assert.equal(snapshotValue === "Yes", k.expected.result.legacy_stored);
 
 	const resolve = (citation: string) => assessments.resolveCitation(c0.db, p.actor, { runId: r.id, key: citation });
@@ -616,7 +616,7 @@ test("AC:PI-CASE-020 history reads the last 12 complete runs, 4 to 15, from thei
 		base.id,
 		randomUUID(),
 		sql`jsonb_build_object('outcome','failed','reason','invalid_drafts','result',null,'available_at',null,
-		'captured_at',clock_timestamp())`,
+		'alerts',null,'captured_at',clock_timestamp())`,
 	);
 	const before = calls;
 	const h = ok(await assessments.readHistory(c0.db, p.actor, {}));

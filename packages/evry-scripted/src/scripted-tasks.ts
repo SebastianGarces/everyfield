@@ -1,7 +1,8 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
-import { counted, countWord } from "@everyfield/contracts/common";
+import { addDays, churchDay, counted, countWord, weekdayOf } from "@everyfield/contracts/common";
 import { captured, present } from "@everyfield/evry";
+import { phaseLead } from "./scripted-launch.ts";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
@@ -23,6 +24,7 @@ function outputs(prompt: Prompt): Output[] {
 const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 	{ type: "tool-call", toolCallId: randomUUID(), toolName, input: JSON.stringify(input) },
 ];
+const systemOf = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const read = (domain: string, operation: string, input: unknown) => call(`${domain}_read`, { operation, input });
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
@@ -40,10 +42,8 @@ function nextMonday(prompt: Prompt) {
 		typeof system?.content === "string" ? system.content : "",
 	);
 	const now = new Date(at?.[1] ?? Date.now());
-	const local = new Date(now.toLocaleString("en-US", { timeZone: "America/Chicago" }));
-	const ahead = (8 - (local.getDay() || 7)) % 7;
-	local.setDate(local.getDate() + ahead);
-	return `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`;
+	const today = churchDay(now, "America/Chicago");
+	return addDays(today, (8 - weekdayOf(today)) % 7);
 }
 
 const taskLine = (r: Row) =>
@@ -234,6 +234,8 @@ export function taskStep(
 	}
 
 	if (/\bfocus on\b/i.test(text) && tasks) {
+		const lead = phaseLead(prompt);
+		if ("read" in lead) return lead.read;
 		const due = last(out, "tasks.list");
 		if (!due) return read("tasks", "tasks.list", { followUps: "exclude" });
 		const owners = last(out, "tasks.listFollowUpOwners");
@@ -243,21 +245,25 @@ export function taskStep(
 		const board = last(out, "people.getPipelineData");
 		if (!board && has("peopleOrganization_read")) return read("peopleOrganization", "people.getPipelineData", {});
 		const flagged = rows(board).filter((r) => r.fields.inactivity === "alert" || r.fields.inactivity === "warning");
+		const upcoming = rows(meetings).filter((r) => r.kind === "meeting");
+		const empty = !rows(due).length && !rows(owners).length && meetings !== undefined && !upcoming.length;
 		return say(
 			[
-				`From Tasks, open: ${rows(due).map(taskLine).join("; ") || "nothing"}.`,
-				`From Follow-ups, open: ${rows(owners).map(followUpLine).join("; ") || "none"}.`,
+				...lead.lines.filter(Boolean),
+				empty ? "There are no open tasks, meetings or follow-ups yet." : "",
+				!empty ? `From Tasks, open: ${rows(due).map(taskLine).join("; ") || "nothing"}.` : "",
+				!empty ? `From Follow-ups, open: ${rows(owners).map(followUpLine).join("; ") || "none"}.` : "",
 				board
 					? `From the pipeline, people flagged for inactivity: ${flagged.map((r) => `${r.label} (${String(r.fields.inactivity)})`).join("; ") || "none"}.`
 					: "",
-				meetings
-					? `From Meetings, upcoming: ${
-							rows(meetings)
-								.filter((r) => r.kind === "meeting")
-								.map((r) => `${r.label} (${String(r.fields.when ?? "no time")})`)
-								.join("; ") || "none"
-						}.`
-					: "I couldn't read meetings or your calendar: those aren't available to me yet.",
+				empty
+					? ""
+					: meetings
+						? `From Meetings, upcoming: ${
+								upcoming.map((r) => `${r.label} (${String(r.fields.when ?? "no time")})`).join("; ") || "none"
+							}.`
+						: "I couldn't read meetings or your calendar: those aren't available to me yet.",
+				lead.lines.length ? (/Not covered: [^\n]*/.exec(systemOf(prompt))?.[0] ?? "") : "",
 			]
 				.filter(Boolean)
 				.join("\n\n"),

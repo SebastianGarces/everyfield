@@ -59,8 +59,12 @@ async function database() {
 	return db;
 }
 test.after(async () => {
-	if (db) await db.close();
-	await silence(false);
+	if (!db) return;
+	try {
+		await silence(false);
+	} finally {
+		await db.close();
+	}
 });
 
 const UNANSWERED = ".unanswered";

@@ -16,7 +16,15 @@ export type UnsubscribeView =
 
 type Done = { kind: "off"; undoToken: string | null } | { kind: "on" } | { kind: "late" };
 
-export function UnsubscribeScreen({ token, view }: { token: string; view: UnsubscribeView }) {
+export function UnsubscribeScreen({
+	token,
+	view,
+	preferences = false,
+}: {
+	token: string;
+	view: UnsubscribeView;
+	preferences?: boolean;
+}) {
 	if (view.state === "unavailable")
 		return (
 			<Shell>
@@ -33,10 +41,18 @@ export function UnsubscribeScreen({ token, view }: { token: string; view: Unsubs
 				</Notice>
 			</Shell>
 		);
-	return <Choice token={token} view={view} />;
+	return <Choice token={token} view={view} preferences={preferences} />;
 }
 
-function Choice({ token, view }: { token: string; view: Extract<UnsubscribeView, { state: "open" }> }) {
+function Choice({
+	token,
+	view,
+	preferences,
+}: {
+	token: string;
+	view: Extract<UnsubscribeView, { state: "open" }>;
+	preferences: boolean;
+}) {
 	const church = view.churchName.trim() || "this church";
 	const [done, setDone] = useState<Done | null>(view.unsubscribed ? { kind: "off", undoToken: view.undoToken } : null);
 	const [problem, setProblem] = useState<string | null>(null);
@@ -69,12 +85,16 @@ function Choice({ token, view }: { token: string; view: Extract<UnsubscribeView,
 
 	return (
 		<Shell>
-			<Header>
+			<Header label={preferences ? "Email preferences" : "Unsubscribe"}>
 				{done?.kind === "on"
 					? `You will get email from ${church} again`
 					: done
-						? `You will no longer get email from ${church}`
-						: `Stop email from ${church}?`}
+						? preferences && view.unsubscribed
+							? `You do not get email from ${church}`
+							: `You will no longer get email from ${church}`
+						: preferences
+							? `You get email from ${church}`
+							: `Stop email from ${church}?`}
 			</Header>
 			<div className="flex flex-col gap-5 px-6 py-6" aria-live="polite">
 				{done ? (
@@ -92,7 +112,9 @@ function Choice({ token, view }: { token: string; view: Extract<UnsubscribeView,
 					</div>
 				) : (
 					<p className="text-md text-text-2 text-pretty">
-						You will stop getting the messages {church} sends you by email. Nothing changes until you press Unsubscribe.
+						{preferences
+							? `${church} can send you its messages by email. To stop them, press Unsubscribe. Email from other churches stays as it is.`
+							: `You will stop getting the messages ${church} sends you by email. Nothing changes until you press Unsubscribe.`}
 					</p>
 				)}
 				{done === null ? (
@@ -123,12 +145,12 @@ function Shell({ children }: { children: ReactNode }) {
 	);
 }
 
-function Header({ children }: { children: ReactNode }) {
+function Header({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<header className="bg-ink-fixed px-6 pt-14 pb-7 text-cream max-app-sm:pt-12">
 			<LogoMark className="h-8 w-8 text-green-500" />
 			<h1 className="mt-5 font-display text-[26px] leading-[1.15] tracking-[-0.02em] text-balance">{children}</h1>
-			<p className="mt-1.5 text-sm text-cream/75">Unsubscribe</p>
+			<p className="mt-1.5 text-sm text-cream/75">{label}</p>
 		</header>
 	);
 }

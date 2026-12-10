@@ -44,6 +44,9 @@
 	"GET /meetings/[meetingId]/agenda": {
 		"limit": 2
 	},
+	"GET /meetings/[meetingId]/sign-in": {
+		"limit": 2
+	},
 	"GET /ministries": {
 		"limit": 2
 	},
@@ -505,6 +508,9 @@
 	"documents.listCopySources": {
 		"limit": 1
 	},
+	"documents.meetingChoices": {
+		"limit": 1
+	},
 	"documents.preview": {
 		"limit": 17,
 		"repeats": "The private storage protocol (putPrivateObject, readAuthorizedObject) runs the caller's authority check, and reads the stored file row, in each of its short transactions (claim, finalize, and a replay read when a rival finished first) so the provider call holds no lock. A preview reads the theme's logo and cover photo at most, so the check and the file row repeat four times."
@@ -650,9 +656,15 @@
 		"limit": 4
 	},
 	"identity.handle:register": {
-		"limit": 20,
-		"retry": 19,
-		"reason": "An invitation registration whose account insert fails after Better Auth committed the user (AUTH-001) rolls back only that last transaction, so its retry sample sends the first run's statements less the attempt's final state: 19. An invitation registration describes its invitation once; the eligibility check reuses that answer, so the budget fell from 33 to 24 (peo-39), and to 20 when the description's reads became one statement (T-504). Better Auth owns the user and its password account, so the registration is three committed steps: the attempt budget reserve; an eligibility transaction (timeouts; one statement that finds the invitation by its proof, locks a residency invitation's organization and Person, the invitation and its workspace root, and reads the workspace and the clock; the workspace's lifecycle witness locked); the invitation re-read by its token and address; the attempt's identifier write; Better Auth's own transaction (user lookup, user insert, password account insert); the user read back; the account transaction (timeouts, account insert, account read); and the attempt's final state. Each step commits before the next so an auth failure leaves no half account. Its largest first run: 6 transaction, 2 locked read, 6 read, 6 write.",
+		"limit": 28,
+		"retry": 34,
+		"reason": "Better Auth owns the user and its password account, so the registration is committed steps, each committing before the next so an auth failure leaves no half account: the attempt budget reserve; for a code (T-918), the code-guess budget reserve, the code's lookup and the reservation's release, so a wrong code is counted and a live one never is. An early-access code is one read of its uses and an organization code (T-920) one more read of its uses and its organization, then the code's use is claimed in its own transaction (timeouts, the code row locked, one statement recording the use) so two sign-ups cannot spend its last use; a team code is one eligibility transaction (timeouts; one statement that finds the invitation by its code, locks it and its workspace root and reads the workspace and the clock; the workspace's lifecycle witness locked) followed by the invitation re-read by its code and address. Then the registration intent is remembered; Better Auth's session check and its own transaction (user lookup, user insert, password account insert); the user read back; the account transaction (timeouts, and the account insert returning its row, read back only after a conflict); for an early-access or organization code the use attached to the new account; the attempt's final state; then the sign-in in the same request, so the browser makes no second call (T-915): the login budget reserve, Better Auth's user and password account reads and its session insert, and the login budget's finish. A sign-in for the account this request made skips the account lookup. A registration whose account insert fails after Better Auth committed the user (AUTH-001) rolls back that transaction, then its sign-in runs the sign-in route's repair (the account lookup, the user's email and creation time, the saved intent, the account transaction again), which fails the same way and deletes the new session: 34. Its largest first run: 6 transaction, 1 locked read, 8 read, 13 write.",
+		"reads": "The invitation, a residency invitation's organization and Person, and the workspace root are locked in one statement. The workspace's lifecycle witness is read in the next one because workspace deletion locks the root before it writes the witness, and a statement's snapshot predates its locks (C88): read in the same statement, a witness written while this one waited on the root would be missed."
+	},
+	"identity.handle:registration-options": {
+		"limit": 7,
+		"retry": 7,
+		"reason": "A team code in the sign-up link (T-918) is a guess, so the code-guess budget is reserved, the invitation is described in one transaction (timeouts; one statement that finds the invitation by its code, locks it and its workspace root and reads the workspace and the clock; the workspace's lifecycle witness locked), and the reservation is released or counted as a miss. Its largest first run: 2 transaction, 2 locked read, 1 read, 2 write.",
 		"reads": "The invitation, a residency invitation's organization and Person, and the workspace root are locked in one statement. The workspace's lifecycle witness is read in the next one because workspace deletion locks the root before it writes the witness, and a statement's snapshot predates its locks (C88): read in the same statement, a witness written while this one waited on the root would be missed."
 	},
 	"identity.handle:request-password-reset": {
@@ -665,9 +677,9 @@
 		"reads": "The two related reads left are mail.enqueue's own statements for the password-changed notice (the recipient's account, lifecycle and contact locked, then the account locked). The identity suites queue that mail without a measured mail.enqueue frame, so the census charges them here; the mail.enqueue entry carries their reason (T-503)."
 	},
 	"identity.handle:resume-registration": {
-		"limit": 13,
-		"retry": 14,
-		"reason": "A required write that fails only at COMMIT (a deferred constraint, AUTH-001) sends the whole first run and then the failing COMMIT: 14 on retry. RT-6a: the session read (3: Better Auth's adapter reads of the session and its user, then readIdentitySession's account read with its lifecycle check in one statement) and invitations.resume (10, see that entry). A required write that fails in the last statement rolls back the whole run, so a retry can send as many as a first run. Its largest first run: 2 transaction, 5 locked read, 4 read, 2 write.",
+		"limit": 15,
+		"retry": 17,
+		"reason": "RT-6a: the session read (3: Better Auth's adapter reads of the session and its user, then readIdentitySession's account read with its lifecycle check in one statement) and invitations.resume (10, see that entry). A team code (T-918) is a guess, so the code-guess budget is reserved before the accept and released after it (2 writes); when the accept fails, one read asks whether the code is live, so only a wrong code counts. A required write that fails only at COMMIT (a deferred constraint, AUTH-001) sends the whole first run, then the failing COMMIT and the liveness read: 17. Its largest first run: 2 transaction, 5 locked read, 4 read, 4 write.",
 		"reads": "The workspace's seat advisory lock is taken with the invitation read, before any row lock; then one statement locks the workspace, the invitation and the account. A locking SELECT reads every other table as of its start, so only a statement that starts after the advisory lock sees what its last holder committed."
 	},
 	"identity.handle:revoke-other-sessions": {
@@ -678,14 +690,24 @@
 		"limit": 3
 	},
 	"identity.handle:sign-in/email": {
-		"limit": 13,
-		"reason": "The attempt-budget reserve and its finish, Better Auth's user and password account reads and its session insert, then Everyfield's account lookup (the account and its lifecycle check in one statement) and, for a user with no account yet, the user's email and creation time and the attempt's saved registration intent. When that intent exists, because the registration's account insert failed after Better Auth committed the user (AUTH-001), the sign-in makes the pending account in its own transaction (timeouts, the insert and the row read back). Its largest first run: 2 transaction, 7 read, 4 write."
+		"limit": 12,
+		"reason": "The attempt-budget reserve and its finish, Better Auth's user and password account reads and its session insert, then Everyfield's account lookup (the account and its lifecycle check in one statement) and, for a user with no account yet, the user's email and creation time and the attempt's saved registration intent. When that intent exists, because the registration's account insert failed after Better Auth committed the user (AUTH-001), the sign-in makes the pending account in its own transaction (timeouts, and the insert returning its row). Its largest first run: 2 transaction, 6 read, 4 write."
 	},
 	"identity.handle:sign-out": {
 		"limit": 5
 	},
+	"identity.handle:start-over": {
+		"limit": 10,
+		"reason": "Wrong address on Confirm your email first (T-889): the session read (Better Auth's session and user reads, then the account read with its lifecycle check), the user's confirmed flag, for an unconfirmed account one statement that deletes its early-access use or its unconnected organization code use (T-920) and returns the code, then Better Auth's sign-out (session reads and the session delete). Its largest first run: 8 read, 2 write."
+	},
 	"identity.handle:verify-email": {
 		"limit": 3
+	},
+	"identity.resolveCode": {
+		"limit": 10,
+		"retry": 10,
+		"reason": "The /join page and the sign-up code field resolve a typed code (T-918): the code-guess budget reserved; the team invitation described in one transaction (timeouts; one statement that finds the invitation by its code, locks it and its workspace root and reads the workspace and the clock; the lifecycle witness locked; the workspace's time zone read and its root and witness locked again for the expiry line); when it is no team code, one read of the early-access code's uses; and the reservation released, or counted as a miss for a wrong code. Its largest first run: 2 transaction, 4 locked read, 2 read, 2 write.",
+		"reads": "The invitation, a residency invitation's organization and Person, and the workspace root are locked in one statement. The workspace's lifecycle witness is read in the next one because workspace deletion locks the root before it writes the witness, and a statement's snapshot predates its locks (C88): read in the same statement, a witness written while this one waited on the root would be missed."
 	},
 	"invitations.accept": {
 		"limit": 10,
@@ -698,11 +720,15 @@
 		"reads": "The first statement sets the statement and lock timeouts and takes the workspace seat lock. A statement timeout set inside a statement applies only from the next statement, so the account, invitation and workspace locks run in the next statement, under it."
 	},
 	"invitations.invite": {
-		"limit": 6
+		"limit": 8,
+		"reason": "BEGIN; the write gate (the workspace and the sender's seat locked); the request-key and lifecycle read; one statement that charges the address's invitation budget and checks suppression; one statement that revokes the address's earlier pending invitation to this workspace, so only the newest code works (T-918); one read that checks the new code against every team and early-access code; one statement with the invitation, its mail and audit rows; COMMIT. The revoke is its own statement because its audit rows name the rows it returns. Its largest first run: 2 transaction, 1 locked read, 2 read, 3 write."
 	},
 	"invitations.offered": {
 		"limit": 5,
 		"retry": 4
+	},
+	"invitations.fit": {
+		"limit": 4
 	},
 	"invitations.inviteResident": {
 		"limit": 7,
@@ -730,7 +756,8 @@
 		"limit": 1
 	},
 	"jobs/notifications.sendDiscoveryAssociationReceipt": {
-		"limit": 5
+		"limit": 5,
+		"reads": "The seat read locks the organization's current Owners so an ended seat gets no receipt. Their addresses come from the mount's address reader, which owns account email, and the last locked read is the mail service's own enqueue, shared by every mail purpose. Neither can join the seat statement without moving those rules into this job."
 	},
 	"jobs/notifications.sendOnboardingRelationships": {
 		"limit": 3,
@@ -998,7 +1025,7 @@
 	},
 	"native.onboarding.createDiscovery": {
 		"limit": 7,
-		"reason": "BEGIN; the write gate; the lifecycle read; the setup check (seated, open discovery); the account's wiki readings, which the discovery copies; the discovery insert; COMMIT. Its largest first run: 2 transaction, 1 locked read, 3 read, 1 write."
+		"reason": "BEGIN; the write gate; the lifecycle read; the setup check (seated, open discovery) with an organization code's pending connection, its use locked (T-920); the account's wiki readings, which the discovery copies; the discovery insert; COMMIT. Its largest first run: 2 transaction, 2 locked read, 2 read, 1 write."
 	},
 	"native.organizations.accept": {
 		"limit": 7,
@@ -1008,8 +1035,8 @@
 		"limit": 6
 	},
 	"native.organizations.invite": {
-		"limit": 7,
-		"reason": "BEGIN; the inviter's seat bind; the attempt-budget reserve for the recipient address; the relationship's current link locked; the lifecycle read; one statement with the invitation, its mail and audit; COMMIT. Its largest first run: 2 transaction, 2 locked read, 1 read, 2 write."
+		"limit": 8,
+		"reason": "BEGIN; the inviter's seat bind; the attempt-budget reserve for the recipient address; the relationship's current link locked; the lifecycle read; one read of the connection request's letter (the inviter's name, the organization's name and the sender's zone) so the email names both sides and shows the expiry in the sender's zone; one statement with the invitation, its mail and audit; COMMIT. Its largest first run: 2 transaction, 2 locked read, 2 read, 2 write."
 	},
 	"native.organizations.profile": {
 		"limit": 5
@@ -1282,14 +1309,15 @@
 		"reason": "Provisions a church from a discovery profile: gate, request-key read, one locked statement for the seat lock, then the linked organizations with their owners and the discovery, then the links, in that order; one statement for the plant with its owner seat and creation entry, the account's first Person (one write), new links, the shared relationship notices (one owner-and-contact read, mail authorization and insert), the discovery retirement (its time is in the reply) and one final statement. RT-6a brought it from 27 and one locked read for its seat, discovery and links from 15; without relationships it sends 9, and the screen's entry reload after it is one statement. Its largest first run: 2 transaction, 3 locked read, 2 read, 6 write."
 	},
 	"onboarding.createDiscovery": {
-		"limit": 7,
+		"limit": 8,
 		"retry": 5,
-		"reason": "The producer's savepoint and its release; the write gate; the lifecycle read; the setup check (seated, open discovery); the account's wiki readings, which the discovery copies (a new discovery has no live relationship yet, so it reads none); the discovery insert. A replay of a stored request key answers after the gate and one read: 5 statements. Its largest first run: 2 transaction, 1 locked read, 3 read, 1 write."
+		"reason": "The producer's savepoint and its release; the write gate; the lifecycle read; the setup check (seated, open discovery) with an organization code's pending connection, its use locked (T-920); the account's wiki readings, which the discovery copies (a new discovery has no live relationship yet, so it reads none); the discovery insert; for an account made with an organization code, the connection inserted before its audit entry reads it. A replay of a stored request key answers after the gate and one read: 5 statements. Its largest first run: 2 transaction, 2 locked read, 2 read, 2 write.",
+		"reads": "The setup check locks an organization code's pending use, and the wiki readings are read next; the readings read only the account's live connections, which the code's connection is not yet, so the two cannot share one statement's snapshot and need not."
 	},
 	"onboarding.createPlant": {
-		"limit": 8,
-		"retry": 8,
-		"reason": "Provisions a church: gate, request-key read, one statement for the seat lock and the setup and discovery checks, one statement for the plant with its owner seat and creation entry (its recorded time is in the reply), the account's first Person (one write) and one final statement; the producer-level count adds the caller's savepoint. RT-6a brought it from 20; per HTTP request it is 9 (was 13), and the screen's entry reload after it is one statement. Its largest first run: 2 transaction, 2 locked read, 1 read, 3 write."
+		"limit": 9,
+		"retry": 9,
+		"reason": "Provisions a church: gate, request-key read, one statement for the seat lock, the setup and discovery checks and an organization code's pending connection (T-920, its use locked), one statement for the plant with its owner seat and creation entry (its recorded time is in the reply), the account's first Person (one write), for an account made with an organization code the connection inserted before its audit entry reads it (one write), and one final statement; the producer-level count adds the caller's savepoint. RT-6a brought it from 20; per HTTP request it is 9 (was 13), and the screen's entry reload after it is one statement. Its largest first run: 2 transaction, 2 locked read, 1 read, 4 write."
 	},
 	"onboarding.declareJourney": {
 		"limit": 10,
@@ -1302,26 +1330,31 @@
 	},
 	"onboarding/core.withOnboardingWrite": {
 		"limit": 7,
-		"reason": "BEGIN and COMMIT around onboarding.createDiscovery: the write gate, the lifecycle read, the setup check, the account's wiki readings, which the discovery copies, and the discovery insert. Its largest first run: 2 transaction, 1 locked read, 3 read, 1 write.",
+		"reason": "BEGIN and COMMIT around onboarding.createDiscovery: the write gate, the lifecycle read, the setup check with an organization code's pending connection locked (T-920), the account's wiki readings, which the discovery copies, and the discovery insert. Its largest first run: 2 transaction, 2 locked read, 2 read, 1 write.",
 		"retry": 3
 	},
 	"organizations.associations.acceptInvitation": {
-		"limit": 4
+		"limit": 9,
+		"reason": "A Discovery acceptance also tells both sides (REQ-NTF-015): one read of the organization's and the planter's names, the organization Owners' and Admins' bell entries written with the decision, then the receipt mail: one read of the organization's Owners, one of their and the planter's addresses, and the mail rows with their locked read. Any other pair keeps its earlier budget. Its largest first run: 4 locked read, 3 read, 2 write.",
+		"reads": "The affiliation lock is shared by every pair kind. Only a Discovery decision then reads the organization's and the planter's names for its notices (REQ-NTF-015), so other pairs send no extra read and the lock stays the same for all of them."
 	},
 	"organizations.associations.declineInvitation": {
-		"limit": 3
+		"limit": 8,
+		"reason": "A Discovery decline also tells both sides (REQ-NTF-015): one read of the organization's and the planter's names, the organization Owners' and Admins' bell entries written with the decision, then the receipt mail: one read of the organization's Owners, one of their and the planter's addresses, and the mail rows with their locked read. Any other pair keeps its earlier budget. Its largest first run: 3 locked read, 3 read, 2 write."
 	},
 	"organizations.associations.end": {
-		"limit": 3
+		"limit": 8,
+		"reason": "A Discovery end also tells both sides (REQ-NTF-015): one read of the organization's and the planter's names, the organization Owners' and Admins' bell entries written with the decision, then the receipt mail: one read of the organization's Owners, one of their and the planter's addresses, and the mail rows with their locked read. Any other pair keeps its earlier budget. Its largest first run: 3 locked read, 3 read, 2 write."
 	},
 	"organizations.associations.invite": {
-		"limit": 4
+		"limit": 5
 	},
 	"organizations.associations.resendInvitation": {
-		"limit": 3
+		"limit": 4
 	},
 	"organizations.associations.respondInvitation": {
-		"limit": 4
+		"limit": 5,
+		"reads": "The affiliation lock is shared by every pair kind. Only a Discovery decision then reads the organization's and the planter's names for its notices (REQ-NTF-015), so other pairs send no extra read and the lock stays the same for all of them."
 	},
 	"organizations.associations.revokeInvitation": {
 		"limit": 3
@@ -1762,7 +1795,7 @@
 		"reason": "The producer's savepoint and its release around the shared settings write: the write gate (seat and session in one locked statement), the request-key claim, one locked read takes the church and then its current witness with the open-request check, the witness insert, the workspace suspended by its database function, one read gives each open seat's contact, then one statement with the purge job, the notices (T-272) and the audit. Through the settings producer the app mounts, the request-key claim is not sent: 8 statements. Its largest first run: 2 transaction, 2 locked read, 3 read, 2 write."
 	},
 	"settings.saveChurch": {
-		"limit": 4
+		"limit": 6
 	},
 	"settings.saveSection:account": {
 		"limit": 6,
@@ -1923,6 +1956,11 @@
 	"teams.correctProgram": {
 		"limit": 6,
 		"retry": 6
+	},
+	"teams.retireProgram": {
+		"limit": 7,
+		"retry": 6,
+		"reason": "A ministry leader's retire also checks, in one read, that they lead the program's team. Its largest first run: 2 transaction, 2 locked read, 2 read, 1 write."
 	},
 	"teams.create": {
 		"limit": 6,

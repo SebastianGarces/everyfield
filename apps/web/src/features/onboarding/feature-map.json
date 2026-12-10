@@ -53,8 +53,8 @@
 							"name": "Start your church"
 						},
 						{
-							"role": "textbox",
-							"name": "Church name"
+							"role": "combobox",
+							"name": "Time zone"
 						},
 						{
 							"role": "button",
@@ -181,7 +181,7 @@
 			"behaviors": [
 				{
 					"id": "create-church",
-					"says": "A church name and the box saying you set it up yourself create the church in Phase 1, with you as its Owner.",
+					"says": "A name, a time zone (filled from the browser) and the self-setup box create the church in Phase 1, with you as Owner.",
 					"catalog": ["IDN-013"],
 					"operations": ["onboarding.createPlant"],
 					"proof": {
@@ -215,7 +215,8 @@
 								{
 									"expect": {
 										"role": "heading",
-										"name": "Church created"
+										"name": "Where is",
+										"match": "contains"
 									}
 								},
 								{
@@ -328,6 +329,59 @@
 			]
 		},
 		{
+			"id": "onboarding.code-connection",
+			"says": "Setup for an account made with an organization's sign-up code: church plant setup shows what that organization can see once connected, and the plant or Discovery account is connected when it is created.",
+			"routes": [],
+			"catalog": ["IDN-013", "IDN-016", "IDN-020"],
+			"reach": [
+				{
+					"link": "/onboarding"
+				}
+			],
+			"personas": {
+				"signup": "write"
+			},
+			"states": [
+				{
+					"id": "code-disclosure",
+					"reach": {
+						"manual": "sign up as a church plant with an organization's sign-up code, confirm the email, then open /onboarding"
+					},
+					"expect": [
+						{
+							"role": "region",
+							"name": "can see once connected",
+							"match": "contains"
+						},
+						{
+							"role": "button",
+							"name": "Create church"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "code-connection",
+					"says": "An account made with an organization code is connected to that organization when it creates its church plant, sharing every category, or when Discovery starts, with foundations sharing off.",
+					"catalog": ["IDN-013", "IDN-016", "IDN-020"],
+					"operations": ["onboarding.createPlant", "discovery.create"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "a new account made with an organization code confirms its email, sets up a church plant and is connected at once, sharing every category"
+							},
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "a new account made with an organization code that picks Discovery is connected when Discovery starts, with foundations sharing off"
+							}
+						]
+					}
+				}
+			]
+		},
+		{
 			"id": "onboarding.closed-church",
 			"says": "On the same page, an account whose only church is pending deletion or closed: no setup, only Your account and, while the deletion can be cancelled, the cancel page.",
 			"routes": [],
@@ -429,7 +483,8 @@
 							{
 								"expect": {
 									"role": "heading",
-									"name": "Church created"
+									"name": "Where is",
+									"match": "contains"
 								}
 							}
 						],
@@ -465,7 +520,17 @@
 						},
 						{
 							"role": "heading",
-							"name": "Setup is finished"
+							"name": "Welcome to",
+							"match": "contains"
+						},
+						{
+							"role": "heading",
+							"name": "Phase ",
+							"match": "contains"
+						},
+						{
+							"role": "link",
+							"name": "See all of Up next"
 						},
 						{
 							"role": "link",
@@ -477,7 +542,7 @@
 			"behaviors": [
 				{
 					"id": "journey",
-					"says": "Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.",
+					"says": "Creating the church opens Where you are. Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.",
 					"catalog": ["IDN-015"],
 					"operations": ["onboarding.declareJourney"],
 					"proof": {
@@ -493,6 +558,10 @@
 							{
 								"file": "tests/integration/onboarding/onboarding.test.mts",
 								"name": "AC:TARGET-IDN-015 AC:DC-030 unsure, discerning and skip preserve phase and launch; finish preserves real gaps"
+							},
+							{
+								"file": "tests/unit/onboarding/model.test.mjs",
+								"name": "Creating the church goes straight to Where you are, with no church-is-set-up step between"
 							}
 						],
 						"cases": ["DC-022", "TARGET-IDN-015"],
@@ -575,7 +644,7 @@
 				},
 				{
 					"id": "finish-and-resume",
-					"says": "Finish setup records completion and keeps real gaps; a returning Owner picks up at the first unanswered step.",
+					"says": "Finish setup records completion and keeps real gaps; the one closing screen is headed Welcome to the church, shows its phase, the Launch Sunday countdown and the first three Up next steps, then the answers and Go to Overview; a returning Owner picks up at the first unanswered step.",
 					"catalog": ["IDN-015"],
 					"operations": ["onboarding.complete", "onboarding.getResume"],
 					"proof": {
@@ -737,7 +806,7 @@
 				},
 				{
 					"id": "start-church",
-					"says": "Start a church names each sending church or network, keeps every link unless the planter ends it, and says who can cover the seat.",
+					"says": "Start a church names each sending church or network, asks for the time zone the church and its carried tasks use, keeps every link unless the planter ends it, and says who can cover the seat.",
 					"catalog": ["IDN-016"],
 					"operations": ["discovery.convertToPlant"],
 					"proof": {

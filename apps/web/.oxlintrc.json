@@ -77,6 +77,7 @@
 		"everyfield/server-log": "error",
 		"everyfield/no-raw-error-log": "error",
 		"everyfield/no-effects": "error",
+		"everyfield/no-discarded-store": "error",
 		"everyfield/stable-context-value": "error",
 		"everyfield/storage-client": "error",
 		"everyfield/deployment-env": "error",
@@ -1574,6 +1575,12 @@
 			"files": ["src/features/wiki/**"],
 			"rules": {
 				"everyfield/no-scroll-into-view": "error"
+			}
+		},
+		{
+			"files": ["src/**"],
+			"rules": {
+				"everyfield/church-time": "error"
 			}
 		},
 		{

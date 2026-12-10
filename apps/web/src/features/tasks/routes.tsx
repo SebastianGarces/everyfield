@@ -6,7 +6,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { parseQuery, querySearch } from "./model.ts";
 import { Fresh } from "./fresh.tsx";
-import { loadTasksPage } from "./server.ts";
+import { firstTaskInvitee, loadTasksPage } from "./server.ts";
+import { FIRST_TASK_PARAM } from "@everyfield/contracts/tasks";
 import { TasksScreen } from "./TasksScreen.tsx";
 import { params } from "../../components/search-params.ts";
 import { discoverySteps } from "../onboarding/mount.ts";
@@ -22,6 +23,7 @@ export async function TasksPage({ searchParams }: { searchParams: Search }) {
 	const query = parseQuery(raw);
 	const asked = raw.get("task");
 	const open = recordId.safeParse(asked);
+	const invited = recordId.safeParse(raw.get(FIRST_TASK_PARAM));
 	const viewer = await requireSeat(`/tasks${querySearch(query)}`);
 	if (!viewer)
 		return (
@@ -30,7 +32,10 @@ export async function TasksPage({ searchParams }: { searchParams: Search }) {
 			</PageState>
 		);
 	if (asked !== null && !open.success) notFound();
-	const loaded = await loadTasksPage(viewer, query, open.success ? open.data : null);
+	const [loaded, invitee] = await Promise.all([
+		loadTasksPage(viewer, query, open.success ? open.data : null),
+		invited.success ? firstTaskInvitee(viewer, invited.data) : null,
+	]);
 	if (loaded.status !== "ok")
 		return (
 			<PageState page="Tasks" tone="error" title="We could not load your tasks">
@@ -42,6 +47,7 @@ export async function TasksPage({ searchParams }: { searchParams: Search }) {
 		<Fresh loading={<TasksLoading />}>
 			<TasksScreen
 				loaded={loaded.value}
+				invitee={invitee}
 				viewer={{ accountId: viewer.accountId, role: viewer.role, name: session.displayName ?? null }}
 				year={new Date().getUTCFullYear()}
 			/>

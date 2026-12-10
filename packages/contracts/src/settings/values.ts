@@ -81,6 +81,8 @@ export function defaultChannelEnabled(category: z.infer<typeof notificationCateg
 	return true;
 }
 export const defaultDigestCadence = { planter_digest: "weekly", oversight_digest: "daily" } as const;
+export const churchDigestCadence = (church: "off" | "daily" | "weekly") =>
+	church === "daily" ? "daily" : defaultDigestCadence.planter_digest;
 export const notificationChoice = z.union([
 	z.strictObject({
 		category: notificationCategory.exclude(inAppOnlyCategories),
@@ -100,5 +102,4 @@ export const notificationSettings = z.strictObject({
 		.refine((v) => new Set(v.map((c) => `${c.category}:${c.channel}`)).size === v.length),
 	planterCadence: z.enum(["daily", "weekly"]).nullable(),
 	oversightCadence: z.enum(["daily", "weekly"]).nullable(),
-	suppression: z.enum(["clear", "suppressed", "unavailable"]),
 });

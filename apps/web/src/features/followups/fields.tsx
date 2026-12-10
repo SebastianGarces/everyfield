@@ -3,7 +3,8 @@
 import { Checkbox, Field, Input, Radio, RadioGroup, SegmentedControl, Select, Textarea } from "@everyfield/ui/controls";
 import { cn, useViewerNow } from "@everyfield/ui/foundations";
 import { useChurchZone } from "../../components/church-zone.ts";
-import { localInputAt, zonedFieldLabel } from "../../components/time.ts";
+import { churchMinute } from "@everyfield/contracts/common";
+import { zonedFieldLabel } from "../../components/time.ts";
 import { useId } from "react";
 import {
 	CHANNEL_LABEL,
@@ -144,8 +145,8 @@ function WhenField({
 	const error = useId();
 	const now = useViewerNow();
 	const zone = useChurchZone();
-	const latest = now === null ? undefined : localInputAt(now, zone);
-	const earliest = now === null ? undefined : localInputAt(contactRange(new Date(now), zone).from.getTime(), zone);
+	const latest = now === null ? undefined : churchMinute(now, zone);
+	const earliest = now === null ? undefined : churchMinute(contactRange(new Date(now), zone).from.getTime(), zone);
 	return (
 		<div className="flex flex-col gap-1.5">
 			<span aria-hidden="true" className="text-sm font-medium text-ink-2">

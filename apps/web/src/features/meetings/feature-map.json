@@ -252,7 +252,7 @@
 			"id": "meetings.detail",
 			"says": "One meeting: its status, guests and RSVPs, kit, agenda, results and evaluation.",
 			"routes": ["/meetings/[meetingId]"],
-			"endpoints": ["/meetings/[meetingId]/agenda", "/meetings/read"],
+			"endpoints": ["/meetings/[meetingId]/agenda", "/meetings/[meetingId]/sign-in", "/meetings/read"],
 			"catalog": ["MTG-001", "MTG-002", "MTG-005", "MTG-007", "MTG-012", "MTG-013", "MTG-014"],
 			"reach": [
 				{
@@ -478,6 +478,36 @@
 								{
 									"role": "link",
 									"name": "Print agenda"
+								}
+							],
+							"kind": "presence"
+						}
+					}
+				},
+				{
+					"id": "print-sign-in",
+					"says": "Next to Print agenda, Print sign-in sheet opens the Guest Sign-in Sheet PDF for this meeting, with its name, its date and start time in church time with the zone, and its vision number filled in.",
+					"catalog": ["DOC-006", "MTG-005"],
+					"operations": ["meetings.readAgenda"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/documents/agenda.test.mts",
+								"name": "AC:DOC-006 AC:CASE-DOC-006 the guest sign-in sheet for a meeting fills its date, time with zone, number and name"
+							},
+							{
+								"file": "tests/integration/documents/agenda.test.mts",
+								"name": "AC:DOC-007 AC:DOC-011 AC:CASE-DOC-007 the agenda before and after the spring clock change prints CST, then CDT, at the planned clock time"
+							}
+						],
+						"cases": ["CASE-DOC-006"],
+						"browser": {
+							"state": "populated",
+							"steps": [],
+							"expect": [
+								{
+									"role": "link",
+									"name": "Print sign-in sheet"
 								}
 							],
 							"kind": "presence"

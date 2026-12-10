@@ -58,6 +58,12 @@ const PEOPLE: [name: string, stage: string, label: string | null][] = [
 	["Mia Hall", "prospect", null],
 	["David Kim", "attendee", "david"],
 ];
+const QUIET: [name: string, level: "warning" | "alert"][] = [
+	["Kim Wu", "warning"],
+	["Tom Baker", "warning"],
+	["Mia Hall", "alert"],
+	["David Kim", "alert"],
+];
 const TEAMS = ["Worship", "Kids", "Hospitality"];
 const TASKS = ["Book the school gym for launch Sunday", "Order welcome cards", "Draft the first-year budget"];
 const MEETINGS = ["QA vision meeting", "QA orientation"];
@@ -186,6 +192,7 @@ async function fill(
 	const done: string[] = [];
 	let ip = 0;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,
@@ -289,7 +296,7 @@ async function fill(
 						{
 							requestKey: randomUUID(),
 							expectedRevision: "1",
-							input: { name, locality: { city }, confirmed: true },
+							input: { name, locality: { city }, timeZone: "America/Chicago", confirmed: true },
 						} as never,
 					),
 				),
@@ -476,6 +483,25 @@ async function fill(
 			),
 		);
 		done.push(`follow-up ${name}`);
+	}
+
+	const limits = (await rows(admin, sql`SELECT warning_days,alert_days FROM plant WHERE id=${plantId}`))[0] as {
+		warning_days: number;
+		alert_days: number;
+	};
+	for (const [name, level] of QUIET) {
+		const person = (await personId(name))!;
+		const days =
+			level === "warning" ? Math.ceil((limits.warning_days + limits.alert_days) / 2) : limits.alert_days + 16;
+		const moved = await admin.transaction(async (tx) => {
+			const recent = await tx.execute(sql`UPDATE person SET created_at=clock_timestamp()-make_interval(days=>${days})
+				WHERE id=${person.id} AND created_at>clock_timestamp()-make_interval(days=>${limits.warning_days}) RETURNING id`);
+			if (!recent.rows.length) return false;
+			await tx.execute(sql`UPDATE audit_event SET occurred_at=clock_timestamp()-make_interval(days=>${days})
+				WHERE tenant_id=${plantId} AND subject_id=${person.id} AND occurred_at>clock_timestamp()-make_interval(days=>${days})`);
+			return true;
+		});
+		if (moved) done.push(`no activity for ${days} days ${name}`);
 	}
 
 	if (!(await rows(admin, sql`SELECT 1 FROM document WHERE tenant_id=${plantId} AND title=${DOCUMENT}`)).length) {
@@ -1009,7 +1035,7 @@ async function multiplication(m: Multiplication): Promise<void> {
 		people: accountPersonProducer,
 		addressBlocked: () => sql`false`,
 		enqueueMail: async (_tx, mail) => {
-			const proof = /#proof=(\S+)/.exec(mail.text)?.[1];
+			const proof = /(?:#proof=|\/join\/)(\S+)/.exec(mail.text)?.[1];
 			if (proof) proofs.set(mail.invitationId, decodeURIComponent(proof));
 			return "";
 		},

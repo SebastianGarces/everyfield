@@ -664,7 +664,7 @@ test("INV-email-safety: production sends the typed address on all four paths, wi
 	const nowEmail = firstRow(emailsIn(nowCall));
 	assert.equal(nowCall.path, "/emails/batch");
 	assert.deepEqual(Object.keys(nowEmail), ["from", "to", "subject", "html", "text"]);
-	assert.equal(nowEmail.from, keys.from);
+	assert.equal(nowEmail.from, `Everyfield <${keys.from}>`);
 	assert.deepEqual(nowEmail.to, ["real.production@example.com"]);
 
 	const scheduled = await handOff([typed], resend.transport);
@@ -686,7 +686,7 @@ test("INV-email-safety: production sends the typed address on all four paths, wi
 			method: "POST",
 			path: "/emails/batch",
 			idempotencyKey: batchKey,
-			body: [{ from: keys.from, to: [TYPED], subject: "Hello", html: "<p>Hello</p>", text: "Hello" }],
+			body: [{ from: `Everyfield <${keys.from}>`, to: [TYPED], subject: "Hello", html: "<p>Hello</p>", text: "Hello" }],
 		},
 	]);
 
@@ -838,6 +838,7 @@ test("a password-reset request reaches the capture outbox within one runner tick
 		async () => {
 			const delivery: (() => Promise<void>)[] = [];
 			const identity = createIdentityService({
+				signup: "open",
 				db: f.db,
 				authDb: f.admin,
 				admissionDb: f.db,

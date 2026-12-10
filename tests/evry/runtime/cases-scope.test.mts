@@ -361,10 +361,12 @@ test("AC:INH-REGRESSION-CAPABILITIES what Evry can do follows the current catalo
 		);
 		assert.deepEqual(probe.offered, [...new Set(expected)].sort(), "the tools are the current catalog");
 		assert.deepEqual(
-			[...expected, ...probe.tools].filter((o) =>
-				/coach|private_?care|\bcare\b|pastoral|spiritual|prayer|code|shell|eval\b|python|javascript|fetch|browse/i.test(
-					o,
-				),
+			[...expected, ...probe.tools].filter(
+				(o) =>
+					o !== "associations.listCodes" &&
+					/coach|private_?care|\bcare\b|pastoral|spiritual|prayer|code|shell|eval\b|python|javascript|fetch|browse/i.test(
+						o,
+					),
 			),
 			[],
 		);

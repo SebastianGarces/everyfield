@@ -1,7 +1,14 @@
 import { appPage } from "@everyfield/contracts/wiki";
 import { z } from "zod";
 import { plainText } from "../../../components/markdown.ts";
-import { review, type Review } from "../review/model.ts";
+import {
+	review,
+	shareCode,
+	signupShare,
+	type InvitationShare,
+	type Review,
+	type SignupShare,
+} from "../review/model.ts";
 
 export const conversation = z.object({
 	id: z.string(),
@@ -100,6 +107,7 @@ const sourceRow = z.object({
 		"item",
 		"seat",
 		"invitation",
+		"signup_code",
 		"connection",
 		"step",
 		"relationship",
@@ -197,6 +205,14 @@ export const readConversation = z.object({
 		z.string(),
 		z.lazy(() => review.nullable()),
 	),
+	invitationShares: z.record(
+		z.string(),
+		z.lazy(() => shareCode),
+	),
+	signupCodes: z.record(
+		z.string(),
+		z.lazy(() => signupShare),
+	),
 	more: z.boolean(),
 });
 export type ReadConversation = z.infer<typeof readConversation>;
@@ -240,6 +256,8 @@ export type State = {
 	sends: readonly Send[];
 	live: Readonly<Record<string, string>>;
 	reviews: Readonly<Record<string, Review | null>>;
+	invitationShares: Readonly<Record<string, InvitationShare>>;
+	signupCodes: Readonly<Record<string, SignupShare>>;
 };
 
 export const EMPTY: State = {
@@ -250,6 +268,8 @@ export const EMPTY: State = {
 	sends: [],
 	live: {},
 	reviews: {},
+	invitationShares: {},
+	signupCodes: {},
 };
 
 export const UNSHOWN = new Set(["evry.readDraft", "evry.updateDraft", "evry.readReview"]);
@@ -265,8 +285,16 @@ export function opened(read: ReadConversation): State {
 		...merge({ ...EMPTY, conversation: read.conversation }, read.events),
 		activeTurnId: read.run?.turnId ?? null,
 		reviews: read.reviews,
+		invitationShares: read.invitationShares,
+		signupCodes: read.signupCodes,
 	};
 }
+
+export const shared = (state: State, read: Pick<ReadConversation, "invitationShares" | "signupCodes">): State => ({
+	...state,
+	invitationShares: { ...state.invitationShares, ...read.invitationShares },
+	signupCodes: { ...state.signupCodes, ...read.signupCodes },
+});
 
 export const cursor = (state: State) => state.events.at(-1)?.sequence ?? 0;
 
@@ -295,7 +323,14 @@ export function merge(state: State, incoming: readonly ConversationEvent[]): Sta
 
 type Block =
 	| { kind: "text"; sequence: number; text: string; withheld: boolean }
-	| { kind: "result"; sequence: number; operation: string; result: SourceResult; originalTotal: number | null }
+	| {
+			kind: "result";
+			sequence: number;
+			operation: string;
+			input: unknown;
+			result: SourceResult;
+			originalTotal: number | null;
+	  }
 	| { kind: "review"; sequence: number; proposalId: string; target: string | null };
 
 export type TurnEnd = { state: "completed" | "stopped" | "failed"; reason: StopReason; error: ProjectedError | null };
@@ -378,6 +413,7 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 						kind: "result",
 						sequence: e.sequence,
 						operation: e.body.operation,
+						input: e.body.input,
 						result: e.body.result,
 						originalTotal: e.body.originalTotal ?? null,
 					});

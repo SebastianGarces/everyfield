@@ -446,3 +446,24 @@ test("INV-lint: free-form versions of every banned look still fail under apps/we
 		"16 serif",
 	]);
 });
+
+test("INV-lint: an em dash in product copy fails, in JSX text or a string; a hyphen, an en dash and marketing copy pass", () => {
+	const feature = "apps/web/src/features/x/Card.tsx";
+	const ui = "packages/ui/src/x/Note.tsx";
+	const marketing = "apps/web/src/marketing/x/Hero.tsx";
+	const source = `export function Card({ name }) {
+	const title = \`\${name} — reached\`;
+	return (
+		<section>
+			<h2>{title}</h2>
+			<p>Plan the launch — then invite</p>
+			<p>{"Nov 5 — Dec 3"}</p>
+			<p>A well-known plan, Nov 5–Dec 3: it works.</p>
+		</section>
+	);
+}
+`;
+	assert.deepEqual(at(feature, lint({ [feature]: source })), ["2 em-dash", "6 em-dash", "7 em-dash"]);
+	assert.deepEqual(at(ui, lint({ [ui]: source })), ["2 em-dash", "6 em-dash", "7 em-dash"]);
+	assert.deepEqual(lint({ [marketing]: source }), []);
+});

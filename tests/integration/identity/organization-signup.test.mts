@@ -32,7 +32,7 @@ async function verify(email: string) {
 	await f.dispatch();
 	const link = f.effects.find((v) => v.to === email && v.text.startsWith("Verify your email"));
 	assert.ok(link);
-	const proof = new URL(link.text.split("\n")[2]!).searchParams.get("token");
+	const proof = new URL(link.text.match(/https?:\/\/\S+/)![0]).searchParams.get("token");
 	assert.ok(proof);
 	assert.deepEqual(await (await f.req("verify-email", { proof })).json(), { status: "email_verified" });
 }
@@ -61,7 +61,7 @@ for (const [n, kind, accountKind, organizationName] of [
 			password,
 			requestKey: randomUUID(),
 		});
-		assert.deepEqual(await registered.json(), { status: "continue_identity_proof" });
+		assert.deepEqual(await registered.json(), { status: "signed_in", next: "/onboarding" });
 		const pending = [
 			{
 				state: "pending_domain",
@@ -152,7 +152,7 @@ for (const [n, kind, accountKind, organizationName] of [
 			password,
 			requestKey: randomUUID(),
 		});
-		assert.deepEqual(await registered.json(), { status: "continue_identity_proof" });
+		assert.deepEqual(await registered.json(), { status: "signed_in", next: "/onboarding" });
 		await f.db.execute(querySql`UPDATE account a SET registration_organization_name=NULL FROM auth_user u
  WHERE u.id=a.auth_user_id AND u.email=${email}`);
 		const pending = [

@@ -1,18 +1,24 @@
 "use client";
 
 import { DISCOVERY_HOME } from "@everyfield/contracts/identity";
-import { DISCOVERY_CHATS_STAY } from "@everyfield/contracts/onboarding";
+import { carriedChoices, DISCOVERY_CHATS_STAY } from "@everyfield/contracts/onboarding";
 import { Checkbox, InlineAlert } from "@everyfield/ui/controls";
 import { useState } from "react";
-import { basicsInput, type Relationship, type State } from "../model";
+import type { Relationship, State } from "../model";
 import { ChoiceCard, Notice, StepFooter, StepHeading } from "../parts";
 import type { Actions } from "../store";
 import { loadPage } from "../../identity/api";
 import { BasicsForm } from "./Basics";
+import { FirstInvitationDisclosure } from "../../organizations/Disclosure";
 
 type Props = { state: State; actions: Actions };
 
-export function CreateChurch({ state, actions, onBack }: Props & { onBack?: () => void }) {
+export function CreateChurch({
+	state,
+	actions,
+	onBack,
+	connectsTo = null,
+}: Props & { onBack?: () => void; connectsTo?: string | null }) {
 	return (
 		<section data-onboarding-step="church">
 			<StepHeading title="Start your church">
@@ -25,9 +31,10 @@ export function CreateChurch({ state, actions, onBack }: Props & { onBack?: () =
 				busy={state.pending === "createPlant"}
 				onBack={onBack}
 				submitLabel="Create church"
-				onSubmit={() => void actions.run("createPlant", basicsInput(state.drafts.basics))}
+				onSubmit={(basics) => void actions.run("createPlant", basics)}
 			>
 				<p className="text-sm text-text-2 text-pretty">{SEAT_LINE}</p>
+				{connectsTo ? <FirstInvitationDisclosure organizationName={connectsTo} /> : null}
 			</BasicsForm>
 		</section>
 	);
@@ -114,9 +121,9 @@ export function ConvertDiscovery({ state, actions, names }: Props & { names: Rec
 				busy={state.pending === "convertDiscovery"}
 				onBack={() => loadPage(DISCOVERY_HOME)}
 				submitLabel="Create church"
-				onSubmit={() =>
+				onSubmit={(basics) =>
 					void actions.run("convertDiscovery", {
-						...basicsInput(state.drafts.basics),
+						...basics,
 						discoveryId: profile.discoveryId,
 						relationships: profile.relationships
 							.filter((r) => !ending.has(r.relationshipId))
@@ -125,7 +132,7 @@ export function ConvertDiscovery({ state, actions, names }: Props & { names: Rec
 								organization: r.organization,
 								expectedRelationshipRevision: r.revision,
 								expectedConsentRevision: r.consentRevision,
-								choices: r.choices,
+								choices: carriedChoices(r),
 							})),
 						ended: profile.relationships
 							.filter((r) => ending.has(r.relationshipId))
@@ -147,11 +154,21 @@ export function ConvertDiscovery({ state, actions, names }: Props & { names: Rec
 									<p className="text-sm font-medium text-ink">
 										{nameOf(r)} <span className="font-normal text-text-3">· {kindLabel(r)}</span>
 									</p>
-									<p className="mt-0.5 text-xs text-text-2" aria-live="polite">
-										{ends
-											? `Your connection with ${nameOf(r)} ends when the church is created.`
-											: `${nameOf(r)} stays connected to your church. It sees nothing new unless you choose to share.`}
-									</p>
+									<div aria-live="polite">
+										{ends ? (
+											<p className="mt-0.5 text-xs text-text-2">
+												{`Your connection with ${nameOf(r)} ends when the church is created.`}
+											</p>
+										) : r.fromCode ? (
+											<div className="mt-2">
+												<FirstInvitationDisclosure organizationName={nameOf(r)} />
+											</div>
+										) : (
+											<p className="mt-0.5 text-xs text-text-2">
+												{`${nameOf(r)} stays connected to your church. It sees nothing new unless you choose to share.`}
+											</p>
+										)}
+									</div>
 									<div className="mt-2">
 										<Checkbox
 											checked={ends}

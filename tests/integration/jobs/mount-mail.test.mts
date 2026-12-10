@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { closeDatabase } from "../../../packages/db/src/client.ts";
 import { sql } from "../../../packages/db/src/query.ts";
-import { owner, sessionId } from "../../../packages/contracts/src/common/index.ts";
+import { churchDay, dateText, owner, sessionId, zoneAbbr } from "../../../packages/contracts/src/common/index.ts";
 import { RequestActor, type WriteTx } from "../../../packages/domain/src/access/index.ts";
 import { executeWrites, gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import { testDatabase } from "../../support/test-database.mts";
@@ -116,7 +116,14 @@ async function connection() {
 }
 
 const BRANDED = '<table role="presentation"><tr><td>Everyfield</td></tr></table>';
-const day = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
+const expiryLine = async (invitationId: string, at: Date) => {
+	const [{ zone }] = (
+		await admin.execute(
+			sql`SELECT p.timezone AS zone FROM relationship_invitation r JOIN plant p ON p.id=r.plant_id WHERE r.invitation_id=${invitationId}`,
+		)
+	).rows as [{ zone: string }];
+	return `This request works until ${dateText(churchDay(at, zone))} (${zoneAbbr(zone, at)}).`;
+};
 
 before(() => resend.take());
 after(async () => {
@@ -182,7 +189,7 @@ test("INV-mount-mail: one tick sends the identity, relationship, settings and on
 			{
 				requestKey: randomUUID(),
 				expectedRevision: "1",
-				input: { name: "Harvest Point", locality: { city: "Boston" }, confirmed: true },
+				input: { name: "Harvest Point", locality: { city: "Boston" }, timeZone: "America/Chicago", confirmed: true },
 			} as never,
 		),
 	);
@@ -236,7 +243,7 @@ test("INV-mount-mail: one tick sends the identity, relationship, settings and on
 		[BRANDED],
 		"email_verification/ goes out with its own HTML part",
 	);
-	assert.equal(sent(invitee, /asks to connect on Everyfield$/).length, 1, "relationship/");
+	assert.equal(sent(invitee, /asks to connect Harvest Point with First Church$/).length, 1, "relationship/");
 	assert.equal(sent(newAddress, /./).length, 1, "email-change/");
 	assert.equal(sent(changer.email, "Your Everyfield password changed").length, 1, "security/");
 	assert.equal(sent(founder.email, "Your church is set up").length, 1, "onboarding/");
@@ -249,11 +256,12 @@ test("INV-mount-mail: one tick sends the identity, relationship, settings and on
 	assert.deepEqual(await mailState(association), ["accepted"]);
 
 	const [request] = sent(invitee, /./);
+	const requestText = (request!.body as { text: string }).text;
 	assert.ok(
-		(request!.body as { text: string }).text.includes(
-			`It works until ${day.format(new Date(invitation.expiresAt))} (UTC).`,
-		),
+		requestText.includes(await expiryLine(invitation.invitationId, new Date(invitation.expiresAt))),
+		requestText,
 	);
+	assert.ok(!requestText.includes("(UTC)"), requestText);
 
 	const quiet = await tick(undefined);
 	for (const name of ["identity-mail", "organization-mail", "settings-mail", "onboarding-mail"])
@@ -326,7 +334,92 @@ test("INV-mount-mail: a relationship invitation resent on day 29 restarts its 30
 	assert.equal(calls.length, 1);
 	const mail = calls[0]!.body as { to: string; text: string };
 	assert.equal(mail.to, invitee);
-	assert.ok(mail.text.includes(`It works until ${day.format(restarted)} (UTC).`), mail.text);
+	assert.ok(mail.text.includes(await expiryLine(made.invitationId, restarted)), mail.text);
 	const original = new Date(new Date(created_at).getTime() + 30 * 86_400_000);
-	assert.ok(!mail.text.includes(day.format(original)), mail.text);
+	assert.ok(!mail.text.includes(await expiryLine(made.invitationId, original)), mail.text);
+});
+
+test("BUG-20e713099: a Discovery connection accepted, declined or ended emails the Discovery account and the organization's Owners and puts it in the bell of its Owners and Admins", async () => {
+	const org = owner.parse(await seed.organization("sending_church", { name: "First Church" }));
+	const [director, staff, member] = await Promise.all([
+		seed.actor(org as never, "owner"),
+		seed.actor(org as never, "admin"),
+		seed.actor(org as never, "member"),
+	]);
+	const jo = await seed.actor(null, "owner", { user: { name: "Jo Planter" } });
+	await admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${jo.id})`);
+	const m = organizationMount()!;
+	const as = <T,>(
+		who: { id: string; session: string },
+		selected: unknown,
+		body: (tx: WriteTx, s: never) => Promise<T>,
+	) =>
+		gatedTransaction(m.db, async (tx) => {
+			const session = sessionId.parse(who.session);
+			if (!(await RequestActor.claimWrite(tx, session, selected as never))) throw Error("unavailable");
+			return body(tx, session as never);
+		});
+	const joOwns = { kind: "account", id: jo.id };
+	const pair = { kind: "discovery", accountId: jo.id, organization: org };
+	const command = (input: unknown, expectedRevision = "1") => ({ requestKey: randomUUID(), expectedRevision, input });
+	const request = async () => {
+		resend.take();
+		const made = (await as(jo, joOwns, (tx, s) =>
+			m.adapter["associations.invite"](tx, s, joOwns as never, command({ pair, recipientEmail: director.email })),
+		)) as { invitationId: string };
+		await tick({ organization: organizationMailPass(transport()) });
+		const [mail] = resend.take().filter((c) => (c.body as { to: string }).to === director.email);
+		const url = (mail!.body as { text: string }).text.match(/Review request: (\S+)/)![1]!;
+		return { invitationId: made.invitationId, proof: url.split("#")[1]! };
+	};
+	const receipts = async () => {
+		await tick({ onboarding: onboardingMailPass(transport()) });
+		return resend
+			.take()
+			.map((c) => c.body as { to: string; subject: string; from: string })
+			.map((b) => [b.to, b.subject, b.from])
+			.sort();
+	};
+	const bell = async (title: string) =>
+		(
+			await admin.execute(
+				sql`SELECT recipient_id FROM notice WHERE tenant_id=${org.id} AND title=${title} ORDER BY recipient_id`,
+			)
+		).rows.map((r) => r.recipient_id);
+	const owners = [director.id, staff.id].sort();
+	const mailed = (subject: string) =>
+		[jo.email, director.email].map((to) => [to, subject, "Everyfield <everyfield@example.test>"]).sort();
+
+	const first = await request();
+	await as(director, org, (tx, s) =>
+		m.adapter["associations.acceptInvitation"](tx, s, org as never, command({ ...first, decision: "accept" })),
+	);
+	assert.deepEqual(await receipts(), mailed("Jo Planter and First Church are now connected on Everyfield"));
+	assert.deepEqual(await bell("Connected: Jo Planter"), owners);
+
+	const [link] = (await admin.execute(sql`SELECT id FROM affiliation WHERE account_id=${jo.id} AND ended_at IS NULL`))
+		.rows as [{ id: string }];
+	await as(director, org, (tx, s) =>
+		m.adapter["associations.end"](
+			tx,
+			s,
+			org as never,
+			command({ relationshipId: link.id, pair, confirmed: true, reason: null }),
+		),
+	);
+	assert.deepEqual(await receipts(), mailed("Jo Planter and First Church are no longer connected"));
+	assert.deepEqual(await bell("Connection ended: Jo Planter"), owners);
+
+	const second = await request();
+	await as(director, org, (tx, s) =>
+		m.adapter["associations.declineInvitation"](
+			tx,
+			s,
+			org as never,
+			command({ invitationId: second.invitationId, decision: "decline" }),
+		),
+	);
+	assert.deepEqual(await receipts(), mailed("First Church declined Jo Planter's connection request"));
+	assert.deepEqual(await bell("Connection request declined: Jo Planter"), owners);
+	assert.ok(!owners.includes(member.id));
 });

@@ -2,6 +2,7 @@ import {
 	acceptOfferedSeatInvitationRequest,
 	acceptSeatInvitationRequest,
 	invitationDescriptionResult,
+	invitationViewerFit,
 	respondResidentInvitationRequest,
 	type InvitationSubject,
 } from "@everyfield/contracts/identity";
@@ -34,6 +35,7 @@ export const invitationRead = z.object({
 	description: z.unknown(),
 	zone: z.string(),
 	session: z.enum(["signed_out", "pending_domain", "active", "unavailable"]),
+	fit: invitationViewerFit.optional(),
 	mailDelayed: z.literal(true).optional(),
 });
 export type InvitationRead = z.infer<typeof invitationRead>;

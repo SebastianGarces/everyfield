@@ -12,7 +12,7 @@ import {
 	withOutcome,
 } from "../../../apps/web/src/features/followups/model.ts";
 import { ownerText } from "../../../apps/web/src/features/tasks/model.ts";
-import { localInputAt } from "../../../apps/web/src/components/time.ts";
+import { churchMinute } from "../../../packages/contracts/src/common/index.ts";
 
 const now = new Date("2026-10-21T15:00:00.000Z");
 const zone = "America/Chicago";
@@ -41,7 +41,7 @@ test("AC:TARGET-MTG-022 contacted needs the person to say when; the time is neve
 test("AC:TARGET-MTG-022 a time in the future is refused before any request; a past time keeps its instant", () => {
 	const base = { ...pickOutcome(emptyDraft(), "contacted"), when: "earlier" };
 	const future = new Date(now.getTime() + 60_000);
-	const local = (d) => localInputAt(d.getTime(), zone);
+	const local = (d) => churchMinute(d.getTime(), zone);
 	const refused = outcomeInput({ ...base, at: local(future) }, { completable: true, now, zone });
 	assert.equal(refused.ok, false);
 	assert.deepEqual(Object.keys(refused.errors), ["at"]);

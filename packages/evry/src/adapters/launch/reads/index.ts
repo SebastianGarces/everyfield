@@ -1,4 +1,4 @@
-import { dayText, localDate } from "@everyfield/contracts/common";
+import { churchDay, dayText, localDate } from "@everyfield/contracts/common";
 import { countdown, GUEST_NAME_MAX, type History, type Milestone, type Plan } from "@everyfield/contracts/launch";
 import type { Transaction } from "@everyfield/db/client";
 import { createLaunchReader } from "@everyfield/domain/launch";
@@ -7,6 +7,8 @@ import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/type
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { plantAdmin, plantSeat } from "../../native.ts";
+import { phaseName } from "../../../catalog/labels.ts";
+import { PHASE_GUIDANCE } from "./phase-guidance.ts";
 
 const reader = createLaunchReader();
 
@@ -88,14 +90,13 @@ export const readCountdown = {
 			label: "Launch Sunday",
 			fields: { status: facts.status, plannedDate: facts.plannedDate, daysLeft: facts.daysLeft },
 		};
-		return result("launch.readCountdown", [row], facts);
+		return result("launch.readCountdown", [row], {
+			...facts,
+			phase: `Phase ${plan.phase}, ${phaseName(plan.phase)}`,
+			phaseGuidance: PHASE_GUIDANCE[plan.phase] ?? null,
+		});
 	},
 } satisfies ReadAdapter<Record<string, never>>;
-
-const localDayOf = (at: string, timeZone: string) =>
-	new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-		new Date(at),
-	);
 
 const isOpen = (status: string) => status !== "complete" && status !== "no_longer_needed";
 const done = (m: Milestone) => m.completion !== null && !m.needsReview;
@@ -129,7 +130,7 @@ export const readWorkspace = {
 					done: m.tasks.filter((t) => t.status === "complete").length,
 					total: m.tasks.length,
 					completed: done(m),
-					completedOn: m.completion ? dayText(localDayOf(m.completion.at, plan.timeZone), { weekday: "short" }) : null,
+					completedOn: m.completion ? dayText(churchDay(m.completion.at, plan.timeZone), { weekday: "short" }) : null,
 					completedBy: m.completion ? (m.completion.by?.displayName ?? "A former account") : null,
 					needsReview: m.needsReview,
 					openTasks: open.length,
@@ -301,7 +302,7 @@ export const readJournal = {
 		const history = await loaded(tx, (t) => reader.readJournal(t, actor.authority));
 		if (!history) return unloaded("launch.readJournal");
 		const since = input.since;
-		const entries = history.entries.filter((e) => !since || localDayOf(e.at, history.timeZone) >= since);
+		const entries = history.entries.filter((e) => !since || churchDay(e.at, history.timeZone) >= since);
 		return result(
 			"launch.readJournal",
 			entries.map((e) => entryRow(e, history.timeZone)),

@@ -71,6 +71,7 @@ import { READ_DOMAINS } from "../../../../packages/evry/src/catalog/catalog.ts";
 import { invokeRead } from "../../../../packages/evry/src/catalog/invoke.ts";
 import type { ReadAdapter } from "../../../../packages/evry/src/catalog/types.ts";
 import { z } from "../../../../packages/evry/node_modules/zod/index.js";
+import { oversightDigest, planterDigest } from "../../../../packages/evry/src/adapters/notifications/reads/index.ts";
 import { ok, type Actor } from "../../../support/fixture.mts";
 import { church } from "../../intelligence/assessment-church.mts";
 
@@ -115,15 +116,49 @@ export function settled(value: unknown, ids: Partial<Ids> = {}): unknown {
 	return JSON.parse(out);
 }
 
+export function setClock(now: () => number) {
+	const Host = globalThis.Date;
+	globalThis.Date = new Proxy(Host, {
+		construct: (target, args, newTarget) => Reflect.construct(target, args.length ? args : [now()], newTarget),
+		apply: () => new Host(now()).toString(),
+		get: (target, property, receiver) => (property === "now" ? now : Reflect.get(target, property, receiver)),
+	});
+	return () => {
+		globalThis.Date = Host;
+	};
+}
+async function pinned<T>(at: Date, run: () => Promise<T>): Promise<T> {
+	const restore = setClock(() => at.getTime());
+	try {
+		return await run();
+	} finally {
+		restore();
+	}
+}
+const DIGESTS = new Set<string>([planterDigest.operation, oversightDigest.operation]);
+
 const adapters = Object.values(READ_DOMAINS).flat() as unknown as readonly ReadAdapter<unknown>[];
 type Shape = { properties?: Record<string, unknown>; required?: string[]; oneOf?: Shape[]; anyOf?: Shape[] };
 
-export async function world(prefix: string) {
-	const c = await church(prefix);
-	try {
-		return await build(c);
-	} catch (error) {
+async function followSchemaClock(c: Awaited<ReturnType<typeof church>>) {
+	const host = Date.now;
+	const { ms } = await c.one<{ ms: number }>(sql`SELECT (extract(epoch FROM clock_timestamp()) * 1000)::float8 AS ms`);
+	const offset = ms - host() - 5;
+	return setClock(() => host() + offset);
+}
+
+export async function world(prefix: string, clock?: Date) {
+	const c = await church(prefix, { clock });
+	let restore = () => {};
+	const close = async () => {
+		restore();
 		await c.database.close();
+	};
+	try {
+		if (clock) restore = await followSchemaClock(c);
+		return { ...(await build(c)), close };
+	} catch (error) {
+		await close();
 		throw error;
 	}
 }
@@ -409,6 +444,8 @@ async function build(c: Awaited<ReturnType<typeof church>>) {
 	const signals = createSignals();
 	const launch = createLaunchReader();
 	const day = (n: number) => c.day(n);
+	const readingAt = new Date();
+	const reading = () => new Date(readingAt);
 
 	type Read = readonly [name: string, run: () => Promise<unknown>];
 	function reads(v: Viewer, kind: Kind, target: Ids = ids, citation = "coverage.filled"): Read[] {
@@ -526,18 +563,15 @@ async function build(c: Awaited<ReturnType<typeof church>>) {
 				];
 			case "digest":
 				return [
-					["digest.previewPlanter", () => previewPlanterDigest(db, a, { plantId: P.id }, () => new Date())],
-					[
-						"digest.previewOversight",
-						() => previewOversightDigest(db, a, { organizationId: org.id }, () => new Date()),
-					],
+					["digest.previewPlanter", () => previewPlanterDigest(db, a, { plantId: P.id }, reading)],
+					["digest.previewOversight", () => previewOversightDigest(db, a, { organizationId: org.id }, reading)],
 					[
 						"digest.planter mail",
 						async () => {
 							const made = await compilePlanterDigest(db, {
 								plant: P.id,
 								recipient: seated[v].id,
-								asOf: new Date().toISOString(),
+								asOf: readingAt.toISOString(),
 								through: day(7),
 							});
 							return renderPlanterDigest({ start: day(0), end: day(7), today: day(0) as never, ...made });
@@ -689,7 +723,8 @@ async function build(c: Awaited<ReturnType<typeof church>>) {
 			.filter((adapter) => adapter.allowed(evryActor(who[v])) && evryInputs(adapter, ids).length === 0)
 			.map((adapter) => adapter.operation);
 	async function evry(a: RequestActor, adapter: ReadAdapter<unknown>, input: unknown) {
-		return invokeRead(db, evryActor(a), adapter, input);
+		const run = () => invokeRead(db, evryActor(a), adapter, input);
+		return DIGESTS.has(adapter.operation) ? pinned(readingAt, run) : run();
 	}
 
 	async function outcome(run: () => Promise<unknown>) {
@@ -735,7 +770,6 @@ async function build(c: Awaited<ReturnType<typeof church>>) {
 		refreshNetwork,
 		networkGroups,
 		directoryHealth,
-		close: () => database.close(),
 	};
 }
 export type World = Awaited<ReturnType<typeof world>>;

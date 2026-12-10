@@ -47,6 +47,7 @@ export async function seedLaunchEvry(env: {
 	const { admin, runtime, authDb, secret, origin } = env;
 	let ip = 1;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,
@@ -108,7 +109,12 @@ export async function seedLaunchEvry(env: {
 				onboarding.createPlant(tx, ctx(owner, { kind: "account", id: owner.accountId }), {
 					requestKey: randomUUID(),
 					expectedRevision: "1",
-					input: { name, locality: { city, stateProvince: "TX", country: "US" }, confirmed: true },
+					input: {
+						name,
+						locality: { city, stateProvince: "TX", country: "US" },
+						timeZone: "America/Chicago",
+						confirmed: true,
+					},
 				} as never),
 			)) as never,
 			`createPlant ${name}`,

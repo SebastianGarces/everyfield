@@ -200,7 +200,6 @@ const settings = sectionOperations({
 	}),
 	organizationEffects,
 	effects: { replan: async () => assert.fail("a profile save plans no zone change") },
-	suppression: async () => "unavailable",
 });
 
 test("AC:SCHEMA-001 every owner-bound reference takes its own parent and refuses a foreign one, task due and child shapes hold, profile requests refuse forged fields, and the account context grants no plant", async () => {

@@ -1,7 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { SaveLane, type LaneOptions } from "../../components/save/model.ts";
+import { SaveLane, type LaneOptions, type Notice, type Wait } from "../../components/save/model.ts";
 import type { Report } from "./bulk.tsx";
-import { problemText, type TaskCounts, type TaskItem } from "./model.ts";
+import { problemText, type Invitee, type TaskCounts, type TaskItem } from "./model.ts";
 import type { EditForm } from "./TaskDialog.tsx";
 import type { DetailState, PanelEdit } from "./TaskSheet.tsx";
 import type { TasksAnswer } from "./TasksScreen.tsx";
@@ -10,10 +10,24 @@ export type TaskForm = EditForm | (PanelEdit & { problem?: string });
 export const NEW = "new";
 export const BULK = "bulk";
 
+export type LaneView = {
+	notice: Notice | null;
+	editing: TaskForm | null;
+	wait: Wait;
+	dismiss: () => void;
+};
+
+export type LanesView = {
+	of: (id: string) => LaneView;
+	notices: [string, LaneView][];
+};
+
+const IDLE: LaneView = { notice: null, editing: null, wait: null, dismiss: () => {} };
+
 export class Lanes {
 	#lanes = new Map<string, SaveLane<TaskForm>>();
 	#listeners = new Set<() => void>();
-	#version = 0;
+	#view: LanesView | null = null;
 	readonly #options: (id: string) => LaneOptions;
 	constructor(options: (id: string) => LaneOptions) {
 		this.#options = options;
@@ -22,20 +36,31 @@ export class Lanes {
 		let lane = this.#lanes.get(id);
 		if (!lane) {
 			lane = new SaveLane<TaskForm>(this.#options(id));
-			lane.subscribe(() => {
-				this.#version++;
-				for (const l of this.#listeners) l();
-			});
+			lane.subscribe(this.changed);
 			this.#lanes.set(id, lane);
 		}
 		return lane;
 	};
-	notices = (): [string, SaveLane<TaskForm>][] => [...this.#lanes].filter(([, l]) => l.get().notice !== null);
+	changed = () => {
+		this.#view = null;
+		for (const l of this.#listeners) l();
+	};
 	subscribe = (listener: () => void) => {
 		this.#listeners.add(listener);
 		return () => void this.#listeners.delete(listener);
 	};
-	version = () => this.#version;
+	view = (): LanesView => (this.#view ??= this.#capture());
+	#capture(): LanesView {
+		const views = new Map<string, LaneView>();
+		for (const [id, lane] of this.#lanes) {
+			const { notice, editing } = lane.get();
+			views.set(id, { notice, editing, wait: lane.wait(), dismiss: lane.dismiss });
+		}
+		return {
+			of: (id) => views.get(id) ?? IDLE,
+			notices: [...views].filter(([, v]) => v.notice !== null),
+		};
+	}
 }
 
 export type TasksPageData = {
@@ -89,9 +114,10 @@ export type TasksStore = StoreApi<TasksState>;
 
 export function createTasksStore(init: {
 	opened: TasksAnswer["opened"];
+	invitee?: Invitee | null;
 	report: NonNullable<LaneOptions["report"]>;
 }): TasksStore {
-	let formLane: string | null = null;
+	let formLane: string | null = init.invitee ? NEW : null;
 	let bulkHeld: readonly string[] = [];
 	let bulkChosen: readonly string[] = [];
 	const loading = new Set<string>();
@@ -112,10 +138,11 @@ export function createTasksStore(init: {
 			lanes.of(formLane).close();
 			formLane = null;
 		};
+		if (init.invitee) lanes.of(NEW).open({ kind: "edit", task: null, invitee: init.invitee });
 		return {
 			details: init.opened ? { [init.opened.task.id]: { status: "ok", ...init.opened } } : {},
 			openId: init.opened?.task.id ?? null,
-			dialogFor: null,
+			dialogFor: init.invitee ? NEW : null,
 			deleting: null,
 			lanes,
 			actions: {
@@ -146,6 +173,8 @@ export function createTasksStore(init: {
 				leaveForm,
 				holdBulk: (ids) => {
 					bulkHeld = ids;
+					for (const id of ids) lanes.of(id);
+					lanes.changed();
 				},
 				startBulk: (chosen, start) => {
 					bulkChosen = chosen;
@@ -153,6 +182,7 @@ export function createTasksStore(init: {
 						start();
 					} finally {
 						bulkChosen = [];
+						lanes.changed();
 					}
 				},
 			},

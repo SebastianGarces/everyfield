@@ -28,7 +28,11 @@ export const contextualTemplatesRequest = z.strictObject({
 	meetingId: recordId.optional(),
 	teamId: recordId.optional(),
 });
-export const printAgendaRequest = z.strictObject({ meetingId: recordId });
+export const printAgendaRequest = z.strictObject({
+	meetingId: recordId,
+	sheet: z.enum(["agenda", "sign-in"]).optional(),
+});
+export const meetingChoicesRequest = z.strictObject({ templateId });
 const contextInput = {
 	templateId,
 	format: documentFormat,

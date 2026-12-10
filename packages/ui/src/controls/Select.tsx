@@ -76,7 +76,7 @@ export function Select({
 					collisionPadding={12}
 					className={cn(
 						popSurface,
-						"max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden",
+						"max-h-[min(360px,var(--radix-select-content-available-height))] max-w-(--radix-select-content-available-width) min-w-[var(--radix-select-trigger-width)] overflow-hidden",
 					)}
 				>
 					<SelectPrimitive.Viewport>
@@ -101,7 +101,7 @@ function SelectItem({
 		<SelectPrimitive.Item
 			value={option.value}
 			disabled={option.disabled}
-			className="relative flex h-[38px] items-center gap-2.5 rounded-md px-2.5 text-md text-ink outline-none select-none data-[disabled]:opacity-45 transition-[background-color] duration-150 data-[highlighted]:bg-surface-2"
+			className="relative flex min-h-[38px] items-center gap-2.5 rounded-md px-2.5 text-md text-ink outline-none select-none data-[disabled]:opacity-45 transition-[background-color] duration-150 data-[highlighted]:bg-surface-2"
 		>
 			<SelectPrimitive.ItemText>{render ? render(option) : option.label}</SelectPrimitive.ItemText>
 			<SelectPrimitive.ItemIndicator className="ml-auto">

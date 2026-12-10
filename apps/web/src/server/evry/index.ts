@@ -2,7 +2,9 @@ import "server-only";
 import type { Database } from "@everyfield/db/client";
 import { EvryRefusal, evryActor, projectError, type EvryActor } from "@everyfield/evry";
 import { readSwitches } from "@everyfield/domain/flags";
+import { cookies } from "next/headers";
 import { after } from "next/server";
+import { viewerZone, ZONE_COOKIE } from "../../components/viewer-zone.ts";
 import { privateHeaders } from "../platform/boundary";
 import { requestDatabase } from "../database";
 import { getViewer } from "../request-context";
@@ -13,7 +15,7 @@ import { runEffects, runTurns } from "./worker";
 export async function requestActor(): Promise<EvryActor> {
 	const viewer = await getViewer();
 	if (viewer.status !== "active" || !viewer.authority) throw new EvryRefusal("access_denied");
-	return evryActor(viewer.authority, viewer.discovery);
+	return evryActor(viewer.authority, viewer.discovery, viewerZone((await cookies()).get(ZONE_COOKIE)?.value));
 }
 
 const status = {

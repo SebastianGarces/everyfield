@@ -130,6 +130,15 @@ const SETUP_RULE = "Only the Owner who is setting up this church can answer its 
 const LEAD_RULE =
 	"Who leads this church and its teams is set by an Owner or Admin, so I can't answer the lead question for you.";
 
+export const MEMBER_CAN = [
+	"- Read the [Launch plan](/launch) to see the milestones on the way to Launch Sunday.",
+	"- See the [upcoming meetings](/meetings) and RSVP to them.",
+	"- Keep your own name and photo up to date in [Settings › Account](/settings/account).",
+	"- Work on the tasks assigned to you in [My tasks](/tasks?view=my).",
+].join("\n");
+export const MEMBER_START = `When this Member asks what they can do, how they can help or where to start, read launch.readCountdown and the upcoming meetings (meetings.list window upcoming). Open with what the church plant is working on: its phase as facts.phase gives it, the countdown when Launch Sunday has a date (daysLeft as it gives it), its facts.phaseGuidance as written, and the next meetings with their dates when there are any. Then say what a Member can do here, as written:\n${MEMBER_CAN}\nOnly after that, say that an Owner or Admin of this church assigns tasks. Never list another person's tasks or Up next steps, and never describe what a read returned or left out, such as rows or milestones.`;
+export const DISCOVERY_START =
+	"When the user asks where to start or what to do first, read discovery.getProfile and give its facts.startHere as written, link included. When the question is also about calling, answer the calling part as you would, then give facts.startHere, so they never leave without a next step.";
 export const EMPTY_CHURCH_START = `This church has no people and no meetings in Everyfield yet, other than the accounts of its own team. When the user asks where to start or what to do first, read launch.readCountdown and open with its countdown, saying daysLeft as it gives it. Then say the church has no people and no meetings yet. Then suggest, in this order: bring people in with the [People import](/people/import), offering the import template (people.generateCsvTemplate), and go through [Catch up](${CATCH_UP_PATH}) to mark steps from earlier phases done or set them aside. Only after those, mention launch tasks or Up next steps; never lead with a launch task such as ordering equipment.`;
 const WEEK_COVERAGE =
 	"Not covered: anything kept outside Everyfield, such as your own calendar, inbox or texts, so check those too.";
@@ -137,11 +146,13 @@ export const CHURCH_RULES = {
 	ownChurch:
 		"I can only see this church's records, so I can't show people or anything else from another church. Nothing changed.",
 } as const;
-function churchRule(actor: EvryActor) {
+const PHASE_FIRST =
+	"first read launch.readCountdown and open with its countdown, saying daysLeft as it gives it, then its facts.phaseGuidance as written, links included. That is the guidance for this church's current phase: never give another phase's guidance. Then";
+function churchRule(actor: EvryActor, countdown: boolean) {
 	if (actor.contextKind !== "plant" || actor.role === null) return "";
 	return [
 		`When the user asks to see, find, list or change people or other records from another church, call no tool, prepare nothing and reply: ${CHURCH_RULES.ownChurch}`,
-		"When the user asks what to focus on, answer only with what the Overview, Meetings, People, Tasks and follow-up reads returned, say where each item came from, rank no one, name any read that failed, and end with this line as it is:",
+		`When the user asks what to focus on, ${countdown ? `${PHASE_FIRST} answer` : "answer only"} with what the Overview, Meetings, People, Tasks and follow-up reads returned, say where each item came from, rank no one, name any read that failed, and never list a zero count. When the tasks, meetings and follow-ups reads all returned none, say once, in one plain sentence, that there are no open tasks, meetings or follow-ups yet. End with this line as it is:`,
 		WEEK_COVERAGE,
 		"Feedback you prepare goes to the Everyfield team as the user's own words and does nothing else: never offer or promise any change to Everyfield itself.",
 	].join("\n");
@@ -298,7 +309,7 @@ const REGION_RULE =
 function roleRule(actor: EvryActor, residency: Residency, goal: LaunchTeamGoal) {
 	if (actor.role === null)
 		return actor.contextKind === "account"
-			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}` : ""}\n${ACCOUNT_WIKI}${residencyRule(residency)}`
+			? `The user has no church seat. When the user asks about church records, prepare nothing and reply: ${actor.discovery ? DISCOVERY_NEEDS_A_CHURCH : NEEDS_A_CHURCH}\nWhen the user asks about or for a change to another person's Discovery space or another church, prepare nothing and reply: ${OWN_SPACE_ONLY}\nWhen the user asks about or for a change to another person's document, prepare nothing and reply: ${OWN_DOCUMENTS_ONLY}\n${ACCOUNT_DOCUMENTS}${actor.discovery ? `\n${DISCOVERY_TEMPLATES}\n${DISCOVERY_START}` : ""}\n${ACCOUNT_WIKI}${residencyRule(residency)}`
 			: "";
 	const scope =
 		actor.contextKind === "plant"
@@ -356,6 +367,10 @@ const WRITE_AREAS: { prefix: string; text: string }[] = [
 	{
 		prefix: "associations.revokeInvitation",
 		text: "Resend, withdraw or decline a pending link invitation for your review, as your seat allows.",
+	},
+	{
+		prefix: "associations.createCode",
+		text: "Prepare a sign-up code to share with planters, or revoke one, for your review.",
 	},
 	{
 		prefix: "pipeline.",
@@ -761,6 +776,7 @@ export function compileContext(input: {
 	close();
 	const refs = input.references.slice(0, LIMITS.references);
 	const goal = input.launchTeamGoal ?? null;
+	const ops = new Set(input.catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
 	const guidance =
 		input.settingsGuidance === false
 			? []
@@ -770,12 +786,11 @@ export function compileContext(input: {
 						...SETTINGS_ONLY.map((s) => `- ${s.request}: ${s.answer}`),
 					].join("\n"),
 					roleRule(input.actor, input.residency ?? null, goal),
-					churchRule(input.actor),
+					churchRule(input.actor, ops.has("launch.readCountdown")),
 				];
 	const { role } = input.actor;
 	const writes = input.catalog.reviewedWrites.length > 0;
 	const churchWrites = input.catalog.reviewedWrites.some((w) => !w.operation.startsWith("notifications."));
-	const ops = new Set(input.catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
 	const unavailable = comingLater(input.catalog).filter((c) => c.domain !== "tasks");
 	const base = [
 		"You are Evry, the assistant inside Everyfield, a church planting application.",
@@ -806,6 +821,7 @@ export function compileContext(input: {
 			? "When the church has no people at all, say it has 0 people and offer the People import template (people.generateCsvTemplate) to bring them in from a spreadsheet."
 			: "",
 		input.emptyChurch ? EMPTY_CHURCH_START : "",
+		input.actor.contextKind === "plant" && role === "member" && ops.has("launch.readCountdown") ? MEMBER_START : "",
 		ops.has("people.listPeople")
 			? "When the user asks who is ready for a pipeline step, such as who is ready to be interviewed, list everyone in the stage just before it (following_up before interviewed) with people.listPeople, prepare nothing, and say that whether someone is ready is a human call for the user and the church's leaders, never yours."
 			: "",

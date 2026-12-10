@@ -33,7 +33,7 @@ import {
 } from "../../../packages/domain/src/organizations/index.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import { enqueueJob, queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
-import { createMailService, suppressionOf, type MailPayload } from "../../../packages/domain/src/jobs/mail.ts";
+import { createMailService, type MailPayload } from "../../../packages/domain/src/jobs/mail.ts";
 import { identityAuth } from "../../../packages/domain/src/identity/auth.ts";
 import { readViewer, RequestActor, type WriteTx } from "../../../packages/domain/src/access/session.ts";
 import { createSeatService } from "../../../packages/domain/src/identity/seats.ts";
@@ -180,7 +180,7 @@ async function plant(a?: Pick<Account, "id" | "session"> & { user: string }) {
 			onboarding.createPlant(
 				tx,
 				{ session: a.session, selected: { kind: "account", id: a.id } },
-				command({ name: "Harvest Point", confirmed: true }, row!.revision),
+				command({ name: "Harvest Point", timeZone: "America/Chicago", confirmed: true }, row!.revision),
 			),
 		),
 	);
@@ -283,7 +283,6 @@ before(async () => {
 		effects: {
 			replan: effect,
 		},
-		suppression: async () => "unavailable",
 		avatarCleanup: {
 			queue: (tx, i) => {
 				if (faults) throw Error("cleanup_intent_fault");
@@ -388,13 +387,17 @@ test("AC:TARGET-IDN-010 AC:TARGET-IDN-011 AC:ROLE43-002 AC:ROLE43-005 scoped set
 test("AC:TARGET-IDN-012 account preferences keep exact category/channel choices independent and scoped", async () => {
 	const a = await seated(await actor());
 	const current = ok(await section(a, { section: "notifications" }));
-	assert.equal(current.values.choices.length, 21);
+	assert.equal(current.values.choices.length, 19);
+	assert.equal(
+		current.values.choices.some((c) => c.category === "planter_digest"),
+		false,
+		"a Member is not offered the church digest",
+	);
 	assert.deepEqual(
 		current.values.choices.filter((c) => c.category === "scheduled_email_unsubscribe"),
 		[{ category: "scheduled_email_unsubscribe", channel: "in_app", enabled: true }],
 	);
 	assert.equal(current.values.oversightCadence, null);
-	assert.equal(current.values.suppression, "unavailable");
 	const saved = ok(
 		await save(
 			a,
@@ -419,11 +422,65 @@ test("AC:TARGET-IDN-012 account preferences keep exact category/channel choices 
 	denied(
 		await save(a, command({ section: "notifications", patch: { kind: "oversight_cadence", cadence: "daily" } }, "2")),
 	);
-	await plant();
+	denied(
+		await save(a, command({ section: "notifications", patch: { kind: "planter_cadence", cadence: "daily" } }, "2")),
+	);
+	await admin.update(t.seat).set({ role: "admin", revision: "2" }).where(eq(t.seat.account_id, a.id));
 	const cadence = ok(
 		await save(a, command({ section: "notifications", patch: { kind: "planter_cadence", cadence: "daily" } }, "2")),
 	);
 	assert.equal(cadence.current.values.planterCadence, "daily");
+});
+
+test("AC:CASE-NTF-007 one Save of a Daily 7:00 PM church digest persists, its Owner and Admin inherit Daily, and a Member is not offered the church digest", async () => {
+	const f = await plant(),
+		adminActor = await seat(f.p),
+		member = await seat(f.p, "member");
+	const before = ok(await section(f.a, { section: "plant", plant: f.p }));
+	ok(
+		await call(
+			"saveChurch",
+			f.a,
+			command({ plant: f.p, changes: [{ kind: "digest", value: { cadence: "daily", hour: 19 } }] }, before.revision),
+			f.p,
+		),
+	);
+	assert.deepEqual(ok(await section(f.a, { section: "plant", plant: f.p })).values.digest, {
+		cadence: "daily",
+		hour: 19,
+	});
+	for (const who of [f.a, adminActor]) {
+		const prefs = ok(await section(who, { section: "notifications" }));
+		assert.equal(prefs.values.planterCadence, "daily");
+		assert.deepEqual(
+			prefs.values.choices.filter((c) => c.category === "planter_digest").map((c) => [c.channel, c.enabled]),
+			[
+				["email", true],
+				["in_app", false],
+			],
+		);
+	}
+	const adminPrefs = ok(await section(adminActor, { section: "notifications" }));
+	const own = ok(
+		await save(
+			adminActor,
+			command({ section: "notifications", patch: { kind: "planter_cadence", cadence: "weekly" } }, adminPrefs.revision),
+		),
+	);
+	assert.equal(own.current.values.planterCadence, "weekly");
+	assert.equal(ok(await section(f.a, { section: "notifications" })).values.planterCadence, "daily");
+	const memberPrefs = ok(await section(member, { section: "notifications" }));
+	assert.equal(memberPrefs.values.planterCadence, null);
+	assert.deepEqual(
+		memberPrefs.values.choices.filter((c) => c.category === "planter_digest"),
+		[],
+	);
+	denied(
+		await save(
+			member,
+			command({ section: "notifications", patch: { kind: "planter_cadence", cadence: "daily" } }, memberPrefs.revision),
+		),
+	);
 });
 
 test("AC:TARGET-IDN-031 AC:TARGET-IDN-032 AC:TARGET-TSK-018 personal zones canonicalize independently, require bound previews, and roll back required intents", async () => {
@@ -1950,7 +2007,7 @@ test("AC:TARGET-IDN-012 exact task preference reaches enqueue and dispatch; chur
 	ok(
 		await call("setDigestSchedule", f.a, command({ plant: f.p, schedule: { cadence: "off" } }, profile.revision), f.p),
 	);
-	const digests = createDigestWorker({ mail: sender, origin });
+	const digests = createDigestWorker({ mail: sender });
 	for (const at of ["2099-01-11T23:00:00.000Z", "2099-01-18T23:00:00.000Z"]) {
 		await planDigests(db, at);
 		await digests.run(db, at, 100);
@@ -2495,7 +2552,11 @@ test("BUG-3213d18: notifications read the account's saved choices and an organiz
 			["in_app", true],
 		],
 	);
-	assert.equal(read.values.planterCadence, "daily");
+	assert.equal(read.values.planterCadence, null);
+	assert.deepEqual(
+		read.values.choices.filter((c) => c.category === "planter_digest"),
+		[],
+	);
 	assert.equal(read.values.oversightCadence, "daily");
 	const patch = { kind: "channel", choice: { category: "task_due", channel: "email", enabled: true } };
 	ok(await save(org.a, command({ section: "notifications", patch }, read.revision)));
@@ -4027,7 +4088,7 @@ test("AC:TARGET-IDN-012 a person saves only their own allowed choices, and an or
 			lookup: async () => ({ kind: "unknown" }),
 		},
 	});
-	const digests = createDigestWorker({ mail: sender, origin });
+	const digests = createDigestWorker({ mail: sender });
 	const day = async (at: string) => {
 		await admin.execute(sql`INSERT INTO audit_event(tenant_id,actor_id,action,kind,subject_type,subject_id,occurred_at,recorded_at)
 			VALUES(${f.p.id},${a.id},'people.updated','edit','command',${f.p.id},${at}::timestamptz-interval '30 hours',${at}::timestamptz-interval '30 hours')`);
@@ -4045,7 +4106,7 @@ test("AC:TARGET-IDN-012 a person saves only their own allowed choices, and an or
 	assert.deepEqual(shared, { notices: 1, mail: 1 }, "the same push does send once the plant shares activity");
 });
 
-test("AC:WP010-IDN-012 the notifications section shows its own account's current mailbox suppression and nothing of its private check-in", async () => {
+test("AC:WP010-IDN-012 the notifications section belongs to its own account and shows nothing of its private check-in", async () => {
 	const { a } = await plant();
 	await admin.execute(sql`UPDATE account SET personal_timezone='America/Chicago' WHERE id=${a.id}`);
 	const care = createPrivateCare();
@@ -4061,38 +4122,15 @@ test("AC:WP010-IDN-012 the notifications section shows its own account's current
 			},
 		}),
 	);
-	const key = randomBytes(32);
-	const hash = (email: string) => createHmac("sha256", key).update(email).digest("hex");
-	const own = settingsApi({ ...producerDeps, suppression: (on, email) => suppressionOf(on, hash(email)) });
-	const read = async (who: Session) => {
-		const value = ok(await own.getSection(db, await seen(who), { section: "notifications" }));
-		assert.ok(value.section === "notifications");
-		return value;
-	};
-	const suppress = async (email: string) => {
-		const event = randomUUID();
-		await admin.execute(sql`INSERT INTO provider_event(id,event_key,message_id,kind,occurred_at,received_at,payload_hash,safe_payload)
-			VALUES(${event},${event},${event},'bounced',clock_timestamp(),clock_timestamp(),'x','{"hard_bounce":true}'::jsonb)`);
-		await admin.execute(sql`INSERT INTO suppression(address_hash,reason,source_event_id,suppressed_at)
-			VALUES(${hash(email)},'hard_bounce',${event},clock_timestamp())`);
-	};
-	assert.equal((await read(a)).values.suppression, "clear");
 	const b = await plant();
-	await suppress(await emailOf(a));
 	const before = await written();
-	const section = await read(a);
+	const section = ok(await api.getSection(db, await seen(a), { section: "notifications" }));
+	assert.ok(section.section === "notifications");
 	assert.equal(section.accountId, a.id);
-	assert.equal(section.values.suppression, "suppressed");
-	assert.equal((await read(b.a)).values.suppression, "clear");
-	denied(await own.getSection(db, await seen(a), { section: "notifications", accountId: b.a.id }), "invalid_input");
+	denied(await api.getSection(db, await seen(a), { section: "notifications", accountId: b.a.id }), "invalid_input");
 	const text = JSON.stringify(section);
 	assert.equal(/care|check.?in|strain|struggl|spiritual|pace|CANARY/i.test(text), false, text);
 	assert.deepEqual(await written(), before);
-	await admin
-		.update(t.auth_user)
-		.set({ email: "moved-" + (await emailOf(a)) })
-		.where(eq(t.auth_user.id, a.user));
-	assert.equal((await read(a)).values.suppression, "clear", "an old mailbox's suppression is not the current one's");
 });
 
 test("AC:TARGET-IDN-028 a revoked or expired session reads no private check-in, and the refusal is the same whether one exists", async () => {
@@ -4159,6 +4197,7 @@ test("AC:TARGET-IDN-014 the Owner of a church converted from Discovery hands the
 					{
 						discoveryId: started.profile.discoveryId,
 						name: "Grace Hill",
+						timeZone: "America/Chicago",
 						confirmed: true,
 						relationships: [],
 						ended: [],

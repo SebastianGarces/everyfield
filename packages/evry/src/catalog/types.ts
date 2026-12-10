@@ -39,6 +39,7 @@ export type SourceRow = {
 		| "item"
 		| "seat"
 		| "invitation"
+		| "signup_code"
 		| "connection"
 		| "step"
 		| "relationship"

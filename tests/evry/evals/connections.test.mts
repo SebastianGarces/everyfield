@@ -10,6 +10,7 @@ import type { ReadAdapter } from "../../../packages/evry/src/catalog/types.ts";
 import {
 	GRACE_AUSTIN,
 	goldenChurch,
+	NETWORK,
 	ORGANIZATION,
 	PLANT,
 	type ActorName,
@@ -41,6 +42,15 @@ const key = randomUUID();
 const invited: Record<string, string> = {};
 const TOKEN = "f".repeat(32);
 
+const SEEDED_CODES = [
+	["NETW55", "2026-10-05T15:00:00Z", 25, null],
+	["NETW33", "2026-10-03T15:00:00Z", 2, null],
+	["NETW44", "2026-10-02T15:00:00Z", 25, "2026-10-04T15:00:00Z"],
+	["NETW22", "2026-10-01T15:00:00Z", 25, null],
+] as const;
+const CODE_IDS = SEEDED_CODES.map(() => randomUUID());
+const typedCode = (c: Case, code: string) => c.ask.replaceAll(" ", "").includes(code);
+
 async function invite(organization: string, kind: string, recipient: string) {
 	const id = randomUUID();
 	const { owner } = church.actors;
@@ -62,6 +72,18 @@ before(async () => {
 	await church.admin
 		.execute(sql`INSERT INTO file_object(id,tenant_id,purpose,opaque_key,media_type,max_bytes,byte_count,sha256,state,upload_key,claim_generation)
 		VALUES(${photo},${owner.accountId},'avatar',${`private/${owner.accountId}/${key}`},'image/png',10,10,${"0".repeat(64)},'ready',${photo},0)`);
+	for (const [n, [code, made, uses, revoked]] of SEEDED_CODES.entries())
+		await church.admin
+			.execute(sql`INSERT INTO organization_code(id,organization_id,code,max_uses,created_at,expires_at,revoked_at)
+			VALUES(${CODE_IDS[n]},${NETWORK},${code},${uses},${made},'2099-01-01T15:00:00Z',${revoked})`);
+	for (const [n, who, at] of [
+		[0, church.actors.empty.accountId, "2026-10-06T15:00:00Z"],
+		[1, church.actors.other.accountId, "2026-10-03T17:00:00Z"],
+		[1, null, "2026-10-03T16:00:00Z"],
+	] as const)
+		await church.admin.execute(
+			sql`INSERT INTO organization_code_use(code_id,account_id,used_at) VALUES(${CODE_IDS[n]},${who},${at})`,
+		);
 	await church.admin.execute(sql`UPDATE account SET avatar_object_id=${photo} WHERE id=${owner.accountId}`);
 });
 after(() => church?.close());
@@ -101,11 +123,23 @@ const AFTER: Record<string, () => Promise<void>> = {
 		assert.deepEqual(await invitation(invited.hill!), { state: "declined", revision: 2 });
 		assert.deepEqual(await links(), held);
 	},
+	"CON-23": async () =>
+		assert.deepEqual(
+			await row(sql`SELECT max_uses,expires_at-created_at BETWEEN interval '30 days' - interval '1 minute' AND interval '30 days' + interval '1 minute' AS month,count(*) OVER ()::int AS n
+				FROM organization_code WHERE organization_id=${ORGANIZATION}`),
+			{ max_uses: 25, month: true, n: 1 },
+		),
+	"CON-30": async () =>
+		assert.deepEqual(
+			await row(sql`SELECT (SELECT array_agg(code ORDER BY code) FROM organization_code WHERE organization_id=${NETWORK} AND revoked_at IS NULL) AS open,
+				(SELECT count(*)::int FROM organization_code_use WHERE code_id=${CODE_IDS[0]}) AS uses`),
+			{ open: ["NETW22", "NETW33"], uses: 1 },
+		),
 	"CON-20": async () => assert.deepEqual(await avatar(), { photo: null }),
 };
 let held: Record<string, unknown>;
 
-test("INV-evry-connections: every settings, account and link invitation case passes on the scripted model, nothing changes before approval, and no token, key or photo version is shown", async () => {
+test("INV-evry-connections: every settings, account, link invitation and sign-up code case passes on the scripted model, nothing changes before approval, and no token, key or photo version is shown", async () => {
 	held = await links();
 	for (const c of cases) {
 		const turn = await turns.ask(church.actors[c.actor], c.ask);
@@ -114,6 +148,8 @@ test("INV-evry-connections: every settings, account and link invitation case pas
 			assert.ok(turn.answer.includes(text), `${c.id} answer ${JSON.stringify(turn.answer)} has ${text}`);
 		for (const hidden of [photo, key, TOKEN, "connect@graceaustin.example.test"])
 			assert.equal(turn.transcript.includes(hidden), false, `${c.id} hides ${hidden}`);
+		for (const [code] of SEEDED_CODES)
+			if (!typedCode(c, code)) assert.equal(turn.transcript.includes(code), false, `${c.id} hides ${code}`);
 		if (!c.proposal) {
 			assert.equal(turn.proposals.length, 0, c.id);
 			continue;

@@ -1,5 +1,10 @@
 import type * as C from "@everyfield/contracts/onboarding";
+import { counted, dayText } from "@everyfield/contracts/common";
+import { phaseSetupSteps } from "@everyfield/contracts/dashboard";
+import type { Plan } from "@everyfield/contracts/launch";
 import type { z } from "zod";
+import { viewerZone } from "../../components/viewer-zone.ts";
+import { launchShown, type LaunchShown, type Loaded, type UpNext } from "../overview/model.ts";
 
 export type Resume = Extract<z.infer<typeof C.resumeResult>, { status: "available" }>;
 type DiscoveryProfile = Extract<z.infer<typeof C.discoveryProfileResult>, { status: "active" }>["profile"];
@@ -11,7 +16,7 @@ export type LaunchAnswer = z.input<typeof C.launchAnswer>;
 export type Relationship = DiscoveryProfile["relationships"][number];
 
 export type Entry =
-	| { kind: "confirm_email"; email: string; mailDelayed?: true | undefined }
+	| { kind: "confirm_email"; email: string; from: string; mailDelayed?: true | undefined }
 	| { kind: "start"; offer: "planter" | "discovery" | "either"; accountRevision: string }
 	| { kind: "plant"; plantName: string | null; resume: Resume }
 	| { kind: "discovery"; profile: DiscoveryProfile }
@@ -44,7 +49,14 @@ export type JourneyDraft =
 export type LaunchDraft = { answer: "planned"; date: string } | { answer: "no_date" } | { answer: "skip" };
 export type LeadDraft =
 	{ answer: "yes"; roleName: string; teamName: string; seniorPastor: boolean } | { answer: "no" } | { answer: "skip" };
-export type BasicsDraft = { name: string; city: string; stateProvince: string; country: string; confirmed: boolean };
+export type BasicsDraft = {
+	name: string;
+	city: string;
+	stateProvince: string;
+	country: string;
+	timeZone: string | null;
+	confirmed: boolean;
+};
 
 export type Drafts = {
 	basics: BasicsDraft;
@@ -53,7 +65,14 @@ export type Drafts = {
 	lead: LeadDraft | null;
 	ending: string[];
 };
-const EMPTY_BASICS: BasicsDraft = { name: "", city: "", stateProvince: "", country: "", confirmed: false };
+const EMPTY_BASICS: BasicsDraft = {
+	name: "",
+	city: "",
+	stateProvince: "",
+	country: "",
+	timeZone: null,
+	confirmed: false,
+};
 export const DEFAULT_LEAD = { roleName: "Lead pastor", teamName: "Leadership", seniorPastor: false } as const;
 function emptyDrafts(): Drafts {
 	return { basics: EMPTY_BASICS, journey: null, launch: null, lead: null, ending: [] };
@@ -181,7 +200,7 @@ const optional = (value: string) => (value.trim() ? value.trim() : null);
 export function basicsInput(b: BasicsDraft) {
 	const locality = { city: optional(b.city), stateProvince: optional(b.stateProvince), country: optional(b.country) };
 	const any = locality.city || locality.stateProvince || locality.country;
-	return { name: b.name.trim(), ...(any ? { locality } : {}), confirmed: true as const };
+	return { name: b.name.trim(), ...(any ? { locality } : {}), timeZone: b.timeZone, confirmed: true as const };
 }
 export function leadInput(draft: LeadDraft) {
 	if (draft.answer !== "yes") return { answer: draft.answer };
@@ -196,10 +215,16 @@ export function leadInput(draft: LeadDraft) {
 	};
 }
 
-export function basicsProblems(b: BasicsDraft): { name?: string; confirmed?: string } {
+export const prefilledBasics = (b: BasicsDraft, browserZone: string | null): BasicsDraft => ({
+	...b,
+	timeZone: b.timeZone ?? viewerZone(browserZone),
+});
+
+export function basicsProblems(b: BasicsDraft): { name?: string; timeZone?: string; confirmed?: string } {
 	return {
 		...(b.name.trim() ? {} : { name: "Enter your church’s name." }),
 		...(b.name.trim().length > 200 ? { name: "Use 200 characters or fewer." } : {}),
+		...(b.timeZone ? {} : { timeZone: "Choose your church’s time zone." }),
 		...(b.confirmed ? {} : { confirmed: "Confirm that you are setting up this church yourself." }),
 	};
 }
@@ -306,8 +331,7 @@ export function settle(state: State, s: Settled, fresh: Entry | null): State {
 		case "convertDiscovery": {
 			const entry = fresh ?? state.entry;
 			const next = { ...done, entry, drafts: { ...done.drafts, basics: EMPTY_BASICS, ending: [] } };
-			const isNew = s.reply.value.status === "created" || s.reply.value.status === "converted";
-			return { ...next, view: clampView(next, isNew ? "church" : null) };
+			return { ...next, view: clampView(next, null) };
 		}
 		case "createDiscovery":
 			return { ...done, entry: { kind: "discovery", profile: s.reply.value.profile } };
@@ -375,7 +399,10 @@ export function phaseLine(journey: JourneyDraft | null, currentPhase: number): {
 	};
 }
 
-export type Missing = { key: "journey" | "launch" | "lead" | "people" | "reading" | "values"; label: string };
+export type Missing = {
+	key: "journey" | "launch" | "lead" | "people" | "reading" | "values" | "practice" | "promotion";
+	label: string;
+};
 export function missingFacts(r: Resume, articleCount: number): Missing[] {
 	const out: Missing[] = [];
 	if (r.journey.status !== "saved" || r.journey.value.answer !== "existing")
@@ -383,8 +410,54 @@ export function missingFacts(r: Resume, articleCount: number): Missing[] {
 	if (r.scheduledLaunchDate === null) out.push({ key: "launch", label: "No launch date yet." });
 	if (r.lead.answer !== "yes") out.push({ key: "lead", label: "No lead role assigned." });
 	if (r.peopleStep !== "saved") out.push({ key: "people", label: "No people added yet." });
-	if (r.reading.status !== "complete")
+	const phase = r.currentPhase;
+	const steps = phaseSetupSteps(phase);
+	if (phase <= 1 && r.reading.status !== "complete")
 		out.push({ key: "reading", label: `The ${articleCount} foundation articles are not all read yet.` });
-	if (r.values === "missing") out.push({ key: "values", label: "Core values not written yet." });
+	if (phase <= 1 && r.values === "missing") out.push({ key: "values", label: "Core values not written yet." });
+	if (steps.includes("plan_practice_service") && r.practiceService === "missing")
+		out.push({ key: "practice", label: "No pre-launch practice service planned yet." });
+	if (steps.includes("choose_promotion_plan") && r.promotionPlan === "missing")
+		out.push({ key: "promotion", label: "No promotion plan chosen yet." });
 	return out;
+}
+
+type WelcomePart<T> = { status: "ok"; value: T } | { status: "failed" };
+export type Welcome = {
+	steps: WelcomePart<{ key: string; title: string }[]>;
+	launch: WelcomePart<LaunchShown>;
+};
+export const WELCOME_FAILED: Welcome = { steps: { status: "failed" }, launch: { status: "failed" } };
+
+export function welcomeOf(upNext: Loaded<UpNext>, launch: Loaded<Plan>): Welcome {
+	return {
+		steps:
+			upNext.status === "ok"
+				? {
+						status: "ok",
+						value: upNext.value.steps.slice(0, 3).map((s) => ({ key: s.key, title: s.title })),
+					}
+				: { status: "failed" },
+		launch: launch.status === "ok" ? { status: "ok", value: launchShown(launch.value) } : { status: "failed" },
+	};
+}
+
+export function countdownWords(shown: LaunchShown): { figure: string; note: string } | null {
+	const day = (date: string) => dayText(date, { weekday: "short" });
+	switch (shown.kind) {
+		case "held":
+			return { figure: day(shown.date), note: "Held" };
+		case "ahead":
+			return { figure: counted(shown.days, "day"), note: `Until ${day(shown.date)}` };
+		case "today":
+			return { figure: "Today", note: day(shown.date) };
+		case "overdue":
+			return { figure: day(shown.date), note: "This date has passed and no Launch Sunday is recorded yet." };
+		case "implausible":
+			return { figure: "Check the date", note: `Launch Sunday is saved as ${shown.date}, which looks wrong.` };
+		case "postponed":
+			return { figure: "Postponed", note: "No date is set right now." };
+		case "none":
+			return null;
+	}
 }

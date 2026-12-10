@@ -1,10 +1,10 @@
-import { addDays, churchDay, weekdayOf, zoneAbbr } from "@everyfield/contracts/common";
+import { addDays, churchDay, churchMinute, weekdayOf, zoneAbbr } from "@everyfield/contracts/common";
 import { SCHEDULE_WINDOW_MS } from "@everyfield/contracts/communication";
-import { instantOfInput, localInputAt } from "../../components/time.ts";
+import { instantOfInput } from "../../components/time.ts";
 
 export const windowBounds = (now: number, zone: string) => ({
-	min: localInputAt(now, zone),
-	max: localInputAt(now + SCHEDULE_WINDOW_MS, zone),
+	min: churchMinute(now, zone),
+	max: churchMinute(now + SCHEDULE_WINDOW_MS, zone),
 });
 
 export const insideWindow = (at: Date, now = Date.now()) =>

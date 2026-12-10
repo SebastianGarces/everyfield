@@ -39,6 +39,8 @@ import { createAssessments } from "../../../packages/domain/src/intelligence/ind
 import { installGeographyRelease, pipelineWriter } from "../../../packages/domain/src/organizations/index.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import { intelligenceChurch, type IntelligenceChurch } from "../evals/intelligence-church.mts";
+import { historyRows } from "../../../packages/evry/src/adapters/intelligence/reads/assessment.ts";
+import * as pi from "../../../packages/contracts/src/intelligence/index.ts";
 
 const church = await goldenChurch();
 after(church.close);
@@ -487,6 +489,11 @@ const PROBES: Record<string, Record<string, unknown> | (() => Promise<SourceResu
 			VALUES(${id},${PLANT},${GRACE_AUSTIN},'Hope Fellowship',1)`);
 		return read("associations.listInvitations", {});
 	},
+	"associations.listCodes": async () => {
+		await church.admin.execute(sql`INSERT INTO organization_code(organization_id,code,max_uses,expires_at)
+			VALUES(${church.actors.network.owner.id},${"CARD22"},25,clock_timestamp()+interval '30 days')`);
+		return withNative("associations.listCodes", church.actors.network, {});
+	},
 	"associations.getHistory": () => withNative("associations.getHistory", church.actors.owner, {}),
 	"settings.getSection": () => withNative("settings.getSection", church.actors.owner, { section: "church" }),
 	"organizations.getProfile": () => withNative("organizations.getProfile", church.actors.network, {}),
@@ -556,4 +563,70 @@ test("INV-result-card-views: the meeting on an email's audience card shows its t
 	const view = cardView("communication.preview", result, null);
 	assert.equal(view.lead?.avatar, "meeting");
 	assert.equal(view.lead?.line, "Thu, Nov 12 at 7:00 PM CT");
+});
+
+test("INV-result-card-views: assessments over time show each run's stored alerts, or that none were raised or recorded, as words", () => {
+	const run = (runId: string, measuredOn: string, alerts: unknown) => ({
+		runId,
+		asOf: `${measuredOn}T15:00:00.000Z`,
+		measuredOn,
+		phase: 1,
+		formulaVersion: "plant-facts/3",
+		values: pi.TREND_FACTS.map(() => ({ state: "measured", value: 2 })),
+		rates: { followUpWithin48Hours: null, actualContact: null },
+		alerts,
+	});
+	const stalled = "00000000-0000-4000-8000-00000000000a";
+	const history = pi.assessmentHistory.parse({
+		runs: [
+			run(stalled, "2026-12-07", {
+				state: "recorded",
+				alerts: [
+					{
+						family: "critical_mass",
+						severity: "high",
+						evidence: [{ key: "growth.daysSince", label: "Days since the newest committed adult", value: 78 }],
+						runId: stalled,
+						asOf: "2026-12-07T15:00:00.000Z",
+						sourceRevision: "rev-a",
+						formulaVersion: "plant-facts/3",
+					},
+				],
+			}),
+			run("00000000-0000-4000-8000-00000000000b", "2026-11-30", { state: "recorded", alerts: [] }),
+			run("00000000-0000-4000-8000-00000000000c", "2026-11-23", { state: "not_recorded" }),
+		],
+	});
+	const FACTS =
+		"Phase 1 · Committed adults known: 2 · New adults in the last 28 days: 2 · Days since the last Vision meeting: 2 · Follow-ups done within 48 hours: 2 · Ministry responsibilities filled (of 8): 2 · Required training completed: 2 · Alerts: ";
+	const rows = historyRows(history);
+	const view = cardView(
+		"intelligence.readAssessmentHistory",
+		{
+			operation: "intelligence.readAssessmentHistory",
+			status: "available",
+			rows,
+			total: rows.length,
+			page: 1,
+			next: null,
+			completeness: "complete",
+			exclusions: [],
+		},
+		null,
+	);
+	assert.equal(view.summary, "3 assessments");
+	assert.deepEqual(
+		view.rows.map((r) => [r.name, r.line, r.mark]),
+		[
+			["Dec 7, 2026", `${FACTS}1 raised`, null],
+			[
+				"Growth has stalled",
+				"Days since the newest committed adult: 78 · Measured Dec 7, 2026, formula plant-facts/3",
+				{ kind: "status", text: "Attention", warn: true },
+			],
+			["Nov 30, 2026", `${FACTS}None raised`, null],
+			["Nov 23, 2026", `${FACTS}Not recorded: this assessment was published before Everyfield kept alerts`, null],
+		],
+	);
+	assert.doesNotMatch(JSON.stringify(view), /\[object Object\]|\{\\"/);
 });

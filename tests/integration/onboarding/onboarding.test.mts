@@ -100,7 +100,12 @@ async function actor(
 }
 async function makePlant(given?: Account) {
 	const a = given ?? (await actor());
-	const q = command({ name: "  Harvest Point  ", locality: { city: "  Boston  " }, confirmed: true });
+	const q = command({
+		name: "  Harvest Point  ",
+		locality: { city: "  Boston  " },
+		timeZone: "America/Chicago",
+		confirmed: true,
+	});
 	const result = ok(await call("createPlant", a, q));
 	return { a, q, result, p: result.plant };
 }
@@ -178,7 +183,12 @@ after(async () => {
 
 test("AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 AC:DC-027 AC:DC-029 AC:DC-031 creation is atomic, ungated, leader bootstrap and replay never demote", async () => {
 	const a = await actor("planter", "pending_domain");
-	const q = command({ name: "  Harvest Point  ", locality: { city: "  Boston  ", country: null }, confirmed: true });
+	const q = command({
+		name: "  Harvest Point  ",
+		locality: { city: "  Boston  ", country: null },
+		timeZone: "America/Chicago",
+		confirmed: true,
+	});
 	const results = await Promise.all([call("createPlant", a, q), call("createPlant", a, q)]);
 	const first = ok(results[0]),
 		second = ok(results[1]);
@@ -255,13 +265,31 @@ test("AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 AC:DC-027 AC:DC-02
 	denied(await call("createPlant", a, command(q.input, "2")), "active_seat_conflict");
 });
 
+test("AC:TARGET-IDN-011 a church is set up in the time zone asked for, under its canonical name, with the Sunday 16:00 digest, and no church starts without a supported zone", async () => {
+	for (const [asked, stored] of [
+		["America/New_York", "America/New_York"],
+		["US/Eastern", "America/New_York"],
+		["Pacific/Auckland", "Pacific/Auckland"],
+	]) {
+		const a = await actor("planter", "pending_domain");
+		const q = command({ name: "Harvest Point", confirmed: true });
+		for (const timeZone of [undefined, null, "Mars/Olympus", "Etc/GMT+5"])
+			denied(await call("createPlant", a, { ...q, input: { ...q.input, timeZone } }), "invalid_input");
+		const seats = () => admin.execute(sql`SELECT plant_id FROM seat WHERE account_id=${a.id}::uuid`);
+		assert.deepEqual((await seats()).rows, [], "a refused request creates nothing");
+		const made = ok(await call("createPlant", a, { ...q, input: { ...q.input, timeZone: asked } }));
+		const plant = present((await admin.select().from(t.plant).where(eq(t.plant.id, made.plant.id)))[0], "plant");
+		assert.deepEqual([plant.timezone, plant.digest_weekday, plant.digest_hour], [stored, 0, 16]);
+	}
+});
+
 test("AC:TARGET-IDN-013 required mail-intent failure rolls back plant, seat, Person, phase, history and receipt", async () => {
 	const a = await actor("planter", "pending_domain"),
 		before = await counts();
 	faults = true;
 	try {
 		await assert.rejects(
-			call("createPlant", a, command({ name: "Failure", confirmed: true })),
+			call("createPlant", a, command({ name: "Failure", timeZone: "America/Chicago", confirmed: true })),
 			/required_intent_fault/,
 		);
 	} finally {
@@ -272,14 +300,16 @@ test("AC:TARGET-IDN-013 required mail-intent failure rolls back plant, seat, Per
 		present((await admin.select().from(t.account).where(eq(t.account.id, a.id)))[0], "account").registration_state,
 		"pending_domain",
 	);
-	const created = ok(await call("createPlant", a, command({ name: "Retry", confirmed: true })));
+	const created = ok(
+		await call("createPlant", a, command({ name: "Retry", timeZone: "America/Chicago", confirmed: true })),
+	);
 	assert.equal(created.status, "created");
 });
 
 test("AC:ADR1-006 self confirmation, exact identity, live account, no seat transfer or organization creation", async () => {
 	const a = await actor(),
 		other = await actor(),
-		q = command({ name: "Boundary", confirmed: true });
+		q = command({ name: "Boundary", timeZone: "America/Chicago", confirmed: true });
 	for (const input of [
 		{ ...q.input, confirmed: false },
 		{ ...q.input, phase: 4 },
@@ -316,7 +346,7 @@ test("AC:ADR1-006 a resident creates their own ordinary Phase 1 plant with one s
 		organizationKind: "sending_church",
 	} as const;
 	const resident = await actor();
-	const q = command({ name: "Harvest Point", confirmed: true });
+	const q = command({ name: "Harvest Point", timeZone: "America/Chicago", confirmed: true });
 	for (const role of ["owner", "admin", "member"] as const) {
 		const staff = await actor("sending_church");
 		await admin
@@ -938,6 +968,7 @@ test("AC:TARGET-IDN-016 AC:AF-012 AC:DC-001 Discovery is explicit and seatless; 
 		{
 			discoveryId: d.result.profile.discoveryId,
 			name: "New plant",
+			timeZone: "America/Chicago",
 			confirmed: true,
 			relationships: [first],
 			ended: [ending(second)],
@@ -997,7 +1028,14 @@ test("AC:TARGET-IDN-014 AC:TARGET-IDN-016 converting a Discovery names the plant
 	const d = await discovery();
 	const { revision } = activeProfile(ok(await call("getDiscoveryProfile", d.a, {})));
 	const q = command(
-		{ discoveryId: d.result.profile.discoveryId, name: "Grace Hill", confirmed: true, relationships: [], ended: [] },
+		{
+			discoveryId: d.result.profile.discoveryId,
+			name: "Grace Hill",
+			timeZone: "America/Chicago",
+			confirmed: true,
+			relationships: [],
+			ended: [],
+		},
 		revision,
 	);
 	const converted = ok(await call("convertDiscovery", d.a, q));
@@ -1041,7 +1079,7 @@ test("AC:TARGET-IDN-016 an unlinked Discovery may accept a seat, then conversion
 		people: accountPersonProducer,
 		addressBlocked: () => sql`false`,
 		async enqueueMail(tx, input, command) {
-			const token = input.text.match(/http:\/\/onboarding\.example\.test\/invitation#proof=([^\s]+)/);
+			const token = input.text.match(/http:\/\/onboarding\.example\.test\/(?:invitation#proof=|join\/)([^\s]+)/);
 			if (token?.[1]) proof = decodeURIComponent(token[1]);
 			return mail.append(
 				tx,
@@ -1082,6 +1120,7 @@ test("AC:TARGET-IDN-016 an unlinked Discovery may accept a seat, then conversion
 				{
 					discoveryId: d.result.profile.discoveryId,
 					name: "Refused second plant",
+					timeZone: "America/Chicago",
 					confirmed: true,
 					relationships: [],
 					ended: [],
@@ -1110,7 +1149,12 @@ test("AC:TARGET-IDN-016 INV-conversion: a link ends only when the request names 
 		church = await relationship(d.a),
 		network = await relationship(d.a, "sending_network");
 	const revision = activeProfile(ok(await call("getDiscoveryProfile", d.a, {}))).revision;
-	const input = { discoveryId: d.result.profile.discoveryId, name: "Kept links", confirmed: true };
+	const input = {
+		discoveryId: d.result.profile.discoveryId,
+		name: "Kept links",
+		timeZone: "America/Chicago",
+		confirmed: true,
+	};
 	const before = await counts();
 	denied(
 		await call("convertDiscovery", d.a, command({ ...input, relationships: [church], ended: [] }, revision)),
@@ -1162,6 +1206,7 @@ test("AC:TARGET-IDN-016 conversion refuses stale, foreign, ended and revoked lin
 	const q = command({
 		discoveryId: d.result.profile.discoveryId,
 		name: "New plant",
+		timeZone: "America/Chicago",
 		confirmed: true,
 		relationships: [link],
 		ended: [],
@@ -1313,6 +1358,7 @@ test("AC:DC-028 AC:DC-001 preplant reading belongs to actual account with no pla
 			command({
 				discoveryId: d.result.profile.discoveryId,
 				name: "Read before creation",
+				timeZone: "America/Chicago",
 				confirmed: true,
 				relationships: [],
 				ended: [],
@@ -1494,7 +1540,9 @@ test("INV-onboarding-authority: lifecycle, registration, current Owner and linke
 	denied(await call("answerLead", f.a, q, f.p));
 	await admin.update(t.account).set({ registration_state: "active" }).where(eq(t.account.id, f.a.id));
 	const other = await actor("network", "pending_domain");
-	denied(await call("createPlant", other, command({ name: "Wrong type", confirmed: true })));
+	denied(
+		await call("createPlant", other, command({ name: "Wrong type", timeZone: "America/Chicago", confirmed: true })),
+	);
 	const hidden = await actor(),
 		requested = new Date();
 	await admin.insert(t.lifecycle_witness).values({
@@ -1509,7 +1557,7 @@ test("INV-onboarding-authority: lifecycle, registration, current Owner and linke
 		witness_checkpoint: "1",
 		cleanup_state: "not_started",
 	});
-	denied(await call("createPlant", hidden, command({ name: "Hidden", confirmed: true })));
+	denied(await call("createPlant", hidden, command({ name: "Hidden", timeZone: "America/Chicago", confirmed: true })));
 });
 
 test("INV-discovery-race: a conversion and an organization ending its link serialize without deadlock", async () => {
@@ -1554,6 +1602,7 @@ test("INV-discovery-race: a conversion and an organization ending its link seria
 			command({
 				discoveryId: d.result.profile.discoveryId,
 				name: "Race winner",
+				timeZone: "America/Chicago",
 				confirmed: true,
 				relationships: [link],
 				ended: [],
@@ -1636,6 +1685,7 @@ test("AC:DC-001 AC:DC-027 account drafts stay private through conversion; resume
 			command({
 				discoveryId: d.result.profile.discoveryId,
 				name: "Values scope",
+				timeZone: "America/Chicago",
 				confirmed: true,
 				relationships: [],
 				ended: [],
@@ -1705,7 +1755,13 @@ test("AC:TARGET-IDN-013 AC:TARGET-IDN-016 active seatless accounts explicitly ch
 	});
 	const former = ok(await call("getDiscoveryProfile", a, {}));
 	assert.deepEqual(former, { status: "unavailable" });
-	const created = ok(await call("createPlant", a, command({ name: "Explicit later plant", confirmed: true })));
+	const created = ok(
+		await call(
+			"createPlant",
+			a,
+			command({ name: "Explicit later plant", timeZone: "America/Chicago", confirmed: true }),
+		),
+	);
 	assert.equal(created.currentPhase, 1);
 	assert.equal(created.status, "created");
 	denied(await call("createDiscovery", a, command({}, "2")), "active_seat_conflict");
@@ -1713,7 +1769,11 @@ test("AC:TARGET-IDN-013 AC:TARGET-IDN-016 active seatless accounts explicitly ch
 	const profile = ok(await call("createDiscovery", later, command()));
 	assert.equal(profile.status, "active");
 	denied(
-		await call("createPlant", later, command({ name: "Use conversion", confirmed: true }, "2")),
+		await call(
+			"createPlant",
+			later,
+			command({ name: "Use conversion", timeZone: "America/Chicago", confirmed: true }, "2"),
+		),
 		"association_resolution_required",
 	);
 	const converted = ok(
@@ -1723,6 +1783,7 @@ test("AC:TARGET-IDN-013 AC:TARGET-IDN-016 active seatless accounts explicitly ch
 			command({
 				discoveryId: profile.profile.discoveryId,
 				name: "Explicit conversion",
+				timeZone: "America/Chicago",
 				confirmed: true,
 				relationships: [],
 				ended: [],
@@ -1734,7 +1795,13 @@ test("AC:TARGET-IDN-013 AC:TARGET-IDN-016 active seatless accounts explicitly ch
 	const pendingPlant = await actor("planter", "pending_domain"),
 		pendingDiscovery = await actor("discovery", "pending_domain");
 	denied(await call("createDiscovery", pendingPlant, command()));
-	denied(await call("createPlant", pendingDiscovery, command({ name: "Wrong pending choice", confirmed: true })));
+	denied(
+		await call(
+			"createPlant",
+			pendingDiscovery,
+			command({ name: "Wrong pending choice", timeZone: "America/Chicago", confirmed: true }),
+		),
+	);
 });
 
 async function verifiedWriteActor(session: string) {
@@ -2111,7 +2178,7 @@ test("AC:ROLE43-003 AC:ROLE43-014 the Owner is linked to one person and one seat
 	const reader = await actor();
 	await reading(reader);
 	const a = await actor("planter", "pending_domain");
-	const q = command({ name: "Harvest Point", confirmed: true });
+	const q = command({ name: "Harvest Point", timeZone: "America/Chicago", confirmed: true });
 	const made = (await Promise.all([call("createPlant", a, q), call("createPlant", a, q)])).map((r) => ok(r));
 	const [first] = made;
 	assert.ok(first);
@@ -2449,7 +2516,7 @@ function invitationsWith(seen: (proof: string) => void) {
 		people: accountPersonProducer,
 		addressBlocked: () => sql`false`,
 		async enqueueMail(tx, input, command) {
-			const token = input.text.match(/#proof=([^\s]+)/);
+			const token = input.text.match(/(?:#proof=|\/join\/)([^\s]+)/);
 			if (token?.[1]) seen(decodeURIComponent(token[1]));
 			return mail.append(
 				tx,
@@ -2483,7 +2550,12 @@ async function seatOffer(a: Account) {
 
 test("AC:TARGET-IDN-013 a church creation that fails at any required write leaves nothing behind, and its retry makes one church at Phase 1 with no reading or journey claimed", async () => {
 	const a = await actor("planter", "pending_domain");
-	const q = command({ name: "  Harvest Point ", locality: { city: "Waco" }, confirmed: true });
+	const q = command({
+		name: "  Harvest Point ",
+		locality: { city: "Waco" },
+		timeZone: "America/Chicago",
+		confirmed: true,
+	});
 	const before = await stored();
 	for (const [table, when] of [
 		["plant", "INSERT"],
@@ -2539,6 +2611,7 @@ test("AC:TARGET-IDN-013 AC:TARGET-IDN-016 accepting a seat and creating or conve
 								{
 									discoveryId: d.result.profile.discoveryId,
 									name: "Raced plant",
+									timeZone: "America/Chicago",
 									confirmed: true,
 									relationships: [],
 									ended: [],
@@ -2546,7 +2619,7 @@ test("AC:TARGET-IDN-013 AC:TARGET-IDN-016 accepting a seat and creating or conve
 								d.result.profile.revision,
 							),
 						)
-					: call("createPlant", a, command({ name: "Raced plant", confirmed: true }));
+					: call("createPlant", a, command({ name: "Raced plant", timeZone: "America/Chicago", confirmed: true }));
 			const [accepted, created] = n
 				? await Promise.allSettled([accept(), create()])
 				: ((await Promise.allSettled([create(), accept()])).reverse() as PromiseSettledResult<never>[]);
@@ -2689,7 +2762,10 @@ test("AC:TARGET-IDN-015 finishing twice with no new date keeps Phase 1 and the l
 		[end.currentPhase, end.scheduledLaunchDate, end.reading, end.completion.status, end.lead, end.peopleStep],
 		[1, "2026-11-10", { status: "incomplete" }, "completed", { answer: "pending" }, "pending"],
 	);
-	denied(await call("createPlant", f.a, command({ name: "Again", confirmed: true }, "2")), "active_seat_conflict");
+	denied(
+		await call("createPlant", f.a, command({ name: "Again", timeZone: "America/Chicago", confirmed: true }, "2")),
+		"active_seat_conflict",
+	);
 	assert.equal(await admin.$count(t.phase_transition, eq(t.phase_transition.plant_id, f.p.id)), 1);
 	const keep = await call(
 		"declareJourney",
@@ -2724,6 +2800,7 @@ test("AC:AF-012 AC:TARGET-IDN-016 converting twice makes one church, one Owner s
 		{
 			discoveryId: d.result.profile.discoveryId,
 			name: "Harvest Point",
+			timeZone: "America/Chicago",
 			confirmed: true,
 			relationships: [links.S1],
 			ended: [links.S2, links.N1, links.N2].map(ending),

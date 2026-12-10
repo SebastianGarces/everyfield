@@ -11,6 +11,7 @@ import {
 	PageHeader,
 	SearchInput,
 	SegmentedControl,
+	Select,
 	Skeleton,
 	StatePanel,
 } from "@everyfield/ui/controls";
@@ -22,7 +23,7 @@ import { fullAddress, writeAddress, useAddress } from "../../components/location
 import { createRead, useRead } from "../../components/read.tsx";
 import { generateDocument } from "./actions.ts";
 import type { DocumentOutcome } from "./outcome.ts";
-import { resolveDocument } from "./fetch.ts";
+import { loadMeetingChoices, resolveDocument } from "./fetch.ts";
 import { createChurchDocument, type ChurchActionResult } from "./church/actions.ts";
 import { PdfPreview } from "./PdfPreview.tsx";
 import { Thumbnail } from "./Thumbnail.tsx";
@@ -41,14 +42,18 @@ import {
 	draftsFrom,
 	fieldError,
 	filterTemplates,
+	formFields,
+	NO_MEETING,
 	offeredFormat,
 	overridesOf,
 	parseQuery,
 	phaseText,
+	pickedMeeting,
 	queryHref,
 	renderKey,
 	type DocumentsQuery,
 	type Format,
+	type MeetingChoices,
 	type OwnedView,
 	type PreviewReply,
 	type Resolved,
@@ -70,6 +75,7 @@ type Props = {
 	templates: Template[];
 	version: string;
 	context: Resolved | null;
+	meetings: MeetingChoices | null;
 	canPreview: boolean;
 	canEdit: boolean;
 	canStore: boolean;
@@ -95,6 +101,7 @@ const problemText = (reply: { status: "refused"; code: string; path?: string } |
 type PreviewRequest = {
 	templateId: string;
 	format: Format;
+	meetingId: string | null;
 	overrides: Record<string, string>;
 	key: string;
 	alias: PreviewAlias | null;
@@ -106,6 +113,7 @@ type Note = { edits: Edits; format: Format | null; text: string };
 type Job = {
 	templateId: string;
 	format: Format;
+	meetingId: string | null;
 	overrides: Record<string, string>;
 	key: string;
 	signature: string;
@@ -118,14 +126,31 @@ const resolutionsOfVisit = () =>
 		fresh: Infinity,
 	});
 
+const meetingsOfVisit = () =>
+	createRead((templateId: string) => loadMeetingChoices(templateId), {
+		failed: (): DocumentOutcome<MeetingChoices> | ReadFailure => lost,
+		fresh: Infinity,
+	});
+
 const previews = createRead(
-	(templateId: string, format: Format, overrides: Record<string, string>, key: string, alias: PreviewAlias | null) =>
-		sharedPreview(key, templateId, format, overrides, alias),
+	(
+		templateId: string,
+		format: Format,
+		overrides: Record<string, string>,
+		key: string,
+		alias: PreviewAlias | null,
+		meetingId: string | null,
+	) => sharedPreview(key, templateId, format, overrides, alias, meetingId),
 	{ failed: (): PreviewReply => lost, limit: 1 },
 );
 
-const signatureOf = (templateId: string, format: Format, overrides: Record<string, string>, resolved: Resolved) =>
-	JSON.stringify([templateId, format, overrides, churchValues(resolved)]);
+const signatureOf = (
+	templateId: string,
+	format: Format,
+	overrides: Record<string, string>,
+	resolved: Resolved,
+	meetingId: string | null,
+) => JSON.stringify([templateId, format, overrides, churchValues(resolved), meetingId]);
 
 function requestFor(
 	template: Template,
@@ -134,23 +159,25 @@ function requestFor(
 	version: string,
 	resolved: Resolved,
 	opened: Record<string, string>,
+	meetingId: string | null,
 ): PreviewRequest {
 	const church = churchValues(resolved);
 	const plain = format === "pdf" && Object.keys(overrides).length === 0;
+	const keyOf = (values: Record<string, string>) =>
+		renderKey({ templateId: template.id, version, format, overrides, church: values });
 	return {
 		templateId: template.id,
 		format,
+		meetingId,
 		overrides,
-		key: renderKey({ templateId: template.id, version, format, overrides, church }),
-		alias: plain
-			? { key: renderKey({ templateId: template.id, version, format, overrides, church: opened }), church }
-			: null,
-		signature: signatureOf(template.id, format, overrides, resolved),
+		key: keyOf(church),
+		alias: plain ? { key: keyOf(opened), church } : null,
+		signature: signatureOf(template.id, format, overrides, resolved, meetingId),
 	};
 }
 
-function missingFields(template: Template, drafts: Record<string, string>) {
-	return template.mergeFields.filter((field) => field.required && !(drafts[field.key] ?? "").trim());
+function missingFields(template: Template, drafts: Record<string, string>, meetingId: string | null) {
+	return formFields(template, meetingId).filter((field) => field.required && !(drafts[field.key] ?? "").trim());
 }
 
 function openingRequest(
@@ -159,18 +186,23 @@ function openingRequest(
 	resolved: Resolved,
 	version: string,
 	opened: Record<string, string>,
+	meetingId: string | null,
 ): PreviewRequest | null {
 	const drafts = draftsFrom(resolved);
-	if (missingFields(template, drafts).length > 0) return null;
-	const overrides = overridesOf(template, drafts, resolved);
+	if (missingFields(template, drafts, meetingId).length > 0) return null;
+	const overrides = overridesOf(template, drafts, resolved, meetingId);
 	if (combinedTooLong(overrides)) return null;
-	return requestFor(template, format, overrides, version, resolved, opened);
+	return requestFor(template, format, overrides, version, resolved, opened, meetingId);
 }
+
+const choicesOf = (reply: DocumentOutcome<MeetingChoices> | ReadFailure | undefined) =>
+	reply?.status === "ok" ? reply.value : null;
 
 export function DocumentsScreen({
 	templates,
 	version,
 	context,
+	meetings,
 	canPreview,
 	canEdit,
 	canStore,
@@ -185,17 +217,23 @@ export function DocumentsScreen({
 	const activeFormat = selected
 		? offeredFormat(selected, query.template === null || query.template === selected.id ? query.format : null)
 		: null;
-	const [{ church, resolutions }] = useState(() => {
-		const opened = { church: churchValues(context), resolutions: resolutionsOfVisit() };
+	const [{ church, resolutions, meetingReads }] = useState(() => {
+		const opened = {
+			church: churchValues(context),
+			resolutions: resolutionsOfVisit(),
+			meetingReads: meetingsOfVisit(),
+		};
 		const template = context && templates.find((item) => item.id === context.templateId);
-		if (canPreview && context && template)
+		if (canPreview && context && template) {
 			opened.resolutions.seed({ status: "ok", value: context }, context.templateId, offeredFormat(template, null));
+			if (meetings) opened.meetingReads.seed({ status: "ok", value: meetings }, context.templateId);
+		}
 		return opened;
 	});
 	const [edits, setEdits] = useState<Edits>(() => ({ templateId: selected?.id ?? null, values: {} }));
 	const [request, setRequest] = useState<PreviewRequest | null>(() =>
 		canPreview && context && selected && activeFormat && context.templateId === selected.id
-			? openingRequest(selected, activeFormat, context, version, church)
+			? openingRequest(selected, activeFormat, context, version, church, pickedMeeting(meetings, query.meeting))
 			: null,
 	);
 	const opening = useRef<string | null>(null);
@@ -215,22 +253,26 @@ export function DocumentsScreen({
 			? ({ status: "ok", value: context } as const)
 			: undefined);
 	const current = resolvedNow?.status === "ok" ? resolvedNow.value : null;
+	const listed = useRead(canPreview && selected ? meetingReads : null, selected?.id ?? "");
+	const choices = choicesOf(listed.value);
+	const meetingId = pickedMeeting(choices, query.meeting);
 
 	const drafts = { ...draftsFrom(current), ...(edits.templateId === selected?.id ? edits.values : {}) };
-	const overrides = selected ? overridesOf(selected, drafts, current) : {};
+	const overrides = selected ? overridesOf(selected, drafts, current, meetingId) : {};
 	const tooLong = combinedTooLong(overrides);
-	const missing = selected && (current || !canPreview) ? missingFields(selected, drafts) : [];
+	const missing = selected && (current || !canPreview) ? missingFields(selected, drafts, meetingId) : [];
 	const ready = Boolean(
 		selected &&
 		activeFormat &&
 		canPreview &&
 		current &&
 		resolution.status !== "loading" &&
+		listed.status !== "loading" &&
 		missing.length === 0 &&
 		!tooLong,
 	);
 	const signature =
-		selected && activeFormat && current ? signatureOf(selected.id, activeFormat, overrides, current) : "";
+		selected && activeFormat && current ? signatureOf(selected.id, activeFormat, overrides, current, meetingId) : "";
 
 	const shown =
 		request && selected && request.templateId === selected.id && request.format === activeFormat ? request : null;
@@ -242,6 +284,7 @@ export function DocumentsScreen({
 		reading?.overrides ?? {},
 		reading?.key ?? "",
 		reading?.alias ?? null,
+		reading?.meetingId ?? null,
 	);
 	const artifact = reply.value?.status === "ok" ? reply.value.value.artifact : null;
 	const bytes = useMemo(() => (artifact ? bytesOf(artifact) : null), [artifact]);
@@ -261,7 +304,9 @@ export function DocumentsScreen({
 								: { kind: "pdf", bytes, key: shown.signature, brandKit: reply.value.value.brandKit };
 
 	const [saveNote, save, saving] = useActionState(async (_: Note | null, job: Job): Promise<Note> => {
-		const result = await generateDocument(job.templateId, job.format, job.overrides, job.key).catch(() => lost);
+		const result = await generateDocument(job.templateId, job.format, job.overrides, job.key, job.meetingId).catch(
+			() => lost,
+		);
 		if (result.status !== "ok") {
 			if (result.status === "refused" && result.code === "conflict") saveKeys.current?.delete(job.signature);
 			return {
@@ -302,17 +347,23 @@ export function DocumentsScreen({
 		if (!template || !canPreview) return;
 		const format = offeredFormat(template, null);
 		const before = resolutions.peek(template.id, format)?.value;
-		void resolutions.refresh(template.id, format).then((result) => {
-			if (opening.current !== template.id) return;
-			if (result.status === "ok") {
-				const next = openingRequest(template, format, result.value, version, church);
-				setRequest((previous) => (previous?.templateId === template.id ? previous : next));
-				return;
-			}
-			if (before?.status !== "ok") return;
-			resolutions.patch(() => before, template.id, format);
-			setRequest({ ...requestFor(template, format, {}, version, before.value, church), failed: problemText(result) });
-		});
+		void Promise.all([resolutions.refresh(template.id, format), meetingReads.refresh(template.id)]).then(
+			([result, found]) => {
+				if (opening.current !== template.id) return;
+				const picked = pickedMeeting(choicesOf(found), null);
+				if (result.status === "ok") {
+					const next = openingRequest(template, format, result.value, version, church, picked);
+					setRequest((previous) => (previous?.templateId === template.id ? previous : next));
+					return;
+				}
+				if (before?.status !== "ok") return;
+				resolutions.patch(() => before, template.id, format);
+				setRequest({
+					...requestFor(template, format, {}, version, before.value, church, picked),
+					failed: problemText(result),
+				});
+			},
+		);
 	}
 
 	function navigate(change: Partial<DocumentsQuery>) {
@@ -320,6 +371,7 @@ export function DocumentsScreen({
 		const nextSelected = choose(filterTemplates(templates, next), next.template);
 		if (nextSelected?.id !== selected?.id) {
 			next.format = null;
+			next.meeting = null;
 			open(nextSelected ?? null);
 		}
 		const { hash } = new URL(fullAddress(), window.location.origin);
@@ -332,17 +384,34 @@ export function DocumentsScreen({
 		if (node && getComputedStyle(node).position !== "sticky") node.scrollIntoView({ block: "start" });
 	}
 
+	function chooseMeeting(pick: string) {
+		navigate({ meeting: pick });
+		const id = pickedMeeting(choices, pick);
+		if (!selected || !activeFormat || !current || !canPreview) return;
+		const next = overridesOf(selected, drafts, current, id);
+		if (missingFields(selected, drafts, id).length > 0 || combinedTooLong(next)) return;
+		setRequest(requestFor(selected, activeFormat, next, version, current, church, id));
+	}
+
 	function runPreview(download: boolean) {
 		if (!selected || !activeFormat || !ready) return;
 		if (!current) return;
-		const next = requestFor(selected, activeFormat, overrides, version, current, church);
+		const next = requestFor(selected, activeFormat, overrides, version, current, church, meetingId);
 		if (!download) {
-			setRequest(next);
+			if (next.meetingId && reading?.signature === next.signature) reply.retry();
+			else setRequest(next);
 			return;
 		}
 		const name = selected.name;
 		startDownload(async () => {
-			const result = await sharedPreview(next.key, next.templateId, next.format, next.overrides, next.alias);
+			const result = await sharedPreview(
+				next.key,
+				next.templateId,
+				next.format,
+				next.overrides,
+				next.alias,
+				next.meetingId,
+			);
 			if (result.status === "ok" && result.value.artifact) downloadBytes(name, next.format, result.value.artifact);
 			else setRequest({ ...next, failed: result.status === "ok" ? RENDER_FAILED : problemText(result) });
 		});
@@ -353,7 +422,7 @@ export function DocumentsScreen({
 		const known = (keys.current ??= new Map());
 		const key = known.get(signature) ?? crypto.randomUUID();
 		known.set(signature, key);
-		return { templateId: selected.id, format: activeFormat, overrides, key, signature, edits };
+		return { templateId: selected.id, format: activeFormat, meetingId, overrides, key, signature, edits };
 	}
 
 	function runSave() {
@@ -529,6 +598,9 @@ export function DocumentsScreen({
 							<TemplatePanel
 								template={selected}
 								format={activeFormat}
+								choices={choices?.applies ? choices : null}
+								meetingId={meetingId}
+								onMeeting={chooseMeeting}
 								drafts={drafts}
 								resolved={current}
 								canPreview={canPreview}
@@ -572,6 +644,9 @@ export function DocumentsScreen({
 function TemplatePanel({
 	template,
 	format,
+	choices,
+	meetingId,
+	onMeeting,
 	drafts,
 	resolved,
 	canPreview,
@@ -595,6 +670,9 @@ function TemplatePanel({
 }: {
 	template: Template;
 	format: Format;
+	choices: MeetingChoices | null;
+	meetingId: string | null;
+	onMeeting: (pick: string) => void;
 	drafts: Record<string, string>;
 	resolved: Resolved | null;
 	canPreview: boolean;
@@ -658,7 +736,8 @@ function TemplatePanel({
 				</div>
 			) : null}
 			<div className="flex flex-col gap-3">
-				{template.mergeFields.map((field) => {
+				{choices ? <MeetingPicker choices={choices} meetingId={meetingId} onMeeting={onMeeting} /> : null}
+				{formFields(template, meetingId).map((field) => {
 					const value = drafts[field.key] ?? "";
 					const known = resolved?.fields.find((item) => item.key === field.key);
 					const same = known ? value.trim() === (known.value ?? "").trim() : false;
@@ -778,6 +857,45 @@ function TemplatePanel({
 				</p>
 			) : null}
 		</div>
+	);
+}
+
+function MeetingPicker({
+	choices,
+	meetingId,
+	onMeeting,
+}: {
+	choices: MeetingChoices;
+	meetingId: string | null;
+	onMeeting: (pick: string) => void;
+}) {
+	if (choices.meetings.length === 0)
+		return (
+			<p className="text-sm text-text-2">
+				Your church has no {choices.noun} yet, so this prints blank to fill in by hand.
+			</p>
+		);
+	return (
+		<Field label="Meeting" hint={meetingId ? "Prints this meeting's name, date and time." : undefined}>
+			<Select
+				value={meetingId ?? NO_MEETING}
+				onValueChange={onMeeting}
+				options={[
+					...choices.meetings.map((meeting) => ({ value: meeting.id, label: `${meeting.title} · ${meeting.when}` })),
+					{ value: NO_MEETING, label: "No meeting: blank, to fill in by hand" },
+				]}
+				className="*:first:min-w-0 *:first:flex-1"
+				renderValue={(option) => {
+					const meeting = choices.meetings.find((item) => item.id === option.value);
+					return (
+						<span className="flex items-baseline gap-1">
+							<span className="w-0 flex-1 truncate">{meeting ? meeting.title : option.label}</span>
+							{meeting ? <span className="flex-none text-xs text-text-2">{meeting.when}</span> : null}
+						</span>
+					);
+				}}
+			/>
+		</Field>
 	);
 }
 

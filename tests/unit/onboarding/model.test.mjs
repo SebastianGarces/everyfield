@@ -12,8 +12,10 @@ import {
 	skippedFill,
 	DEFAULT_LEAD,
 	basicsInput,
+	basicsProblems,
 	needsReload,
 	phaseLine,
+	prefilledBasics,
 	reload,
 	setView,
 	settle,
@@ -62,6 +64,8 @@ function server() {
 		completion: { status: "unfinished" },
 		reading: { status: "incomplete" },
 		values: "missing",
+		practiceService: "missing",
+		promotionPlan: "missing",
 	});
 	const bump = () => (s.resume.revision = String(Number(s.resume.revision) + 1));
 	function act(op, cmd) {
@@ -222,7 +226,14 @@ function run(seed) {
 		} else if (roll < 0.55) state = reload(state, srv.entry());
 		else if (state.entry.kind === "start") {
 			state = editDrafts(state, {
-				basics: { name: " Harvest Point ", city: "Boston", stateProvince: "", country: "", confirmed: true },
+				basics: {
+					name: " Harvest Point ",
+					city: "Boston",
+					stateProvince: "",
+					country: "",
+					timeZone: "America/New_York",
+					confirmed: true,
+				},
 			});
 			send("createPlant", basicsInput(state.drafts.basics));
 		} else if (state.entry.kind === "plant") {
@@ -352,6 +363,8 @@ const resumeOf = (patch) => ({
 	completion: { status: "unfinished" },
 	reading: { status: "incomplete" },
 	values: "missing",
+	practiceService: "missing",
+	promotionPlan: "missing",
 	...patch,
 });
 const plantEntry = (patch) => ({ kind: "plant", plantName: "Harvest Point", resume: resumeOf(patch) });
@@ -433,4 +446,51 @@ test("The setup summary's Phase line names the declared phase, and the current p
 	});
 	assert.deepEqual(phaseLine({ answer: "unsure" }, 6), { phase: 6, note: "You weren’t sure yet. Nothing declared." });
 	assert.deepEqual(phaseLine(null, 1), { phase: 1, note: "Where the church started. Nothing declared." });
+});
+
+test("Creating the church goes straight to Where you are, with no church-is-set-up step between", () => {
+	const start = initialState({ kind: "start", offer: "planter", accountRevision: "1" }, null);
+	const out = begin(
+		start,
+		"createPlant",
+		basicsInput({ ...start.drafts.basics, name: "Harvest Point", timeZone: "America/New_York", confirmed: true }),
+		() => "k",
+	);
+	const state = settle(
+		out.state,
+		{ op: "createPlant", reply: { status: "ok", value: { status: "created" } } },
+		plantEntry({}),
+	);
+	assert.equal(state.view, "journey");
+	assert.equal(addressStep(state), "journey");
+});
+
+test("setup fills the time zone from the browser, keeps a picked one, and asks for it when the browser gives none it supports", () => {
+	const { basics } = initialState({ kind: "start", offer: "planter", accountRevision: "1" }, null).drafts;
+	const ready = { ...basics, name: "Harvest Point", confirmed: true };
+	for (const zone of ["America/New_York", "Pacific/Auckland"]) {
+		const filled = prefilledBasics(ready, zone);
+		assert.deepEqual(basicsProblems(filled), {});
+		assert.equal(basicsInput(filled).timeZone, zone);
+	}
+	const picked = { ...ready, timeZone: "America/Denver" };
+	assert.equal(prefilledBasics({ ...picked, city: "Columbus" }, "America/New_York").timeZone, "America/Denver");
+	for (const zone of [null, "", "Mars/Olympus", "+05:00"]) {
+		const empty = prefilledBasics(ready, zone);
+		assert.equal(empty.timeZone, null);
+		assert.deepEqual(basicsProblems(empty), { timeZone: "Choose your church’s time zone." });
+	}
+});
+
+test("a refused or failed save keeps the picked time zone, and a created church clears it", () => {
+	const entry = { kind: "start", offer: "planter", accountRevision: "1" };
+	const start = initialState(entry, null);
+	const basics = { ...start.drafts.basics, name: "Harvest Point", timeZone: "America/Denver", confirmed: true };
+	const sent = begin(editDrafts(start, { basics }), "createPlant", basicsInput(basics), () => "k").state;
+	for (const code of ["temporary", "conflict", "invalid_input"]) {
+		const reply = { status: "refused", error: { code, retry: "refresh" } };
+		assert.equal(settle(sent, { op: "createPlant", reply }, entry).drafts.basics.timeZone, "America/Denver", code);
+	}
+	const reply = { status: "ok", value: { status: "created" } };
+	assert.equal(settle(sent, { op: "createPlant", reply }, plantEntry({})).drafts.basics.timeZone, null);
 });

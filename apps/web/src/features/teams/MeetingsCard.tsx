@@ -15,7 +15,7 @@ import {
 } from "@everyfield/ui/controls";
 import { useState } from "react";
 import { SaveNotice, useSaveIntent } from "../../components/save/parts.tsx";
-import { problemText, whenText, type Summary } from "../meetings/model.ts";
+import { problemText, SUBTYPE_LABEL, whenText, type Summary } from "../meetings/model.ts";
 import { MeetingStatusBadge } from "../meetings/parts.tsx";
 import { PlanMeetingDialog } from "../meetings/PlanMeetingDialog.tsx";
 import type { TeamView } from "./server.ts";
@@ -109,7 +109,10 @@ function Group({
 							>
 								<span className="flex min-w-0 flex-col">
 									<span className="truncate font-medium text-ink">{m.displayTitle}</span>
-									<span className="text-sm text-text-2">{whenText(m, thisYear)}</span>
+									<span className="text-sm text-text-2">
+										{m.subtype ? `${SUBTYPE_LABEL[m.subtype]} · ` : null}
+										{whenText(m, thisYear)}
+									</span>
 								</span>
 								<MeetingStatusBadge meeting={m} now={now} />
 							</IntentLink>

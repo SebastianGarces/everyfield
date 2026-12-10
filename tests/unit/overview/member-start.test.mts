@@ -47,6 +47,28 @@ test("BUG-onboarding-member: a new Member's first screen lists what a Member can
 	assert.doesNotMatch(owner, /What you can do here/);
 });
 
+const text = (markup: string) =>
+	markup
+		.replace(/<[^>]+>/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+
+test("a new Member's first screen opens with who invited them to which church and one line on what a Member does", () => {
+	const member = text(html(createElement(GetStarted, { frame: { ...frame("member"), invitedBy: "Maria Lopez" } })));
+	assert.match(
+		member,
+		/^Maria Lopez invited you to Harvest Point Your Member seat lets you work on your own tasks and read the rest of the church\. What you can do here/,
+	);
+});
+
+test("a Member with no accepted Member invitation, or whose inviter is gone, gets a plain welcome and no empty inviter", () => {
+	for (const invitedBy of [null, undefined]) {
+		const member = text(html(createElement(GetStarted, { frame: { ...frame("member"), invitedBy } })));
+		assert.match(member, /^Welcome to Harvest Point Your Member seat lets you work on your own tasks/);
+		assert.doesNotMatch(member, /invited you|undefined|null/);
+	}
+});
+
 test("BUG-onboarding-member: Recent changes links a phase change to Plant Intelligence only for Owners and Admins", () => {
 	const loaded = {
 		status: "ok",

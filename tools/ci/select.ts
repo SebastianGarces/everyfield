@@ -118,7 +118,7 @@ export const RULES: readonly Rule[] = [
 	},
 	{
 		name: "role prompts and evf roles",
-		paths: [".agents/role-prompts/**", ".agents/roles/**", "evf.toml"],
+		paths: ["AGENTS.md", ".agents/role-prompts/**", ".agents/roles/**", "evf.toml"],
 		tests: ["tests/workflow/role-prompts.test.mjs"],
 	},
 	{ name: "dev command", paths: ["bin/dev"], tests: ["tests/workflow/dev.test.mjs"] },
@@ -189,6 +189,7 @@ export const RULES: readonly Rule[] = [
 		paths: ["tests/integration/**"],
 		tests: ["tests/workflow/integration-timing.test.mjs"],
 	},
+	{ name: "cron schedule", paths: ["apps/web/vercel.json"], tests: ["tests/workflow/cron-cadence.test.mjs"] },
 	{ name: "coverage read tracer", paths: ["scripts/trace-reads.mjs"], tests: ["tests/workflow/nightly.test.ts"] },
 	{ name: "workflow test support", paths: ["tests/workflow/**"], suites: ["workflow"] },
 	{ name: "CI tool test support", paths: ["tools/ci/tests/**"], suites: ["tools-ci"] },

@@ -22,6 +22,7 @@ import {
 	type DraftProgress,
 } from "./assessment.ts";
 import { captureFacts } from "./facts.ts";
+import { alertsOf } from "./views.ts";
 import { embedTopics, retrieveMethodology, type Meanings, type Retrieved } from "./retrieval.ts";
 
 export const ASSESSMENT_TIMING = {
@@ -53,12 +54,21 @@ const claimRow = z.object({
 			as_of: z.string(),
 			source_revision: z.string(),
 			deadline_at: z.string(),
+			facts: z.unknown(),
 		})
 		.nullable(),
 	last: z.object({ source_revision: z.string(), reference_activation: z.coerce.number().nullable() }).nullable(),
 });
 type Claim = z.infer<typeof claimRow> & { owner: string };
-type Run = { id: string; plant: string; input: c.ModelInput; asOf: string; revision: string; deadline: number };
+type Run = {
+	id: string;
+	plant: string;
+	input: c.ModelInput;
+	facts: unknown;
+	asOf: string;
+	revision: string;
+	deadline: number;
+};
 
 const demandOf = (key: string): c.DemandKind => {
 	const kind = key.slice(0, key.indexOf("/"));
@@ -104,7 +114,7 @@ up AS (UPDATE job j SET state='claimed',attempt_count=j.attempt_count+1,claim_ge
 SELECT up.id,up.subject_record_id AS plant,up.producer_key AS key,up.claim_generation::text AS generation,
 	(SELECT json_build_object('id',r.id,'outcome',r.outcome,'model_input',r.model_input,'drafts',r.drafts,'attempts',r.attempts,
 		'input_tokens',r.input_tokens,'output_tokens',r.output_tokens,'pending_attempts',r.pending_attempts,
-		'as_of',${iso("r.as_of")},'source_revision',r.source_revision,'deadline_at',${iso("r.deadline_at")})
+		'as_of',${iso("r.as_of")},'source_revision',r.source_revision,'deadline_at',${iso("r.deadline_at")},'facts',r.facts)
 		FROM assessment_run r WHERE r.plant_id=up.subject_record_id AND r.demand_key=up.producer_key) AS run,
 	(SELECT json_build_object('source_revision',r.source_revision,'reference_activation',r.reference_activation)
 		FROM assessment_run r WHERE r.plant_id=up.subject_record_id AND r.outcome<>'superseded'
@@ -157,7 +167,7 @@ ${finish(state, code)} SELECT 1`);
 								asOf: f.asOf,
 								today: f.today,
 								rubric: c.ACTIVE_PLANT_RUBRIC,
-								facts: c.factCatalog(f),
+								facts: c.factCatalog(f, retrieved.phase),
 								passages: retrieved.passages,
 							} satisfies z.output<typeof c.modelInput>)
 						: null;
@@ -186,7 +196,7 @@ r AS (INSERT INTO assessment_run(id,plant_id,requested_by,as_of,phase,source_rev
 	}
 SELECT EXISTS(SELECT FROM r) AS ok`);
 				if (!z.object({ ok: z.boolean() }).parse(rows[0]).ok || !input) return "none" as const;
-				return { id: runId, plant: j.plant, input, asOf, revision: f.sourceRevision, deadline };
+				return { id: runId, plant: j.plant, input, facts: f, asOf, revision: f.sourceRevision, deadline };
 			},
 			{ isolationLevel: "repeatable read" },
 		);
@@ -247,6 +257,13 @@ SELECT 1`);
 	}
 
 	async function publish(db: Database, j: Claim, run: Run, p: DraftProgress, draft: c.DraftOutput) {
+		const derived = alertsOf(run.input.phase, run.facts);
+		const alerts = derived
+			? sql`(SELECT coalesce(jsonb_agg(a.x||jsonb_build_object('runId',assessment_run.id,
+	'asOf',${iso("assessment_run.as_of")},'sourceRevision',assessment_run.source_revision,
+	'formulaVersion',assessment_run.formula_version) ORDER BY a.n),'[]'::jsonb)
+	FROM jsonb_array_elements(${json(derived)}) WITH ORDINALITY a(x,n))`
+			: sql`NULL`;
 		const prior = sql`(SELECT q.id,q.as_of,q.model_input FROM assessment_run q WHERE q.plant_id=${run.plant}::uuid
 	AND q.outcome='published' ORDER BY q.available_at DESC,q.id DESC LIMIT 1)`;
 		const { rows } = await db.execute(sql`WITH ${lock(j)},
@@ -264,7 +281,7 @@ d AS (SELECT CASE WHEN prev.id IS NULL THEN NULL ELSE jsonb_build_object('previo
 		WHERE (o->'value') IS DISTINCT FROM (n->'value')),'[]'::jsonb)) END AS delta
 	FROM (SELECT 1) one LEFT JOIN prev ON true),
 r AS (UPDATE assessment_run SET outcome='published',reason=NULL,${counters(p)},retry_at=NULL,
-	result=${json(publication(draft, run.input))},delta=(SELECT delta FROM d),
+	result=${json(publication(draft, run.input))},delta=(SELECT delta FROM d),alerts=${alerts},
 	settled_at=clock_timestamp(),available_at=clock_timestamp()
 	WHERE id=${run.id}::uuid AND outcome IN ('pending','deferred') AND (SELECT ok FROM ok)
 	RETURNING id,plant_id,outcome,reason,demand,grounding,drafts,model),
@@ -289,6 +306,7 @@ SELECT EXISTS(SELECT FROM r) AS published,EXISTS(SELECT FROM lk) AS claimed,(SEL
 				id: j.run.id,
 				plant: j.plant,
 				input: j.run.model_input,
+				facts: j.run.facts,
 				asOf: j.run.as_of,
 				revision: j.run.source_revision,
 				deadline: Date.parse(j.run.deadline_at),

@@ -1,4 +1,5 @@
 import { churchClock, churchDay, dayText } from "@everyfield/contracts/common";
+import { INVALID_CODE_LINE } from "@everyfield/contracts/identity";
 import type { Refusal } from "./api";
 
 export type Screen = "sign_in" | "register" | "recover" | "reset" | "session" | "confirm";
@@ -34,6 +35,8 @@ export function refusalMessage(screen: Screen, error: Refusal, clock: Clock = br
 			return screen === "register"
 				? "Sign-up is unavailable from this network right now. Try again in a few minutes."
 				: "Sign-in is unavailable right now. Try again in a few minutes.";
+		case "invalid_code":
+			return INVALID_CODE_LINE;
 		case "invalid_proof":
 			return "This link has expired or was already used.";
 		case "invalid_input":

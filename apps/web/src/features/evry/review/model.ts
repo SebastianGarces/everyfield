@@ -1,10 +1,30 @@
-import { accountAvatarPath, counted, countWord, dayText, personPhotoPath } from "@everyfield/contracts/common";
+import {
+	accountAvatarPath,
+	churchMinute,
+	counted,
+	countWord,
+	dayText,
+	personPhotoPath,
+} from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
-import { invitationDelivery, type InvitationDelivery } from "@everyfield/contracts/identity";
+import {
+	invitationCode,
+	invitationDelivery,
+	signupCode,
+	type InvitationDelivery,
+} from "@everyfield/contracts/identity";
 import { z } from "zod";
 import { deliveryUndecided, deliveryView } from "../../identity/seats/delivery.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
-import { ROLE_LABEL, SHARING_CATEGORIES, SHARING_CATEGORY_LABEL, ZONE_NAME } from "@everyfield/evry/labels";
+import {
+	ROLE_LABEL,
+	SHARING_CATEGORIES,
+	SHARING_CATEGORY_LABEL,
+	signupCodeEnds,
+	signupCodeMade,
+	signupCodeUse,
+	ZONE_NAME,
+} from "@everyfield/evry/labels";
 import { SOURCE_LABEL, STAGE_LABEL, type SourceValue, type StageValue } from "../../people/model.ts";
 import { CATEGORY_LABEL, PRIORITY_LABEL } from "../../tasks/model.ts";
 import { TASK_REFUSAL, type ProjectedError } from "../conversation/model.ts";
@@ -171,6 +191,8 @@ const SETTINGS_OPERATIONS = [
 	"associations.revokeInvitation",
 	"associations.declineInvitation",
 	"associations.end",
+	"associations.createCode",
+	"associations.revokeCode",
 	"settings.saveSection",
 	"account.finalizeAvatar",
 	"account.removeAvatar",
@@ -332,6 +354,11 @@ const importOutcome = z.object({
 	failed: z.array(z.object({ row: z.number(), reason: z.string() })),
 });
 
+export const shareCode = z.object({ code: invitationCode, link: z.url() });
+export type InvitationShare = z.infer<typeof shareCode>;
+export const signupShare = signupCode.extend({ link: z.url() });
+export type SignupShare = z.infer<typeof signupShare>;
+
 export const review = z.object({
 	id: z.string(),
 	conversationId: z.string(),
@@ -361,6 +388,7 @@ export const review = z.object({
 					"plant",
 					"seat",
 					"invitation",
+					"signup_code",
 					"connection",
 					"organization",
 					"account",
@@ -404,6 +432,8 @@ export const review = z.object({
 	stale: z.enum(["message", "merge"]).nullable(),
 	mailDelayed: z.literal(true).optional(),
 	invitationDelivery: invitationDelivery.optional(),
+	invitationShare: shareCode.optional(),
+	signupCode: signupShare.optional(),
 	now: z.string(),
 	closed: z.literal(true).optional(),
 });
@@ -563,6 +593,7 @@ const FIELD_LABEL: Record<string, string> = {
 	leadership: "Leadership role",
 	timeCommitment: "Time commitment",
 	desiredSkills: "Desired skills",
+	responsibilityKey: "Playbook responsibility",
 	retired: "Retired",
 	filledBy: "Filled by",
 	member: "Member",
@@ -643,6 +674,9 @@ const FIELD_LABEL: Record<string, string> = {
 	timeZone: "Time zone",
 	digestSchedule: "Church digest",
 	connection: "Connection",
+	codeUses: "Uses",
+	codeDays: "Lasts",
+	signupCode: "Sign-up code",
 	recipientEmail: "Sent to",
 	accountName: "Account name",
 	accountPhoto: "Photo",
@@ -793,6 +827,8 @@ export function valueText(field: string, value: unknown): string | null {
 	if (typeof value === "boolean" && SHARED.has(field)) return value ? "Shared" : "Not shared";
 	const word = WORDS[field]?.[String(value)];
 	if (word) return word;
+	if (field === "codeUses") return counted(Number(value), "account");
+	if (field === "codeDays") return counted(Number(value), "day");
 	if (field === "timeZone") return zoneText(String(value));
 	if (field === "stage") return STAGE_LABEL[value as StageValue] ?? String(value);
 	if (field === "source") return SOURCE_LABEL[value as SourceValue] ?? String(value);
@@ -834,9 +870,11 @@ const WORDS: Record<string, Record<string, string>> = {
 		pending: "Waiting",
 		sent_again: "Sent again",
 		new_link: "New link",
+		same_link: "Same code and link",
 		revoked: "Revoked",
 		declined: "Declined",
 	},
+	signupCode: { open: "Open", revoked: "Revoked" },
 	accountPhoto: { shown: "Your photo", none: "None, your initials show" },
 	connection: {
 		connected: "Connected",
@@ -870,7 +908,7 @@ export function settingsLink(
 		return { href: "/onboarding", label: "Open setup" };
 	if (operation.startsWith("organizations."))
 		return { href: "/settings/organization", label: "Open Organization profile" };
-	return { href: "/settings/sharing", label: "Open Sharing" };
+	return { href: "/settings/sharing", label: operation.endsWith("Code") ? "Open Sharing and privacy" : "Open Sharing" };
 }
 
 export const isPhoto = (operation: Operation) =>
@@ -945,6 +983,7 @@ export function delayedText(review: Review): string | null {
 		case "seats.invite":
 			return `The invitation to ${String(review.review.changes.find((c) => c.field === "invitation")?.after ?? who)} is saved, but its email is delayed. You do not need to send it again unless it expires.`;
 		case "seats.resendInvitation":
+			return `The invitation to ${who} is saved, but its email is delayed. Its code and link stay the same. You do not need to resend it unless it expires.`;
 		case "associations.resendInvitation":
 			return `The invitation to ${who} is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.`;
 		case "associations.invite":
@@ -973,6 +1012,29 @@ export function invitationEmail(review: Review, zone: string) {
 	return { ...view, state: delivery.state };
 }
 
+export function invitationShare(review: Review) {
+	const share = review.outcome === "completed" ? review.invitationShare : undefined;
+	if (!share) return null;
+	const state = delivered(review)?.state;
+	const unsent = review.mailDelayed || state === "delayed" || state === "not_sent";
+	return {
+		...share,
+		lead: unsent
+			? "Share the code or link with them instead. Either one works until the invitation expires."
+			: "They can also join with this code or link.",
+	};
+}
+
+const CODE_GONE =
+	"This code no longer works, or you can't see it now. Sharing and privacy lists your organization's sign-up codes.";
+export function signupCodeShown(review: Review, completed: boolean) {
+	const code = review.signupCode;
+	if (review.operation === "associations.createCode" && completed)
+		return code ? { share: code, text: `${signupCodeUse(code)} · ${signupCodeEnds(code)}` } : { text: CODE_GONE };
+	if (review.operation !== "associations.revokeCode" || !code) return null;
+	return { code: code.code, text: `Made ${signupCodeMade(code)} · ${signupCodeUse(code)}` };
+}
+
 export const emailUndecided = (review: Review) => {
 	const delivery = delivered(review);
 	return !!delivery && deliveryUndecided(delivery);
@@ -990,12 +1052,11 @@ function invitationSaved(review: Review): string | null {
 	const head =
 		review.operation === "seats.invite"
 			? `Saved. The invitation to ${String(review.review.changes.find((c) => c.field === "invitation")?.after ?? "them")} is created.`
-			: `Saved. ${review.review.target?.label ?? "The invitation"} has a new link.`;
+			: `Saved. The invitation to ${review.review.target?.label ?? "them"} keeps its code and link.`;
 	return `${head} ${EMAIL_SAID[delivery.state]}`;
 }
 
 const DELAYED_VALUE: Record<string, string> = {
-	sent_again: "new_link",
 	"sending church": "requested_church",
 	network: "requested_network",
 };
@@ -1118,6 +1179,8 @@ const OWN_SAVED: Partial<Record<Operation, (who: string, changes: readonly Chang
 	"development.completeMilestone": (who) => `${who}'s milestone is recorded as finished.`,
 	"organizationIntelligence.requestRefresh": () => "Network Intelligence has a new run.",
 	"organizationIntelligence.submitFeedback": () => "Your rating is updated.",
+	"associations.createCode": (who) => `${who} has a new sign-up code.`,
+	"associations.revokeCode": () => "The code and its link no longer work.",
 	"organizations.correctReportingLocation": () => "The reporting place and Region are updated.",
 };
 
@@ -1207,16 +1270,28 @@ export const photoRef = (value: unknown) => String(value).slice(0, 8).toUpperCas
 
 const handedBack = (changes: readonly Change[]) => Number(changes.find((c) => c.field === HANDED_BACK)?.after ?? 0);
 
-export const shownChanges = (review: Review) =>
-	(delayedText(review) === null && (delivered(review)?.state ?? "sent") === "sent"
-		? review.review.changes
-		: review.review.changes.map(delayedChange)
-	).filter(
+const newLinkUntilSent =
+	(operation: string) =>
+	(c: Change): Change =>
+		c.field === "invitation" && c.after === "sent_again"
+			? { ...c, after: operation === "seats.resendInvitation" ? "same_link" : "new_link" }
+			: c;
+export const shownChanges = (review: Review) => {
+	const delivery = delivered(review)?.state;
+	const unsent = review.review.changes.map(newLinkUntilSent(review.operation));
+	const changes =
+		delayedText(review) !== null || (delivery !== undefined && delivery !== "sent")
+			? unsent.map(delayedChange)
+			: delivery === "sent"
+				? review.review.changes
+				: unsent;
+	return changes.filter(
 		(c) =>
 			c.field !== HANDED_BACK &&
 			c.field !== "createTag" &&
 			!(c.field === "tag" && (review.operation === "people.assignTag" || review.operation === "people.removeTag")),
 	);
+};
 
 const TITLE: Record<Operation, string> = {
 	"evry.prepareMeetingInvitation": "Invite people to a meeting",
@@ -1299,6 +1374,8 @@ const TITLE: Record<Operation, string> = {
 	"associations.revokeInvitation": "Withdraw a link invitation",
 	"associations.declineInvitation": "Decline a link invitation",
 	"associations.end": "End a connection",
+	"associations.createCode": "Create a sign-up code",
+	"associations.revokeCode": "Revoke a sign-up code",
 	"settings.saveSection": "Change a setting",
 	"account.finalizeAvatar": "Change your photo",
 	"account.removeAvatar": "Remove your photo",
@@ -1492,23 +1569,6 @@ export const reportTime = (at: string, review: Review) => {
 	const zone = sendTimeOf(review, "after")?.zone;
 	return zone ? sendTime({ at, zone }) : null;
 };
-
-function localTime({ at, zone }: SendTime) {
-	const p = Object.fromEntries(
-		new Intl.DateTimeFormat("en-CA", {
-			timeZone: zone,
-			hourCycle: "h23",
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-		})
-			.formatToParts(new Date(at))
-			.map((x) => [x.type, x.value]),
-	);
-	return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
-}
 
 const GROUP_LABEL: Record<string, string> = {
 	all: "Everyone",
@@ -1955,6 +2015,7 @@ const ADDS = new Set<Operation>([
 	"people.createCommitment",
 	"seats.invite",
 	"associations.invite",
+	"associations.createCode",
 	"onboarding.createPlant",
 	"discovery.create",
 	"discovery.convertToPlant",
@@ -2089,7 +2150,7 @@ export function reviseInput(review: Review, edits: Record<string, string> = {}):
 		case "communication.scheduleReviewed":
 		case "communication.rescheduleReviewed": {
 			const at = sendTimeOf(review, "after");
-			return at ? { communicationId: target.id, sendAt: localTime(at) } : null;
+			return at ? { communicationId: target.id, sendAt: churchMinute(at.at, at.zone) } : null;
 		}
 		case "communication.cancelScheduledReviewed":
 			return { communicationId: target.id };

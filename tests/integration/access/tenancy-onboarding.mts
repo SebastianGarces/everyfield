@@ -30,7 +30,7 @@ async function planter(t: Tenancy, name: string) {
 			producer.createPlant(tx, ctx, {
 				requestKey: key(),
 				expectedRevision: "1",
-				input: { name, locality: { city: "Boston" }, confirmed: true },
+				input: { name, locality: { city: "Boston" }, timeZone: "America/Chicago", confirmed: true },
 			}),
 		),
 	);
@@ -80,6 +80,8 @@ const fresh = (plant: Planter["plant"]) => ({
 	scheduleRevision: "1",
 	scheduledLaunchDate: null,
 	values: "missing",
+	practiceService: "missing",
+	promotionPlan: "missing",
 });
 
 const entryOf = (p: Planter) => ({ kind: "plant", plantName: p.name, resume: fresh(p.plant) });

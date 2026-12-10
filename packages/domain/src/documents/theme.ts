@@ -1,11 +1,9 @@
-import type { DocumentClass } from "@everyfield/contracts/branding";
+import type { DocumentClass, FontId } from "@everyfield/contracts/branding";
 import type { Token } from "@everyfield/contracts/documents";
 import { hash } from "../operations/canonical.ts";
 import { legible, MIN_BODY, MIN_NONTEXT, textOn } from "./contrast.ts";
 
 export type RenderClass = Exclude<DocumentClass, "email">;
-
-type DocumentFont = "DM Sans" | "DM Serif Display";
 
 export type ThemeImage = {
 	bytes: Uint8Array;
@@ -26,8 +24,8 @@ export type RenderTheme = {
 	name: string;
 	primary: string;
 	accent: string;
-	headingFont?: DocumentFont;
-	bodyFont?: DocumentFont;
+	headingFont?: FontId;
+	bodyFont?: FontId;
 	logo?: ThemeImage;
 	tagline?: string;
 	photo?: ThemeImage;
@@ -55,10 +53,27 @@ const TOKENS = {
 	size: { xs: px(12), sm: px(13), base: px(14), lg: px(16), h3: px(18), h2: px(22), h1: px(40) },
 	space: { 1: px(4), 2: px(8), 3: px(12), 4: px(16), 5: px(20), 6: px(24), 8: px(32), 10: px(40) },
 	families: { body: "DM Sans", figures: "EF Figures", display: "DM Serif Display" },
-	fallbacks: ["Noto Sans Hebrew", "Noto Emoji"],
+	fallbacks: ["DM Sans", "Noto Sans Hebrew", "Noto Emoji"],
 } as const;
 export const FONT = TOKENS.families;
 export const FALLBACK = TOKENS.fallbacks;
+
+export type ThemeFonts = {
+	display: FontId;
+	body: FontId;
+	inlineFigures: FontId | typeof FONT.figures;
+	columnFigures: typeof FONT.figures;
+};
+
+export function themeFonts(theme: RenderTheme): ThemeFonts {
+	const body = theme.bodyFont ?? FONT.body;
+	return {
+		display: theme.headingFont ?? FONT.display,
+		body,
+		inlineFigures: body === FONT.body ? FONT.figures : body,
+		columnFigures: FONT.figures,
+	};
+}
 export const SIZE = TOKENS.size;
 export const SP = TOKENS.space;
 

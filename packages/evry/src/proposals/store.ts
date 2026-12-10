@@ -33,6 +33,7 @@ import {
 	readable,
 	REVIEWED_WRITES,
 	REVIEW_MINUTES,
+	shownProjection,
 	stale,
 	type Operation,
 	type Proposal,
@@ -167,7 +168,7 @@ export async function reviseProposal(
 			UPDATE job j SET state='superseded',finished_at=clock_timestamp(),revision=j.revision+1 FROM x
 			WHERE j.kind='evry_effect' AND j.subject_record_id=x.conversation_id AND j.producer_key LIKE x.id||':%' AND j.state='ready'
 		), audit AS (${audit("evry.proposal_revised", "edit", "x")})
-		SELECT ${projection("x")} AS proposal FROM x`);
+		SELECT ${shownProjection(actor, "x")} AS proposal FROM x`);
 	const [row] = r.rows;
 	if (row) return proposalRow.parse(row.proposal);
 	const current = await readReview(db, actor, proposalId);
@@ -268,7 +269,7 @@ export async function approveProposal(
 			bytes AS (UPDATE file_object f SET sha256=${shown?.sha256 ?? null}::text,byte_count=${shown?.bytes ?? null}::bigint,revision=f.revision+1
 				FROM a WHERE ${shown !== null} AND f.id=${shownUpload}::uuid AND f.tenant_id=a.tenant_id AND f.purpose='assistant_staging' AND f.state='pending'),
 			audit AS (${audit("evry.proposal_approved", "accept", "a")})
-			SELECT ${projection("a")} AS proposal,a.input AS args FROM a`);
+			SELECT ${shownProjection(actor, "a")} AS proposal,a.input AS args FROM a`);
 		const [row] = r.rows;
 		if (!row) return null;
 		const proposal = proposalRow.parse(row.proposal);
@@ -325,7 +326,7 @@ export async function cancelProposal(db: Database, actor: EvryActor, id: string)
 			UPDATE job j SET state='cancelled',error_code='cancelled',finished_at=clock_timestamp(),revision=j.revision+1
 			FROM x WHERE j.id=x.job_id AND j.state='ready'
 		), audit AS (${audit("evry.proposal_cancelled", "revoke", "x")})
-		SELECT ${projection("x")} AS proposal FROM x`);
+		SELECT ${shownProjection(actor, "x")} AS proposal FROM x`);
 	const [row] = r.rows;
 	if (row) return { proposal: proposalRow.parse(row.proposal), cancelled: true };
 	return { proposal: await readReview(db, actor, proposalId), cancelled: false };
@@ -349,7 +350,7 @@ export async function retryUnresolvedEffects(db: Database, actor: EvryActor, id:
 			FROM x WHERE j.id=x.old_job_id AND j.state='ready'
 		),
 		audit AS (${audit("evry.proposal_retried", "reopen", "x")})
-		SELECT ${projection("x")} AS proposal FROM x`);
+		SELECT ${shownProjection(actor, "x")} AS proposal FROM x`);
 	const [row] = r.rows;
 	if (row) return { proposal: proposalRow.parse(row.proposal), retried: true };
 	const current = await readReview(db, actor, proposalId);

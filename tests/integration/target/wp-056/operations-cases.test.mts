@@ -198,7 +198,7 @@ test("AC:CASE-OPS-001 under a mail backlog, overlapping ticks stay bounded, keep
 			storage,
 			cleanup: null,
 			effects: null,
-			digests: createDigestWorker({ mail: digestMail, origin: "https://everyfield.test" }),
+			digests: createDigestWorker({ mail: digestMail }),
 			mail: (limit, until) => runDueMail(f.db, f.mail, INVITATION_MAIL, limit, until),
 			mountMail: {
 				digest: (limit, until) => runDueMail(f.db, digestMail, ["digest/"], limit, until),
@@ -796,7 +796,7 @@ test("AC:PROVIDER48-001 a fault at the credential, the claim, the seat or the au
 	const s = await f.setup("plant");
 	s.recipient.email = email;
 	const invited = await f.invitation(s);
-	const native = f.native("invitation_only");
+	const native = f.native("invite_only");
 	const open = f.native("open");
 	let attempts = 0;
 	const register = (call: typeof native, kind: object) =>
@@ -828,7 +828,8 @@ test("AC:PROVIDER48-001 a fault at the credential, the claim, the seat or the au
 		assert.deepEqual(await rowsAfter(), nothing, on);
 	}
 	assert.deepEqual(await (await register(native, { kind: "invitation", invitationProof: invited.proof })).json(), {
-		status: "continue_identity_proof",
+		status: "signed_in",
+		next: "/home",
 	});
 	await f.admin.execute(sql`UPDATE auth_user SET email_verified=true WHERE email=${email}`);
 	const login = await native("sign-in/email", { email, password });

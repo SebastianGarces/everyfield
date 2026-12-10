@@ -10,6 +10,7 @@ import {
 	safeError,
 	sessionId,
 } from "../common/values.ts";
+import { invitationCode } from "./codes.ts";
 import { accountKind } from "./requests.ts";
 
 export const identityError = z.discriminatedUnion("code", [
@@ -20,6 +21,7 @@ export const identityError = z.discriminatedUnion("code", [
 	defineSafeError("rate_limited", { retryAt: instant }, "same_request"),
 	defineSafeError("admission_unavailable", {}, "same_request"),
 	defineSafeError("idempotency_conflict", {}, "never"),
+	defineSafeError("invalid_code", {}, "never"),
 ]);
 export const passwordRecoveryResult = z.strictObject({
 	status: z.literal("accepted"),
@@ -41,9 +43,11 @@ export const verificationLinkState = z.discriminatedUnion("status", [
 ]);
 export type VerificationLinkState = z.infer<typeof verificationLinkState>;
 export const signedOutResult = z.strictObject({ status: z.literal("signed_out") });
+export const startedOverResult = z.strictObject({ status: z.literal("signed_out"), code: invitationCode.nullable() });
 export const otherSessionsRevokedResult = z.strictObject({ status: z.literal("other_sessions_revoked") });
 export const registrationResult = z.discriminatedUnion("status", [
-	z.strictObject({ status: z.literal("continue_identity_proof") }),
+	z.strictObject({ status: z.literal("signed_in"), next: z.string().startsWith("/") }),
+	z.strictObject({ status: z.literal("sign_in_required"), refusal: identityError.nullable() }),
 	z.strictObject({ status: z.literal("pending_domain"), accountId }),
 	z.strictObject({ status: z.literal("active"), accountId }),
 ]);
@@ -67,7 +71,7 @@ export const registrationContext = z.discriminatedUnion("status", [
 	}),
 ]);
 export const registrationOptions = z.strictObject({
-	mode: z.enum(["open", "invitation_only", "closed"]),
+	mode: z.enum(["open", "invite_only"]),
 	kinds: z.array(accountKind),
 	invitation: registrationContext,
 });

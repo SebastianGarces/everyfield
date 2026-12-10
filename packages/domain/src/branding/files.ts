@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import "server-only";
 import { z } from "zod";
 import type { RequestActor } from "../access/session.ts";
+import { svgFontConfig } from "../documents/fonts.ts";
 import { deny, parse, scopeOf, settle, type Scope } from "./access.ts";
 import { SLOT_ID_COLUMNS, stagedUpload } from "./kit.ts";
 
@@ -66,9 +67,12 @@ export async function uploadBrandAsset(
 		const request = staged.upload_key ? stagedUpload(staged.upload_key) : null;
 		if (!request) deny("unavailable");
 		if (raw.bytes.length !== request.byteLength) deny("invalid_file");
-		const processed = await processBrandAsset(raw.bytes, request.mediaType, c.isTrimmedSlot(request.slot)).catch(() =>
-			deny("invalid_file"),
-		);
+		const processed = await processBrandAsset(
+			raw.bytes,
+			request.mediaType,
+			c.isTrimmedSlot(request.slot),
+			svgFontConfig(),
+		).catch(() => deny("invalid_file"));
 		const sha256 = createHash("sha256").update(processed.bytes).digest("hex");
 		const updated = await db
 			.update(t.file_object)

@@ -4,6 +4,7 @@ export type EmailContext = {
 	churchName: string;
 	mailingAddress: string | null;
 	unsubscribeUrl?: string;
+	preferencesUrl?: string;
 	guardianOf?: readonly string[];
 };
 
@@ -63,14 +64,18 @@ export function renderEmailText(body: string, context: EmailContext): string {
 	const footer = [
 		`You get this email because you are part of ${church}.`,
 		address === null ? MISSING_ADDRESS : `${church} · ${address}`,
+		...(context.preferencesUrl ? [`Email preferences: ${context.preferencesUrl}`] : []),
 		...(context.unsubscribeUrl ? [`Unsubscribe: ${context.unsubscribeUrl}`] : []),
 	];
 	return `${body}\n\n--\n${footer.join("\n")}`;
 }
 
-function unsubscribeLink(url: string | undefined): string {
-	if (!url) return "";
-	return ` <a href="${escapeHtml(url)}" style="color:#666A64;text-decoration:underline;">Unsubscribe</a>`;
+function footerLinks(context: EmailContext): string {
+	const links = [
+		...(context.preferencesUrl ? [{ label: "Email preferences", url: context.preferencesUrl }] : []),
+		...(context.unsubscribeUrl ? [{ label: "Unsubscribe", url: context.unsubscribeUrl }] : []),
+	].map((l) => `<a href="${escapeHtml(l.url)}" style="color:#666A64;text-decoration:underline;">${l.label}</a>`);
+	return links.length ? ` ${links.join(" · ")}` : "";
 }
 
 export function renderEmailHtml(
@@ -96,7 +101,7 @@ export function renderEmailHtml(
 		`<td style="padding-left:10px;font-family:${FONT};font-size:15px;font-weight:600;color:${INK};">${church}</td>` +
 		`</tr></table></td></tr>` +
 		`<tr><td bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 30px 28px 30px;font-family:${FONT};font-size:16px;line-height:1.6;color:#3A3F3B;">${guardianLine(context.guardianOf)}${content}</td></tr>` +
-		`<tr><td align="center" style="padding:18px 10px 0 10px;font-family:${FONT};font-size:12.5px;line-height:1.6;color:#666A64;">You get this email because you are part of ${church}.${unsubscribeLink(context.unsubscribeUrl)}<br>${addressLine(church, context.mailingAddress)}</td></tr>` +
+		`<tr><td align="center" style="padding:18px 10px 0 10px;font-family:${FONT};font-size:12.5px;line-height:1.6;color:#666A64;">You get this email because you are part of ${church}.${footerLinks(context)}<br>${addressLine(church, context.mailingAddress)}</td></tr>` +
 		`</table>` +
 		`<!--[if mso]></td></tr></table><![endif]-->` +
 		`</td></tr></table></body></html>`

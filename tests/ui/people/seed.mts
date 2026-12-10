@@ -13,6 +13,7 @@ async function up(origin: string) {
 	const { admin, runtime, authDb, secret } = env;
 	let ip = 1;
 	const identity = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb: runtime,
@@ -78,7 +79,7 @@ async function up(origin: string) {
 			{
 				requestKey: randomUUID(),
 				expectedRevision: "1",
-				input: { name: "Harvest Point", locality: { city: "Austin" }, confirmed: true },
+				input: { name: "Harvest Point", locality: { city: "Austin" }, timeZone: "America/Chicago", confirmed: true },
 			} as never,
 		),
 	);

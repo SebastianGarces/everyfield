@@ -1,4 +1,4 @@
-import { type AppAssetPath, lost, nextRevision } from "@everyfield/contracts/common";
+import { type AppAssetPath, churchMinute, lost, nextRevision } from "@everyfield/contracts/common";
 import * as S from "@everyfield/contracts/settings";
 import * as N from "@everyfield/contracts/settings/native";
 import type { z } from "zod";
@@ -147,7 +147,6 @@ function initialSections(persona: PreviewPersona): Map<string, SectionResult> {
 							],
 				planterCadence: persona === "network" ? null : "weekly",
 				oversightCadence: persona === "network" ? "daily" : null,
-				suppression: persona === "owner" ? "suppressed" : "clear",
 			},
 		}),
 	];
@@ -571,11 +570,8 @@ export function createFixturePort(
 			const at = now();
 			store.previews.set(previewId, { zone: request.timeZone, expiresAt: at + 10 * 60_000 });
 			const shift = (base: number) => {
-				const offset = (zone: string, ms: number) => {
-					const local = new Date(new Date(ms).toLocaleString("en-US", { timeZone: zone }));
-					const utc = new Date(new Date(ms).toLocaleString("en-US", { timeZone: "UTC" }));
-					return local.getTime() - utc.getTime();
-				};
+				const offset = (zone: string, ms: number) =>
+					Date.parse(`${churchMinute(ms, zone)}Z`) - Date.parse(`${churchMinute(ms, "UTC")}Z`);
 				return base + offset(row.values.timeZone, base) - offset(request.timeZone, base);
 			};
 			const day = 86_400_000;

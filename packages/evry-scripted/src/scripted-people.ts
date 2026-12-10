@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
-import { counted, countWord, dayText } from "@everyfield/contracts/common";
+import { churchDay, counted, countWord, dayText } from "@everyfield/contracts/common";
 import { call, say, turnOf, type Content, type Output, type Row } from "./scripted-turn.ts";
 
 const TECH_SKILLS = /\b(tech|technical|sound|audio|video|av|lighting|slides)\b[^.?!]{0,20}\bskill(s|ed)?\b/i;
@@ -8,7 +8,6 @@ const NO_HOUSEHOLD = /\b(isn['’]?t|aren['’]?t|not|no one)\b[^.?!]{0,10}\bin 
 const CHILDREN = /\b(which|what|any) households?\b[^.?!]{0,30}\b(kids|children|child)\b/i;
 const MOVED_CORE = /\bmoved? (?:in)?to (?:the )?core group this month\b/i;
 
-const localToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
 const and = (items: string[]) => new Intl.ListFormat("en-US", { type: "conjunction" }).format(items);
 
 type Ask = {
@@ -60,7 +59,7 @@ function asked(text: string): Ask | null {
 			},
 		};
 	if (MOVED_CORE.test(text)) {
-		const today = localToday();
+		const today = churchDay(new Date(), "America/Chicago");
 		return {
 			input: { movedInto: { stage: "core_group", from: `${today.slice(0, 8)}01`, through: today } },
 			none: () => "No people moved into core group this month.",

@@ -2,7 +2,7 @@ import type { Transaction } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
-import { authorizeLaunchNotices } from "../launch/index.ts";
+import { authorizeLaunchNotices, launchDateMailGrants } from "../launch/index.ts";
 import { meetingMailGrants } from "../meetings/index.ts";
 import { relationshipMailGrants, residencyMailGrants, reviewMailGrants } from "../organizations/index.ts";
 import { authorizePhaseNotices } from "../phases/index.ts";
@@ -17,8 +17,9 @@ export async function authorizeNotificationMail(
 	const input = sql`jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) i(id uuid,recipient uuid,notice uuid)`;
 	const r = await tx.execute(sql`WITH meeting AS (${meetingMailGrants(input)}),
 		relationship AS (${relationshipMailGrants(input)}), residency AS (${residencyMailGrants(input)}),
-		review AS (${reviewMailGrants(input)})
-		SELECT id FROM meeting UNION SELECT id FROM relationship UNION SELECT id FROM residency UNION SELECT id FROM review`);
+		review AS (${reviewMailGrants(input)}), launch AS (${launchDateMailGrants(input)})
+		SELECT id FROM meeting UNION SELECT id FROM relationship UNION SELECT id FROM residency UNION SELECT id FROM review
+		UNION SELECT id FROM launch`);
 	return new Set(
 		z
 			.array(z.object({ id: z.uuid() }))

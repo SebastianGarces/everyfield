@@ -8,6 +8,8 @@ import { liveRead, type RequestActor } from "../access/session.ts";
 import { organizationSeatContext } from "../access/organization-seat.ts";
 import { plantViewer } from "../documents/access.ts";
 import { readPlantSetupComplete } from "../identity/reads.ts";
+import { sentFromSql } from "../identity/invitation-core.ts";
+import { invitationDeliveryOf, latestInvitationMail, latestInvitationMailOf } from "../identity/index.ts";
 import { authorizeTriage } from "../feedback/index.ts";
 import { heldMeeting } from "../meetings/index.ts";
 import { teamLogin } from "../people/index.ts";
@@ -54,28 +56,38 @@ const gapColumns = (p: SQL) => sql`
 	NOT EXISTS(SELECT FROM person x WHERE x.plant_id=${p} AND x.state='live' AND NOT ${seatPerson}) AS gap_add_people,
 	NOT EXISTS(SELECT FROM meeting m WHERE m.plant_id=${p} AND m.type='vision_meeting' AND m.retired_at IS NULL
 		AND m.status<>'cancelled') AS gap_plan_vision_meeting,
+	NOT EXISTS(SELECT FROM meeting m WHERE m.plant_id=${p} AND m.type='prelaunch_practice' AND m.retired_at IS NULL
+		AND m.status<>'cancelled') AS gap_plan_practice_service,
+	NOT EXISTS(SELECT FROM launch_milestone lm WHERE lm.plant_id=${p} AND lm.template_key='promotion.plan'
+		AND lm.removed_at IS NULL AND lm.completed_at IS NOT NULL) AS gap_choose_promotion_plan,
 	(SELECT count(*) FROM seat s WHERE s.plant_id=${p} AND s.ended_at IS NULL)
 		+ (SELECT count(*) FROM invitation i WHERE i.tenant_id=${p} AND i.purpose='seat' AND i.state='pending') <= 1
 		AS gap_invite_team,
 	NOT EXISTS(SELECT FROM launch l WHERE l.plant_id=${p} AND (l.target_date IS NOT NULL OR l.actual_date IS NOT NULL))
 		AS gap_set_launch_date,
-	(SELECT onboarding_completed_at IS NOT NULL FROM plant WHERE id=${p}) AS setup_complete`;
+	(SELECT onboarding_completed_at IS NOT NULL FROM plant WHERE id=${p}) AS setup_complete,
+	(SELECT phase FROM plant WHERE id=${p}) AS gap_phase`;
 const gapRow = z.object({
 	gap_add_people: z.boolean(),
 	gap_plan_vision_meeting: z.boolean(),
+	gap_plan_practice_service: z.boolean(),
+	gap_choose_promotion_plan: z.boolean(),
 	gap_invite_team: z.boolean(),
 	gap_set_launch_date: z.boolean(),
 	setup_complete: z.boolean(),
+	gap_phase: z.int(),
 });
 function gapsOf(raw: unknown): c.SetupGaps {
 	const r = gapRow.parse(raw);
 	const open: Record<c.SetupStep, boolean> = {
 		add_people: r.gap_add_people,
 		plan_vision_meeting: r.gap_plan_vision_meeting,
+		plan_practice_service: r.gap_plan_practice_service,
+		choose_promotion_plan: r.gap_choose_promotion_plan,
 		invite_team: r.gap_invite_team,
 		set_launch_date: r.gap_set_launch_date,
 	};
-	return { setupComplete: r.setup_complete, gaps: c.SETUP_STEPS.filter((s) => open[s]) };
+	return { setupComplete: r.setup_complete, gaps: c.phaseSetupSteps(r.gap_phase).filter((s) => open[s]) };
 }
 
 const PROMPT_SECTION = "overview_prompts";
@@ -93,7 +105,21 @@ const frameRow = z.object({
 	today: z.string().nullable(),
 	created_on: z.string().nullable(),
 	dismissed: z.unknown(),
+	invitations: z.array(latestInvitationMail).nullable(),
+	invited_by: z.string().nullable(),
 });
+const invitedBy = (scope: Scope) => sql`(SELECT nullif(btrim(n.display_name),'') FROM seat s
+	JOIN invitation i ON i.id=s.invitation_id AND i.tenant_id=s.plant_id AND i.purpose='seat' AND i.role='member'
+		AND i.state='accepted' AND i.accepted_account_id=s.account_id
+	CROSS JOIN LATERAL seat_identity(i.inviter_id) n
+	WHERE s.id=${scope.seatId}::uuid AND s.role='member' AND s.ended_at IS NULL
+		AND NOT EXISTS(SELECT FROM lifecycle_witness w WHERE w.kind='account' AND w.opaque_subject_id=i.inviter_id
+			AND w.state<>'cancelled'))`;
+const pendingSeatMail = (p: SQL) => sql`(SELECT coalesce(jsonb_agg(to_jsonb(x)),'[]') FROM (
+	SELECT coalesce(i.resent_at,i.created_at) AS queued_at, clock_timestamp() AS read_at, latest.*
+	FROM invitation i ${latestInvitationMailOf(sql`i`)}
+	WHERE i.tenant_id=${p} AND i.purpose='seat' AND i.state='pending'
+		AND ${sentFromSql(sql`i`)}>clock_timestamp()-interval '720 hours') x)`;
 
 export const dashboardReader = {
 	async resolveHome(db: Db, authority: RequestActor | null): Promise<PlantSetup> {
@@ -146,7 +172,8 @@ export const dashboardReader = {
 	to_char((clock_timestamp() AT TIME ZONE pl.timezone)::date,'YYYY-MM-DD') AS today,
 	to_char(((SELECT min(t.occurred_at) FROM phase_transition t WHERE t.plant_id=pl.id AND t.kind='creation')
 		AT TIME ZONE pl.timezone)::date,'YYYY-MM-DD') AS created_on,
-	${dismissedColumn(scope)}, q.*
+	${dismissedColumn(scope)}, CASE WHEN g.admin THEN ${pendingSeatMail(p)} END AS invitations,
+	${scope.member ? invitedBy(scope) : sql`NULL::text`} AS invited_by, q.*
  FROM (SELECT ${scope.live} AS ok, ${scope.admin} AS admin) g
  LEFT JOIN plant pl ON g.ok AND pl.id=${p}
  LEFT JOIN LATERAL (SELECT ${gapColumns(p)}) q ON pl.id IS NOT NULL`);
@@ -166,6 +193,10 @@ export const dashboardReader = {
 				actions: admin ? c.QUICK_ACTIONS : [],
 				setup,
 				prompts: admin ? c.PROMPTS.filter((k) => setup.gaps.includes(c.PROMPT_STEP[k]) && !dismissed.has(k)) : [],
+				notSentInvitations: admin
+					? (r.invitations ?? []).filter((m) => invitationDeliveryOf(m).state === "not_sent").length
+					: 0,
+				invitedBy: r.invited_by,
 			});
 		});
 	},

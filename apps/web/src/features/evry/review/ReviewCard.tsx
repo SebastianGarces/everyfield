@@ -21,6 +21,7 @@ import {
 	Notification01Icon,
 	ImageNotFound01Icon,
 	Mortarboard01Icon,
+	Key01Icon,
 	StartUp02Icon,
 	SquareLock02Icon,
 	Task01Icon,
@@ -116,6 +117,8 @@ import {
 	pipelineRefusalText,
 	savedPhotoSrc,
 	invitationEmail,
+	invitationShare,
+	signupCodeShown,
 	settingsLink,
 	settingsRefusalText,
 	retryable,
@@ -140,6 +143,7 @@ import {
 import { churchClock, type AppAssetPath } from "@everyfield/contracts/common";
 import { useChurchZone } from "@/components/church-zone";
 import { NativeImage } from "@/components/native";
+import { ShareCode } from "@/components/ShareCode";
 import { useRead } from "@/components/read";
 import { useLocalStore } from "@/components/store";
 import {
@@ -355,6 +359,8 @@ export function ReviewCard({
 
 	const mailTitle = review ? mailHead(review, view) : null;
 	const email = view === "completed" && review ? invitationEmail(review, zone) : null;
+	const share = view === "completed" && review ? invitationShare(review) : null;
+	const signup = review ? signupCodeShown(review, view === "completed") : null;
 	const key = `${view}:${review?.revision ?? 0}:${mailTitle?.title ?? ""}:${(review && delayedText(review)) ?? ""}:${email?.state ?? ""}`;
 	const [said, setSaid] = useState({ key, text: "" });
 	if (said.key !== key)
@@ -492,7 +498,24 @@ export function ReviewCard({
 								{consequence(review) && (view === "pending" || view === "running") ? (
 									<p className="text-sm text-text-2">{consequence(review)}</p>
 								) : null}
+								{signup ? (
+									<div className="flex min-w-0 flex-col gap-2" role="group" aria-label="Sign-up code">
+										{signup.code ? (
+											<p className="rounded-md bg-surface-2 px-3 py-2.5 text-sm text-text-2">
+												Code <span className="ml-1 text-lg font-semibold text-ink tabular-nums">{signup.code}</span>
+											</p>
+										) : null}
+										{signup.share ? <ShareCode code={signup.share.code} link={signup.share.link} /> : null}
+										<p className="text-sm text-text-2">{signup.text}</p>
+									</div>
+								) : null}
 								{email ? <InvitationEmail email={email} /> : null}
+								{share ? (
+									<div className="flex min-w-0 flex-col gap-2" role="group" aria-label="Invitation code and link">
+										<p className="text-sm text-text-2">{share.lead}</p>
+										<ShareCode code={share.code} link={share.link} />
+									</div>
+								) : null}
 								{shownNotes(review).length ? <Notes notes={shownNotes(review)} /> : null}
 								{view === "pending" && asksReason(review.operation) && !review.review.refusal ? (
 									<Field
@@ -873,6 +896,7 @@ const RECORD_GLYPH: Partial<Record<NonNullable<Review["review"]["target"]>["kind
 	article: BookOpen01Icon,
 	meeting: Calendar03Icon,
 	venue: Location01Icon,
+	signup_code: Key01Icon,
 };
 
 function Affects({ review }: { review: Review }) {
@@ -926,7 +950,7 @@ function Affects({ review }: { review: Review }) {
 									? FileImportIcon
 									: task
 										? Task01Icon
-										: kind === "household" || kind === "article"
+										: kind === "household" || kind === "article" || kind === "signup_code"
 											? RECORD_GLYPH[kind]
 											: kind === "tag" || tag
 												? Tag01Icon

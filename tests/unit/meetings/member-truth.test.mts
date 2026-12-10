@@ -158,6 +158,7 @@ const guestRow = (n: number, displayName: string, presence: "absent" | "attended
 		inviter: null,
 		rsvp: "pending",
 		rsvpSource: null,
+		rsvpBy: null,
 		rsvpAt: null,
 		presence,
 		hasCard: false,

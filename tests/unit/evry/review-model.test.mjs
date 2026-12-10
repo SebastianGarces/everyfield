@@ -463,7 +463,7 @@ test("a completed invitation card says its email is delayed, in its text and its
 			"seats.resendInvitation",
 			"jordan@example.test",
 			[{ field: "invitation", before: "pending", after: "sent_again" }],
-			["Everyfield emails jordan@example.test a new link. The earlier link stops working."],
+			["Everyfield emails jordan@example.test the invitation again. Its code and link stay the same."],
 		),
 		...["sending church", "network"].map((after) =>
 			card(
@@ -494,8 +494,8 @@ test("a completed invitation card says its email is delayed, in its text and its
 			"Role: Admin",
 		],
 		[
-			"The invitation to jordan@example.test is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.",
-			"Invitation: New link",
+			"The invitation to jordan@example.test is saved, but its email is delayed. Its code and link stay the same. You do not need to resend it unless it expires.",
+			"Invitation: Same code and link",
 		],
 		connection.toSpliced(1, 0, "Connection: Sending church"),
 		connection.toSpliced(1, 0, "Connection: Network"),
@@ -505,7 +505,8 @@ test("a completed invitation card says its email is delayed, in its text and its
 		for (const over of [{ mailDelayed: undefined }, { outcome: null }, { outcome: "refused" }, { outcome: "failed" }]) {
 			const plain = { ...c, ...over };
 			assert.equal(delayedText(plain), null);
-			assert.deepEqual(shownChanges(plain), c.review.changes);
+			const unsent = c.review.changes.map((x) => (x.after === "sent_again" ? { ...x, after: "same_link" } : x));
+			assert.deepEqual(shownChanges(plain), unsent);
 			assert.deepEqual(shownNotes(plain), c.review.notes);
 		}
 	}

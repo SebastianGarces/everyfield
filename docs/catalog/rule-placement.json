@@ -4082,7 +4082,7 @@
     "Active original account AND current same-plant Owner/Admin seat AND stored.originalAuthorAccountId == actual accountId. Role/title/CRM merges do not transfer authorship; Member/former/revoked author has no normal care access. Native only; no model/tool/audit/log existence disclosure.": "Active original account AND current same-plant Owner/Admin seat AND stored.original author account id == actual account id. Role/title/CRM merges do not transfer authorship; Member/former/revoked author has no normal care access. Native only; no model/tool/audit/log existence disclosure.",
     "Current same-plant Owner/Admin OR actual task/obligation assigned Member; exact obligation/current task identity, old recurrence-open conflict guarded; retained history. AND task.assigneeAccountId equals actual accountId at write time, including checklist parent/child duty.": "Current same-plant Owner/Admin OR actual task/obligation assigned Member; exact obligation/current task identity, old recurrence-open conflict guarded; retained history. AND the task assignee account equals actual account id at write time, including checklist parent/child duty.",
     "Agenda reads return ordered sections with their identities, titles and minutes, the total duration, copied default version and current revision.": "Agenda reads return ordered sections with their identities, titles and minutes, the total duration, copied default version and current state.",
-    "Authenticated addressed account or staged credential proof; no current active seat; no incompatible associated Discovery; exact pending token/address/type/expiry/current revision atomically grants first seat+Person+receipt. Existing Admin is not prerequisite.": "Authenticated addressed account or staged credential proof; no current active seat; no incompatible associated Discovery; exact pending token/address/type/expiry/current state atomically grants first seat+Person+recorded outcome. Existing Admin is not prerequisite.",
+    "Authenticated addressed account or staged credential proof; no current active seat; no incompatible associated Discovery; exact pending token/address/type/expiry/current revision atomically grants first seat+Person+receipt. Existing Admin is not prerequisite.": "Authenticated confirmed account or staged credential proof; no current active seat; no incompatible associated Discovery; exact pending token/type/expiry/current state atomically grants first seat+Person+recorded outcome. A link or code proves no address; only the offer without a code needs the invited address. Existing Admin is not prerequisite.",
     "Better Auth credentials may exist unprivileged in pending_domain; one domain transaction claims token+exact domain/seat/relationship+Person+receipt/audit/security mail intent and activates. Partial identity is resumable with no grant; credentials are not claimed atomic with domain transaction.": "Better Auth credentials may exist unprivileged in pending_domain; one all-or-nothing domain change claims token+exact domain/seat/relationship+Person+recorded outcome, audit record and required security mail and activates. Partial identity is resumable with no grant; credentials are not claimed atomic with domain transaction.",
     "Changing organization sharing settings requires the current revision of the exact affiliation consent.": "Changing organization sharing settings requires the current state of the exact affiliation consent.",
     "Closed create/edit owner variant supplies existing ID and expected revision on update; private account author before plant creation is eligible, plant Owner/Admin for church-owned documents.": "Closed create/edit owner variant supplies existing ID and unchanged reviewed state on update; private account author before plant creation is eligible, plant Owner/Admin for church-owned documents.",
@@ -4333,6 +4333,11 @@
       "requirement": "REQ-MUL-017",
       "operation": "orgPeople.unmerge",
       "reason": "Coordinator 17:41 ruling: organization duplicate/merge/Unmerge belongs to S1 WP-015."
+    },
+    {
+      "requirement": "REQ-MUL-017",
+      "operation": "orgPeople.previewUnmerge",
+      "reason": "T-899: the organization person record reviews an Unmerge before it runs."
     },
     {
       "requirement": "REQ-MUL-002",
@@ -4848,6 +4853,26 @@
       "requirement": "REQ-IDN-026",
       "operation": "organizations.cancelDeletion",
       "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+    },
+    {
+      "requirement": "REQ-TEAM-008",
+      "operation": "teams.retireProgram",
+      "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
+    },
+    {
+      "requirement": "REQ-IDN-020",
+      "operation": "associations.createCode",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "requirement": "REQ-IDN-020",
+      "operation": "associations.listCodes",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "requirement": "REQ-IDN-020",
+      "operation": "associations.revokeCode",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
     }
   ],
   "rule_additions": [
@@ -4964,6 +4989,18 @@
       "operation": "organizations.requestDeletion",
       "rule": "Owner only, exact own organization; typed-name confirm, expected revision; seats lose access and connected plants stop seeing it for 30 days; purge keeps each connected plant's data.",
       "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+    },
+    {
+      "requirement": "REQ-TEAM-008",
+      "operation": "teams.retireProgram",
+      "rule": "Retire only a program with no active required person and no recorded completion; it leaves active lists and keeps its history.",
+      "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
+    },
+    {
+      "requirement": "REQ-IDN-020",
+      "operation": "associations.revokeCode",
+      "rule": "A revoked, expired or used-up code gets the same invalid-code answer as a wrong code; connections made with it stay.",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
     }
   ],
   "operation_additions": [
@@ -5025,6 +5062,11 @@
     {
       "id": "orgPeople.unmerge",
       "reason": "Accepted ADR-001, owner rulings 2026-10-16/17; P2 contract reconciliation.",
+      "requirement": "REQ-MUL-017"
+    },
+    {
+      "id": "orgPeople.previewUnmerge",
+      "reason": "T-899: the organization person record reviews an Unmerge before it runs.",
       "requirement": "REQ-MUL-017"
     },
     {
@@ -5421,6 +5463,26 @@
       "id": "organizations.requestDeletion",
       "requirement": "REQ-IDN-026",
       "reason": "T-863, D-3621: an organization Owner deletes the organization the same way a church Owner deletes a church plant account, then purge keeps connected plants' data."
+    },
+    {
+      "id": "teams.retireProgram",
+      "requirement": "REQ-TEAM-008",
+      "reason": "T-869: an Owner, Admin or the ministry leader retires a training program nobody is assigned to or finished; its history stays."
+    },
+    {
+      "id": "associations.createCode",
+      "requirement": "REQ-IDN-020",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "id": "associations.listCodes",
+      "requirement": "REQ-IDN-020",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
+    },
+    {
+      "id": "associations.revokeCode",
+      "requirement": "REQ-IDN-020",
+      "reason": "T-920, D-3906 to D-3908: an organization's Owner or Admin hands out one code with many uses, and a new account made with it is connected without a separate approval."
     }
   ],
   "shared_rewrites": {
@@ -5475,6 +5537,12 @@
       "from": "Current active authenticated account, including explicit no-seat Discovery or organization account profile. owner account id is trusted self, never submitted.",
       "to": "Current active authenticated account, including explicit no-seat Discovery or organization account profile, or a confirmed account before church setup. owner account id is trusted self, never submitted.",
       "reason": "T-732 (D-3153): a confirmed account sends dialog feedback before it sets up a church."
+    },
+    {
+      "operation": "seats.acceptInvitation",
+      "from": "Authenticated addressed account or staged credential proof; no current active seat; no incompatible associated Discovery; exact pending token/address/type/expiry/current state atomically grants first seat+Person+recorded outcome. Existing Admin is not prerequisite.",
+      "to": "Authenticated confirmed account or staged credential proof; no current active seat; no incompatible associated Discovery; exact pending token/type/expiry/current state atomically grants first seat+Person+recorded outcome. A link or code proves no address; only the offer without a code needs the invited address. Existing Admin is not prerequisite.",
+      "reason": "T-914 (D113): an invitation link or code proves no address; a confirmed account may join a seat invitation by its code with a different email."
     }
   ]
 }

@@ -46,6 +46,7 @@ export async function fixture() {
 	if (!address || typeof address === "string") throw Error("server_failed");
 	const origin = `http://127.0.0.1:${address.port}`;
 	const service = createIdentityService({
+		signup: "open",
 		db: runtime,
 		authDb,
 		admissionDb,

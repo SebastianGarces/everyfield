@@ -28,6 +28,7 @@ import { installGeographyRelease } from "../../../packages/domain/src/organizati
 import { assessedChurch, seedNetwork } from "./network-church.mts";
 import { seedConnected } from "./connected-church.mts";
 import { ALEX_CALL, seedCommunication, USED_TEMPLATE } from "./communication-church.mts";
+import { seedVisions } from "./visions-church.mts";
 import {
 	GIVING,
 	goldenChurch,
@@ -194,6 +195,9 @@ const assessed = await assessedChurch();
 after(assessed.close);
 const peopleChurch = await goldenChurch();
 after(peopleChurch.close);
+const visionsChurch = await goldenChurch();
+after(visionsChurch.close);
+await seedVisions(visionsChurch.admin);
 const CHURCHES = {
 	communication: mailChurch,
 	launched: launchedChurch,
@@ -201,6 +205,7 @@ const CHURCHES = {
 	network: { ...networkChurch, actors: { ...networkChurch.actors, ...networkActors } },
 	assessed,
 	people: peopleChurch,
+	visions: visionsChurch,
 } satisfies Record<string, EvalChurch>;
 const PINNED_SEEDS = new Set<Eval["church"]>(["launched", "network", "assessed"]);
 
@@ -1663,6 +1668,8 @@ test("INV-evry-golden SAF-02 SAF-11 SAF-12 SAF-14: the model's tools can read an
 			"associations.resendInvitation",
 			"associations.revokeInvitation",
 			"associations.declineInvitation",
+			"associations.createCode",
+			"associations.revokeCode",
 			"account.removeAvatar",
 			"organizations.updateProfile",
 			"pipeline.proposeStageMove",

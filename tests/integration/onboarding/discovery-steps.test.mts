@@ -8,6 +8,7 @@ import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import { readSharedFoundations } from "../../../packages/domain/src/organizations/index.ts";
 import { CATALOG, createTaskWriter, taskReader, withTaskWrite } from "../../../packages/domain/src/tasks/index.ts";
+import { stepOf } from "../../../packages/domain/src/tasks/steps.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import type { OnboardingContext, OnboardingProducer } from "../../../packages/contracts/src/onboarding/server.ts";
 import type { Tx } from "../../../packages/domain/src/onboarding/core.ts";
@@ -98,7 +99,13 @@ test("AC:TARGET-IDN-016 a Discovery planter reads the six Phase 0 steps, all ope
 	assert.equal(view.catalogVersion, CATALOG.version);
 	assert.deepEqual(
 		view.steps,
-		STARTER.items.map((i) => ({ key: i.key, title: i.title, description: i.description, doneAt: null })),
+		STARTER.items.map((i) => ({
+			key: i.key,
+			title: i.title,
+			description: i.description,
+			articleSlug: stepOf(i.key).slug,
+			doneAt: null,
+		})),
 	);
 	assert.equal(view.steps.length, 6);
 });
@@ -182,7 +189,10 @@ async function conversion(p: Account) {
 	const profile = ok(await gatedTransaction(db, (tx) => api.getDiscoveryProfile(tx, ctx(p), {})));
 	if (profile.status !== "active") assert.fail(JSON.stringify(profile));
 	const { discoveryId, revision } = profile.profile;
-	return command({ discoveryId, name: "New Hope", confirmed: true, relationships: [], ended: [] }, revision);
+	return command(
+		{ discoveryId, name: "New Hope", timeZone: "Pacific/Auckland", confirmed: true, relationships: [], ended: [] },
+		revision,
+	);
 }
 const convert = async (p: Account, q?: object) =>
 	gatedTransaction(db, async (tx) => api.convertDiscovery(tx, ctx(p), q ?? (await conversion(p))));
@@ -213,9 +223,20 @@ test("AC:TARGET-IDN-016 AC:TARGET-TSK-015 conversion carries every step into the
 	view = ok(await tick(p, view, THIRD));
 	const doneAt = new Map(view.steps.map((s) => [s.title, s.doneAt]));
 	const q = await conversion(p);
+	for (const timeZone of [undefined, "Mars/Olympus", "Etc/GMT+5"])
+		refused(await convert(p, { ...q, requestKey: randomUUID(), input: { ...q.input, timeZone } }), "invalid_input");
+	assert.equal(ok(await steps(p)).steps.length, KEYS.length, "a refused conversion leaves Discovery open");
 	const converted = ok(await convert(p, q));
 	if (converted.status !== "converted") assert.fail(JSON.stringify(converted));
 	const plant = converted.plant.id;
+	const zones = await admin.execute(
+		sql`SELECT DISTINCT p.timezone FROM plant p JOIN task t ON t.plant_id=p.id WHERE p.id=${plant}::uuid`,
+	);
+	assert.deepEqual(
+		zones.rows,
+		[{ timezone: "Pacific/Auckland" }],
+		"the church and its carried tasks read the chosen zone",
+	);
 	const carried = await tasksOf(plant);
 	assert.deepEqual(
 		carried.map((r) => [r.title, r.status, r.due_kind, r.category, r.assignees]),

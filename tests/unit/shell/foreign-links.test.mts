@@ -1,5 +1,6 @@
 import "../runs-in/render-module-mocks.mjs";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { mock, test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -46,16 +47,25 @@ mock.module(at("features/tasks/DiscoverySteps.tsx"), screen("DiscoverySteps"));
 mock.module(at("features/communication/CommunicationScreen.tsx"), screen("CommunicationScreen"));
 
 const refusal = { status: "refused", error: { code: "access_denied" } } as const;
+const everyReexportUnused = (specifier: string) =>
+	Object.fromEntries(
+		[...readFileSync(new URL(resolved(specifier)), "utf8").matchAll(/^export \{([^}]*)\}/gm)]
+			.flatMap(([, names]) => names!.split(","))
+			.map((name) => name.trim())
+			.filter((name) => name && !name.startsWith("type "))
+			.map((name) => [name, unused]),
+	);
 mock.module(resolved("@everyfield/domain/tasks"), {
 	exports: {
+		...everyReexportUnused("@everyfield/domain/tasks"),
 		taskReader: {
 			list: async () => ({ status: "ok", value: { items: [], total: 0 } }),
 			count: async () => ({ status: "ok", value: {} }),
 			get: async () => refusal,
 		},
 		createTemplateReader: () => ({}),
+		createUpNextReader: () => ({}),
 		everyfieldRows: () => [],
-		withTaskWrite: unused,
 	},
 });
 mock.module(resolved("@everyfield/domain/followups"), { exports: { followUpReader: {} } });

@@ -9,11 +9,17 @@ type PersonTraining = z.infer<typeof c.personTraining>;
 type ProgramBody = z.infer<typeof c.trainingProgram>;
 type CreditBody = z.infer<typeof c.creditResult>;
 
-export type ShownProgram = Program & { assignedIds: string[]; countsKnown: boolean; rosterKnown: boolean };
+type Names = Record<string, string>;
+export type ShownProgram = Program & {
+	assignedIds: string[];
+	names: Names;
+	countsKnown: boolean;
+	rosterKnown: boolean;
+};
 
 export type TrainingLoad = {
 	programs: Program[];
-	assigned: { id: string; personIds: string[] }[] | null;
+	assigned: { id: string; personIds: string[]; people: { personId: string; name: string }[] }[] | null;
 };
 
 export type PersonLoad = {
@@ -37,22 +43,33 @@ export function problemText(code: string): string {
 			return "You cannot make this change. Only an Owner, an Admin, or this ministry's leader can.";
 		case "busy":
 			return "Another change is still saving. Try again when it ends.";
+		case "occupied":
+			return "This program stays. People are on its required list or have finished it, and their records keep it.";
 		default:
 			return "You cannot make this change. Only an Owner, an Admin, or this ministry's leader can.";
 	}
 }
 
 function orderPrograms(programs: readonly ShownProgram[], teamId: string): ShownProgram[] {
-	const rank = (p: ShownProgram) => (p.archived ? 2 : p.teamId === teamId ? 0 : 1);
+	const rank = (p: ShownProgram) => (p.teamId === teamId ? 0 : 1);
 	return [...programs].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
 export function toShown(load: TrainingLoad, teamId: string): ShownProgram[] {
 	const known = load.assigned !== null;
-	const assigned = new Map((load.assigned ?? []).map((row) => [row.id, row.personIds]));
+	const assigned = new Map((load.assigned ?? []).map((row) => [row.id, row]));
 	const shown = load.programs
-		.filter((p) => p.teamId === teamId || p.teamId === null)
-		.map((p) => ({ ...p, assignedIds: assigned.get(p.id) ?? [], countsKnown: true, rosterKnown: known }));
+		.filter((p) => !p.archived && (p.teamId === teamId || p.teamId === null))
+		.map((p) => {
+			const row = assigned.get(p.id);
+			return {
+				...p,
+				assignedIds: row?.personIds ?? [],
+				names: Object.fromEntries((row?.people ?? []).map((person) => [person.personId, person.name])),
+				countsKnown: true,
+				rosterKnown: known,
+			};
+		});
 	return orderPrograms(shown, teamId);
 }
 
@@ -86,6 +103,7 @@ export function applyCreate(programs: readonly ShownProgram[], program: ProgramB
 		requiredPeople: 0,
 		compatibleCredits: 0,
 		assignedIds: [],
+		names: {},
 		countsKnown: true,
 		rosterKnown: true,
 	};
@@ -118,9 +136,13 @@ export function applyCorrect(
 	);
 }
 
+export const applyRetire = (programs: readonly ShownProgram[], result: { program: ProgramBody }): ShownProgram[] =>
+	programs.filter((p) => p.id !== result.program.id);
+
 export function applyRoster(
 	programs: readonly ShownProgram[],
 	result: { outcome: "changed" | "noop"; programId: string; personIds: string[] },
+	names: Names,
 ): ShownProgram[] {
 	if (result.outcome === "noop") return [...programs];
 	return programs.map((p) =>
@@ -128,6 +150,7 @@ export function applyRoster(
 			? {
 					...p,
 					assignedIds: result.personIds,
+					names: { ...p.names, ...names },
 					requiredPeople: result.personIds.length,
 					countsKnown: false,
 					rosterKnown: true,
@@ -205,7 +228,16 @@ export type AssignForm = {
 	revision: string;
 	programName: string;
 	personIds: string[];
+	names: Names;
 	rosterDigest: string | null;
+	problem?: string;
+};
+export type RetireForm = {
+	kind: "retire";
+	programId: string;
+	revision: string;
+	programName: string;
+	required: number;
 	problem?: string;
 };
 export type ServiceForm = {
@@ -216,7 +248,7 @@ export type ServiceForm = {
 	volunteerDays: string;
 	problem?: string;
 };
-export type Flow = CreateForm | CorrectForm | PersonForm | AssignForm | ServiceForm;
+export type Flow = CreateForm | CorrectForm | PersonForm | AssignForm | RetireForm | ServiceForm;
 
 export const createForm = (): CreateForm => ({ kind: "create", name: "", required: true, churchwide: false });
 export const correctForm = (program: ShownProgram): CorrectForm => ({
@@ -241,12 +273,20 @@ export const personForm = (
 	personName: person?.name ?? "",
 	earnedOn: today,
 });
+export const retireForm = (program: ShownProgram): RetireForm => ({
+	kind: "retire",
+	programId: program.id,
+	revision: program.revision,
+	programName: program.name,
+	required: program.assignedIds.length,
+});
 export const assignForm = (program: ShownProgram): AssignForm => ({
 	kind: "assign",
 	programId: program.id,
 	revision: program.revision,
 	programName: program.name,
 	personIds: program.assignedIds,
+	names: program.names,
 	rosterDigest: null,
 });
 export const serviceForm = (person?: { id: string; name: string } | null): ServiceForm => ({

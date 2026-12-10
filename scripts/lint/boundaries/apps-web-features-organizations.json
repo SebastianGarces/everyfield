@@ -1,5 +1,6 @@
 {
 	"public": {
+		"Disclosure.tsx": "FirstInvitationDisclosure, which church plant setup shows before a plant joined by an organization code is created",
 		"Residency.tsx": "ResidencyDisclosure, which the invitation screen shows",
 		"mount.ts": "the organizations server mount: viewer, names and mail pass that identity, onboarding, settings, the shell, Evry and the cron route read, and the sharing command the Wiki sharing prompt commits through",
 		"parts.tsx": "ProblemLine is imported by identity until it moves to apps/web/src/components",

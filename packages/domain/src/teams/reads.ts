@@ -42,7 +42,8 @@ const current = sql`tn.ended_on IS NULL AND r.retired_at IS NULL AND t.archived_
 const roleJson = sql`json_build_object(
 	'id', r.id, 'teamId', r.team_id, 'revision', r.revision::text, 'name', r.name,
 	'description', r.description, 'leadership', r.leadership, 'timeCommitment', r.time_commitment,
-	'desiredSkills', r.desired_skills, 'templateKey', r.template_key, 'retired', (r.retired_at IS NOT NULL),
+	'desiredSkills', r.desired_skills, 'templateKey', r.template_key,
+	'responsibilityKey', r.responsibility_key, 'retired', (r.retired_at IS NOT NULL),
 	'occupantPersonId', holder.person_id, 'occupantName', holder.name)`;
 const holder = sql`LEFT JOIN LATERAL (
 	SELECT tn.person_id, p.display_name AS name FROM team_tenure tn
@@ -300,7 +301,8 @@ export const teamsReader = {
 					coalesce((SELECT json_agg(json_build_object(
 						'id', r.id, 'teamId', r.team_id, 'revision', r.revision::text, 'name', r.name,
 						'description', r.description, 'leadership', r.leadership, 'timeCommitment', r.time_commitment,
-						'desiredSkills', r.desired_skills, 'templateKey', r.template_key, 'retired', (r.retired_at IS NOT NULL),
+						'desiredSkills', r.desired_skills, 'templateKey', r.template_key,
+						'responsibilityKey', r.responsibility_key, 'retired', (r.retired_at IS NOT NULL),
 						'occupantPersonId', holder.person_id, 'occupantName', holder.name
 					) ORDER BY r.sort_order, r.id)
 					FROM team_role r

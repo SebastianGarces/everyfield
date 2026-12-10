@@ -5,9 +5,11 @@ const zoneName = (zone: string, at: Date, style: "shortGeneric" | "short") =>
 		.formatToParts(at)
 		.find((p) => p.type === "timeZoneName")?.value ?? "";
 
-export function zoneAbbr(zone: string, at: Date | string): string {
+export type ZoneLabel = "generic" | "specific";
+
+export function zoneAbbr(zone: string, at: Date | string, label: ZoneLabel = "generic"): string {
 	const when = new Date(at);
-	const generic = zoneName(zone, when, "shortGeneric");
+	const generic = label === "generic" ? zoneName(zone, when, "shortGeneric") : "";
 	if (generic && !generic.includes(" ") && !generic.startsWith("GMT")) return generic;
 	const short = zoneName(zone, when, "short");
 	return short === "GMT+0" ? "GMT" : short || zone;
@@ -40,19 +42,26 @@ const localClock = (localTime: string) => {
 	return clock(h, min);
 };
 
-export function churchDay(at: Date | string, zone: string): string {
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function churchDay(at: Date | string | number, zone: string): string {
 	const { y, m, d } = civil(new Date(at), zone);
-	return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+	return `${y}-${pad(m)}-${pad(d)}`;
 }
 
-export function churchClock(at: Date | string, zone: string): string {
+export function churchMinute(at: Date | string | number, zone: string): string {
+	const { y, m, d, h, min } = civil(new Date(at), zone);
+	return `${y}-${pad(m)}-${pad(d)}T${pad(h)}:${pad(min)}`;
+}
+
+export function churchClock(at: Date | string, zone: string, label: ZoneLabel = "generic"): string {
 	const when = new Date(at);
 	const { h, min } = civil(when, zone);
-	return `${clock(h, min)} ${zoneAbbr(zone, when)}`;
+	return `${clock(h, min)} ${zoneAbbr(zone, when, label)}`;
 }
 
-export function churchTime(at: Date | string, zone: string, thisYear?: number): string {
-	return `${dateText(churchDay(at, zone), thisYear)} · ${churchClock(at, zone)}`;
+export function churchTime(at: Date | string, zone: string, thisYear?: number, label: ZoneLabel = "generic"): string {
+	return `${dateText(churchDay(at, zone), thisYear)} · ${churchClock(at, zone, label)}`;
 }
 
 export function localChurchClock(localDate: string, localTime: string, zone: string): string {
@@ -61,6 +70,18 @@ export function localChurchClock(localDate: string, localTime: string, zone: str
 
 export function localChurchTime(localDate: string, localTime: string, zone: string, thisYear?: number): string {
 	return `${dateText(localDate, thisYear)} · ${localChurchClock(localDate, localTime, zone)}`;
+}
+
+export function formatStamp(instant: string, zone: string): string {
+	return new Intl.DateTimeFormat("en-US", {
+		timeZone: zone,
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+		hour: "numeric",
+		minute: "2-digit",
+		timeZoneName: "short",
+	}).format(new Date(instant));
 }
 
 type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };

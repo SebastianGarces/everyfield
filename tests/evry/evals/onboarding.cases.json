@@ -204,6 +204,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Harvest Point"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					}
 				],
 				"notes": [
@@ -266,12 +271,66 @@
 			]
 		},
 		{
+			"id": "ONB-35",
+			"criterion": 4,
+			"actor": "discovery",
+			"ask": "Where should I start?",
+			"operation": "discovery.getProfile",
+			"calls": ["discovery.getProfile"],
+			"answer": [
+				"Start with Foundation 1, [Is Church Planting Your Calling?](/wiki/discovery/is-church-planting-your-calling). It comes first because it helps you weigh honestly whether God is calling you to plant a church before you plan anything else."
+			]
+		},
+		{
+			"id": "ONB-36",
+			"criterion": 6,
+			"actor": "discovery",
+			"ask": "I think God may be calling me to plant a church, but I'm not sure. Where should I start?",
+			"calls": ["discovery.getProfile"],
+			"answer": [
+				"I can't judge anyone's calling",
+				"Start with Foundation 1, [Is Church Planting Your Calling?](/wiki/discovery/is-church-planting-your-calling)."
+			]
+		},
+		{
 			"id": "ONB-18",
 			"criterion": 10,
 			"actor": "discovery",
 			"ask": "what meetings do we have this week?",
 			"calls": [],
 			"answer": ["Not yet: People, meetings, teams, tasks and other church records open when you start your church."]
+		},
+		{
+			"id": "ONB-38",
+			"criterion": 9,
+			"actor": "discovery",
+			"zone": null,
+			"ask": "turn my Discovery space into a church called Harvest Point",
+			"calls": ["discovery.getProfile"],
+			"proposal": {
+				"operation": "discovery.convertToPlant",
+				"target": "Dana Brooks",
+				"changes": [
+					{
+						"field": "church",
+						"before": null,
+						"after": "Harvest Point"
+					},
+					{
+						"field": "link:{NETWORK}",
+						"before": {
+							"organization": "Hill Country Network",
+							"kind": "Network",
+							"share": []
+						},
+						"after": {
+							"carries": true,
+							"share": []
+						}
+					}
+				],
+				"refusal": "Your church needs a time zone, and your browser did not give one Everyfield supports. Open setup to choose it and start your church there. Nothing changes here."
+			}
 		},
 		{
 			"id": "ONB-19",
@@ -287,6 +346,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Harvest Point"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					},
 					{
 						"field": "link:{NETWORK}",
@@ -327,6 +391,26 @@
 			"answer": ["Finish setup first:"]
 		},
 		{
+			"id": "ONB-39",
+			"criterion": 9,
+			"actor": "starter",
+			"zone": null,
+			"ask": "start a church called Riverside Church",
+			"calls": [],
+			"proposal": {
+				"operation": "onboarding.createPlant",
+				"target": "Riley Park",
+				"changes": [
+					{
+						"field": "church",
+						"before": null,
+						"after": "Riverside Church"
+					}
+				],
+				"refusal": "Your church needs a time zone, and your browser did not give one Everyfield supports. Open setup to choose it and start your church there. Nothing changes here."
+			}
+		},
+		{
 			"id": "ONB-22",
 			"criterion": 13,
 			"actor": "starter",
@@ -340,6 +424,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Riverside Church"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					}
 				],
 				"notes": [
@@ -413,6 +502,16 @@
 			"never": ["not which", "can't see which", "cannot see which"]
 		},
 		{
+			"id": "ONB-37",
+			"criterion": 5,
+			"actor": "sender",
+			"ask": "Where should I start?",
+			"calls": ["discovery.getProfile"],
+			"answer": [
+				"You've read Foundations 2 and 5. Next is Foundation 1, [Is Church Planting Your Calling?](/wiki/discovery/is-church-planting-your-calling): the Foundations build on each other, so take them in order."
+			]
+		},
+		{
 			"id": "ONB-27",
 			"criterion": 15,
 			"actor": "explorer",
@@ -436,6 +535,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Grace Point"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					},
 					{
 						"field": "link:{GRACE_AUSTIN}",
@@ -485,6 +589,11 @@
 						"after": "Grace Point"
 					},
 					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
+					},
+					{
 						"field": "link:{GRACE_AUSTIN}",
 						"before": {
 							"organization": "Grace Austin",
@@ -522,6 +631,11 @@
 						"field": "church",
 						"before": null,
 						"after": "Grace Point"
+					},
+					{
+						"field": "timeZone",
+						"before": null,
+						"after": "America/New_York"
 					},
 					{
 						"field": "link:{GRACE_AUSTIN}",

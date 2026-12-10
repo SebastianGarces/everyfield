@@ -92,7 +92,7 @@ agent-browser find role textbox text --name "Message Evry" --exact
 
 #### evry.panel#ask-and-read
 
-A question runs one turn in the signed-in person's own conversation; what Evry read comes back as a card of linked rows from this church only.
+A question runs one turn in the person's own conversation; what Evry read comes back as a card of linked rows from this church only. Owners and Admins copy codes and links on Invitations and Sign-up codes.
 
 - Operations: evry.submitTurn, evry.invokeRead
 - Catalog: EVR-003, EVR-005, EVR-008
@@ -130,7 +130,7 @@ A moved seat's old-church sends, retries, streams and opens are refused with Rel
 
 #### evry.panel#attach-and-import
 
-An Owner or Admin attaches a Word or text file in the panel and asks for a church document: Evry shows a review of the import, refuses any file the Documents import refuses with that import's own sentence, and the document is in Documents only after Approve.
+An Owner or Admin attaches a Word or text file and asks for a church document: Evry shows an import review, refuses what the Documents import refuses in its own words, and saves it only on Approve.
 
 - Operations: documents.importTextOrWord
 - Catalog: EVR-021, DOC-016
@@ -210,7 +210,7 @@ After a seat moves church, Approve on the old church's change is refused and it 
 
 #### evry.review#approve-change
 
-A change Evry prepares shows as Review before saving with the exact old and new values; Approve runs it once and its page shows the new value. An invite or resend shows its email's delivery.
+Approve runs a prepared change once and its page shows the new value. An invite or resend shows its email's delivery; a new invite, resend or sign-up code still open shows its code and link with copy.
 
 - Operations: evry.approveProposal, evry.executeProposal
 - Catalog: EVR-012, EVR-013, EVR-014

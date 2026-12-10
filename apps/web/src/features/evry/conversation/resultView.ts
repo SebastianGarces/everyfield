@@ -4,7 +4,7 @@ import { fourCs, interviewCriteria } from "@everyfield/contracts/people";
 import { correctedFieldLabel, correctedValueText } from "../../people/corrections/model.ts";
 import { fieldLabel, LEFT_OUT_REASON, sendTimeShort, valueText } from "../review/model.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
-import { STAGE_LABEL, type StageValue } from "../../people/model.ts";
+import { CLASSIFICATIONS, parseQuery, querySearch, STAGE_LABEL, STAGES, type StageValue } from "../../people/model.ts";
 import { CATEGORY_LABEL } from "../../tasks/model.ts";
 import { CATEGORY_TEXT } from "../../settings/model.ts";
 import type { REVIEW_ONLY_KINDS, SourceResult, SourceRow } from "./model.ts";
@@ -442,6 +442,7 @@ const VIEWS: Record<string, OpView> = {
 	"intelligence.readAssessmentHistory": items("Assessments over time", {
 		noun: ["assessment", "assessments"],
 		icon: "item",
+		shownOnly: true,
 		empty: "No assessment has been published yet.",
 	}),
 	"intelligence.readAssessmentRun": items("Assessment", {
@@ -841,6 +842,13 @@ const VIEWS: Record<string, OpView> = {
 		counts: "invitation",
 		empty: "No link invitation is waiting.",
 	},
+	"associations.listCodes": {
+		title: "Sign-up codes",
+		noun: ["code", "codes"],
+		icon: "signup_code",
+		counts: "signup_code",
+		empty: "No sign-up codes yet.",
+	},
 	"associations.getHistory": {
 		title: "Link history",
 		noun: ["entry", "entries"],
@@ -1195,6 +1203,10 @@ export type RowView = {
 	quote?: string;
 	preview?: TemplateFill;
 	ownPhoto?: true;
+	invitation?: string;
+	signupCode?: string;
+	people?: string[];
+	peopleShown?: string;
 };
 export type TemplateFill = {
 	templateId: string;
@@ -1212,7 +1224,23 @@ export type CardView = {
 	rows: RowView[];
 	facts: string[];
 	links: { href: string; label: string }[];
+	whole: boolean;
+	showAll: { href: string; label: string } | null;
 };
+
+const peopleListFilters = z.strictObject({
+	search: z.string().optional(),
+	stages: z.array(z.enum(STAGES)).optional(),
+	adultClassification: z.enum(CLASSIFICATIONS).optional(),
+	page: z.unknown().optional(),
+	limit: z.unknown().optional(),
+});
+function peopleListHref(input: unknown): string | null {
+	const filters = peopleListFilters.safeParse(input);
+	if (!filters.success) return null;
+	const { search = "", stages = [], adultClassification = null } = filters.data;
+	return `/people${querySearch({ ...parseQuery(new URLSearchParams()), search: search.trim(), stages, classification: adultClassification })}`;
+}
 
 const WIKI_READING = new Set(["wiki.reading.resume", "wiki.bookmarks.list", "wiki.reading.recent"]);
 const WIKI_VOTE: Record<string, string> = {
@@ -1251,6 +1279,7 @@ function noTasks(facts: Record<string, unknown>) {
 }
 function emptyText(view: OpView, operation: string, facts: Record<string, unknown>): string {
 	if (operation === "tasks.list") return noTasks(facts);
+	if (operation === "associations.listCodes" && text(facts.refused)) return String(facts.refused);
 	if (operation === "wiki.contextGuide" && text(facts.page)) return `${String(facts.page)} has no guide.`;
 	if (operation === "wiki.articles.list" && text(facts.section))
 		return facts.sectionFound === false
@@ -1816,8 +1845,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 			const personId = text(fields.personId);
 			return {
 				key,
-				name:
-					outcome === "contacted" ? (by ? `${by} — conversation` : "Conversation") : (label(OUTCOME, outcome) ?? ""),
+				name: outcome === "contacted" ? (by ? `${by}: conversation` : "Conversation") : (label(OUTCOME, outcome) ?? ""),
 				line: joined(
 					day(fields.occurredAt),
 					outcome === "contacted" ? null : label(CHANNEL, fields.channel),
@@ -1927,6 +1955,17 @@ function rowView(operation: string, row: SourceRow): RowView {
 			return { ...plain, name: row.label, line: joined(status ?? null, text(fields.reading)), avatar: "criterion" };
 		}
 		case "signal":
+			if (operation === "intelligence.readAssessmentHistory")
+				return {
+					...plain,
+					name: row.label,
+					line: joined(
+						text(fields.value),
+						`Measured ${String(fields.measuredOn)}, formula ${String(fields.formulaVersion)}`,
+					),
+					mark: { kind: "status", text: String(fields.standing), warn: fields.standing === "Attention" },
+					avatar: "signal",
+				};
 			if (operation === "signals.getHistory")
 				return {
 					...plain,
@@ -2030,7 +2069,22 @@ function rowView(operation: string, row: SourceRow): RowView {
 					typeof fields.expiresAt === "string" ? `Expires ${day(fields.expiresAt)}` : null,
 				),
 				avatar: null,
+				invitation: row.id,
 			};
+		case "signup_code": {
+			const joined = text(fields.joined);
+			const shown = text(fields.joinedShown);
+			return {
+				...plain,
+				name: row.label,
+				line: [text(fields.uses), text(fields.ends)].filter(Boolean).join(" · "),
+				mark: { kind: "status", text: String(fields.state), warn: false },
+				avatar: null,
+				signupCode: row.id,
+				...(joined && { people: joined.split("\n") }),
+				...(shown && { peopleShown: `${shown}. Sharing and privacy lists everyone.` }),
+			};
+		}
 		case "connection":
 			return {
 				...plain,
@@ -2684,7 +2738,12 @@ function shownRows(operation: string, view: OpView, result: SourceResult) {
 	return result.rows;
 }
 
-export function cardView(operation: string, result: SourceResult, originalTotal: number | null): CardView {
+export function cardView(
+	operation: string,
+	result: SourceResult,
+	originalTotal: number | null,
+	input?: unknown,
+): CardView {
 	const view =
 		operation === "communication.forPerson" && result.rows.some((r) => r.kind === "person")
 			? NEVER_EMAILED
@@ -2721,7 +2780,11 @@ export function cardView(operation: string, result: SourceResult, originalTotal:
 	if (!missing) facts.push(...wikiFacts(operation, totals));
 	if (result.withheldRows)
 		facts.push(`${counted(result.withheldRows, "row is", "rows are")} no longer available and not shown.`);
-	if (result.completeness === "partial")
+	if (operation === "associations.listCodes" && !missing && result.completeness === "partial")
+		facts.push(
+			`This list is partial. In all: ${counted(result.total ?? rowCount, "code")} and ${counted(num(totals.joinedInAll), "person", "people")} joined.${result.next !== null ? ` Ask Evry for page ${result.next}.` : ""}`,
+		);
+	else if (result.completeness === "partial")
 		facts.push(
 			result.next !== null
 				? `More ${many} match. Ask Evry for page ${result.next}.`
@@ -2761,6 +2824,8 @@ export function cardView(operation: string, result: SourceResult, originalTotal:
 		);
 	if (typeof totals.minTeams === "number")
 		facts.push(`On ${totals.minTeams} or more current ministries. A count to look at, never a limit.`);
+	const whole = result.completeness === "complete" && (result.total === null || result.total <= result.rows.length);
+	const href = operation === "people.listPeople" && !missing && !whole ? peopleListHref(input) : null;
 	if (operation === "evry.selectReturnedRows") {
 		if (originalTotal !== null) facts.push(`Picked from ${counted(originalTotal, "match", "matches")}.`);
 	} else if (view.countAnswer) {
@@ -2774,5 +2839,8 @@ export function cardView(operation: string, result: SourceResult, originalTotal:
 		rows: rows.map((row) => rowView(operation, row)),
 		facts,
 		links: missing || !result.rows.length ? [...(view.emptyLinks ?? [])] : [],
+		whole,
+		showAll:
+			href !== null && result.total !== null ? { href, label: `Show all ${result.total.toLocaleString()}` } : null,
 	};
 }

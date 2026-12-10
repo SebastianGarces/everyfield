@@ -37,14 +37,39 @@ import { requestDatabase } from "../database";
 import { evryNative } from "./native";
 import { parseJson } from "../platform/json.ts";
 import { privateNoStoreNoTransform } from "../platform/cache-control.ts";
+import { serverConfig } from "../config.ts";
+import { joinLink, type InvitationCode, type SignupCode } from "@everyfield/contracts/identity";
 
 type IdParams = { params: Promise<{ id: string }> };
 
-const shownPage = async <P extends { reviews: Record<string, Proposal | null> }>(
+const withLink = <C extends { code: InvitationCode }>(c: C) => ({
+	...c,
+	link: joinLink(serverConfig().IDENTITY_ORIGIN, c.code),
+});
+const linked = <P extends Proposal>(p: P) => ({
+	...p,
+	...(p.invitationShare && { invitationShare: withLink(p.invitationShare) }),
+	...(p.signupCode && { signupCode: withLink(p.signupCode) }),
+});
+
+const shownPage = async <
+	P extends {
+		reviews: Record<string, Proposal | null>;
+		invitationCodes: Record<string, InvitationCode>;
+		signupCodes: Record<string, SignupCode>;
+	},
+>(
 	db: Database,
 	actor: EvryActor,
-	page: P,
-) => ({ ...page, reviews: await withMailDelays(db, actor, page.reviews) });
+	{ invitationCodes, signupCodes, ...page }: P,
+) => ({
+	...page,
+	reviews: Object.fromEntries(
+		Object.entries(await withMailDelays(db, actor, page.reviews)).map(([id, p]) => [id, p && linked(p)]),
+	),
+	invitationShares: Object.fromEntries(Object.entries(invitationCodes).map(([id, code]) => [id, withLink({ code })])),
+	signupCodes: Object.fromEntries(Object.entries(signupCodes).map(([id, code]) => [id, withLink(code)])),
+});
 
 async function shownReply<R extends { proposal: Proposal }>(
 	db: Database,
@@ -52,7 +77,7 @@ async function shownReply<R extends { proposal: Proposal }>(
 	reply: R,
 	switches?: () => Promise<Switches>,
 ) {
-	return { ...reply, proposal: await shownReview(db, actor, reply.proposal, switches) };
+	return { ...reply, proposal: linked(await shownReview(db, actor, reply.proposal, switches)) };
 }
 
 export const catalogGet = () => evryResponse(async (_db, actor) => readCatalog(actor));
@@ -175,7 +200,7 @@ async function churchName(db: Database, actor: EvryActor) {
 
 export const proposalGet = async (_request: Request, { params }: IdParams) => {
 	const { id } = await params;
-	return evryResponse(async (db, actor) => shownReview(db, actor, await readReview(db, actor, id)));
+	return evryResponse(async (db, actor) => linked(await shownReview(db, actor, await readReview(db, actor, id))));
 };
 
 export const proposalApprovePost = mutatingRoute(async (request: Request, { params }: IdParams) => {

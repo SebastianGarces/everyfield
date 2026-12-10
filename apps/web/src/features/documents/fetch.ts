@@ -7,6 +7,7 @@ import { lost } from "@everyfield/contracts/common";
 const get = readsFrom<typeof GET>("/documents/read");
 
 export const resolveDocument = (templateId: string, format: Format) => get("resolved", { templateId, format });
+export const loadMeetingChoices = (templateId: string) => get("meetings", { templateId });
 export const listSavedDocuments = () => get("saved");
 export const loadWrittenDocuments = () => get("written");
 export const loadMyDocuments = () => get("mine");

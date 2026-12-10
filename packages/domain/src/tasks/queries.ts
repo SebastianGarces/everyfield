@@ -5,7 +5,7 @@ import "server-only";
 import { z } from "zod";
 import { liveRead, type RequestActor } from "../access/session.ts";
 import { originJson, originOf } from "./origin.ts";
-import { assigneeList, assigneesOf, assignedTo, sortPeople } from "./assignees.ts";
+import { assigneeList, assigneesOf, assignedTo, sortPeople, waitingInvitee } from "./assignees.ts";
 import { ownerView, eligibleOwner } from "./owner.ts";
 import { administers, deny, parse, readReply, readerOf, type Reader, type Tx, type Viewer } from "./core.ts";
 
@@ -26,6 +26,7 @@ const taskRow = z.object({
 	completed_at: z.coerce.date().nullable(),
 	deleted_at: z.coerce.date().nullable(),
 	assignees: assigneeList,
+	invitee: z.string().nullable(),
 	due_kind: z.enum(["undated", "date_only", "timed"]),
 	due_date: z.string().nullable(),
 	due_time: z.string().nullable(),
@@ -93,7 +94,7 @@ const openPrerequisites = <TaskName extends string>(task: SqlLiteral<TaskName>) 
 		AND q.deleted_at IS NULL AND q.status NOT IN ('complete','no_longer_needed'))`;
 };
 const columns = sql`t.id, t.revision::text AS revision, t.title, t.description, t.category, t.priority, t.status,
-	t.created_at, t.completed_at, t.deleted_at, ${assigneesOf("t")} AS assignees, t.due_kind, t.due_date::text AS due_date,
+	t.created_at, t.completed_at, t.deleted_at, ${assigneesOf("t")} AS assignees, ${waitingInvitee(sql`t`)} AS invitee, t.due_kind, t.due_date::text AS due_date,
 	t.due_time::text AS due_time, t.timezone, t.due_at, t.person_id, t.meeting_id, t.team_id, t.parent_id, t.series_id,
 	t.predecessor_id, t.prerequisite_ids::text[] AS prerequisite_ids,
 	${openPrerequisites("t")} AS open_prerequisites,
@@ -211,6 +212,7 @@ export function itemOf(row: TaskRow, asOf: Instant) {
 		due,
 		overdue: due.kind === "undated" ? null : settled ? false : c.overdueAt(due, row.plant_zone, asOf),
 		assignees: row.assignees.map(peopleOf),
+		...(row.invitee ? { invitee: { email: row.invitee } } : {}),
 		followUpOwners: followUpOwnersOf(row),
 		followUpOrigin: row.follow_up_origin ? originOf(row.follow_up_origin) : null,
 		relation: row.person_id
@@ -304,6 +306,8 @@ function reader(authority: RequestActor, admin = false) {
 	if (admin && !administers(viewer)) deny("unavailable");
 	return viewer;
 }
+const shownTo = <R extends Pick<TaskRow, "invitee">>(viewer: Viewer, row: R): R =>
+	administers(viewer) ? row : { ...row, invitee: null };
 export const taskReader = {
 	async list(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
@@ -322,7 +326,7 @@ export const taskReader = {
 				asOf = v.asOf ?? now();
 			const total = rows[0]?.total ?? (v.page > 1 ? await countTop(tx, viewer, v) : 0);
 			return c.taskPage.parse({
-				items: rows.map((row) => itemOf(row, asOf)),
+				items: rows.map((row) => itemOf(shownTo(viewer, row), asOf)),
 				total,
 				page: v.page,
 				next: v.page * v.limit < total ? v.page + 1 : null,
@@ -345,7 +349,7 @@ export const taskReader = {
 				items: z
 					.array(taskRow)
 					.parse(found)
-					.map((row) => itemOf(row, asOf)),
+					.map((row) => itemOf(shownTo(viewer, row), asOf)),
 			});
 		});
 	},
@@ -401,7 +405,9 @@ export const taskReader = {
 			const [found] = await gated(tx, viewer, taskQuery(viewer.plantId, sql`t.id=${v.taskId}::uuid`, true));
 			const row = found && lockedTask.parse(found);
 			if (!row || row.deleted_at) return { status: "unavailable" } satisfies z.output<typeof c.taskResult>;
-			return { status: "available", task: detailOf(row, v.asOf ?? now()) } satisfies z.output<typeof c.taskResult>;
+			return { status: "available", task: detailOf(shownTo(viewer, row), v.asOf ?? now()) } satisfies z.output<
+				typeof c.taskResult
+			>;
 		});
 	},
 	async statusHistory(tx: Tx, authority: RequestActor, raw: unknown) {

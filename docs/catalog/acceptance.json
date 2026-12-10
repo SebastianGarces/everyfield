@@ -600,7 +600,10 @@
       "associations.listInvitations",
       "associations.resendInvitation",
       "associations.respondInvitation",
-      "associations.revokeInvitation"
+      "associations.revokeInvitation",
+      "associations.createCode",
+      "associations.listCodes",
+      "associations.revokeCode"
     ],
     "work_packages": [
       "WP-007",
@@ -2670,6 +2673,7 @@
       "teams.personTraining",
       "teams.previewRequiredTrainingParticipants",
       "teams.readRequiredTrainingParticipants",
+      "teams.retireProgram",
       "teams.setRequiredTrainingParticipants",
       "teams.trainingMatrix"
     ],
@@ -17779,6 +17783,7 @@
     "operations": [
       "orgPeople.findDuplicates",
       "orgPeople.merge",
+      "orgPeople.previewUnmerge",
       "orgPeople.unmerge"
     ],
     "work_packages": [

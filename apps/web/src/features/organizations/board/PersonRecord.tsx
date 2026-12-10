@@ -33,6 +33,7 @@ import { PersonDialog } from "./PersonDialog";
 import { RemoveDialog } from "../data/RemoveDialog";
 import { ResidencyLink } from "./ResidencyLink";
 import { NoteReviews, SendForReviewDialog } from "./SendForReview";
+import { UnmergeReview, type MergeEntry } from "./UnmergeReview";
 
 type Record = PipelinePersonRecord;
 type Answer = Awaited<ReturnType<typeof movePerson>>;
@@ -53,6 +54,7 @@ export function PersonRecord({
 	const record = local?.from === initial ? local.value : initial;
 	const [dialog, setDialog] = useState<"edit" | "move" | "assessment" | "retire" | "restore" | "remove" | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
+	const [unmerging, setUnmerging] = useState<MergeEntry | null>(null);
 	const admin = record.audience === "administrator";
 
 	async function latest() {
@@ -139,7 +141,7 @@ export function PersonRecord({
 						</CardBody>
 					</Card>
 					<ResidencyLink record={record} onChanged={reread} />
-					<History record={record} />
+					<History record={record} onReview={admin ? setUnmerging : null} />
 				</div>
 				<div className="flex flex-col gap-5">
 					<ConversationsCard record={record} onChanged={reread} />
@@ -147,6 +149,14 @@ export function PersonRecord({
 				</div>
 			</div>
 
+			{admin && unmerging ? (
+				<UnmergeReview
+					entry={unmerging}
+					survivor={record.name}
+					onClose={() => setUnmerging(null)}
+					onUnmerged={reread}
+				/>
+			) : null}
 			{admin ? (
 				<>
 					<PersonDialog
@@ -258,10 +268,14 @@ function historyTitle(h: Record["history"][number]) {
 			return "Linked their Everyfield account";
 		case "residency_left":
 			return "Left the residency";
+		case "merged":
+			return `Merged ${h.merged} into this record`;
+		case "unmerged":
+			return "Merge undone";
 	}
 }
 
-function History({ record }: { record: Record }) {
+function History({ record, onReview }: { record: Record; onReview: ((entry: MergeEntry) => void) | null }) {
 	return (
 		<Card>
 			<CardHeader>
@@ -278,6 +292,19 @@ function History({ record }: { record: Record }) {
 									: [h.actor ?? "Former staff", dayText(h.on)].join(" · ")}
 							</span>
 							{h.kind === "moved" ? <span className="text-ink-2">Reason: {h.reason}</span> : null}
+							{h.kind === "unmerged" ? (
+								<span className="text-ink-2">{h.merged} is back as their own record.</span>
+							) : null}
+							{h.kind === "merged" && !h.undone && onReview ? (
+								<Button
+									variant="secondary"
+									size="sm"
+									className="mt-1 self-start"
+									onClick={() => onReview({ mergeId: h.mergeId, merged: h.merged, on: h.on })}
+								>
+									Review Unmerge
+								</Button>
+							) : null}
 						</li>
 					))}
 				</ol>

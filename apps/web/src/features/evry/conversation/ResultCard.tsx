@@ -24,6 +24,7 @@ import {
 	Mail01Icon,
 	MailSend01Icon,
 	Notification01Icon,
+	Key01Icon,
 	Settings02Icon,
 	Mortarboard01Icon,
 	Tag01Icon,
@@ -32,7 +33,7 @@ import {
 	UserIcon,
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
-import { Button, IntentLink } from "@everyfield/ui/controls";
+import { Button, buttonVariants, IntentLink } from "@everyfield/ui/controls";
 import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import { Avatar, StageChip, Tag } from "@everyfield/ui/display";
 import { useState } from "react";
@@ -41,6 +42,9 @@ import type { SourceResult } from "./model.ts";
 import { OwnPhoto } from "./OwnPhoto.tsx";
 import { cardView, type Glyph, type RowView } from "./resultView.ts";
 import { TemplatePreview } from "./TemplatePreview.tsx";
+import { ShareCode } from "@/components/ShareCode";
+import { signupCodeSourceRow } from "@everyfield/evry/labels";
+import type { InvitationShare, SignupShare } from "../review/model.ts";
 
 const isStage = (value: string): value is keyof typeof STAGE_KEY => value in STAGE_KEY;
 const GLYPH: Record<Glyph, IconSvgElement> = {
@@ -80,6 +84,7 @@ const GLYPH: Record<Glyph, IconSvgElement> = {
 	item: CheckListIcon,
 	seat: UserIcon,
 	invitation: MailSend01Icon,
+	signup_code: Key01Icon,
 	connection: Link01Icon,
 	step: CheckmarkCircle02Icon,
 	relationship: Link01Icon,
@@ -97,20 +102,41 @@ function Mark({ mark }: { mark: RowView["mark"] }) {
 }
 
 const FIRST_ROWS = 6;
+const withLiveCodes = (result: SourceResult, codes: Readonly<Record<string, SignupShare>>): SourceResult =>
+	result.operation === "associations.listCodes"
+		? {
+				...result,
+				rows: result.rows.map((r) => {
+					const live = codes[r.id];
+					return live ? signupCodeSourceRow(live) : r;
+				}),
+			}
+		: result;
 
 export function ResultCard({
 	operation,
+	input,
 	result,
 	originalTotal,
 	photos,
+	shares,
+	signupCodes,
 }: {
 	operation: string;
+	input?: unknown;
 	result: SourceResult;
 	originalTotal: number | null;
 	photos: Readonly<Record<string, AppAssetPath>>;
+	shares: Readonly<Record<string, InvitationShare>>;
+	signupCodes: Readonly<Record<string, SignupShare>>;
 }) {
 	const [all, setAll] = useState(false);
-	const { title, summary, icon, lead, rows, facts, links } = cardView(operation, result, originalTotal);
+	const { title, summary, icon, lead, rows, facts, links, whole, showAll } = cardView(
+		operation,
+		withLiveCodes(result, signupCodes),
+		originalTotal,
+		input,
+	);
 	const shown = rows.length;
 	const rowClass = "flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-ink";
 
@@ -146,7 +172,9 @@ export function ResultCard({
 									</span>
 								) : null}
 								<span className="min-w-0 flex-1">
-									<span className="block truncate font-medium">{view.name}</span>
+									<span className={cn("block font-medium", view.signupCode ? "text-pretty" : "truncate")}>
+										{view.name}
+									</span>
 									{view.line ? (
 										<span className="line-clamp-2 block text-xs break-words text-text-3">{view.line}</span>
 									) : null}
@@ -164,6 +192,11 @@ export function ResultCard({
 								))}
 							</dl>
 						) : null;
+						const share = view.invitation
+							? shares[view.invitation]
+							: view.signupCode
+								? signupCodes[view.signupCode]
+								: undefined;
 						return (
 							<li key={view.key}>
 								{view.href && view.download ? (
@@ -206,6 +239,19 @@ export function ResultCard({
 								)}
 								{view.ownPhoto ? <OwnPhoto name={view.name} /> : null}
 								{view.preview ? <TemplatePreview fill={view.preview} /> : null}
+								{share ? <ShareCode className="mx-2 mb-2" code={share.code} link={share.link} /> : null}
+								{view.people ? (
+									<div className="mx-2 mb-2 flex flex-col gap-1 text-sm text-text-2">
+										<ul className="flex flex-col gap-1" aria-label="Who joined with this code">
+											{view.people.map((person, n) => (
+												<li key={n} className="[overflow-wrap:anywhere] text-pretty">
+													{person}
+												</li>
+											))}
+										</ul>
+										{view.peopleShown ? <p className="text-text-3">{view.peopleShown}</p> : null}
+									</div>
+								) : null}
 								{full}
 								{view.quote ? (
 									<blockquote className="mx-2 mb-2 border-l-2 border-line-2 pl-3 text-sm whitespace-pre-line text-ink-2">
@@ -217,11 +263,18 @@ export function ResultCard({
 					})}
 				</ul>
 			) : null}
-			{shown > FIRST_ROWS && !all ? (
-				<div className="px-2 pb-2">
-					<Button size="sm" variant="ghost" onClick={() => setAll(true)}>
-						Show all {shown}
-					</Button>
+			{(shown > FIRST_ROWS && !all) || showAll ? (
+				<div className="flex flex-wrap items-center gap-2 px-2 pb-2">
+					{shown > FIRST_ROWS && !all ? (
+						<Button size="sm" variant="ghost" onClick={() => setAll(true)}>
+							{whole ? "Show all" : "Show these"} {shown}
+						</Button>
+					) : null}
+					{showAll ? (
+						<IntentLink href={showAll.href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+							{showAll.label}
+						</IntentLink>
+					) : null}
 				</div>
 			) : null}
 			{facts.length ? (

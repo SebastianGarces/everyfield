@@ -58,7 +58,7 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 		} as never,
 		cleanup: null,
 		effects: null,
-		digests: createDigestWorker({ mail, origin: "https://everyfield.test" }),
+		digests: createDigestWorker({ mail }),
 		mail: (limit, until) => runDueMail(f.db, f.mail, INVITATION_MAIL, limit, until),
 		now: () => clock.at,
 	});
@@ -161,7 +161,7 @@ test("INV-scheduled-steps: a throwing object cleanup step still lets digests and
 	assert.deepEqual(
 		f.effects
 			.filter((effect) => effect.to === s.recipient.email)
-			.map((effect) => /invited you to join/.test(effect.text)),
+			.map((effect) => /^.+ invited you to /.test(effect.text)),
 		[true],
 	);
 });

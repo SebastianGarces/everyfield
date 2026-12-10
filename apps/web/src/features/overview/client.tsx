@@ -1,15 +1,7 @@
 "use client";
 
-import {
-	PROMPT_STEP,
-	PROMPTS,
-	SETUP_STEPS,
-	type OverviewFrame,
-	type PromptKey,
-	type QuickAction,
-	type SetupStep,
-} from "@everyfield/contracts/dashboard";
-import { CalendarAdd01Icon, FileImportIcon, Tick02Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { type OverviewFrame, type PromptKey, type QuickAction } from "@everyfield/contracts/dashboard";
+import { Alert02Icon, CalendarAdd01Icon, FileImportIcon, Tick02Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
 	buttonVariants,
@@ -31,22 +23,18 @@ import { PlanMeetingDialog } from "../meetings/PlanMeetingDialog.tsx";
 import { AddPersonDialog } from "../people/AddPersonDialog.tsx";
 import { dismissPrompt } from "./actions.ts";
 import { MemberStart } from "./cards.tsx";
-import { PROMPT_TEXT, STEP_TEXT } from "./model.ts";
+import { notSentNote, ownerSteps, PROMPT_TEXT, STEP_TEXT } from "./model.ts";
 
-const PROMPT_OF: Partial<Record<SetupStep, PromptKey>> = Object.fromEntries(PROMPTS.map((p) => [PROMPT_STEP[p], p]));
+const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 
 export function GetStarted({ frame }: { frame: OverviewFrame }) {
-	return frame.role === "member" ? <MemberStart /> : <OwnerSteps frame={frame} />;
+	return frame.role === "member" ? <MemberStart frame={frame} /> : <OwnerSteps frame={frame} />;
 }
 
 function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 	const [hidden, setHidden] = useState<ReadonlySet<PromptKey>>(new Set());
 	const prompts = frame.prompts.filter((p) => !hidden.has(p));
-	const open = (s: SetupStep) => frame.setup.gaps.includes(s);
-	const dismissed = (s: SetupStep) => {
-		const p = PROMPT_OF[s];
-		return p !== undefined && open(s) && !prompts.includes(p);
-	};
+	const { steps, done, total } = ownerSteps(frame, prompts);
 
 	async function dismiss(prompt: PromptKey) {
 		setHidden((h) => new Set(h).add(prompt));
@@ -60,31 +48,24 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 		toast({ message: "That prompt could not be dismissed. Try again in a moment.", tone: "error" });
 	}
 
-	const steps = frame.firstWeek
-		? SETUP_STEPS.filter((s) => !dismissed(s))
-		: SETUP_STEPS.filter((s) => {
-				const p = PROMPT_OF[s];
-				return p !== undefined && prompts.includes(p);
-			});
 	if (!steps.length) return null;
-	const done = SETUP_STEPS.filter((s) => !open(s)).length;
 	return (
 		<Card>
 			<CardHeader>
 				<CardHeading>
 					<CardTitle>{frame.firstWeek ? "Your first week" : "Next steps"}</CardTitle>
-					<CardDescription>
-						{frame.firstWeek
-							? `${done} of ${SETUP_STEPS.length} done. These get your people, your meetings and your team into one place.`
-							: "Optional. Dismiss one you don't need."}
-					</CardDescription>
+					{frame.firstWeek ? (
+						<CardDescription>
+							{`${done} of ${total} done. These get your people, your meetings and your team into one place.`}
+						</CardDescription>
+					) : steps.some((s) => s.dismissible) ? (
+						<CardDescription>Optional. Dismiss one you don&apos;t need.</CardDescription>
+					) : null}
 				</CardHeading>
 			</CardHeader>
 			<ol className="flex flex-col">
-				{steps.map((s, i) => {
+				{steps.map(({ step: s, done: isDone, notSent, prompt, dismissible }, i) => {
 					const text = STEP_TEXT[s];
-					const prompt = PROMPT_OF[s];
-					const isDone = !open(s);
 					return (
 						<li
 							key={s}
@@ -104,14 +85,27 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 									{!frame.firstWeek && prompt ? PROMPT_TEXT[prompt].title : text.title}
 									{isDone ? <span className="sr-only"> (done)</span> : null}
 								</p>
-								{isDone ? null : <p className="mt-0.5 text-md text-text-3">{text.detail}</p>}
+								{isDone ? null : notSent ? (
+									<p className="mt-0.5 flex gap-1.5 text-md text-text-2">
+										<Icon icon={Alert02Icon} size={16} className="mt-0.5 flex-none text-amber-600" />
+										<span>
+											{notSentNote(notSent)}{" "}
+											<IntentLink href="/settings/seats" className={cn(LINK, "whitespace-nowrap")}>
+												Seats and invitations
+											</IntentLink>
+											.
+										</span>
+									</p>
+								) : (
+									<p className="mt-0.5 text-md text-text-3">{text.detail}</p>
+								)}
 							</div>
 							{!isDone ? (
 								<CardActions className="max-app-sm:w-full max-app-sm:pl-12">
 									<IntentLink href={text.action.href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
 										{text.action.label}
 									</IntentLink>
-									{prompt && prompts.includes(prompt) ? (
+									{prompt && dismissible ? (
 										<CardClose label={`Dismiss "${PROMPT_TEXT[prompt].title}"`} onClick={() => void dismiss(prompt)} />
 									) : null}
 								</CardActions>

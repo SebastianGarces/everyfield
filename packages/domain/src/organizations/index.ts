@@ -27,6 +27,7 @@ export { readAnswerableInvitation, readReceivedInvitations, readWithdrawnInvitat
 export { readPlantSharing, readSharingDisclosure } from "./sharing.ts";
 export { readDiscoverySharing, readSharedFoundations } from "./discovery-sharing.ts";
 export {
+	associationText,
 	milestone,
 	milestoneCategory,
 	planMilestoneNotice,
@@ -77,3 +78,13 @@ export { pipelineDataWriter, readPipelineExport } from "./data.ts";
 export { readMyResidency, readResidentReading, residentWriter } from "./residency.ts";
 export { pipelineImportWriter, previewPipelineImport } from "./import.ts";
 export { readAnswerReview, readAnswerReviews, reviewWriter } from "./reviews.ts";
+export {
+	createOrganizationCode,
+	pendingCodeLink,
+	readOrganizationCodes,
+	readSignupCodes,
+	revokeOrganizationCode,
+	selectCodes,
+	signupCodeRow,
+	usable as usableCode,
+} from "./codes.ts";

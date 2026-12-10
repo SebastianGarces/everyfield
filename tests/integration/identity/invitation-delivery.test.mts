@@ -85,7 +85,37 @@ async function blockedAfterInvite() {
 	});
 	assert.equal((await callback(provider, "email.bounced", { bounce: { type: "Permanent" } })).result, "applied");
 	await f.dispatch();
-	return { s: { w, sender, recipient: first.s.recipient }, owner: first.owner, id: sent.invitation.invitationId };
+	return {
+		s: { w, sender, recipient: first.s.recipient },
+		owner: first.owner,
+		id: sent.invitation.invitationId,
+		bounced: first,
+	};
+}
+
+async function sentMinutesAgo(id: string, minutes: number) {
+	await f.admin
+		.update(t.invitation)
+		.set({ created_at: sql`clock_timestamp()-make_interval(mins => ${minutes})`, resent_at: null })
+		.where(eq(t.invitation.id, id));
+}
+
+async function unchangedBy(r: Awaited<ReturnType<typeof invited>>, refused: () => Promise<unknown>) {
+	const snapshot = async () => {
+		const [invitation] = await f.admin.select().from(t.invitation).where(eq(t.invitation.id, r.id));
+		const [mails] = await f.admin
+			.select({ n: sql<number>`count(*)::int` })
+			.from(t.mail)
+			.where(sql`${t.mail.logical_key} LIKE ${`invitation/${r.id}/%`}`);
+		const [attempts] = await f.admin
+			.select({ n: sql<number>`count(*)::int` })
+			.from(t.admission_attempt)
+			.where(eq(t.admission_attempt.workspace_key, r.s.w.id));
+		return { invitation, mails: mails?.n, attempts: attempts?.n };
+	};
+	const before = await snapshot();
+	await refused();
+	assert.deepEqual(await snapshot(), before);
 }
 
 async function callback(id: string, type: string, extra: Record<string, unknown> = {}) {
@@ -216,4 +246,38 @@ test("INV-invitation-delivery: Resend on a row blocked after a bounce is refused
 	await refusedWith(resend(r), "address_blocked");
 	assert.deepEqual((await row(r)).delivery, { state: "not_sent", reason: "blocked" });
 	assert.equal((await row(r)).revision, "1");
+});
+
+test("INV-invitation-delivery: Resend on a blocked row more than a minute after the last send is refused as address_blocked and the row stays Not sent", async () => {
+	const r = await blockedAfterInvite();
+	await sentMinutesAgo(r.id, 2);
+	assert.deepEqual((await row(r)).delivery, { state: "not_sent", reason: "blocked" });
+	await refusedWith(resend(r), "address_blocked");
+	assert.deepEqual((await row(r)).delivery, { state: "not_sent", reason: "blocked" });
+	assert.equal((await row(r)).revision, "1");
+});
+
+test("INV-invitation-delivery: Resend on a bounced row whose address is now blocked is refused as address_blocked after the minute", async () => {
+	const { bounced } = await blockedAfterInvite();
+	await sentMinutesAgo(bounced.id, 2);
+	assert.deepEqual((await row(bounced)).delivery, { state: "not_sent", reason: "bounced" });
+	await refusedWith(resend(bounced), "address_blocked");
+	assert.deepEqual((await row(bounced)).delivery, { state: "not_sent", reason: "bounced" });
+});
+
+test("INV-invitation-delivery: a refused Resend on a blocked address queues no mail and leaves the invitation and the send budget unchanged, inside and after the minute", async () => {
+	const r = await blockedAfterInvite();
+	await sentMinutesAgo(r.id, 0);
+	await unchangedBy(r, () => refusedWith(resend(r), "address_blocked"));
+	await sentMinutesAgo(r.id, 2);
+	await unchangedBy(r, () => refusedWith(resend(r), "address_blocked"));
+});
+
+test("INV-invitation-delivery: Resend on a Sent row more than a minute after the last send resends and reads Sending", async () => {
+	const r = await invited();
+	await f.dispatch();
+	assert.equal((await row(r)).delivery.state, "sent");
+	await sentMinutesAgo(r.id, 2);
+	assert.equal((await resend(r)).invitation.revision, "2");
+	assert.equal((await row(r)).delivery.state, "sending");
 });

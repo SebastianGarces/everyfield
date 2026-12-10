@@ -231,8 +231,10 @@ export const readPage = {
 		[PROPOSAL.import]: reviews.imported,
 		[PROPOSAL.withheld]: null,
 	},
+	invitationShares: {},
+	signupCodes: {},
 	more: false,
-} satisfies Awaited<ReturnType<typeof readConversation>>;
+} satisfies Omit<Awaited<ReturnType<typeof readConversation>>, "invitationCodes"> & { invitationShares: object };
 export const opened = { ...readPage, pipeline: true, churchName: "Grace Austin" };
 export const openedEmpty = { conversation: null, pipeline: false, churchName: null };
 

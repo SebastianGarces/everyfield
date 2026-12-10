@@ -415,14 +415,14 @@ function renderCopy(
 		name: person.displayName,
 		rsvp_link: options.token ? rsvpLink(keys.origin, options.token) : "",
 	};
-	const unsubscribe = keys.optOutKeys
-		? `${keys.origin}/unsubscribe/${messagesOptOutToken(keys.optOutKeys, { plantId, personId: person.id })}`
+	const optOut = keys.optOutKeys ? messagesOptOutToken(keys.optOutKeys, { plantId, personId: person.id }) : null;
+	const links = optOut
+		? {
+				unsubscribeUrl: `${keys.origin}/unsubscribe/${optOut}`,
+				preferencesUrl: `${keys.origin}/email-preferences/church/${optOut}`,
+			}
 		: null;
-	const context = {
-		churchName: content.churchName,
-		mailingAddress: content.mailingAddress,
-		...(unsubscribe ? { unsubscribeUrl: unsubscribe } : {}),
-	};
+	const context = { churchName: content.churchName, mailingAddress: content.mailingAddress, ...links };
 	const html = renderEmailHtml(content.body, merge, {
 		...context,
 		...(options.guardianOf ? { guardianOf: options.guardianOf } : {}),
@@ -430,8 +430,11 @@ function renderCopy(
 	const rendered = plainText(renderBody(content.body, merge)) || content.subject;
 	const body = options.guardianOf ? `${guardianNote(options.guardianOf)}\n\n${rendered}` : rendered;
 	const text = renderEmailText(body, context);
-	const headers = unsubscribe
-		? { "List-Unsubscribe": `<${unsubscribe}/one-click>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+	const headers = links
+		? {
+				"List-Unsubscribe": `<${links.unsubscribeUrl}/one-click>`,
+				"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+			}
 		: undefined;
 	const payloadHash = hash({
 		purpose: "communication",

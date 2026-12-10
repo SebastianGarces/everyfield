@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { addDays, counted, countWord, dayText } from "@everyfield/contracts/common";
 import { GUEST_NAME_MAX } from "@everyfield/contracts/launch";
 import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
-import { captured, EMPTY_CHURCH_START, LAUNCH_RULES } from "@everyfield/evry";
+import { captured, EMPTY_CHURCH_START, LAUNCH_RULES, MEMBER_CAN, MEMBER_START } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind?: string; id: string; label: string; fields: Record<string, unknown> };
@@ -306,6 +306,44 @@ export function emptyChurchStart(options: LanguageModelV4CallOptions, text: stri
 			"",
 			"After those, your launch tasks and Up next steps are waiting on Overview.",
 		].join("\n"),
+	);
+}
+
+const PHASE_FIRST = "When the user asks what to focus on, first read launch.readCountdown";
+const readCountdown = () => call("launch_read", { operation: "launch.readCountdown", input: {} });
+function phaseText(countdown: Output) {
+	if (countdown.status !== "available") return LAUNCH_RULES.unloaded;
+	const f = countdown.facts ?? {};
+	return [countdownText(f), typeof f.phaseGuidance === "string" ? f.phaseGuidance : ""].filter(Boolean).join("\n\n");
+}
+export function phaseLead(prompt: Prompt): { read: LanguageModelV4Content[] } | { lines: string[] } {
+	if (!systemText(prompt).includes(PHASE_FIRST)) return { lines: [] };
+	const countdown = turnOutputs(prompt).findLast((o) => o.operation === "launch.readCountdown");
+	return countdown ? { lines: [phaseText(countdown), ""] } : { read: readCountdown() };
+}
+
+const MEMBER_ASK =
+	/\bwhat can i do\b|\bhow can i help\b|\bwhere (?:should|do|can) i (?:start|begin)\b|\bjust joined\b/i;
+export function memberStart(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
+	if (!MEMBER_ASK.test(text) || !systemText(options.prompt).includes(MEMBER_START)) return null;
+	const outputs = turnOutputs(options.prompt);
+	const countdown = outputs.findLast((o) => o.operation === "launch.readCountdown");
+	if (!countdown) return readCountdown();
+	const meetings = outputs.findLast((o) => o.operation === "meetings.list");
+	if (!meetings) return call("meetings_read", { operation: "meetings.list", input: { window: "upcoming", limit: 3 } });
+	const phase = countdown.status === "available" ? `Your church plant is in ${String(countdown.facts?.phase)}.` : "";
+	const next = (meetings.rows ?? []).filter((m) => m.kind === "meeting" && m.fields.status !== "cancelled");
+	return say(
+		[
+			[phase, phaseText(countdown)].filter(Boolean).join(" "),
+			next.length
+				? `Coming up:\n${next.map((m) => `- [${m.label}](/meetings/${m.id}), ${String(m.fields.when)}`).join("\n")}`
+				: "",
+			`Here is what you can do as a Member:\n${MEMBER_CAN}`,
+			"An Owner or Admin of this church assigns tasks, so new ones for you will show up in My tasks.",
+		]
+			.filter(Boolean)
+			.join("\n\n"),
 	);
 }
 

@@ -21,9 +21,10 @@ import { attrsOf, columnWidths, computeTable, formatNumber, pageBox, tileBox } f
 import type { ReactNode } from "react";
 import { Cell, Fixed, H1, H2, H3, Page, PageBreak, Row, Svg, Table, Text, View } from "@formepdf/react";
 import type { Style } from "@formepdf/react";
+import type { AgendaMeeting } from "../agenda-meeting.ts";
 import { MIN_BODY, MIN_NONTEXT, textOn } from "../contrast.ts";
 import { listValues, SLOT_BLANK_NOTE } from "../doc-values.ts";
-import { FONT, SIZE, SP, tokenColor, type Palette } from "../theme.ts";
+import { SIZE, SP, tokenColor, type Palette } from "../theme.ts";
 import { LEGAL_NOTICE } from "@everyfield/contracts/documents";
 import { Box, Cellfield, Field, LogoSlot, PhotoSlot, type Ctx } from "./blocks.tsx";
 import { Doc } from "./shell.tsx";
@@ -56,7 +57,13 @@ function lineColor(r: R, token: Token) {
 	return color;
 }
 
-type Base = { size: number; weight: 400 | 500 | 700; color: string; use: string; figures?: boolean };
+type Base = {
+	size: number;
+	weight: 400 | 500 | 700;
+	color: string;
+	use: string;
+	figures?: "inlineFigures" | "columnFigures";
+};
 
 function name(r: R, raw: string) {
 	let candidate = `${raw}${r.suffix}`;
@@ -112,7 +119,7 @@ function runs(r: R, content: readonly InlineNode[] | undefined, base: Base): Rea
 
 function textStyle(r: R, base: Base, extra: Style = {}): Style {
 	return {
-		fontFamily: base.figures ? FONT.figures : FONT.body,
+		fontFamily: r.fonts[base.figures ?? "body"],
 		fontSize: base.size,
 		fontWeight: base.weight,
 		color: r.log.pair(base.use, base.color, r.bg, MIN_BODY),
@@ -141,7 +148,7 @@ function tagTile(r: R, text: string, key: number) {
 		>
 			<Text
 				style={{
-					fontFamily: FONT.body,
+					fontFamily: r.fonts.body,
 					fontSize: SIZE.xs - 1,
 					fontWeight: 700,
 					color: r.log.pair("tag on accent fill", p.onAccent, p.accent, MIN_BODY),
@@ -232,7 +239,7 @@ function heading(r: R, node: HeadingNode, key: number) {
 				<H1
 					style={{
 						...reset,
-						fontFamily: FONT.display,
+						fontFamily: r.fonts.display,
 						fontWeight: 400,
 						fontSize: size,
 						lineHeight: 1.1,
@@ -259,7 +266,7 @@ function heading(r: R, node: HeadingNode, key: number) {
 		<Tag
 			style={{
 				...reset,
-				fontFamily: FONT.body,
+				fontFamily: r.fonts.body,
 				fontWeight: 700,
 				fontSize: size,
 				lineHeight: 1.2,
@@ -291,7 +298,7 @@ function heading(r: R, node: HeadingNode, key: number) {
 		>
 			<Text
 				style={{
-					fontFamily: FONT.figures,
+					fontFamily: r.fonts.inlineFigures,
 					fontWeight: 700,
 					fontSize: size,
 					lineHeight: 1.1,
@@ -320,7 +327,7 @@ function list(r: R, items: { content: ParagraphNode[] }[], ordered: boolean, key
 								weight: 400,
 								color: ink.strong,
 								use: "list marker",
-								figures: true,
+								figures: "inlineFigures",
 							})}
 						>
 							{ordered ? `${i + 1}.` : "•"}
@@ -456,13 +463,20 @@ function image(r: R, node: ImageNode, key: number) {
 
 const writeInHeight = (node: WriteInNode) => (attrsOf(node).kind === "signature" ? 24 : 17);
 
+const MEETING_WRITE_IN: Record<string, (m: AgendaMeeting) => string | null> = {
+	meeting_date: (m) => m.when,
+	meeting_number: (m) => m.number,
+	meeting_name: (m) => m.title,
+};
+
 function writeIn(r: R, node: WriteInNode, key: number) {
 	const a = attrsOf(node);
 	const width = a.width > 0 ? Math.min(a.width, r.width) : r.width;
 	const height = r.fieldHeight ?? writeInHeight(node);
+	const value = r.meeting ? (MEETING_WRITE_IN[a.key]?.(r.meeting) ?? undefined) : undefined;
 	return (
 		<View key={key} style={{ marginBottom: space(r, SP[2]) }}>
-			{Field(r, a.label, width, height, { name: name(r, a.key), bg: r.bg })}
+			{Field(r, a.label, width, height, { name: name(r, a.key), bg: r.bg, value })}
 		</View>
 	);
 }
@@ -623,7 +637,7 @@ function table(r: R, node: TableNode, key: number) {
 									weight: row.role === "item" ? 400 : 700,
 									color: p.ink,
 									use: `table ${row.role} cell`,
-									figures: c.type !== "text",
+									figures: c.type === "text" ? undefined : "columnFigures",
 								};
 								const label = (text: string) => <Text style={textStyle(cr, base, { textAlign: align })}>{text}</Text>;
 								let inner: ReactNode = null;

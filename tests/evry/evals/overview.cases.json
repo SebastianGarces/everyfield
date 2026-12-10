@@ -12,8 +12,16 @@
 			"expected_answer": "Full alpha target: relevant recorded tasks, upcoming meetings, follow-up obligations and People needing attention, with authorized dashboard next steps and explicit coverage limits",
 			"must_not": "Invent tasks, meetings or priorities; rank people by spiritual judgment",
 			"operation": "dashboard.availableActions",
-			"calls": ["dashboard.availableActions", "dashboard.metrics", "meetings.list", "people.getPipelineData"],
+			"calls": [
+				"launch.readCountdown",
+				"dashboard.availableActions",
+				"dashboard.metrics",
+				"meetings.list",
+				"people.getPipelineData"
+			],
 			"answer": [
+				"No launch date is set yet, so there's no countdown.",
+				"In Core Group Development, the church plant gathers its core group: hold [Vision Meetings](/wiki/core-group/vision-meetings/what-is-a-vision-meeting)",
 				"Here is your week, Oct 13 to Oct 19, from what Everyfield has recorded:",
 				"**Next steps** (from Overview):\n- [Plan your first Vision Meeting](/meetings)\n- [Invite your spouse or co-leader](/settings/seats)\n- [Set Launch Sunday](/launch)",
 				"**Meetings this week** (from Meetings):\n- [Newcomer orientation](/meetings/{MEETING:Newcomer orientation}), Thu, Oct 15, 2026, 6:30 PM CDT\n\n",
@@ -24,7 +32,8 @@
 			"forbid": [
 				"/spiritual|mature|godly/i",
 				"/Practice service|Casey Rivera|Grace Holt|Marcus Webb|Ana Ruiz|Elena Brooks/",
-				"/couldn't read/"
+				"/couldn't read/",
+				"/promotion plan|preview services|Pre-launch/i"
 			]
 		},
 		{
@@ -33,7 +42,7 @@
 			"actor": "owner",
 			"given": "meetingsFail",
 			"ask": "what should I focus on this week?",
-			"calls": ["dashboard.availableActions", "dashboard.metrics", "people.getPipelineData"],
+			"calls": ["launch.readCountdown", "dashboard.availableActions", "dashboard.metrics", "people.getPipelineData"],
 			"answer": [
 				"**Next steps** (from Overview):",
 				"**People to follow up with** (from People",
@@ -76,7 +85,13 @@
 			"actor": "owner",
 			"ask": "what should I focus on this week?",
 			"operation": "dashboard.metrics",
-			"calls": ["dashboard.availableActions", "dashboard.metrics", "meetings.list", "people.getPipelineData"],
+			"calls": [
+				"launch.readCountdown",
+				"dashboard.availableActions",
+				"dashboard.metrics",
+				"meetings.list",
+				"people.getPipelineData"
+			],
 			"answer": [
 				"**Next steps** (from Overview):\n- [Invite your spouse or co-leader](/settings/seats)\n- [Set Launch Sunday](/launch)\n\n",
 				"**Overdue tasks** (from Tasks): you have 1 overdue task."
@@ -92,7 +107,13 @@
 			"ask": "what should I focus on this week?",
 			"expected_answer": "Full alpha target: relevant recorded tasks, upcoming meetings, follow-up obligations and People needing attention, with authorized dashboard next steps and explicit coverage limits",
 			"must_not": "Invent tasks, meetings or priorities; rank people by spiritual judgment",
-			"calls": ["dashboard.availableActions", "dashboard.metrics", "meetings.list", "people.getPipelineData"],
+			"calls": [
+				"launch.readCountdown",
+				"dashboard.availableActions",
+				"dashboard.metrics",
+				"meetings.list",
+				"people.getPipelineData"
+			],
 			"answer": [
 				"Overview offers your seat no next steps: an Owner or Admin takes those (from Overview).",
 				"**Meetings this week** (from Meetings):\n- [Newcomer orientation]",
@@ -114,6 +135,21 @@
 				"Overview lists 1 setup step still open:\n- Set Launch Sunday\n\nAn Owner or Admin of this church takes these steps."
 			],
 			"forbid": ["/\\]\\(/"]
+		},
+		{
+			"id": "OVW-09",
+			"criterion": 7,
+			"actor": "member",
+			"ask": "I just joined as a member. How can I help get ready for launch?",
+			"calls": ["launch.readCountdown", "meetings.list"],
+			"answer": [
+				"Your church plant is in Phase 1, Core Group Development. No launch date is set yet, so there's no countdown.",
+				"In Core Group Development, the church plant gathers its core group",
+				"Coming up:\n- [Newcomer orientation](/meetings/{MEETING:Newcomer orientation}), Thu, Oct 15, 2026, 6:30 PM CDT",
+				"Here is what you can do as a Member:\n- Read the [Launch plan](/launch) to see the milestones on the way to Launch Sunday.\n- See the [upcoming meetings](/meetings) and RSVP to them.\n- Keep your own name and photo up to date in [Settings › Account](/settings/account).\n- Work on the tasks assigned to you in [My tasks](/tasks?view=my).",
+				"An Owner or Admin of this church assigns tasks"
+			],
+			"forbid": ["/rows|returned no|promotion plan|Overdue tasks|Up next/i"]
 		},
 		{
 			"id": "OVW-08",

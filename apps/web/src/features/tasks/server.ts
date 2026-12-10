@@ -24,6 +24,9 @@ import {
 } from "./model.ts";
 import { tasksMount } from "./mount.ts";
 import { readTx, guardedWrite } from "../../server/platform/tx.ts";
+import { invitationService } from "@/server/invitations";
+import { invitationRefusals } from "@everyfield/domain/identity";
+import type { Invitee } from "./model.ts";
 
 export async function write<T>(
 	viewer: PlantSeat,
@@ -151,4 +154,21 @@ export async function loadTasksPage(viewer: PlantSeat, query: TaskQuery, open: s
 			},
 		};
 	});
+}
+
+export async function firstTaskInvitee(viewer: PlantSeat, invitationId: string): Promise<Invitee | null> {
+	const found = await invitationService()
+		.list(viewer.authority, { workspace: viewer.selected })
+		.catch((e: unknown) => {
+			if (e instanceof invitationRefusals.Refusal) return null;
+			throw e;
+		});
+	const hit = found?.items.find(
+		(i) =>
+			i.invitationId === invitationId &&
+			i.status === "pending" &&
+			i.subject.purpose === "seat" &&
+			i.subject.role === "member",
+	);
+	return hit ? { invitationId, email: hit.recipientEmail } : null;
 }

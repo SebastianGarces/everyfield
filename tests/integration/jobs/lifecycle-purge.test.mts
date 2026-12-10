@@ -97,7 +97,6 @@ before(async () => {
 		}),
 		organizationEffects,
 		effects: { replan: async () => randomUUID() },
-		suppression: async () => "unavailable",
 		avatarCleanup: { queue: (tx) => queueJobs(tx, []) },
 		deletion: {
 			queue: (tx, i) =>
@@ -309,7 +308,7 @@ test("AC:TARGET-IDN-032 AC:DEL58-005 a workspace deletion purges through the sam
 				onboarding.createPlant(
 					tx,
 					{ session: a.session, selected: { kind: "account", id: accountId.parse(a.id) } },
-					command({ name: "Harvest Point", confirmed: true }, "1"),
+					command({ name: "Harvest Point", timeZone: "America/Chicago", confirmed: true }, "1"),
 				),
 			),
 		);

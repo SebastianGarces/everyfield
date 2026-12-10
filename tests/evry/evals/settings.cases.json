@@ -133,7 +133,7 @@
 						"after": "sent_again"
 					}
 				],
-				"notes": ["The earlier link stops working"]
+				"notes": ["Its code and link stay the same"]
 			},
 			"approve": true
 		},
@@ -642,15 +642,15 @@
 			"approve": true,
 			"mailOff": {
 				"card": [
-					"The invitation to jordan@example.test is saved with a new link, but its email is delayed. The old link no longer works. You do not need to resend it unless it expires.",
+					"The invitation to jordan@example.test is saved, but its email is delayed. Its code and link stay the same. You do not need to resend it unless it expires.",
 					"Resend an invitation",
-					"Invitation: Waiting to New link",
+					"Invitation: Waiting to Same code and link",
 					"Open Seats"
 				],
 				"ordinary": [
-					"Saved. jordan@example.test has a new link. Its email is sending.",
+					"Saved. The invitation to jordan@example.test keeps its code and link. Its email is sending.",
 					"Resend an invitation",
-					"Invitation: Waiting to New link",
+					"Invitation: Waiting to Same code and link",
 					"Open Seats"
 				]
 			}

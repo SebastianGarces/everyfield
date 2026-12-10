@@ -4661,6 +4661,9 @@
 				},
 				"inviter_description": {
 					"note": "Exact bounded inviter description; no account-resolution information."
+				},
+				"code": {
+					"note": "The 6-character invitation code for a seat invitation (T-918); token_hash is its SHA-256. NULL for residency links and for seat invitations sent before codes."
 				}
 			},
 			"foreignKeys": {
@@ -14559,6 +14562,262 @@
 			},
 			"foreignKeys": {}
 		},
+		"organization_code": {
+			"table": {
+				"name": "organization_code",
+				"domain": "tenancy",
+				"purpose": "Codes with many uses that a sending church's or network's Owner or Admin creates: anyone who signs up with one gets past the invite-only front door, and the first church plant or Discovery account they set up is connected to that organization without a separate approval (T-920).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-009"],
+				"replaces": [],
+				"producer_work_packages": ["WP-007"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-007"],
+					"rule": "T-920 organization codes through Drizzle Kit."
+				},
+				"feature_ids": ["IDN-020", "IDN-021", "IDN-027"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tenancy",
+				"invariants": [
+					"code is unique and never reused by a seat or early-access invitation's code.",
+					"A code works while revoked_at is NULL, expires_at is in the future and it has fewer uses than max_uses."
+				],
+				"revision": "Created once; only revoked_at changes, once.",
+				"idempotency": "A create replays by its request key; a revoke of a revoked code changes nothing.",
+				"deletion": "Goes with its organization; the creating account is set to NULL when that account is deleted.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"organization_id": {
+					"note": "The sending church or network the new account is connected to."
+				},
+				"code": {
+					"note": "Six characters from capital letters and digits without O, 0, I, 1 or L."
+				},
+				"max_uses": {
+					"note": "How many accounts may sign up with the code; 25 unless the Owner or Admin set from 2 to 500."
+				},
+				"created_by": {
+					"note": "The Owner or Admin who created it."
+				},
+				"created_at": {
+					"note": ""
+				},
+				"expires_at": {
+					"note": "After this instant the code no longer works; 30 days after creation unless set from 1 to 365."
+				},
+				"revoked_at": {
+					"note": "When an Owner or Admin revoked it; the code stops working at once and connections made with it stay."
+				}
+			},
+			"foreignKeys": {
+				"organization_id->organization(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Codes go with their organization."
+					}
+				},
+				"created_by->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "The code outlives the account that made it."
+					},
+					"scope_exception": "The creator is the organization's Owner or Admin account, kept only for attribution."
+				}
+			}
+		},
+		"organization_code_use": {
+			"table": {
+				"name": "organization_code_use",
+				"domain": "tenancy",
+				"purpose": "One use of an organization code: the account that signed up with it, when, and the connection made when that account set up its first church plant or Discovery account (T-920).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-009"],
+				"replaces": [],
+				"producer_work_packages": ["WP-007"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-007"],
+					"rule": "T-920 organization codes through Drizzle Kit."
+				},
+				"feature_ids": ["IDN-020", "IDN-021", "IDN-027"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tenancy",
+				"invariants": [
+					"A use is claimed under the code's row lock before the account exists, so uses never exceed max_uses.",
+					"An account uses at most one organization code, and its use links at most one connection."
+				],
+				"revision": "Inserted when a sign-up claims the code; account_id is set once the account exists and affiliation_id once setup connects it. A claim whose sign-up created no account is deleted.",
+				"idempotency": "A retried sign-up for an address that already has an account claims nothing; setup links a use only while affiliation_id is NULL.",
+				"deletion": "Goes with its code; account_id and affiliation_id become NULL when the account or connection is deleted, and the use still counts.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"code_id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": "The account created with the code: its pending connection until setup. NULL while the sign-up is in flight or after that account is deleted."
+				},
+				"used_at": {
+					"note": ""
+				},
+				"affiliation_id": {
+					"note": "The connection setup made with the organization; NULL until the account sets up its church plant or Discovery account."
+				}
+			},
+			"foreignKeys": {
+				"code_id->organization_code(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Uses go with their code."
+					},
+					"scope_exception": "The code belongs to the organization; the use is reached only through the code's organization Owner or Admin."
+				},
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "A deleted account's use still counts toward the limit but no longer names anyone."
+					},
+					"scope_exception": "The joining account is not the organization's tenant; the organization sees its name and email only as the person who used its code."
+				},
+				"affiliation_id->affiliation(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "The use stays when its connection is purged."
+					},
+					"scope_exception": "The connection's owner is the new church plant or Discovery account; the use only records which connection the code made."
+				}
+			}
+		},
+		"early_access_invitation": {
+			"table": {
+				"name": "early_access_invitation",
+				"domain": "operations",
+				"purpose": "Early-access invitations Everyfield staff create during the invite-only alpha: a short code that unlocks sign-up, its use limit, expiry and revocation (T-918).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-048"],
+				"replaces": [],
+				"producer_work_packages": ["WP-097"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-097"],
+					"rule": "T-918 invitation codes through Drizzle Kit."
+				},
+				"feature_ids": ["ADM-006"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "operations",
+				"invariants": [
+					"code is unique and never reused by a seat invitation's code.",
+					"A code works while revoked_at is NULL, expires_at is in the future and it has fewer uses than max_uses."
+				],
+				"revision": "Created once; only revoked_at changes, once.",
+				"idempotency": "A create replays by its request key through the caller; a revoke of a revoked invitation changes nothing.",
+				"deletion": "Kept as an operator record; the creating account is set to NULL when that account is deleted.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"code": {
+					"note": "Six characters from capital letters and digits without O, 0, I, 1 or L."
+				},
+				"max_uses": {
+					"note": "How many accounts may sign up with the code; 1 unless staff set more."
+				},
+				"created_by": {
+					"note": "The staff account that created it."
+				},
+				"created_at": {
+					"note": ""
+				},
+				"expires_at": {
+					"note": "After this instant the code no longer works; 30 days after creation unless staff set another."
+				},
+				"revoked_at": {
+					"note": "When staff revoked it; the code stops working at once."
+				}
+			},
+			"foreignKeys": {
+				"created_by->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "The invitation record outlives the staff account that made it."
+					}
+				}
+			}
+		},
+		"early_access_invitation_use": {
+			"table": {
+				"name": "early_access_invitation_use",
+				"domain": "operations",
+				"purpose": "One use of an early-access code: the account that signed up with it and when (T-918).",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-A-048"],
+				"replaces": [],
+				"producer_work_packages": ["WP-097"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-097"],
+					"rule": "T-918 invitation codes through Drizzle Kit."
+				},
+				"feature_ids": ["ADM-006"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "operations",
+				"invariants": [
+					"A use is claimed under the invitation's row lock before the account exists, so uses never exceed max_uses.",
+					"An account uses at most one early-access code."
+				],
+				"revision": "Inserted when a sign-up claims the code; account_id is set once the account exists. A claim whose sign-up created no account is deleted.",
+				"idempotency": "A retried sign-up for an address that already has an account claims nothing.",
+				"deletion": "Goes with its invitation; account_id becomes NULL when the account is deleted, and the use still counts.",
+				"physical_verified": false
+			},
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"invitation_id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": "The account created with the code; NULL while the sign-up is in flight or after that account is deleted."
+				},
+				"used_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"invitation_id->early_access_invitation(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "Uses go with their invitation."
+					}
+				},
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "set null",
+						"policy": "A deleted account's use still counts toward the limit but no longer names anyone."
+					}
+				}
+			}
+		},
 		"schema_migration": {
 			"table": {
 				"name": "schema_migration",
@@ -19775,7 +20034,8 @@
 					"model_input": "The model-purpose input: phase, as-of, rubric, citable fact entries (counts, statuses and dates only) and the offered methodology passages. Null when guidance couldn't be read.",
 					"drafts": "Each draft in order: ordinal, provider attempts, the model's output and its violations (rule, where, detail).",
 					"result": "`draft`, the published draft (summary, focus, two supporting points, positives), and `citations`, each cited fact (key, label, value) or passage (article, revision, source, section, phase, text, text hash, version).",
-					"delta": "`previousRunId`, `previousAsOf` and `changed`: each citable fact whose value moved since the previous published run (key, label, before, after)."
+					"delta": "`previousRunId`, `previousAsOf` and `changed`: each citable fact whose value moved since the previous published run (key, label, before, after).",
+					"alerts": "Each trend alert the run raised when published (REQ-PI-029): `family`, `severity`, `evidence` (the raising fact entries: key, label, value), `runId`, `asOf`, `sourceRevision` and `formulaVersion`. Null when the run's alerts were not recorded."
 				},
 				"capabilities": ["CAP-C-020", "CAP-C-021", "CAP-C-026"],
 				"replaces": [],
@@ -19936,6 +20196,9 @@
 				},
 				"delta": {
 					"note": "The facts that moved since the previous published run."
+				},
+				"alerts": {
+					"note": "The trend alerts derived from this run's own facts when it was published; frozen from then on."
 				}
 			},
 			"foreignKeys": {
@@ -20715,6 +20978,64 @@
 				}
 			},
 			"foreignKeys": {}
+		},
+		"task_invitee": {
+			"table": {
+				"name": "task_invitee",
+				"domain": "tasks",
+				"purpose": "A task an Owner or Admin gave to a pending Member invitation from Seats (\"Give them a first task\", T-950). Accepting that invitation assigns the task to the new account.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-012"],
+				"replaces": [],
+				"producer_work_packages": ["WP-023"],
+				"producer_derivation": {
+					"old_target_tables": [],
+					"additional_producers": ["WP-023"],
+					"rule": "T-950 first task for an invitee through Drizzle Kit."
+				},
+				"feature_ids": ["TSK-002", "TSK-016"],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "tasks",
+				"invariants": [
+					"At most one waiting invitee per task (primary key).",
+					"The invitation belongs to the task's plant (compound foreign keys).",
+					"Only seats.acceptInvitation of that invitation turns the row into a task_assignee; a revoked, replaced or expired invitation assigns no one."
+				],
+				"revision": "Inserted by tasks.create; never updated.",
+				"idempotency": "The create request key makes a retried create write no second row.",
+				"deletion": "Goes with its task or its invitation.",
+				"physical_verified": false
+			},
+			"columns": {
+				"plant_id": {
+					"note": ""
+				},
+				"task_id": {
+					"note": "Real FK with plant_id to task(id, plant_id)."
+				},
+				"invitation_id": {
+					"note": "Real FK with plant_id to invitation(id, tenant_id): the pending Member invitation the task waits for."
+				},
+				"added_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"task_id,plant_id->task(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A waiting invitee goes with its task."
+					}
+				},
+				"invitation_id,plant_id->invitation(id,tenant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "A waiting invitee goes with its invitation."
+					}
+				}
+			}
 		}
 	}
 }

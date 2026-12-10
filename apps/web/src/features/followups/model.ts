@@ -1,8 +1,8 @@
 import type * as c from "@everyfield/contracts/followups";
 import { FOLLOW_UP_WINDOW_MS } from "@everyfield/contracts/followups";
-import { addDays, churchDay } from "@everyfield/contracts/common";
+import { addDays, churchDay, churchMinute } from "@everyfield/contracts/common";
 import type { z } from "zod";
-import { instantOfInput, localInputAt } from "../../components/time.ts";
+import { instantOfInput } from "../../components/time.ts";
 import { lacksOwner } from "../tasks/model.ts";
 
 export type OutcomeValue = z.infer<typeof c.outcome>;
@@ -154,7 +154,7 @@ const rangeText = (from: Date, zone: string) =>
 	`Pick a date between ${from.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: zone })} and today`;
 
 export function draftOf(item: OutcomeItem, zone: string): Draft {
-	const at = localInputAt(Date.parse(item.occurredAt), zone);
+	const at = churchMinute(Date.parse(item.occurredAt), zone);
 	return {
 		outcome: item.outcome,
 		when: "earlier",

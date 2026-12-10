@@ -28,12 +28,12 @@ const DIGESTS_PER_RUN = 20;
 
 export async function planDigests(db: Database, asOf: string): Promise<{ started: number; queued: number }> {
 	const at = z.iso.datetime().parse(asOf);
-	const pref = (category: string, fallback: string) =>
+	const pref = (category: string, fallback: ReturnType<typeof sql> | string) =>
 		sql`coalesce((SELECT n.cadence FROM notification_preference n WHERE n.account_id = s.account_id
 			AND n.category = ${category} AND n.cadence IS NOT NULL LIMIT 1), ${fallback})`;
 	const r = await db.execute(sql`WITH candidates AS (
 			SELECT s.account_id AS recipient, p.id AS owner, 'planter' AS purpose, p.timezone AS zone,
-				${pref("planter_digest", defaultDigestCadence.planter_digest)} AS cadence,
+				${pref("planter_digest", sql`p.digest_cadence`)} AS cadence,
 				p.digest_weekday AS weekday, p.digest_hour AS hour, 0 AS lag
 			FROM plant p JOIN seat s ON s.plant_id = p.id
 			WHERE p.digest_cadence <> 'off' AND s.role IN ('owner','admin') AND s.ended_at IS NULL
@@ -45,11 +45,12 @@ export async function planDigests(db: Database, asOf: string): Promise<{ started
 			FROM organization o JOIN seat s ON s.organization_id = o.id
 			WHERE s.role IN ('owner','admin') AND s.ended_at IS NULL AND s.accepted_at <= clock_timestamp()
 		), slots AS (
-			SELECT c.*, w.wall::date - CASE WHEN w.wall::time >= make_time(c.hour, 0, 0) THEN 0 ELSE 1 END AS last_slot
+			SELECT c.*, w.wall::date AS today,
+				w.wall::date - CASE WHEN w.wall::time >= make_time(c.hour, 0, 0) THEN 0 ELSE 1 END AS last_slot
 			FROM candidates c JOIN account a ON a.id = c.recipient AND a.registration_state = 'active'
 			CROSS JOIN LATERAL (SELECT ${at}::timestamptz AT TIME ZONE c.zone AS wall) w
 		), due AS (
-			SELECT s.*, g.id AS coverage, g.covered_through,
+			SELECT s.*, g.id AS coverage, g.covered_through, g.cadence <> s.cadence AS cadence_switched,
 				(CASE WHEN s.cadence = 'weekly' THEN s.last_slot - ((extract(dow FROM s.last_slot)::int - s.weekday + 7) % 7)
 					ELSE s.last_slot END) - s.lag AS period_end
 			FROM slots s LEFT JOIN digest_coverage g ON g.tenant_id = s.owner AND g.recipient_id = s.recipient
@@ -61,6 +62,7 @@ export async function planDigests(db: Database, asOf: string): Promise<{ started
 		), queued AS (${queueJobsFor(
 			sql`FROM due d
 			WHERE d.coverage IS NOT NULL AND (d.covered_through IS NULL OR d.covered_through < d.period_end)
+				AND (NOT d.cadence_switched OR d.last_slot = d.today)
 				AND NOT EXISTS (SELECT FROM job j WHERE j.kind = 'digest' AND j.subject_record_id = d.recipient
 					AND j.producer_key = 'digest/' || d.purpose || '/' || d.owner || '/' || d.period_end)
 			LIMIT ${PLAN_LIMIT}`,
@@ -103,9 +105,7 @@ const parseKey = (key: string) => {
 	return { category, start: localDate.parse(start), end: localDate.parse(end) };
 };
 
-export function createDigestWorker(config: { mail: ReturnType<typeof createMailService>; origin: string }) {
-	const origin = new URL(config.origin).origin;
-
+export function createDigestWorker(config: { mail: ReturnType<typeof createMailService> }) {
 	async function deliver(tx: Transaction, claim: Claim, asOf: string) {
 		if (!(await lockClaim(tx, claim))) return "lost" as const;
 		const tenant = claim.tenant_id;
@@ -135,7 +135,7 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 		if (!row?.coverage || !row.revision || row.church_cadence === "off") return "nothing" as const;
 		const plant = row.kind === "plant";
 		const category = plant ? "planter_digest" : "oversight_digest";
-		const cadence = row.cadence ?? defaultDigestCadence[category];
+		const cadence = row.cadence ?? row.church_cadence ?? defaultDigestCadence[category];
 		const period = owedPeriod(
 			{
 				zone: row.zone,
@@ -154,7 +154,7 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 					recipient,
 					asOf,
 					through: period.next,
-					since: period.start,
+					released: period.released,
 				}).then((d) => ({
 					...d,
 					text: renderPlanterDigest({ ...period, ...d }),
@@ -187,14 +187,10 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 							eligibleAt: new Date().toISOString(),
 							content: {
 								subject: text.title,
-								text: [
-									text.title,
-									"",
-									...text.lines,
-									"",
-									...(upNext ? [`Open Up next: ${origin}${UP_NEXT_PATH}`] : []),
-									`Open Everyfield: ${origin}/notifications`,
-								].join("\n"),
+								text: text.lines.join("\n"),
+								action: upNext
+									? { label: "Open Up next", href: UP_NEXT_PATH }
+									: { label: "Open notifications", href: "/notifications" },
 							},
 						},
 					]

@@ -8,7 +8,8 @@ flowchart LR
   rail(["rail"])
   s0_link2(["link /onboarding"])
   s1_link0(["link /onboarding"])
-  s3_link0(["link /design/onboarding"])
+  s2_link0(["link /onboarding"])
+  s4_link0(["link /design/onboarding"])
   x_overview_home(["overview.home"])
   s0["onboarding.setup<br/>/onboarding"]
   rail -- "Set up your church" --> s0
@@ -26,28 +27,32 @@ flowchart LR
   s0 --- s0_b1["discovery<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["confirm-resend<br/>tests"]
   s0 --- s0_b3["mail-delayed<br/>tests"]
-  s1["onboarding.closed-church<br/>no page"]
+  s1["onboarding.code-connection<br/>no page"]
   s1_link0 --> s1
-  s1 -.- s1_st0(("church-deletion (manual)"))
-  s1 --- s1_b0["signs-in-to-account<br/>tests"]
-  s2["onboarding.steps<br/>no page"]
-  s0 -- "path" --> s2
-  s2 -.- s2_st0(("journey (setup)"))
-  s2 -.- s2_st1(("owner-finished"))
-  s2 --- s2_b0["journey<br/>tests + cases + browser behavior"]
-  s2 --- s2_b1["lead<br/>tests + cases"]
-  s2 --- s2_b2["finish-and-resume<br/>tests + cases + browser presence"]
-  s3["onboarding.design-preview<br/>/design/onboarding"]
-  s3_link0 --> s3
-  s3 -.- s3_st0(("new-planter"))
-  s4["onboarding.discovery-home<br/>/my-discovery"]
-  rail -- "Home" --> s4
-  s4 -.- s4_st0(("linked"))
-  s4 -.- s4_st1(("seat"))
-  s4 --- s4_b0["starter-steps<br/>tests + cases + browser behavior"]
-  s4 --- s4_b1["start-church<br/>tests + cases"]
-  s4 --- s4_b2["steps-carried<br/>tests + cases"]
-  s4 --- s4_b3["steps-private<br/>tests + cases"]
+  s1 -.- s1_st0(("code-disclosure (manual)"))
+  s1 --- s1_b0["code-connection<br/>tests"]
+  s2["onboarding.closed-church<br/>no page"]
+  s2_link0 --> s2
+  s2 -.- s2_st0(("church-deletion (manual)"))
+  s2 --- s2_b0["signs-in-to-account<br/>tests"]
+  s3["onboarding.steps<br/>no page"]
+  s0 -- "path" --> s3
+  s3 -.- s3_st0(("journey (setup)"))
+  s3 -.- s3_st1(("owner-finished"))
+  s3 --- s3_b0["journey<br/>tests + cases + browser behavior"]
+  s3 --- s3_b1["lead<br/>tests + cases"]
+  s3 --- s3_b2["finish-and-resume<br/>tests + cases + browser presence"]
+  s4["onboarding.design-preview<br/>/design/onboarding"]
+  s4_link0 --> s4
+  s4 -.- s4_st0(("new-planter"))
+  s5["onboarding.discovery-home<br/>/my-discovery"]
+  rail -- "Home" --> s5
+  s5 -.- s5_st0(("linked"))
+  s5 -.- s5_st1(("seat"))
+  s5 --- s5_b0["starter-steps<br/>tests + cases + browser behavior"]
+  s5 --- s5_b1["start-church<br/>tests + cases"]
+  s5 --- s5_b2["steps-carried<br/>tests + cases"]
+  s5 --- s5_b3["steps-private<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -75,14 +80,14 @@ agent-browser wait --load networkidle
 
 States:
 
-- **create-church**: URL `/onboarding?step=church`; heading "Start your church"; textbox "Church name"; button "Create church". As `signup`, on the QA seed:
+- **create-church**: URL `/onboarding?step=church`; heading "Start your church"; combobox "Time zone"; button "Create church". As `signup`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/onboarding"
 agent-browser wait --load networkidle
 agent-browser wait --url "**/onboarding?step=church"
 agent-browser find role heading text --name "Start your church" --exact
-agent-browser find role textbox text --name "Church name" --exact
+agent-browser find role combobox text --name "Time zone" --exact
 agent-browser find role button text --name "Create church" --exact
 ```
 
@@ -128,7 +133,7 @@ agent-browser wait --url "**/signin?returnTo=%2Fonboarding"
 
 #### onboarding.setup#create-church
 
-A church name and the box saying you set it up yourself create the church in Phase 1, with you as its Owner.
+A name, a time zone (filled from the browser) and the self-setup box create the church in Phase 1, with you as Owner.
 
 - Operations: onboarding.createPlant
 - Catalog: IDN-013
@@ -142,7 +147,7 @@ agent-browser find role checkbox click --name "I’m setting up this church myse
 agent-browser wait --load networkidle
 agent-browser find role button click --name "Create church" --exact
 agent-browser wait --load networkidle
-agent-browser find role heading text --name "Church created" --exact
+agent-browser find role heading text --name "Where is"
 agent-browser open "$ORIGIN/onboarding?step=church"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Map Test Church"
@@ -188,6 +193,31 @@ With email paused, Confirm your email first says confirmation email is delayed.
 - No operation: reads the mail switch while it renders; no command runs
 - Catalog: IDN-013
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a refused reply is not read as delayed, and the waiting screens follow the switch on each request`
+
+### onboarding.code-connection
+
+Setup for an account made with an organization's sign-up code: church plant setup shows what that organization can see once connected, and the plant or Discovery account is connected when it is created.
+
+- Routes: none
+- Personas: `signup` write
+- Catalog: IDN-013, IDN-016, IDN-020
+
+Reach:
+
+- Link `/onboarding`
+
+States:
+
+- **code-disclosure**: region containing "can see once connected"; button "Create church". Not scripted: sign up as a church plant with an organization's sign-up code, confirm the email, then open /onboarding.
+
+#### onboarding.code-connection#code-connection
+
+An account made with an organization code is connected to that organization when it creates its church plant, sharing every category, or when Discovery starts, with foundations sharing off.
+
+- Operations: onboarding.createPlant, discovery.create
+- Catalog: IDN-013, IDN-016, IDN-020
+- Test: `tests/integration/identity/organization-codes.test.mts`: `a new account made with an organization code confirms its email, sets up a church plant and is connected at once, sharing every category`
+- Test: `tests/integration/identity/organization-codes.test.mts`: `a new account made with an organization code that picks Discovery is connected when Discovery starts, with foundations sharing off`
 
 ### onboarding.closed-church
 
@@ -241,7 +271,7 @@ agent-browser find role checkbox click --name "I’m setting up this church myse
 agent-browser wait --load networkidle
 agent-browser find role button click --name "Create church" --exact
 agent-browser wait --load networkidle
-agent-browser find role heading text --name "Church created" --exact
+agent-browser find role heading text --name "Where is"
 agent-browser open "$ORIGIN/onboarding?step=journey"
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Where is"
@@ -249,19 +279,21 @@ agent-browser find role radio text --name "Launch team formation"
 agent-browser find role button text --name "Skip for now" --exact
 ```
 
-- **owner-finished**: URL `/onboarding?step=finish`; heading "Setup is finished"; link "Go to Overview". As `owner`, on the QA seed:
+- **owner-finished**: URL `/onboarding?step=finish`; heading containing "Welcome to"; heading containing "Phase "; link "See all of Up next"; link "Go to Overview". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/onboarding"
 agent-browser wait --load networkidle
 agent-browser wait --url "**/onboarding?step=finish"
-agent-browser find role heading text --name "Setup is finished" --exact
+agent-browser find role heading text --name "Welcome to"
+agent-browser find role heading text --name "Phase "
+agent-browser find role link text --name "See all of Up next" --exact
 agent-browser find role link text --name "Go to Overview" --exact
 ```
 
 #### onboarding.steps#journey
 
-Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.
+Creating the church opens Where you are. Continue on Where you are saves that answer on its own and Launch date saves its answer after; a declared phase then shows as declared and cannot be picked again here.
 
 - Operations: onboarding.declareJourney
 - Catalog: IDN-015
@@ -269,6 +301,7 @@ Continue on Where you are saves that answer on its own and Launch date saves its
 - Test: `tests/integration/onboarding/onboarding.test.mts`: `AC:DC-022 AC:DC-032 explicit journey allows 0..6 once with fixed reason; launch and phase commit together`
 - Test: `tests/integration/onboarding/onboarding.test.mts`: `AC:TARGET-IDN-015 Where you are saves on its own and Launch date stays unanswered until the Owner answers it`
 - Test: `tests/integration/onboarding/onboarding.test.mts`: `AC:TARGET-IDN-015 AC:DC-030 unsure, discerning and skip preserve phase and launch; finish preserves real gaps`
+- Test: `tests/unit/onboarding/model.test.mjs`: `Creating the church goes straight to Where you are, with no church-is-set-up step between`
 - Browser, behavior proof (acts and checks the result), from state journey:
 
 ```bash
@@ -299,7 +332,7 @@ Yes, I lead it adds one lead role and gives it to the planter; No assigns nothin
 
 #### onboarding.steps#finish-and-resume
 
-Finish setup records completion and keeps real gaps; a returning Owner picks up at the first unanswered step.
+Finish setup records completion and keeps real gaps; the one closing screen is headed Welcome to the church, shows its phase, the Launch Sunday countdown and the first three Up next steps, then the answers and Go to Overview; a returning Owner picks up at the first unanswered step.
 
 - Operations: onboarding.complete, onboarding.getResume
 - Catalog: IDN-015
@@ -386,7 +419,7 @@ agent-browser find role heading text --name "Starter steps" --exact
 
 #### onboarding.discovery-home#start-church
 
-Start a church names each sending church or network, keeps every link unless the planter ends it, and says who can cover the seat.
+Start a church names each sending church or network, asks for the time zone the church and its carried tasks use, keeps every link unless the planter ends it, and says who can cover the seat.
 
 - Operations: discovery.convertToPlant
 - Catalog: IDN-016

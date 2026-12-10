@@ -4069,6 +4069,39 @@ const midnight = (d: string) => Date.parse(d + "T00:00:00Z");
 	);
 });
 
+const CHURCH_TIME_SOURCE = `export const a = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-CA", o).format(d);
+export const b = (d: Date) => d.toLocaleDateString("en-CA");
+export const c = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-CA", o);
+export const e = (d: Date, o: Intl.DateTimeFormatOptions) => new Date(d.toLocaleString("en-US", o));
+export const f = (d: Date, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", o).format(d);
+export const g = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "UTC", month: "short" });
+export const h = (n: number) => n.toLocaleString("en-US");
+export const i = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-US", o);
+`;
+
+test("INV-lint: an en-CA civil-day format and a reparsed locale string are refused in app and package source, naming churchDay and churchMinute", () => {
+	const files = ["apps/web/src/features/x/day.ts", "apps/web/src/components/x.ts", "packages/evry-scripted/src/x.ts"];
+	const hits = lint(Object.fromEntries(files.map((file) => [file, CHURCH_TIME_SOURCE])), undefined, true).filter(
+		(hit) => hit.includes(" church-time "),
+	);
+	assert.deepEqual(
+		hits.map((hit) => hit.split(" ")[0]),
+		files.toSorted().flatMap((file) => [1, 2, 3, 4].map((line) => `${file}:${line}`)),
+	);
+	assert.match(hits[0], /churchDay.*churchMinute.*@everyfield\/contracts\/common/);
+});
+
+test("INV-lint: the church-time rule allows the church-time and time modules themselves", () => {
+	assert.deepEqual(
+		lint({
+			"packages/contracts/src/common/church-time.ts": CHURCH_TIME_SOURCE,
+			"packages/contracts/src/common/time.ts": CHURCH_TIME_SOURCE,
+			"packages/contracts/src/common/other.ts": CHURCH_TIME_SOURCE,
+		}).filter((hit) => hit.endsWith(" church-time")),
+		[1, 2, 3, 4].map((line) => `packages/contracts/src/common/other.ts:${line} church-time`),
+	);
+});
+
 test("INV-lint: the root config refuses hand-written count text in package source, except packages/ui/src, which cannot import contracts", () => {
 	const source = `export const a = (n: number) => (n === 1 ? "task" : "tasks");
 `;
@@ -4318,6 +4351,49 @@ export type Reply = ScriptedReply;
 			...["apps/web/src/server/evry/worker.ts", "packages/evry/src/runtime/model.ts"].flatMap((file) =>
 				[1, 2, 3].map((line) => `${file}:${line} scripted-model-wiring`),
 			),
+		].sort(),
+	);
+});
+
+test("INV-lint: a useSyncExternalStore call whose snapshot is thrown away is reported, bare, through React or behind void; a used snapshot and the call inside useEveryMinute are not", () => {
+	const source = `import * as React from "react";
+import { useSyncExternalStore } from "react";
+const s = () => () => {};
+const g = () => 0;
+export function useBare() {
+	useSyncExternalStore(s, g, g);
+	React.useSyncExternalStore(s, g, g);
+	void useSyncExternalStore(s, g, g);
+}
+export function useKept() {
+	const v = useSyncExternalStore(s, g, g);
+	return v + String(keep(useSyncExternalStore(s, g, g)));
+}
+export function useReturned() {
+	return useSyncExternalStore(s, g, g);
+}
+function keep(value: number) {
+	return value;
+}
+`;
+	const everyMinute = `import { useSyncExternalStore } from "react";
+const s = () => () => {};
+const g = () => 0;
+export function useEveryMinute(on: boolean) {
+	useSyncExternalStore(on ? s : s, g, g);
+}
+export function useOther() {
+	useSyncExternalStore(s, g, g);
+}
+`;
+	const web = "apps/web/src/features/people/clock.tsx";
+	const ui = "packages/ui/src/foundations/other.ts";
+	const browser = "packages/ui/src/foundations/browser.ts";
+	assert.deepEqual(
+		lint({ [web]: source, [ui]: source, [browser]: everyMinute }).filter((hit) => hit.endsWith(" no-discarded-store")),
+		[
+			`${browser}:8 no-discarded-store`,
+			...[6, 7, 8].flatMap((line) => [`${web}:${line} no-discarded-store`, `${ui}:${line} no-discarded-store`]),
 		].sort(),
 	);
 });

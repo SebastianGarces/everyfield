@@ -1,4 +1,4 @@
-import { addDays } from "@everyfield/contracts/common";
+import { addDays, churchDay, churchMinute } from "@everyfield/contracts/common";
 import type { Transaction } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import { liveRead } from "@everyfield/domain/access";
@@ -114,17 +114,7 @@ export function taskRow(actor: EvryActor, t: Item): SourceRow {
 
 async function churchToday(tx: Transaction, actor: EvryActor) {
 	const zone = await churchZone(tx, actor);
-	const parts = Object.fromEntries(
-		new Intl.DateTimeFormat("en-CA", {
-			timeZone: zone,
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-		})
-			.formatToParts(new Date())
-			.map((p) => [p.type, p.value]),
-	);
-	return { zone, today: `${parts.year}-${parts.month}-${parts.day}` };
+	return { zone, today: churchDay(new Date(), zone) };
 }
 export async function churchZone(tx: Transaction, actor: EvryActor) {
 	const r = await tx.execute(sql`SELECT pl.timezone AS zone FROM plant pl WHERE pl.id=${actor.owner.id}::uuid`);
@@ -132,20 +122,7 @@ export async function churchZone(tx: Transaction, actor: EvryActor) {
 }
 export function localTime(at: string | null, zone: string) {
 	if (!at) return null;
-	const p = Object.fromEntries(
-		new Intl.DateTimeFormat("en-CA", {
-			timeZone: zone,
-			hourCycle: "h23",
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-		})
-			.formatToParts(new Date(at))
-			.map((x) => [x.type, x.value]),
-	);
-	return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} ${zone}`;
+	return `${churchMinute(at, zone).replace("T", " ")} ${zone}`;
 }
 
 const OPEN = ["not_started", "in_progress", "blocked"] as const;

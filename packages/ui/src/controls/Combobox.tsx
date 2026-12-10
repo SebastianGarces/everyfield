@@ -2,7 +2,7 @@
 
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Command } from "cmdk";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type Ref } from "react";
 import { cn, Icon, type IconSvgElement } from "../foundations";
 import { Button, IconButton } from "./Button";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, usePhone } from "./Dialog";
@@ -124,6 +124,7 @@ type ComboboxProps = Omit<ListProps, "onSelect" | "multiple" | "close"> & {
 	id?: string;
 	className?: string;
 	onOpenChange?: (open: boolean) => void;
+	ref?: Ref<HTMLButtonElement>;
 };
 
 function toggle(value: string[], v: string, multiple: boolean) {
@@ -141,6 +142,7 @@ export function Combobox({
 	id,
 	className,
 	onOpenChange,
+	ref,
 	...list
 }: ComboboxProps) {
 	const [open, setOpen] = useState(false);
@@ -152,6 +154,7 @@ export function Combobox({
 		onOpenChange?.(next);
 	};
 	const trigger = {
+		ref,
 		role: "combobox",
 		...control,
 		className: cn(
@@ -212,7 +215,7 @@ export function Combobox({
 	);
 }
 
-type FilterChipProps = Omit<ComboboxProps, "placeholder" | "invalid" | "id" | "className" | "onOpenChange"> & {
+type FilterChipProps = Omit<ComboboxProps, "placeholder" | "invalid" | "id" | "className" | "onOpenChange" | "ref"> & {
 	label: string;
 	icon?: IconSvgElement;
 	anyText?: string;
