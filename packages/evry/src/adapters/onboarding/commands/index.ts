@@ -1,5 +1,5 @@
 import { sql, type SQL } from "@everyfield/db/query";
-import { DISCOVERY_CHATS_STAY, journeyAnswer } from "@everyfield/contracts/onboarding";
+import { carriedChoices, DISCOVERY_CHATS_STAY, journeyAnswer } from "@everyfield/contracts/onboarding";
 import type { OnboardingWriteContext } from "@everyfield/contracts/onboarding/server";
 import type { PeopleContext } from "@everyfield/contracts/people";
 import { z } from "zod";
@@ -228,19 +228,24 @@ export const convertToPlant = nativeWrite({
 				revision: string;
 				consentRevision: string;
 				choices: Choices;
+				fromCode: boolean;
 			}[];
 		};
 		const end = new Set(value.end ?? []);
-		const links = profile.relationships.map((r) => ({ r, carries: !end.has(r.organization.id) }));
+		const links = profile.relationships.map((r) => ({
+			r,
+			carries: !end.has(r.organization.id),
+			carried: carriedChoices(r),
+		}));
 		const unknown = [...end].some((id) => !profile.relationships.some((r) => r.organization.id === id));
 		const relationships = links
 			.filter((l) => l.carries)
-			.map(({ r }) => ({
+			.map(({ r, carried }) => ({
 				relationshipId: r.relationshipId,
 				organization: r.organization,
 				expectedRelationshipRevision: r.revision,
 				expectedConsentRevision: r.consentRevision,
-				choices: r.choices,
+				choices: carried,
 			}));
 		const ended = links
 			.filter((l) => !l.carries)
@@ -256,7 +261,7 @@ export const convertToPlant = nativeWrite({
 				kind: linkKind(l.r.organization.organizationKind),
 				now: sharedNow(l.r.choices),
 				carries: l.carries,
-				share: l.carries ? sharedNow(l.r.choices) : [],
+				share: l.carries ? sharedNow(l.carried) : [],
 			})),
 		);
 		const linkChanges = sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('field','link:'||x.id,
@@ -271,7 +276,9 @@ export const convertToPlant = nativeWrite({
 					`Your Discovery space becomes ${value.name}, in ${phaseText(1)}. You become its Owner, and your documents and reading stay yours.`,
 					...(links.length
 						? [
-								"Each sending church or network stays connected to the church and sees nothing new. A link ends only where this review says it ends.",
+								links.some((l) => l.carries && l.r.fromCode)
+									? "Each sending church or network stays connected to the church. One you joined with its code sees every category listed for it, and you can turn any off in Sharing and privacy; any other sees nothing new. A link ends only where this review says it ends."
+									: "Each sending church or network stays connected to the church and sees nothing new. A link ends only where this review says it ends.",
 							]
 						: []),
 					DISCOVERY_CHATS_STAY,

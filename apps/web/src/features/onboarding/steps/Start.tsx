@@ -1,7 +1,7 @@
 "use client";
 
 import { DISCOVERY_HOME } from "@everyfield/contracts/identity";
-import { DISCOVERY_CHATS_STAY } from "@everyfield/contracts/onboarding";
+import { carriedChoices, DISCOVERY_CHATS_STAY } from "@everyfield/contracts/onboarding";
 import { Checkbox, InlineAlert } from "@everyfield/ui/controls";
 import { useState } from "react";
 import { basicsInput, type Relationship, type State } from "../model";
@@ -132,7 +132,7 @@ export function ConvertDiscovery({ state, actions, names }: Props & { names: Rec
 								organization: r.organization,
 								expectedRelationshipRevision: r.revision,
 								expectedConsentRevision: r.consentRevision,
-								choices: r.choices,
+								choices: carriedChoices(r),
 							})),
 						ended: profile.relationships
 							.filter((r) => ending.has(r.relationshipId))
@@ -154,11 +154,21 @@ export function ConvertDiscovery({ state, actions, names }: Props & { names: Rec
 									<p className="text-sm font-medium text-ink">
 										{nameOf(r)} <span className="font-normal text-text-3">· {kindLabel(r)}</span>
 									</p>
-									<p className="mt-0.5 text-xs text-text-2" aria-live="polite">
-										{ends
-											? `Your connection with ${nameOf(r)} ends when the church is created.`
-											: `${nameOf(r)} stays connected to your church. It sees nothing new unless you choose to share.`}
-									</p>
+									<div aria-live="polite">
+										{ends ? (
+											<p className="mt-0.5 text-xs text-text-2">
+												{`Your connection with ${nameOf(r)} ends when the church is created.`}
+											</p>
+										) : r.fromCode ? (
+											<div className="mt-2">
+												<FirstInvitationDisclosure organizationName={nameOf(r)} />
+											</div>
+										) : (
+											<p className="mt-0.5 text-xs text-text-2">
+												{`${nameOf(r)} stays connected to your church. It sees nothing new unless you choose to share.`}
+											</p>
+										)}
+									</div>
 									<div className="mt-2">
 										<Checkbox
 											checked={ends}

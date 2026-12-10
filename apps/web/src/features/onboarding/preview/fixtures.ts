@@ -112,6 +112,7 @@ function relationship(org: string, kind: "sending_church" | "sending_network", c
 		revision: "2",
 		consentRevision: "1",
 		choices: { ...OFF, ...choices },
+		fromCode: false,
 	};
 }
 function reading(articleId: string) {
