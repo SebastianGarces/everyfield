@@ -45,7 +45,6 @@ type Props = {
 	churchTemplates: ChurchTemplateSummary[];
 	canManage: boolean;
 	notice: "deleted" | "archived" | "restored" | null;
-	startWith: string | null;
 };
 
 const NOTICE = {
@@ -54,7 +53,7 @@ const NOTICE = {
 	restored: "The document was restored. It is back in the library and can be edited again.",
 };
 
-export function ChurchLibrary({ documents, templates, churchTemplates, canManage, notice, startWith }: Props) {
+export function ChurchLibrary({ documents, templates, churchTemplates, canManage, notice }: Props) {
 	const zone = useChurchZone();
 	return (
 		<>
@@ -72,7 +71,7 @@ export function ChurchLibrary({ documents, templates, churchTemplates, canManage
 									Archived documents
 								</Link>
 							</Button>
-							<TemplatePicker templates={templates} churchTemplates={churchTemplates} startWith={startWith} />
+							<TemplatePicker templates={templates} churchTemplates={churchTemplates} />
 						</>
 					) : null
 				}
@@ -164,15 +163,13 @@ function matching(templates: Choice[], search: string) {
 function TemplatePicker({
 	templates,
 	churchTemplates,
-	startWith,
 }: {
 	templates: DocTemplateSummary[];
 	churchTemplates: ChurchTemplateSummary[];
-	startWith: string | null;
 }) {
 	const { pathname, params } = useAddress();
-	const linked = params.has("template") ? startWith : null;
-	const [open, setOpen] = useState(linked !== null);
+	const linked = templates.find((t) => t.id === params.get("template"))?.title;
+	const [open, setOpen] = useState(linked !== undefined);
 	const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
 	const [edited, setEdited] = useState<ReadonlyMap<string, TemplateDetails>>(new Map());
 	const [message, setMessage] = useState<string | null>(null);
@@ -233,7 +230,7 @@ function TemplatePicker({
 					description="Pick a template. Everyfield copies it for your church plant and fills in your church's details."
 				/>
 				<PickerList
-					startWith={linked}
+					startWith={linked ?? ""}
 					all={all}
 					chosen={pending ? chosen : null}
 					message={message}
@@ -255,7 +252,7 @@ function PickerList({
 	onRemove,
 	onEdited,
 }: {
-	startWith: string | null;
+	startWith: string;
 	all: Choice[];
 	chosen: string | null;
 	message: string | null;
@@ -263,7 +260,7 @@ function PickerList({
 	onRemove: (recordId: string) => Promise<ConfirmRefusal | void>;
 	onEdited: (recordId: string, details: TemplateDetails) => void;
 }) {
-	const [search, setSearch] = useState(startWith ?? "");
+	const [search, setSearch] = useState(startWith);
 	const [page, setPage] = useState(1);
 	const [saved, setSaved] = useState<string | null>(null);
 	const list = useRef<HTMLDivElement>(null);

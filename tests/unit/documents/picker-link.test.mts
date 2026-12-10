@@ -20,23 +20,22 @@ const { renderToStaticMarkup } = web("react-dom/server");
 const { createElement } = web("react");
 const { ChurchLibrary } = await import(new URL("ChurchLibrary.tsx", feature).href);
 
-function picker(address: string, startWith: string | null) {
+function picker(address: string) {
 	search = address;
 	const html: string = renderToStaticMarkup(
 		createElement(ChurchLibrary, {
 			documents: [],
-			templates: [],
+			templates: [{ id: "child-protection-policy", title: "Child Protection Policy" }],
 			churchTemplates: [],
 			canManage: true,
 			notice: null,
-			startWith,
 		}),
 	);
 	return html.match(/<button[^>]*data-state="(open|closed)"[^>]*>/)?.[1];
 }
 
 test("INV-documents: New from template opens by itself only while the address names a template", () => {
-	assert.equal(picker("template=child-protection-policy", "Child Protection Policy"), "open");
-	assert.equal(picker("", "Child Protection Policy"), "closed");
-	assert.equal(picker("template=unknown", null), "closed");
+	assert.equal(picker("template=child-protection-policy"), "open");
+	assert.equal(picker(""), "closed");
+	assert.equal(picker("template=unknown"), "closed");
 });
