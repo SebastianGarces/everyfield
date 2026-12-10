@@ -53,10 +53,6 @@
 							"name": "Start your church"
 						},
 						{
-							"role": "textbox",
-							"name": "Church name"
-						},
-						{
 							"role": "combobox",
 							"name": "Time zone"
 						},
@@ -192,7 +188,7 @@
 						"tests": [
 							{
 								"file": "tests/integration/onboarding/onboarding.test.mts",
-								"name": "AC:TARGET-IDN-011 AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 AC:DC-027 AC:DC-029 AC:DC-031 creation is atomic, ungated, leader bootstrap and replay never demote"
+								"name": "AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 AC:DC-027 AC:DC-029 AC:DC-031 creation is atomic, ungated, leader bootstrap and replay never demote"
 							}
 						],
 						"cases": ["TARGET-IDN-013"],

@@ -181,12 +181,12 @@ after(async () => {
 	await database.close();
 });
 
-test("AC:TARGET-IDN-011 AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 AC:DC-027 AC:DC-029 AC:DC-031 creation is atomic, ungated, leader bootstrap and replay never demote", async () => {
+test("AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 AC:DC-027 AC:DC-029 AC:DC-031 creation is atomic, ungated, leader bootstrap and replay never demote", async () => {
 	const a = await actor("planter", "pending_domain");
 	const q = command({
 		name: "  Harvest Point  ",
 		locality: { city: "  Boston  ", country: null },
-		timeZone: "US/Eastern",
+		timeZone: "America/Chicago",
 		confirmed: true,
 	});
 	const results = await Promise.all([call("createPlant", a, q), call("createPlant", a, q)]);
@@ -201,7 +201,7 @@ test("AC:TARGET-IDN-011 AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 
 	assert.equal(plant.country, null);
 	assert.equal(plant.state_province, null);
 	assert.equal(plant.phase, 1);
-	assert.equal(plant.timezone, "America/New_York", "the chosen zone, under its canonical name");
+	assert.equal(plant.timezone, "America/Chicago");
 	assert.equal(plant.digest_weekday, 0);
 	assert.equal(plant.digest_hour, 16);
 	const person = present(
@@ -265,6 +265,24 @@ test("AC:TARGET-IDN-011 AC:TARGET-IDN-013 AC:ROLE43-003 AC:ROLE43-014 AC:DC-021 
 	denied(await call("createPlant", a, command(q.input, "2")), "active_seat_conflict");
 });
 
+test("AC:TARGET-IDN-011 a church is set up in the time zone asked for, under its canonical name, with the Sunday 16:00 digest, and no church starts without a supported zone", async () => {
+	for (const [asked, stored] of [
+		["America/New_York", "America/New_York"],
+		["US/Eastern", "America/New_York"],
+		["Pacific/Auckland", "Pacific/Auckland"],
+	]) {
+		const a = await actor("planter", "pending_domain");
+		const q = command({ name: "Harvest Point", confirmed: true });
+		for (const timeZone of [undefined, null, "Mars/Olympus", "Etc/GMT+5"])
+			denied(await call("createPlant", a, { ...q, input: { ...q.input, timeZone } }), "invalid_input");
+		const seats = () => admin.execute(sql`SELECT plant_id FROM seat WHERE account_id=${a.id}::uuid`);
+		assert.deepEqual((await seats()).rows, [], "a refused request creates nothing");
+		const made = ok(await call("createPlant", a, { ...q, input: { ...q.input, timeZone: asked } }));
+		const plant = present((await admin.select().from(t.plant).where(eq(t.plant.id, made.plant.id)))[0], "plant");
+		assert.deepEqual([plant.timezone, plant.digest_weekday, plant.digest_hour], [stored, 0, 16]);
+	}
+});
+
 test("AC:TARGET-IDN-013 required mail-intent failure rolls back plant, seat, Person, phase, history and receipt", async () => {
 	const a = await actor("planter", "pending_domain"),
 		before = await counts();
@@ -297,9 +315,6 @@ test("AC:ADR1-006 self confirmation, exact identity, live account, no seat trans
 		{ ...q.input, phase: 4 },
 		{ ...q.input, commissioning: true },
 		{ ...q.input, seatTransfer: true },
-		{ ...q.input, timeZone: undefined },
-		{ ...q.input, timeZone: "Mars/Olympus" },
-		{ ...q.input, timeZone: "Etc/GMT+5" },
 	])
 		denied(await call("createPlant", a, { ...q, input }), "invalid_input");
 	denied(await call("createPlant", a, q, { kind: "account", id: other.id }));
