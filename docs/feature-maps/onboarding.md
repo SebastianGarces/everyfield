@@ -8,7 +8,8 @@ flowchart LR
   rail(["rail"])
   s0_link2(["link /onboarding"])
   s1_link0(["link /onboarding"])
-  s3_link0(["link /design/onboarding"])
+  s2_link0(["link /onboarding"])
+  s4_link0(["link /design/onboarding"])
   x_overview_home(["overview.home"])
   s0["onboarding.setup<br/>/onboarding"]
   rail -- "Set up your church" --> s0
@@ -26,28 +27,32 @@ flowchart LR
   s0 --- s0_b1["discovery<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["confirm-resend<br/>tests"]
   s0 --- s0_b3["mail-delayed<br/>tests"]
-  s1["onboarding.closed-church<br/>no page"]
+  s1["onboarding.code-connection<br/>no page"]
   s1_link0 --> s1
-  s1 -.- s1_st0(("church-deletion (manual)"))
-  s1 --- s1_b0["signs-in-to-account<br/>tests"]
-  s2["onboarding.steps<br/>no page"]
-  s0 -- "path" --> s2
-  s2 -.- s2_st0(("journey (setup)"))
-  s2 -.- s2_st1(("owner-finished"))
-  s2 --- s2_b0["journey<br/>tests + cases + browser behavior"]
-  s2 --- s2_b1["lead<br/>tests + cases"]
-  s2 --- s2_b2["finish-and-resume<br/>tests + cases + browser presence"]
-  s3["onboarding.design-preview<br/>/design/onboarding"]
-  s3_link0 --> s3
-  s3 -.- s3_st0(("new-planter"))
-  s4["onboarding.discovery-home<br/>/my-discovery"]
-  rail -- "Home" --> s4
-  s4 -.- s4_st0(("linked"))
-  s4 -.- s4_st1(("seat"))
-  s4 --- s4_b0["starter-steps<br/>tests + cases + browser behavior"]
-  s4 --- s4_b1["start-church<br/>tests + cases"]
-  s4 --- s4_b2["steps-carried<br/>tests + cases"]
-  s4 --- s4_b3["steps-private<br/>tests + cases"]
+  s1 -.- s1_st0(("code-disclosure (manual)"))
+  s1 --- s1_b0["code-connection<br/>tests"]
+  s2["onboarding.closed-church<br/>no page"]
+  s2_link0 --> s2
+  s2 -.- s2_st0(("church-deletion (manual)"))
+  s2 --- s2_b0["signs-in-to-account<br/>tests"]
+  s3["onboarding.steps<br/>no page"]
+  s0 -- "path" --> s3
+  s3 -.- s3_st0(("journey (setup)"))
+  s3 -.- s3_st1(("owner-finished"))
+  s3 --- s3_b0["journey<br/>tests + cases + browser behavior"]
+  s3 --- s3_b1["lead<br/>tests + cases"]
+  s3 --- s3_b2["finish-and-resume<br/>tests + cases + browser presence"]
+  s4["onboarding.design-preview<br/>/design/onboarding"]
+  s4_link0 --> s4
+  s4 -.- s4_st0(("new-planter"))
+  s5["onboarding.discovery-home<br/>/my-discovery"]
+  rail -- "Home" --> s5
+  s5 -.- s5_st0(("linked"))
+  s5 -.- s5_st1(("seat"))
+  s5 --- s5_b0["starter-steps<br/>tests + cases + browser behavior"]
+  s5 --- s5_b1["start-church<br/>tests + cases"]
+  s5 --- s5_b2["steps-carried<br/>tests + cases"]
+  s5 --- s5_b3["steps-private<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -188,6 +193,31 @@ With email paused, Confirm your email first says confirmation email is delayed.
 - No operation: reads the mail switch while it renders; no command runs
 - Catalog: IDN-013
 - Test: `tests/integration/flags/mail-delay.test.mts`: `a refused reply is not read as delayed, and the waiting screens follow the switch on each request`
+
+### onboarding.code-connection
+
+Setup for an account made with an organization's sign-up code: church plant setup shows what that organization can see once connected, and the plant or Discovery account is connected when it is created.
+
+- Routes: none
+- Personas: `signup` write
+- Catalog: IDN-013, IDN-016, IDN-020
+
+Reach:
+
+- Link `/onboarding`
+
+States:
+
+- **code-disclosure**: region containing "can see once connected"; button "Create church". Not scripted: sign up as a church plant with an organization's sign-up code, confirm the email, then open /onboarding.
+
+#### onboarding.code-connection#code-connection
+
+An account made with an organization code is connected to that organization when it creates its church plant, sharing every category, or when Discovery starts, with foundations sharing off.
+
+- Operations: onboarding.createPlant, discovery.create
+- Catalog: IDN-013, IDN-016, IDN-020
+- Test: `tests/integration/identity/organization-codes.test.mts`: `a new account made with an organization code confirms its email, sets up a church plant and is connected at once, sharing every category`
+- Test: `tests/integration/identity/organization-codes.test.mts`: `a new account made with an organization code that picks Discovery is connected when Discovery starts, with foundations sharing off`
 
 ### onboarding.closed-church
 

@@ -17,11 +17,13 @@ export function RealOnboarding({
 	step,
 	articles,
 	linkNames = {},
+	connectsTo = null,
 }: {
 	entry: Entry;
 	step: StepKey | null;
 	articles: Article[];
 	linkNames?: Record<string, string>;
+	connectsTo?: string | null;
 }) {
 	const [port] = useState(() => createPort({ entry: loadOnboardingEntry, command: runOnboardingCommand }));
 	return (
@@ -31,6 +33,7 @@ export function RealOnboarding({
 			step={step}
 			articles={articles}
 			linkNames={linkNames}
+			connectsTo={connectsTo}
 			leave={(to) => loadPage(to === "sign_in" ? SIGN_IN : ONBOARDING_HOME)}
 			account={<SessionActions />}
 		/>

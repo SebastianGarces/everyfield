@@ -18,7 +18,8 @@ export async function freshInvitationCode(tx: Pick<Transaction, "execute">) {
 	for (let attempt = 0; attempt < 8; attempt++) {
 		const code = mintInvitationCode();
 		const taken = await tx.execute(sql`SELECT EXISTS(SELECT FROM invitation WHERE token_hash=${codeDigest(code)})
- OR EXISTS(SELECT FROM early_access_invitation WHERE code=${code}) AS taken`);
+ OR EXISTS(SELECT FROM early_access_invitation WHERE code=${code})
+ OR EXISTS(SELECT FROM organization_code WHERE code=${code}) AS taken`);
 		if (!z.object({ taken: z.boolean() }).parse(taken.rows[0]).taken) return code;
 	}
 	throw Error("invitation_code_space_exhausted");

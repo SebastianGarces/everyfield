@@ -428,14 +428,14 @@
 		},
 		{
 			"id": "identity.join",
-			"says": "An invitation link /join/CODE fills the code in: early access opens Create your account, a team code says who invited you to which church plant and lets you create an account or sign in and join.",
+			"says": "An invitation link /join/CODE fills the code in: early access opens Create your account, a team code says who invited you to which church plant, and an organization code says which organization the new church plant or Discovery account joins.",
 			"routes": ["/join/[code]"],
 			"catalog": ["IDN-002", "IDN-003", "IDN-017"],
 			"reach": [
 				{
 					"link": "/join/{code}",
 					"fill": {
-						"code": "the code in the invitation email or on the early-access page"
+						"code": "the code in the invitation email, on the early-access page or in an organization's Sharing and privacy"
 					}
 				}
 			],
@@ -488,6 +488,39 @@
 							"name": "I already have an account"
 						}
 					]
+				},
+				{
+					"id": "organization",
+					"reach": {
+						"manual": "as network, create a sign-up code on /settings/sharing, then open its link signed out"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "Create your account"
+						},
+						{
+							"role": "radio",
+							"name": "I’m planting a church",
+							"match": "contains"
+						}
+					]
+				},
+				{
+					"id": "organization-signed-in",
+					"reach": {
+						"manual": "as owner, open an organization sign-up code's link"
+					},
+					"expect": [
+						{
+							"text": "This code is for new accounts.",
+							"match": "contains"
+						},
+						{
+							"role": "link",
+							"name": "Sharing and privacy"
+						}
+					]
 				}
 			],
 			"behaviors": [
@@ -509,6 +542,25 @@
 						]
 					},
 					"noOperation": "sign-in, recovery and verification run through the Better Auth handler at /api/auth; the catalog's auth.* names are not used in code"
+				},
+				{
+					"id": "organization-code",
+					"says": "An organization code admits new accounts up to its limit, only as a church plant or Discovery account, and one racing for the last use gets the invalid-code line.",
+					"catalog": ["IDN-020"],
+					"operations": [],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "a used-up, expired, revoked or wrong organization code gets the same answer as a wrong code, and revoking keeps earlier connections"
+							},
+							{
+								"file": "tests/integration/identity/organization-codes.test.mts",
+								"name": "two sign-ups racing for the last use of an organization code make exactly one account"
+							}
+						]
+					},
+					"noOperation": "sign-up runs through the Better Auth handler at /api/auth; the catalog's accounts.register name is not used in code"
 				}
 			]
 		},

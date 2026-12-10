@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { instant } from "../common/time.ts";
 import { recordId } from "../common/values.ts";
+import { commandEnvelope } from "../common/writes.ts";
 
 export const INVITATION_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const INVITATION_CODE_LENGTH = 6;
@@ -44,5 +45,33 @@ export const earlyAccessInvitation = z.strictObject({
 export type EarlyAccessInvitation = z.infer<typeof earlyAccessInvitation>;
 export const earlyAccessInvitationList = z.strictObject({
 	items: z.array(earlyAccessInvitation).max(200),
+	zone: z.string().min(1),
+});
+
+export const ORGANIZATION_CODE_MIN_USES = 2;
+export const ORGANIZATION_CODE_MAX_USES = 500;
+export const ORGANIZATION_CODE_DEFAULT_USES = 25;
+export const ORGANIZATION_CODE_MAX_DAYS = 365;
+export const ORGANIZATION_CODE_DEFAULT_DAYS = 30;
+export const createOrganizationCodeRequest = commandEnvelope(
+	z.strictObject({
+		maxUses: z.number().int().min(ORGANIZATION_CODE_MIN_USES).max(ORGANIZATION_CODE_MAX_USES),
+		days: z.number().int().min(1).max(ORGANIZATION_CODE_MAX_DAYS),
+	}),
+);
+export const revokeOrganizationCodeRequest = commandEnvelope(z.strictObject({ codeId: recordId }));
+export const organizationCode = z.strictObject({
+	codeId: recordId,
+	code: invitationCode,
+	maxUses: z.number().int().min(ORGANIZATION_CODE_MIN_USES),
+	uses: z.array(invitationUse),
+	createdAt: instant,
+	expiresAt: instant,
+	revokedAt: instant.nullable(),
+	state: earlyAccessInvitation.shape.state,
+});
+export type OrganizationCode = z.infer<typeof organizationCode>;
+export const organizationCodeList = z.strictObject({
+	items: z.array(organizationCode).max(200),
 	zone: z.string().min(1),
 });

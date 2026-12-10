@@ -600,7 +600,10 @@
       "associations.listInvitations",
       "associations.resendInvitation",
       "associations.respondInvitation",
-      "associations.revokeInvitation"
+      "associations.revokeInvitation",
+      "associations.createCode",
+      "associations.listCodes",
+      "associations.revokeCode"
     ],
     "work_packages": [
       "WP-007",
