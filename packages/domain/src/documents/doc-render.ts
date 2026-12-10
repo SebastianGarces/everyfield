@@ -1,5 +1,6 @@
 import { ledgerTables, type EveryfieldDoc } from "@everyfield/contracts/documents";
 import type { ElementInfo } from "@formepdf/core";
+import type { AgendaMeeting } from "./agenda-meeting.ts";
 import type { ExportTheme } from "./church-theme.ts";
 import { renderDocDocx } from "./doc-docx.ts";
 import { fieldValues, printedDoc } from "./doc-values.ts";
@@ -54,11 +55,15 @@ async function checkOffsets(ctx: ReturnType<typeof renderContext>, doc: Everyfie
 	return offsets as CheckOffsets;
 }
 
-export async function renderDocPdf(source: EveryfieldDoc, theme: RenderTheme = NEUTRAL_THEME): Promise<PdfRender> {
+export async function renderDocPdf(
+	source: EveryfieldDoc,
+	theme: RenderTheme = NEUTRAL_THEME,
+	meeting?: AgendaMeeting,
+): Promise<PdfRender> {
 	const doc = printedDoc(source);
 	const values = fieldValues(doc);
 	if (Object.values(values).some(unsafe)) throw new RenderFailed();
-	const context = () => renderContext(values.church_name ?? doc.title, values, theme, doc.class);
+	const context = () => renderContext(values.church_name ?? doc.title, values, theme, doc.class, meeting);
 	try {
 		const mode = needsSplit(doc) ? await splitPoint(context(), doc) : ({ kind: "single" } as const);
 		const checks = hasCheckColumn(doc) ? await checkOffsets(context(), doc, mode) : new Map();

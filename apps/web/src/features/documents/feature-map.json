@@ -266,6 +266,79 @@
 			]
 		},
 		{
+			"id": "documents.meeting-print",
+			"says": "An agenda or guest sign-in sheet on Documents printed for one of the church's meetings, picked in its Meeting choice.",
+			"routes": [],
+			"catalog": ["DOC-006", "DOC-007", "DOC-011"],
+			"reach": [
+				{
+					"from": "documents.library",
+					"persona": "owner",
+					"path": [
+						{
+							"click": {
+								"role": "button",
+								"name": "Vision Meeting Agenda"
+							}
+						}
+					]
+				}
+			],
+			"personas": {
+				"owner": "write",
+				"admin": "write",
+				"member": "read"
+			},
+			"states": [
+				{
+					"id": "picked",
+					"reach": {
+						"persona": "owner",
+						"open": "/documents?template=vision-meeting-agenda",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "combobox",
+							"name": "Meeting"
+						}
+					]
+				}
+			],
+			"behaviors": [
+				{
+					"id": "meeting-picker",
+					"says": "The Meeting choice lists the church's meetings of that kind, the next upcoming one first, and a blank version. The preview and download print the picked meeting in church time with its zone. With no such meeting, one line says so and the blank version stays.",
+					"catalog": ["DOC-006", "DOC-007", "DOC-011"],
+					"operations": ["documents.preview"],
+					"proof": {
+						"tests": [
+							{
+								"file": "tests/integration/documents/agenda.test.mts",
+								"name": "AC:DOC-007 AC:DOC-011 AC:CASE-DOC-007 the agenda before and after the spring clock change prints CST, then CDT, at the planned clock time"
+							},
+							{
+								"file": "tests/integration/documents/agenda.test.mts",
+								"name": "AC:DOC-006 AC:CASE-DOC-006 the guest sign-in sheet for a meeting fills its date, time with zone, number and name"
+							}
+						],
+						"cases": ["CASE-DOC-006", "CASE-DOC-007"],
+						"browser": {
+							"kind": "presence",
+							"state": "picked",
+							"steps": [],
+							"expect": [
+								{
+									"role": "combobox",
+									"name": "Meeting"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
 			"id": "documents.church-library",
 			"says": "Church documents: the church plant's own editable copies of templates, and the archived ones.",
 			"routes": ["/documents/church", "/documents/church/archived"],
