@@ -156,7 +156,6 @@ export async function loadTasksPage(viewer: PlantSeat, query: TaskQuery, open: s
 }
 
 export async function firstTaskInvitee(viewer: PlantSeat, invitationId: string): Promise<Invitee | null> {
-	if (viewer.role === "member") return null;
 	const found = await invitationService()
 		.list(viewer.authority, { workspace: viewer.selected })
 		.catch((e: unknown) => {
