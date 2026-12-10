@@ -8,6 +8,7 @@ import { createRead, useRead } from "../../../components/read.tsx";
 import { loadProblem } from "../../../components/read-failed.ts";
 import { ChurchPdf } from "../church/ChurchPdf.tsx";
 import { loadVersion, loadVersions } from "../fetch.ts";
+import { FORMAT_LABEL } from "../model.ts";
 import { VersionList } from "../VersionList.tsx";
 import { NativeProse } from "./NativeProse.tsx";
 import { downloadOwnFile, ownFileHref, type OwnFormat } from "./own-file.ts";
@@ -15,10 +16,7 @@ import { downloadOwnFile, ownFileHref, type OwnFormat } from "./own-file.ts";
 export type OwnView = "text" | "preview" | "history";
 
 const LETTER = { width: 612, height: 792 };
-const FORMATS = [
-	{ format: "pdf", label: "Download PDF", name: "PDF" },
-	{ format: "docx", label: "Download Word", name: "Word" },
-] as const;
+const FORMATS = ["pdf", "docx"] as const;
 
 export function OwnDocument({
 	saved,
@@ -89,7 +87,7 @@ function OwnDownloads({ documentId, version }: { documentId: string; version: nu
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-center gap-2">
-				{FORMATS.map(({ format, label, name }) => (
+				{FORMATS.map((format) => (
 					<Button
 						key={format}
 						variant="secondary"
@@ -97,10 +95,10 @@ function OwnDownloads({ documentId, version }: { documentId: string; version: nu
 						icon={Download01Icon}
 						loading={busy === format}
 						disabled={pending && busy !== format}
-						aria-label={version === null ? undefined : `Download version ${version} as ${name}`}
+						aria-label={version === null ? undefined : `Download version ${version} as ${FORMAT_LABEL[format]}`}
 						onClick={() => startTransition(() => download(format))}
 					>
-						{label}
+						{`Download ${FORMAT_LABEL[format]}`}
 					</Button>
 				))}
 			</div>

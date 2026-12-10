@@ -139,7 +139,6 @@ export const ownedDocumentPage = z.strictObject({
 const ownedVersionSummary = z.strictObject({ number: z.int().min(1), recordedAt: z.iso.datetime() });
 export const OWNED_VERSION_LIST_MAX = 1000;
 export const ownedVersionList = z.strictObject({
-	documentId: recordId,
 	current: z.int().min(1),
 	versions: z.array(ownedVersionSummary).min(1).max(OWNED_VERSION_LIST_MAX),
 	truncated: z.boolean(),
@@ -270,8 +269,6 @@ export const churchFile = z.strictObject({
 	bytes: z.string().min(1),
 });
 export const ownedFile = z.strictObject({
-	documentId: recordId,
-	version: z.int().min(1),
 	format: z.enum(["pdf", "docx"]),
 	mediaType: z.string().min(1).max(120),
 	downloadName: z.string().min(1).max(260),

@@ -23,7 +23,7 @@ function showsTitle(body: c.DocNode, title: string) {
 	);
 }
 
-export function printedOwn(id: string, version: number, title: string, body: c.DocNode): c.DocDocument {
+function printedOwn(id: string, version: number, title: string, body: c.DocNode): c.DocDocument {
 	const heading: c.BlockNode = { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: title }] };
 	return {
 		format: "everyfield.doc/1",
@@ -40,7 +40,7 @@ export function printedOwn(id: string, version: number, title: string, body: c.D
 	};
 }
 
-export function ownFileName(title: string, format: "pdf" | "docx", earlier: number | null) {
+function ownFileName(title: string, format: "pdf" | "docx", earlier: number | null) {
 	const safe = title
 		.replace(/[\p{Cc}\p{Bidi_Control}\\/:*?"<>|]+/gu, " ")
 		.replace(/\s+/gu, " ")
@@ -111,7 +111,6 @@ export const ownVersions = {
 			);
 			if (!found[0]?.ok || found[0].current === null) deny("unavailable");
 			return c.ownedVersionList.parse({
-				documentId: input.documentId,
 				current: found[0].current,
 				truncated: found.length > c.OWNED_VERSION_LIST_MAX,
 				versions: found
@@ -136,8 +135,6 @@ export const ownVersions = {
 			try {
 				const bytes = await renderDocFile(doc, input.format, NEUTRAL_EXPORT_THEME, new Date(saved.recordedAt));
 				return c.ownedFile.parse({
-					documentId: saved.documentId,
-					version: saved.number,
 					format: input.format,
 					mediaType: MEDIA[input.format],
 					downloadName: ownFileName(saved.title, input.format, saved.current ? null : saved.number),
