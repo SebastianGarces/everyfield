@@ -172,7 +172,9 @@ export function ResultCard({
 									</span>
 								) : null}
 								<span className="min-w-0 flex-1">
-									<span className="block truncate font-medium">{view.name}</span>
+									<span className={cn("block font-medium", view.signupCode ? "text-pretty" : "truncate")}>
+										{view.name}
+									</span>
 									{view.line ? (
 										<span className="line-clamp-2 block text-xs break-words text-text-3">{view.line}</span>
 									) : null}
@@ -240,10 +242,7 @@ export function ResultCard({
 								{share ? <ShareCode className="mx-2 mb-2" code={share.code} link={share.link} /> : null}
 								{view.people ? (
 									<div className="mx-2 mb-2 flex flex-col gap-1 text-sm text-text-2">
-										<ul
-											className="flex flex-col gap-1"
-											aria-label={`People who joined with the code ${view.name.toLowerCase()}`}
-										>
+										<ul className="flex flex-col gap-1" aria-label="Who joined with this code">
 											{view.people.map((person, n) => (
 												<li key={n} className="[overflow-wrap:anywhere] text-pretty">
 													{person}
