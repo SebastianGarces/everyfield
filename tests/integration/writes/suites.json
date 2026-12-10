@@ -16,6 +16,7 @@
 	"tests/integration/documents/discovery.test.mts",
 	"tests/integration/documents/documents.test.mts",
 	"tests/integration/documents/library-cases.test.mts",
+	"tests/integration/documents/ministry-documents.test.mts",
 	"tests/integration/documents/network-statement.test.mts",
 	"tests/integration/documents/owned.test.mts",
 	"tests/integration/documents/published-templates.test.mts",

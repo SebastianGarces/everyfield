@@ -28,13 +28,15 @@ export async function ChurchLibraryPage({
 	const loaded = await loadLibrary(authority);
 	if (loaded.status === "lost") return <Failed />;
 	if (loaded.status === "refused") return <Unavailable />;
+	const search = await searchParams;
 	return (
 		<ChurchLibrary
 			documents={loaded.value.documents}
 			templates={loaded.value.templates}
 			churchTemplates={loaded.value.churchTemplates}
 			canManage={canManageChurch(authority)}
-			notice={noticeOf(await searchParams)}
+			notice={noticeOf(search)}
+			startWith={loaded.value.templates.find((t) => t.id === search.template)?.title ?? null}
 		/>
 	);
 }

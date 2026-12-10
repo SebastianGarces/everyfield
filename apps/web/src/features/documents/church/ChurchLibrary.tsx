@@ -37,6 +37,7 @@ import { createChurchDocument, deleteChurchTemplate, type ChurchActionResult } f
 import { EditTemplateDialog, type TemplateDetails } from "./EditTemplate.tsx";
 import { CLASS_LABEL, formatList, paperText, updatedText } from "./labels.ts";
 import { useChurchZone } from "../../../components/church-zone.ts";
+import { useAddress, writeAddress } from "../../../components/location.ts";
 
 type Props = {
 	documents: ChurchSummary[];
@@ -44,6 +45,7 @@ type Props = {
 	churchTemplates: ChurchTemplateSummary[];
 	canManage: boolean;
 	notice: "deleted" | "archived" | "restored" | null;
+	startWith: string | null;
 };
 
 const NOTICE = {
@@ -52,7 +54,7 @@ const NOTICE = {
 	restored: "The document was restored. It is back in the library and can be edited again.",
 };
 
-export function ChurchLibrary({ documents, templates, churchTemplates, canManage, notice }: Props) {
+export function ChurchLibrary({ documents, templates, churchTemplates, canManage, notice, startWith }: Props) {
 	const zone = useChurchZone();
 	return (
 		<>
@@ -70,7 +72,7 @@ export function ChurchLibrary({ documents, templates, churchTemplates, canManage
 									Archived documents
 								</Link>
 							</Button>
-							<TemplatePicker templates={templates} churchTemplates={churchTemplates} />
+							<TemplatePicker templates={templates} churchTemplates={churchTemplates} startWith={startWith} />
 						</>
 					) : null
 				}
@@ -162,11 +164,14 @@ function matching(templates: Choice[], search: string) {
 function TemplatePicker({
 	templates,
 	churchTemplates,
+	startWith,
 }: {
 	templates: DocTemplateSummary[];
 	churchTemplates: ChurchTemplateSummary[];
+	startWith: string | null;
 }) {
-	const [open, setOpen] = useState(false);
+	const { pathname, params } = useAddress();
+	const [open, setOpen] = useState(startWith !== null);
 	const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
 	const [edited, setEdited] = useState<ReadonlyMap<string, TemplateDetails>>(new Map());
 	const [message, setMessage] = useState<string | null>(null);
@@ -212,6 +217,7 @@ function TemplatePicker({
 				if (!next) {
 					keys.current?.clear();
 					setMessage(null);
+					if (params.has("template")) writeAddress(pathname, { replace: true });
 				}
 			}}
 		>
@@ -226,6 +232,7 @@ function TemplatePicker({
 					description="Pick a template. Everyfield copies it for your church plant and fills in your church's details."
 				/>
 				<PickerList
+					startWith={params.has("template") ? startWith : null}
 					all={all}
 					chosen={pending ? chosen : null}
 					message={message}
@@ -239,6 +246,7 @@ function TemplatePicker({
 }
 
 function PickerList({
+	startWith,
 	all,
 	chosen,
 	message,
@@ -246,6 +254,7 @@ function PickerList({
 	onRemove,
 	onEdited,
 }: {
+	startWith: string | null;
 	all: Choice[];
 	chosen: string | null;
 	message: string | null;
@@ -253,7 +262,7 @@ function PickerList({
 	onRemove: (recordId: string) => Promise<ConfirmRefusal | void>;
 	onEdited: (recordId: string, details: TemplateDetails) => void;
 }) {
-	const [search, setSearch] = useState("");
+	const [search, setSearch] = useState(startWith ?? "");
 	const [page, setPage] = useState(1);
 	const [saved, setSaved] = useState<string | null>(null);
 	const list = useRef<HTMLDivElement>(null);

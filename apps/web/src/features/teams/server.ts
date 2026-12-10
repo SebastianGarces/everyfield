@@ -5,6 +5,7 @@ import { read as readMeetings, type Viewer } from "../meetings/server.ts";
 import { meetingsReader } from "@everyfield/domain/meetings";
 import type { TeamsReply } from "@everyfield/contracts/teams";
 import type { Database } from "@everyfield/db/client";
+import { readMinistryDocuments } from "@everyfield/domain/documents";
 import { teamsReader, withParents, withTeamsWrite } from "@everyfield/domain/teams";
 import "server-only";
 import type { ChartNode, ListedTeam, Member, Role, Team } from "./model.ts";
@@ -53,11 +54,12 @@ export async function loadTeams(viewer: Viewer) {
 
 export type TeamView = Extract<Awaited<ReturnType<typeof loadTeam>>, { status: "found" }>;
 export async function loadTeam(viewer: Viewer, teamId: string) {
-	const [list, roles, members, meetings] = await Promise.all([
+	const [list, roles, members, meetings, documents] = await Promise.all([
 		read(viewer, (db, a) => teamsReader.list(db, a, { includeArchived: true })),
 		read(viewer, (db, a) => teamsReader.listRoles(db, a, { teamId })),
 		read(viewer, (db, a) => teamsReader.listMembers(db, a, { teamId })),
 		readMeetings(viewer, (db, a) => meetingsReader.list(db, a, { teamId, limit: 50 })),
+		readDb("teams", (db) => readMinistryDocuments(db, viewer.authority, teamId)),
 	]);
 	if (list.status === "lost") return { status: "failed" } as const;
 	const teams = list.status === "ok" ? list.value.items : [];
@@ -72,6 +74,7 @@ export async function loadTeam(viewer: Viewer, teamId: string) {
 		members: (page?.members ?? null) as Member[] | null,
 		past: (page?.history ?? null) as Member[] | null,
 		meetings: meetings.status === "ok" ? { items: meetings.value.items, total: meetings.value.total } : null,
+		documents: documents.status === "ok" ? documents.value : null,
 		now: new Date().toISOString(),
 		canChange: canChange(viewer, team),
 		admin: isAdmin(viewer),
