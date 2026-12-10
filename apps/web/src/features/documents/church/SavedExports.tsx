@@ -6,16 +6,13 @@ import { Button, Card, ConfirmDialog, EmptyState } from "@everyfield/ui/controls
 import { Tag } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
 import { useChurchZone } from "../../../components/church-zone.ts";
+import { fileSize } from "../../../components/FilePicker.tsx";
 import { deleteSavedExport } from "./actions.ts";
 import { FORMAT_LABEL, savedWhen } from "../model.ts";
 import { lost } from "@everyfield/contracts/common";
 
 export const savedExportHref = (saved: Pick<SavedExport, "documentId" | "id">) =>
 	`/documents/church/${saved.documentId}/exports/${saved.id}`;
-
-function size(bytes: number) {
-	return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 export function SavedExports({
 	exports,
@@ -65,7 +62,7 @@ export function SavedExports({
 										{" · "}
 										{saved.creatorName ?? "A former member"}
 										{" · "}
-										<span className="tabular-nums">{size(saved.byteCount)}</span>
+										<span className="tabular-nums">{fileSize(saved.byteCount)}</span>
 									</span>
 								</div>
 							</div>

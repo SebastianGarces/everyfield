@@ -14,7 +14,9 @@ import "server-only";
 import type { z } from "zod";
 import { type RequestActor } from "../access/session.ts";
 import { deny, parse, plantViewer, readPlant, rejectInput, settle } from "./access.ts";
-import { churchWriter, stableId } from "./church-writes.ts";
+import { churchUploads } from "./church-uploads.ts";
+import { stableId } from "./church-scope.ts";
+import { churchWriter } from "./church-writes.ts";
 import { discoveryTemplate, ownTemplateBody } from "./own-templates.ts";
 import { library } from "./catalog.ts";
 import { cleanOverrides } from "./merge.ts";
@@ -467,6 +469,7 @@ const generatedWriter = {
 	archiveChurch: churchWriter.archiveChurch,
 	listArchivedChurch: churchWriter.listArchivedChurch,
 	restoreChurch: churchWriter.restoreChurch,
+	...churchUploads,
 	saveChurchTemplate: churchWriter.saveTemplate,
 	updateChurchTemplate: churchWriter.updateTemplate,
 	editChurchTemplate: churchWriter.editTemplate,

@@ -3,9 +3,12 @@ import { getViewer, viewerActor } from "@/server/request-context";
 import { type Outcome, recordId, lost } from "@everyfield/contracts/common";
 import {
 	type ArchivedChurchSummary,
+	type ArchivedChurchUpload,
 	type ChurchDocument,
 	type ChurchSummary,
 	type ChurchTemplateSummary,
+	type ChurchUploadRecord,
+	type ChurchUploadSummary,
 	type DocBrands,
 	type DocDocument,
 	type SavedExport,
@@ -46,10 +49,13 @@ export type RevisionRow = {
 };
 export const canManageChurch = (authority: RequestActor) => hasPlantSeat(authority) && canEditDocuments(authority);
 
-export async function loadLibrary(
-	authority: RequestActor,
-): Promise<
-	Outcome<{ documents: ChurchSummary[]; templates: DocTemplateSummary[]; churchTemplates: ChurchTemplateSummary[] }>
+export async function loadLibrary(authority: RequestActor): Promise<
+	Outcome<{
+		documents: ChurchSummary[];
+		uploads: ChurchUploadSummary[];
+		templates: DocTemplateSummary[];
+		churchTemplates: ChurchTemplateSummary[];
+	}>
 > {
 	if (!hasPlantSeat(authority)) return { status: "refused", code: "access_denied" };
 	return readDb("church-documents", async (db) => {
@@ -59,6 +65,7 @@ export async function loadLibrary(
 			status: "ok",
 			value: {
 				documents: reply.value.documents,
+				uploads: reply.value.uploads,
 				templates: docTemplateSummaries(),
 				churchTemplates: reply.value.templates,
 			},
@@ -66,12 +73,12 @@ export async function loadLibrary(
 	});
 }
 
-export async function loadArchived(authority: RequestActor): Promise<Outcome<ArchivedChurchSummary[]>> {
+export async function loadArchived(
+	authority: RequestActor,
+): Promise<Outcome<{ documents: ArchivedChurchSummary[]; uploads: ArchivedChurchUpload[] }>> {
 	return readDb("church-documents", async (db) => {
 		const reply = await documentsWriter.listArchivedChurch(db, authority, {});
-		return reply.status === "ok"
-			? { status: "ok", value: reply.value.documents }
-			: { status: "refused", code: reply.error.code };
+		return reply.status === "ok" ? { status: "ok", value: reply.value } : { status: "refused", code: reply.error.code };
 	});
 }
 
@@ -139,6 +146,17 @@ export async function loadChurchDocument(
 				template: d.template,
 			},
 		};
+	});
+}
+
+export async function loadUploadedFile(
+	authority: RequestActor,
+	documentId: string,
+): Promise<Outcome<ChurchUploadRecord> | { status: "deleted" }> {
+	return readDb("church-documents", async (db) => {
+		const reply = await documentsWriter.readChurchUpload(db, authority, { documentId });
+		if (reply.status === "ok") return reply;
+		return reply.error.code === "deleted" ? { status: "deleted" } : { status: "refused", code: reply.error.code };
 	});
 }
 
@@ -218,6 +236,30 @@ export async function savedExportRoute(
 			});
 		},
 		gone(500),
+	);
+}
+
+export async function uploadedFileRoute(_request: Request, { params }: { params: Promise<{ documentId: string }> }) {
+	const id = recordId.safeParse((await params).documentId);
+	const actor = id.success ? await viewerActor() : null;
+	if (!actor) return gone();
+	return transient(
+		{ component: "church-documents", outcome: "upload_download_failed" },
+		async () => {
+			const reply = await documentsWriter.downloadChurchUpload(
+				requestDatabase(),
+				actor,
+				{ documentId: id.data },
+				privateStorage(),
+			);
+			if (reply.status !== "ok" && reply.error.code !== "deleted") return gone();
+			const location = reply.status === "ok" ? reply.value.url : `/documents/church/${id.data}`;
+			return new Response(null, {
+				status: 303,
+				headers: { ...privateNoStore, "Referrer-Policy": "no-referrer", Location: location },
+			});
+		},
+		gone(503),
 	);
 }
 

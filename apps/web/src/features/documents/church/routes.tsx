@@ -2,6 +2,7 @@ import { getViewer } from "@/server/request-context";
 import { requireActor } from "@/server/sign-in";
 import { recordId } from "@everyfield/contracts/common";
 import { Button, Card, PageState, Skeleton } from "@everyfield/ui/controls";
+import type { RequestActor } from "@everyfield/domain/access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NotAvailable } from "../../access/AccessStates";
@@ -9,7 +10,8 @@ import { AFTER_SIGN_IN } from "../../identity/SignInScreen";
 import { ArchivedLibrary } from "./ArchivedLibrary.tsx";
 import { ChurchDocumentScreen } from "./ChurchDocumentScreen.tsx";
 import { ChurchLibrary } from "./ChurchLibrary.tsx";
-import { canManageChurch, loadArchived, loadChurchDocument, loadLibrary } from "./server.ts";
+import { UploadedFileScreen } from "./UploadedFileScreen.tsx";
+import { canManageChurch, loadArchived, loadChurchDocument, loadLibrary, loadUploadedFile } from "./server.ts";
 
 export const churchLibraryMetadata: Metadata = { title: "Church documents", robots: { index: false, follow: false } };
 export const churchArchivedMetadata: Metadata = {
@@ -31,6 +33,7 @@ export async function ChurchLibraryPage({
 	return (
 		<ChurchLibrary
 			documents={loaded.value.documents}
+			uploads={loaded.value.uploads}
 			templates={loaded.value.templates}
 			churchTemplates={loaded.value.churchTemplates}
 			canManage={canManageChurch(authority)}
@@ -53,7 +56,7 @@ export async function ChurchArchivedPage() {
 	const loaded = await loadArchived(authority);
 	if (loaded.status === "lost") return <Failed />;
 	if (loaded.status === "refused") return <NotAvailablePage />;
-	return <ArchivedLibrary documents={loaded.value} />;
+	return <ArchivedLibrary {...loaded.value} />;
 }
 
 function NotAvailablePage() {
@@ -74,7 +77,7 @@ export async function ChurchDocumentPage({ params }: { params: Promise<{ documen
 	if (!id.success) return <Missing />;
 	const loaded = await loadChurchDocument(authority, id.data);
 	if (loaded.status === "lost") return <Failed />;
-	if (loaded.status === "refused") return <Missing />;
+	if (loaded.status === "refused") return <UploadedFile authority={authority} documentId={id.data} />;
 	if (loaded.status === "deleted") return <Deleted />;
 	const canManage = canManageChurch(authority);
 	const { brands, template, mergeValues } = loaded.value;
@@ -89,6 +92,14 @@ export async function ChurchDocumentPage({ params }: { params: Promise<{ documen
 			viewerName={(await getViewer()).displayName || null}
 		/>
 	);
+}
+
+async function UploadedFile({ authority, documentId }: { authority: RequestActor; documentId: string }) {
+	const loaded = await loadUploadedFile(authority, documentId);
+	if (loaded.status === "lost") return <Failed />;
+	if (loaded.status === "refused") return <Missing />;
+	if (loaded.status === "deleted") return <Deleted />;
+	return <UploadedFileScreen upload={loaded.value} canManage={canManageChurch(authority)} />;
 }
 
 function Unavailable() {
@@ -125,7 +136,7 @@ function Deleted() {
 				</Button>
 			}
 		>
-			Its saved exports can no longer be opened or downloaded.
+			Nothing from it can be opened or downloaded any more.
 		</PageState>
 	);
 }

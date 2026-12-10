@@ -4,7 +4,11 @@ import { Archive02Icon, ArchiveRestoreIcon } from "@hugeicons/core-free-icons";
 import { Button, Card, ConfirmDialog, EmptyState, IntentLink, PageHeader } from "@everyfield/ui/controls";
 import { Pagination, Tag } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
-import type { ArchivedChurchSummary } from "@everyfield/contracts/documents";
+import {
+	CHURCH_UPLOAD_TYPES,
+	type ArchivedChurchSummary,
+	type ArchivedChurchUpload,
+} from "@everyfield/contracts/documents";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { restoreChurchDocument, type ChurchActionResult } from "./actions.ts";
@@ -13,7 +17,18 @@ import { useChurchZone } from "../../../components/church-zone.ts";
 
 const PAGE_SIZE = 20;
 
-export function ArchivedLibrary({ documents }: { documents: ArchivedChurchSummary[] }) {
+type Archived = ArchivedChurchSummary | ArchivedChurchUpload;
+
+export function ArchivedLibrary({
+	documents: made,
+	uploads,
+}: {
+	documents: ArchivedChurchSummary[];
+	uploads: ArchivedChurchUpload[];
+}) {
+	const documents: Archived[] = [...made, ...uploads].toSorted(
+		(a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt),
+	);
 	const [page, setPage] = useState(1);
 	const top = useRef<HTMLElement>(null);
 	const pageCount = Math.ceil(documents.length / PAGE_SIZE);
@@ -27,7 +42,7 @@ export function ArchivedLibrary({ documents }: { documents: ArchivedChurchSummar
 					{ label: "Archived" },
 				]}
 				title="Archived documents"
-				subtitle="Archived documents are read-only, and their revisions and saved exports stay available. Restore one to return it to your church plant's library."
+				subtitle="Archived documents still open and download, but no one can edit them. Restore one to return it to your church plant's library."
 			/>
 			{documents.length === 0 ? (
 				<Card>
@@ -76,8 +91,9 @@ export function ArchivedLibrary({ documents }: { documents: ArchivedChurchSummar
 	);
 }
 
-function ArchivedRow({ doc }: { doc: ArchivedChurchSummary }) {
+function ArchivedRow({ doc }: { doc: Archived }) {
 	const zone = useChurchZone();
+	const uploaded = "type" in doc;
 	async function restore() {
 		const result: ChurchActionResult | undefined = await restoreChurchDocument(doc.id);
 		if (result?.status === "refused") return { refused: result.message };
@@ -100,10 +116,13 @@ function ArchivedRow({ doc }: { doc: ArchivedChurchSummary }) {
 				<span className="text-lg font-medium text-ink text-pretty underline-offset-4 group-hover:underline">
 					{doc.title}
 				</span>
-				<span className="text-sm text-text-3">{archivedText(doc.archivedAt, doc.archivedBy, zone)}</span>
+				<span className="text-sm text-text-3">
+					{uploaded ? `${CHURCH_UPLOAD_TYPES[doc.type].label} · ` : null}
+					{archivedText(doc.archivedAt, doc.archivedBy, zone)}
+				</span>
 			</IntentLink>
 			<span className="flex flex-none items-center gap-3">
-				<Tag>{CLASS_LABEL[doc.documentClass]}</Tag>
+				<Tag>{uploaded ? "Uploaded file" : CLASS_LABEL[doc.documentClass]}</Tag>
 				<ConfirmDialog
 					trigger={
 						<Button variant="secondary" icon={ArchiveRestoreIcon} aria-label={`Restore ${doc.title}`}>
@@ -111,9 +130,17 @@ function ArchivedRow({ doc }: { doc: ArchivedChurchSummary }) {
 						</Button>
 					}
 					title={`Restore "${doc.title}"?`}
-					description="It returns to your church plant's library and can be edited again."
-					consequences={["Its revisions and saved exports stay as they are."]}
-					confirmLabel="Restore document"
+					description={
+						uploaded
+							? "It returns to your church plant's library."
+							: "It returns to your church plant's library and can be edited again."
+					}
+					consequences={[
+						uploaded
+							? "The file stays exactly as it was uploaded."
+							: "Its revisions and saved exports stay as they are.",
+					]}
+					confirmLabel={uploaded ? "Restore file" : "Restore document"}
 					onConfirm={restore}
 				/>
 			</span>

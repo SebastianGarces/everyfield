@@ -1,29 +1,13 @@
 "use client";
 
-import {
-	Delete02Icon,
-	Edit02Icon,
-	File02Icon,
-	SignatureIcon,
-	UserRemove01Icon,
-	UserCheck01Icon,
-} from "@hugeicons/core-free-icons";
+import { Delete02Icon, Edit02Icon, SignatureIcon, UserRemove01Icon, UserCheck01Icon } from "@hugeicons/core-free-icons";
 import { dayText, lost } from "@everyfield/contracts/common";
 import { COMMITMENT_MAX_BYTES, commitmentMime } from "@everyfield/contracts/people";
-import {
-	Button,
-	Field,
-	Input,
-	Radio,
-	RadioGroup,
-	SearchInput,
-	Spinner,
-	Textarea,
-	useFieldControl,
-} from "@everyfield/ui/controls";
+import { Button, Field, Input, Radio, RadioGroup, SearchInput, Spinner, Textarea } from "@everyfield/ui/controls";
 import { createDebouncer } from "@everyfield/ui/foundations";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { localToday } from "../../../components/clock.ts";
+import { FilePicker } from "../../../components/FilePicker.tsx";
 import { createRead, useRead } from "../../../components/read.tsx";
 import type { Outcome, Wait } from "../../../components/save/model.ts";
 import { RecordDialog } from "../../../components/save/parts.tsx";
@@ -43,8 +27,6 @@ function documentProblem(file: { size: number; type: string }): string | null {
 	if (file.size > COMMITMENT_MAX_BYTES) return "Choose a file of 10 MB or less.";
 	return null;
 }
-export const fileSize = (bytes: number) =>
-	bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 export const fileKind = (mime: string) => (mime === "application/pdf" ? "PDF" : mime === "image/png" ? "PNG" : "JPG");
 
 type Witness = { kind: "none" } | { kind: "person"; id: string; name: string } | { kind: "external"; text: string };
@@ -153,68 +135,15 @@ export function RecordCommitmentDialog({
 					hint="A PDF, JPG or PNG of 10 MB or less. Only Owners and Admins can open it."
 					error={fileError}
 				>
-					<DocumentPicker file={draft.file} onChange={(file) => set({ file })} />
+					<FilePicker
+						file={draft.file}
+						accept={DOCUMENT_TYPES.join(",")}
+						purpose="for the signed card"
+						onChange={(file) => set({ file })}
+					/>
 				</Field>
 			) : null}
 		</RecordDialog>
-	);
-}
-
-function DocumentPicker({ file, onChange }: { file: File | null; onChange: (file: File | null) => void }) {
-	const control = useFieldControl({});
-	const chosenId = useId();
-	const input = useRef<HTMLInputElement>(null);
-	const choose = useRef<HTMLButtonElement>(null);
-	return (
-		<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-			<Button
-				ref={choose}
-				type="button"
-				size="sm"
-				variant="secondary"
-				icon={File02Icon}
-				aria-describedby={[file ? chosenId : null, control["aria-describedby"]].filter(Boolean).join(" ") || undefined}
-				aria-invalid={control["aria-invalid"]}
-				onClick={() => input.current?.click()}
-			>
-				{file ? "Choose another file" : "Choose a file"}
-				<span className="sr-only"> for the signed card</span>
-			</Button>
-			{file ? (
-				<span className="flex min-w-0 items-center gap-2 text-sm text-ink-2">
-					<span id={chosenId} className="min-w-0 [overflow-wrap:anywhere]">
-						{file.name}
-						<span className="text-text-3"> · {fileSize(file.size)}</span>
-					</span>
-					<Button
-						type="button"
-						size="sm"
-						variant="ghost"
-						aria-label={`Remove ${file.name}`}
-						onClick={() => {
-							onChange(null);
-							choose.current?.focus();
-						}}
-					>
-						Remove
-					</Button>
-				</span>
-			) : null}
-			<input
-				ref={input}
-				id={control.id}
-				type="file"
-				accept={DOCUMENT_TYPES.join(",")}
-				className="sr-only"
-				tabIndex={-1}
-				aria-hidden="true"
-				onChange={(e) => {
-					const picked = e.target.files?.[0];
-					if (picked) onChange(picked);
-					e.target.value = "";
-				}}
-			/>
-		</div>
 	);
 }
 

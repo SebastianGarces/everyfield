@@ -133,6 +133,16 @@ export const deleteChurchRequest = z.strictObject({ documentId: recordId, expect
 export const archiveChurchRequest = deleteChurchRequest;
 export const listArchivedChurchRequest = z.strictObject({});
 export const restoreChurchRequest = z.strictObject({ documentId: recordId });
+export const signChurchUploadRequest = z.strictObject({
+	fileName: z.string().min(1).max(1000),
+	byteLength: z.int().min(0),
+});
+export const saveChurchUploadRequest = z.strictObject({
+	uploadId: recordId,
+	title: documentTitle,
+	requestKey: z.string().trim().min(1).max(80),
+});
+export const churchUploadRequest = z.strictObject({ documentId: recordId });
 export const documentRevisionRequest = z.strictObject({
 	documentId: recordId,
 	expectedRevision: revisionToken,

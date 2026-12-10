@@ -13,7 +13,9 @@ import "server-only";
 import type { RequestActor } from "../access/session.ts";
 import { readSwitches, switchedOff } from "../flags/index.ts";
 import { dataFromRow } from "../branding/kit.ts";
-import { deny, parse, plantViewer, readPlant, rejectInput, seniorPastorName, settle } from "./access.ts";
+import { adminScope, readerScope, seatedName, stableId } from "./church-scope.ts";
+import { typeOfUpload, uploadsListed } from "./church-uploads.ts";
+import { deny, parse, readPlant, rejectInput, seniorPastorName, settle } from "./access.ts";
 import { documentBrand, exportTheme, type ImageSource } from "./church-theme.ts";
 import { docFormats, offeredFormats, renderDocFile, type DocFormat } from "./doc-render.ts";
 import { docTemplateById, publishedTemplate, sheetOf } from "./doc-templates.ts";
@@ -29,7 +31,6 @@ import {
 	generatedFrom,
 	historyRows,
 	iso,
-	plantScope,
 	postgresCode,
 	rerun,
 	rowsOf,
@@ -38,25 +39,6 @@ import {
 } from "./scope.ts";
 
 const hashOf = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
-
-export function stableId(...parts: string[]) {
-	const h = createHash("sha256").update(parts.join("\0")).digest();
-	h[6] = (h.readUInt8(6) & 0x0f) | 0x50;
-	h[8] = (h.readUInt8(8) & 0x3f) | 0x80;
-	const x = h.subarray(0, 16).toString("hex");
-	return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
-}
-
-function adminScope(authority: RequestActor) {
-	const viewer = plantViewer(authority);
-	if (!viewer || viewer.access.role === "member") deny("access_denied");
-	return plantScope(viewer);
-}
-function readerScope(authority: RequestActor) {
-	const viewer = plantViewer(authority);
-	if (!viewer) deny("access_denied");
-	return plantScope(viewer);
-}
 
 type Provenance = { key: string; value: string | null; source: string }[];
 
@@ -69,8 +51,6 @@ const FOLLOWED_CHURCH_TEMPLATE = sql`(SELECT json_build_object('title', t.title,
 	JOIN document_revision tr ON tr.id = t.current_revision_id AND tr.tenant_id = t.tenant_id
 	WHERE t.tenant_id = d.tenant_id AND t.kind = 'church_template' AND t.archived_at IS NULL
 		AND 'church-' || t.id::text = d.template_id)`;
-const seatedName = (account: SQL) => sql`(SELECT i.display_name FROM seat_identity(${account}) i
-	WHERE EXISTS (SELECT FROM seat s WHERE s.account_id = ${account} AND s.plant_id = d.tenant_id AND s.ended_at IS NULL))`;
 type ChurchRow = {
 	id: string;
 	template_id: string;
@@ -994,10 +974,13 @@ export const churchWriter = {
 					revision: string;
 					updated_at: string;
 				}[];
+				uploads: { id: string; title: string; media_type: string; uploaded_at: string }[];
 				templates: TemplateRow[];
 			}>(
 				db,
 				sql`SELECT g.ok,
+					(SELECT coalesce(json_agg(u ORDER BY u.uploaded_at DESC, u.id), '[]'::json)
+						FROM (${uploadsListed(scope, false)}) u) AS uploads,
 					(SELECT coalesce(json_agg(x ORDER BY x.updated_at DESC NULLS LAST, x.id), '[]'::json) FROM (
 						SELECT d.id, d.title, d.template_id, d.template_version, ${TEMPLATE_NAME} AS template_name,
 							r.body::jsonb->'origin' AS origin, d.document_class, d.revision::text AS revision, r.recorded_at AS updated_at
@@ -1031,6 +1014,12 @@ export const churchWriter = {
 					documentClass: row.document_class,
 					revision: row.revision,
 					updatedAt: iso(row.updated_at),
+				})),
+				uploads: found[0].uploads.map((row) => ({
+					id: row.id,
+					title: row.title,
+					type: typeOfUpload(row.media_type),
+					uploadedAt: iso(row.uploaded_at),
 				})),
 				templates: found[0].templates.map(templateSummary).filter((t) => t !== null),
 			});
@@ -1435,15 +1424,31 @@ export const churchWriter = {
 				sql`WITH gate AS (SELECT ${gateSql(scope, true)} AS ok),
 				existing AS (
 					SELECT d.id, d.revision FROM document d JOIN gate ON gate.ok
-					WHERE d.id = ${input.documentId}::uuid AND d.tenant_id = ${scope.tenantId}::uuid AND d.kind = 'church_document'
+					WHERE d.id = ${input.documentId}::uuid AND d.tenant_id = ${scope.tenantId}::uuid
+						AND d.kind IN ('church_document', 'church_file')
 						AND d.archived_at IS NULL
 				),
 				upd AS (
 					UPDATE document SET archived_at = clock_timestamp()
 					FROM existing
 					WHERE document.id = existing.id AND existing.revision = ${input.expectedRevision}::bigint
-					RETURNING document.id, document.revision
+					RETURNING document.id, document.tenant_id, document.kind, document.revision
 				),
+				freed AS (
+					SELECT r.id, r.import_object_id AS object_id FROM upd
+					JOIN document_revision r ON r.document_id = upd.id AND r.tenant_id = upd.tenant_id
+					WHERE upd.kind = 'church_file' AND r.import_object_id IS NOT NULL
+				),
+				unlinked AS (
+					UPDATE document_revision r SET import_object_id = NULL FROM freed WHERE r.id = freed.id
+				),
+				cleanup AS (${queueJobsFor(sql`FROM freed`, {
+					kind: "object_cleanup",
+					tenant: sql`${scope.tenantId}::uuid`,
+					subject: sql`freed.object_id`,
+					key: sql`'church-upload-deleted/' || freed.object_id::text`,
+					conflict: "skip",
+				})}),
 				aud AS (
 					INSERT INTO audit_event (
 						tenant_id, actor_id, action, kind, subject_id, occurred_at, recorded_at, event_key, after_revision, metadata
@@ -1478,7 +1483,8 @@ export const churchWriter = {
 				sql`WITH gate AS (SELECT ${gateSql(scope, true)} AS ok),
 				existing AS (
 					SELECT d.id, d.revision, d.church_archived_at FROM document d JOIN gate ON gate.ok
-					WHERE d.id = ${input.documentId}::uuid AND d.tenant_id = ${scope.tenantId}::uuid AND d.kind = 'church_document'
+					WHERE d.id = ${input.documentId}::uuid AND d.tenant_id = ${scope.tenantId}::uuid
+						AND d.kind IN ('church_document', 'church_file')
 						AND d.archived_at IS NULL
 				),
 				upd AS (
@@ -1525,6 +1531,7 @@ export const churchWriter = {
 					archived_at: string;
 					archived_by: string | null;
 				}[];
+				uploads: { id: string; title: string; media_type: string; archived_at: string; archived_by: string | null }[];
 			}>(
 				db,
 				sql`SELECT g.ok,
@@ -1536,7 +1543,9 @@ export const churchWriter = {
 							AND d.church_archived_at IS NOT NULL AND d.current_revision_id IS NOT NULL
 						ORDER BY d.church_archived_at DESC, d.id
 						LIMIT 200
-					) x) AS documents
+					) x) AS documents,
+					(SELECT coalesce(json_agg(u ORDER BY u.archived_at DESC, u.id), '[]'::json)
+						FROM (${uploadsListed(scope, true)}) u) AS uploads
 				FROM (SELECT ${gateSql(scope, true)} AS ok) g`,
 			);
 			if (found[0]?.ok !== true) deny("access_denied");
@@ -1545,6 +1554,13 @@ export const churchWriter = {
 					id: row.id,
 					title: row.title,
 					documentClass: row.document_class,
+					archivedAt: iso(row.archived_at),
+					archivedBy: row.archived_by || null,
+				})),
+				uploads: found[0].uploads.map((row) => ({
+					id: row.id,
+					title: row.title,
+					type: typeOfUpload(row.media_type),
 					archivedAt: iso(row.archived_at),
 					archivedBy: row.archived_by || null,
 				})),
@@ -1563,7 +1579,7 @@ export const churchWriter = {
 					UPDATE document SET church_archived_at = NULL, church_archived_by = NULL
 					FROM gate
 					WHERE gate.ok AND document.id = ${input.documentId}::uuid AND document.tenant_id = ${scope.tenantId}::uuid
-						AND document.kind = 'church_document' AND document.archived_at IS NULL
+						AND document.kind IN ('church_document', 'church_file') AND document.archived_at IS NULL
 						AND document.church_archived_at IS NOT NULL
 					RETURNING document.id, document.revision
 				),
