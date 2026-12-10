@@ -16,13 +16,13 @@ export const SHARING_CATEGORY_LABEL = {
 export type SharingCategory = keyof typeof SHARING_CATEGORY_LABEL;
 export const SHARING_CATEGORIES = Object.keys(SHARING_CATEGORY_LABEL) as [SharingCategory, ...SharingCategory[]];
 
-export const SIGNUP_CODE_STATE = {
+const SIGNUP_CODE_STATE = {
 	open: "Open",
 	used: "Used up",
 	expired: "Expired",
 	revoked: "Revoked",
 } as const satisfies Record<SignupCode["state"], string>;
-export type ShownSignupCode = Omit<SignupCode, "code">;
+type ShownSignupCode = Omit<SignupCode, "code">;
 export const signupCodeMade = (c: ShownSignupCode) => formatStamp(c.createdAt, c.zone);
 export const signupCodeUse = (c: ShownSignupCode) => `Used ${c.used} of ${c.maxUses}`;
 export const signupCodeEnds = (c: ShownSignupCode) =>
