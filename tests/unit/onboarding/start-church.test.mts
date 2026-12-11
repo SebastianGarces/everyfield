@@ -39,7 +39,6 @@ mock.module(at("features/onboarding/mount.ts"), {
 mock.module(at("features/organizations/mount.ts"), {
 	namedExports: { viewerOf: async () => ({ kind: "signed_out" }), namesFor: async () => ({}) },
 });
-mock.module(at("features/onboarding/foundations.ts"), { namedExports: { FOUNDATION_ARTICLES: [] } });
 mock.module(at("features/onboarding/actions.ts"), { namedExports: { runOnboardingCommand: () => assert.fail() } });
 mock.module(at("features/onboarding/OrganizationName.tsx"), { namedExports: { OrganizationName: () => null } });
 const { OnboardingPage } = await import("../../../apps/web/src/features/onboarding/routes.tsx");
