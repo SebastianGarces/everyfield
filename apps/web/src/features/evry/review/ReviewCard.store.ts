@@ -94,8 +94,7 @@ export const phaseNow = (state: Pick<Current, "review" | "ranOut" | "load">) =>
 	state.load === "ready" && state.review ? phaseOf(state.review, lapsedOf(state)) : null;
 
 export function standingNow(state: Current): Standing | null {
-	if (state.churchChanged) return "closed";
-	if (state.load === "unavailable") return "closed";
+	if (state.churchChanged || state.load === "unavailable") return "closed";
 	if (state.load !== "ready" || !state.review) return null;
 	const { unknown } = state.outcome;
 	if (unknown?.action === "approve" && unknown.revision === state.review.revision) return "approved";

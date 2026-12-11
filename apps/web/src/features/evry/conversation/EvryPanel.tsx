@@ -44,6 +44,7 @@ import {
 	type Ref,
 } from "react";
 import { createRead, useRead } from "@/components/read";
+import { useShallow } from "@/components/store";
 import * as api from "./api.ts";
 import { Panel } from "./panel.tsx";
 import {
@@ -498,10 +499,9 @@ export function TurnView({
 		converted: () => panel.getState().actions.leaveDiscovery(),
 		stands: (id, standing) => panel.getState().actions.stands(id, standing),
 	}));
-	const answered = Panel.useSelect(
-		(s) => withoutOldLine(turn.blocks, (id) => standingIn(s.standings, reviews, id)) !== turn.blocks,
+	const blocks = Panel.useSelect(
+		useShallow((s) => withoutOldLine(turn.blocks, (id) => standingIn(s.standings, reviews, id))),
 	);
-	const blocks = answered ? withoutOldLine(turn.blocks, () => "approved") : turn.blocks;
 	const notice = endNotice(turn.end);
 	const waiting = active && !turn.blocks.length;
 	const hasAnswer = turn.blocks.length > 0 || waiting || notice;

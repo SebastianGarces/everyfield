@@ -4,7 +4,6 @@ import {
 	digestSchedule,
 	fieldLabel,
 	invitationName,
-	peopleResult,
 	reviewedNotices,
 	sendTimeOf,
 	sendTimeShort,
@@ -111,7 +110,7 @@ function movedIn(r: Review) {
 	const list = r.receipt?.people ?? [];
 	const changed = list.filter((p) => p.outcome === "changed").length;
 	const home = who(r, "the household");
-	return peopleResult(r)
+	return list.length
 		? `updated the address of ${portion(changed, list.length, "person", "people")} in ${home}`
 		: `updated the address of everyone in ${home}`;
 }
@@ -166,6 +165,8 @@ function mailed(r: Review): string | null {
 	}
 }
 
+const resent = (r: Review) => mailed(r)?.replace(/^sent /, "resent ") ?? null;
+
 function invitedToMeeting(r: Review): string | null {
 	const report = r.receipt?.report;
 	if (report?.kind !== "send" || report.confirmation === "not_confirmed") return null;
@@ -192,8 +193,7 @@ const emailed = (r: Review, did: string, unsent = did) => (emailWaits(r) ? `${un
 
 function upNext(r: Review, answer: string) {
 	const n = savedCount(r);
-	const total = Math.max(n, r.review.changes.length);
-	const tasks = portion(n, total, "task");
+	const tasks = portion(n, r.review.changes.length, "task");
 	const from = r.operation === "tasks.addSteps" && r.review.target ? ` from “${r.review.target.label}”` : "";
 	if (answer === "later") return `saved ${tasks} for later`;
 	if (answer === "decline") return `set aside ${tasks}`;
@@ -294,8 +294,8 @@ const LINE: Record<Operation, (r: Review) => string | null> = {
 	"communication.cancelScheduledReviewed": mailed,
 	"communication.replaceScheduledReviewed": mailed,
 	"communication.sendReviewed": mailed,
-	"communication.executeResend": (r) => mailed(r)?.replace(/^sent /, "resent ") ?? null,
-	"communication.retryProvenFailed": (r) => mailed(r)?.replace(/^sent /, "resent ") ?? null,
+	"communication.executeResend": resent,
+	"communication.retryProvenFailed": resent,
 	"communication.deleteDraft": (r) => `deleted ${the("email draft", told(r, "draft", "before"))}`,
 	"communication.templates.create": (r) => `saved ${the("email template", told(r, "name"))}`,
 	"communication.templates.fork": (r) =>

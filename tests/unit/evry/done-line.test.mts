@@ -19,7 +19,6 @@ const hope: Case["on"] = ["church", "Hope Fellowship"];
 const grace: Case["on"] = ["connection", "Grace Austin"];
 const asked: Case["on"] = ["invitation", "Grace Austin"];
 const you: Case["on"] = ["account", "Sam Rivera"];
-const launch: Case["on"] = ["church", "Hope Fellowship"];
 const article: Case["on"] = ["article", "Discern your calling"];
 const paper: Case["on"] = ["document", "Vision statement"];
 const easter: Case["on"] = ["message", "Easter plans"];
@@ -1000,14 +999,14 @@ const SAID: Record<Operation, Case> = {
 	},
 
 	"launch.schedule": {
-		on: launch,
+		on: hope,
 		rows: [["launchDate", "Sun, Mar 7, 2027"]],
 		says: "set Launch Sunday for Sun, Mar 7, 2027",
 	},
-	"launch.postpone": { on: launch, rows: [["launchDate", "Postponed"]], says: "postponed Launch Sunday" },
-	"launch.recordOutcome": { on: launch, rows: [["attendance", 80]], says: "recorded what happened on Launch Sunday" },
-	"launch.submitDebrief": { on: launch, rows: [["wentWell", "Music"]], says: "submitted the Launch debrief" },
-	"launch.publishDebriefSummary": { on: launch, rows: [["summary", "Good"]], says: "published the Launch summary" },
+	"launch.postpone": { on: hope, rows: [["launchDate", "Postponed"]], says: "postponed Launch Sunday" },
+	"launch.recordOutcome": { on: hope, rows: [["attendance", 80]], says: "recorded what happened on Launch Sunday" },
+	"launch.submitDebrief": { on: hope, rows: [["wentWell", "Music"]], says: "submitted the Launch debrief" },
+	"launch.publishDebriefSummary": { on: hope, rows: [["summary", "Good"]], says: "published the Launch summary" },
 	"launch.completeMilestone": {
 		on: ["church", "Venue confirmed"],
 		rows: [["milestone", "Complete", "Not complete"]],
@@ -1044,7 +1043,7 @@ const SAID: Record<Operation, Case> = {
 		says: "replaced Maria Santos with Mary Santos as a Launch Sunday guest",
 	},
 	"launch.setTeamGoal": {
-		on: launch,
+		on: hope,
 		rows: [["launchTeamGoal", "40 people", "No goal"]],
 		says: "set the launch-team goal to 40 people",
 	},
@@ -1068,13 +1067,10 @@ const SAID: Record<Operation, Case> = {
 
 test("AC:done-line-every-operation: each operation a review card can carry says in its own sentence what was done", () => {
 	assert.deepEqual(Object.keys(SAID).sort(), [...operation.options].sort());
-	const lines = operation.options.map((op) => {
+	for (const op of operation.options) {
 		const { says: expected, ...c } = SAID[op];
-		const line = says(op, c);
-		assert.equal(line, `Done. I ${expected}.`, op);
-		return String(line);
-	});
-	for (const line of lines) {
+		const line = `Done. I ${expected}.`;
+		assert.equal(says(op, c), line, op);
 		assert.doesNotMatch(line, /null|undefined|NaN|\[object| {2}|\.\.|[0-9a-f]{8}-/, line);
 	}
 });
@@ -1394,7 +1390,7 @@ test("AC:done-line-variants: an operation with two outcomes says the one that ha
 		],
 		[
 			"launch.setTeamGoal",
-			{ on: launch, rows: [["launchTeamGoal", "No goal", "40 people"]] },
+			{ on: hope, rows: [["launchTeamGoal", "No goal", "40 people"]] },
 			"removed the launch-team goal",
 		],
 		[
