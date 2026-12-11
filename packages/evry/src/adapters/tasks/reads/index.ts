@@ -1,4 +1,4 @@
-import { addDays, churchDay, churchMinute } from "@everyfield/contracts/common";
+import { addDays, churchDay } from "@everyfield/contracts/common";
 import type { Transaction } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import { liveRead } from "@everyfield/domain/access";
@@ -26,6 +26,7 @@ import { EvryRefusal } from "../../../context/errors.ts";
 import { personRow } from "../../../catalog/person-row.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 import { present } from "../../../runtime/captured.ts";
+import { dueWords, localTime, ownerZone } from "../../clock.ts";
 
 export const inPlant = (actor: EvryActor) => actor.owner.kind === "plant" && actor.role !== null;
 export const ownerOrAdmin = (actor: EvryActor) =>
@@ -55,7 +56,7 @@ export const result = (
 export function dueText(due: Due): string | null {
 	if (due.kind === "undated") return null;
 	if (due.kind === "local_date") return due.date;
-	return `${due.local.replace("T", " ").slice(0, 16)} ${due.zone}`;
+	return dueWords(due.local, due.zone);
 }
 const dueDate = (due: Due) =>
 	due.kind === "undated" ? null : due.kind === "local_date" ? due.date : due.local.slice(0, 10);
@@ -113,16 +114,8 @@ export function taskRow(actor: EvryActor, t: Item): SourceRow {
 }
 
 async function churchToday(tx: Transaction, actor: EvryActor) {
-	const zone = await churchZone(tx, actor);
+	const zone = await ownerZone(tx, actor);
 	return { zone, today: churchDay(new Date(), zone) };
-}
-export async function churchZone(tx: Transaction, actor: EvryActor) {
-	const r = await tx.execute(sql`SELECT pl.timezone AS zone FROM plant pl WHERE pl.id=${actor.owner.id}::uuid`);
-	return z.strictObject({ zone: z.string() }).parse(r.rows[0]).zone;
-}
-export function localTime(at: string | null, zone: string) {
-	if (!at) return null;
-	return `${churchMinute(at, zone).replace("T", " ")} ${zone}`;
 }
 
 const OPEN = ["not_started", "in_progress", "blocked"] as const;
@@ -295,7 +288,7 @@ export const statusHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 		const reply = await taskReader.statusHistory(tx, actor.authority, statusHistoryRequest.parse(input));
 		if (reply.status !== "ok") return result("tasks.statusHistory", [], []);
 		const h = reply.value;
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		const rows = h.items.map((e) => ({
 			kind: "history" as const,
 			id: e.id,
@@ -549,6 +542,7 @@ export const importReceipt: ReadAdapter<z.infer<typeof receiptInput>> = {
 				AND (${input.receiptId ?? null}::uuid IS NULL OR a.id=${input.receiptId ?? null}::uuid)
 				AND ${liveRead({ session: actor.session, owner: actor.owner, seatId: actor.seatId ?? undefined }, true)}
 			ORDER BY a.occurred_at DESC,a.id DESC LIMIT 10`);
+		const zone = await ownerZone(tx, actor);
 		const rows = r.rows.map((raw) => {
 			const a = receiptRow.parse(raw);
 			return {
@@ -557,7 +551,7 @@ export const importReceipt: ReadAdapter<z.infer<typeof receiptInput>> = {
 				label: a.checklists ?? (a.kind === "offer_answer" ? "Phase offer declined" : "Checklist import"),
 				fields: {
 					receipt: a.kind === "offer_answer" ? "phase offer answer" : "checklist import",
-					at: a.occurred_at.toISOString(),
+					at: localTime(a.occurred_at, zone),
 					tasksCreated: a.created,
 				},
 			};

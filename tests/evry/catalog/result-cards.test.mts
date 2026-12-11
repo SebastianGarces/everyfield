@@ -116,7 +116,7 @@ const MADE_FILE: SourceResult["rows"][number] = {
 	kind: "file",
 	id: "5b6d1f0e-0000-4000-8000-00000000f11e",
 	label: "Vision Meeting Follow-up Letter",
-	fields: { format: "PDF", madeAt: "2026-11-01T15:00:00.000Z", state: "Ready" },
+	fields: { format: "PDF", madeAt: "2026-11-01 9:00 AM CT", state: "Ready" },
 };
 const JAMES = byName("James Okafor").id;
 const MARK = byName("Mark Thompson").id;
@@ -516,6 +516,8 @@ const installed = [
 	...catalogTools,
 ];
 
+const answers = new Map<string, SourceResult>();
+
 test("INV-result-card-views: every installed read and catalog tool has its own card title and count words", async () => {
 	assert.ok(catalogTools.includes("evry.selectReturnedRows"));
 	const problems: string[] = [];
@@ -526,6 +528,7 @@ test("INV-result-card-views: every installed read and catalog tool has its own c
 			continue;
 		}
 		const result = typeof probe === "function" ? await probe() : await read(operation, probe);
+		answers.set(operation, result);
 		if (!result.rows.length) problems.push(`${operation}: the probe returned no rows`);
 		const view = cardView(operation, result, null);
 		if (view.title === FALLBACK.title) problems.push(`${operation}: falls back to the "${FALLBACK.title}" card`);
@@ -538,6 +541,29 @@ test("INV-result-card-views: every installed read and catalog tool has its own c
 			problems.push(`${operation}: speaks of people but shows no person row: ${words}`);
 	}
 	assert.deepEqual(problems, []);
+});
+
+const APP_ONLY = new Set(["id", "sendsAtInstant", "instant", "local", "next"]);
+const RAW_CLOCK = [
+	/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/,
+	/\b\d{1,2}:\d{2}\b(?! [AP]M [A-Z]{2,4}\b)/,
+	/ [AP]M (?:[CEMP][SD]T(?<!MST)|\(?[A-Z][a-z]+\/)/,
+];
+const ASIDE = /^(?:calendar|organizationIntelligence)\.|^documents\.read\.|^notifications\.feed\.rows\.\d+\.label:/;
+function rawClocks(value: unknown, path: string): string[] {
+	if (typeof value === "string") return RAW_CLOCK.some((raw) => raw.test(value)) ? [`${path}: ${value}`] : [];
+	if (!value || typeof value !== "object") return [];
+	return Object.entries(value).flatMap(([key, held]) => (APP_ONLY.has(key) ? [] : rawClocks(held, `${path}.${key}`)));
+}
+
+test("INV-evry-clock-text: no installed read gives Evry a clock time without its zone, on a 24-hour clock or as a UTC instant", () => {
+	assert.equal(answers.size, installed.length);
+	assert.deepEqual(
+		[...answers]
+			.flatMap(([operation, { rows, facts }]) => rawClocks({ rows, facts }, operation))
+			.filter((found) => !ASIDE.test(found)),
+		[],
+	);
 });
 
 test("INV-result-card-views: a rendered template preview carries what the card draws, and a failed one draws nothing", async () => {

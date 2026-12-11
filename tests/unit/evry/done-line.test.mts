@@ -642,8 +642,8 @@ const SAID: Record<Operation, Case> = {
 		says: "set your church digest to come daily at 7:00 AM",
 	},
 	"notifications.oversightDigestCadence.set": {
-		rows: [["oversight_digest.cadence", { cadence: "weekly", weekday: 1, hour: 7 }]],
-		says: "set your oversight digest to come weekly on Mondays at 7:00 AM",
+		rows: [["oversight_digest.cadence", "Weekly on Mondays at 7:00 AM ET"]],
+		says: "set your oversight digest to come weekly on Mondays at 7:00 AM ET",
 	},
 	"wiki.bookmarks.set": { on: article, rows: [["bookmarked", true, false]], says: "bookmarked “Discern your calling”" },
 	"wiki.feedback.setMine": {
@@ -852,8 +852,8 @@ const SAID: Record<Operation, Case> = {
 	},
 	"church.digestSchedule.set": {
 		on: hope,
-		rows: [["digestSchedule", "Weekly on Mondays at 7:00 AM", "Daily at 7:00 AM"]],
-		says: "changed the church digest schedule to weekly on Mondays at 7:00 AM",
+		rows: [["digestSchedule", "Weekly on Mondays at 7:00 AM ET", "Daily at 7:00 AM"]],
+		says: "changed the church digest schedule to weekly on Mondays at 7:00 AM ET",
 	},
 	"organizations.correctReportingLocation": {
 		on: ["church", "Reporting Region"],

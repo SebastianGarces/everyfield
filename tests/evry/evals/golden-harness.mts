@@ -20,6 +20,7 @@ import {
 import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
 import { previewImport } from "../../../packages/evry/src/adapters/people-organization/reads/index.ts";
 import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catalog/types.ts";
+import { localTime, ownerZone } from "../../../packages/evry/src/adapters/clock.ts";
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
 import { resolveLeadsTeam } from "../../../packages/evry/src/context/self.ts";
@@ -343,7 +344,7 @@ const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 const PINNED = "5b6d1f0e-";
 const seedStart = NOW.toISOString().slice(0, 15);
 const SEEDED = new RegExp(`${seedStart}\\d:\\d\\d(?:\\.\\d+)?Z`, "g");
-const SEEDED_TEXT = /(Nov 9, 2026, 9:0)\d(?::\d\d)?( AM)/g;
+const SEEDED_TEXT = /((?:Nov 9, 2026,|2026-11-09) 9:0)\d(?::\d\d)?( AM)/g;
 const pinnedTimes = (text: string) =>
 	text
 		.replace(SEEDED, `${seedStart}0:00.000Z`)
@@ -620,6 +621,7 @@ export async function converse(
 			page ? [page.startsWith("/") ? { kind: "page", route: page } : { kind: "article", slug: page }] : [],
 		),
 		now: NOW,
+		zone: await ownerZone(db, actor),
 		state,
 		settingsGuidance: guidance,
 		emptyChurch: await resolveEmptyChurch(db, actor),
@@ -757,6 +759,7 @@ export async function converse(
 				call.result = reviewsRead(
 					found.total,
 					found.reviews.map((r) => ({ ...r, id: shownAs(r.id) })),
+					await ownerZone(db, actor),
 				);
 				return keep(++sequence, call.result);
 			}),
@@ -787,41 +790,26 @@ export async function converse(
 	return { kind: "application", calls, proposals, answer, keys, inputs, ...(failed ? { failed } : {}) };
 }
 
-function localNow(zone: string) {
-	const part = (type: string) =>
-		new Intl.DateTimeFormat("en-US", {
-			timeZone: zone,
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-			hourCycle: "h23",
-		})
-			.formatToParts(NOW)
-			.find((p) => p.type === type)!.value;
-	return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")} ${zone}`;
-}
+const CHURCH_ZONE = "America/Chicago";
+const pinnedClock = (shown: unknown) => {
+	const now = localTime(NOW, CHURCH_ZONE);
+	if (typeof shown !== "string") return shown;
+	const minute = (text: string) => Date.parse(text.replace(/ CT$/, " UTC"));
+	return minute(shown) >= minute(now) ? now : shown;
+};
 
 function pinnedAsOf(result: SourceResult): SourceResult {
 	if (result.operation === "intelligence.readJourney")
 		return { ...result, rows: result.rows.map((r, i) => ({ ...r, id: `journey-${result.rows.length - i}` })) };
 	if (result.operation !== "communication.deliveryTotals") return result;
-	const rows = result.rows.map((r) => {
-		const zone = typeof r.fields.asOf === "string" ? r.fields.asOf.split(" ").at(-1) : undefined;
-		return zone?.includes("/") ? { ...r, fields: { ...r.fields, asOf: localNow(zone) } } : r;
-	});
+	const asOf = localTime(NOW, CHURCH_ZONE);
+	const rows = result.rows.map((r) => ({ ...r, fields: { ...r.fields, asOf } }));
 	return { ...result, rows };
 }
 
 function pinnedContactTime<R extends { changes: { field: string; after: unknown }[] }>(review: R, input: unknown): R {
 	if ((input as { occurred?: unknown } | null)?.occurred === undefined) return review;
-	const changes = review.changes.map((c) => {
-		const zone = c.field === "occurredAt" && typeof c.after === "string" ? c.after.split(" ").at(-1) : undefined;
-		if (!zone?.includes("/")) return c;
-		const now = localNow(zone);
-		return String(c.after) >= now ? { ...c, after: now } : c;
-	});
+	const changes = review.changes.map((c) => (c.field === "occurredAt" ? { ...c, after: pinnedClock(c.after) } : c));
 	return { ...review, changes };
 }
 

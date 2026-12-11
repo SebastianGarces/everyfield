@@ -6,6 +6,7 @@ import {
 	countWord,
 	dayText,
 	localChurchClock,
+	localDate,
 	personPhotoPath,
 	timeText,
 	zoneAbbr,
@@ -787,9 +788,10 @@ const FREQUENCY: Record<string, string> = {
 const NONE: Record<string, string> = { owners: "Needs owner", due: "No due date", recurrence: "Doesn't repeat" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function clockText(localDate: string, localTime: string, zone?: string): string {
-	if (zone?.includes("/")) return localChurchClock(localDate, localTime, zone);
-	const clock = timeText(localTime).toUpperCase();
+export const CLOCK = String.raw`\d{1,2}:\d{2} [AP]M|\d{2}:\d{2}`;
+export function clockText(date: string, localTime: string, zone?: string): string {
+	if (zone?.includes("/")) return localChurchClock(date, localTime, zone);
+	const clock = localTime.endsWith("M") ? localTime : timeText(localTime).toUpperCase();
 	return zone ? `${clock} ${zone}` : clock;
 }
 const FINISHED = /^(.*\d{1,2}:\d{2}\s[AP]M) (?:\((\S+\/\S+)\)|([A-Z]+))$/;
@@ -801,20 +803,13 @@ export function zonedText(value: string, churchZone?: string): string {
 	return churchZone && season ? `${clock} ${zoneAbbr(churchZone, season)}` : value;
 }
 
+const LOCAL_WHEN = new RegExp(`^(\\d{4}-\\d{2}-\\d{2})(?:[ T](${CLOCK}))?(?: (\\S+))?$`);
 function localWhen(value: string): string {
-	const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?(?: (\S+))?$/.exec(value);
-	if (!m) return value;
-	const at = new Date(`${m[1]}T${m[2] ?? "00"}:${m[3] ?? "00"}:00Z`);
-	if (Number.isNaN(at.getTime())) return value;
-	const date = at.toLocaleDateString("en-US", {
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-		timeZone: "UTC",
-	});
+	const m = LOCAL_WHEN.exec(value);
+	if (!m || !localDate.safeParse(m[1]).success) return value;
+	const date = dayText(m[1] ?? "", { weekday: "short" });
 	if (!m[2]) return date;
-	return `${date}, ${clockText(m[1] ?? "", `${m[2]}:${m[3]}`, m[4])}`;
+	return `${date}, ${clockText(m[1] ?? "", m[2], m[3])}`;
 }
 function repeats(value: string) {
 	if (value === "stopped") return "Stops repeating";
@@ -2467,8 +2462,10 @@ const isSlot = (value: unknown): value is DigestSlot =>
 const WEEKDAY = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 const hourText = (hour: number) => `${hour % 12 || 12}:00 ${hour < 12 ? "AM" : "PM"}`;
 export const digestSchedule = (value: unknown) =>
-	isSlot(value)
-		? value.cadence === "daily"
-			? `Daily at ${hourText(value.hour)}`
-			: `Weekly on ${WEEKDAY[value.weekday] ?? "Sundays"} at ${hourText(value.hour)}`
-		: null;
+	typeof value === "string"
+		? value
+		: isSlot(value)
+			? value.cadence === "daily"
+				? `Daily at ${hourText(value.hour)}`
+				: `Weekly on ${WEEKDAY[value.weekday] ?? "Sundays"} at ${hourText(value.hour)}`
+			: null;

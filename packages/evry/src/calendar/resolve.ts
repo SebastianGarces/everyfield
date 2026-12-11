@@ -1,3 +1,5 @@
+import { zoneAbbr } from "@everyfield/contracts/common";
+import { localWhen } from "../catalog/labels.ts";
 import { captured, present } from "../runtime/captured.ts";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -31,24 +33,6 @@ function offsetAt(zone: string, at: Date) {
 	);
 	return Math.round((wall - Math.floor(at.getTime() / 1000) * 1000) / 60_000);
 }
-const shortZone = (zone: string, at: Date) =>
-	present(
-		new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" })
-			.formatToParts(at)
-			.find((p) => p.type === "timeZoneName"),
-	).value;
-const localLabel = (zone: string, at: Date) =>
-	`${new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-	})
-		.format(at)
-		.replace(/\u202f/g, " ")} ${shortZone(zone, at)}`;
 
 export type Moment = { instant: string; offset: string; label: string };
 export type Resolved =
@@ -75,7 +59,11 @@ export function resolveLocal(zone: string, date: string, time: string, offset?: 
 		.map((o) => new Date(wall - o * 60_000))
 		.filter((at) => offsetAt(zone, at) * 60_000 + at.getTime() === wall)
 		.sort((a, b) => a.getTime() - b.getTime())
-		.map((at) => ({ instant: at.toISOString(), offset: offsetText(offsetAt(zone, at)), label: localLabel(zone, at) }));
+		.map((at, _, all) => ({
+			instant: at.toISOString(),
+			offset: offsetText(offsetAt(zone, at)),
+			label: localWhen(at.toISOString(), zone, all.length > 1 ? "specific" : "generic"),
+		}));
 	if (!moments.length)
 		return {
 			status: "nonexistent",
@@ -91,10 +79,9 @@ export function resolveLocal(zone: string, date: string, time: string, offset?: 
 export function calendarContext(zone: string, now: Date) {
 	const p = parts(zone, now);
 	return {
-		zone,
 		today: `${p.year}-${p.month}-${p.day}`,
 		weekday: new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "long" }).format(now),
 		offset: offsetText(offsetAt(zone, now)),
-		zoneName: shortZone(zone, now),
+		zoneName: zoneAbbr(zone, now),
 	};
 }

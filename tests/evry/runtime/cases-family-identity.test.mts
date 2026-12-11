@@ -170,7 +170,7 @@ test("AC:EVRY-FAMILY-IDENTITY-PLATFORM one invite gives one seat, Owner and Admi
 
 	const zone = await w.prepare(c.A, "plant.setTimezone", { timeZone: "America/New_York" });
 	assert.deepEqual(zone.review.changes, [{ field: "timeZone", before: "America/Chicago", after: "America/New_York" }]);
-	assert.match(zone.review.notes![1]!, /digest email, Wed, Oct 14: 7:00 AM → 6:00 AM Eastern time$/);
+	assert.match(zone.review.notes![1]!, /digest email, Wed, Oct 14: 7:00 AM ET → 6:00 AM ET$/);
 	assert.equal(zone.review.notes!.at(-1), "Task due dates keep their day.");
 	assert.equal((await w.one(sql`SELECT timezone FROM plant WHERE id=${c.P.id}`)).timezone, "America/Chicago");
 

@@ -662,6 +662,7 @@ test("INV-evry-ni-feedback: a Member's prompt and tools offer their own rating a
 				text: "x",
 				references: [],
 				now: new Date("2026-11-09T15:00:00Z"),
+				zone: "America/Chicago",
 				state: null,
 			});
 			const described = catalog.reviewedWrites.find((w) => w.operation === feedback)!.description;
@@ -688,6 +689,7 @@ test("INV-golden-guidance: the prompt and tools an Owner's model gets name the n
 			text: "x",
 			references: [],
 			now: new Date("2026-11-09T15:00:00Z"),
+			zone: "America/Chicago",
 			state: null,
 			settingsGuidance: false,
 		});

@@ -61,6 +61,7 @@ test("AC:EVRY-CONTEXT-BOUNDS a long conversation keeps at most 24 messages, 32,0
 			text: said,
 			references: [],
 			now: new Date(),
+			zone: "America/Chicago",
 		});
 	assert.deepEqual([compile(23).messages.length, compile(23).droppedMessages], [24, 0], "23 earlier and this one fit");
 	assert.deepEqual([compile(24).messages.length, compile(24).droppedMessages], [24, 1], "one past drops the oldest");
@@ -459,8 +460,10 @@ test("AC:INH-REGRESSION-CONTEXT-RETENTION the meeting's exact facts survive a lo
 		const shown = JSON.stringify(card.review);
 		for (const part of ["Sun, Sep 27, 2026, 10:00 AM", "Church", "Alex Core", "Jordan Core", "Meet your core team"])
 			assert.ok(shown.includes(part), `${part} in ${shown}`);
-		const [starts] = shown.match(/[A-Z][a-z]{2} \d+, \d{4}, \d+:\d{2} [AP]M E[DS]T/) ?? [];
-		assert.equal(new Date(starts!).toISOString(), "2026-09-27T14:00:00.000Z", "the instant the review names");
+		assert.ok(
+			shown.includes("Sun, Sep 27, 2026, 10:00 AM ET"),
+			`the meeting time with the church plant's zone in ${shown}`,
+		);
 		assert.deepEqual(
 			await w.one(sql`SELECT input#>'{meeting,input}' AS meeting,input#>'{audience,personIds}' AS recipients,input#>>'{custom,subject}' AS subject
 				FROM proposal WHERE id=${card.id}`),

@@ -76,7 +76,7 @@ test("INV-meetings-schedule: a meeting is scheduled at the reviewed church-local
 	});
 	assert.ok(proposal);
 	assert.equal(proposal.review.target, null);
-	assert.match(String(field(proposal, "when")), /, 7:00 PM C[DS]T$/);
+	assert.match(String(field(proposal, "when")), /, 7:00 PM CT$/);
 	assert.match(String(field(proposal, "when")), new RegExp(new Date(`${date}T12:00:00Z`).getUTCDate() + ", "));
 	assert.equal(field(proposal, "venue"), "Coffee shop, 12 Main St, Oak Park, IL");
 	assert.equal(field(proposal, "type"), "Vision meeting");
@@ -110,7 +110,7 @@ test("INV-meetings-walk-in: a walk-in named only Luis is reviewed with the meeti
 		{ ...proposal.review.target, when: undefined },
 		{ kind: "meeting", id: seeded.vision.id, label: "Vision night", when: undefined },
 	);
-	assert.match(String(proposal.review.target?.when), /, 7:00 PM C[DS]T$/);
+	assert.match(String(proposal.review.target?.when), /, 7:00 PM CT$/);
 	assert.equal(field(proposal, "newPerson"), "Luis");
 	assert.deepEqual(field(proposal, "possibleDuplicates"), ["Luis (same name)"]);
 	assert.equal(field(proposal, "attendance"), "attended (walk-in)");

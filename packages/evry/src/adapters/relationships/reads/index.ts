@@ -7,6 +7,7 @@ import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import type { ReadAdapter, SourceResult } from "../../../catalog/types.ts";
 import { signupCodeSourceRow } from "../../../catalog/labels.ts";
+import { localTime, ownerZone } from "../../clock.ts";
 import { anySeat, organizationSeat, rowId } from "../../native.ts";
 
 const KIND_TEXT = {
@@ -25,6 +26,7 @@ export const listInvitations: ReadAdapter<Record<string, never>> = {
 	async invoke(tx, actor): Promise<SourceResult> {
 		actor.authority.observe(tx);
 		const list = await linkInvitations(tx, actor.authority);
+		const zone = await ownerZone(tx, actor);
 		return {
 			operation: "associations.listInvitations",
 			status: list.items.length ? "available" : "not_found",
@@ -32,7 +34,12 @@ export const listInvitations: ReadAdapter<Record<string, never>> = {
 				kind: "invitation",
 				id: i.invitationId,
 				label: i.other,
-				fields: { direction: i.direction, otherSide: KIND_TEXT[i.otherKind], state: "pending", expiresAt: i.expiresAt },
+				fields: {
+					direction: i.direction,
+					otherSide: KIND_TEXT[i.otherKind],
+					state: "pending",
+					expiresAt: localTime(i.expiresAt, zone),
+				},
 			})),
 			total: list.completeness === "complete" ? list.items.length : null,
 			page: 1,
@@ -83,6 +90,7 @@ export const getHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 		const names = open
 			? await namesFor(tx, { accountId: actor.accountId, selected, access: liveAccess(actor.authority) }, idsIn(open))
 			: {};
+		const zone = await ownerZone(tx, actor);
 		const row = (id: string, pair: RelationshipPair, fields: Record<string, string | null>) => {
 			const other = otherEnd(actor, pair);
 			return {
@@ -96,13 +104,15 @@ export const getHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 			? [
 					...(input.after
 						? []
-						: open.activeRelationships.map((a) => row(a.id, a.pair, { entry: "current link", on: a.acceptedAt }))),
+						: open.activeRelationships.map((a) =>
+								row(a.id, a.pair, { entry: "current link", on: localTime(a.acceptedAt, zone) }),
+							)),
 					...[...open.items]
 						.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
 						.map((i) =>
 							row(i.id, i.pair, {
 								entry: i.event === "approved" ? "link approved" : "link ended",
-								on: i.occurredAt,
+								on: localTime(i.occurredAt, zone),
 								reason: i.reason.status === "available" ? i.reason.value : "only an Owner or Admin can read it",
 							}),
 						),

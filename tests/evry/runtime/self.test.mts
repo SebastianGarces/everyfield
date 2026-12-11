@@ -86,6 +86,7 @@ test("INV-evry-self: the compiled system prompt names the you marker and the nev
 		text: "who should I follow up with?",
 		references: [],
 		now: new Date("2026-11-02T12:00:00Z"),
+		zone: "America/Chicago",
 	});
 	assert.match(system, /marked you: true is the signed-in user/);
 	assert.match(system, /Never suggest the user as someone to follow up with, contact, visit or invite/);

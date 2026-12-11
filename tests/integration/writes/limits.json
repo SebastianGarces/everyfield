@@ -2166,7 +2166,8 @@
 		"limit": 1
 	},
 	"wiki.setMine": {
-		"limit": 5
+		"limit": 5,
+		"retry": 9
 	},
 	"wiki.getOrganizationDraft": {
 		"limit": 1

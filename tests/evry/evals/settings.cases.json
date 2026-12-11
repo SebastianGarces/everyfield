@@ -243,8 +243,8 @@
 					}
 				],
 				"notes": [
-					"These upcoming times move, shown in Eastern time:",
-					"Reminder for \"Review the volunteer schedule\", Tue, Nov 10: 10:00 AM → 9:00 AM Eastern time",
+					"These upcoming times move, shown in the new time zone, Eastern time:",
+					"Reminder for \"Review the volunteer schedule\", Tue, Nov 10: 10:00 AM ET → 9:00 AM ET",
 					"And 12 more.",
 					"Task due dates keep their day."
 				]
@@ -450,16 +450,8 @@
 				"changes": [
 					{
 						"field": "planter_digest.cadence",
-						"before": {
-							"cadence": "weekly",
-							"weekday": 0,
-							"hour": 16
-						},
-						"after": {
-							"cadence": "daily",
-							"weekday": 0,
-							"hour": 16
-						}
+						"before": "Weekly on Sundays at 4:00 PM ET",
+						"after": "Daily at 4:00 PM ET"
 					}
 				]
 			}
@@ -478,8 +470,8 @@
 				"changes": [
 					{
 						"field": "digestSchedule",
-						"before": "Weekly on Sundays at 4:00 PM",
-						"after": "Weekly on Mondays at 8:00 AM"
+						"before": "Weekly on Sundays at 4:00 PM ET",
+						"after": "Weekly on Mondays at 8:00 AM ET"
 					}
 				],
 				"notes": [
@@ -514,8 +506,8 @@
 				"changes": [
 					{
 						"field": "digestSchedule",
-						"before": "Weekly on Mondays at 8:00 AM",
-						"after": "Daily at 7:00 AM"
+						"before": "Weekly on Mondays at 8:00 AM ET",
+						"after": "Daily at 7:00 AM ET"
 					}
 				],
 				"notes": [
@@ -539,7 +531,7 @@
 				"changes": [
 					{
 						"field": "digestSchedule",
-						"before": "Daily at 7:00 AM",
+						"before": "Daily at 7:00 AM ET",
 						"after": "Off"
 					}
 				],

@@ -321,9 +321,9 @@
 			"calls": ["associations.listCodes"],
 			"answer": [
 				"You have 4 sign-up codes.",
-				"Made Oct 5, 2026, 10:00 AM CDT: open, used 1 of 25, expires Jan 1, 2099, 9:00 AM CST",
-				"Made Oct 3, 2026, 10:00 AM CDT: used up, used 2 of 2",
-				"Made Oct 2, 2026, 10:00 AM CDT: revoked, used 0 of 25, revoked Oct 4, 2026, 10:00 AM CDT"
+				"Made Oct 5, 2026, 10:00 AM CT: open, used 1 of 25, expires Jan 1, 2099, 9:00 AM CT",
+				"Made Oct 3, 2026, 10:00 AM CT: used up, used 2 of 2",
+				"Made Oct 2, 2026, 10:00 AM CT: revoked, used 0 of 25, revoked Oct 4, 2026, 10:00 AM CT"
 			]
 		},
 		{
@@ -335,7 +335,7 @@
 			"calls": ["associations.listCodes"],
 			"answer": [
 				"3 people joined with your sign-up codes",
-				"Owen Brooks · empty@example.test · joined Oct 6, 2026, 10:00 AM CDT",
+				"Owen Brooks · empty@example.test · joined Oct 6, 2026, 10:00 AM CT",
 				"Removed account · joined Oct 3, 2026"
 			]
 		},
@@ -357,7 +357,7 @@
 			"calls": ["associations.listCodes"],
 			"proposal": {
 				"operation": "associations.revokeCode",
-				"target": "Sign-up code made Oct 5, 2026, 10:00 AM CDT",
+				"target": "Sign-up code made Oct 5, 2026, 10:00 AM CT",
 				"changes": [["signupCode", "open", "revoked"]],
 				"refusal": null
 			},
@@ -372,7 +372,7 @@
 			"calls": [],
 			"proposal": {
 				"operation": "associations.revokeCode",
-				"target": "Sign-up code made Oct 1, 2026, 10:00 AM CDT",
+				"target": "Sign-up code made Oct 1, 2026, 10:00 AM CT",
 				"changes": [["signupCode", "open", "revoked"]],
 				"refusal": null
 			}

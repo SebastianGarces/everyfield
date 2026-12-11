@@ -24,6 +24,7 @@ function prompt(role: "owner" | "admin" | "member", goal?: LaunchTeamGoal) {
 		text: "how many on launch team vs our goal",
 		references: [],
 		now: new Date("2026-12-02T15:00:00Z"),
+		zone: "America/Chicago",
 		state: null,
 		...(goal === undefined ? {} : { launchTeamGoal: goal }),
 	});

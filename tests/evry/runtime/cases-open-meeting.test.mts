@@ -58,7 +58,7 @@ test("INV-evry-open-meeting: with an upcoming meeting open, Evry is told that me
 			JSON.stringify({
 				kind: "meeting",
 				id: meeting,
-				label: "QA vision meeting, Tue, Oct 20, 2026, 7:00 PM CDT",
+				label: "QA vision meeting, Tue, Oct 20, 2026, 7:00 PM CT",
 				started: false,
 			}),
 		),
@@ -73,7 +73,7 @@ test("INV-evry-open-meeting: with an upcoming meeting open, Evry is told that me
 		kind: "meeting",
 		id: meeting,
 		label: "QA vision meeting",
-		when: "Tue, Oct 20, 2026, 7:00 PM CDT",
+		when: "Tue, Oct 20, 2026, 7:00 PM CT",
 	});
 	assert.deepEqual(
 		card.review.changes.map((x) => [x.field, x.after]),
@@ -125,7 +125,7 @@ test("INV-evry-open-meeting-walk-in: with a past meeting open, Evry is told it h
 			JSON.stringify({
 				kind: "meeting",
 				id: meeting,
-				label: "Vision night, Tue, Oct 6, 2026, 7:00 PM CDT",
+				label: "Vision night, Tue, Oct 6, 2026, 7:00 PM CT",
 				started: true,
 			}),
 		),
@@ -139,7 +139,7 @@ test("INV-evry-open-meeting-walk-in: with a past meeting open, Evry is told it h
 			field(asked, "attendance"),
 			field(asked, "possibleDuplicates"),
 		],
-		["Tue, Oct 6, 2026, 7:00 PM CDT", "Luis", "attended (walk-in)", ["Luis (same name)"]],
+		["Tue, Oct 6, 2026, 7:00 PM CT", "Luis", "attended (walk-in)", ["Luis (same name)"]],
 	);
 	assert.deepEqual(await guests(meeting), [], "the meeting is unchanged before Approve");
 	assert.equal((await w.approve(c.A, card)).outcome, "completed");

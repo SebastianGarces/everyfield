@@ -344,7 +344,7 @@ test("AC:ADR1-011 an Owner or Admin enrolls a live pipeline person through a rev
 			["startedOn", "Feb 2, 2026"],
 			["expectedEndOn", "Aug 31, 2027"],
 			["programStage", "Assimilating"],
-			["nextMeeting", "Tue, Dec 1, 2026, 7:00 PM (America/Chicago)"],
+			["nextMeeting", "Tue, Dec 1, 2026, 7:00 PM CT"],
 		],
 	);
 	assert.equal((await program("dana")).enrollments.length, 1);
@@ -457,7 +457,7 @@ test("AC:ADR1-011 the current director updates an enrollment: unnamed fields, th
 	assert.deepEqual(card.review.changes, [
 		{ field: "cohort", before: "Fall cohort", after: "Winter cohort" },
 		{ field: "programStage", before: "Assimilating", after: "Training and planning" },
-		{ field: "nextMeeting", before: null, after: "Thu, Dec 3, 2026, 9:30 AM (America/Chicago)" },
+		{ field: "nextMeeting", before: null, after: "Thu, Dec 3, 2026, 9:30 AM CT" },
 	]);
 	const stale = await r.prepare(who.ana, op, { enrollmentId: before.id, changes: { cohort: "Stale cohort" } });
 	const pipelineStage = async () =>

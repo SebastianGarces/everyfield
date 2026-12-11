@@ -1,4 +1,5 @@
 import { tenantOwner } from "@everyfield/contracts/access";
+import { churchClock } from "@everyfield/contracts/common";
 import { invitationListResult, seatListResult } from "@everyfield/contracts/identity";
 import type { z } from "zod";
 import type { SeatsRead } from "./server";
@@ -16,14 +17,10 @@ export type WorkspaceKind = "plant" | "sending_church" | "sending_network";
 export const ROLE_NAME: Record<Seat["role"], string> = { owner: "Owner", admin: "Admin", member: "Member" };
 
 export function formatMoment(instant: string, zone: string): string {
-	return new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		timeZoneName: "short",
-	}).format(new Date(instant));
+	const date = new Intl.DateTimeFormat("en-US", { timeZone: zone, month: "short", day: "numeric" }).format(
+		new Date(instant),
+	);
+	return `${date}, ${churchClock(instant, zone)}`;
 }
 
 export function joinedText(seat: Seat, zone: string): string {

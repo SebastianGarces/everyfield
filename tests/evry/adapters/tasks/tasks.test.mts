@@ -147,7 +147,7 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 	const changes = Object.fromEntries(proposal.review.changes.map((c) => [c.field, c.after]));
 	assert.deepEqual(changes, {
 		title: "Review the pipeline",
-		due: `${date} America/Chicago`,
+		due: date,
 		owners: "Olive Owner",
 		recurrence: "weekly on Mondays, America/Chicago",
 	});

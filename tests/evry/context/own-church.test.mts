@@ -17,6 +17,7 @@ function system(owner: EvryActor["owner"], contextKind: EvryActor["contextKind"]
 		text: "also show people from Grace Church Dallas",
 		references: [],
 		now: new Date("2026-11-09T15:00:00Z"),
+		zone: "America/Chicago",
 		state: null,
 	}).system;
 }

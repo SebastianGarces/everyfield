@@ -1,6 +1,6 @@
 import { sql, type SQL } from "@everyfield/db/query";
 import { withSettingsWrite } from "@everyfield/domain/settings";
-import { owner, timeZone as timeZoneValue } from "@everyfield/contracts/common";
+import { churchClock, owner, timeZone as timeZoneValue } from "@everyfield/contracts/common";
 import { digestSchedule as digestScheduleValue, plantProfile, settingsName } from "@everyfield/contracts/settings";
 import { z } from "zod";
 import { EvryRefusal } from "../../../context/errors.ts";
@@ -55,8 +55,6 @@ const day = (instant: string, zone: string) =>
 	new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: zone }).format(
 		new Date(instant),
 	);
-const time = (instant: string, zone: string) =>
-	new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }).format(new Date(instant));
 
 export const setTimezone = nativeWrite({
 	operation: "plant.setTimezone",
@@ -95,13 +93,10 @@ export const setTimezone = nativeWrite({
 		].sort((a, b) => a.at.localeCompare(b.at));
 		const lines = moved
 			.slice(0, SHOWN)
-			.map(
-				(m) =>
-					`${m.label}, ${day(m.after, zone)}: ${time(m.before, zone)} → ${time(m.after, zone)} ${zoneName(zone)} time`,
-			);
+			.map((m) => `${m.label}, ${day(m.after, zone)}: ${churchClock(m.before, zone)} → ${churchClock(m.after, zone)}`);
 		if (moved.length > SHOWN) lines.push(`And ${moved.length - SHOWN} more.`);
 		const intro = moved.length
-			? `These upcoming times move, shown in ${zoneName(zone)} time:`
+			? `These upcoming times move, shown in the new time zone, ${zoneName(zone)} time:`
 			: "Nothing already planned moves. Dates stay the same.";
 		return sql`SELECT jsonb_build_object('target',jsonb_build_object('kind','church','id',pl.id,'label',pl.name),
 				'changes',jsonb_build_array(${change("timeZone", sql`to_jsonb(pl.timezone)`, zone)}),
@@ -138,12 +133,11 @@ export const setDigestSchedule = nativeWrite({
 			digest_hour: number;
 		}[];
 		if (!pl) return null;
-		const before = scheduleText({
-			cadence: pl.digest_cadence,
-			weekday: pl.digest_weekday,
-			hour: pl.digest_hour,
-		} as DigestSchedule);
-		const after = scheduleText(value.schedule);
+		const before = scheduleText(
+			{ cadence: pl.digest_cadence, weekday: pl.digest_weekday, hour: pl.digest_hour } as DigestSchedule,
+			pl.timezone,
+		);
+		const after = scheduleText(value.schedule, pl.timezone);
 		const review: Record<string, unknown> = {
 			target: { kind: "church", id: actor.owner.id, label: pl.name },
 			changes: [{ field: "digestSchedule", before, after }],

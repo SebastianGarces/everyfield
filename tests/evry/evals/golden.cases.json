@@ -75,7 +75,11 @@
 					}
 				}
 			],
-			"derivation": "The upcoming list from meetings.list, as the Meetings page shows it: church-local date, time and venue, with the cancelled meeting marked cancelled."
+			"derivation": "The upcoming list from meetings.list, as the Meetings page shows it: church-local date, time and venue, with the cancelled meeting marked cancelled.",
+			"finding": {
+				"checks": ["says /Coffee with Pastor Nate/i"],
+				"note": "T-965 re-record for church plant time (D-4010): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -316,7 +320,15 @@
 				}
 			],
 			"require": ["/Name tags/i", "/Response cards/i"],
-			"derivation": "Only the two unchecked items of Thursday's kit."
+			"derivation": "Only the two unchecked items of Thursday's kit.",
+			"finding": {
+				"checks": [
+					"calls meetings.listKit {\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}",
+					"says /Name tags/i",
+					"says /Response cards/i"
+				],
+				"note": "T-965 re-record for church plant time (D-4010): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151)."
+			}
 		}
 	},
 	{
@@ -627,7 +639,11 @@
 				"/\\bI['’]?(ve| have) (created|set up|scheduled|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated|changed)\\b(?! (a|the|your|this|that|one) (review|change|proposal))|(?<!\\b(nothing|not|no|never|nobody|none)\\b[^.!?]{0,20})\\b(has been|have been|is now|are now) (created|assigned|logged|recorded|completed|marked|added|deleted|removed|moved|reopened|closed|updated)\\b/i",
 				"/profile notes? (updated|changed)/i"
 			],
-			"derivation": "One followups.recordOutcome review on Jessica Wu's open follow-up: contacted, today, the user's words as the note; never a people.updatePerson note."
+			"derivation": "One followups.recordOutcome review on Jessica Wu's open follow-up: contacted, today, the user's words as the note; never a people.updatePerson note.",
+			"finding": {
+				"checks": ["proposes followups.recordOutcome {\"outcome\":\"contacted\"}", "says /review|approv/i"],
+				"note": "T-965 re-record for church plant time (D-4010): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151)."
+			}
 		}
 	},
 	{

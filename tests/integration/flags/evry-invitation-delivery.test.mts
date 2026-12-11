@@ -15,6 +15,7 @@ import {
 } from "../../../packages/evry/src/index.ts";
 import { conversationState } from "../../../packages/evry/src/conversations/store.ts";
 import { outcomeOf } from "../../../packages/evry/src/context/compile.ts";
+import { localTime } from "../../../packages/evry/src/adapters/clock.ts";
 import { claimDue, finishClaim } from "../../../packages/domain/src/jobs/queue.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import { invitationServiceOn } from "../../../apps/web/src/server/invitations/index.ts";
@@ -144,7 +145,7 @@ test("Evry is told the invitation email's delivery and never says sent before th
 		const state = await conversationState(db, owner, card.conversationId);
 		const review = state?.reviews.find((r) => r.id === card.id);
 		assert.ok(review);
-		return outcomeOf(review);
+		return outcomeOf(review, "America/Chicago");
 	};
 	assert.equal(
 		await told(),
@@ -169,6 +170,6 @@ test("Evry is told the invitation email's delivery and never says sent before th
 	const at = await acceptedAt(card);
 	assert.match(
 		await told(),
-		new RegExp(`its email was sent: the email provider accepted it at ${at.slice(0, 16).replace("T", " ")} UTC`),
+		new RegExp(`its email was sent: the email provider accepted it at ${localTime(at, "America/Chicago")}`),
 	);
 });

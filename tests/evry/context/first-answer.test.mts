@@ -22,6 +22,7 @@ function system(actor: Partial<EvryActor>) {
 		text: "What should I focus on this week?",
 		references: [],
 		now: new Date("2026-12-09T15:00:00Z"),
+		zone: "America/Chicago",
 		state: null,
 	}).system;
 }

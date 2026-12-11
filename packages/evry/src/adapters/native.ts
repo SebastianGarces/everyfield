@@ -1,7 +1,7 @@
 import type { Database } from "@everyfield/db/client";
 import { sql, type SQL } from "@everyfield/db/query";
 import type { digestSchedule } from "@everyfield/contracts/settings";
-import { localDate, localDateTime, owner } from "@everyfield/contracts/common";
+import { localDate, localDateTime, owner, zoneAbbr } from "@everyfield/contracts/common";
 import type { PeopleContext } from "@everyfield/contracts/people";
 import type { TaskReminders } from "@everyfield/domain/tasks";
 import { z } from "zod";
@@ -29,13 +29,14 @@ export const rowId = z.string().refine((value) => z.uuid().safeParse(value).succ
 export const anySeat = (actor: EvryActor) => plantSeat(actor) || organizationSeat(actor) || accountContext(actor);
 
 const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
-const hourText = (hour: number) => `${hour % 12 || 12}:00 ${hour < 12 ? "AM" : "PM"}`;
-export const scheduleText = (s: z.infer<typeof digestSchedule>) =>
+const hourText = (hour: number, zone: string) =>
+	`${hour % 12 || 12}:00 ${hour < 12 ? "AM" : "PM"} ${zoneAbbr(zone, new Date())}`;
+export const scheduleText = (s: z.infer<typeof digestSchedule>, zone: string) =>
 	s.cadence === "off"
 		? "Off"
 		: s.cadence === "daily"
-			? `Daily at ${hourText(s.hour)}`
-			: `Weekly on ${WEEKDAYS[s.weekday]} at ${hourText(s.hour)}`;
+			? `Daily at ${hourText(s.hour, zone)}`
+			: `Weekly on ${WEEKDAYS[s.weekday]} at ${hourText(s.hour, zone)}`;
 
 export const ownContext = (context: PeopleContext, accountId: string) => ({
 	session: context.session,

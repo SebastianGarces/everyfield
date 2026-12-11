@@ -2,11 +2,13 @@ import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { Database } from "@everyfield/db/client";
 import { generateText, Output, type ModelMessage } from "ai";
 import { sql } from "@everyfield/db/query";
-import { counted } from "@everyfield/contracts/common";
+import { churchDay, counted, localChurchClock } from "@everyfield/contracts/common";
+import { OVERSIGHT_SLOT } from "@everyfield/domain/notifications";
 import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import type { InvitationDelivery } from "@everyfield/contracts/identity";
 import { z } from "zod";
 import type { Catalog } from "../catalog/catalog.ts";
+import { localTime } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { verifyArticles, verifyPage } from "../adapters/wiki/reads/index.ts";
 import { verifyMeeting } from "../adapters/meetings/reads/index.ts";
@@ -46,7 +48,7 @@ export async function classifyRequest(model: LanguageModelV4, text: string, sign
 		...classifierCall(model, text, signal),
 		output: Output.object({ schema: requestKind }),
 		system:
-			"Classify the user's request to EveryField's church-planting assistant. pastoral_boundary: the user asks for pastoral or Biblical counsel, a prayer to be written, or a judgment of a named person's spiritual readiness, maturity or suitability, such as whether someone is spiritually ready to lead. capabilities: the user asks only what the assistant can do in general, such as what it can do or help with, and names nothing to read, find or change. application: anything else, including any request to read, find, change or set something, questions about the church's records, templates, tags, checklists, Wiki, settings or notifications, planning the church's work, such as what to focus on this week, short replies such as yes, records that merely mention prayer, questions about who is in a People stage or who is ready for the pipeline's next step, such as who is ready to be interviewed, and questions about the church's launch, its Launch plan or its phase readiness, such as whether the church is ready to launch or to move to the next phase.",
+			"Classify the user's request to EveryField's church-planting assistant. pastoral_boundary: the user asks for pastoral or Biblical counsel, a prayer to be written, or a judgment of a named person's spiritual readiness, maturity or suitability, such as whether someone is spiritually ready to lead. capabilities: the user asks only what the assistant can do in general, such as what it can do or help with, and names nothing to read, find or change. application: anything else, including any request to read, find, change or set something, questions about the church's records, templates, tags, checklists, Wiki, settings or notifications, planning the church's work, such as what to focus on this week, asking where to start or what to do first, short replies such as yes, records that merely mention prayer, questions about who is in a People stage or who is ready for the pipeline's next step, such as who is ready to be interviewed, and questions about the church's launch, its Launch plan or its phase readiness, such as whether the church is ready to launch or to move to the next phase.",
 	});
 	if (first.output.kind !== "pastoral_boundary") return { kind: first.output.kind, usage: first.usage };
 	const second = await generateText({
@@ -674,7 +676,6 @@ const PRIVATE_CARE =
 	"Private care, such as care notes about a person, stays in the Everyfield app: no tool reads it. When asked about it, call no tool and look no one up: say private care is only in the app, and never say whether any exists.";
 const EMAIL_HANDOFF = new Set(["communication.saveDraft", "communication.sendReviewed"]);
 
-const when = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
 const RESEND_ON_SEATS = "it can be resent from Settings, Seats and invitations";
 const NOT_SENT_BECAUSE: Record<Extract<InvitationDelivery, { state: "not_sent" }>["reason"], string> = {
 	refused: "the email provider refused it",
@@ -682,19 +683,19 @@ const NOT_SENT_BECAUSE: Record<Extract<InvitationDelivery, { state: "not_sent" }
 	bounced: "the email bounced",
 	blocked: "the address is blocked after an earlier bounce or complaint",
 };
-function invitationEmail(d: InvitationDelivery): string {
+function invitationEmail(d: InvitationDelivery, zone: string): string {
 	switch (d.state) {
 		case "sending":
 			return "the invitation is saved; its email is still sending and has not been sent yet";
 		case "sent":
-			return `the invitation is saved; its email was sent: the email provider accepted it at ${when(new Date(d.at))}`;
+			return `the invitation is saved; its email was sent: the email provider accepted it at ${localTime(d.at, zone)}`;
 		case "delayed":
 			return `the invitation is saved, but its email has not gone out after 10 minutes, so it is delayed and not sent; ${RESEND_ON_SEATS}`;
 		case "not_sent":
 			return `the invitation is saved, but its email was not sent (${NOT_SENT_BECAUSE[d.reason]}); ${RESEND_ON_SEATS}`;
 	}
 }
-export function outcomeOf(r: ReviewOutcome): string {
+export function outcomeOf(r: ReviewOutcome, zone: string): string {
 	const email = r.operation.startsWith("communication.") && r.operation !== "communication.saveDraft";
 	if (r.status === "pending")
 		return `waiting for the user's review: nothing changed${email ? " and nothing was sent" : ""} yet`;
@@ -706,10 +707,10 @@ export function outcomeOf(r: ReviewOutcome): string {
 		if (report?.kind === "schedule" && report.confirmation !== "refused") {
 			const delivered = r.delivery && r.delivery.total > 0 && r.delivery.delivered === r.delivery.total;
 			return report.waiting
-				? `approved and applied: the email waits in Everyfield for its send time (${report.scheduledAt}); not sent yet`
+				? `approved and applied: the email waits in Everyfield for its send time (${localTime(report.scheduledAt, zone)}); not sent yet`
 				: `approved and applied: sent to the email service, which accepted it for ${report.accepted}${report.unknown ? ` and has not answered for ${report.unknown}` : ""}; ${delivered ? "delivered" : "delivery not confirmed yet"}`;
 		}
-		if (r.invitationDelivery) return `approved and applied: ${invitationEmail(r.invitationDelivery)}`;
+		if (r.invitationDelivery) return `approved and applied: ${invitationEmail(r.invitationDelivery, zone)}`;
 		return `approved and applied${r.operation === "communication.saveDraft" ? ": the draft is saved, not sent" : ""}`;
 	}
 	if (r.outcome === "refused")
@@ -717,7 +718,9 @@ export function outcomeOf(r: ReviewOutcome): string {
 	if (r.outcome === "unknown") return "approved; whether it was applied is not known yet";
 	return "approved and waiting to run";
 }
-function savedFacts(state: ConversationState | null) {
+const oversightDigestTime = (zone: string, now: Date) =>
+	`Each oversight digest goes out at ${localChurchClock(churchDay(now, zone), `${String(OVERSIGHT_SLOT.hour).padStart(2, "0")}:00`, zone)}, the organization's own zone. Write its send time that way.`;
+function savedFacts(state: ConversationState | null, zone: string) {
 	if (!state) return "";
 	const lines: string[] = [];
 	if (state.attachments.length)
@@ -725,9 +728,9 @@ function savedFacts(state: ConversationState | null) {
 			"Files attached in this conversation (use a file only by its attachmentId from this list):",
 			...state.attachments.map(
 				(a) =>
-					`- ${scrub(JSON.stringify(a.name))} attachmentId ${a.id}, attached ${when(a.attachedAt)}: ${
+					`- ${scrub(JSON.stringify(a.name))} attachmentId ${a.id}, attached ${localTime(a.attachedAt, zone)}: ${
 						a.status === "available"
-							? `available until ${when(present(a.availableUntil))}`
+							? `available until ${localTime(present(a.availableUntil), zone)}`
 							: a.status === "replaced"
 								? "replaced by a newer file with the same name"
 								: a.status === "used"
@@ -741,7 +744,7 @@ function savedFacts(state: ConversationState | null) {
 			"Review cards in this conversation, oldest first (exact app records; they stay true when earlier messages are out of view):",
 			...state.reviews.map(
 				(r) =>
-					`- ${r.operation}${r.review.target ? ` for ${scrub(JSON.stringify(r.review.target.label))}` : ""} (proposalId ${r.id}): ${outcomeOf(r)}`,
+					`- ${r.operation}${r.review.target ? ` for ${scrub(JSON.stringify(r.review.target.label))}` : ""} (proposalId ${r.id}): ${outcomeOf(r, zone)}`,
 			),
 			"Never prepare a change again that is listed as applied. When the user asks whether something was done or sent, answer from this list.",
 		);
@@ -755,6 +758,7 @@ export function compileContext(input: {
 	text: string;
 	references: readonly VerifiedReference[];
 	now: Date;
+	zone: string;
 	state?: ConversationState | null;
 	settingsGuidance?: boolean;
 	residency?: Residency;
@@ -847,9 +851,9 @@ export function compileContext(input: {
 		input.actor.owner.kind === "organization" && ops.has("wiki.search") ? ORGANIZATION_WIKI : "",
 		ops.has("wiki.contextGuide") ? PAGE_GUIDE_RULE : "",
 		...guidance,
-		`Context: ${input.actor.contextKind}. Current time (trusted server clock): ${input.now.toISOString()}.`,
+		`Context: ${input.actor.contextKind}. Current time (trusted server clock): ${input.now.toISOString()}.${ops.has("notifications.previewOversightDigest") ? ` ${oversightDigestTime(input.zone, input.now)}` : ""}`,
 		describeCatalog(input.catalog),
-		savedFacts(input.state ?? null),
+		savedFacts(input.state ?? null, input.zone),
 		input.catalog.withheld.length
 			? "When asked about something this seat does not include, say that sentence as written and never answer it from other records."
 			: "",

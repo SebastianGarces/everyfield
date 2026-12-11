@@ -19,25 +19,21 @@ after(teardown);
 const adapter = (operation: string) =>
 	READ_DOMAINS.meetings.find((a) => a.operation === operation) as ReadAdapter<unknown>;
 const read = (who: EvryActor, operation: string, input: unknown) => invokeRead(db, who, adapter(operation), input);
-const zoneShort = (date: string, time: string) =>
-	new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeZoneName: "short" })
-		.formatToParts(new Date(`${date}T${time}:00-06:00`))
-		.find((p) => p.type === "timeZoneName")!.value;
+
+const whenText = (date: string, clock: string) =>
+	`${new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}, ${clock} CT`;
 
 test("AC:GAP-EVR-408 INV-meetings-upcoming: upcoming meetings list church-local date, time and venue, soonest first, with the cancelled one marked cancelled", async () => {
 	const r = await read(owner, "meetings.list", { window: "upcoming" });
 	assert.equal(r.status, "available");
 	assert.deepEqual(
-		r.rows.map((m) => [m.label, m.fields.status, m.fields.date, m.fields.time, m.fields.venue]),
+		r.rows.map((m) => [m.label, m.fields.status, m.fields.when, m.fields.venue]),
 		[
-			["Newcomer lunch", "cancelled", localDate(1), "12:00", null],
-			["Vision night", "planning", localDate(2), "19:00", "Coffee shop"],
-			["Team training", "planning", localDate(7), "18:30", "Coffee shop"],
+			["Newcomer lunch", "cancelled", whenText(localDate(1), "12:00 PM"), null],
+			["Vision night", "planning", whenText(localDate(2), "7:00 PM"), "Coffee shop"],
+			["Team training", "planning", whenText(localDate(7), "6:30 PM"), "Coffee shop"],
 		],
 	);
-	const vision = r.rows[1]!;
-	assert.equal(vision.fields.zone, "America/Chicago");
-	assert.match(String(vision.fields.when), new RegExp(`7:00 PM ${zoneShort(localDate(2), "19:00")}$`));
 	assert.equal(r.total, 3);
 });
 
@@ -49,8 +45,8 @@ test("BUG-A11 INV-meetings-next: the next meeting is the soonest upcoming one st
 	const upcoming = await read(owner, "meetings.list", { window: "upcoming" });
 	const next = upcoming.rows.find((r) => r.fields.status !== "cancelled")!;
 	assert.deepEqual(
-		[next.id, next.label, next.fields.date, next.fields.time],
-		[seeded.vision.id, "Vision night", localDate(2), "19:00"],
+		[next.id, next.label, next.fields.when],
+		[seeded.vision.id, "Vision night", whenText(localDate(2), "7:00 PM")],
 	);
 	assert.ok(!upcoming.rows.some((r) => [seeded.first.id, seeded.middle.id, seeded.last.id].includes(r.id)));
 });

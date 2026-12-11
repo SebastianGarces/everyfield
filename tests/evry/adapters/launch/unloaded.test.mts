@@ -53,6 +53,7 @@ test("INV-launch-unloaded: a context that offers the Launch reads tells the mode
 			text: "How many days until Launch Sunday?",
 			references: [],
 			now: new Date("2026-11-02T12:00:00Z"),
+			zone: "America/Chicago",
 		});
 		assert.ok(
 			system.includes(`When a launch read says the plan couldn't be loaded, reply: ${LAUNCH_RULES.unloaded}`),

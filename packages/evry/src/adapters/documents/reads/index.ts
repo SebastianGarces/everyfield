@@ -22,6 +22,7 @@ import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 import { FIELD_SOURCE, FILE_FORMAT, fillInput, fillRefusal, fillRequest, type FillInput } from "../fill.ts";
+import { localTime, ownerZone } from "../../clock.ts";
 import { accountContext, discoveryPlanter, rowId } from "../../native.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { documentText } from "./text.ts";
@@ -483,11 +484,11 @@ export const preview: ReadAdapter<FillInput> = {
 	},
 };
 
-const fileRow = (f: z.infer<typeof generatedDocument>, extra: SourceRow["fields"] = {}): SourceRow => ({
+const fileRow = (f: z.infer<typeof generatedDocument>, zone: string, extra: SourceRow["fields"] = {}): SourceRow => ({
 	kind: "file",
 	id: f.id,
 	label: f.savedTemplateName,
-	fields: { format: FILE_FORMAT[f.format], madeAt: f.generatedAt, state: "Ready", ...extra },
+	fields: { format: FILE_FORMAT[f.format], madeAt: localTime(f.generatedAt, zone), state: "Ready", ...extra },
 });
 const HISTORY_LIMIT = 100;
 const historyInput = z.strictObject({
@@ -504,10 +505,11 @@ export const historyList: ReadAdapter<z.infer<typeof historyInput>> = {
 		const raw: unknown = {};
 		const found = await (await files())["history.list"](tx, actor.authority, raw);
 		const all = found.status === "ok" ? found.value.entries : [];
+		const zone = await ownerZone(tx, actor);
 		const words = input.title?.toLowerCase().split(/\s+/) ?? [];
 		const rows = all
 			.filter((f) => words.every((w) => f.savedTemplateName.toLowerCase().includes(w)))
-			.map((f) => fileRow(f));
+			.map((f) => fileRow(f, zone));
 		const partial = all.length >= HISTORY_LIMIT;
 		return reply("documents.history.list", {
 			rows,
@@ -535,7 +537,7 @@ export const historyGet: ReadAdapter<z.infer<typeof fileInput>> = {
 		return reply("documents.history.get", {
 			rows: file
 				? [
-						fileRow(file, {
+						fileRow(file, await ownerZone(tx, actor), {
 							size: file.byteCount,
 							name: file.downloadName,
 							fromDocument: file.source ? `Version ${file.source.revision}` : null,
@@ -556,7 +558,7 @@ export const download: ReadAdapter<z.infer<typeof fileInput>> = {
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const file = await readyFile(tx, actor, input.fileId);
 		return reply("documents.download", {
-			rows: file ? [fileRow(file, { href: `/documents/files/${file.id}` })] : [],
+			rows: file ? [fileRow(file, await ownerZone(tx, actor), { href: `/documents/files/${file.id}` })] : [],
 		});
 	},
 };

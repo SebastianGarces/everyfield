@@ -28,6 +28,7 @@ const messages = (history: ConversationEvent[]) =>
 		text: PEOPLE,
 		references: [],
 		now: new Date("2026-12-03T15:00:00Z"),
+		zone: "America/Chicago",
 		state: null,
 	}).messages.map((m) => [m.role, m.content]);
 

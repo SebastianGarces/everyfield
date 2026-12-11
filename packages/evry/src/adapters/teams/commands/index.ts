@@ -7,6 +7,7 @@ import {
 	trainingReader,
 	trainingWriter,
 } from "@everyfield/domain/teams";
+import { localChurchClock } from "@everyfield/contracts/common";
 import { scheduleMeetingRequest } from "@everyfield/contracts/meetings";
 import { MINISTRY_RESPONSIBILITIES } from "@everyfield/contracts/intelligence";
 import {
@@ -42,6 +43,7 @@ import {
 } from "@everyfield/contracts/teams/responsibilities";
 import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
+import { ownerZone } from "../../clock.ts";
 import { recordId } from "../ids.ts";
 import { savedRevision, type EffectResult, type ReviewContext, type ReviewedWrite } from "../../../proposals/types.ts";
 import type { WriteTx } from "@everyfield/domain/access";
@@ -420,11 +422,12 @@ const scheduleMeeting = reviewed({
 		subtype: z.enum(["regular", "training", "planning", "special", "rehearsal"]).optional(),
 		title: z.string().trim().min(1).max(200).optional(),
 	}),
-	review: (actor, value) => {
+	async review(actor, value, { db }) {
 		const facts = Object.fromEntries(Object.entries(value).filter(([field]) => field !== "teamId"));
+		const shown = { ...facts, time: localChurchClock(value.date, value.time, await ownerZone(db, actor)) };
 		return sql`SELECT ${review(
 			teamTarget,
-			changes(...Object.entries(facts).map(([field, after]) => change(field, sql`'null'::jsonb`, json(after)))),
+			changes(...Object.entries(shown).map(([field, after]) => change(field, sql`'null'::jsonb`, json(after)))),
 		)} AS review,
 			${args(null, sql`${json({ type: "team_meeting", ...facts })}||jsonb_build_object('teamId',t.id)`)} AS args
 			${ministry(actor, value.teamId)} AND t.archived_at IS NULL`;

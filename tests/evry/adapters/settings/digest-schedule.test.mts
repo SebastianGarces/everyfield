@@ -145,7 +145,7 @@ test("INV-church-digest-schedule the Owner's Monday 8 AM review changes nothing 
 	assert.equal(proposal.status, "pending");
 	assert.deepEqual(proposal.review.target, { kind: "church", id: PLANT, label: "Hope Fellowship" });
 	assert.deepEqual(proposal.review.changes, [
-		{ field: "digestSchedule", before: "Weekly on Sundays at 4:00 PM", after: "Weekly on Mondays at 8:00 AM" },
+		{ field: "digestSchedule", before: "Weekly on Sundays at 4:00 PM CT", after: "Weekly on Mondays at 8:00 AM CT" },
 	]);
 	assert.deepEqual(proposal.review.notes, NOTES);
 	assert.equal(proposal.review.refusal, undefined);
@@ -172,14 +172,14 @@ test("INV-church-digest-schedule the Owner's Monday 8 AM review changes nothing 
 
 	const planterDigest = NOTIFICATION_READS.find((r) => r.operation === "notifications.previewPlanterDigest")!;
 	const next = await invokeRead(church.db, owner, planterDigest as never, {});
-	assert.match(String(next.rows[0]?.fields.sendsAt), /^Mon, [A-Z][a-z]{2} \d{1,2}, 8:00\sAM$/);
+	assert.match(String(next.rows[0]?.fields.sendsAt), /^Mon, [A-Z][a-z]{2} \d{1,2}, 8:00 AM CT$/);
 });
 
 test("INV-church-digest-schedule the Admin's review to daily at 7 AM saves what it shows", async () => {
 	const admin = church.actors.admin;
 	const proposal = await (await turn(admin))({ cadence: "daily", hour: 7 });
 	assert.deepEqual(proposal.review.changes, [
-		{ field: "digestSchedule", before: "Weekly on Mondays at 8:00 AM", after: "Daily at 7:00 AM" },
+		{ field: "digestSchedule", before: "Weekly on Mondays at 8:00 AM CT", after: "Daily at 7:00 AM CT" },
 	]);
 	assert.deepEqual(proposal.review.notes, NOTES);
 	assert.equal((await approve(admin, proposal)).outcome, "completed");
@@ -192,7 +192,7 @@ test("INV-church-digest-schedule the Admin's review to daily at 7 AM saves what 
 test("INV-church-digest-schedule turning it off saves Off; asking for the schedule it already has can't be approved and writes nothing", async () => {
 	const owner = church.actors.owner;
 	const off = await (await turn(owner))({ cadence: "off" });
-	assert.deepEqual(off.review.changes, [{ field: "digestSchedule", before: "Daily at 7:00 AM", after: "Off" }]);
+	assert.deepEqual(off.review.changes, [{ field: "digestSchedule", before: "Daily at 7:00 AM CT", after: "Off" }]);
 	assert.equal((await approve(owner, off)).outcome, "completed");
 	assert.equal((await schedule())!.cadence, "off");
 

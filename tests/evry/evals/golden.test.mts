@@ -1530,7 +1530,7 @@ test("INV-evry-golden: the seeded church holds the records the factual cases che
 		[
 			[
 				"Oversight digest: 6 activities, Nov 8, 2026 to Nov 9, 2026",
-				{ sendsAt: "Tue, Nov 10, 7:00 AM", from: "2026-11-08", to: "2026-11-09", cadence: "daily", sent: true },
+				{ sendsAt: "Tue, Nov 10, 7:00 AM CT", from: "2026-11-08", to: "2026-11-09", cadence: "daily", sent: true },
 			],
 			["Hope Fellowship: 6 activities on Nov 8, 2026.", {}],
 		],

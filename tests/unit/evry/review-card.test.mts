@@ -290,9 +290,9 @@ test("INV-notification-card: a notifications card shows only the viewer's own no
 			lines: ["Weekly on Mondays at 8:00 AM", "Daily at 8:00 AM"],
 		},
 		"notifications.oversightDigestCadence.set": {
-			changes: [change("oversight_digest.cadence", slot("weekly"), slot("daily"))],
+			changes: [change("oversight_digest.cadence", "Weekly on Mondays at 7:00 AM ET", "Daily at 7:00 AM ET")],
 			subject: "Your oversight digest",
-			lines: ["Daily at 8:00 AM", "Weekly on Mondays at 8:00 AM"],
+			lines: ["Daily at 7:00 AM ET", "Weekly on Mondays at 7:00 AM ET"],
 		},
 	};
 	for (const [operation, { changes, subject, lines }] of Object.entries(cards))

@@ -1,5 +1,6 @@
 import type { Transaction } from "@everyfield/db/client";
 import { meetingsReader } from "@everyfield/domain/meetings";
+import { localChurchClock } from "@everyfield/contracts/common";
 import { responsibilityReader, teamsReader, trainingReader } from "@everyfield/domain/teams";
 import {
 	getTeamRequest,
@@ -28,6 +29,7 @@ import { EvryRefusal } from "../../../context/errors.ts";
 import { personRow } from "../../../catalog/person-row.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 import { verifyPeople } from "../../people/reads/index.ts";
+import { localTime, ownerZone } from "../../clock.ts";
 import { recordId } from "../ids.ts";
 
 const inPlant = (actor: EvryActor) => actor.owner.kind === "plant" && actor.role !== null;
@@ -504,27 +506,34 @@ export const TEAMS_READS = [
 			"One ministry's change history: edits, roles added or retired, people placed or leaving, newest first.",
 		input: teamHistoryRequest.extend({ teamId }),
 		run: (tx, actor, input) => teamsReader.listHistory(tx, actor.authority, input),
-		rows: (value: {
-			entries: {
-				id: string;
-				kind: string;
-				occurredAt: string;
-				actorName: string | null;
-				about: { personName: string | null; roleName: string } | null;
-			}[];
-		}) => ({
-			rows: value.entries.map((e): SourceRow => ({
-				kind: "activity",
-				id: e.id,
-				label: e.kind,
-				fields: {
-					at: e.occurredAt,
-					by: e.actorName,
-					person: e.about?.personName ?? null,
-					role: e.about?.roleName ?? null,
-				},
-			})),
-		}),
+		rows: async (
+			value: {
+				entries: {
+					id: string;
+					kind: string;
+					occurredAt: string;
+					actorName: string | null;
+					about: { personName: string | null; roleName: string } | null;
+				}[];
+			},
+			actor,
+			tx,
+		) => {
+			const zone = await ownerZone(tx, actor);
+			return {
+				rows: value.entries.map((e): SourceRow => ({
+					kind: "activity",
+					id: e.id,
+					label: e.kind,
+					fields: {
+						at: localTime(e.occurredAt, zone),
+						by: e.actorName,
+						person: e.about?.personName ?? null,
+						role: e.about?.roleName ?? null,
+					},
+				})),
+			};
+		},
 	}),
 	read({
 		operation: "teams.listRoles",
@@ -700,7 +709,14 @@ export const TEAMS_READS = [
 				limit: 24,
 			}) as Promise<TeamsReply<unknown>>,
 		rows: (value: {
-			items: { id: string; displayTitle: string; status: string; localDate: string; localTime: string }[];
+			items: {
+				id: string;
+				displayTitle: string;
+				status: string;
+				localDate: string;
+				localTime: string;
+				zone: string;
+			}[];
 			total: number;
 			next: number | null;
 		}) => ({
@@ -708,7 +724,7 @@ export const TEAMS_READS = [
 				kind: "meeting",
 				id: m.id,
 				label: m.displayTitle,
-				fields: { date: m.localDate, time: m.localTime, status: m.status },
+				fields: { date: m.localDate, time: localChurchClock(m.localDate, m.localTime, m.zone), status: m.status },
 			})),
 			total: value.total,
 			next: value.next,
