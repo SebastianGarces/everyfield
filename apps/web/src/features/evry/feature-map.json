@@ -311,7 +311,7 @@
 		},
 		{
 			"id": "evry.review",
-			"says": "A change Evry prepared, shown with old and new values: Approve runs it once, Revise replaces it, Cancel ends it. Nothing changes until you approve. Once saved or canceled, a line under it says what happened.",
+			"says": "A change Evry prepared, shown with old and new values: Approve runs it once, Revise replaces it, Cancel ends it. Nothing changes until you approve. Once saved or canceled, a line under it says so.",
 			"routes": [],
 			"endpoints": [
 				"/api/evry/proposals/[id]",
