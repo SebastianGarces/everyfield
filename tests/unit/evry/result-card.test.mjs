@@ -134,7 +134,7 @@ test("a message read is a Messages card with the send time, no person wording an
 	assert.deepEqual(
 		view.rows.map((r) => [r.name, r.line, r.avatar, r.href]),
 		[
-			["Friday note", "Sends Fri, Nov 6, 9:00 AM CST", null, null],
+			["Friday note", "Sends Fri, Nov 6, 9:00 AM CT", null, null],
 			["Untitled draft", "Draft", null, null],
 		],
 	);
@@ -585,7 +585,7 @@ test("INV-result-card-tasks: task rows say due, owner and overdue in words and o
 			["Research sound systems", "Needs owner", null, "task", `/tasks?task=${P1}`],
 			[
 				"Pray for the launch",
-				"Due Nov 15, 9:30 AM · Yours",
+				"Due Nov 15, 9:30 AM CT · Yours",
 				{ kind: "status", text: "In progress", warn: false },
 				"task",
 				`/tasks?task=${P2}`,
@@ -835,6 +835,66 @@ test("INV-meetings-list: a meetings list row says when and where in the church's
 	);
 });
 
+test('INV-result-card-zones: every time whose saved value names a zone reads as "7:00 PM CT", and one saved without a zone gains none', () => {
+	const line = (operation, kind, fields, churchZone) => {
+		const view = cardView(
+			operation,
+			result(operation, [{ kind, id: H, label: "Row", fields }]),
+			null,
+			undefined,
+			churchZone,
+		);
+		return (view.lead ?? view.rows[0]).line;
+	};
+	const due = (value) => line("tasks.list", "task", { due: value });
+	const followUp = (value) => line("tasks.listFollowUps", "follow_up", { owners: "you", due: value });
+	const meeting = (when, zone, churchZone) => line("meetings.list", "meeting", { when, zone }, churchZone);
+	const activity = (when, churchZone) => line("dashboard.activity", "activity", { by: "Ana", when }, churchZone);
+	const about = (startsAt, churchZone) => line("communication.forMeeting", "meeting", { startsAt }, churchZone);
+	const sent = (fields) => line("communication.forMeeting", "message", fields);
+	const chicago = "America/Chicago";
+	const cases = [
+		[due("2026-12-09 15:00 America/Chicago"), "Due Dec 9, 3:00 PM CT"],
+		[due("2026-07-09 15:00 America/Chicago"), "Due Jul 9, 3:00 PM CT"],
+		[due("2026-12-09 00:05 America/New_York"), "Due Dec 9, 12:05 AM ET"],
+		[due("2026-07-09 12:00 America/Phoenix"), "Due Jul 9, 12:00 PM MST"],
+		[due("2026-12-09 15:00"), "Due Dec 9, 3:00 PM"],
+		[due("2026-12-09"), "Due Dec 9"],
+		[followUp("2026-12-09 15:00 America/Chicago"), "Yours · Due Dec 9, 3:00 PM CT"],
+		[followUp("2026-12-09"), "Yours · Due Dec 9"],
+		[meeting("Thu, Nov 12, 2026, 7:00 PM CST", chicago), "Thu, Nov 12, 2026, 7:00 PM CT"],
+		[meeting("Sun, Jul 12, 2026, 7:00 PM CDT", chicago), "Sun, Jul 12, 2026, 7:00 PM CT"],
+		[meeting("Thu, Nov 12, 2026, 7:00 PM EST", "America/New_York", chicago), "Thu, Nov 12, 2026, 7:00 PM ET"],
+		[meeting("Sun, Jul 12, 2026, 7:00 PM MST", "America/Phoenix", chicago), "Sun, Jul 12, 2026, 7:00 PM MST"],
+		[meeting("Thu, Nov 12, 2026, 7:00 PM CST", undefined, chicago), "Thu, Nov 12, 2026, 7:00 PM CT"],
+		[activity("Sat, Dec 5, 2026, 9:00 AM CST", chicago), "Ana · Sat, Dec 5, 2026, 9:00 AM CT"],
+		[activity("Sat, Dec 5, 2026, 9:00 AM CST", "America/New_York"), "Ana · Sat, Dec 5, 2026, 9:00 AM CST"],
+		[activity("Sat, Dec 5, 2026, 9:00 AM CST"), "Ana · Sat, Dec 5, 2026, 9:00 AM CST"],
+		[about("Thu 2026-11-12 19:00 America/Chicago"), "Thu, Nov 12 at 7:00 PM CT"],
+		[about("Thu 2026-11-12 19:00 CST", chicago), "Thu, Nov 12 at 7:00 PM CT"],
+		[about("Thu 2026-11-12 19:00", chicago), "Thu, Nov 12 at 7:00 PM"],
+		[sent({ state: "sent", sentAt: "2026-11-10 09:00 America/Chicago" }), "Sent · Sent 2026-11-10, 9:00 AM CT"],
+		[
+			sent({ state: "scheduled", scheduledFor: "2026-11-10 17:30 America/New_York" }),
+			"Scheduled · Sends 2026-11-10, 5:30 PM ET",
+		],
+		[
+			line("mail.suppression.listForSelf", "history", { at: "2026-11-10 09:00 America/Chicago", by: "Ana" }),
+			"2026-11-10, 9:00 AM CT · By Ana",
+		],
+		[
+			line("people.getImportReceipt", "file", { importedAt: "Sat, Nov 28, 2026, 11:00 AM CST" }, chicago),
+			"0 added · 0 skipped · 0 failed · Sat, Nov 28, 2026, 11:00 AM CT",
+		],
+	];
+	for (const [shown, expected] of cases) assert.equal(shown, expected);
+	assert.ok(
+		line("communication.deliveryTotals", "tally", { asOf: "2026-11-10 14:00 America/Chicago" }).endsWith(
+			"As of 2026-11-10, 2:00 PM CT",
+		),
+	);
+});
+
 test("INV-result-card-follow-ups: follow-up, contact log and account rows name owners, outcomes and roles in words", () => {
 	const follow = cardView(
 		"tasks.listFollowUpOwners",
@@ -1000,13 +1060,10 @@ test("INV-result-card-dates: calendar cards name the local date and time, the zo
 	assert.equal(fold.title, "Date check");
 	assert.deepEqual(
 		fold.rows.map((r) => [r.name, r.line, r.mark]),
-		[["Sun, Nov 1, 2026, 1:30 AM", "Happens twice · America/New_York", null]],
+		[["Sun, Nov 1, 2026, 1:30 AM ET", "Happens twice", null]],
 	);
 	const gap = date("calendar.resolve", { status: "nonexistent", local: "2027-03-14T02:30", zone: "America/New_York" });
-	assert.deepEqual(
-		[gap.rows[0].name, gap.rows[0].line],
-		["Sun, Mar 14, 2027, 2:30 AM", "Skipped by the clocks · America/New_York"],
-	);
+	assert.deepEqual([gap.rows[0].name, gap.rows[0].line], ["Sun, Mar 14, 2027, 2:30 AM ET", "Skipped by the clocks"]);
 	const exact = date("calendar.resolve", {
 		status: "exact",
 		local: "2026-11-20T09:00",
@@ -1015,7 +1072,7 @@ test("INV-result-card-dates: calendar cards name the local date and time, the zo
 	});
 	assert.deepEqual(
 		exact.rows.map((r) => [r.name, r.line, r.mark]),
-		[["Fri, Nov 20, 2026, 9:00 AM", "EST · America/New_York", null]],
+		[["Fri, Nov 20, 2026, 9:00 AM ET", null, null]],
 	);
 });
 

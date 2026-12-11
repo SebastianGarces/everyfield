@@ -1,5 +1,6 @@
 import "../runs-in/render.mjs";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import {
 	mailReport,
@@ -8,10 +9,13 @@ import {
 } from "../../../packages/contracts/src/communication/results.ts";
 import { mount, propsOf } from "./fake-dom.mts";
 
+const { createElement } = createRequire(new URL("../../../apps/web/package.json", import.meta.url))("react");
 const { ReviewCard } = await import("../../../apps/web/src/features/evry/review/ReviewCard.tsx");
 const { MAIL_CONSEQUENCE } = await import("../../../apps/web/src/features/evry/review/MailChanges.tsx");
 const { LEFT_OUT_REASON, MAIL_DISMISSED, RECIPIENT_OUTCOME, stoppedReason } =
 	await import("../../../apps/web/src/features/evry/review/model.ts");
+
+const { ChurchZoneContext } = await import("../../../apps/web/src/components/church-zone.ts");
 
 const NOW = "2026-10-21T12:00:00Z";
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -201,6 +205,52 @@ test("INV-mail-wording: before and around its result, an email card never says a
 		[REPORTED_BY_SERVICE, ...DEFERRED].sort(),
 		"only an earlier email the email service itself reported as delivered is named so",
 	);
+});
+
+test("INV-review-zones: a meeting review says its times in the church's zone under the title, before and after an edit, in the line once saved and in an invitation", async () => {
+	const when = (day: string) => `${day}, 2026, 7:00 PM`;
+	const inChicago = async (seed: ReturnType<typeof reviewed>) => {
+		const at = await mount(
+			() =>
+				createElement(
+					ChurchZoneContext,
+					{ value: "America/Chicago" },
+					createElement(ReviewCard, { proposalId: seed.id, target: null, seed: seed as never, church }),
+				),
+			{},
+		);
+		const text = at.text();
+		await at.unmount();
+		return text;
+	};
+	const review = {
+		target: { kind: "meeting", id: ID, label: "Vision night", when: `${when("Fri, Oct 23")} CDT` },
+		changes: [change("when", `${when("Thu, Nov 12")} CST`, `${when("Thu, Oct 22")} CDT`)],
+	};
+	const edited = await inChicago(reviewed("meetings.edit", [], { review }));
+	const saved = await inChicago(
+		reviewed("meetings.edit", [], {
+			review,
+			status: "approved",
+			approvedAt: "2026-10-20T12:00:00Z",
+			outcome: "completed",
+			receipt: { receiptId: ID, revision: "1" },
+		}),
+	);
+	const line = `Done. I changed the time of Vision night to ${when("Thu, Nov 12")} CT.`;
+	assert.ok(saved.includes(line), saved);
+	const invited = await inChicago(
+		reviewed("evry.prepareMeetingInvitation", [
+			change("meeting", { title: "Vision Night", when: `${when("Sat, Oct 24")} CDT`, venue: null, isNew: true }),
+		]),
+	);
+	for (const [text, day] of [
+		[edited, "Thu, Nov 12"],
+		[edited, "Thu, Oct 22"],
+		[edited, "Fri, Oct 23"],
+		[invited, "Sat, Oct 24"],
+	] as const)
+		assert.ok(text.includes(`${when(day)} CT`), `${day}: ${text}`);
 });
 
 const OTHER = "Nadia Other";

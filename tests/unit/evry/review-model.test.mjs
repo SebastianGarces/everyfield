@@ -30,6 +30,7 @@ import {
 	retryable,
 	reviseInput,
 	screenFor,
+	sendTimeFull,
 	shownChanges,
 	shownNotes,
 	showsBefore,
@@ -152,10 +153,10 @@ test("INV-review-tasks: task and follow-up reviews say their values in words and
 	assert.equal(valueText("outcome", "administrative_completion"), "Administrative completion");
 	assert.equal(valueText("channel", "phone"), "Phone call");
 	assert.equal(valueText("due", "2026-11-16 America/Chicago"), "Mon, Nov 16, 2026");
-	assert.equal(
-		valueText("occurredAt", "2026-11-13 14:05 America/Chicago"),
-		"Fri, Nov 13, 2026, 2:05 PM (Chicago time)",
-	);
+	assert.equal(valueText("occurredAt", "2026-11-13 14:05 America/Chicago"), "Fri, Nov 13, 2026, 2:05 PM CT");
+	assert.equal(valueText("due", "2026-07-13 14:05 America/Chicago"), "Mon, Jul 13, 2026, 2:05 PM CT");
+	assert.equal(valueText("due", "2026-07-13 14:05 America/Phoenix"), "Mon, Jul 13, 2026, 2:05 PM MST");
+	assert.equal(valueText("due", "2026-11-13 14:05"), "Fri, Nov 13, 2026, 2:05 PM");
 	assert.equal(valueText("recurrence", "weekly on Mondays, America/Chicago"), "Weekly on Mondays (America/Chicago)");
 	assert.equal(valueText("recurrence", null), "Doesn't repeat");
 	assert.equal(valueText("owners", null), "Needs owner");
@@ -412,6 +413,30 @@ test("INV-church-digest-review a church digest schedule review reads as the chur
 	assert.equal(valueText("digestSchedule", "Daily at 7:00 AM"), "Daily at 7:00 AM");
 	assert.deepEqual(editableChanges(schedule), []);
 	assert.equal(operationTitle(schedule.operation), "Change the church digest schedule");
+});
+
+test('INV-review-zones: finished meeting and send times read as "CT" only in the zone they were written for', () => {
+	const winter = "Thu, Nov 12, 2026, 7:00 PM";
+	const summer = "Sun, Jul 12, 2026, 7:00 PM";
+	for (const [value, zone, shown] of [
+		[`${winter} CST`, "America/Chicago", `${winter} CT`],
+		[`${summer} CDT`, "America/Chicago", `${summer} CT`],
+		[`${summer} EDT`, "America/New_York", `${summer} ET`],
+		[`${summer} MST`, "America/Phoenix", `${summer} MST`],
+		[`${winter} CST`, "America/New_York", `${winter} CST`],
+		[`${winter} CST`, undefined, `${winter} CST`],
+		[winter, "America/Chicago", winter],
+		[`${winter} (America/Chicago)`, "America/New_York", `${winter} CT`],
+		["not a time CST", "America/Chicago", "not a time CST"],
+	])
+		for (const field of ["when", "held", "nextMeeting"]) assert.equal(valueText(field, value, zone), shown);
+	for (const [at, zone, shown] of [
+		["2026-11-06T15:00:00Z", "America/Chicago", "Fri, Nov 6, 9:00 AM CT (Central Time)"],
+		["2026-07-10T14:00:00Z", "America/Chicago", "Fri, Jul 10, 9:00 AM CT (Central Time)"],
+		["2026-07-10T13:00:00Z", "America/New_York", "Fri, Jul 10, 9:00 AM ET (Eastern Time)"],
+		["2026-07-10T16:00:00Z", "America/Phoenix", "Fri, Jul 10, 9:00 AM MST (Mountain Standard Time)"],
+	])
+		assert.equal(sendTimeFull({ at, zone }), shown);
 });
 
 test("INV-evry-recipes: an invitation review is named after its meeting, new or existing, and opens the meeting once done", () => {

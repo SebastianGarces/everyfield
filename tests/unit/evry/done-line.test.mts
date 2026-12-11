@@ -48,7 +48,7 @@ const review = (op: Operation, c: Omit<Case, "says">, over: object = {}) =>
 		now: "2026-12-10T12:02:00Z",
 		...over,
 	});
-const says = (op: Operation, c: Omit<Case, "says">, over?: object) => doneText(review(op, c, over));
+const says = (op: Operation, c: Omit<Case, "says">, over?: object) => doneText(review(op, c, over), "America/Chicago");
 
 const SAID: Record<Operation, Case> = {
 	"people.createPerson": {
@@ -222,13 +222,13 @@ const SAID: Record<Operation, Case> = {
 		on: easter,
 		rows: [["sendAt", friday]],
 		saved: { report: { kind: "schedule", confirmation: "confirmed", scheduledAt: friday.at, ...counts } },
-		says: "scheduled the email “Easter plans” for Fri, Dec 11, 9:00 AM CST, to 18 people",
+		says: "scheduled the email “Easter plans” for Fri, Dec 11, 9:00 AM CT, to 18 people",
 	},
 	"communication.rescheduleReviewed": {
 		on: easter,
 		rows: [["sendAt", friday, at("2026-12-12T15:00:00Z")]],
 		saved: { report: { kind: "reschedule", confirmation: "confirmed", scheduledAt: friday.at, open: 0, sent: 0 } },
-		says: "moved the email “Easter plans” to Fri, Dec 11, 9:00 AM CST",
+		says: "moved the email “Easter plans” to Fri, Dec 11, 9:00 AM CT",
 	},
 	"communication.cancelScheduledReviewed": {
 		on: easter,
@@ -239,7 +239,7 @@ const SAID: Record<Operation, Case> = {
 		on: easter,
 		rows: [["sendAt", friday]],
 		saved: { report: { kind: "replace", confirmation: "confirmed", scheduledAt: friday.at, ...counts } },
-		says: "replaced the email “Easter plans” and scheduled the new version for Fri, Dec 11, 9:00 AM CST, to 18 people",
+		says: "replaced the email “Easter plans” and scheduled the new version for Fri, Dec 11, 9:00 AM CT, to 18 people",
 	},
 	"communication.sendReviewed": {
 		rows: [["subject", "Easter plans"]],
@@ -430,12 +430,12 @@ const SAID: Record<Operation, Case> = {
 			["title", "Vision Night"],
 			["when", "Fri, Dec 18, 2026, 7:00 PM CST"],
 		],
-		says: "scheduled Vision Night for Fri, Dec 18, 2026, 7:00 PM CST",
+		says: "scheduled Vision Night for Fri, Dec 18, 2026, 7:00 PM CT",
 	},
 	"meetings.edit": {
 		on: night,
 		rows: [["when", "Fri, Dec 18, 2026, 7:00 PM CST", "Thu, Dec 17, 2026, 7:00 PM CST"]],
-		says: "changed the time of Vision Night to Fri, Dec 18, 2026, 7:00 PM CST",
+		says: "changed the time of Vision Night to Fri, Dec 18, 2026, 7:00 PM CT",
 	},
 	"meetings.changeStatus": { on: night, rows: [["status", "Cancelled", "Planning"]], says: "cancelled Vision Night" },
 	"meetings.delete": {
@@ -1152,7 +1152,7 @@ test("AC:done-line-email: an email's line says only what the email service confi
 	const some = { accepted: 16, refused: 1, unknown: 1 };
 	assert.equal(
 		mail("communication.scheduleReviewed", { kind: "schedule", confirmation: "confirmed", scheduledAt, ...some }),
-		"Done. I scheduled the email “Easter plans” for Fri, Dec 11, 9:00 AM CST, to 16 of 18 people.",
+		"Done. I scheduled the email “Easter plans” for Fri, Dec 11, 9:00 AM CT, to 16 of 18 people.",
 	);
 	assert.equal(
 		mail("communication.sendReviewed", { kind: "send", confirmation: "confirmed", ...some, leftOut: 3 }),
@@ -1166,7 +1166,7 @@ test("AC:done-line-email: an email's line says only what the email service confi
 			open: 0,
 			sent: 2,
 		}),
-		"Done. I moved the email “Easter plans” to Fri, Dec 11, 9:00 AM CST. It had already gone to 2 people.",
+		"Done. I moved the email “Easter plans” to Fri, Dec 11, 9:00 AM CT. It had already gone to 2 people.",
 	);
 	assert.equal(
 		mail("communication.cancelScheduledReviewed", {
