@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { counted, dayText, localDate, timeText } from "@everyfield/contracts/common";
+import { counted, dayText, localChurchClock, localDate, timeText } from "@everyfield/contracts/common";
 import { fourCs, interviewCriteria } from "@everyfield/contracts/people";
 import { correctedFieldLabel, correctedValueText } from "../../people/corrections/model.ts";
 import { fieldLabel, LEFT_OUT_REASON, sendTimeShort, valueText } from "../review/model.ts";
@@ -2585,10 +2585,7 @@ function itemLine(operation: string, f: Record<string, unknown>): string | null 
 					: "Left blank"
 				: joined(text(f.value), text(f.from));
 		case "meetings.readAgenda":
-			return joined(
-				typeof f.starts === "string" ? timeText(f.starts) : null,
-				text(f.minutes) ? `${f.minutes as string} min` : null,
-			);
+			return joined(text(f.starts), text(f.minutes) ? `${f.minutes as string} min` : null);
 		case "meetings.listKit":
 			return joined(typeof f.category === "string" ? words(f.category) : null, text(f.assignee));
 		case "meetings.attendanceTrend":
@@ -2738,6 +2735,18 @@ function shownRows(operation: string, view: OpView, result: SourceResult) {
 	return result.rows;
 }
 
+const CLOCK_24H = /^\d{2}:\d{2}$/;
+function zonedAgenda(rows: SourceRow[]): SourceRow[] {
+	const { date, zone } = rows.find((r) => r.kind === "meeting")?.fields ?? {};
+	return rows.map((row) => {
+		const { starts } = row.fields;
+		if (typeof starts !== "string" || !CLOCK_24H.test(starts)) return row;
+		const shown =
+			typeof date === "string" && typeof zone === "string" ? localChurchClock(date, starts, zone) : timeText(starts);
+		return { ...row, fields: { ...row.fields, starts: shown } };
+	});
+}
+
 export function cardView(
 	operation: string,
 	result: SourceResult,
@@ -2749,7 +2758,8 @@ export function cardView(
 			? NEVER_EMAILED
 			: (VIEWS[operation] ?? fallback);
 	const [one, many] = view.noun;
-	const listed = shownRows(operation, view, result);
+	const shown = shownRows(operation, view, result);
+	const listed = operation === "meetings.readAgenda" ? zonedAgenda(shown) : shown;
 	const lead = listed.find((r) => r.kind === view.lead) ?? null;
 	const rows = listed.filter((r) => r !== lead);
 	const rowCount = view.countAnswer
