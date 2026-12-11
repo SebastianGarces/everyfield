@@ -38,7 +38,7 @@ test("each delivery state reads as its own label, and Not sent says why in plain
 	});
 	const sent = deliveryView({ state: "sent", at: "2026-12-05T05:08:00.000Z" } as never, zone);
 	assert.equal(sent.label, "Sent");
-	assert.equal(sent.detail, "Email sent Dec 4, 11:08 PM CST.");
+	assert.equal(sent.detail, "Email sent Dec 4, 11:08 PM CT.");
 	assert.equal(deliveryView({ state: "delayed", since: "2026-12-05T05:00:00.000Z" } as never, zone).label, "Delayed");
 	const reasons = {
 		refused: "The email provider refused it.",
@@ -89,9 +89,9 @@ test("a re-read updates each row's delivery in place and ignores a row whose rev
 test("a pending or expired row gives its expiry in church-local time with the zone, like a used row's join time", () => {
 	const zone = "America/Chicago";
 	const [pending] = list(item("1", "1", { state: "sending", since: "2026-12-05T05:00:00.000Z" })).items;
-	assert.equal(invitationText(pending!, zone), "Member · sent Dec 4, 11:00 PM CST · expires Jan 3, 2027, 11:00 PM CST");
+	assert.equal(invitationText(pending!, zone), "Member · sent Dec 4, 11:00 PM CT · expires Jan 3, 2027, 11:00 PM CT");
 	assert.equal(
 		invitationText({ ...pending!, status: "expired" } as never, zone),
-		"Member · expired Jan 3, 2027, 11:00 PM CST",
+		"Member · expired Jan 3, 2027, 11:00 PM CT",
 	);
 });

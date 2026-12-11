@@ -2,6 +2,7 @@ import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { COMPOSE_READS, readCatalog, READ_DOMAINS, READ_DRAFT, READ_REVIEW, UPDATE_DRAFT } from "../catalog/catalog.ts";
 import { worded, type ReadAdapter, type SourceResult, type SourceRow } from "../catalog/types.ts";
+import { maybeLocalTime, shownInstant } from "../adapters/clock.ts";
 import { outcomeOf } from "../context/compile.ts";
 import type { ReviewOutcome } from "../conversations/store.ts";
 import type { EvryActor } from "../context/actor.ts";
@@ -140,7 +141,7 @@ const REVIEW_STATUS: Record<Proposal["status"], string> = {
 	cancelled: "declined",
 	expired: "expired",
 };
-export function reviewsRead(total: number, reviews: readonly ReviewOutcome[]): SourceResult {
+export function reviewsRead(total: number, reviews: readonly ReviewOutcome[], zone: string): SourceResult {
 	return {
 		operation: READ_REVIEW,
 		status: reviews.length ? "available" : "not_found",
@@ -155,7 +156,7 @@ export function reviewsRead(total: number, reviews: readonly ReviewOutcome[]): S
 					operation: r.operation,
 					status: REVIEW_STATUS[r.status],
 					outcome: outcomeOf(r),
-					approvedAt: r.approvedAt?.toISOString() ?? null,
+					approvedAt: maybeLocalTime(r.approvedAt?.toISOString(), zone),
 				},
 			};
 		}),
@@ -187,12 +188,14 @@ const recordedAudience = (value: unknown) =>
 		: value;
 type Change = Proposal["review"]["changes"][number];
 const recorded = (c: Change): Change =>
-	c.field === "audience" ? { ...c, before: recordedAudience(c.before), after: recordedAudience(c.after) } : c;
+	c.field === "audience"
+		? { ...c, before: recordedAudience(c.before), after: recordedAudience(c.after) }
+		: { ...c, before: shownInstant(c.before), after: shownInstant(c.after) };
 function forModel(c: Change) {
 	if (c.field === "note") return { ...c, before: c.before === null ? null : "(the current note)" };
 	if (c.field === "audience") return recorded(c);
 	const open = c.field === "openCriteria" ? RECORDED_CRITERIA.safeParse(c.after) : null;
-	return open?.success ? { ...c, after: open.data.map(({ label, status }) => ({ label, status })) } : c;
+	return open?.success ? { ...c, after: open.data.map(({ label, status }) => ({ label, status })) } : recorded(c);
 }
 
 export function proposalForModel(proposal: Pick<Proposal, "id" | "expiresAt" | "review">): ModelReply {

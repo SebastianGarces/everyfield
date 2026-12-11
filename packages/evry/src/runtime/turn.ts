@@ -2,6 +2,7 @@ import type { Database } from "@everyfield/db/client";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
+import { ownerZone } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { stepPointer } from "../adapters/tasks/reads/upnext.ts";
 import { liveRowKeys } from "../conversations/liveness.ts";
@@ -413,7 +414,7 @@ async function run(
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
 				const found = await readReviews(db, fresh, turn.conversation_id, proposalId ?? null);
 				if (!found) return { error: "source_unavailable" };
-				const result = reviewsRead(found.total, found.reviews);
+				const result = reviewsRead(found.total, found.reviews, await ownerZone(db, fresh));
 				const sequence = await save("tool_result", { operation: result.operation, result });
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},

@@ -82,7 +82,7 @@ test("an invite card whose mail the provider accepted shows Sent with the accept
 	assert.deepEqual(invitationEmail(card, zone), {
 		status: "positive",
 		label: "Sent",
-		detail: "Email sent Dec 5, 6:01 AM CST.",
+		detail: "Email sent Dec 5, 6:01 AM CT.",
 		state: "sent",
 	});
 	assert.equal(doneText(card), "Done. I invited ana@example.test.");
@@ -132,7 +132,7 @@ test("a resend card shows the new email's delivery, keeps the code and link, and
 	assert.deepEqual(said(resend(sent)), [
 		"Done. I renewed the invitation to jordan@example.test.",
 		"Invitation: Sent again",
-		{ status: "positive", label: "Sent", detail: "Email sent Dec 5, 6:01 AM CST.", state: "sent" },
+		{ status: "positive", label: "Sent", detail: "Email sent Dec 5, 6:01 AM CT.", state: "sent" },
 	]);
 });
 

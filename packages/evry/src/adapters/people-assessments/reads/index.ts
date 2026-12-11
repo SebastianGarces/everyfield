@@ -1,4 +1,4 @@
-import { dayText } from "@everyfield/contracts/common";
+import { churchDay, dayText } from "@everyfield/contracts/common";
 import type { WriteTx } from "@everyfield/domain/access";
 import { sql } from "@everyfield/db/query";
 import { liveRead } from "@everyfield/domain/access";
@@ -27,6 +27,7 @@ import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { personRow } from "../../../catalog/person-row.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
+import { localTime, ownerZone } from "../../clock.ts";
 import { ownerOrAdmin } from "../../people/commands/index.ts";
 import { id } from "../ids.ts";
 
@@ -297,7 +298,7 @@ export const previewUnmerge: ReadAdapter<z.infer<typeof unmergeInput>> = {
 			fields: {
 				mergeId: v.mergeId,
 				state: v.state,
-				mergedAt: v.mergedAt,
+				mergedAt: localTime(v.mergedAt, await ownerZone(tx, actor)),
 				comesBack: v.names.source,
 				movesBack: listText(v.restores.map((r) => counted(r.kind, r.count))) || null,
 				detailsGoBack: v.fields.join(", ") || null,
@@ -324,14 +325,15 @@ export const listRecordCorrections: ReadAdapter<z.infer<typeof correctionsInput>
 			await recordCorrections.listRecordCorrections(tx, context(actor), { ...input, page: 1, limit: 24 }),
 		);
 		if (!v) return result("people.listRecordCorrections", [], PRIVATE);
+		const zone = await ownerZone(tx, actor);
 		const rows = v.items.map((c): SourceRow => ({
 			kind: "correction",
 			id: c.id,
-			label: `${c.recordType} corrected ${c.correctedAt.slice(0, 10)}`,
+			label: `${c.recordType} corrected ${churchDay(c.correctedAt, zone)}`,
 			fields: {
 				recordType: c.recordType,
 				recordId: c.recordId,
-				correctedAt: c.correctedAt,
+				correctedAt: localTime(c.correctedAt, zone),
 				reason: c.reason,
 				changes: JSON.stringify(c.changes),
 			},

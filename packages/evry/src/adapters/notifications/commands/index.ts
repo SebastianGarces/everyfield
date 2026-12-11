@@ -12,6 +12,8 @@ import { OVERSIGHT_SLOT, lockedNotificationWrites, noticeVisible, selfSql } from
 import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import type { EffectResult, ReviewedWrite } from "../../../proposals/types.ts";
+import { ownerZone } from "../../clock.ts";
+import { scheduleText } from "../../native.ts";
 import { ownerOrAdmin } from "../../people/commands/index.ts";
 import { inPlant, organizationOwnerOrAdmin } from "../reads/index.ts";
 
@@ -20,7 +22,7 @@ function reviewed<I>(spec: {
 	description: string;
 	input: z.ZodType<I>;
 	allowed(actor: EvryActor): boolean;
-	review(actor: EvryActor, input: I): SQL;
+	review: ReviewedWrite<I>["review"];
 	run(tx: Transaction, raw: unknown): Promise<NotificationReply<unknown>>;
 }): ReviewedWrite<I> {
 	return {
@@ -44,6 +46,15 @@ const unread = (ids: string[] | null) =>
 		FROM notice n WHERE ${noticeVisible()} AND n.read_at IS NULL
 			${ids ? sql`AND n.id=ANY(${sql.param(ids)}::uuid[])` : sql``}`;
 const zone = (actor: EvryActor) => sql`(SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid)`;
+
+type DigestSlot = Parameters<typeof scheduleText>[0];
+const setSlot = z.strictObject({ weekday: z.number(), hour: z.number(), zone: z.string() });
+function slotText(row: unknown) {
+	const { weekday, hour, zone } = setSlot.parse(row);
+	const at = (cadence: "daily" | "weekly") =>
+		sql`${JSON.stringify(scheduleText({ cadence, weekday, hour } as DigestSlot, zone))}::jsonb`;
+	return (cadence: SQL) => sql`CASE ${cadence} WHEN 'daily' THEN ${at("daily")} ELSE ${at("weekly")} END`;
+}
 
 const settable = notificationCategory.exclude(["launch_milestone", ...residencyCategories]);
 const inContext = (actor: EvryActor, category: string) =>
@@ -136,9 +147,11 @@ export const NOTIFICATION_COMMANDS = {
 			"Propose how often the user's own church digest comes: daily or weekly, the only choices Settings offers. It keeps the church's send day and hour. Owner or Admin. Nothing changes until the user approves the exact review.",
 		input: z.strictObject({ cadence: digestCadence.describe("daily or weekly; there is no other choice") }),
 		allowed: ownerOrAdmin,
-		review(actor, value) {
-			const slot = (cadence: SQL) =>
-				sql`jsonb_build_object('cadence',${cadence},'weekday',pl.digest_weekday,'hour',pl.digest_hour)`;
+		async review(actor, value, { db }) {
+			const r = await db.execute(
+				sql`SELECT digest_weekday AS weekday,digest_hour AS hour,timezone AS zone FROM plant WHERE id=${actor.owner.id}::uuid`,
+			);
+			const slot = slotText(r.rows[0]);
 			return sql`WITH ${me(actor)}, x AS (
 				SELECT coalesce((SELECT p.cadence FROM notification_preference p WHERE p.account_id=(SELECT account_id FROM me)
 					AND p.category='planter_digest' AND p.cadence IS NOT NULL LIMIT 1),'weekly') AS before)
@@ -157,9 +170,8 @@ export const NOTIFICATION_COMMANDS = {
 			"Propose how often the user's own oversight digest comes: daily or weekly, the only choices Settings offers. It always goes out at 07:00 in the organization's zone, on Mondays when weekly. Owner or Admin. Each person sets only their own. Nothing changes until the user approves the exact review.",
 		input: z.strictObject({ cadence: digestCadence.describe("daily or weekly; there is no other choice") }),
 		allowed: organizationOwnerOrAdmin,
-		review(actor, value) {
-			const slot = (cadence: SQL) =>
-				sql`jsonb_build_object('cadence',${cadence},'weekday',${OVERSIGHT_SLOT.weekday}::int,'hour',${OVERSIGHT_SLOT.hour}::int)`;
+		async review(actor, value, { db }) {
+			const slot = slotText({ ...OVERSIGHT_SLOT, zone: await ownerZone(db, actor) });
 			return sql`WITH ${me(actor)}, x AS (
 				SELECT coalesce((SELECT p.cadence FROM notification_preference p WHERE p.account_id=(SELECT account_id FROM me)
 					AND p.category='oversight_digest' AND p.cadence IS NOT NULL LIMIT 1),${defaultDigestCadence.oversight_digest}::text) AS before)

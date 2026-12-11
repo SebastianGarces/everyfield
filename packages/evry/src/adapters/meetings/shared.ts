@@ -43,8 +43,6 @@ export function meetingRow(m: Summary, extra: Record<string, string | boolean | 
 			status: m.status,
 			when: localWhen(m.startsAt, m.zone),
 			date: m.localDate,
-			time: m.localTime,
-			zone: m.zone,
 			venue: m.venue?.name ?? null,
 			team: m.team?.name ?? null,
 			guests: String(m.guestCount),

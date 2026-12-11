@@ -48,7 +48,7 @@ export const getContext: ReadAdapter<Record<string, never>> = {
 		const zone = await churchZone(tx, actor);
 		if (!zone) return unavailable("calendar.getContext");
 		const today = calendarContext(zone, new Date());
-		return answer("calendar.getContext", today.today, `Today in ${zone}`, today);
+		return answer("calendar.getContext", today.today, "Today", today);
 	},
 };
 
@@ -77,7 +77,11 @@ export const resolve: ReadAdapter<z.infer<typeof resolveInput>> = {
 		const zone = await churchZone(tx, actor);
 		if (!zone) return unavailable("calendar.resolve");
 		const r = resolveLocal(zone, input.date, input.time, input.offset);
-		const fields: Record<string, string | null> = { status: r.status, local: r.local, zone: r.zone };
+		const fields: Record<string, string | null> = {
+			status: r.status,
+			local: r.local,
+			...(r.status !== "exact" && { zone: r.zone }),
+		};
 		if (r.status === "exact") Object.assign(fields, { instant: r.at.instant, offset: r.at.offset, shows: r.at.label });
 		if (r.status === "ambiguous")
 			r.options.forEach((o, n) =>

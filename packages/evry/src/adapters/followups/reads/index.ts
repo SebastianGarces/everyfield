@@ -12,16 +12,8 @@ import { id } from "../../tasks/values.ts";
 import type { EvryActor } from "../../../context/actor.ts";
 import { personRow } from "../../../catalog/person-row.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
-import {
-	churchZone,
-	dueText,
-	inPlant,
-	localTime,
-	ownerNames,
-	ownerOrAdmin,
-	result,
-	value,
-} from "../../tasks/reads/index.ts";
+import { dueText, inPlant, ownerNames, ownerOrAdmin, result, value } from "../../tasks/reads/index.ts";
+import { localTime, maybeLocalTime, ownerZone } from "../../clock.ts";
 import { present } from "../../../runtime/captured.ts";
 
 type Owner = { accountId: string; displayName: string; eligible: boolean };
@@ -56,7 +48,7 @@ function dutyRow(actor: EvryActor, d: Duty, zone: string): SourceRow {
 			overdue: d.overdue,
 			from: d.origin.kind === "meeting" ? `meeting: ${d.origin.meeting.label}` : "added by hand",
 			lastOutcome: d.lastOutcome,
-			contactedAt: localTime(d.contacted?.at ?? null, zone),
+			contactedAt: maybeLocalTime(d.contacted?.at, zone),
 			contactedBy: d.contacted?.by ?? null,
 			obligationId: d.obligationId,
 			revision: d.revision,
@@ -90,7 +82,7 @@ export const listFollowUpOwners: ReadAdapter<z.infer<typeof ownersInput>> = {
 				listFollowUpOwnersRequest.parse({ ...input, limit: input.limit ?? 50 }),
 			),
 		);
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		return result(
 			"tasks.listFollowUpOwners",
 			found.items.map((d) => dutyRow(actor, d, zone)),
@@ -146,7 +138,7 @@ export const planHandoff: ReadAdapter<z.infer<typeof handoffInput>> = {
 	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const plan = value(await followUpReader.planHandoff(tx, actor.authority, planHandoffRequest.parse(input)));
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		return result(
 			"tasks.planHandoff",
 			[
@@ -184,7 +176,7 @@ export const readObligations: ReadAdapter<z.infer<typeof obligationsInput>> = {
 				readObligationsRequest.parse({ ...input, limit: input.limit ?? 50 }),
 			),
 		);
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		return result(
 			"followups.readObligations",
 			found.items.map((o) => {
@@ -204,7 +196,7 @@ export const readObligations: ReadAdapter<z.infer<typeof obligationsInput>> = {
 						owners: ownerNames(actor, owners),
 						needsOwner: owners.length === 0,
 						completedWith: o.completion?.outcome ?? null,
-						completedAt: localTime(o.completion?.occurredAt ?? null, zone),
+						completedAt: maybeLocalTime(o.completion?.occurredAt, zone),
 						contacted: o.contacted,
 						taskStatus: o.task?.status ?? null,
 					},
@@ -235,7 +227,7 @@ export const listContactHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 		);
 		if (reply.status !== "ok") return result("followups.listContactHistory", [], []);
 		const log = reply.value;
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		return result(
 			"followups.listContactHistory",
 			log.items.map((o) => ({
@@ -256,7 +248,7 @@ export const listContactHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 							: "a former member",
 					state: o.state,
 					completedFollowUp: o.completedTask,
-					lastConfirmedContactAt: localTime(log.lastConfirmedContactAt, zone),
+					lastConfirmedContactAt: maybeLocalTime(log.lastConfirmedContactAt, zone),
 				},
 			})),
 			["contact notes", "sent emails (not readable here yet)"],

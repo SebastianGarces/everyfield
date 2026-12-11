@@ -77,7 +77,7 @@ test("INV-communication-child-result: one email's results name a left-out child 
 	const rows = await read(getMessage, { communicationId: message });
 	assert.deepEqual(people(rows), EXPECTED);
 	const adult = rows.find((r) => r.label === "Ada Guardian");
-	assert.equal(adult?.fields.deliveredAt, "Sun 2026-11-08 09:00");
+	assert.equal(adult?.fields.deliveredAt, "Sun, Nov 8, 2026, 9:00 AM CT");
 	const counts = String(rows[0]!.fields.results).split(", ").toSorted();
 	assert.deepEqual(
 		counts,

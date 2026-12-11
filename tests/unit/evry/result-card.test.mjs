@@ -1031,6 +1031,58 @@ test("INV-meetings-agenda: an agenda card saved with bare 24-hour starts shows t
 	assert.deepEqual(lines({ date: "2026-12-13" }), ["6:30 pm · 10 min", "12:05 am · 30 min"]);
 });
 
+test("INV-result-card-zones: a time saved with its zone in words shows it once, and a day stays a day", () => {
+	const line = (operation, kind, fields, churchZone = "America/Chicago") => {
+		const answer = result(operation, [{ kind, id: H, label: "Row", fields }]);
+		const view = cardView(operation, answer, null, undefined, churchZone);
+		return (view.lead ?? view.rows[0]).line;
+	};
+	const message = (fields) => line("communication.forMeeting", "message", fields);
+	for (const [shown, expected] of [
+		[line("tasks.list", "task", { due: "2026-12-09 3:00 PM CT" }), "Due Dec 9, 3:00 PM CT"],
+		[line("tasks.list", "task", { due: "2026-07-09 12:00 PM MST" }), "Due Jul 9, 12:00 PM MST"],
+		[line("tasks.list", "task", { due: "2026-12-09" }), "Due Dec 9"],
+		[
+			line("tasks.listFollowUps", "follow_up", { owners: "you", due: "2026-12-09 3:00 PM CT" }),
+			"Yours · Due Dec 9, 3:00 PM CT",
+		],
+		[line("meetings.list", "meeting", { when: "Thu, Nov 12, 2026, 7:00 PM CT" }), "Thu, Nov 12, 2026, 7:00 PM CT"],
+		[
+			line("dashboard.activity", "activity", { by: "Ana", when: "Sat, Dec 5, 2026, 9:00 AM CT" }),
+			"Ana · Sat, Dec 5, 2026, 9:00 AM CT",
+		],
+		[
+			line("communication.forMeeting", "meeting", { startsAt: "Thu, Nov 12, 2026, 7:00 PM CT" }),
+			"Thu, Nov 12 at 7:00 PM CT",
+		],
+		[message({ state: "sent", sentAt: "2026-11-10 9:00 AM CT" }), "Sent · Sent 2026-11-10, 9:00 AM CT"],
+		[
+			message({ state: "scheduled", scheduledFor: "2026-11-10 5:30 PM ET" }),
+			"Scheduled · Sends 2026-11-10, 5:30 PM ET",
+		],
+		[
+			line("mail.suppression.listForSelf", "history", { at: "2026-11-10 9:00 AM CT", by: "Ana" }),
+			"2026-11-10, 9:00 AM CT · By Ana",
+		],
+		[
+			line("people.getImportReceipt", "file", { importedAt: "Sat, Nov 28, 2026, 11:00 AM CT" }),
+			"0 added · 0 skipped · 0 failed · Sat, Nov 28, 2026, 11:00 AM CT",
+		],
+	])
+		assert.equal(shown, expected);
+	assert.match(
+		line("notifications.feed", "notice", { category: "task_due", at: "Wed, Dec 9, 7:00 AM CT" }),
+		/Wed, Dec 9, 7:00 AM CT$/,
+	);
+	const history = line("people.getActivities", "activity", { kind: "note", occurredAt: "2026-12-09 11:30 PM CT" });
+	assert.match(history, /Dec 9, 2026$/);
+	assert.ok(
+		line("communication.deliveryTotals", "tally", { asOf: "2026-11-10 2:00 PM CT" }).endsWith(
+			"As of 2026-11-10, 2:00 PM CT",
+		),
+	);
+});
+
 test("INV-result-card-dates: calendar cards name the local date and time, the zone and a repeated or skipped time", () => {
 	const date = (operation, fields) =>
 		cardView(
@@ -1074,6 +1126,14 @@ test("INV-result-card-dates: calendar cards name the local date and time, the zo
 		exact.rows.map((r) => [r.name, r.line, r.mark]),
 		[["Fri, Nov 20, 2026, 9:00 AM ET", null, null]],
 	);
+	const named = date("calendar.resolve", {
+		status: "exact",
+		local: "2026-11-20T09:00",
+		shows: "Fri, Nov 20, 2026, 9:00 AM ET",
+	});
+	assert.deepEqual([named.rows[0].name, named.rows[0].line], ["Fri, Nov 20, 2026, 9:00 AM ET", null]);
+	const now = date("calendar.getContext", { today: "2026-10-13", weekday: "Tuesday", zoneName: "CT" });
+	assert.deepEqual([now.rows[0].name, now.rows[0].line], ["Tuesday · 2026-10-13", "CT"]);
 });
 
 test("INV-result-card-launch-guests: a guest name's People matches are listed under the named guests, never counted as guests", () => {

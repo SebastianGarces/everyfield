@@ -48,6 +48,7 @@ import {
 import { gatedTransaction } from "@everyfield/domain/operations";
 import { present } from "../../../runtime/captured.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
+import { localTime as localStamp, ownerZone } from "../../clock.ts";
 
 const ownerOrAdmin = (actor: EvryActor) =>
 	actor.owner.kind === "plant" && (actor.role === "owner" || actor.role === "admin");
@@ -1219,7 +1220,7 @@ export const correctContactLog: ReviewedWrite<z.infer<typeof correctInput>> = {
 				"Only an entry corrected to contacted can take a new time. Any other correction keeps the entry's time.",
 			);
 		const plant = actor.owner.id;
-		const zone = sql`(SELECT timezone FROM plant WHERE id=${plant}::uuid)`;
+		const zone = await ownerZone(context.db, actor);
 		const at = value.occurredAt ? sql`(${value.occurredAt}::timestamp AT TIME ZONE ${zone})` : sql`o.occurred_at`;
 		if (actor.role === "member") {
 			const own = await context.db.execute(sql`SELECT FROM contact_outcome o
@@ -1230,8 +1231,18 @@ export const correctContactLog: ReviewedWrite<z.infer<typeof correctInput>> = {
 						ORDER BY a.occurred_at,a.id LIMIT 1)=${actor.accountId}::uuid`);
 			if (!own.rows.length) throw new EvryRefusal("not_assigned");
 		}
-		const local = (when: SQL) =>
-			sql`to_jsonb(to_char(${when} AT TIME ZONE ${zone},'YYYY-MM-DD HH24:MI')||' '||${zone})`;
+		const times = value.occurredAt
+			? z
+					.strictObject({ before: z.iso.datetime(), after: z.iso.datetime() })
+					.optional()
+					.parse(
+						(
+							await context.db.execute(sql`SELECT ${iso(sql`o.occurred_at`)} AS before,${iso(at)} AS after
+								FROM contact_outcome o WHERE o.id=${value.outcomeId}::uuid AND o.plant_id=${plant}::uuid`)
+						).rows[0],
+					)
+			: undefined;
+		const local = (when: string) => sql`to_jsonb(${localStamp(when, zone)}::text)`;
 		const refusal = sql`CASE WHEN ${at}>clock_timestamp() THEN 'That time is in the future. Pick a time that has passed.'
 			WHEN o.outcome=${value.outcome}::text AND ${at}=o.occurred_at THEN 'The entry already says that.' END`;
 		return sql`SELECT ${withRefusal(
@@ -1240,7 +1251,7 @@ export const correctContactLog: ReviewedWrite<z.infer<typeof correctInput>> = {
 				'changes',jsonb_build_array(${sql.join(
 					[
 						change("outcome", sql`to_jsonb(o.outcome)`, sql`to_jsonb(${value.outcome}::text)`),
-						...(value.occurredAt ? [change("occurredAt", local(sql`o.occurred_at`), local(at))] : []),
+						...(times ? [change("occurredAt", local(times.before), local(times.after))] : []),
 						change("reason", null, sql`to_jsonb(${value.reason}::text)`),
 					],
 					sql`,`,

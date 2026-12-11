@@ -40,7 +40,7 @@ before(setup);
 after(teardown);
 
 const chicago = (at: Date) =>
-	`${at.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" })}, ${at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: "America/Chicago" })}`;
+	`${at.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "America/Chicago" })}, ${at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" })} CT`;
 const counted = (start: number) =>
 	queries.slice(start).filter((query) => !/^(BEGIN|COMMIT|ROLLBACK)/i.test(query.trim())).length;
 const EMAIL = "alex.rivera.secret@example.test";
@@ -55,7 +55,7 @@ const SUMMARY = "private summary note";
 const CARE = "private care follow up detail";
 const HEADER = "first_name,last_name,email,phone,street,city,state,postal_code,country,source,source_details,notes\r\n";
 const READ = 2;
-const ACTIVITY = 3;
+const ACTIVITY = 4;
 const PIPELINE = 4;
 const PIPELINE_EMPTY = 3;
 
@@ -547,7 +547,7 @@ test("AC:TARGET-PPL-018 AC:EVRY-FAMILY-PEOPLE-CORE a member can read the import 
 	const latest = await invokeRead(db, owner, getImportReceipt, {});
 	assert.equal(latest.rows[0]!.fields.requestKey, requestKey);
 	assert.equal(latest.rows[0]!.fields.importedAt, chicago(new Date(ran)));
-	assert.match(String(latest.rows[0]!.fields.importedAt), /, \d{1,2}:\d{2} (AM|PM) C[SD]T$/);
+	assert.match(String(latest.rows[0]!.fields.importedAt), /, \d{1,2}:\d{2} (AM|PM) CT$/);
 	await denied(async () => invokeRead(db, await actor("seatless"), generateCsvTemplate, {}));
 });
 

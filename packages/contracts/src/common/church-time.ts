@@ -73,15 +73,13 @@ export function localChurchTime(localDate: string, localTime: string, zone: stri
 }
 
 export function formatStamp(instant: string, zone: string): string {
-	return new Intl.DateTimeFormat("en-US", {
+	const date = new Intl.DateTimeFormat("en-US", {
 		timeZone: zone,
 		year: "numeric",
 		month: "short",
 		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		timeZoneName: "short",
 	}).format(new Date(instant));
+	return `${date}, ${churchClock(instant, zone)}`;
 }
 
 type MeetingWhen = { startsAt: string; localDate: string; localTime: string; zone: string; minutes: number };

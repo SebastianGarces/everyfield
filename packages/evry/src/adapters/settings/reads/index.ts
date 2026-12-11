@@ -68,7 +68,7 @@ function settingRows(found: SectionResult): SourceRow[] {
 			kind: "setting",
 			id: "digest",
 			label: "Church digest",
-			fields: { schedule: scheduleText(digest), timeZone },
+			fields: { schedule: scheduleText(digest, timeZone), timeZone },
 		},
 	];
 }

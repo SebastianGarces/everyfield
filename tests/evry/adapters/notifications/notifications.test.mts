@@ -358,8 +358,8 @@ test("INV-digest-cadence the cadence takes only daily or weekly; weekly to daily
 		changes: [
 			{
 				field: "planter_digest.cadence",
-				before: { cadence: "weekly", weekday: 1, hour: 8 },
-				after: { cadence: "daily", weekday: 1, hour: 8 },
+				before: "Weekly on Mondays at 8:00 AM CT",
+				after: "Daily at 8:00 AM CT",
 			},
 		],
 	});

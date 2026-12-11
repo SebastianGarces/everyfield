@@ -2,6 +2,7 @@ import { createSeatService } from "@everyfield/domain/identity";
 import { z } from "zod";
 import type { ReadAdapter, SourceResult } from "../../../catalog/types.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
+import { localTime, ownerZone } from "../../clock.ts";
 import { plantAdmin, plantSeat } from "../../native.ts";
 import { ROLE_LABEL } from "../../../catalog/labels.ts";
 
@@ -56,6 +57,7 @@ export const SEAT_READS = [
 		async invoke(tx, actor, _input, native): Promise<SourceResult> {
 			if (!native) throw new EvryRefusal("source_unavailable");
 			const list = await native.invitations(tx).list(actor.authority, { workspace: actor.owner });
+			const zone = await ownerZone(tx, actor);
 			const rows = list.items.flatMap((i) =>
 				i.subject.purpose === "seat"
 					? [
@@ -63,7 +65,7 @@ export const SEAT_READS = [
 								kind: "invitation" as const,
 								id: i.invitationId,
 								label: i.recipientEmail,
-								fields: { role: roleLabel(i.subject.role ?? "member"), expiresAt: i.expiresAt },
+								fields: { role: roleLabel(i.subject.role ?? "member"), expiresAt: localTime(i.expiresAt, zone) },
 							},
 						]
 					: [],

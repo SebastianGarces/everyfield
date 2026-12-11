@@ -224,7 +224,7 @@ export const readProgram = {
 					expectedEndOn: e.expectedEndOn,
 					status: ENROLLMENT_STATUS[e.status],
 					stage: e.stage.label,
-					nextMeeting: e.nextMeeting ? `${localWhenText(e.nextMeeting.at)} (${e.nextMeeting.timezone})` : null,
+					nextMeeting: e.nextMeeting ? localWhenText(e.nextMeeting.at, e.nextMeeting.timezone) : null,
 					account: e.resident.status === "linked" ? "Linked" : "Not linked",
 				},
 				shown,

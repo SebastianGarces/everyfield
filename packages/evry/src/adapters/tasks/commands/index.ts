@@ -17,6 +17,7 @@ import {
 	type ReviewedWrite,
 } from "../../../proposals/types.ts";
 import { inPlant, ownerOrAdmin, value } from "../reads/index.ts";
+import { dueWords, ownerZone } from "../../clock.ts";
 import { present } from "../../../runtime/captured.ts";
 
 export const liveTask = (actor: EvryActor, taskId: string) =>
@@ -28,9 +29,18 @@ export const json = (v: unknown) => sql`${JSON.stringify(v ?? null)}::jsonb`;
 export const ownersOf = <T extends string>(t: SqlLiteral<T>) =>
 	sql.raw(`(SELECT to_jsonb(string_agg(i.display_name,', ' ORDER BY lower(i.display_name),a.account_id))
 		FROM task_assignee a CROSS JOIN LATERAL seat_identity(a.account_id) i WHERE a.task_id=${t}.id)`);
-export const dueOf = <T extends string>(t: SqlLiteral<T>) =>
-	sql.raw(`to_jsonb(CASE ${t}.due_kind WHEN 'date_only' THEN ${t}.due_date::text
-		WHEN 'timed' THEN to_char(${t}.due_date,'YYYY-MM-DD')||' '||to_char(${t}.due_time,'HH24:MI')||' '||${t}.timezone END)`);
+const timedDue = sql.raw(
+	`(CASE t.due_kind WHEN 'timed' THEN to_char(t.due_date,'YYYY-MM-DD')||'T'||to_char(t.due_time,'HH24:MI')||' '||t.timezone END)`,
+);
+async function dueOf(context: ReviewContext, actor: EvryActor, ids: readonly string[]) {
+	const found = await context.db.execute(sql`SELECT DISTINCT ${timedDue} AS due FROM task t
+		WHERE t.id=ANY(${sql.param([...ids])}::uuid[]) AND t.plant_id=${actor.owner.id}::uuid AND t.due_kind='timed'`);
+	const words = z
+		.array(z.strictObject({ due: z.string() }))
+		.parse(found.rows)
+		.map(({ due }) => [due, dueWords(due.slice(0, 16), due.slice(17))]);
+	return sql`coalesce(${json(Object.fromEntries(words))}->${timedDue},to_jsonb(t.due_date::text))`;
+}
 
 export const assignee = z.union([id, z.literal("me")]);
 const me = (actor: EvryActor, ids: readonly string[]) => [
@@ -208,8 +218,8 @@ function ruleText(rule: Recurrence, first: string | null, zone: SQL) {
 	return sql`to_jsonb(${`${rule.frequency}${on}${until}`}::text||', '||${zone})`;
 }
 const churchZone = (actor: EvryActor) => sql`(SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid)`;
-const dueText = (due: string | undefined, zone: SQL) =>
-	due ? sql`to_jsonb(${due.replace("T", " ")}::text||' '||${zone})` : sql`NULL::jsonb`;
+const dueText = async (context: ReviewContext, actor: EvryActor, due: string | undefined) =>
+	json(due ? dueWords(due, await ownerZone(context.db, actor)) : null);
 
 const createInput = z
 	.strictObject({
@@ -243,7 +253,7 @@ const createTask = reviewed<z.infer<typeof createInput>>({
 		};
 		return sql`SELECT jsonb_build_object('target','null'::jsonb,'changes',jsonb_build_array(
 				${change("title", null, json(v.title))},
-				${change("due", null, dueText(v.due, zone))},
+				${change("due", null, await dueText(context, actor, v.due))},
 				${change("owners", null, json(owners.names.join(", ") || null))}
 				${v.recurrence ? sql`,${change("recurrence", null, ruleText(v.recurrence, dueDay(v.due), zone))}` : sql``}
 				${v.description ? sql`,${change("description", null, json(v.description))}` : sql``})) AS review,
@@ -334,7 +344,6 @@ const editTask = reviewed<z.infer<typeof editInput>>({
 			...(v.patch.due ? { due: nativeDue(v.patch.due) } : {}),
 			...(owners ? { assigneeIds: owners.ids } : {}),
 		};
-		const zone = churchZone(actor);
 		const rows = [
 			v.patch.title !== undefined ? change("title", sql`to_jsonb(t.title)`, json(v.patch.title)) : null,
 			v.patch.description !== undefined
@@ -342,7 +351,9 @@ const editTask = reviewed<z.infer<typeof editInput>>({
 				: null,
 			v.patch.priority ? change("priority", sql`to_jsonb(t.priority)`, json(v.patch.priority)) : null,
 			v.patch.category ? change("category", sql`to_jsonb(t.category)`, json(v.patch.category)) : null,
-			v.patch.due ? change("due", dueOf("t"), dueText(v.patch.due, zone)) : null,
+			v.patch.due
+				? change("due", await dueOf(context, actor, [v.taskId]), await dueText(context, actor, v.patch.due))
+				: null,
 			owners ? change("owners", ownersOf("t"), json(owners.names.join(", ") || null)) : null,
 		].filter((r) => r !== null);
 		return sql`SELECT jsonb_build_object('target',${taskTarget},'changes',jsonb_build_array(${sql.join(rows, sql`,`)})) AS review,
@@ -412,11 +423,12 @@ const bulkReschedule = reviewed<z.infer<typeof rescheduleInput>>({
 	description: "Propose moving several tasks (up to 100) to one new due date, listed one by one on the review.",
 	input: rescheduleInput,
 	allowed: ownerOrAdmin,
-	async review(actor, v) {
+	async review(actor, v, context) {
+		const [before, after] = [await dueOf(context, actor, v.taskIds), await dueText(context, actor, v.due)];
 		return bulkReview(
 			actor,
 			v.taskIds,
-			sql`jsonb_build_object('field',t.title,'before',${dueOf("t")},'after',${dueText(v.due, churchZone(actor))})`,
+			sql`jsonb_build_object('field',t.title,'before',${before},'after',${after})`,
 			sql`jsonb_build_object('due',${json(nativeDue(v.due))})`,
 		);
 	},

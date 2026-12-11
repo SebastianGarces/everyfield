@@ -454,7 +454,7 @@ test("AC:EVRY-FAMILY-RUNTIME-CONVERSATION one conversation and turn per request,
 
 	const today = await w.look(c.A, "calendar.getContext", {});
 	assert.match(JSON.stringify(today), /2026-10-13/);
-	assert.match(JSON.stringify(today), /America\/Chicago/);
+	assert.equal(rowsOf(today)[0].fields.zoneName, "CT");
 	const fold = await w.look(c.A, "calendar.resolve", { date: "2026-11-01", time: "01:30" });
 	const { status: kind, option1Offset, option2Offset } = rowsOf(fold)[0].fields;
 	assert.deepEqual(

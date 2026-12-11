@@ -39,14 +39,7 @@ const names = (text: string) =>
 		)
 		.filter(Boolean);
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-const atText = (at: unknown) =>
-	typeof at !== "string"
-		? "an earlier date"
-		: at.length === 10
-			? dayText(at)
-			: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(
-					new Date(at),
-				);
+const atText = (at: unknown) => (typeof at === "string" ? dayText(at.slice(0, 10)) : "an earlier date");
 
 const IMPORT = /\bimport the (.+?) checklist,? just (.+?)\.?$/i;
 const RECEIPT = /\bimport receipt\b|\bwhat did the (?:last|latest) (?:checklist )?import\b/i;

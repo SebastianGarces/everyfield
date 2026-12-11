@@ -499,7 +499,7 @@ const enrollInput = z.strictObject({
 	stageId: rowId.optional(),
 	nextMeetingAt: localTimeInput.nullable().optional(),
 });
-const meetingText = (at: string | null, zone: string) => (at ? `${localWhenText(at)} (${zone})` : null);
+const meetingText = (at: string | null, zone: string) => (at ? localWhenText(at, zone) : null);
 const enrollmentHref = (enrollmentId: string) => `/organization/pipeline/programs/enrollments/${enrollmentId}`;
 
 export const enroll = approvedNow({

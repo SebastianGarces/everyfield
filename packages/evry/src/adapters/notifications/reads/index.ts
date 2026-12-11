@@ -1,5 +1,4 @@
-import type { Transaction } from "@everyfield/db/client";
-import { sql } from "@everyfield/db/query";
+import { churchClock } from "@everyfield/contracts/common";
 import { notificationCategory } from "@everyfield/contracts/notifications";
 import { residencyCategories } from "@everyfield/contracts/settings";
 import {
@@ -12,6 +11,7 @@ import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
+import { ownerZone } from "../../clock.ts";
 import { ownerOrAdmin } from "../../people/commands/index.ts";
 
 export const inPlant = (actor: EvryActor) => actor.owner.kind === "plant" && actor.role !== null;
@@ -32,19 +32,10 @@ const result = (operation: string, rows: SourceRow[], total: number | null, part
 	exclusions: [],
 });
 
-async function churchZone(tx: Transaction, actor: EvryActor) {
-	const r = await tx.execute(sql`SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid`);
-	return z.strictObject({ timezone: z.string() }).parse(r.rows[0]).timezone;
-}
-const localTime = (at: string, zone: string) =>
-	new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-	}).format(new Date(at));
+const localTime = (at: string, zone: string) => {
+	const day = new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "short", month: "short", day: "numeric" });
+	return `${day.format(new Date(at))}, ${churchClock(at, zone)}`;
+};
 
 const feedInput = z.strictObject({
 	unread: z.boolean().optional().describe("true for unread notifications only"),
@@ -59,7 +50,7 @@ export const feed: ReadAdapter<z.infer<typeof feedInput>> = {
 	async invoke(tx, actor, input) {
 		const reply = await readFeedPage(tx, actor.authority, input);
 		if (reply.status !== "ok") return refused(reply.error.code);
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		const { feed: page, unread } = reply.value;
 		const rows = page.items.map((n): SourceRow => ({
 			kind: "notice",

@@ -5,7 +5,6 @@ import { channel, HANDOFF_LIMIT, outcome } from "@everyfield/contracts/followups
 import { priority, title } from "@everyfield/contracts/tasks";
 import { z } from "zod";
 import { id, localDue, dueOf as nativeDue } from "../../tasks/values.ts";
-import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { savedInput, savedRevision, type EffectResult, type ReviewContext } from "../../../proposals/types.ts";
 import {
@@ -22,6 +21,7 @@ import {
 	taskTarget,
 } from "../../tasks/commands/index.ts";
 import { inPlant, ownerOrAdmin } from "../../tasks/reads/index.ts";
+import { dueWords, localTime, ownerZone } from "../../clock.ts";
 import { present } from "../../../runtime/captured.ts";
 
 const followUps = (reminders: TaskReminders) => createFollowUpWriter({ reminders });
@@ -52,13 +52,13 @@ const recordInput = z
 	.refine((v) => v.outcome !== "no_longer_needed" || !v.completeTask, "no_longer_needed closes without completing");
 type OutcomeInput = z.infer<typeof recordInput>;
 
-const occurredAt = (actor: EvryActor, when: OutcomeInput["occurred"]) => {
-	const zone = sql`(SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid)`;
-	if (when === "now") return sql`clock_timestamp()`;
+async function occurredAt(db: ReviewContext["db"], zone: string, when: OutcomeInput["occurred"]) {
 	const local = when.length === 10 ? `${when}T12:00:00` : when;
-	return sql`least(clock_timestamp(),(${local}::timestamp AT TIME ZONE ${zone}))`;
-};
-const iso = (at: ReturnType<typeof sql>) => sql`to_char(${at} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+	const at =
+		when === "now" ? sql`clock_timestamp()` : sql`least(clock_timestamp(),(${local}::timestamp AT TIME ZONE ${zone}))`;
+	const r = await db.execute(sql`SELECT to_char(${at} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at`);
+	return z.strictObject({ at: z.iso.datetime() }).parse(r.rows[0]).at;
+}
 export const recordOutcome = reviewed<OutcomeInput>({
 	operation: "followups.recordOutcome",
 	description:
@@ -66,16 +66,16 @@ export const recordOutcome = reviewed<OutcomeInput>({
 	input: recordInput,
 	allowed: inPlant,
 	async review(actor, v, context) {
-		const at = occurredAt(actor, v.occurred);
-		const local = sql`to_jsonb(to_char(x.at AT TIME ZONE (SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid),'YYYY-MM-DD HH24:MI')||' '||(SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid))`;
+		const zone = await ownerZone(context.db, actor);
+		const at = await occurredAt(context.db, zone, v.occurred);
 		const changes = (closes: boolean) => sql`jsonb_build_array(
 			${change("outcome", null, json(v.outcome))},
-			${change("occurredAt", null, local)},
+			${change("occurredAt", null, json(localTime(at, zone)))},
 			${change("channel", null, json(v.channel ?? null))},
 			${change("contactNote", null, json(v.notes ?? null))}
 			${closes ? sql`,${change("followUp", sql`to_jsonb(t.status)`, json(v.outcome === "no_longer_needed" ? "no_longer_needed" : "complete"))}` : sql``})`;
 		const native = (target: ReturnType<typeof sql>) =>
-			sql`jsonb_build_object('input',jsonb_build_object('target',${target},'outcome',${v.outcome}::text,'occurredAt',${iso(sql`x.at`)},
+			sql`jsonb_build_object('input',jsonb_build_object('target',${target},'outcome',${v.outcome}::text,'occurredAt',${at}::text,
 				'channel',${v.channel ?? null}::text,'notes',${v.notes ?? null}::text,'completeTask',${v.completeTask}::boolean))`;
 		if (v.taskId) {
 			await ownDuty(context, actor, v.taskId);
@@ -84,14 +84,14 @@ export const recordOutcome = reviewed<OutcomeInput>({
 					'changes',${changes(closes)}) AS review,
 				${native(sql`jsonb_build_object('kind','task','taskId',t.id,'expectedRevision',t.revision::text)`)} AS args
 				FROM (SELECT t.* ${liveTask(actor, v.taskId)}) t
-				JOIN person p ON p.id=t.person_id AND p.state='live' CROSS JOIN LATERAL (SELECT ${at} AS at) x
+				JOIN person p ON p.id=t.person_id AND p.state='live'
 				WHERE ${openFollowUp}`;
 		}
 		if (actor.role === "member") throw new EvryRefusal("not_assigned");
 		return sql`SELECT jsonb_build_object('target',jsonb_build_object('kind','person','id',p.id,'label',p.display_name),
 				'changes',${changes(false)}) AS review,
 			${native(sql`jsonb_build_object('kind','person','personId',p.id)`)} AS args
-			FROM person p CROSS JOIN LATERAL (SELECT ${at} AS at) x
+			FROM person p
 			WHERE p.id=${present(v.personId)}::uuid AND p.tenant_id=${actor.owner.id}::uuid AND p.plant_id=${actor.owner.id}::uuid AND p.state='live'`;
 	},
 	async run(tx, context, args, key, reminders) {
@@ -132,12 +132,15 @@ export const correctOutcome = reviewed<z.infer<typeof correctInput>>({
 			if (typeof task !== "string") throw new EvryRefusal("not_assigned");
 			await ownDuty(context, actor, task);
 		}
-		const at = c.kind === "replace" && c.occurred ? occurredAt(actor, c.occurred) : null;
+		const at =
+			c.kind === "replace" && c.occurred
+				? await occurredAt(context.db, await ownerZone(context.db, actor), c.occurred)
+				: null;
 		const correction =
 			c.kind === "void"
 				? json({ kind: "void" })
 				: sql`jsonb_strip_nulls(jsonb_build_object('kind','replace','outcome',${c.outcome}::text,
-					'occurredAt',${at ? iso(at) : sql`NULL::text`},'channel',${c.channel ?? null}::text))`;
+					'occurredAt',${at}::text,'channel',${c.channel ?? null}::text))`;
 		return sql`SELECT jsonb_build_object('target',jsonb_build_object('kind','person','id',p.id,'label',p.display_name),
 				'changes',jsonb_build_array(
 					${change("outcome", sql`to_jsonb(o.outcome)`, c.kind === "void" ? json("withdrawn") : json(c.outcome))},
@@ -175,6 +178,7 @@ export const createFollowUp = reviewed<z.infer<typeof createInput>>({
 	async review(actor, v, context) {
 		const owners = await namedAccounts(context, actor, v.assigneeIds ?? [], "committed_follow_up");
 		const due = nativeDue(v.due);
+		const dueAs = v.due ? dueWords(v.due, await ownerZone(context.db, actor)) : null;
 		const input = {
 			personId: v.personId,
 			...(v.title ? { title: v.title } : {}),
@@ -186,7 +190,7 @@ export const createFollowUp = reviewed<z.infer<typeof createInput>>({
 				'changes',jsonb_build_array(
 					${change("followUp", null, sql`to_jsonb(coalesce(${v.title ?? null}::text,'Follow up with '||p.display_name))`)},
 					${change("owners", null, json(owners.names.join(", ") || null))},
-					${change("due", null, json(v.due?.replace("T", " ") ?? null))})) AS review,
+					${change("due", null, json(dueAs))})) AS review,
 			jsonb_build_object('input',${json(input)}) AS args
 			FROM person p WHERE p.id=${v.personId}::uuid AND p.tenant_id=${actor.owner.id}::uuid AND p.plant_id=${actor.owner.id}::uuid AND p.state='live'`;
 	},

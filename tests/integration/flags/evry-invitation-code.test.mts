@@ -176,7 +176,7 @@ test("the code never reaches Evry's model: not its context, its tools or the rev
 	const read = await readReviews(db, owner, card.conversationId, card.id);
 	assert.ok(read);
 	assert.doesNotMatch(JSON.stringify(read), new RegExp(code));
-	assert.doesNotMatch(JSON.stringify(reviewsRead(read.total, read.reviews)), new RegExp(code));
+	assert.doesNotMatch(JSON.stringify(reviewsRead(read.total, read.reviews, "America/Chicago")), new RegExp(code));
 
 	assert.ok(sentToModel.length > 0);
 	for (const sent of sentToModel) {

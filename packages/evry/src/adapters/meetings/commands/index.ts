@@ -25,7 +25,8 @@ import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { savedRevision, type EffectResult, type ReviewedWrite } from "../../../proposals/types.ts";
-import { localWhen, TYPE_LABEL } from "../../../catalog/labels.ts";
+import { localWhen, localWhenText, TYPE_LABEL } from "../../../catalog/labels.ts";
+import { ownerZone } from "../../clock.ts";
 import { day, id, inPlant, meeting, meetingId, ownerOrAdmin, personId, RSVP, value, venueId } from "../shared.ts";
 import type { WriteTx } from "@everyfield/domain/access";
 
@@ -253,13 +254,19 @@ export const schedule = write({
 					guests: i.guestIds ?? [],
 				},
 			},
-			facts: { type: i.type, date: i.date, time: i.time, venue: venue?.status === "available" ? venue.venue : null },
+			facts: {
+				type: i.type,
+				date: i.date,
+				time: i.time,
+				zone: await ownerZone(db, actor),
+				venue: venue?.status === "available" ? venue.venue : null,
+			},
 		};
 	},
 	run: (w, tx, ctx, r) => w.meetings.schedule(tx, ctx, r),
 	asked: ({ facts }) => [
 		created("type", TYPE_LABEL[facts.type]),
-		created("when", `${facts.date} ${facts.time}`),
+		created("when", localWhenText(`${facts.date}T${facts.time}`, facts.zone)),
 		created("venue", facts.venue?.name ?? null),
 	],
 	changes: ({ value: v }: { value: MeetingResult }) => {

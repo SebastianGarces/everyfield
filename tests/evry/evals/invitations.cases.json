@@ -19,7 +19,7 @@
 			"proposal": {
 				"operation": "evry.prepareMeetingInvitation",
 				"target": "Vision night",
-				"meeting": { "title": "Vision night", "when": "Thu, Oct 15, 2026, 6:30 PM CDT", "venue": null, "isNew": false },
+				"meeting": { "title": "Vision night", "when": "Thu, Oct 15, 2026, 6:30 PM CT", "venue": null, "isNew": false },
 				"guests": ["Luis Garcia", "Maria Garcia", "Sofia Garcia"],
 				"recipients": ["Luis Garcia", "Maria Garcia"],
 				"leftOut": [["Sofia Garcia", "no_address"]],
@@ -53,7 +53,7 @@
 				"target": null,
 				"meeting": {
 					"title": "Vision Meeting #3",
-					"when": "Tue, Oct 20, 2026, 6:30 PM CDT",
+					"when": "Tue, Oct 20, 2026, 6:30 PM CT",
 					"venue": "Northside Library",
 					"isNew": true
 				},
@@ -74,7 +74,7 @@
 			"proposal": {
 				"operation": "evry.reuseRecipe",
 				"target": "Vision night",
-				"meeting": { "title": "Vision night", "when": "Thu, Oct 15, 2026, 6:30 PM CDT", "venue": null, "isNew": false },
+				"meeting": { "title": "Vision night", "when": "Thu, Oct 15, 2026, 6:30 PM CT", "venue": null, "isNew": false },
 				"guests": ["Grace Holt", "Marcus Webb", "Nina Patel", "Tom Reyes"],
 				"recipients": ["Grace Holt", "Marcus Webb", "Nina Patel"],
 				"leftOut": [["Tom Reyes", "unsubscribed"]],

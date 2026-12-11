@@ -2,7 +2,7 @@ import { z } from "zod";
 import { counted, dayText, localChurchClock, localDate, timeText } from "@everyfield/contracts/common";
 import { fourCs, interviewCriteria } from "@everyfield/contracts/people";
 import { correctedFieldLabel, correctedValueText } from "../../people/corrections/model.ts";
-import { clockText, fieldLabel, LEFT_OUT_REASON, sendTimeShort, valueText, zonedText } from "../review/model.ts";
+import { CLOCK, clockText, fieldLabel, LEFT_OUT_REASON, sendTimeShort, valueText, zonedText } from "../review/model.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
 import { CLASSIFICATIONS, parseQuery, querySearch, STAGE_LABEL, STAGES, type StageValue } from "../../people/model.ts";
 import { CATEGORY_LABEL } from "../../tasks/model.ts";
@@ -1059,7 +1059,10 @@ const ROW_OUTCOME: Record<string, string> = {
 
 const text = (value: unknown) => (typeof value === "string" && value ? value : null);
 const LOCAL_START = /^[A-Z][a-z]{2} (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(?: (\S+))?$/;
+const LONG_START = /^([A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}), \d{4}, (\d{1,2}:\d{2} [AP]M \S+)$/;
 const startsText = (value: unknown, churchZone?: string) => {
+	const [, named, clock] = (typeof value === "string" && LONG_START.exec(value)) || [];
+	if (named && clock) return `${named} at ${clock}`;
 	const m = typeof value === "string" ? LOCAL_START.exec(value) : null;
 	const day = m?.[1];
 	if (!m || !day) return text(value);
@@ -1068,9 +1071,9 @@ const startsText = (value: unknown, churchZone?: string) => {
 		churchZone,
 	);
 };
+const STAMP = new RegExp(`^(\\d{4}-\\d{2}-\\d{2}) (${CLOCK}) (\\S+)$`);
 const stampText = (value: unknown) => {
-	const [, date, time, zone] =
-		(typeof value === "string" && /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) (\S+)$/.exec(value)) || [];
+	const [, date, time, zone] = (typeof value === "string" && STAMP.exec(value)) || [];
 	return date && time ? `${date}, ${clockText(date, time, zone)}` : text(value);
 };
 const finished = (value: unknown, churchZone?: string) => zonedText(text(value) ?? "", churchZone) || null;
@@ -1115,7 +1118,7 @@ const categoryText = (value: unknown) =>
 const civilDay = (value: unknown) =>
 	typeof value === "string" && localDate.safeParse(value).success ? dayText(value) : null;
 const day = (value: unknown) => {
-	const local = typeof value === "string" ? /^(\d{4}-\d{2}-\d{2}) \d{2}:\d{2} /.exec(value) : null;
+	const local = typeof value === "string" ? STAMP.exec(value) : null;
 	if (local) return civilDay(local[1]);
 	const at = typeof value === "string" ? new Date(value) : null;
 	return at && !Number.isNaN(at.getTime())
@@ -1123,12 +1126,11 @@ const day = (value: unknown) => {
 		: null;
 };
 
+const LOCAL_DAY = new RegExp(`^(\\d{4}-\\d{2}-\\d{2})(?:[ T](${CLOCK})(?: (\\S+))?)?`);
 const localDay = (value: unknown) => {
-	const m = typeof value === "string" ? /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2})(?: (\S+))?)?/.exec(value) : null;
-	if (!m) return null;
-	const at = new Date(`${m[1]}T${m[2] ?? "00:00"}:00Z`);
-	if (Number.isNaN(at.getTime())) return null;
-	const date = at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+	const m = typeof value === "string" ? LOCAL_DAY.exec(value) : null;
+	if (!m || !localDate.safeParse(m[1]).success) return null;
+	const date = dayText(m[1] ?? "", { year: "never" });
 	return m[2] ? `${date}, ${clockText(m[1] ?? "", m[2], m[3])}` : date;
 };
 const due = (value: unknown) => (localDay(value) ? `Due ${localDay(value)}` : null);
@@ -2171,7 +2173,11 @@ function rowView(operation: string, row: SourceRow, churchZone?: string): RowVie
 			const status = String(fields.status);
 			return {
 				...plain,
-				name: status === "invalid_date" ? row.label : localName(String(fields.local ?? row.label), text(fields.zone)),
+				name:
+					status === "invalid_date"
+						? row.label
+						: (status === "exact" && !fields.zone && text(fields.shows)) ||
+							localName(String(fields.local ?? row.label), text(fields.zone)),
 				line: status === "exact" ? null : (DATE_STATUS[status] ?? "Not a date"),
 				avatar: "date",
 			};

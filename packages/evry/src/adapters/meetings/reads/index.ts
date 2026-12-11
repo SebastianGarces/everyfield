@@ -7,6 +7,7 @@ import type { EvryActor } from "../../../context/actor.ts";
 import { personRow } from "../../../catalog/person-row.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 import { localWhen } from "../../../catalog/labels.ts";
+import { localTime, ownerZone } from "../../clock.ts";
 import { day, inPlant, meeting, meetingId, meetingRow, ownerOrAdmin, RSVP, value, venueId } from "../shared.ts";
 
 type Row = SourceRow;
@@ -440,11 +441,12 @@ export const evaluationHistory = read({
 	async run(tx, actor, input) {
 		const h = value(await attendanceReader.evaluationHistory(tx, actor.authority, input));
 		if (!h) return notFound("meetings.evaluationHistory");
+		const zone = await ownerZone(tx, actor);
 		return found(
 			"meetings.evaluationHistory",
 			h.entries.map((e, n) =>
 				item(`${h.meetingId}:${n + 1}`, e.kind === "recorded" ? "Recorded" : "Corrected", {
-					at: e.at,
+					at: localTime(e.at, zone),
 					averageBefore: s(e.average?.before),
 					average: e.average ? String(e.average.after) : "unchanged",
 					reason: e.reason,
@@ -664,11 +666,12 @@ export const venuesHistory = read({
 	async run(tx, actor, input) {
 		const h = value(await venuesReader.history(tx, actor.authority, { ...input, limit: 50 }));
 		if (!h) return notFound("venues.history");
+		const zone = await ownerZone(tx, actor);
 		return found(
 			"venues.history",
 			h.items.map((e) =>
 				item(e.id, e.kind, {
-					at: e.occurredAt,
+					at: localTime(e.occurredAt, zone),
 					fields: Object.keys(e.after ?? e.before ?? {}).join(", ") || null,
 					reason: e.reason,
 				}),

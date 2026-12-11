@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
+import { localTime, ownerZone } from "../../clock.ts";
 import { present } from "../../../runtime/captured.ts";
 import { phaseName } from "../../../catalog/labels.ts";
 
@@ -291,6 +292,7 @@ const getHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 	allowed: ownerOrAdmin,
 	async invoke(tx, actor, input) {
 		const history = valueOf(await signals.getHistory(tx, actor.authority, { key: input.key ?? null }));
+		const zone = await ownerZone(tx, actor);
 		const rows: SourceRow[] = history.revisions
 			.filter((r) => r.key !== "leadership_candidate")
 			.map((r) => ({
@@ -305,7 +307,7 @@ const getHistory: ReadAdapter<z.infer<typeof historyInput>> = {
 					detail: r.detail,
 					reference: r.reference,
 					by: r.authorName,
-					recordedAt: r.recordedAt,
+					recordedAt: localTime(r.recordedAt, zone),
 				},
 			}));
 		return complete("signals.getHistory", rows, ["leadership-candidate attestations"]);

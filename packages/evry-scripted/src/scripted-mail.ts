@@ -61,14 +61,17 @@ const LEFT_OUT: Record<string, string> = {
 	duplicate_address: "the same address as someone who gets it, so it goes once",
 	blocked: "the address is blocked after a bounce",
 };
-const LOCAL_START = /^[A-Z][a-z]{2} (\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?: (\S+))?$/;
+const LOCAL_START = /^(.+, \d{4}), (\d{1,2}:\d{2} [AP]M \S+)$/;
 function startText(startsAt: unknown) {
 	const m = typeof startsAt === "string" ? LOCAL_START.exec(startsAt) : null;
 	if (!m) return String(startsAt);
-	const at = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])));
-	const day = at.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
-	const clock = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
-	return `${day} at ${clock}${m[6] ? ` ${m[6]}` : ""}`;
+	const day = new Date(`${m[1]} UTC`).toLocaleDateString("en-US", {
+		weekday: "long",
+		month: "long",
+		day: "numeric",
+		timeZone: "UTC",
+	});
+	return `${day} at ${m[2]}`;
 }
 function invitation(found: Result | undefined) {
 	const meeting = rowsOf(found, "meeting")[0];

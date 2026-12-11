@@ -208,8 +208,8 @@ test("AC:GAP-EVR-424 the trusted clock and the church's zone give the date and t
 		const play: Play = [reads("calendar.getContext"), reads("wiki.reading.stats", {})];
 		const asked = await w.quiet(() => w.ask(c.A, said, play));
 		assert.deepEqual(
-			[fieldsOf(asked.replies[0]).today, fieldsOf(asked.replies[0]).weekday, fieldsOf(asked.replies[0]).zone],
-			["2026-09-19", "Saturday", "America/New_York"],
+			[fieldsOf(asked.replies[0]).today, fieldsOf(asked.replies[0]).weekday, fieldsOf(asked.replies[0]).zoneName],
+			["2026-09-19", "Saturday", "ET"],
 		);
 		assert.match(asked.prompts.at(-1)!, /Current time \(trusted server clock\): 2026-09-20T00:30:/);
 		assert.equal(asked.replies[1].facts.churchPhase, 3);
@@ -219,7 +219,7 @@ test("AC:GAP-EVR-424 the trusted clock and the church's zone give the date and t
 		const theirs = await w.quiet(() => w.ask(member, said, play));
 		assert.equal(theirs.offered.includes("calendar.getContext"), false);
 		assert.deepEqual(theirs.cards, []);
-		await c.foreign(said, [reads("calendar.getContext")], { found: ["Today in America/New_York"] });
+		await c.foreign(said, [reads("calendar.getContext")], { found: ["Today"] });
 		await c.outage(said, play, "plant");
 	} finally {
 		await w.at(NOW);

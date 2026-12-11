@@ -1,4 +1,4 @@
-import { formatStamp } from "@everyfield/contracts/common";
+import { churchClock, formatStamp, localChurchClock } from "@everyfield/contracts/common";
 import type { SignupCode } from "@everyfield/contracts/identity";
 import { PHASE_NAME as CATALOG_PHASE_NAME } from "@everyfield/contracts/phases";
 
@@ -71,16 +71,16 @@ const PHASE_NAME = [
 export const phaseName = (phase: number): string => CATALOG_PHASE_NAME[phase] ?? `Phase ${phase}`;
 export const phaseText = (phase: number) => `Phase ${phase}, ${PHASE_NAME[phase] ?? "unknown"}`;
 
-const part = (at: Date, zone: string, options: Intl.DateTimeFormatOptions) =>
-	new Intl.DateTimeFormat("en-US", { ...options, timeZone: zone }).format(at);
-export function localWhen(instant: string, zone: string) {
-	const at = new Date(instant);
-	return `${part(at, zone, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}, ${part(at, zone, {
-		hour: "numeric",
-		minute: "2-digit",
-		timeZoneName: "short",
-	})}`;
-}
+const longDay = (at: Date, zone: string) =>
+	new Intl.DateTimeFormat("en-US", {
+		weekday: "short",
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+		timeZone: zone,
+	}).format(at);
+export const localWhen = (instant: string, zone: string) =>
+	`${longDay(new Date(instant), zone)}, ${churchClock(instant, zone)}`;
 
 export const TYPE_LABEL: Record<string, string> = {
 	vision_meeting: "Vision meeting",
@@ -89,13 +89,5 @@ export const TYPE_LABEL: Record<string, string> = {
 	prelaunch_practice: "Pre-launch practice",
 };
 
-export const localWhenText = (local: string) =>
-	new Intl.DateTimeFormat("en-US", {
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		timeZone: "UTC",
-	}).format(new Date(`${local}Z`));
+export const localWhenText = (local: string, zone: string) =>
+	`${longDay(new Date(`${local.slice(0, 16)}Z`), "UTC")}, ${localChurchClock(local.slice(0, 10), local.slice(11, 16), zone)}`;

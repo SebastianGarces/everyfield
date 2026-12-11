@@ -1592,7 +1592,7 @@ test("a resend goes to delivered non-openers only after 24 hours; a retry goes o
 	await at(10);
 	const early = await candidates("delivered_nonopeners");
 	assert.equal(early.rows[0]!.fields.tooSoon, true);
-	assert.match(String(early.rows[0]!.fields.resendFrom), /^\w{3} \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+	assert.match(String(early.rows[0]!.fields.resendFrom), /^\w{3}, \w{3} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M CT$/);
 	const t = await turn(owner, service.port);
 	assert.equal(
 		await t.propose("communication.executeResend", { communicationId: id }),

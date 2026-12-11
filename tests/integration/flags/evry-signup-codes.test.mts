@@ -455,7 +455,7 @@ test("no code or link is in the stored events, stored reviews, model context or 
 		JSON.stringify(reviews),
 		JSON.stringify(state),
 		state.reviews.map(outcomeOf).join("\n"),
-		JSON.stringify(reviewsRead(read.total, read.reviews)),
+		JSON.stringify(reviewsRead(read.total, read.reviews, "America/Chicago")),
 		...sentToModel,
 	]) {
 		assert.ok(!held.includes(code));

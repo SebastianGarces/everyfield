@@ -226,7 +226,7 @@ test("AC:EVRY-FAMILY-COMMUNICATION the reviewed audience and words are what is h
 	const moved = await scheduled("Move me");
 	await w.apply(c.A, "communication.rescheduleReviewed", { communicationId: moved, sendAt: "2026-10-21T10:00" }, mail);
 	const [movedRow] = rowsOf(await w.look(c.A, "communication.list", { subject: "Move me" }));
-	assert.match(movedRow.fields.sendsAt ?? JSON.stringify(movedRow.fields), /2026-10-21/);
+	assert.match(movedRow.fields.sendsAt ?? JSON.stringify(movedRow.fields), /^Wed, Oct 21, 2026, 10:00 AM CT$/);
 	const gone = await w.apply(c.A, "communication.cancelScheduledReviewed", { communicationId: moved }, mail);
 	assert.equal(gone.receipt!.report!.confirmation, "confirmed");
 	assert.ok((await mailOf(moved)).filter((m) => m.name === "Alex Chen").every((m) => m.state === "cancelled"));

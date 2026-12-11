@@ -108,7 +108,7 @@ test("INV-oversight-preview the next oversight digest is what the runner compile
 	const result = await preview();
 	const [head, ...lines] = result.rows;
 	assert.equal(head!.id, "next");
-	assert.match(String(head!.fields.sendsAt), /, 7:00 AM$/);
+	assert.match(String(head!.fields.sendsAt), /, 7:00 AM CT$/);
 	assert.equal(head!.fields.from, from);
 	assert.equal(head!.fields.cadence, "daily");
 	assert.equal(head!.fields.sent, true);
@@ -209,8 +209,8 @@ test("INV-digest-cadence daily to weekly is reviewed, changes nothing until appr
 		changes: [
 			{
 				field: "oversight_digest.cadence",
-				before: { cadence: "daily", weekday: 1, hour: 7 },
-				after: { cadence: "weekly", weekday: 1, hour: 7 },
+				before: "Daily at 7:00 AM CT",
+				after: "Weekly on Mondays at 7:00 AM CT",
 			},
 		],
 	});
@@ -227,7 +227,7 @@ test("INV-digest-cadence daily to weekly is reviewed, changes nothing until appr
 	assert.equal(await runNext(), null);
 	assert.equal(await audits(), writes);
 	const [head] = (await preview()).rows;
-	assert.match(String(head!.fields.sendsAt), /^Mon, .*, 7:00 AM$/);
+	assert.match(String(head!.fields.sendsAt), /^Mon, .*, 7:00 AM CT$/);
 	assert.equal(head!.fields.cadence, "weekly");
 	assert.ok((await propose("notifications.oversightDigestCadence.set", { cadence: "weekly" }))?.review.refusal);
 });

@@ -15,7 +15,7 @@
 			"ask": "what emails have we sent about Thursday's vision night?",
 			"calls": ["communication.forMeeting"],
 			"facts": "forMeeting",
-			"answer": ["/^Emails about Vision Meeting #4 \\(Thu 2026-11-12 19:00\\):$/m"],
+			"answer": ["/^Emails about Vision Meeting #4 \\(Thu, Nov 12, 2026, 7:00 PM CT\\):$/m"],
 			"absent": ["/Thanks for coming to vision night/", "/Vision Night is this Thursday/"],
 			"derivation": "Thursday's Vision Meeting #4 holds two emails: the invitation sent Nov 9 at 8:00 church time and a reminder draft. The thank-you email belongs to last week's vision meeting, and the Nov 4 email names no meeting, so neither is listed."
 		},
@@ -28,7 +28,7 @@
 			"calls": ["communication.meetingRecipientTracking"],
 			"facts": "tracking",
 			"answer": [
-				"/^- Maria Santos: delivered and opened \\(opened Mon 2026-11-09 08:40\\)$/m",
+				"/^- Maria Santos: delivered and opened \\(opened Mon, Nov 9, 2026, 8:40 AM CT\\)$/m",
 				"/^- Jen Thompson: sent, but delivery isn't confirmed yet$/m",
 				"/^- Roberto Garcia: still being checked/m",
 				"/^- Sam Patel: bounced$/m",
@@ -47,7 +47,7 @@
 			"calls": ["communication.deliveryTotals"],
 			"facts": "totals",
 			"answer": [
-				"/^\"You're invited: Vision Night\" \\(sent Mon 2026-11-09 08:00\\), as of 2026-11-09 \\d{2}:\\d{2} America\\/Chicago:$/m",
+				"/^\"You're invited: Vision Night\" \\(sent Mon, Nov 9, 2026, 8:00 AM CT\\), as of 2026-11-09 \\d{1,2}:\\d{2} [AP]M CT:$/m",
 				"/An open is only what the email service's tracking saw/"
 			],
 			"derivation": "The latest email handed to the email service is the vision night invitation; its counts are getDeliveryTotals' own, with sent and delivered on separate lines and the as-of time in the church's zone."
@@ -108,7 +108,7 @@
 			"ask": "did Kit open my last email?",
 			"calls": ["people.listPeople", "communication.forPerson"],
 			"answer": [
-				"/^Your last email for Kit Young, \"Worship team training\" \\(Sun 2026-11-08 09:00\\): not sent: they're marked as a child\\.$/"
+				"/^Your last email for Kit Young, \"Worship team training\" \\(Sun, Nov 8, 2026, 9:00 AM CT\\): not sent: they're marked as a child\\.$/"
 			],
 			"absent": ["/failed|refused|will come/"],
 			"derivation": "Messages left Kit Young out of the training email because Kit is marked as a child, so there is nothing to have opened."
@@ -120,7 +120,7 @@
 			"ask": "did Lucia open my last email?",
 			"calls": ["people.listPeople", "communication.forPerson"],
 			"answer": [
-				"/^Your last email for Lucia Young, \"Worship team training\" \\(Sun 2026-11-08 09:00\\): sent to a parent or guardian instead\\.$/"
+				"/^Your last email for Lucia Young, \"Worship team training\" \\(Sun, Nov 8, 2026, 9:00 AM CT\\): sent to a parent or guardian instead\\.$/"
 			],
 			"absent": ["/failed|refused|not sent/"],
 			"derivation": "Lucia Young's copy of the training email went to a parent or guardian, so it is neither failed nor sent to Lucia."
@@ -199,7 +199,7 @@
 			"answer": [
 				"/^Yes\\. Your email address is blocked/",
 				"/I can't clear the block/",
-				"/^- Restored 2026-10-20 10:00 America\\/Chicago by Nate Ellis: My inbox was full$/m"
+				"/^- Restored 2026-10-20 10:00 AM CT by Nate Ellis: My inbox was full$/m"
 			],
 			"derivation": "The Owner's own address bounced on Nov 7 after an Oct 20 restore. Evry reports it and does not clear it."
 		},
@@ -359,7 +359,7 @@
 				"target": "Alex Rivera",
 				"changes": [
 					["outcome", "contacted", "attempted_no_contact"],
-					["occurredAt", "2026-11-03 17:00 America/Chicago", "2026-11-03 18:30 America/Chicago"]
+					["occurredAt", "2026-11-03 5:00 PM CT", "2026-11-03 6:30 PM CT"]
 				]
 			},
 			"approve": true,

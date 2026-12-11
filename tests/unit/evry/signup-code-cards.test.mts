@@ -64,12 +64,12 @@ test("the Sign-up codes card shows each code's link, copy, uses, state, expiry w
 	const card = await mount(ResultCard, { ...list([CODES[OPEN]!, CODES[USED]!]), signupCodes: CODES });
 	const open = rowText(card, "K7M2QX");
 	for (const text of [
-		"Made Dec 5, 2026, 3:04 PM CST",
+		"Made Dec 5, 2026, 3:04 PM CT",
 		"https://everyfield.test/join/K7M2QX",
 		"Copy code",
 		"Copy link",
 		"Used 0 of 25",
-		"expires Jan 4, 2027, 3:04 PM CST",
+		"expires Jan 4, 2027, 3:04 PM CT",
 		"Open",
 	])
 		assert.ok(open.includes(text), `${text} in ${open}`);
@@ -77,8 +77,8 @@ test("the Sign-up codes card shows each code's link, copy, uses, state, expiry w
 	for (const text of [
 		"Used up",
 		"Used 2 of 2",
-		"Jo Planter · jo@example.test · joined Dec 6, 2026, 9:00 AM CST",
-		"Removed account · joined Dec 7, 2026, 9:00 AM CST",
+		"Jo Planter · jo@example.test · joined Dec 6, 2026, 9:00 AM CT",
+		"Removed account · joined Dec 7, 2026, 9:00 AM CT",
 	])
 		assert.ok(used.includes(text), `${text} in ${used}`);
 	await card.unmount();
@@ -89,7 +89,7 @@ test("a stored row takes its current state from the live read, and without one s
 	const revoked = code(OPEN, { state: "revoked", revokedAt: "2026-12-08T15:00:00Z" });
 	const card = await mount(ResultCard, { ...stored, signupCodes: { [OPEN]: revoked } });
 	assert.ok(card.text().includes("Revoked"));
-	assert.ok(card.text().includes("revoked Dec 8, 2026, 9:00 AM CST"));
+	assert.ok(card.text().includes("revoked Dec 8, 2026, 9:00 AM CT"));
 	await card.unmount();
 	const bare = await mount(ResultCard, { ...stored, signupCodes: {} });
 	assert.ok(bare.text().includes("Made Dec 5, 2026"));
@@ -144,7 +144,7 @@ const proposal = (operation: string, signupCode?: object) =>
 test("a created card shows its open code with copy, and no code once the server sends none", () => {
 	const made = signupCodeShown(proposal("associations.createCode", CODES[OPEN]), true);
 	assert.equal(made?.share?.link, "https://everyfield.test/join/K7M2QX");
-	assert.equal(made?.text, "Used 0 of 25 · expires Jan 4, 2027, 3:04 PM CST");
+	assert.equal(made?.text, "Used 0 of 25 · expires Jan 4, 2027, 3:04 PM CT");
 	const gone = signupCodeShown(proposal("associations.createCode"), true);
 	assert.equal(gone?.share, undefined);
 	assert.match(gone!.text, /Sharing and privacy lists your organization's sign-up codes\./);
@@ -153,5 +153,5 @@ test("a created card shows its open code with copy, and no code once the server 
 
 test("a revoke card names the code itself, when it was made and its uses", () => {
 	const shown = signupCodeShown(proposal("associations.revokeCode", CODES[USED]), false);
-	assert.deepEqual([shown?.code, shown?.text], ["P4ZR8N", "Made Dec 5, 2026, 3:04 PM CST · Used 2 of 2"]);
+	assert.deepEqual([shown?.code, shown?.text], ["P4ZR8N", "Made Dec 5, 2026, 3:04 PM CT · Used 2 of 2"]);
 });

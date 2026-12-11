@@ -9,6 +9,7 @@ import { EvryRefusal } from "../../../context/errors.ts";
 import { plantAdmin, plantSeat } from "../../native.ts";
 import { phaseName } from "../../../catalog/labels.ts";
 import { PHASE_GUIDANCE } from "./phase-guidance.ts";
+import { localTime } from "../../clock.ts";
 
 const reader = createLaunchReader();
 
@@ -175,7 +176,7 @@ function entryRow(e: History["entries"][number], timeZone: string): SourceRow {
 	const at = new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric", year: "numeric" }).format(
 		new Date(e.at),
 	);
-	const base = { by: e.actor?.displayName ?? "A former account", on: at, at: e.at };
+	const base = { by: e.actor?.displayName ?? "A former account", on: at, at: localTime(e.at, timeZone) };
 	const ch = e.change;
 	switch (ch.kind) {
 		case "date":

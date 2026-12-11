@@ -1,5 +1,5 @@
 import type { Transaction } from "@everyfield/db/client";
-import { meetingTitle, zoneAbbr } from "@everyfield/contracts/common";
+import { meetingTitle } from "@everyfield/contracts/common";
 import { plainText } from "@everyfield/contracts/communication";
 import { meetingType } from "@everyfield/contracts/meetings";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -11,7 +11,9 @@ import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { personRow } from "../../../catalog/person-row.ts";
 import { captured } from "../../../runtime/captured.ts";
-import { churchZone, localTime, ownerOrAdmin } from "../../tasks/reads/index.ts";
+import { ownerOrAdmin } from "../../tasks/reads/index.ts";
+import { localTime, maybeLocalTime, ownerZone } from "../../clock.ts";
+import { localWhen } from "../../../catalog/labels.ts";
 import { id } from "../../tasks/values.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 import {
@@ -35,11 +37,17 @@ const listInput = z.strictObject({
 		.describe("The church's local date a scheduled message sends on, like 2026-11-06"),
 	limit: z.int().min(1).max(50).optional(),
 });
+const local = (at: string, zone = "pl.timezone") =>
+	`jsonb_build_object('at',to_char((${at}) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),'zone',${zone})`;
+const when = z.strictObject({ at: z.string(), zone: z.string() }).transform(({ at, zone }) => localWhen(at, zone));
+const maybeWhen = z
+	.strictObject({ at: z.string().nullable(), zone: z.string() })
+	.transform(({ at, zone }) => (at ? localWhen(at, zone) : null));
 const messageRow = z.strictObject({
 	id: z.uuid(),
 	subject: z.string().nullable(),
 	state: z.string(),
-	sends_at: z.string().nullable(),
+	sends_at: maybeWhen,
 	sends_at_instant: z.string().nullable(),
 	zone: z.string(),
 	held: z.number().int(),
@@ -74,7 +82,7 @@ export const listMessages: ReadAdapter<z.infer<typeof listInput>> = {
 		const words = input.subject ? `%${input.subject.replace(/[\\%_]/g, "\\$&")}%` : null;
 		const r = await tx.execute(sql`
 			SELECT c.id,c.subject,c.state,
-				to_char(c.scheduled_at AT TIME ZONE pl.timezone,'Dy YYYY-MM-DD HH24:MI') AS sends_at,
+				${sql.raw(local("c.scheduled_at"))} AS sends_at,
 				to_char(c.scheduled_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS sends_at_instant,pl.timezone AS zone,
 				${held} AS held
 			FROM communication c JOIN plant pl ON pl.id=c.plant_id
@@ -110,8 +118,6 @@ export const listMessages: ReadAdapter<z.infer<typeof listInput>> = {
 	},
 };
 
-const local = (at: string, zone = "pl.timezone") => `to_char((${at}) AT TIME ZONE ${zone},'Dy YYYY-MM-DD HH24:MI')`;
-
 const RESULT = `CASE WHEN m.refusal='unsubscribed' THEN 'unsubscribed'
 	WHEN m.refusal='child' THEN 'marked as a child'
 	WHEN m.refusal='guardian' THEN 'sent to a parent or guardian instead'
@@ -133,8 +139,8 @@ const resultRow = z.strictObject({
 	id: z.uuid(),
 	name: z.string(),
 	result: z.string(),
-	delivered_at: z.string().nullable(),
-	opened_at: z.string().nullable(),
+	delivered_at: maybeWhen,
+	opened_at: maybeWhen,
 });
 const recipientRow = (actor: EvryActor, r: z.infer<typeof resultRow>) =>
 	personRow(actor, r.id, r.name, { result: r.result, deliveredAt: r.delivered_at, openedAt: r.opened_at });
@@ -144,9 +150,9 @@ const meetingRow = z.strictObject({
 	title: z.string().nullable(),
 	type: meetingType,
 	vision: z.number().int().nullable(),
-	starts: z.string(),
+	starts: when,
 });
-const previewMeeting = meetingRow.extend({ at: z.string(), zone: z.string(), place: z.string().nullable() });
+const previewMeeting = meetingRow.extend({ place: z.string().nullable() });
 const previewInput = z.strictObject({
 	subject: z.string().trim().min(1).max(200).describe("The drafted subject"),
 	body: z.string().trim().min(1).max(20_000).describe("The drafted body, plain text"),
@@ -189,9 +195,8 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 			SELECT (SELECT pl.name FROM plant pl WHERE pl.id=${plant}::uuid) AS church,
 				coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'name',name,'reason',reason) ORDER BY reason IS NULL,lower(name) COLLATE "C",id) FROM classified),'[]'::jsonb) AS people,
 				${getsItCount} AS gets_it,${leftOutCount} AS left_out,
-				CASE WHEN ${wantMeeting} THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',x.id,'title',x.title,'type',x.type,'vision',x.vision_number,'starts',x.starts,'at',x.at,'zone',x.timezone,'place',x.place) ORDER BY x.n)
-					FROM (SELECT mt.id,mt.title,mt.type,mt.vision_number,mt.timezone,${sql.raw(local("mt.starts_at", "mt.timezone"))} AS starts,
-							to_char(mt.starts_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS at,
+				CASE WHEN ${wantMeeting} THEN coalesce((SELECT jsonb_agg(jsonb_build_object('id',x.id,'title',x.title,'type',x.type,'vision',x.vision_number,'starts',x.starts,'place',x.place) ORDER BY x.n)
+					FROM (SELECT mt.id,mt.title,mt.type,mt.vision_number,${sql.raw(local("mt.starts_at", "mt.timezone"))} AS starts,
 							nullif(concat_ws(', ',nullif(btrim(mt.venue_name),''),nullif(btrim(mt.venue_address),'')),'') AS place,
 							row_number() OVER (ORDER BY ${SOONEST}) AS n
 						FROM meeting mt WHERE mt.plant_id=${plant}::uuid AND mt.status<>'cancelled'
@@ -215,7 +220,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 				kind: "meeting" as const,
 				id: m.id,
 				label: meetingTitle({ title: m.title, type: m.type, visionNumber: m.vision }),
-				fields: { startsAt: `${m.starts} ${zoneAbbr(m.zone, m.at)}`, type: m.type, place: m.place },
+				fields: { startsAt: m.starts, type: m.type, place: m.place },
 			})),
 			...found.people.map((p) => personRow(actor, p.id, p.name, { leftOut: p.reason })),
 		];
@@ -251,8 +256,8 @@ const facts = z.strictObject({
 	id: z.uuid(),
 	subject: z.string(),
 	state: z.string(),
-	sentAt: z.string().nullable(),
-	scheduledFor: z.string().nullable(),
+	sentAt: maybeWhen,
+	scheduledFor: maybeWhen,
 	results: z.record(z.string(), z.number()),
 });
 const factFields = (m: z.infer<typeof facts>) => ({
@@ -446,9 +451,9 @@ export const forPerson: ReadAdapter<z.infer<typeof forPersonInput>> = {
 						subject: z.string(),
 						result: z.string(),
 						at: z.string(),
-						sent_at: z.string(),
-						delivered_at: z.string().nullable(),
-						opened_at: z.string().nullable(),
+						sent_at: when,
+						delivered_at: maybeWhen,
+						opened_at: maybeWhen,
 					}),
 				),
 			})
@@ -566,8 +571,8 @@ export const resendCandidates: ReadAdapter<z.infer<typeof resendInput>> = {
 		const found = z
 			.strictObject({
 				subject: z.string(),
-				sent_at: z.string().nullable(),
-				resend_from: z.string().nullable(),
+				sent_at: maybeWhen,
+				resend_from: maybeWhen,
 				too_soon: z.boolean(),
 				people: z.array(
 					z.strictObject({ id: z.uuid(), name: z.string(), result: z.string(), hard_reason: z.string().nullable() }),
@@ -670,15 +675,15 @@ export const forMeeting: ReadAdapter<MeetingInput> = {
 			if (reply.error.code === "not_found") return notFound("communication.forMeeting", [NO_MEETING]);
 			throw nativeRefusal(reply.error.code);
 		}
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		const rows = reply.value.items.map((m) => ({
 			kind: "message" as const,
 			id: m.id,
 			label: m.subject || "Untitled",
 			fields: {
 				state: m.state,
-				sentAt: localTime(m.sentAt, zone),
-				scheduledFor: localTime(m.scheduledAt, zone),
+				sentAt: maybeLocalTime(m.sentAt, zone),
+				scheduledFor: maybeLocalTime(m.scheduledAt, zone),
 			},
 		}));
 		return {
@@ -697,8 +702,8 @@ export const forMeeting: ReadAdapter<MeetingInput> = {
 const trackedRow = z.strictObject({
 	id: z.uuid(),
 	result: z.string(),
-	delivered_at: z.string().nullable(),
-	opened_at: z.string().nullable(),
+	delivered_at: maybeWhen,
+	opened_at: maybeWhen,
 });
 export const meetingRecipientTracking: ReadAdapter<MeetingInput> = {
 	operation: "communication.meetingRecipientTracking",
@@ -771,7 +776,7 @@ export const deliveryTotals: ReadAdapter<z.infer<typeof totalsInput>> = {
 			ORDER BY (SELECT max(m.created_at) FROM mail m WHERE m.tenant_id=c.plant_id AND m.communication_id=c.id) DESC NULLS LAST,c.created_at DESC
 			LIMIT 1`);
 		const message = z
-			.strictObject({ id: z.uuid(), subject: z.string(), sent_at: z.string().nullable() })
+			.strictObject({ id: z.uuid(), subject: z.string(), sent_at: maybeWhen })
 			.optional()
 			.parse(found.rows[0]);
 		if (!message) return notFound("communication.deliveryTotals", ["email addresses", "message bodies"]);
@@ -782,7 +787,7 @@ export const deliveryTotals: ReadAdapter<z.infer<typeof totalsInput>> = {
 			throw nativeRefusal(reply.error.code);
 		}
 		const t = reply.value;
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		return {
 			operation: "communication.deliveryTotals",
 			status: "available",
@@ -894,7 +899,7 @@ export const listForSelf: ReadAdapter<Record<string, never>> = {
 		if (!own) return notFound("mail.suppression.listForSelf", ["your address: it isn't verified"]);
 		const reply = await communicationWriter.listForSelf(tx, actor.authority, { address: own.email }, mail.keys);
 		if (reply.status !== "ok") throw nativeRefusal(reply.error.code);
-		const zone = await churchZone(tx, actor);
+		const zone = await ownerZone(tx, actor);
 		return {
 			operation: "mail.suppression.listForSelf",
 			status: "available",

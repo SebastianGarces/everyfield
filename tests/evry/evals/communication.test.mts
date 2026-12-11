@@ -196,8 +196,8 @@ async function checkFacts(c: Case, who: EvryActor, found: SourceRow[], answer: s
 		assert.deepEqual(emails.map((r) => r.id).toSorted(), expected.map((r) => r.id).toSorted());
 		assert.deepEqual(emails.map((r) => r.id).toSorted(), [INVITATION, REMINDER].toSorted());
 		const sent = emails.find((r) => r.id === INVITATION)!;
-		assert.deepEqual([sent.fields.state, sent.fields.sentAt], ["sent", "2026-11-09 08:00 America/Chicago"]);
-		assert.match(answer, /"You're invited: Vision Night": sent, sent 2026-11-09 08:00 America\/Chicago/);
+		assert.deepEqual([sent.fields.state, sent.fields.sentAt], ["sent", "2026-11-09 8:00 AM CT"]);
+		assert.match(answer, /"You're invited: Vision Night": sent, sent 2026-11-09 8:00 AM CT/);
 		assert.match(answer, /"Vision Night reminder": draft, not sent/);
 	}
 	if (c.facts === "tracking" || c.facts === "trained") {
@@ -251,7 +251,7 @@ async function checkFacts(c: Case, who: EvryActor, found: SourceRow[], answer: s
 		const meeting = found.find((r) => r.kind === "meeting");
 		assert.deepEqual(
 			[meeting?.label, meeting?.fields.startsAt, meeting?.fields.place],
-			["Vision Meeting #4", "Thu 2026-11-12 19:00 CT", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"],
+			["Vision Meeting #4", "Thu, Nov 12, 2026, 7:00 PM CT", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"],
 		);
 	}
 	if (c.facts === "teams") {
@@ -303,7 +303,7 @@ async function checkAfter(c: Case, who: EvryActor) {
 		);
 		assert.deepEqual(
 			log.map((r) => [r.fields.outcome, r.fields.occurredAt]),
-			[["contacted", "2026-11-03 17:00 America/Chicago"]],
+			[["contacted", "2026-11-03 5:00 PM CT"]],
 			"the saved entry has the time the card showed",
 		);
 	}
@@ -407,7 +407,7 @@ test("INV-communication-preview-blocked: the preview leaves out a suppressed add
 	const meeting = checked.rows.find((x) => x.kind === "meeting")?.fields;
 	assert.deepEqual(
 		[meeting?.startsAt, meeting?.place],
-		["Thu 2026-11-12 19:00 CT", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"],
+		["Thu, Nov 12, 2026, 7:00 PM CT", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"],
 		"the meeting time carries the church's time zone",
 	);
 	const unchecked = await invokeRead(db, owner, adapter("communication.preview"), input, null, undefined, null);

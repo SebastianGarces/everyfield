@@ -156,6 +156,9 @@ test("INV-review-tasks: task and follow-up reviews say their values in words and
 	assert.equal(valueText("occurredAt", "2026-11-13 14:05 America/Chicago"), "Fri, Nov 13, 2026, 2:05 PM CT");
 	assert.equal(valueText("due", "2026-07-13 14:05 America/Chicago"), "Mon, Jul 13, 2026, 2:05 PM CT");
 	assert.equal(valueText("due", "2026-07-13 14:05 America/Phoenix"), "Mon, Jul 13, 2026, 2:05 PM MST");
+	assert.equal(valueText("occurredAt", "2026-11-13 2:05 PM CT"), "Fri, Nov 13, 2026, 2:05 PM CT");
+	assert.equal(valueText("due", "2026-07-13 2:05 PM MST"), "Mon, Jul 13, 2026, 2:05 PM MST");
+	assert.equal(valueText("due", "2026-07-13"), "Mon, Jul 13, 2026");
 	assert.equal(valueText("due", "2026-11-13 14:05"), "Fri, Nov 13, 2026, 2:05 PM");
 	assert.equal(valueText("recurrence", "weekly on Mondays, America/Chicago"), "Weekly on Mondays (America/Chicago)");
 	assert.equal(valueText("recurrence", null), "Doesn't repeat");

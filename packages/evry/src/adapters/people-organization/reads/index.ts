@@ -29,7 +29,7 @@ import type { EvryActor } from "../../../context/actor.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { personRow } from "../../../catalog/person-row.ts";
 import { localWhen } from "../../../catalog/labels.ts";
-import { churchZone } from "../../tasks/reads/index.ts";
+import { localTime, ownerZone } from "../../clock.ts";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 
 type Activity = z.infer<typeof activity>;
@@ -94,11 +94,11 @@ const ACTIVITY = ["note bodies", "internal reasons", "private care", "account id
 function membership(value: { name: string; role: string } | null | undefined): string | null {
 	return value ? `${value.name} (${value.role})` : null;
 }
-function activityRows(personId: string, items: Activity[]): SourceRow[] {
+function activityRows(personId: string, items: Activity[], zone: string): SourceRow[] {
 	const rows: SourceRow[] = [];
 	for (const item of items) {
 		if (item.kind === "follow_up" || item.kind === "card") continue;
-		const fields: Record<string, string | null> = { personId, occurredAt: item.occurredAt };
+		const fields: Record<string, string | null> = { personId, occurredAt: localTime(item.occurredAt, zone) };
 		let label: string = item.kind;
 		if (item.kind === "note" || item.kind === "note_removed") {
 			fields.kind = item.kind;
@@ -406,7 +406,7 @@ export const getActivities: ReadAdapter<z.infer<typeof activityInput>> = {
 			await peopleReader.getActivities(tx, readCtx(actor), request),
 		);
 		if (!found) return missing("people.getActivities", ACTIVITY);
-		const rows = activityRows(found.personId, found.items);
+		const rows = activityRows(found.personId, found.items, await ownerZone(tx, actor));
 		return result(
 			"people.getActivities",
 			"available",
@@ -549,7 +549,7 @@ export const getImportReceipt: ReadAdapter<z.infer<typeof receiptInput>> = {
 		if (!found) return missing("people.getImportReceipt", CONTACT);
 		const ran =
 			latest?.status === "available"
-				? { requestKey: latest.requestKey, importedAt: localWhen(latest.importedAt, await churchZone(tx, actor)) }
+				? { requestKey: latest.requestKey, importedAt: localWhen(latest.importedAt, await ownerZone(tx, actor)) }
 				: null;
 		const rows = receiptRows(actor, found, ran);
 		return result("people.getImportReceipt", "available", rows, found.rows.length, 1, null, "complete", CONTACT);
