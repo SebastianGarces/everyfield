@@ -206,6 +206,7 @@ async function run(
 			return await finish();
 		}
 
+		const zone = await traced("zone", () => ownerZone(db, actor));
 		const compile = async () => {
 			const history = await loadHistory(db, lease, turn.conversation_id, actor);
 			if (!history) throw new EvryRefusal("access_denied");
@@ -219,6 +220,7 @@ async function run(
 				text: request,
 				references,
 				now: deps.now?.() ?? new Date(),
+				zone,
 				state,
 				residency,
 				launchTeamGoal,
@@ -414,7 +416,7 @@ async function run(
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
 				const found = await readReviews(db, fresh, turn.conversation_id, proposalId ?? null);
 				if (!found) return { error: "source_unavailable" };
-				const result = reviewsRead(found.total, found.reviews, await ownerZone(db, fresh));
+				const result = reviewsRead(found.total, found.reviews, zone);
 				const sequence = await save("tool_result", { operation: result.operation, result });
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},

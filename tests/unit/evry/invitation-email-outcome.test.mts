@@ -34,7 +34,7 @@ const card = (invitationDelivery: object | undefined, operation = "seats.invite"
 		now: "2026-12-05T12:02:00Z",
 		...(invitationDelivery ? { invitationDelivery } : {}),
 	});
-const told = (raw: object | undefined, operation?: string) => outcomeOf({ ...card(raw, operation), delivery: null });
+const told = (raw: object | undefined, operation?: string) => outcomeOf({ ...card(raw, operation), delivery: null }, "America/Chicago");
 
 const SEATS = "it can be resent from Settings, Seats and invitations";
 
@@ -45,7 +45,7 @@ test("accepted, scheduled, sent and delivered invitation mail all read as Sent a
 	}
 	assert.equal(
 		told(mail({ mail_state: "sent", mail_accepted_at: "2026-12-05T12:01:20.000Z", job_state: "succeeded" })),
-		"approved and applied: the invitation is saved; its email was sent: the email provider accepted it at 2026-12-05 12:01 UTC",
+		"approved and applied: the invitation is saved; its email was sent: the email provider accepted it at 2026-12-05 6:01 AM CT",
 	);
 });
 

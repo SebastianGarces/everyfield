@@ -172,7 +172,7 @@ test("the code never reaches Evry's model: not its context, its tools or the rev
 	const review = state?.reviews.find((r) => r.id === card.id);
 	assert.ok(review);
 	assert.equal("invitationShare" in review, false);
-	assert.doesNotMatch(outcomeOf(review), new RegExp(code));
+	assert.doesNotMatch(outcomeOf(review, "America/Chicago"), new RegExp(code));
 	const read = await readReviews(db, owner, card.conversationId, card.id);
 	assert.ok(read);
 	assert.doesNotMatch(JSON.stringify(read), new RegExp(code));

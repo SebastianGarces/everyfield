@@ -5,7 +5,10 @@ import { calendarContext, resolveLocal } from "../../../packages/evry/src/calend
 import { dueWords, localTime, shownInstant } from "../../../packages/evry/src/adapters/clock.ts";
 import { scheduleText } from "../../../packages/evry/src/adapters/native.ts";
 import { localWhen, localWhenText } from "../../../packages/evry/src/catalog/labels.ts";
-import { proposalForModel } from "../../../packages/evry/src/runtime/tools.ts";
+import { compileContext } from "../../../packages/evry/src/context/compile.ts";
+import { readCatalog } from "../../../packages/evry/src/catalog/catalog.ts";
+import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
+import { proposalForModel, reviewsRead } from "../../../packages/evry/src/runtime/tools.ts";
 
 const CHICAGO = "America/Chicago";
 const NEW_YORK = "America/New_York";
@@ -78,4 +81,85 @@ test("a review's saved instant reaches Evry as the church plant's clock time, wi
 	assert.match(told, /2026-11-13 9:00 AM CT/);
 	assert.doesNotMatch(told, /America\/Chicago/);
 	assert.deepEqual(change.after, at);
+});
+
+const ID = "00000000-0000-4000-8000-000000000001";
+const seat = (owner: { kind: string; id: string; organizationKind?: string }, contextKind: EvryActor["contextKind"]) =>
+	({ owner, contextKind, role: "owner", accountId: ID, seatId: ID, selfPersonId: null }) as unknown as EvryActor;
+const planter = seat({ kind: "plant", id: ID }, "plant");
+const network = seat({ kind: "organization", id: ID, organizationKind: "sending_network" }, "sending_network");
+const prompt = (actor: EvryActor, zone: string, state: unknown = null) =>
+	compileContext({
+		actor,
+		catalog: readCatalog(actor),
+		history: [],
+		text: "Was it sent?",
+		references: [],
+		now: new Date("2026-11-09T15:00:00Z"),
+		zone,
+		state: state as never,
+	}).system;
+
+test("a scheduled email, a sent invitation and an attached file reach Evry on the owner's clock, in the review read and the prompt", () => {
+	const applied = { id: ID, status: "approved", executing: false, outcome: "completed", delivery: null };
+	const reviews = [
+		{
+			...applied,
+			operation: "communication.scheduleReviewed",
+			approvedAt: new Date("2026-11-09T15:00:00Z"),
+			review: { target: { kind: "message", id: ID, label: "Friday volunteer email" }, changes: [] },
+			receipt: {
+				report: { kind: "schedule", confirmation: "confirmed", waiting: true, scheduledAt: "2026-11-13T15:00:00.000Z" },
+			},
+		},
+		{
+			...applied,
+			operation: "seats.invite",
+			approvedAt: new Date("2026-12-05T12:00:00Z"),
+			review: { target: null, changes: [] },
+			receipt: null,
+			invitationDelivery: { state: "sent", at: "2026-12-05T12:01:20.000Z" },
+		},
+	];
+	const attachments = [
+		{
+			id: ID,
+			name: "people.csv",
+			attachedAt: new Date("2026-11-09T15:00:00Z"),
+			availableUntil: new Date("2026-11-10T15:00:00Z"),
+			status: "available",
+			checkedDigest: null,
+		},
+	];
+	for (const [zone, sendsAt, sentAt, attached, until] of [
+		[CHICAGO, "2026-11-13 9:00 AM CT", "2026-12-05 6:01 AM CT", "2026-11-09 9:00 AM CT", "2026-11-10 9:00 AM CT"],
+		[PHOENIX, "2026-11-13 8:00 AM MST", "2026-12-05 5:01 AM MST", "2026-11-09 8:00 AM MST", "2026-11-10 8:00 AM MST"],
+	] as const) {
+		const read = JSON.stringify(reviewsRead(2, reviews as never, zone).rows);
+		const system = prompt(planter, zone, { attachments, reviews });
+		for (const told of [read, system]) {
+			assert.ok(told.includes(`waits in Everyfield for its send time (${sendsAt}); not sent yet`), told);
+			assert.ok(told.includes(`the email provider accepted it at ${sentAt}`), told);
+		}
+		assert.ok(system.includes(`attached ${attached}: available until ${until}`), system);
+		assert.doesNotMatch(read, /\d{2}T\d{2}:|UTC/);
+		assert.deepEqual(
+			system.match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\S*|\d{2}:\d{2} UTC/g),
+			["2026-11-09T15:00:00.000Z."],
+			"only the trusted server clock is an instant",
+		);
+	}
+});
+
+test("Evry is told an oversight digest's send time on the organization's own clock, and a church plant is told of none", () => {
+	assert.match(prompt(network, NEW_YORK), /oversight digest goes out at 7:00 AM ET/);
+	assert.match(prompt(network, PHOENIX), /oversight digest goes out at 7:00 AM MST/);
+	assert.doesNotMatch(prompt(network, NEW_YORK), /07:00/);
+	assert.doesNotMatch(prompt(planter, NEW_YORK), /oversight digest goes out/);
+});
+
+test("no tool or rule Evry is given writes the digest's hour on a 24-hour clock", () => {
+	const described = Object.values(readCatalog(network)).flatMap((v) => JSON.stringify(v));
+	assert.doesNotMatch(described.join("\n"), /07:00/);
+	assert.match(described.join("\n"), /7:00 AM in the organization's zone/);
 });

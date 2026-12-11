@@ -61,6 +61,7 @@ test("AC:EVRY-CONTEXT-BOUNDS a long conversation keeps at most 24 messages, 32,0
 			text: said,
 			references: [],
 			now: new Date(),
+			zone: "America/Chicago",
 		});
 	assert.deepEqual([compile(23).messages.length, compile(23).droppedMessages], [24, 0], "23 earlier and this one fit");
 	assert.deepEqual([compile(24).messages.length, compile(24).droppedMessages], [24, 1], "one past drops the oldest");

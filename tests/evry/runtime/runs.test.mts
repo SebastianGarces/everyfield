@@ -1013,6 +1013,7 @@ test("AC:EVRY-CONTEXT-BOUNDS the whole prompt keeps at most 24 messages, 32,000 
 		text: "Continue",
 		references,
 		now: new Date(),
+		zone: "America/Chicago",
 	});
 	const tokens =
 		Math.ceil(context.system.length / 4) +

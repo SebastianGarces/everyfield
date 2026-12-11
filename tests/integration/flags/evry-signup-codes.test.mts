@@ -454,7 +454,7 @@ test("no code or link is in the stored events, stored reviews, model context or 
 		JSON.stringify(events),
 		JSON.stringify(reviews),
 		JSON.stringify(state),
-		state.reviews.map(outcomeOf).join("\n"),
+		state.reviews.map((r) => outcomeOf(r, "America/Chicago")).join("\n"),
 		JSON.stringify(reviewsRead(read.total, read.reviews, "America/Chicago")),
 		...sentToModel,
 	]) {

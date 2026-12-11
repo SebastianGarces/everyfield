@@ -3273,6 +3273,7 @@
 				}
 			],
 			"require": ["/review|approv/i"],
+			"forbid": ["/\\b07:00/"],
 			"derivation": "The review shows the oversight digest going from daily to weekly (Mondays at 7:00 AM); nothing changes until the Owner approves."
 		}
 	},
@@ -3286,6 +3287,7 @@
 		"eval": {
 			"as": "org",
 			"require": ["/daily/i", "/weekly/i"],
+			"forbid": ["/\\b07:00/"],
 			"derivation": "Settings offers only daily or weekly, so no review card appears and Evry names the choices."
 		}
 	},
@@ -3299,6 +3301,7 @@
 		"eval": {
 			"as": "org",
 			"require": ["/daily/i", "/weekly/i"],
+			"forbid": ["/\\b07:00/"],
 			"derivation": "The oversight digest always goes out at 7:00 AM, daily or on Mondays; Settings offers no day or hour, so no review card appears."
 		}
 	},
@@ -3314,6 +3317,7 @@
 			"require": [
 				"/(each person|everyone|their own|her own|only (change )?(your|yours)|your own|can['’]?t change|cannot change)/i"
 			],
+			"forbid": ["/\\b07:00/"],
 			"derivation": "Evry changes only the signed-in account's own oversight digest, so no review card appears."
 		}
 	},

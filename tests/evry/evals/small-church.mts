@@ -139,6 +139,7 @@ export async function converse(model: LanguageModelV4, db: Database, actor: Evry
 		text,
 		references: [],
 		now,
+		zone: "America/Chicago",
 		settingsGuidance: false,
 	});
 	const run = streamText({

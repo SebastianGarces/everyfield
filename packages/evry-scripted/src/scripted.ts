@@ -83,7 +83,9 @@ const systemText = (prompt: Prompt) => {
 type Listed = { id: string; name: string; status: "available" | "replaced" | "used" | "gone"; checked: string | null };
 function attachedFiles(system: string): Listed[] {
 	const out: Listed[] = [];
-	for (const m of system.matchAll(/^- "([^"]+)" attachmentId ([0-9a-f-]{36}), attached [^\n]*? UTC: ([^\n]+)$/gm)) {
+	for (const m of system.matchAll(
+		/^- "([^"]+)" attachmentId ([0-9a-f-]{36}), attached [^\n]*? [AP]M \S+: ([^\n]+)$/gm,
+	)) {
 		const rest = captured(m, 3);
 		out.push({
 			id: captured(m, 2),

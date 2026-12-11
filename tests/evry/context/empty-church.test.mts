@@ -17,6 +17,7 @@ function prompt(role: "owner" | "admin", emptyChurch?: boolean) {
 		text: "where should I start?",
 		references: [],
 		now: new Date("2026-12-02T15:00:00Z"),
+		zone: "America/Chicago",
 		state: null,
 		...(emptyChurch === undefined ? {} : { emptyChurch }),
 	}).system;

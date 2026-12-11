@@ -155,7 +155,7 @@ export function reviewsRead(total: number, reviews: readonly ReviewOutcome[], zo
 					proposalId: r.id,
 					operation: r.operation,
 					status: REVIEW_STATUS[r.status],
-					outcome: outcomeOf(r),
+					outcome: outcomeOf(r, zone),
 					approvedAt: maybeLocalTime(r.approvedAt, zone),
 				},
 			};

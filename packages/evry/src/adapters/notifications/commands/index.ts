@@ -167,7 +167,7 @@ export const NOTIFICATION_COMMANDS = {
 	"notifications.oversightDigestCadence.set": reviewed({
 		operation: "notifications.oversightDigestCadence.set",
 		description:
-			"Propose how often the user's own oversight digest comes: daily or weekly, the only choices Settings offers. It always goes out at 07:00 in the organization's zone, on Mondays when weekly. Owner or Admin. Each person sets only their own. Nothing changes until the user approves the exact review.",
+			"Propose how often the user's own oversight digest comes: daily or weekly, the only choices Settings offers. It always goes out at 7:00 AM in the organization's zone, on Mondays when weekly. Owner or Admin. Each person sets only their own. Nothing changes until the user approves the exact review.",
 		input: z.strictObject({ cadence: digestCadence.describe("daily or weekly; there is no other choice") }),
 		allowed: organizationOwnerOrAdmin,
 		async review(actor, value, { db }) {

@@ -125,7 +125,7 @@ export const planterDigest: ReadAdapter<Record<string, never>> = {
 export const oversightDigest: ReadAdapter<Record<string, never>> = {
 	operation: "notifications.previewOversightDigest",
 	description:
-		"A preview of the user's own next oversight digest: when it sends (07:00 in the organization's zone, daily or on Mondays), the dates it covers and one line per linked plant and day with the activity count. Only plants that share activity count. Plant names, dates and counts only. When nothing was shared it is not sent. Owner or Admin.",
+		"A preview of the user's own next oversight digest: when it sends (7:00 AM in the organization's zone, daily or on Mondays), the dates it covers and one line per linked plant and day with the activity count. Only plants that share activity count. Plant names, dates and counts only. When nothing was shared it is not sent. Owner or Admin.",
 	input: z.strictObject({}),
 	allowed: organizationOwnerOrAdmin,
 	async invoke(tx, actor) {

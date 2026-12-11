@@ -621,6 +621,7 @@ export async function converse(
 			page ? [page.startsWith("/") ? { kind: "page", route: page } : { kind: "article", slug: page }] : [],
 		),
 		now: NOW,
+		zone: await ownerZone(db, actor),
 		state,
 		settingsGuidance: guidance,
 		emptyChurch: await resolveEmptyChurch(db, actor),
