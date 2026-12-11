@@ -476,8 +476,11 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 			standings: {},
 			actions: {
 				stands: (proposalId, standing) => {
-					if (get().standings[proposalId] !== standing)
-						set((s) => ({ standings: { ...s.standings, [proposalId]: standing } }));
+					if (get().standings[proposalId] === standing) return;
+					set((s) => ({
+						standings: { ...s.standings, [proposalId]: standing },
+						...(standing === "approved" && { announcement: "" }),
+					}));
 				},
 				show,
 				toggle: () => show(!get().open),

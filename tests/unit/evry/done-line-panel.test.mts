@@ -124,6 +124,7 @@ async function panel(t: TestContext, shown: ReturnType<typeof turn>, seeds: Serv
 	const cardNode = (id: string) => at.all().find((n) => n.getAttribute("data-proposal") === id)!;
 	return {
 		...at,
+		store,
 		reseed: (reviews: Server) => at.update({ reviews }),
 		state: (id: string) => cardNode(id).getAttribute("data-state"),
 		press: (id: string, label: string) =>
@@ -153,8 +154,10 @@ test("INV-done-line: approving a card replaces the old line with what was done, 
 	assert.ok(at.text().includes("Nothing changes until you approve"));
 	assert.ok(!at.text().includes("Done."), at.text());
 	assert.equal(at.under(NOTE), OLD);
+	at.store.setState({ announcement: `Evry answered: ${OLD}` });
 
 	await at.press(NOTE, "Approve");
+	assert.equal(at.store.getState().announcement, "", "the old line is not left for a screen reader");
 	assert.equal(at.state(NOTE), "completed");
 	assert.equal(at.under(NOTE), SAID[NOTE]);
 	assert.deepEqual(at.done(), [SAID[NOTE]]);
