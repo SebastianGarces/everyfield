@@ -286,10 +286,10 @@ test("the list is newest first with state, uses, zone and joiners, and names a r
 		list!.rows.map((r) => String(r.fields.ends).split(" ")[0]),
 		["expires", "revoked", "expires", "expired"],
 	);
-	for (const r of list!.rows) assert.match(`${r.label} ${r.fields.ends}`, /Made .* M[SD]T .* M[SD]T$/);
+	for (const r of list!.rows) assert.match(`${r.label} ${r.fields.ends}`, /Made .* MT .* MT$/);
 	const people = String(list!.rows[2]!.fields.joined).split("\n");
-	assert.match(people[0]!, new RegExp(`^Jo Joiner · ${joiner.id}@example\\.test · joined .* M[SD]T$`));
-	assert.match(people[1]!, /^Removed account · joined .* M[SD]T$/);
+	assert.match(people[0]!, new RegExp(`^Jo Joiner · ${joiner.id}@example\\.test · joined .* MT$`));
+	assert.match(people[1]!, /^Removed account · joined .* MT$/);
 	assert.equal(list!.completeness, "complete");
 	assert.ok(answer.includes("2 people joined") && answer.includes("Jo Joiner") && answer.includes("Removed account"));
 	assert.deepEqual(Object.fromEntries(Object.entries(page.signupCodes).map(([id, c]) => [id, c.code])), {
