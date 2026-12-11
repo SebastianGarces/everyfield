@@ -11,6 +11,7 @@ import {
 	invitationCode,
 	invitationDelivery,
 	signupCode,
+	START_CHURCH,
 	type InvitationDelivery,
 } from "@everyfield/contracts/identity";
 import { z } from "zod";
@@ -904,6 +905,8 @@ export function settingsLink(
 		return { href: "/settings/church", label: "Open Church settings" };
 	if (operation.startsWith("account.") || operation === "settings.saveSection")
 		return { href: "/settings/account", label: "Open your account" };
+	if (operation === "onboarding.createPlant" || operation === "discovery.convertToPlant")
+		return { href: START_CHURCH, label: "Open setup" };
 	if (/^(onboarding|discovery)\./.test(operation) || operation === "identity.answerLeadOnboarding")
 		return { href: "/onboarding", label: "Open setup" };
 	if (operation.startsWith("organizations."))
