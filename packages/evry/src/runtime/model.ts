@@ -62,17 +62,12 @@ function forOpenAI(model: LanguageModelV4): LanguageModelV4 {
 	}) as LanguageModelV4;
 }
 
-const NAMED_SCHEMAS = new Set(["properties", "patternProperties", "definitions", "$defs"]);
-const saysOnlyString = (rule: unknown) => JSON.stringify(rule) === '{"type":"string"}';
-
-function withoutStringKeyRule<T>(schema: T, namesSchemas = false): T {
-	if (Array.isArray(schema)) return schema.map((item) => withoutStringKeyRule(item)) as T;
-	if (!schema || typeof schema !== "object") return schema;
-	return Object.fromEntries(
-		Object.entries(schema)
-			.filter(([key, value]) => namesSchemas || key !== "propertyNames" || !saysOnlyString(value))
-			.map(([key, value]) => [key, withoutStringKeyRule(value, !namesSchemas && NAMED_SCHEMAS.has(key))]),
-	) as T;
+function withoutStringKeyRule<T>(schema: T): T {
+	return JSON.parse(JSON.stringify(schema), function (this: { type?: unknown }, key, value) {
+		const saysOnlyString =
+			key === "propertyNames" && this.type === "object" && JSON.stringify(value) === '{"type":"string"}';
+		return saysOnlyString ? undefined : value;
+	});
 }
 
 const transient = (error: unknown) => APICallError.isInstance(error) && error.isRetryable;
