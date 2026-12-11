@@ -8,6 +8,7 @@ import { docDocument, readNative } from "../../../packages/contracts/src/documen
 import { documentsReader, documentsWriter } from "../../../packages/domain/src/documents/index.ts";
 import { READ_DOMAINS } from "../../../packages/evry/src/catalog/catalog.ts";
 import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
+import { localTime } from "../../../packages/evry/src/adapters/clock.ts";
 import type { ReadAdapter } from "../../../packages/evry/src/catalog/types.ts";
 import { applyEdits, plainField } from "../../../packages/evry/src/adapters/documents/draft.ts";
 import { DOCS, goldenChurch, PLANT, type ActorName, type GoldenChurch } from "./golden-church.mts";
@@ -368,7 +369,7 @@ test("INV-tenancy: the history is the domain's own for the seat; another church,
 	assert.ok(theirs.status === "ok");
 	assert.deepEqual(
 		mine.rows.map((r) => [r.id, r.label, r.fields.madeAt]),
-		theirs.value.entries.map((e) => [e.id, e.savedTemplateName, e.generatedAt]),
+		theirs.value.entries.map((e) => [e.id, e.savedTemplateName, localTime(e.generatedAt, "America/Chicago")]),
 	);
 	const link = async (who: ActorName, fileId: string) =>
 		(await read(who, "documents.download", { fileId })).rows.map((r) => r.fields.href);
