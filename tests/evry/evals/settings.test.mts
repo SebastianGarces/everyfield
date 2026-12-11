@@ -27,7 +27,6 @@ import { readPlantSharing } from "../../../packages/domain/src/organizations/ind
 import {
 	fieldLabel,
 	operationTitle,
-	savedText,
 	settingsLink,
 	shownChanges,
 	shownNotes,
@@ -36,6 +35,7 @@ import {
 	type Review,
 	type SettingsOperation,
 } from "../../../apps/web/src/features/evry/review/model.ts";
+import { doneText } from "../../../apps/web/src/features/evry/review/done.ts";
 import { withSwitchOff } from "../../support/flags.mts";
 import { installGeographyRelease, readReportingLocation } from "../../../packages/domain/src/organizations/index.ts";
 import { nativePorts } from "./settings-ports.mts";
@@ -152,7 +152,7 @@ async function cardOf(actor: EvryActor, conversationId: string, proposal: Propos
 	const shown = (await withMailDelays(db, actor, reviews))[proposal.id];
 	const review = JSON.parse(JSON.stringify(shown)) as Review;
 	return [
-		savedText(review),
+		doneText(review)!,
 		operationTitle(review.operation),
 		...shownChanges(review).map((c) => {
 			const values = [showsBefore(review, c) ? valueText(c.field, c.before) : null, valueText(c.field, c.after)];
