@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { asSchema } from "../../../packages/evry/node_modules/ai/dist/index.js";
+import { z } from "../../../packages/evry/node_modules/zod/index.js";
 import { PgDialect } from "../../../packages/db/node_modules/drizzle-orm/pg-core/index.js";
 import { sql } from "../../../packages/db/src/query.ts";
 import {
@@ -769,25 +770,27 @@ test("INV-row-liveness: no liveness rule names a table r or c, which the queries
 });
 
 const TOOL_SCHEMA_BUDGET = 223_000;
-
-test("INV-tool-schemas: the Evry catalog's model-facing JSON schemas stay within their byte budget", async () => {
-	const idle = {
-		read: async () => ({}),
-		select: async () => ({}),
-		propose: async () => ({}),
-		readNotes: async () => ({}),
-		updateNotes: async () => ({}),
-		readReview: async () => ({}),
-	};
-	const bytes = new Map<string, number>();
-	for (const actor of [
+const idle = {
+	read: async () => ({}),
+	select: async () => ({}),
+	propose: async () => ({}),
+	readNotes: async () => ({}),
+	updateNotes: async () => ({}),
+	readReview: async () => ({}),
+};
+const everyToolSet = () =>
+	[
 		as("plant", "owner"),
 		as("sending_church", "owner"),
 		as("sending_network", "owner"),
 		as("account", null),
 		{ ...as("account", null), discovery: true },
-	])
-		for (const [name, tool] of Object.entries(modelTools(actor, idle))) {
+	].map((actor) => modelTools(actor, idle));
+
+test("INV-tool-schemas: the Evry catalog's model-facing JSON schemas stay within their byte budget", async () => {
+	const bytes = new Map<string, number>();
+	for (const tools of everyToolSet())
+		for (const [name, tool] of Object.entries(tools)) {
 			const schema = (await asSchema(tool.inputSchema as Parameters<typeof asSchema>[0]).jsonSchema) as {
 				oneOf?: unknown[];
 				anyOf?: unknown[];
@@ -814,6 +817,43 @@ test("INV-tool-schemas: the Evry catalog's model-facing JSON schemas stay within
 	assert.ok(
 		total <= TOOL_SCHEMA_BUDGET,
 		`Evry tool schemas: ${total} bytes, budget ${TOOL_SCHEMA_BUDGET}; every Evry call sends them. Largest: ${largest.map(([name, size]) => `${name} ${size}`).join(", ")}`,
+	);
+});
+
+type JsonSchema = { [keyword: string]: unknown; properties?: Record<string, JsonSchema> };
+const beforeSdkClosesObjects = (input: unknown) =>
+	z.toJSONSchema(input as z.ZodType, { io: "input", target: "draft-7" }) as JsonSchema;
+const SHAPES = ["type", "anyOf", "oneOf", "allOf", "enum", "const"];
+function looseKeys(schema: JsonSchema, path: string): string[] {
+	const { properties = {}, ...keywords } = schema;
+	const open =
+		(schema.type === "object" && schema.additionalProperties !== false) || !SHAPES.some((shape) => shape in schema);
+	return [
+		...(open ? [`${path} accepts unknown keys`] : []),
+		...("propertyNames" in schema ? [`${path} has propertyNames`] : []),
+		...Object.entries(properties).flatMap(([name, value]) => looseKeys(value, `${path}.${name}`)),
+		...["items", "anyOf", "oneOf", "allOf"].flatMap((keyword) =>
+			[keywords[keyword] ?? []].flat().flatMap((value) => looseKeys(value as JsonSchema, path)),
+		),
+	];
+}
+
+test("INV-tool-keys: every model tool input refuses unknown keys at every depth; only compose_reads, which checks each read itself, takes an open input", () => {
+	const loose = new Set<string>();
+	for (const tools of everyToolSet())
+		for (const [name, tool] of Object.entries(tools)) {
+			const schema = beforeSdkClosesObjects(tool.inputSchema);
+			for (const option of (schema.oneOf ?? schema.anyOf ?? [schema]) as JsonSchema[])
+				for (const found of looseKeys(option, String(option.properties?.operation?.const ?? name))) loose.add(found);
+		}
+	const checkedByComposeReads = [
+		"compose_reads.reads.input accepts unknown keys",
+		"compose_reads.reads.input has propertyNames",
+	];
+	assert.deepEqual(
+		[...loose],
+		checkedByComposeReads,
+		`OpenAI does not enforce these key names, so make each input a strict object: ${[...loose].filter((found) => !checkedByComposeReads.includes(found)).join("; ")}`,
 	);
 });
 

@@ -37,22 +37,42 @@ export function paidModel(
 	if (!price || !env.OPENAI_API_KEY || !(cap >= 0)) return null;
 	return {
 		id,
-		model: withoutProviderState(createOpenAI({ apiKey: env.OPENAI_API_KEY, baseURL: path.baseURL })(id)),
+		model: forOpenAI(createOpenAI({ apiKey: env.OPENAI_API_KEY, baseURL: path.baseURL })(id)),
 		spend: { price, capMicroUsd: Math.round(cap * 1_000_000) },
 	};
 }
 
-function withoutProviderState(model: LanguageModelV4): LanguageModelV4 {
+function forOpenAI(model: LanguageModelV4): LanguageModelV4 {
 	return wrapLanguageModel({
 		model,
 		middleware: {
 			specificationVersion: "v4",
 			transformParams: async ({ params }) => ({
 				...params,
+				tools: params.tools?.map((tool) =>
+					tool.type === "function" ? { ...tool, inputSchema: withoutStringKeyRule(tool.inputSchema) } : tool,
+				),
+				responseFormat:
+					params.responseFormat?.type === "json" && params.responseFormat.schema
+						? { ...params.responseFormat, schema: withoutStringKeyRule(params.responseFormat.schema) }
+						: params.responseFormat,
 				providerOptions: { ...params.providerOptions, openai: { ...params.providerOptions?.openai, store: false } },
 			}),
 		},
 	}) as LanguageModelV4;
+}
+
+const NAMED_SCHEMAS = new Set(["properties", "patternProperties", "definitions", "$defs"]);
+const saysOnlyString = (rule: unknown) => JSON.stringify(rule) === '{"type":"string"}';
+
+function withoutStringKeyRule<T>(schema: T, namesSchemas = false): T {
+	if (Array.isArray(schema)) return schema.map((item) => withoutStringKeyRule(item)) as T;
+	if (!schema || typeof schema !== "object") return schema;
+	return Object.fromEntries(
+		Object.entries(schema)
+			.filter(([key, value]) => namesSchemas || key !== "propertyNames" || !saysOnlyString(value))
+			.map(([key, value]) => [key, withoutStringKeyRule(value, !namesSchemas && NAMED_SCHEMAS.has(key))]),
+	) as T;
 }
 
 const transient = (error: unknown) => APICallError.isInstance(error) && error.isRetryable;
