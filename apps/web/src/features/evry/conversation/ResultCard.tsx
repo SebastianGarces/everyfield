@@ -38,6 +38,7 @@ import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import { Avatar, StageChip, Tag } from "@everyfield/ui/display";
 import { useState } from "react";
 import { STAGE_KEY, STAGE_LABEL } from "../../people/model.ts";
+import { useChurchZone } from "@/components/church-zone";
 import type { SourceResult } from "./model.ts";
 import { OwnPhoto } from "./OwnPhoto.tsx";
 import { cardView, type Glyph, type RowView } from "./resultView.ts";
@@ -136,6 +137,7 @@ export function ResultCard({
 		withLiveCodes(result, signupCodes),
 		originalTotal,
 		input,
+		useChurchZone(),
 	);
 	const shown = rows.length;
 	const rowClass = "flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-ink";

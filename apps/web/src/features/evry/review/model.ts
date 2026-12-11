@@ -1,10 +1,13 @@
 import {
 	accountAvatarPath,
+	churchClock,
 	churchMinute,
 	counted,
 	countWord,
 	dayText,
+	localChurchClock,
 	personPhotoPath,
+	zoneAbbr,
 } from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
 import {
@@ -777,6 +780,24 @@ const FREQUENCY: Record<string, string> = {
 const NONE: Record<string, string> = { owners: "Needs owner", due: "No due date", recurrence: "Doesn't repeat" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function clockText(localDate: string, localTime: string, zone?: string): string {
+	if (zone?.includes("/")) return localChurchClock(localDate, localTime, zone);
+	const clock = new Date(`2000-01-01T${localTime}:00Z`).toLocaleTimeString("en-US", {
+		hour: "numeric",
+		minute: "2-digit",
+		timeZone: "UTC",
+	});
+	return zone ? `${clock} ${zone}` : clock;
+}
+const FINISHED = /^(.*\d{1,2}:\d{2}\s[AP]M) (?:\((\S+\/\S+)\)|([A-Z]+))$/;
+const SEASONS = ["2026-01-01T00:00:00Z", "2026-07-01T00:00:00Z"];
+export function zonedText(value: string, churchZone?: string): string {
+	const [, clock, named, short] = FINISHED.exec(value) ?? [];
+	if (named) return `${clock} ${zoneAbbr(named, new Date(value.replace(/, \d{1,2}:.*$/, "")))}`;
+	const season = churchZone && short ? SEASONS.find((at) => zoneAbbr(churchZone, at, "specific") === short) : undefined;
+	return churchZone && season ? `${clock} ${zoneAbbr(churchZone, season)}` : value;
+}
+
 function localWhen(value: string): string {
 	const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?(?: (\S+))?$/.exec(value);
 	if (!m) return value;
@@ -790,9 +811,7 @@ function localWhen(value: string): string {
 		timeZone: "UTC",
 	});
 	if (!m[2]) return date;
-	const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
-	const place = m[4]?.split("/").at(-1)?.replaceAll("_", " ");
-	return `${date}, ${time}${place ? ` (${place} time)` : ""}`;
+	return `${date}, ${clockText(m[1] ?? "", `${m[2]}:${m[3]}`, m[4])}`;
 }
 function repeats(value: string) {
 	if (value === "stopped") return "Stops repeating";
@@ -816,7 +835,8 @@ const ANSWER_TEXT: Record<string, string> = { yes: "Yes", not_yet: "Not yet", re
 const named = (value: unknown, name: "name" | "label") =>
 	value && typeof value === "object" && name in value ? String((value as Record<string, unknown>)[name]) : null;
 
-export function valueText(field: string, value: unknown): string | null {
+const FINISHED_FIELDS = new Set(["when", "held", "nextMeeting"]);
+export function valueText(field: string, value: unknown, churchZone?: string): string | null {
 	if (value === null || value === undefined || value === "") return NONE[field] ?? null;
 	if (field === "phase") return named(value, "name");
 	if (field === "signal") return named(value, "label");
@@ -854,6 +874,7 @@ export function valueText(field: string, value: unknown): string | null {
 	if (field === "channel") return CHANNEL[String(value)] ?? String(value);
 	if (field === "priority") return PRIORITY[String(value)] ?? String(value);
 	if ((field === "due" || field === "occurredAt") && typeof value === "string") return localWhen(value);
+	if (FINISHED_FIELDS.has(field) && typeof value === "string") return zonedText(value, churchZone);
 	if (field === "recurrence" && typeof value === "string") return repeats(value);
 	if (field === "relatedTo" && typeof value === "string" && UUID.test(value)) return "A linked record";
 	if (field === "result") return RESULT_LABEL[value as InterviewResult] ?? String(value);
@@ -1558,16 +1579,14 @@ export const sendTimeOf = (review: Review, side: "before" | "after") =>
 	asTime(review.review.changes.find((c) => c.field === "sendAt")?.[side]);
 const part = (at: string, zone: string, options: Intl.DateTimeFormatOptions) =>
 	new Intl.DateTimeFormat("en-US", { ...options, timeZone: zone }).format(new Date(at));
-const zoneName = (at: string, zone: string, timeZoneName: "short" | "long") =>
-	new Intl.DateTimeFormat("en-US", { timeZoneName, timeZone: zone })
+const zoneName = (at: string, zone: string) =>
+	new Intl.DateTimeFormat("en-US", { timeZoneName: "longGeneric", timeZone: zone })
 		.formatToParts(new Date(at))
 		.find((p) => p.type === "timeZoneName")?.value ?? zone;
-const sendTime = ({ at, zone }: SendTime) =>
-	`${part(at, zone, { weekday: "short" })}, ${part(at, zone, { hour: "numeric", minute: "2-digit" })} ${zoneName(at, zone, "short")}`;
+const sendTime = ({ at, zone }: SendTime) => `${part(at, zone, { weekday: "short" })}, ${churchClock(at, zone)}`;
 export const sendTimeShort = ({ at, zone }: SendTime) =>
-	`${part(at, zone, { weekday: "short", month: "short", day: "numeric" })}, ${part(at, zone, { hour: "numeric", minute: "2-digit" })} ${zoneName(at, zone, "short")}`;
-export const sendTimeFull = ({ at, zone }: SendTime) =>
-	`${sendTimeShort({ at, zone })} (${zoneName(at, zone, "long")})`;
+	`${part(at, zone, { weekday: "short", month: "short", day: "numeric" })}, ${churchClock(at, zone)}`;
+export const sendTimeFull = ({ at, zone }: SendTime) => `${sendTimeShort({ at, zone })} (${zoneName(at, zone)})`;
 export const reportTime = (at: string, review: Review) => {
 	const zone = sendTimeOf(review, "after")?.zone;
 	return zone ? sendTime({ at, zone }) : null;

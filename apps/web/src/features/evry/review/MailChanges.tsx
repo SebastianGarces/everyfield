@@ -3,6 +3,7 @@ import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import type { MailReport } from "@everyfield/contracts/communication";
 import type { ReactNode } from "react";
+import { useChurchZone } from "@/components/church-zone";
 import {
 	audienceText,
 	LEFT_OUT_REASON,
@@ -12,6 +13,7 @@ import {
 	sendTimeOf,
 	sendTimeShort,
 	stoppedReason,
+	zonedText,
 	type Change,
 	type Review,
 } from "./model.ts";
@@ -474,6 +476,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 export function InvitationChanges({ review }: { review: Review }) {
+	const zone = useChurchZone();
 	const meeting = asInvited(find(review, "meeting")?.after);
 	const guests = listOf<{ name: string; note?: string }>(find(review, "guests")?.after);
 	const added = guests.filter((g) => !g.note).length;
@@ -484,7 +487,7 @@ export function InvitationChanges({ review }: { review: Review }) {
 					<New>{meeting?.title ?? "Not found"}</New>
 				</Row>
 				<Row label="When">
-					<New>{meeting?.when ?? ""}</New>
+					<New>{zonedText(meeting?.when ?? "", zone)}</New>
 				</Row>
 				{meeting?.venue ? (
 					<Row label="Venue">

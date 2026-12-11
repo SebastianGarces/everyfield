@@ -2,7 +2,7 @@ import { z } from "zod";
 import { counted, dayText, localChurchClock, localDate, timeText } from "@everyfield/contracts/common";
 import { fourCs, interviewCriteria } from "@everyfield/contracts/people";
 import { correctedFieldLabel, correctedValueText } from "../../people/corrections/model.ts";
-import { fieldLabel, LEFT_OUT_REASON, sendTimeShort, valueText } from "../review/model.ts";
+import { clockText, fieldLabel, LEFT_OUT_REASON, sendTimeShort, valueText, zonedText } from "../review/model.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
 import { CLASSIFICATIONS, parseQuery, querySearch, STAGE_LABEL, STAGES, type StageValue } from "../../people/model.ts";
 import { CATEGORY_LABEL } from "../../tasks/model.ts";
@@ -976,19 +976,10 @@ const fallback: OpView = {
 	counts: "person",
 	empty: "Nothing in this church matches, or you can't see it.",
 };
-function localName(local: string) {
-	const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);
-	if (!m) return local;
-	const wall = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])));
-	return new Intl.DateTimeFormat("en-US", {
-		timeZone: "UTC",
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-	}).format(wall);
+function localName(local: string, zone: string | null) {
+	const [, date, time] = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(local) ?? [];
+	if (!date || !time) return local;
+	return `${dayText(date, { weekday: "short" })}, ${clockText(date, time, zone ?? undefined)}`;
 }
 const DATE_STATUS: Record<string, string> = {
 	ambiguous: "Happens twice",
@@ -1067,18 +1058,22 @@ const ROW_OUTCOME: Record<string, string> = {
 };
 
 const text = (value: unknown) => (typeof value === "string" && value ? value : null);
-const LOCAL_START = /^[A-Z][a-z]{2} (\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})(?: (\S+))?$/;
-const startsText = (value: unknown) => {
+const LOCAL_START = /^[A-Z][a-z]{2} (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(?: (\S+))?$/;
+const startsText = (value: unknown, churchZone?: string) => {
 	const m = typeof value === "string" ? LOCAL_START.exec(value) : null;
 	const day = m?.[1];
 	if (!m || !day) return text(value);
-	const clock = new Date(Date.UTC(2000, 0, 1, Number(m[2]), Number(m[3]))).toLocaleTimeString("en-US", {
-		hour: "numeric",
-		minute: "2-digit",
-		timeZone: "UTC",
-	});
-	return `${dayText(day, { weekday: "short", year: "never" })} at ${clock}${m[4] ? ` ${m[4]}` : ""}`;
+	return zonedText(
+		`${dayText(day, { weekday: "short", year: "never" })} at ${clockText(day, m[2] ?? "", m[3])}`,
+		churchZone,
+	);
 };
+const stampText = (value: unknown) => {
+	const [, date, time, zone] =
+		(typeof value === "string" && /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) (\S+)$/.exec(value)) || [];
+	return date && time ? `${date}, ${clockText(date, time, zone)}` : text(value);
+};
+const finished = (value: unknown, churchZone?: string) => zonedText(text(value) ?? "", churchZone) || null;
 const num = (value: unknown) =>
 	typeof value === "number" ? value : typeof value === "string" && value !== "" ? Number(value) : Number.NaN;
 const joined = (...parts: (string | null)[]) => parts.filter(Boolean).join(" · ") || null;
@@ -1129,14 +1124,12 @@ const day = (value: unknown) => {
 };
 
 const localDay = (value: unknown) => {
-	const m = typeof value === "string" ? /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(value) : null;
+	const m = typeof value === "string" ? /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2})(?: (\S+))?)?/.exec(value) : null;
 	if (!m) return null;
-	const at = new Date(`${m[1]}T${m[2] ?? "00"}:${m[3] ?? "00"}:00Z`);
+	const at = new Date(`${m[1]}T${m[2] ?? "00:00"}:00Z`);
 	if (Number.isNaN(at.getTime())) return null;
 	const date = at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-	return m[2]
-		? `${date}, ${at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" })}`
-		: date;
+	return m[2] ? `${date}, ${clockText(m[1] ?? "", m[2], m[3])}` : date;
 };
 const due = (value: unknown) => (localDay(value) ? `Due ${localDay(value)}` : null);
 const owners = (value: unknown) => {
@@ -1459,7 +1452,7 @@ const settingDetails = (fields: Record<string, unknown>) =>
 		return [{ label, value: shown ?? "Not set" }];
 	});
 
-function rowView(operation: string, row: SourceRow): RowView {
+function rowView(operation: string, row: SourceRow, churchZone?: string): RowView {
 	const { fields } = row;
 	const key = `${row.kind}:${row.id}`;
 	const plain = { key, mark: null, href: null, photoFor: null } as const;
@@ -1506,7 +1499,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 					...plain,
 					href: text(fields.href),
 					name: row.label,
-					line: joined(text(fields.by), text(fields.when)),
+					line: joined(text(fields.by), finished(fields.when, churchZone)),
 					avatar: "activity",
 				};
 			const kind = fields.kind;
@@ -1556,7 +1549,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 						`${num(fields.skipped) || 0} skipped`,
 						`${num(fields.failed) || 0} failed`,
 						num(fields.remaining) > 0 ? `${num(fields.remaining)} not added yet` : null,
-						text(fields.importedAt),
+						finished(fields.importedAt, churchZone),
 					),
 					avatar: "file",
 				};
@@ -1756,9 +1749,9 @@ function rowView(operation: string, row: SourceRow): RowView {
 					line: joined(
 						label(MESSAGE_STATE, fields.state) ?? text(fields.state),
 						text(fields.sentAt)
-							? `Sent ${text(fields.sentAt)}`
+							? `Sent ${stampText(fields.sentAt)}`
 							: text(fields.scheduledFor)
-								? `Sends ${text(fields.scheduledFor)}`
+								? `Sends ${stampText(fields.scheduledFor)}`
 								: null,
 					),
 					avatar: null,
@@ -1803,7 +1796,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 						`Failed ${num(fields.failed)}`,
 						`Unsubscribed ${num(fields.unsubscribed)}`,
 						`Still being checked ${num(fields.stillChecking)}`,
-						text(fields.asOf) ? `As of ${text(fields.asOf)}` : null,
+						text(fields.asOf) ? `As of ${stampText(fields.asOf)}` : null,
 					),
 					avatar: "tally",
 				};
@@ -1823,7 +1816,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 				return {
 					...plain,
 					name: "Restored",
-					line: joined(text(fields.at), text(fields.by) ? `By ${fields.by}` : null, text(fields.reason)),
+					line: joined(stampText(fields.at), text(fields.by) ? `By ${fields.by}` : null, text(fields.reason)),
 					avatar: "history",
 				};
 			return {
@@ -1992,7 +1985,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 					...plain,
 					name: row.label,
 					line: text(fields.startsAt)
-						? startsText(fields.startsAt)
+						? startsText(fields.startsAt, churchZone)
 						: joined(civilDay(fields.date), text(fields.status) ? words(String(fields.status)) : null),
 					avatar: "meeting",
 					href: `/meetings/${row.id}`,
@@ -2011,7 +2004,7 @@ function rowView(operation: string, row: SourceRow): RowView {
 			return {
 				...plain,
 				name: row.label,
-				line: joined(text(fields.when), text(fields.venue)),
+				line: joined(finished(fields.when, text(fields.zone) ?? churchZone), text(fields.venue)),
 				mark: status === "cancelled" ? { kind: "status", text: "Cancelled", warn: true } : null,
 				avatar: "meeting",
 				href: `/meetings/${row.id}`,
@@ -2178,11 +2171,8 @@ function rowView(operation: string, row: SourceRow): RowView {
 			const status = String(fields.status);
 			return {
 				...plain,
-				name: status === "invalid_date" ? row.label : localName(String(fields.local ?? row.label)),
-				line: joined(
-					status === "exact" ? (text(fields.shows)?.split(" ").at(-1) ?? null) : (DATE_STATUS[status] ?? "Not a date"),
-					text(fields.zone),
-				),
+				name: status === "invalid_date" ? row.label : localName(String(fields.local ?? row.label), text(fields.zone)),
+				line: status === "exact" ? null : (DATE_STATUS[status] ?? "Not a date"),
 				avatar: "date",
 			};
 		}
@@ -2752,6 +2742,7 @@ export function cardView(
 	result: SourceResult,
 	originalTotal: number | null,
 	input?: unknown,
+	churchZone?: string,
 ): CardView {
 	const view =
 		operation === "communication.forPerson" && result.rows.some((r) => r.kind === "person")
@@ -2845,8 +2836,8 @@ export function cardView(
 		title: view.title,
 		summary,
 		icon: view.icon === "person" && rows.length > 1 ? "people" : view.icon,
-		lead: lead && rowView(operation, lead),
-		rows: rows.map((row) => rowView(operation, row)),
+		lead: lead && rowView(operation, lead, churchZone),
+		rows: rows.map((row) => rowView(operation, row, churchZone)),
 		facts,
 		links: missing || !result.rows.length ? [...(view.emptyLinks ?? [])] : [],
 		whole,

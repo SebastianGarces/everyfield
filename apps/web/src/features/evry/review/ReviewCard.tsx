@@ -132,6 +132,7 @@ import {
 	invitationName,
 	targetHref,
 	valueText,
+	zonedText,
 	wikiRefusalText,
 	linkEdit,
 	type CarryOver,
@@ -900,6 +901,7 @@ const RECORD_GLYPH: Partial<Record<NonNullable<Review["review"]["target"]>["kind
 };
 
 function Affects({ review }: { review: Review }) {
+	const zone = useChurchZone();
 	const mail = isMail(review.operation);
 	const own = isNotification(review.operation);
 	const create = review.operation === "people.createPerson";
@@ -916,7 +918,7 @@ function Affects({ review }: { review: Review }) {
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-ink">{name}</span>
 					{review.review.target?.when ? (
-						<span className="block text-xs text-text-2">{review.review.target.when}</span>
+						<span className="block text-xs text-text-2">{zonedText(review.review.target.when, zone)}</span>
 					) : null}
 					<span className="block text-xs text-text-3">{reviewTitle(review)}</span>
 				</span>
@@ -998,6 +1000,7 @@ function Affects({ review }: { review: Review }) {
 }
 
 function Value({ field, value, before }: { field: string; value: unknown; before?: boolean }) {
+	const zone = useChurchZone();
 	if (Array.isArray(value) && value.length)
 		return (
 			<ul className={cn("flex min-w-0 flex-col gap-0.5", before ? "text-text-2" : "font-medium text-ink")}>
@@ -1008,7 +1011,7 @@ function Value({ field, value, before }: { field: string; value: unknown; before
 				))}
 			</ul>
 		);
-	const text = valueText(field, value);
+	const text = valueText(field, value, zone);
 	if (text === null) return <span className="text-text-3 italic">{emptyText(field, !before)}</span>;
 	if (field === "stage" && typeof value === "string" && value in STAGE_KEY)
 		return <StageChip stage={STAGE_KEY[value as StageValue]}>{text}</StageChip>;
