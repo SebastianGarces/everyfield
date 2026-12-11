@@ -1,3 +1,4 @@
+import { localChurchClock, localChurchTime, sectionStarts } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/meetings";
 import type { Transaction } from "@everyfield/db/client";
 import { attendanceReader, meetingsReader, rosterReader, venuesReader } from "@everyfield/domain/meetings";
@@ -137,22 +138,29 @@ export const readAgenda = read({
 		const m = await meeting(tx, actor, input.meetingId);
 		const agenda = m && value(await meetingsReader.readAgenda(tx, actor.authority, input));
 		if (!m || !agenda) return notFound("meetings.readAgenda");
-		const [h, min] = m.localTime.split(":").map(Number) as [number, number];
-		let at = h * 60 + min;
-		const sections = agenda.sections.map((section, n) => {
-			const starts = `${String(Math.floor(at / 60) % 24).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`;
-			at += section.minutes;
-			return item(section.id, section.title, { order: String(n + 1), minutes: String(section.minutes), starts });
-		});
+		const starts = sectionStarts(m.localTime, agenda.sections).map((start) =>
+			localChurchClock(m.localDate, start, m.zone),
+		);
+		const sections = agenda.sections.map((section, n) =>
+			item(section.id, section.title, {
+				order: String(n + 1),
+				minutes: String(section.minutes),
+				starts: starts[n] ?? null,
+			}),
+		);
 		return {
 			...result("meetings.readAgenda", [
 				meetingRow(m, {
+					when: localChurchTime(m.localDate, m.localTime, m.zone),
 					print: m.type === "vision_meeting" ? `/meetings/${m.id}/agenda` : null,
 					agendaMinutes: String(agenda.totalMinutes),
 				}),
 				...sections,
 			]),
 			total: sections.length,
+			...(sections.length
+				? { facts: { sectionTimes: "Give every section's start exactly as written, with its zone each time." } }
+				: {}),
 		};
 	},
 });

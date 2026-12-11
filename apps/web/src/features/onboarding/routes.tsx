@@ -41,8 +41,9 @@ export async function OnboardingPage({ searchParams }: { searchParams: Search })
 	const search = await searchParams;
 	const raw = search.step;
 	const requested = parseStep(typeof raw === "string" ? raw : null);
+	const startChurch = search.start === "church";
 	if (load.entry.kind === "discovery") {
-		if (search.start !== "church" || context?.kind !== "account") redirect(DISCOVERY_HOME);
+		if (!startChurch || context?.kind !== "account") redirect(DISCOVERY_HOME);
 		const who = await viewerOf();
 		const names =
 			who.kind === "viewer"
@@ -62,6 +63,8 @@ export async function OnboardingPage({ searchParams }: { searchParams: Search })
 		});
 		if (made.status === "ok") redirect(DISCOVERY_HOME);
 	}
+	if (startChurch && load.entry.kind === "start" && load.entry.offer === "either")
+		return <RealOnboarding entry={load.entry} step={null} articles={FOUNDATION_ARTICLES} startChurch />;
 	const step = addressStep(initialState(load.entry, requested));
 	if (step !== (raw ?? null)) redirect(step ? `/onboarding?step=${step}` : "/onboarding");
 	const connectsTo = load.entry.kind === "start" && load.entry.offer === "planter" ? await codeLinkFor(viewer) : null;
