@@ -520,7 +520,7 @@ const receiptInput = z.strictObject({
 });
 const receiptRow = z.strictObject({
 	id: id,
-	occurred_at: z.coerce.date().transform((d) => d.toISOString()),
+	occurred_at: z.coerce.date(),
 	kind: z.string(),
 	checklists: z.string().nullable(),
 	created: z.int(),

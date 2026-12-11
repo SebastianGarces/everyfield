@@ -791,7 +791,7 @@ export async function converse(
 
 const CHURCH_ZONE = "America/Chicago";
 const pinnedClock = (shown: unknown) => {
-	const now = localTime(NOW.toISOString(), CHURCH_ZONE);
+	const now = localTime(NOW, CHURCH_ZONE);
 	if (typeof shown !== "string") return shown;
 	const minute = (text: string) => Date.parse(text.replace(/ CT$/, " UTC"));
 	return minute(shown) >= minute(now) ? now : shown;
@@ -801,7 +801,7 @@ function pinnedAsOf(result: SourceResult): SourceResult {
 	if (result.operation === "intelligence.readJourney")
 		return { ...result, rows: result.rows.map((r, i) => ({ ...r, id: `journey-${result.rows.length - i}` })) };
 	if (result.operation !== "communication.deliveryTotals") return result;
-	const asOf = localTime(NOW.toISOString(), CHURCH_ZONE);
+	const asOf = localTime(NOW, CHURCH_ZONE);
 	const rows = result.rows.map((r) => ({ ...r, fields: { ...r.fields, asOf } }));
 	return { ...result, rows };
 }

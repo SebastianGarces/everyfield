@@ -1,4 +1,4 @@
-import { churchClock, formatStamp, localChurchClock } from "@everyfield/contracts/common";
+import { churchClock, formatStamp, localChurchClock, type ZoneLabel } from "@everyfield/contracts/common";
 import type { SignupCode } from "@everyfield/contracts/identity";
 import { PHASE_NAME as CATALOG_PHASE_NAME } from "@everyfield/contracts/phases";
 
@@ -79,8 +79,8 @@ const longDay = (at: Date, zone: string) =>
 		year: "numeric",
 		timeZone: zone,
 	}).format(at);
-export const localWhen = (instant: string, zone: string) =>
-	`${longDay(new Date(instant), zone)}, ${churchClock(instant, zone)}`;
+export const localWhen = (instant: string, zone: string, label?: ZoneLabel) =>
+	`${longDay(new Date(instant), zone)}, ${churchClock(instant, zone, label)}`;
 
 export const TYPE_LABEL: Record<string, string> = {
 	vision_meeting: "Vision meeting",

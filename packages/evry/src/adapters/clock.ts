@@ -15,7 +15,7 @@ export async function ownerZone(db: Pick<Transaction, "execute">, { owner }: Pic
 	return z.strictObject({ zone: z.string() }).parse(r.rows[0]).zone;
 }
 
-export const localTime = (at: string, zone: string) => `${churchDay(at, zone)} ${churchClock(at, zone)}`;
+export const localTime = (at: Date | string, zone: string) => `${churchDay(at, zone)} ${churchClock(at, zone)}`;
 export function dueWords(due: string, zone: string) {
 	const [date, time] = [due.slice(0, 10), due.slice(11, 16)];
 	return time ? `${date} ${localChurchClock(date, time, zone)}` : date;
@@ -34,4 +34,4 @@ export function shownInstant(value: unknown) {
 	const shown = localTime(at, zone);
 	return Object.keys(rest).length ? { ...rest, at: shown } : shown;
 }
-export const maybeLocalTime = (at: string | null | undefined, zone: string) => (at ? localTime(at, zone) : null);
+export const maybeLocalTime = (at: Date | string | null | undefined, zone: string) => (at ? localTime(at, zone) : null);

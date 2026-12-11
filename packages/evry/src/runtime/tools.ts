@@ -156,7 +156,7 @@ export function reviewsRead(total: number, reviews: readonly ReviewOutcome[], zo
 					operation: r.operation,
 					status: REVIEW_STATUS[r.status],
 					outcome: outcomeOf(r),
-					approvedAt: maybeLocalTime(r.approvedAt?.toISOString(), zone),
+					approvedAt: maybeLocalTime(r.approvedAt, zone),
 				},
 			};
 		}),
@@ -193,7 +193,6 @@ const recorded = (c: Change): Change =>
 		: { ...c, before: shownInstant(c.before), after: shownInstant(c.after) };
 function forModel(c: Change) {
 	if (c.field === "note") return { ...c, before: c.before === null ? null : "(the current note)" };
-	if (c.field === "audience") return recorded(c);
 	const open = c.field === "openCriteria" ? RECORDED_CRITERIA.safeParse(c.after) : null;
 	return open?.success ? { ...c, after: open.data.map(({ label, status }) => ({ label, status })) } : recorded(c);
 }

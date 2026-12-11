@@ -86,36 +86,34 @@ test("INV-evry-clock-text: a past event reads on the church plant's own date and
 	const late = randomUUID();
 	await admin.execute(sql`INSERT INTO person_note(id,tenant_id,plant_id,person_id,author_id,body,occurred_at,recorded_at)
 		VALUES(${late},${PLANT},${PLANT},${alex},${actors.owner.accountId},'Late',${"2026-07-07T04:30:00.000Z"},${"2026-07-07T04:30:00.000Z"})`);
-	for (const [zone, winter, summer, night, linked, venue] of [
+	for (const [zone, winter, summer, night, september] of [
 		[CHICAGO, "2026-11-06 12:05 PM CT", "2026-07-06 1:05 PM CT", "2026-07-06 11:30 PM CT", "2026-09-01 10:00 AM CT"],
 		[NEW_YORK, "2026-11-06 1:05 PM ET", "2026-07-06 2:05 PM ET", "2026-07-07 12:30 AM ET", "2026-09-01 11:00 AM ET"],
 		[PHOENIX, "2026-11-06 11:05 AM MST", "2026-07-06 11:05 AM MST", "2026-07-06 9:30 PM MST", "2026-09-01 8:00 AM MST"],
-	].map((c) => [...c, c[4]!]))
-		await zoned(zone!, async () => {
+	] as const)
+		await zoned(zone, async () => {
 			const history = await read("people.getActivities", { personId: alex, limit: 50 });
 			const at = (id: string) => history.rows.find((r) => r.id === id)?.fields.occurredAt;
 			assert.deepEqual([at(notes[WINTER]!), at(notes[SUMMER]!), at(late)], [winter, summer, night]);
-			assert.ok((await shown("associations.getHistory", {}, "on")).includes(linked!));
+			assert.ok((await shown("associations.getHistory", {}, "on")).includes(september));
 			const venues = await read("venues.list", {});
 			const places = await Promise.all(venues.rows.map((v) => shown("venues.history", { venueId: v.id }, "at")));
-			assert.ok(places.flat().includes(venue!), JSON.stringify(places));
+			assert.ok(places.flat().includes(september), JSON.stringify(places));
 		});
 });
 
 test("INV-evry-clock-text: a ministry's history and past meetings, a contact and a scheduled email name the church plant's zone", async () => {
-	await zoned(CHICAGO, async () => {
-		for (const at of await shown("teams.history", { teamId: teamId("Hospitality") }, "at"))
-			assert.match(String(at), /^\d{4}-\d{2}-\d{2} \d{1,2}:\d{2} [AP]M CT$/);
-		assert.ok((await shown("teams.listMeetings", { teamId: teamId("Core team") }, "time")).includes("7:00 PM CT"));
-		assert.ok(
-			(await shown("followups.listContactHistory", { personId: byName("Beth Johnson").id }, "occurredAt")).includes(
-				"2026-11-05 3:30 PM CT",
-			),
-		);
-		assert.ok(
-			(await shown("communication.list", { state: "scheduled" }, "sendsAt")).includes("Fri, Nov 13, 2026, 9:00 AM CT"),
-		);
-	});
+	for (const at of await shown("teams.history", { teamId: teamId("Hospitality") }, "at"))
+		assert.match(String(at), /^\d{4}-\d{2}-\d{2} \d{1,2}:\d{2} [AP]M CT$/);
+	assert.ok((await shown("teams.listMeetings", { teamId: teamId("Core team") }, "time")).includes("7:00 PM CT"));
+	assert.ok(
+		(await shown("followups.listContactHistory", { personId: byName("Beth Johnson").id }, "occurredAt")).includes(
+			"2026-11-05 3:30 PM CT",
+		),
+	);
+	assert.ok(
+		(await shown("communication.list", { state: "scheduled" }, "sendsAt")).includes("Fri, Nov 13, 2026, 9:00 AM CT"),
+	);
 });
 
 test("INV-evry-clock-text: a timed due date reads with the zone and a day-only due date stays a day", async () => {

@@ -1,4 +1,5 @@
-import { churchClock, zoneAbbr, type ZoneLabel } from "@everyfield/contracts/common";
+import { zoneAbbr } from "@everyfield/contracts/common";
+import { localWhen } from "../catalog/labels.ts";
 import { captured, present } from "../runtime/captured.ts";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -32,14 +33,6 @@ function offsetAt(zone: string, at: Date) {
 	);
 	return Math.round((wall - Math.floor(at.getTime() / 1000) * 1000) / 60_000);
 }
-const localLabel = (zone: string, at: Date, label: ZoneLabel) =>
-	`${new Intl.DateTimeFormat("en-US", {
-		timeZone: zone,
-		weekday: "short",
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-	}).format(at)}, ${churchClock(at, zone, label)}`;
 
 export type Moment = { instant: string; offset: string; label: string };
 export type Resolved =
@@ -69,7 +62,7 @@ export function resolveLocal(zone: string, date: string, time: string, offset?: 
 		.map((at, _, all) => ({
 			instant: at.toISOString(),
 			offset: offsetText(offsetAt(zone, at)),
-			label: localLabel(zone, at, all.length > 1 ? "specific" : "generic"),
+			label: localWhen(at.toISOString(), zone, all.length > 1 ? "specific" : "generic"),
 		}));
 	if (!moments.length)
 		return {
