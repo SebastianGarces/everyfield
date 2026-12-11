@@ -131,6 +131,7 @@ import {
 	invitationName,
 	targetHref,
 	valueText,
+	zonedText,
 	wikiRefusalText,
 	linkEdit,
 	type CarryOver,
@@ -318,14 +319,15 @@ function note(view: View, review: Review | null, lapsed: boolean, unknown?: Acti
 	}
 }
 
-function announcement(view: View, review: Review | null, lapsed: boolean, unknown?: Action) {
+function announcement(view: View, review: Review | null, lapsed: boolean, zone: string, unknown?: Action) {
 	const head =
 		view === "loading" || view === "lost"
 			? ""
 			: ((review && mailHead(review, view)?.title) ?? HEAD[view].title).replace("…", "");
 	if (view === "pending" && !(review && review.revision > 1)) return "";
 	if (view === "running") return "Approved. Saving in the background.";
-	if (view === "completed") return (review && (doneText(review) ?? mailHead(review, "completed")?.title)) ?? "Saved.";
+	if (view === "completed")
+		return (review && (doneText(review, zone) ?? mailHead(review, "completed")?.title)) ?? "Saved.";
 	return [head, note(view, review, lapsed, unknown)].filter(Boolean).join(". ");
 }
 
@@ -360,7 +362,7 @@ export function ReviewCard({
 	const key = `${view}:${review?.revision ?? 0}:${mailTitle?.title ?? ""}:${(review && delayedText(review)) ?? ""}:${email?.state ?? ""}`;
 	const [said, setSaid] = useState({ key, text: "" });
 	if (said.key !== key)
-		setSaid({ key, text: said.key.startsWith("loading") ? "" : announcement(view, review, r.lapsed, unknown) });
+		setSaid({ key, text: said.key.startsWith("loading") ? "" : announcement(view, review, r.lapsed, zone, unknown) });
 	const keepFocus = useCallback((node: HTMLHeadingElement) => {
 		const active = node.ownerDocument.activeElement;
 		const card = node.closest("section");
@@ -371,7 +373,7 @@ export function ReviewCard({
 	const headRef = useFocusRequest(key, keepFocus);
 	const reviseRef = useFocusRequest<HTMLButtonElement>(closes);
 
-	const done = view === "completed" && review ? doneText(review) : null;
+	const done = view === "completed" && review ? doneText(review, zone) : null;
 	const why = note(view, review, r.lapsed, unknown);
 	const base = view === "loading" || view === "lost" ? HEAD.pending : HEAD[view];
 	const icon =
@@ -907,6 +909,7 @@ const RECORD_GLYPH: Partial<Record<NonNullable<Review["review"]["target"]>["kind
 };
 
 function Affects({ review }: { review: Review }) {
+	const zone = useChurchZone();
 	const mail = isMail(review.operation);
 	const own = isNotification(review.operation);
 	const create = review.operation === "people.createPerson";
@@ -923,7 +926,7 @@ function Affects({ review }: { review: Review }) {
 				<span className="min-w-0">
 					<span className="block truncate font-medium text-ink">{name}</span>
 					{review.review.target?.when ? (
-						<span className="block text-xs text-text-2">{review.review.target.when}</span>
+						<span className="block text-xs text-text-2">{zonedText(review.review.target.when, zone)}</span>
 					) : null}
 					<span className="block text-xs text-text-3">{reviewTitle(review)}</span>
 				</span>
@@ -1005,6 +1008,7 @@ function Affects({ review }: { review: Review }) {
 }
 
 function Value({ field, value, before }: { field: string; value: unknown; before?: boolean }) {
+	const zone = useChurchZone();
 	if (Array.isArray(value) && value.length)
 		return (
 			<ul className={cn("flex min-w-0 flex-col gap-0.5", before ? "text-text-2" : "font-medium text-ink")}>
@@ -1015,7 +1019,7 @@ function Value({ field, value, before }: { field: string; value: unknown; before
 				))}
 			</ul>
 		);
-	const text = valueText(field, value);
+	const text = valueText(field, value, zone);
 	if (text === null) return <span className="text-text-3 italic">{emptyText(field, !before)}</span>;
 	if (field === "stage" && typeof value === "string" && value in STAGE_KEY)
 		return <StageChip stage={STAGE_KEY[value as StageValue]}>{text}</StageChip>;
