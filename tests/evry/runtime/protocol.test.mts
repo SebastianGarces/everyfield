@@ -343,6 +343,31 @@ test("AC:EVRY-FAMILY-RUNTIME-CONVERSATION INV-evry-compose: at most eight declar
 	assert.equal(replies.length, 3, "the turn stops when the budget is spent");
 });
 
+test("INV-evry-compose: a composed read with a key its schema does not name is refused alone and saves nothing, and a key beside operation and input refuses the whole call", async () => {
+	const owner = await actor("owner");
+	const id = await open(owner);
+	const extra = { operation: "people.getPerson", input: { personId: people.alexChen, plantName: "Grace" } };
+	const [reply] = (await turn(owner, id, [[compose([read(people.alexRivera), extra])]])) as {
+		results: Record<string, unknown>[];
+	}[];
+	const [answered, refused] = reply!.results;
+	assert.deepEqual(
+		[answered!.status, (answered!.rows as { label: string }[]).map((r) => r.label)],
+		["available", ["Alex Rivera"]],
+	);
+	assert.deepEqual(refused, { operation: "people.getPerson", error: "invalid_input" });
+	const { events } = await readConversation(db, owner, id);
+	assert.equal(events.filter((e) => e.kind === "tool_result").length, 1, "only the valid read ran and was saved");
+	assert.doesNotMatch(JSON.stringify(events), /Alex Chen|plantName/);
+
+	const beside = await open(owner);
+	const call = { ...read(people.alexRivera), plantName: "Grace" };
+	assert.deepEqual(await turn(owner, beside, [[compose([call, read(people.alexChen)])]]), [], "no read answered");
+	const saved = (await readConversation(db, owner, beside)).events;
+	assert.equal(saved.filter((e) => e.kind === "tool_result").length, 0, "no read ran");
+	assert.doesNotMatch(JSON.stringify(saved), /Alex Rivera|Alex Chen|plantName/);
+});
+
 test("INV-evry-compose: a person deleted during the turn leaves a composed result before the model is called again", async () => {
 	const owner = await actor("owner");
 	const id = await open(owner);

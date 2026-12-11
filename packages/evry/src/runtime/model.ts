@@ -37,22 +37,37 @@ export function paidModel(
 	if (!price || !env.OPENAI_API_KEY || !(cap >= 0)) return null;
 	return {
 		id,
-		model: withoutProviderState(createOpenAI({ apiKey: env.OPENAI_API_KEY, baseURL: path.baseURL })(id)),
+		model: forOpenAI(createOpenAI({ apiKey: env.OPENAI_API_KEY, baseURL: path.baseURL })(id)),
 		spend: { price, capMicroUsd: Math.round(cap * 1_000_000) },
 	};
 }
 
-function withoutProviderState(model: LanguageModelV4): LanguageModelV4 {
+function forOpenAI(model: LanguageModelV4): LanguageModelV4 {
 	return wrapLanguageModel({
 		model,
 		middleware: {
 			specificationVersion: "v4",
 			transformParams: async ({ params }) => ({
 				...params,
+				tools: params.tools?.map((tool) =>
+					tool.type === "function" ? { ...tool, inputSchema: withoutStringKeyRule(tool.inputSchema) } : tool,
+				),
+				responseFormat:
+					params.responseFormat?.type === "json" && params.responseFormat.schema
+						? { ...params.responseFormat, schema: withoutStringKeyRule(params.responseFormat.schema) }
+						: params.responseFormat,
 				providerOptions: { ...params.providerOptions, openai: { ...params.providerOptions?.openai, store: false } },
 			}),
 		},
 	}) as LanguageModelV4;
+}
+
+function withoutStringKeyRule<T>(schema: T): T {
+	return JSON.parse(JSON.stringify(schema), function (this: { type?: unknown }, key, value) {
+		const saysOnlyString =
+			key === "propertyNames" && this.type === "object" && JSON.stringify(value) === '{"type":"string"}';
+		return saysOnlyString ? undefined : value;
+	});
 }
 
 const transient = (error: unknown) => APICallError.isInstance(error) && error.isRetryable;
