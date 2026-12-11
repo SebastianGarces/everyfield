@@ -293,6 +293,8 @@ test("INV-cancel-line: canceling a card of any kind replaces the old line with C
 		const [heard] = at.heard(NOTE);
 		assert.ok(heard?.startsWith(CANCELED), `${operation}: ${heard}`);
 		assert.equal(heard?.split(CANCELED).length, 2, `${operation}: heard once`);
+		const seen = at.text().replace(heard ?? "", "");
+		assert.equal(seen.match(/nothing (?:was )?changed/gi)?.length, 1, `${operation}: shown once: ${seen}`);
 	}
 });
 

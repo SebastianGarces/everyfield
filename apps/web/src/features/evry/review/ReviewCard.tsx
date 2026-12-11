@@ -94,8 +94,6 @@ import {
 	isWiki,
 	MAIL_DISMISSED,
 	mailHead,
-	declinesQuietly,
-	DECLINED_UP_NEXT,
 	launchRefusalText,
 	mailRefusalText,
 	invitationRefusalText,
@@ -294,8 +292,6 @@ function note(view: View, review: Review | null, lapsed: boolean, unknown?: Acti
 			return review && reviseInput(review) === null
 				? "This review expired, so nothing was changed. Ask Evry to prepare it again."
 				: "This review expired, so nothing was changed. Prepare it again to check the current values.";
-		case "cancelled":
-			return review && declinesQuietly(review.operation) ? DECLINED_UP_NEXT : null;
 		case "closed":
 			return `This chat stays in Discovery, so this review is no longer open. Nothing was changed.${
 				review && isDocument(review.operation) ? " You can edit the document directly in Documents." : ""

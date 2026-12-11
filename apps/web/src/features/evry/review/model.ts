@@ -1600,9 +1600,6 @@ const UP_NEXT_PENDING: Record<string, string> = {
 	later: "Review before saving for later",
 	decline: "Review before setting aside",
 };
-export const DECLINED_UP_NEXT = "Okay, nothing changed.";
-export const declinesQuietly = (operation: Operation) =>
-	operation === "tasks.answerUpNext" || operation === "tasks.addSteps" || operation === "phases.transition";
 function upNextHead(review: Review, phase: string): { title: string; tone: "amber" | "green" } | null {
 	if (review.operation !== "tasks.answerUpNext" && review.operation !== "tasks.addSteps") return null;
 	const answer = review.operation === "tasks.addSteps" ? "add" : String(review.review.changes[0]?.after);
