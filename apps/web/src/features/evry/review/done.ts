@@ -651,6 +651,8 @@ const REMOVES = new Set<Operation>([
 	"teams.deleteResponsibility",
 ]);
 
+export const CANCELED_LINE = "Canceled. Nothing changed.";
+
 export function doneText(review: Review, churchZone?: string): string | null {
 	if (review.outcome !== "completed" || (review.review.withheld && !REMOVES.has(review.operation))) return null;
 	const did = LINE[review.operation](review, churchZone);

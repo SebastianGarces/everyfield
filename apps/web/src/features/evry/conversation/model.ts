@@ -379,7 +379,7 @@ function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block
 
 export function withoutOldLine(blocks: Block[], standing: (proposalId: string) => Standing): Block[] {
 	const cards = blocks.flatMap((b) => (b.kind === "review" ? [standing(b.proposalId)] : []));
-	if (cards.includes("waiting") || !cards.includes("approved")) return blocks;
+	if (cards.includes("waiting") || !cards.some((s) => s === "approved" || s === "canceled")) return blocks;
 	const last = blocks.findLastIndex((b) => b.kind === "review");
 	return blocks.filter((b, n) => n < last || b.kind !== "text");
 }

@@ -479,7 +479,7 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 					if (get().standings[proposalId] === standing) return;
 					set((s) => ({
 						standings: { ...s.standings, [proposalId]: standing },
-						...(standing === "approved" && { announcement: "" }),
+						...((standing === "approved" || standing === "canceled") && { announcement: "" }),
 					}));
 				},
 				show,

@@ -3,8 +3,6 @@ import { test } from "node:test";
 import {
 	approvable,
 	carryOverText,
-	DECLINED_UP_NEXT,
-	declinesQuietly,
 	mailHead,
 	approvalLeft,
 	consequence,
@@ -807,7 +805,4 @@ test("INV-review-up-next: Up next and article reviews take the panel's headings,
 	assert.equal(mailHead(article, "pending").title, "Review before adding");
 	assert.equal(mailHead(article, "completed").title, "Added 2 tasks.", "skipped tasks are not counted");
 	assert.equal(mailHead(review(), "pending"), null, "other reviews keep their own heading");
-	assert.equal(DECLINED_UP_NEXT, "Okay, nothing changed.");
-	for (const op of ["tasks.answerUpNext", "tasks.addSteps", "phases.transition"]) assert.ok(declinesQuietly(op), op);
-	assert.ok(!declinesQuietly("people.updatePerson"));
 });

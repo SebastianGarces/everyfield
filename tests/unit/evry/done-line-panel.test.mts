@@ -27,6 +27,7 @@ const SAID = {
 };
 const BEFORE = "Maria Santos is an attendee.";
 const OLD = "I prepared a review. Nothing changes until you approve it.";
+const CANCELED = "Canceled. Nothing changed.";
 
 type Review = Record<string, unknown> & { id: string };
 const card = (id: string, over: Record<string, unknown> = {}): Review => ({
@@ -201,10 +202,9 @@ test("INV-done-line: a card that is approved but not saved loses the old line an
 	}
 });
 
-test("INV-done-line: a card that was never approved keeps the old line and gets no other", async (t) => {
+test("INV-done-line: a card that was never approved or canceled keeps the old line and gets no other", async (t) => {
 	for (const [state, over] of [
 		["pending", {}],
-		["cancelled", cancelled],
 		["expired", { status: "expired" }],
 		["closed", { closed: true }],
 	] as const) {
@@ -234,15 +234,81 @@ test("INV-done-line: with two cards each saved one has its own line, and the old
 	await mixed.press(TASK, "Cancel");
 	assert.ok(mixed.text().includes(OLD), "the note still waits");
 	await mixed.press(NOTE, "Approve");
-	assert.deepEqual(mixed.done(), [SAID[NOTE]]);
+	assert.deepEqual(mixed.done(), [SAID[NOTE], CANCELED]);
 	assert.equal(mixed.state(TASK), "cancelled");
 	assert.ok(!mixed.text().includes(OLD), mixed.text());
 
-	const neither = await both();
-	await neither.press(TASK, "Cancel");
-	await neither.press(NOTE, "Cancel");
-	assert.ok(neither.text().includes(OLD), "nothing was approved");
-	assert.deepEqual(neither.done(), []);
+	const canceled = await both();
+	await canceled.press(TASK, "Cancel");
+	assert.equal(canceled.under(TASK), CANCELED);
+	assert.ok(canceled.text().includes(OLD), "the note still waits");
+	await canceled.press(NOTE, "Cancel");
+	assert.deepEqual(canceled.done(), [CANCELED, CANCELED]);
+	assert.ok(!canceled.text().includes(OLD), canceled.text());
+	assert.ok(canceled.text().includes("And the task."), "text between the cards stays");
+
+	const expired = await panel(t, two, { [NOTE]: card(NOTE), [TASK]: card(TASK, { status: "expired" }) });
+	await expired.press(NOTE, "Cancel");
+	assert.deepEqual(expired.done(), [CANCELED]);
+	assert.ok(!expired.text().includes(OLD), "no card waits and one was canceled");
+});
+
+const KINDS: [string, Record<string, unknown>, string][] = [
+	["people.addNote", {}, "Cancel"],
+	["tasks.complete", {}, "Cancel"],
+	[
+		"meetings.schedule",
+		{ review: { target: null, changes: [{ field: "title", before: null, after: "Vision Night" }] } },
+		"Cancel",
+	],
+	["teams.create", { review: { target: null, changes: [{ field: "name", before: null, after: "Kids" }] } }, "Cancel"],
+	[
+		"tasks.answerUpNext",
+		{ review: { target: null, changes: [{ field: "Order launch banners", before: null, after: "add" }] } },
+		"Cancel",
+	],
+	[
+		"communication.saveDraft",
+		{ review: { target: null, changes: [{ field: "subject", before: null, after: "Easter plans" }] } },
+		"Close review",
+	],
+];
+
+test("INV-cancel-line: canceling a card of any kind replaces the old line with Canceled. Nothing changed., keeps what came before, and says it once", async (t) => {
+	for (const [operation, over, label] of KINDS) {
+		const seed = card(NOTE, { operation, ...over });
+		const at = await panel(t, turn(text(BEFORE), source, asks(NOTE), text(OLD)), { [NOTE]: seed });
+		assert.equal(at.under(NOTE), OLD, operation);
+		at.store.setState({ announcement: `Evry answered: ${OLD}` });
+
+		await at.press(NOTE, label);
+		assert.equal(at.state(NOTE), "cancelled", operation);
+		assert.equal(at.under(NOTE), CANCELED, operation);
+		assert.deepEqual(at.done(), [CANCELED], operation);
+		assert.ok(!at.text().includes(OLD), `${operation}: ${at.text()}`);
+		assert.ok(!at.text().includes("Nothing changes until you approve"), `${operation}: ${at.text()}`);
+		assert.ok(!/Cancelled/.test(at.text()), `${operation}: ${at.text()}`);
+		assert.ok(at.text().includes(BEFORE) && at.text().includes("Luis Reyes"), operation);
+		assert.equal(at.store.getState().announcement, "", `${operation}: the old line is not left for a screen reader`);
+		const [heard] = at.heard(NOTE);
+		assert.ok(heard?.startsWith(CANCELED), `${operation}: ${heard}`);
+		assert.equal(heard?.split(CANCELED).length, 2, `${operation}: heard once`);
+		const seen = at.text().replace(heard ?? "", "");
+		assert.equal(seen.match(/nothing (?:was )?changed/gi)?.length, 1, `${operation}: shown once: ${seen}`);
+	}
+});
+
+test("INV-cancel-line: a card canceled earlier shows Canceled on its head and its line when the conversation opens and opens again", async (t) => {
+	const seeds = { [NOTE]: card(NOTE, cancelled) };
+	const at = await panel(t, turn(asks(NOTE), text(OLD)), seeds);
+	for (const reviews of [seeds, {}, seeds]) {
+		await at.reseed(reviews);
+		assert.equal(at.state(NOTE), "cancelled");
+		assert.ok(at.text().includes("Canceled") && !at.text().includes("Cancelled"), at.text());
+		assert.equal(at.under(NOTE), CANCELED);
+		assert.ok(!at.text().includes(OLD), at.text());
+	}
+	assert.deepEqual(at.heard(NOTE), [""], "an old result is not announced");
 });
 
 test("INV-done-line: a card whose record the viewer can no longer see has no line and no name", async (t) => {
