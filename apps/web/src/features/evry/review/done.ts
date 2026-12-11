@@ -648,10 +648,7 @@ const REMOVES = new Set<Operation>([
 	"people.deletePerson",
 	"people.deleteHousehold",
 	"people.deleteTag",
-	"tasks.delete",
-	"meetings.delete",
 	"teams.deleteResponsibility",
-	"documents.archive",
 ]);
 
 export function doneText(review: Review): string | null {

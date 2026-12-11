@@ -1426,10 +1426,7 @@ test("AC:done-line-unsaved: a card that is not saved, or whose record is withhel
 		"people.deletePerson": "Done. I removed the person from People.",
 		"people.deleteHousehold": "Done. I deleted the household.",
 		"people.deleteTag": "Done. I deleted the tag.",
-		"tasks.delete": "Done. I deleted the task.",
-		"meetings.delete": "Done. I deleted the meeting from Meetings.",
 		"teams.deleteResponsibility": "Done. I removed the responsibility.",
-		"documents.archive": "Done. I archived the document.",
 	};
 	for (const op of operation.options) assert.equal(says(op, SAID[op], withheld), removed[op] ?? null, op);
 });
