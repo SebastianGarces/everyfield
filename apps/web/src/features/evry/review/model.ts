@@ -7,6 +7,7 @@ import {
 	dayText,
 	localChurchClock,
 	personPhotoPath,
+	timeText,
 	zoneAbbr,
 } from "@everyfield/contracts/common";
 import { mailReport, type RecipientOutcome } from "@everyfield/contracts/communication";
@@ -782,15 +783,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function clockText(localDate: string, localTime: string, zone?: string): string {
 	if (zone?.includes("/")) return localChurchClock(localDate, localTime, zone);
-	const clock = new Date(`2000-01-01T${localTime}:00Z`).toLocaleTimeString("en-US", {
-		hour: "numeric",
-		minute: "2-digit",
-		timeZone: "UTC",
-	});
+	const clock = timeText(localTime).toUpperCase();
 	return zone ? `${clock} ${zone}` : clock;
 }
 const FINISHED = /^(.*\d{1,2}:\d{2}\s[AP]M) (?:\((\S+\/\S+)\)|([A-Z]+))$/;
-const SEASONS = ["2026-01-01T00:00:00Z", "2026-07-01T00:00:00Z"];
+const SEASONS = ["2026-01-15T18:00:00Z", "2026-07-15T18:00:00Z"];
 export function zonedText(value: string, churchZone?: string): string {
 	const [, clock, named, short] = FINISHED.exec(value) ?? [];
 	if (named) return `${clock} ${zoneAbbr(named, new Date(value.replace(/, \d{1,2}:.*$/, "")))}`;
