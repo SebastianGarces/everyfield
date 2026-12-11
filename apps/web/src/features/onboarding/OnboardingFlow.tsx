@@ -25,6 +25,7 @@ export function OnboardingFlow({
 	account,
 	linkNames = {},
 	connectsTo = null,
+	startChurch = false,
 }: {
 	port: OnboardingPort;
 	entry: Entry;
@@ -34,10 +35,17 @@ export function OnboardingFlow({
 	account?: ReactNode;
 	linkNames?: Record<string, string>;
 	connectsTo?: string | null;
+	startChurch?: boolean;
 }) {
 	return (
 		<OnboardingProvider port={port} entry={entry} step={step} leave={leave}>
-			<Screens articles={articles} account={account} linkNames={linkNames} connectsTo={connectsTo} />
+			<Screens
+				articles={articles}
+				account={account}
+				linkNames={linkNames}
+				connectsTo={connectsTo}
+				startChurch={startChurch}
+			/>
 		</OnboardingProvider>
 	);
 }
@@ -47,11 +55,13 @@ function Screens({
 	account,
 	linkNames,
 	connectsTo,
+	startChurch,
 }: {
 	articles: Article[];
 	account?: ReactNode;
 	linkNames: Record<string, string>;
 	connectsTo: string | null;
+	startChurch: boolean;
 }) {
 	const { state, actions } = useOnboarding();
 	const [paused, setPaused] = useState(false);
@@ -78,7 +88,7 @@ function Screens({
 			) : entry.offer === "discovery" ? (
 				<StartDiscovery state={state} actions={actions} />
 			) : (
-				<ChooseStart state={state} actions={actions} />
+				<ChooseStart state={state} actions={actions} startChurch={startChurch} />
 			);
 		const pills = entry.offer === "discovery" ? undefined : <StepPills current="church" status={() => "todo"} />;
 		return <OnboardingFrame steps={pills}>{body}</OnboardingFrame>;
