@@ -207,7 +207,7 @@ test("INV-mail-wording: before and around its result, an email card never says a
 	);
 });
 
-test("INV-review-zones: a meeting review says its times in the church's zone under the title, before and after an edit and in an invitation", async () => {
+test("INV-review-zones: a meeting review says its times in the church's zone under the title, before and after an edit, in the line once saved and in an invitation", async () => {
 	const when = (day: string) => `${day}, 2026, 7:00 PM`;
 	const inChicago = async (seed: ReturnType<typeof reviewed>) => {
 		const at = await mount(
@@ -223,14 +223,22 @@ test("INV-review-zones: a meeting review says its times in the church's zone und
 		await at.unmount();
 		return text;
 	};
-	const edited = await inChicago(
+	const review = {
+		target: { kind: "meeting", id: ID, label: "Vision night", when: `${when("Fri, Oct 23")} CDT` },
+		changes: [change("when", `${when("Thu, Nov 12")} CST`, `${when("Thu, Oct 22")} CDT`)],
+	};
+	const edited = await inChicago(reviewed("meetings.edit", [], { review }));
+	const saved = await inChicago(
 		reviewed("meetings.edit", [], {
-			review: {
-				target: { kind: "meeting", id: ID, label: "Vision night", when: `${when("Fri, Oct 23")} CDT` },
-				changes: [change("when", `${when("Thu, Nov 12")} CST`, `${when("Thu, Oct 22")} CDT`)],
-			},
+			review,
+			status: "approved",
+			approvedAt: "2026-10-20T12:00:00Z",
+			outcome: "completed",
+			receipt: { receiptId: ID, revision: "1" },
 		}),
 	);
+	const line = `Done. I changed the time of Vision night to ${when("Thu, Nov 12")} CT.`;
+	assert.ok(saved.includes(line), saved);
 	const invited = await inChicago(
 		reviewed("evry.prepareMeetingInvitation", [
 			change("meeting", { title: "Vision Night", when: `${when("Sat, Oct 24")} CDT`, venue: null, isNew: true }),

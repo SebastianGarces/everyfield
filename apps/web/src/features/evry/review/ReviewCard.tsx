@@ -319,14 +319,15 @@ function note(view: View, review: Review | null, lapsed: boolean, unknown?: Acti
 	}
 }
 
-function announcement(view: View, review: Review | null, lapsed: boolean, unknown?: Action) {
+function announcement(view: View, review: Review | null, lapsed: boolean, zone: string, unknown?: Action) {
 	const head =
 		view === "loading" || view === "lost"
 			? ""
 			: ((review && mailHead(review, view)?.title) ?? HEAD[view].title).replace("…", "");
 	if (view === "pending" && !(review && review.revision > 1)) return "";
 	if (view === "running") return "Approved. Saving in the background.";
-	if (view === "completed") return (review && (doneText(review) ?? mailHead(review, "completed")?.title)) ?? "Saved.";
+	if (view === "completed")
+		return (review && (doneText(review, zone) ?? mailHead(review, "completed")?.title)) ?? "Saved.";
 	return [head, note(view, review, lapsed, unknown)].filter(Boolean).join(". ");
 }
 
@@ -361,7 +362,7 @@ export function ReviewCard({
 	const key = `${view}:${review?.revision ?? 0}:${mailTitle?.title ?? ""}:${(review && delayedText(review)) ?? ""}:${email?.state ?? ""}`;
 	const [said, setSaid] = useState({ key, text: "" });
 	if (said.key !== key)
-		setSaid({ key, text: said.key.startsWith("loading") ? "" : announcement(view, review, r.lapsed, unknown) });
+		setSaid({ key, text: said.key.startsWith("loading") ? "" : announcement(view, review, r.lapsed, zone, unknown) });
 	const keepFocus = useCallback((node: HTMLHeadingElement) => {
 		const active = node.ownerDocument.activeElement;
 		const card = node.closest("section");
@@ -372,7 +373,7 @@ export function ReviewCard({
 	const headRef = useFocusRequest(key, keepFocus);
 	const reviseRef = useFocusRequest<HTMLButtonElement>(closes);
 
-	const done = view === "completed" && review ? doneText(review) : null;
+	const done = view === "completed" && review ? doneText(review, zone) : null;
 	const why = note(view, review, r.lapsed, unknown);
 	const base = view === "loading" || view === "lost" ? HEAD.pending : HEAD[view];
 	const icon =

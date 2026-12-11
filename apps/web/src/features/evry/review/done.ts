@@ -16,9 +16,9 @@ type Side = "before" | "after";
 
 const row = (r: Review, field: string) => r.review.changes.find((c) => c.field === field);
 const raw = (r: Review, field: string, side: Side = "after") => row(r, field)?.[side];
-const told = (r: Review, field: string, side: Side = "after") => {
+const told = (r: Review, field: string, side: Side = "after", churchZone?: string) => {
 	const value = raw(r, field, side);
-	return value === null || value === undefined || value === "" ? null : valueText(field, value);
+	return value === null || value === undefined || value === "" ? null : valueText(field, value, churchZone);
 };
 const who = (r: Review, otherwise = "this person") => r.review.target?.label ?? otherwise;
 const quoted = (text: string | null | undefined, otherwise: string) => (text ? `“${text}”` : otherwise);
@@ -61,12 +61,12 @@ const TOLD_ALONE = new Set([
 const ALONE_LABEL: Record<string, string> = { when: "time", due: "due date" };
 const NAMES = new Set(["displayName", "name", "title"]);
 
-function edited(r: Review, thing: string, kind = "") {
+function edited(r: Review, thing: string, kind = "", churchZone?: string) {
 	const changed = r.review.changes.filter((c) => c.field !== "reason");
 	const [only] = changed;
 	const whole = `updated ${kind}${thing}`;
 	if (!only || changed.length > 1) return whole;
-	const after = told(r, only.field);
+	const after = told(r, only.field, "after", churchZone);
 	const before = told(r, only.field, "before");
 	if (NAMES.has(only.field) && before && after) return `renamed ${kind}${before} to ${after}`;
 	if (!TOLD_ALONE.has(only.field) || after?.includes("\n")) return whole;
@@ -236,7 +236,7 @@ const digest = (r: Review, name: string) => {
 };
 const named = (r: Review, field: string, otherwise: string) => told(r, field) ?? otherwise;
 
-const LINE: Record<Operation, (r: Review) => string | null> = {
+const LINE: Record<Operation, (r: Review, churchZone?: string) => string | null> = {
 	"people.createPerson": (r) =>
 		`added ${told(r, "displayName") ?? ([told(r, "firstName"), told(r, "lastName")].filter(Boolean).join(" ") || "the person")} to People`,
 	"people.updatePerson": (r) => edited(r, who(r)),
@@ -370,11 +370,11 @@ const LINE: Record<Operation, (r: Review) => string | null> = {
 			: `corrected the entry in ${who(r)}'s contact log`,
 	"communication.correctContactLog": (r) => `corrected the entry in ${who(r)}'s contact log`,
 
-	"meetings.schedule": (r) => {
-		const when = told(r, "when");
+	"meetings.schedule": (r, churchZone) => {
+		const when = told(r, "when", "after", churchZone);
 		return `scheduled ${named(r, "title", "the meeting")}${when ? ` for ${when}` : ""}`;
 	},
-	"meetings.edit": (r) => edited(r, who(r, "the meeting")),
+	"meetings.edit": (r, churchZone) => edited(r, who(r, "the meeting"), "", churchZone),
 	"meetings.changeStatus": (r) =>
 		raw(r, "status") === "Cancelled"
 			? `cancelled ${who(r, "the meeting")}`
@@ -651,8 +651,8 @@ const REMOVES = new Set<Operation>([
 	"teams.deleteResponsibility",
 ]);
 
-export function doneText(review: Review): string | null {
+export function doneText(review: Review, churchZone?: string): string | null {
 	if (review.outcome !== "completed" || (review.review.withheld && !REMOVES.has(review.operation))) return null;
-	const did = LINE[review.operation](review);
+	const did = LINE[review.operation](review, churchZone);
 	return did && `Done. I ${did}${/[.!?]”?$/.test(did) ? "" : "."}`;
 }
