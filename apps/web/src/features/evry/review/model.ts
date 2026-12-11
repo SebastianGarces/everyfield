@@ -467,10 +467,11 @@ export function phaseOf(review: Review, lapsed: boolean): Phase {
 	return "running";
 }
 
-export type Standing = "waiting" | "approved" | "closed";
+export type Standing = "waiting" | "approved" | "canceled" | "closed";
 export function standingOf(review: Review, lapsed = approvalLeft(review) <= 0): Standing {
 	if (review.status === "approved" || review.outcome === "completed") return "approved";
-	return phaseOf(review, lapsed) === "pending" ? "waiting" : "closed";
+	const phase = phaseOf(review, lapsed);
+	return phase === "pending" ? "waiting" : phase === "cancelled" ? "canceled" : "closed";
 }
 
 export const retryable = (review: Review, lapsed: boolean) =>

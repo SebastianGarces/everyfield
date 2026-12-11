@@ -165,7 +165,7 @@ States:
 
 ### evry.review
 
-A change Evry prepared, shown with old and new values: Approve runs it once, Revise replaces it, Cancel ends it. Nothing changes until you approve. Once saved, a line under it says what was done.
+A change Evry prepared, shown with old and new values: Approve runs it once, Revise replaces it, Cancel ends it. Nothing changes until you approve. Once saved or canceled, a line under it says what happened.
 
 - Routes: none
 - Endpoints: `/api/evry/proposals/[id]`, `/api/evry/proposals/[id]/approve`, `/api/evry/proposals/[id]/revise`, `/api/evry/proposals/[id]/cancel`, `/api/evry/proposals/[id]/check`, `/api/evry/proposals/[id]/retry`, `/api/evry/proposals/[id]/photo`

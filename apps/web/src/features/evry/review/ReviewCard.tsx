@@ -140,7 +140,7 @@ import {
 	type Phase,
 	type Review,
 } from "./model.ts";
-import { doneText } from "./done.ts";
+import { CANCELED_LINE, doneText } from "./done.ts";
 import { churchClock, type AppAssetPath } from "@everyfield/contracts/common";
 import { useChurchZone } from "@/components/church-zone";
 import { NativeImage } from "@/components/native";
@@ -211,7 +211,7 @@ const HEAD: Record<Exclude<View, "loading" | "lost">, { icon: IconSvgElement; ti
 	refused: { icon: Alert02Icon, title: "Not saved", tone: "magenta" },
 	unconfirmed: { icon: Alert02Icon, title: "Not confirmed", tone: "magenta" },
 	expired: { icon: Clock01Icon, title: "Expired", tone: "gray" },
-	cancelled: { icon: Cancel01Icon, title: "Cancelled", tone: "gray" },
+	cancelled: { icon: Cancel01Icon, title: "Canceled", tone: "gray" },
 	withheld: { icon: SquareLock02Icon, title: "No longer available", tone: "gray" },
 	closed: { icon: SquareLock02Icon, title: "No longer open", tone: "gray" },
 	unknown: { icon: Alert02Icon, title: "Not confirmed", tone: "amber" },
@@ -295,9 +295,7 @@ function note(view: View, review: Review | null, lapsed: boolean, unknown?: Acti
 				? "This review expired, so nothing was changed. Ask Evry to prepare it again."
 				: "This review expired, so nothing was changed. Prepare it again to check the current values.";
 		case "cancelled":
-			return review && declinesQuietly(review.operation)
-				? DECLINED_UP_NEXT
-				: "You cancelled this change. Nothing was changed.";
+			return review && declinesQuietly(review.operation) ? DECLINED_UP_NEXT : null;
 		case "closed":
 			return `This chat stays in Discovery, so this review is no longer open. Nothing was changed.${
 				review && isDocument(review.operation) ? " You can edit the document directly in Documents." : ""
@@ -328,6 +326,7 @@ function announcement(view: View, review: Review | null, lapsed: boolean, zone: 
 	if (view === "running") return "Approved. Saving in the background.";
 	if (view === "completed")
 		return (review && (doneText(review, zone) ?? mailHead(review, "completed")?.title)) ?? "Saved.";
+	if (view === "cancelled") return [CANCELED_LINE, note(view, review, lapsed, unknown)].filter(Boolean).join(" ");
 	return [head, note(view, review, lapsed, unknown)].filter(Boolean).join(". ");
 }
 
@@ -373,7 +372,7 @@ export function ReviewCard({
 	const headRef = useFocusRequest(key, keepFocus);
 	const reviseRef = useFocusRequest<HTMLButtonElement>(closes);
 
-	const done = view === "completed" && review ? doneText(review, zone) : null;
+	const done = view === "cancelled" ? CANCELED_LINE : view === "completed" && review ? doneText(review, zone) : null;
 	const why = note(view, review, r.lapsed, unknown);
 	const base = view === "loading" || view === "lost" ? HEAD.pending : HEAD[view];
 	const icon =
