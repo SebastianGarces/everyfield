@@ -466,6 +466,12 @@ export function phaseOf(review: Review, lapsed: boolean): Phase {
 	return "running";
 }
 
+export type Standing = "waiting" | "approved" | "closed";
+export function standingOf(review: Review, lapsed = approvalLeft(review) <= 0): Standing {
+	if (review.status === "approved" || review.outcome === "completed") return "approved";
+	return phaseOf(review, lapsed) === "pending" ? "waiting" : "closed";
+}
+
 export const retryable = (review: Review, lapsed: boolean) =>
 	(review.outcome === "failed" || review.outcome === "unknown") && !lapsed;
 
@@ -1061,22 +1067,6 @@ export const emailUndecided = (review: Review) => {
 	return !!delivery && deliveryUndecided(delivery);
 };
 
-const EMAIL_SAID: Record<InvitationDelivery["state"], string> = {
-	sending: "Its email is sending.",
-	sent: "Its email was sent.",
-	delayed: `Its email is delayed and not sent. ${RESEND_ON_SEATS}`,
-	not_sent: `Its email was not sent. ${RESEND_ON_SEATS}`,
-};
-function invitationSaved(review: Review): string | null {
-	const delivery = delivered(review);
-	if (!delivery) return null;
-	const head =
-		review.operation === "seats.invite"
-			? `Saved. The invitation to ${String(review.review.changes.find((c) => c.field === "invitation")?.after ?? "them")} is created.`
-			: `Saved. The invitation to ${review.review.target?.label ?? "them"} keeps its code and link.`;
-	return `${head} ${EMAIL_SAID[delivery.state]}`;
-}
-
 const DELAYED_VALUE: Record<string, string> = {
 	"sending church": "requested_church",
 	network: "requested_network",
@@ -1125,94 +1115,6 @@ export const shownNotes = (review: Review): string[] =>
 		(review.operation.startsWith("seats.") || review.operation === "associations.resendInvitation"))
 		? []
 		: (review.review.notes ?? []);
-
-export function savedText(review: Review): string {
-	const delayed = delayedText(review) ?? invitationSaved(review);
-	if (delayed !== null) return delayed;
-	const who = review.review.target?.label;
-	if (isWikiEditor(review.operation)) return WIKI_EDITOR_SAVED[review.operation](who ?? "the article");
-	const own = OWN_SAVED[review.operation];
-	if (own) return `Saved. ${own(who ?? "This person", review.review.changes)}`;
-	if (review.operation === "documents.generate") return `Saved. The ${who ?? "template"} file is made.`;
-	if (review.operation === "documents.createMineFromTemplate")
-		return `Saved. ${who ?? "The new document"} is in your Documents.`;
-	if (review.operation === "people.restorePerson") return `Saved. ${who ?? "This person"} is back in People.`;
-	if (review.operation === "launch.saveDebriefDraft" || review.operation === "launch.saveDebriefSummaryDraft")
-		return "Saved as a draft. Nothing is submitted, published or shared.";
-	if (!isTasks(review.operation)) return who ? `Saved. ${who} is updated.` : "Saved.";
-	const name = subjectName(review);
-	const status = review.review.changes.find((c) => c.field === "status")?.after;
-	switch (review.operation) {
-		case "tasks.create":
-			return `Saved. ${name} is in Tasks.`;
-		case "tasks.complete":
-		case "tasks.completeOccurrence":
-			return `Saved. ${name} is complete.`;
-		case "tasks.reopen":
-		case "tasks.reopenObligation":
-			return `Saved. ${name} is open again.`;
-		case "tasks.waive":
-			return `Saved. ${name} is closed as no longer needed.`;
-		case "tasks.changeStatus":
-			return `Saved. ${name} is now ${(valueText("status", status) ?? "updated").toLowerCase()}.`;
-		case "tasks.delete":
-			return `Saved. ${name} is deleted.`;
-		case "tasks.bulkComplete":
-			return `Saved. ${name} ${countWord(review.review.changes.length, "is", "are")} complete.`;
-		case "tasks.bulkReschedule":
-			return `Saved. ${name} ${countWord(review.review.changes.length, "has", "have")} a new due date.`;
-		case "tasks.createSubtask":
-		case "tasks.setSubtaskCompletion":
-		case "tasks.removeSubtask":
-			return `Saved. The checklist of ${name} is updated.`;
-		case "tasks.configureRecurrence":
-			return `Saved. The schedule of ${name} is updated.`;
-		case "tasks.createFollowUp":
-			return `Saved. ${name} has a new follow-up.`;
-		case "tasks.assignFollowUp":
-			return "Saved. The follow-up owners are updated.";
-		case "tasks.importTemplate":
-			return `Saved. The ${name} tasks are in Tasks.`;
-		case "tasks.executeHandoff":
-			return "Saved. The follow-ups have their new owner.";
-		case "tasks.replacePrerequisites":
-			return `Saved. What ${name} waits on is updated.`;
-		case "followups.recordOutcome":
-			return `Saved. The contact with ${name} is logged.`;
-		case "followups.correctOutcome":
-		case "communication.correctContactLog":
-			return `Saved. The contact log of ${name} is corrected.`;
-		default:
-			return `Saved. ${name} is updated.`;
-	}
-}
-
-const OWN_SAVED: Partial<Record<Operation, (who: string, changes: readonly Change[]) => string>> = {
-	"pipeline.saveGoal": () => "The sending goal is on your Pipeline page.",
-	"pipeline.saveStages": () => "The pipeline stages are updated. No person moved.",
-	"development.enroll": (who) => `${who} is enrolled.`,
-	"development.updateEnrollment": (who, changes) => {
-		const ended = changes.find((c) => c.field === "status")?.after;
-		return ended ? `${who}'s enrollment has ended as ${String(ended)}.` : `${who}'s enrollment is updated.`;
-	},
-	"development.applyVersion": (who) => `${who} is on the current version.`,
-	"development.confirmMilestone": (who) => `${who}'s milestone is confirmed.`,
-	"development.completeMilestone": (who) => `${who}'s milestone is recorded as finished.`,
-	"organizationIntelligence.requestRefresh": () => "Network Intelligence has a new run.",
-	"organizationIntelligence.submitFeedback": () => "Your rating is updated.",
-	"associations.createCode": (who) => `${who} has a new sign-up code.`,
-	"associations.revokeCode": () => "The code and its link no longer work.",
-	"organizations.correctReportingLocation": () => "The reporting place and Region are updated.",
-};
-
-const WIKI_EDITOR_SAVED: Record<WikiEditorOperation, (title: string) => string> = {
-	"wiki.organizationArticles.add": (t) =>
-		`Saved. Your draft of ${t} is in your Wiki editor. Churches keep seeing the Wiki's version.`,
-	"wiki.organizationArticles.edit": (t) => `Saved. Your draft of ${t} is updated.`,
-	"wiki.organizationArticles.publish": (t) => `Published. Churches that share your Wiki now see your version of ${t}.`,
-	"wiki.organizationArticles.hide": (t) =>
-		`Hidden. Churches no longer see your version of ${t}, and can open the Wiki's standard version instead.`,
-};
 
 export function openAfter(review: Review): { href: string; label: string } | null {
 	const who = review.review.target;

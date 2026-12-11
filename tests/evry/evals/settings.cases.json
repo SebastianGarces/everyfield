@@ -612,14 +612,14 @@
 			"approve": true,
 			"mailOff": {
 				"card": [
-					"The invitation to maya@example.test is saved, but its email is delayed. You do not need to send it again unless it expires.",
+					"Done. I made the invitation for maya@example.test. Its email has not gone out.",
 					"Invite someone",
 					"Invitation: maya@example.test",
 					"Role: Member",
 					"Open Seats"
 				],
 				"ordinary": [
-					"Saved. The invitation to maya@example.test is created. Its email is sending.",
+					"Done. I invited maya@example.test.",
 					"Invite someone",
 					"Invitation: maya@example.test",
 					"Role: Member",
@@ -642,13 +642,13 @@
 			"approve": true,
 			"mailOff": {
 				"card": [
-					"The invitation to jordan@example.test is saved, but its email is delayed. Its code and link stay the same. You do not need to resend it unless it expires.",
+					"Done. I renewed the invitation to jordan@example.test. Its email has not gone out.",
 					"Resend an invitation",
 					"Invitation: Waiting to Same code and link",
 					"Open Seats"
 				],
 				"ordinary": [
-					"Saved. The invitation to jordan@example.test keeps its code and link. Its email is sending.",
+					"Done. I renewed the invitation to jordan@example.test.",
 					"Resend an invitation",
 					"Invitation: Waiting to Same code and link",
 					"Open Seats"
@@ -670,7 +670,7 @@
 			"approve": true,
 			"mailOff": {
 				"card": [
-					"The invitation to Hill Country Network is saved, but its email is delayed. They have 30 days to accept. You do not need to send it again unless it expires.",
+					"Done. I made the invitation for Hill Country Network to connect. Its email has not gone out.",
 					"Ask to connect",
 					"Connection: Network",
 					"Email: network@hillcountry.example.test",
@@ -679,7 +679,7 @@
 					"Open Sharing"
 				],
 				"ordinary": [
-					"Saved. Hill Country Network is updated.",
+					"Done. I asked Hill Country Network to connect.",
 					"Ask to connect",
 					"Connection: Asked to connect as your network",
 					"Sent to: network@hillcountry.example.test",

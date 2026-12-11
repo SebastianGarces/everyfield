@@ -6,11 +6,11 @@ import {
 	invitationEmail,
 	invitationShare,
 	review as reviewSchema,
-	savedText,
 	shownChanges,
 	shownNotes,
 	valueText,
 } from "../../../apps/web/src/features/evry/review/model.ts";
+import { doneText } from "../../../apps/web/src/features/evry/review/done.ts";
 
 const zone = "America/Chicago";
 const SEATS = "You can resend it from Seats and invitations.";
@@ -58,7 +58,7 @@ const delayed = { state: "delayed", since: "2026-12-05T12:01:00.000Z" };
 const notSent = (reason: string) => ({ state: "not_sent", reason });
 
 const said = (card: ReturnType<typeof invite>) => [
-	savedText(card),
+	doneText(card),
 	...shownChanges(card).map((x) => `${fieldLabel(x.field)}: ${valueText(x.field, x.after)}`),
 	...shownNotes(card),
 	invitationEmail(card, zone),
@@ -68,7 +68,7 @@ const claimsSent = (text: string) => /\b(was |been |is )?sent\b(?! again)|Everyf
 test("a completed invite card whose mail is queued says the invitation is saved and its email is Sending, never sent", () => {
 	const card = invite(sending);
 	assert.deepEqual(said(card), [
-		"Saved. The invitation to ana@example.test is created. Its email is sending.",
+		"Done. I invited ana@example.test.",
 		"Invitation: ana@example.test",
 		"Role: Admin",
 		{ status: "measured", label: "Sending", detail: "The email is on its way.", state: "sending" },
@@ -85,7 +85,7 @@ test("an invite card whose mail the provider accepted shows Sent with the accept
 		detail: "Email sent Dec 5, 6:01 AM CST.",
 		state: "sent",
 	});
-	assert.equal(savedText(card), "Saved. The invitation to ana@example.test is created. Its email was sent.");
+	assert.equal(doneText(card), "Done. I invited ana@example.test.");
 	assert.equal(emailUndecided(card), false);
 });
 
@@ -104,10 +104,7 @@ test("a not-sent invite card gives Seats' reason for each failure kind and point
 			detail: `${detail} ${SEATS}`,
 			state: "not_sent",
 		});
-		assert.equal(
-			savedText(card),
-			`Saved. The invitation to ana@example.test is created. Its email was not sent. ${SEATS}`,
-		);
+		assert.equal(doneText(card), "Done. I made the invitation for ana@example.test. Its email has not gone out.");
 		assert.equal(emailUndecided(card), false);
 	}
 });
@@ -120,10 +117,7 @@ test("a delayed invite card says Delayed, not sent, with the Seats pointer, and 
 		detail: `The email has not gone out after 10 minutes. ${SEATS}`,
 		state: "delayed",
 	});
-	assert.equal(
-		savedText(card),
-		`Saved. The invitation to ana@example.test is created. Its email is delayed and not sent. ${SEATS}`,
-	);
+	assert.equal(doneText(card), "Done. I made the invitation for ana@example.test. Its email has not gone out.");
 	assert.equal(emailUndecided(card), true);
 });
 
@@ -136,7 +130,7 @@ test("a resend card shows the new email's delivery, keeps the code and link, and
 		assert.equal(JSON.stringify(lines).includes("Everyfield emails"), false);
 	}
 	assert.deepEqual(said(resend(sent)), [
-		"Saved. The invitation to jordan@example.test keeps its code and link. Its email was sent.",
+		"Done. I renewed the invitation to jordan@example.test.",
 		"Invitation: Sent again",
 		{ status: "positive", label: "Sent", detail: "Email sent Dec 5, 6:01 AM CST.", state: "sent" },
 	]);
@@ -162,14 +156,11 @@ test("paused mail keeps the delayed card text, and a card without delivery reads
 	const paused = invite(sending, { mailDelayed: true });
 	assert.equal(invitationEmail(paused, zone), null);
 	assert.equal(emailUndecided(paused), false);
-	assert.equal(
-		savedText(paused),
-		"The invitation to ana@example.test is saved, but its email is delayed. You do not need to send it again unless it expires.",
-	);
+	assert.equal(doneText(paused), "Done. I made the invitation for ana@example.test. Its email has not gone out.");
 	const plain = invite(undefined);
 	assert.equal(invitationEmail(plain, zone), null);
 	assert.deepEqual(shownNotes(plain), plain.review.notes);
-	assert.equal(savedText(plain), "Saved. Hope Fellowship is updated.");
+	assert.equal(doneText(plain), "Done. I invited ana@example.test.");
 	const pending = invite(sending, { status: "pending", outcome: null, approvedAt: null });
 	assert.equal(invitationEmail(pending, zone), null);
 	assert.deepEqual(shownNotes(pending), pending.review.notes);
@@ -207,10 +198,7 @@ test("a completed resend card offers the same code and link, and says to share t
 		assert.deepEqual(invitationShare(resend(delivery, { invitationShare: share })), { ...share, lead: instead });
 	const paused = resend(sending, { invitationShare: share, mailDelayed: true });
 	assert.deepEqual(invitationShare(paused), { ...share, lead: instead });
-	assert.equal(
-		savedText(paused),
-		"The invitation to jordan@example.test is saved, but its email is delayed. Its code and link stay the same. You do not need to resend it unless it expires.",
-	);
+	assert.equal(doneText(paused), "Done. I renewed the invitation to jordan@example.test. Its email has not gone out.");
 	assert.equal(oldLink(JSON.stringify(said(paused))), false);
 	assert.equal(invitationShare(resend(notSent("blocked"))), null);
 });

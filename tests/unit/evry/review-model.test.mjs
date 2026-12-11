@@ -29,7 +29,6 @@ import {
 	refusalText,
 	retryable,
 	reviseInput,
-	savedText,
 	screenFor,
 	sendTimeFull,
 	shownChanges,
@@ -38,6 +37,7 @@ import {
 	subjectName,
 	valueText,
 } from "../../../apps/web/src/features/evry/review/model.ts";
+import { doneText } from "../../../apps/web/src/features/evry/review/done.ts";
 
 const now = "2026-10-21T12:00:00Z";
 const later = "2026-10-21T12:10:00Z";
@@ -59,6 +59,7 @@ const review = (over = {}) => ({
 	now,
 	...over,
 });
+const done = (r) => doneText({ ...r, status: "approved", outcome: "completed" });
 
 test("AC:UI45-004 AC:INH-REGRESSION-EXPIRED-APPROVAL INV-phase: each saved state shows as itself", () => {
 	assert.equal(approvalLeft(review()), 600_000);
@@ -164,7 +165,7 @@ test("INV-review-tasks: task and follow-up reviews say their values in words and
 	assert.equal(operationTitle("followups.recordOutcome"), "Log a contact");
 
 	const complete = of("tasks.complete", task, [change("status", "not_started", "complete")]);
-	assert.equal(savedText(complete), "Saved. Order launch banners is complete.");
+	assert.equal(done(complete), "Done. I marked Order launch banners complete.");
 	assert.deepEqual(openAfter(complete), { href: `/tasks?task=${task.id}`, label: "Open task" });
 	assert.deepEqual(editableChanges(complete), []);
 	assert.equal(editableChanges(review()).length, 1);
@@ -179,7 +180,7 @@ test("INV-review-tasks: task and follow-up reviews say their values in words and
 	]);
 	assert.equal(itemField("tasks.bulkComplete"), "status");
 	assert.equal(subjectName(bulk), "2 tasks");
-	assert.equal(savedText(bulk), "Saved. 2 tasks are complete.");
+	assert.equal(done(bulk), "Done. I marked 2 tasks complete.");
 	assert.deepEqual(openAfter(bulk), { href: "/tasks", label: "Open Tasks" });
 	const checklist = of("tasks.createSubtask", task, [change("Print bulletins", null, "added")]);
 	assert.equal(showsBefore(checklist, checklist.review.changes[0]), false, "a new item has no before");
@@ -190,9 +191,9 @@ test("INV-review-tasks: task and follow-up reviews say their values in words and
 	]);
 	assert.equal(showsBefore(log, log.review.changes[0]), false);
 	assert.equal(showsBefore(log, log.review.changes[1]), true, "the follow-up's status before is shown");
-	assert.equal(savedText(log), "Saved. The contact with Maria Santos is logged.");
+	assert.equal(done(log), "Done. I logged your contact with Maria Santos.");
 	assert.deepEqual(openAfter(log), { href: `/people/${maria.id}`, label: "Open Maria Santos" });
-	assert.equal(savedText(review()), "Saved. Maria Santos is updated.");
+	assert.equal(done(review()), "Done. I changed Maria Santos's city to Austin.");
 });
 
 test("INV-review-judgments: a recorded judgment's review shows exactly what was given, in the People screens' words", async () => {
@@ -526,7 +527,7 @@ test("a completed invitation card says its email is delayed, in its text and its
 		connection.toSpliced(1, 0, "Connection: Network"),
 	]);
 	for (const c of cards) {
-		assert.equal(savedText(c), delayedText(c));
+		assert.match(doneText(c), /^Done\. I .+ Its email has not gone out\.$/);
 		for (const over of [{ mailDelayed: undefined }, { outcome: null }, { outcome: "refused" }, { outcome: "failed" }]) {
 			const plain = { ...c, ...over };
 			assert.equal(delayedText(plain), null);
@@ -565,8 +566,8 @@ test("an approved end shows plain words, and a withdrawn person never reads as h
 			outcome: "completed",
 		});
 		assert.equal(reviewTitle(ended), "End an enrollment");
-		assert.equal(savedText(ended), `Saved. Maria Santos's enrollment has ended as ${label}.`);
-		assert.doesNotMatch(savedText(ended), /finished/);
+		assert.equal(doneText(ended), `Done. I ended Maria Santos's enrollment as ${label.toLowerCase()}.`);
+		assert.doesNotMatch(doneText(ended), /finished/);
 		assert.deepEqual(
 			[fieldLabel("status"), valueText("status", "Active"), valueText("status", label)],
 			["Status", "Active", label],
@@ -577,7 +578,7 @@ test("an approved end shows plain words, and a withdrawn person never reads as h
 		review: { target: maria, changes: [{ field: "cohort", before: "Fall", after: "Winter" }] },
 	});
 	assert.equal(reviewTitle(changed), "Update an enrollment");
-	assert.equal(savedText(changed), "Saved. Maria Santos's enrollment is updated.");
+	assert.equal(done(changed), "Done. I updated Maria Santos's enrollment.");
 	const refusal = (code) => pipelineRefusalText(code, "development.updateEnrollment", "Maria Santos");
 	assert.equal(refusal("enrollment_ended"), "Maria Santos's enrollment has already ended, so nothing was saved.");
 	assert.match(refusal("revision_conflict"), /^Maria Santos's enrollment changed after Evry prepared this/);
@@ -599,7 +600,7 @@ test("a Discovery template review is a private document of the planter's own, an
 		"The new document opens in Documents. It's private: only you can open it. Fill in the blanks there. A template is starting text, not legal advice.",
 	);
 	assert.equal(documentResult(made), null);
-	assert.equal(savedText(made), "Saved. Bylaws is in your Documents.");
+	assert.equal(done(made), "Done. I created “Bylaws” in your Documents.");
 	assert.deepEqual(documentResult({ ...made, receipt: { receiptId: "d1", revision: "1" } }), {
 		href: "/documents/written/d1",
 		label: "Open the new document",
