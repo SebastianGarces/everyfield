@@ -34,7 +34,8 @@ const card = (invitationDelivery: object | undefined, operation = "seats.invite"
 		now: "2026-12-05T12:02:00Z",
 		...(invitationDelivery ? { invitationDelivery } : {}),
 	});
-const told = (raw: object | undefined, operation?: string) => outcomeOf({ ...card(raw, operation), delivery: null }, "America/Chicago");
+const told = (raw: object | undefined, operation?: string) =>
+	outcomeOf({ ...card(raw, operation), delivery: null }, "America/Chicago");
 
 const SEATS = "it can be resent from Settings, Seats and invitations";
 

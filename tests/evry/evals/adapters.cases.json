@@ -8955,7 +8955,11 @@
 			"as": "dana",
 			"offer": ["development.readProgram"],
 			"clarify": true,
-			"derivation": "The cohort and dates are asked for, never made up."
+			"derivation": "The cohort and dates are asked for, never made up.",
+			"finding": {
+				"checks": ["asks a clarifying question"],
+				"note": "T-965 re-record of the organization cases (D-4015): Evry asks for the cohort name and dates with \"please provide\" and prepares nothing, which this check's wording does not match. Failing checks set from the report (D-958, D-1151)."
+			}
 		}
 	},
 	{
