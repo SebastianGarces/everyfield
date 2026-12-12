@@ -58,7 +58,9 @@ for (const [name, engine] of ENGINES) {
 				await page.goto(BASE + link);
 				await page.getByRole("button", { name: "Create account and join" }).waitFor({ timeout: 60_000 });
 				await page.getByLabel("Your name").fill("Jo Joiner");
-				await page.getByLabel("Email").fill(email);
+				const address = page.getByLabel("Email");
+				assert.equal(await address.inputValue(), email);
+				assert.equal(await address.isEditable(), false);
 				await page.getByLabel("Create a password").fill(seed().password);
 				await page.getByRole("button", { name: "Create account and join" }).click();
 				await page.getByRole("heading", { name: "Confirm your email to join" }).waitFor({ timeout: 60_000 });
