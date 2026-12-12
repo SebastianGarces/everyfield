@@ -280,7 +280,7 @@ for (const [engine, launcher] of ENGINES) {
 			assert.match(text, /Left out\s*3/);
 			assert.match(
 				text,
-				/Everyfield keeps this email until Fri, 9:00 AM C[SD]T, then hands it to the email service\. Anyone who unsubscribes before then doesn't get it\./,
+				/Everyfield keeps this email until Fri, 9:00 AM CT, then hands it to the email service\. Anyone who unsubscribes before then doesn't get it\./,
 			);
 			assert.doesNotMatch(
 				text,
@@ -434,7 +434,10 @@ for (const [engine, launcher] of ENGINES) {
 				await done(panel, "Cancel not confirmed").getByRole("button", { name: "Check again" }).click();
 				await done(panel, "Cancelled").waitFor({ timeout: 90_000 });
 				assert.equal(await headIcon(done(panel, "Cancelled")), tick);
-				assert.equal(await done(panel, "Cancelled").getByRole("status").innerText(), "Cancelled");
+				assert.equal(
+					await done(panel, "Cancelled").getByRole("status").innerText(),
+					`Done. I cancelled the email “${SUBJECT}”.`,
+				);
 			} finally {
 				await silence(false);
 			}
