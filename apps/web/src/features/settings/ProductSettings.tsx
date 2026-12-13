@@ -162,5 +162,8 @@ function deletionPage(status: DeletionStatus | null): string {
 			: status?.subject.kind === "organization"
 				? "/organization-deletion"
 				: "/account-deletion";
-	return status?.status === "pending_deletion" ? `${page}?until=${encodeURIComponent(status.cancelUntil)}` : page;
+	if (status?.status !== "pending_deletion") return page;
+	const query = new URLSearchParams({ until: status.cancelUntil });
+	if (status.organizationZone) query.set("zone", status.organizationZone);
+	return `${page}?${query}`;
 }
