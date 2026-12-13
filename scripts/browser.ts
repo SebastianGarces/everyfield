@@ -8,8 +8,6 @@ const TAG = "EVF_BROWSER_RUN";
 const AGENT_BROWSER_DIR = join(homedir(), ".agent-browser");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// macOS denies the setuid ps in a seat. Query our UID directly and only return
-// PIDs with the exact inherited tag, including browsers in their own process groups.
 const macTaggedProcesses = String.raw`
 import ctypes as c, json, os, sys
 
