@@ -191,6 +191,28 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 	]);
 });
 
+test("BUG-b9474d5: only the requested task in a mixed turn gets a reminder on approval", async () => {
+	const owner = await actor("owner");
+	const due = await localDay(1);
+	const negated = await turn(owner, "Create a task for me to order paper tomorrow but don’t remind me");
+	const mixed = await turn(
+		owner,
+		"Remind me to call Pat tomorrow and also add a task for me to print programs tomorrow",
+	);
+	for (const [propose, title, expected] of [
+		[negated, "Order paper", false],
+		[mixed, "Print programs", false],
+		[mixed, "Call Pat", true],
+	] as const) {
+		const proposal = await propose("tasks.create", { title, due, assigneeIds: ["me"] });
+		assert.ok(proposal);
+		assert.equal((await approveAndRun(owner, proposal)).outcome, "completed");
+		const made = await admin.execute(sql`SELECT p.task_id IS NOT NULL AS personal
+			FROM task t LEFT JOIN personal_reminder p ON p.task_id=t.id WHERE t.plant_id=${plant} AND t.title=${title}`);
+		assert.deepEqual(made.rows, [{ personal: expected }]);
+	}
+});
+
 test("INV-own-duty: a Member completes only their own task; anyone else's refuses before any review", async () => {
 	const member = await actor("member");
 	const propose = await turn(member);

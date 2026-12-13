@@ -221,6 +221,15 @@ const churchZone = (actor: EvryActor) => sql`(SELECT timezone FROM plant WHERE i
 const dueText = async (context: ReviewContext, actor: EvryActor, due: string | undefined) =>
 	json(due ? dueWords(due, await ownerZone(context.db, actor)) : null);
 
+function requestedReminder(actor: EvryActor, context: ReviewContext, taskTitle: string) {
+	return sql`EXISTS(
+		SELECT FROM conversation c JOIN conversation_event e ON e.conversation_id=c.id AND e.turn_id=c.active_turn_id
+		CROSS JOIN LATERAL regexp_split_to_table(lower(e.body->>'text'), '[.!?;,\\n]|\\m(?:and|then|but)\\M') clause
+		CROSS JOIN LATERAL regexp_match(trim(clause), '^(?:(?:can|could|would) you )?(?:please )?remind me (?:.*? )?to (.+)$') request
+		WHERE c.id=${context.conversationId}::uuid AND c.account_id=${actor.accountId}::uuid AND e.kind='user_message'
+		AND starts_with(request[1] || ' ', lower(${taskTitle}::text) || ' '))`;
+}
+
 const createInput = z
 	.strictObject({
 		title,
@@ -258,10 +267,11 @@ const createTask = reviewed<z.infer<typeof createInput>>({
 				${v.recurrence ? sql`,${change("recurrence", null, ruleText(v.recurrence, dueDay(v.due), zone))}` : sql``}
 				${v.description ? sql`,${change("description", null, json(v.description))}` : sql``})) AS review,
 			jsonb_build_object('input',${json(input)},'recurrence',${json(v.recurrence ?? null)},
-                'personal',${actor.role === "owner" && owners.ids.length === 1 && owners.ids[0] === actor.accountId} AND EXISTS(
-                 SELECT FROM conversation c JOIN conversation_event e ON e.conversation_id=c.id AND e.turn_id=c.active_turn_id
-                 WHERE c.id=${context.conversationId}::uuid AND c.account_id=${actor.accountId}::uuid
-                 AND e.kind='user_message' AND e.body->>'text' ~* '\\mremind[[:space:]]+me\\M')) AS args`;
+				'personal',${
+					actor.role === "owner" && owners.ids.length === 1 && owners.ids[0] === actor.accountId
+						? requestedReminder(actor, context, v.title)
+						: sql`false`
+				}) AS args`;
 	},
 	async run(tx, context, args, key, reminders) {
 		const a = z
