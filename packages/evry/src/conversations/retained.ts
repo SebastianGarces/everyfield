@@ -10,9 +10,8 @@ export function retainedEvents(events: SQL, use: "reader" | "model" = "reader"):
 	return sql`SELECT e.sequence,e.turn_id,e.kind,e.created_at,
 		(CASE WHEN k.withheld>0
 				THEN jsonb_set(e.body,'{result}',(e.body->'result')||jsonb_build_object('rows',k.rows,'total',NULL,'completeness','partial','withheldRows',k.withheld))
-			WHEN e.body ? 'teamSharing' AND ${use === "model" ? sql`true` : sql`e.body->>'teamSharing' IS DISTINCT FROM ${teamSharingKey(sql.raw("c.tenant_id"))}`}
- THEN '{"text":"","withheld":true}'::jsonb || (e.body-'text'-'teamSharing')
- WHEN g.gone THEN e.body||'{"text":"","withheld":true}'::jsonb
+			WHEN g.gone OR (e.body ? 'teamSharing' AND ${use === "model" ? sql`true` : sql`e.body->>'teamSharing' IS DISTINCT FROM ${teamSharingKey(sql.raw("c.tenant_id"))}`})
+				THEN e.body||'{"text":"","withheld":true}'::jsonb
 			ELSE e.body END)-'notes'-'teamSharing' AS body
 		FROM (${events}) e
 		LEFT JOIN (

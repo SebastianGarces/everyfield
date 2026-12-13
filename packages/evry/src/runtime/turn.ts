@@ -2,7 +2,7 @@ import type { Database } from "@everyfield/db/client";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
-import { teamComparison } from "../adapters/oversight/reads/comparison.ts";
+import { teamComparison } from "../adapters/oversight/reads/index.ts";
 import { ownerZone } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { stepPointer } from "../adapters/tasks/reads/upnext.ts";

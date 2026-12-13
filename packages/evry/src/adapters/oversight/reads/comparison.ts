@@ -48,6 +48,7 @@ export async function teamComparison(
 ) {
 	const question =
 		/\bteams?\b/i.test(text) &&
+		/\b(health|healthy|staffing|training|roles?)\b/i.test(text) &&
 		/\bnetwork\b/i.test(text) &&
 		/\b(average|compare|compares|comparison|versus|vs)\b/i.test(text);
 	const reply = !question && previous === clarify && !text.includes("?") && text.length <= 200;
@@ -56,11 +57,12 @@ export async function teamComparison(
 	const id = page?.route.match(/^\/network\/plants\/([\da-f-]+)\/?$/i)?.[1];
 	const named = reply
 		? text.replace(/^I mean /i, "").replace(/[.]$/, "")
-		: (text.match(/^(?:how does|how do|compare) (.+?)(?:['’]s)? team\b/i)?.[1] ??
-			text.match(/\b(?:for|at) (.+?)(?:[?.]|$)/i)?.[1]);
+		: (text.match(/^(?:(?:how does|compare) )?(.+?)['’]s team\b/i)?.[1] ??
+			text.match(/\b(?:for|at|of) (.+?)(?: compare| (?:with|against|to|vs) (?:our|the) network|[?.]|$)/i)?.[1] ??
+			text.match(/^(?:how does|compare) (.+?) team\b/i)?.[1]);
 	const name = named?.trim();
-	const target =
-		name && !/^(?:this(?: church)? plant|this church|our|the|this)$/i.test(name) ? { name } : id ? { id } : null;
+	const generic = /^(?:this(?: church)? plant|this church|our|the|this)$/i;
+	const target = name && !generic.test(name) ? { name } : id ? { id } : null;
 	const result = await compareTeams(db, actor.authority, target);
 	if (!result) throw new EvryRefusal("access_denied");
 	if (result.state === "off")
