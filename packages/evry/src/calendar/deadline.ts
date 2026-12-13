@@ -38,7 +38,7 @@ function schedule(text: string) {
 	const first = time && time.index < date.index ? time : date;
 	const rest = text.slice(first.index + first[0].length).replace(/^,? /, "");
 	const second = first === date ? clock.exec(rest) : dateWords.exec(rest);
-	const complete = !rest || (second?.index === 0 && second[0] === rest);
+	const complete = !rest || second?.[0] === rest;
 	return {
 		subject: text
 			.slice(0, first.index)

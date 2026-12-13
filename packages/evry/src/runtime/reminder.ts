@@ -22,30 +22,26 @@ export async function reminderTurn(
 	prepare: ToolHandlers["propose"],
 ): Promise<Answer | null> {
 	if (!ownerOrAdmin(actor)) return null;
+	let request = reminder(message.body.text);
 	const last = history.at(-1);
 	const pending =
-		last?.kind === "status" && last.body.text ? clarification.safeParse(last.body.deadline).data : undefined;
-	const fresh = reminder(message.body.text);
-	const prior =
-		!fresh && pending ? history.find((e) => e.sequence === pending.sequence && e.kind === "user_message") : undefined;
-	const original = typeof prior?.body.text === "string" ? reminder(prior.body.text) : null;
-	const request = fresh ?? (original && pending && resumeReminder(original, pending.choice, message.body.text));
+		!request && last?.kind === "status" && last.body.text
+			? clarification.safeParse(last.body.deadline).data
+			: undefined;
+	const sequence = pending?.sequence ?? message.sequence;
+	if (pending) {
+		const prior = history.find((e) => e.sequence === sequence && e.kind === "user_message");
+		const original = typeof prior?.body.text === "string" ? reminder(prior.body.text) : null;
+		request = original && resumeReminder(original, pending.choice, message.body.text);
+	}
 	if (!request) return null;
-	const sequence = prior?.sequence ?? message.sequence;
 	let launch = null;
 	if (request.day?.includes("before launch")) {
 		const plan = await createLaunchReader().readPlan(db, actor.authority);
 		if (plan.status !== "ok") return { text: "I couldn’t check the launch plan. Please try again." };
 		launch = plan.value.plan.launch?.targetDate ?? null;
 	}
-	const when = deadline(
-		request,
-		zone,
-		now,
-		launch,
-		prior ? pending?.choice : undefined,
-		prior ? message.body.text : "",
-	);
+	const when = deadline(request, zone, now, launch, pending?.choice, pending ? message.body.text : "");
 	if ("question" in when)
 		return { text: when.question, ...(when.choice && { pending: { sequence, choice: when.choice } }) };
 	const { due, offsetSeconds } = when;
