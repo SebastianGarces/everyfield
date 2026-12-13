@@ -200,7 +200,7 @@ function milestonesText(out: Output) {
 		const progress = `${m.fields.done} of ${counted(Number(m.fields.total), "task")} done`;
 		return `- **${m.label}**: ${progress}. ${work.length ? `Open: ${work.join("; ")}` : "No open prep tasks. No owner listed."}`;
 	});
-	return `${milestones.length} of ${String(f.milestonesTotal)} launch milestones are still open, as the Launch plan shows them:\n${lines.join("\n")}`;
+	return `As of ${dayText(String(f.today))}, ${milestones.length} of ${String(f.milestonesTotal)} launch milestones are still open:\n${lines.join("\n")}`;
 }
 
 function readinessText(workspace: Output, phases: Output | undefined) {

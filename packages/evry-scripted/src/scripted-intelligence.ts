@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { systemText, churchDayText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, dayText } from "@everyfield/contracts/common";
 import { INTELLIGENCE_RULES, MEMBER_INTELLIGENCE, OVERSIGHT_RULES } from "@everyfield/evry";
@@ -30,7 +31,6 @@ function turnOutputs(prompt: Prompt): Output[] {
 				: [],
 		);
 }
-const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
 const ADULTS = /\bcommitted adults?\b|\bare we at 30\b/i;
 const LEADERLESS = /\b(?:teams|ministries) (?:without|don['’]?t have|have no|lack) (?:a )?leaders?\b/i;
@@ -689,8 +689,8 @@ function organizationStep(options: LanguageModelV4CallOptions, text: string, sys
 export function intelligenceStep(options: LanguageModelV4CallOptions, text: string) {
 	const system = systemText(options.prompt);
 	const outputs = turnOutputs(options.prompt);
-	const day = /Current team figures are as of (\d{4}-\d{2}-\d{2})/.exec(system)?.[1];
-	const measured = day ? ` as of ${dayText(day)}` : "";
+	const day = churchDayText(system);
+	const measured = day ? ` as of ${day}` : "";
 	return (
 		organizationStep(options, text, system, outputs) ??
 		teamStep(options, text, outputs, measured) ??

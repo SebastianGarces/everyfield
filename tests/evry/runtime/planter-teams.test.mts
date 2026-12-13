@@ -1,3 +1,4 @@
+import "../evals/golden-clock.mts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sql } from "../../../packages/db/src/query.ts";
@@ -54,6 +55,24 @@ test("BUG-T-977 team answers use current leadership, required participants and d
 		await database.admin.execute(sql`UPDATE person SET adult_classification='adult'
 			WHERE plant_id=${PLANT} AND id IN (SELECT person_id FROM commitment WHERE plant_id=${PLANT})`);
 		assert.match(await ask(question), /12 committed adults.*18 adults short of 30/);
+	} finally {
+		await database.close();
+	}
+});
+
+test("INV-church-day: household and milestone lists show the church day independently of task dates", async () => {
+	const database = await evalDatabase({ prefix: "planterlists", max: 10 });
+	try {
+		await seedGolden(database.admin);
+		await database.admin.execute(sql`UPDATE plant SET timezone='Pacific/Kiritimati' WHERE id=${PLANT}`);
+		const h = harness(database.pools.runtime, NOW);
+		const owner = await h.freshActor(ACTOR_SPECS.owner.session);
+		assert.ok(owner);
+		const households = await h.ask(owner, "who isn't in any household yet");
+		const milestones = await h.ask(owner, "what launch milestones are left");
+		assert.match(households.answer, /As of Nov 10, 2026, .*no household/);
+		assert.match(milestones.answer, /As of Nov 10, 2026, .*launch milestones are still open/);
+		assert.match(milestones.answer, /due Mon, Nov 2/);
 	} finally {
 		await database.close();
 	}
