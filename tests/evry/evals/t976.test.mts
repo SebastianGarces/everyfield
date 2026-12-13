@@ -52,18 +52,29 @@ test("INV-followups: the first-time guest result excludes returning guests with 
 	await church.admin.execute(
 		sql`UPDATE participation SET classification='returning' WHERE person_id=${byName("Isaac Barnes").id}`,
 	);
-	const { transcript, answer } = await scriptedTurns(church.db, null).ask(
-		church.actors.owner,
-		"who came for the first time last night and still needs a follow up",
-	);
-	assert.match(answer, /Hannah Barnes.*Ana Rivera/);
-	assert.doesNotMatch(answer, /Isaac Barnes/);
-	const turns = turnsOf(conversationEvent.array().parse(JSON.parse(transcript)));
-	const cards = turns.flatMap((turn) =>
-		turn.blocks.flatMap((block) => (block.kind === "result" ? block.result.rows.map((row) => row.label) : [])),
-	);
-	assert.equal(cards.length, 1);
-	assert.match(cards.join(" "), /Hannah Barnes/);
+	const { ask } = scriptedTurns(church.db, null);
+	const check = async (names: string[]) => {
+		const { transcript, answer } = await ask(
+			church.actors.owner,
+			"who came for the first time last night and still needs a follow up",
+		);
+		assert.doesNotMatch(answer, /Isaac Barnes/);
+		for (const name of names) assert.ok(answer.includes(name));
+		if (names.length) assert.match(answer, /Hannah Barnes.*Ana Rivera/);
+		else assert.match(answer, /none.*open follow-up/i);
+		const turns = turnsOf(conversationEvent.array().parse(JSON.parse(transcript)));
+		const cards = turns.flatMap((turn) =>
+			turn.blocks.flatMap((block) => (block.kind === "result" ? block.result.rows.map((row) => row.label) : [])),
+		);
+		assert.deepEqual(cards.sort(), names);
+	};
+	await check(["Hannah Barnes"]);
+	await church.admin.execute(sql`UPDATE task SET status='not_started', completed_at=NULL
+		WHERE person_id=${byName("Gavin Barnes").id} AND category='follow_up'`);
+	await check(["Gavin Barnes", "Hannah Barnes"]);
+	await church.admin.execute(sql`UPDATE participation SET classification='returning'
+		WHERE person_id IN (${byName("Gavin Barnes").id}, ${byName("Hannah Barnes").id})`);
+	await check([]);
 });
 
 test("INV-followups: six unassigned duties with a returning guest do not establish six new guests", async (t) => {
@@ -85,4 +96,37 @@ test("INV-followups: six unassigned duties with a returning guest do not establi
 		five.proposals.flatMap((p) => p.review.changes.map((c) => c.field)).sort(),
 		NEW_GUESTS.filter((name) => name !== "Fiona Abbott").sort(),
 	);
+});
+
+test("BUG-21b39fcd8: giving all six to one owner keeps the verified guests and respects the full name", async (t) => {
+	const church = await goldenChurch({ seatNames: true });
+	t.after(() => church.close());
+	const { ask } = scriptedTurns(church.db, null);
+	const owner = church.actors.owner;
+	await church.admin.execute(sql`UPDATE person SET linked_account_id=NULL WHERE id=${byName("Alex Rivera").id}`);
+	await church.admin.execute(
+		sql`UPDATE person SET linked_account_id=${SEATS.carlos.account} WHERE id=${byName("Carlos Mendez").id}`,
+	);
+	const returning = byName("Isaac Barnes").id;
+	await church.admin.execute(sql`UPDATE participation SET classification='returning' WHERE person_id=${returning}`);
+	await church.admin.execute(
+		sql`DELETE FROM task_assignee WHERE task_id IN (SELECT id FROM task WHERE person_id=${returning})`,
+	);
+	const start = async () => {
+		const turn = await ask(owner, "split the 6 new guests between Carlos and Alex for follow up");
+		assert.equal(turn.proposals.length, 0);
+		assert.match(turn.answer, /give all 6/i);
+		return turn.conversationId;
+	};
+	const wrong = await ask(owner, "give all 6 to Carlos Gomez", await start());
+	for (const reply of ["give all 6 to Carlos Mendez", "give them all to Carlos"]) {
+		const right = await ask(owner, reply, await start());
+		assert.equal(right.proposals.length, 1);
+		assert.deepEqual(
+			right.proposals.flatMap((p) => p.review.changes.map((c) => [c.field, c.after])).sort(),
+			NEW_GUESTS.map((guest) => [guest, "Carlos Mendez"]).sort(),
+		);
+	}
+	assert.equal(wrong.proposals.length, 0);
+	assert.match(wrong.answer, /full name/i);
 });
