@@ -71,7 +71,7 @@
   "as_of": "2026-10-17",
   "implementation_authorized": false,
   "table_count": 143,
-  "column_count": 1538,
+  "column_count": 1539,
   "foreign_key_count": 442,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
@@ -36015,7 +36015,7 @@
       "library_owned": false,
       "jsonb_keys": {},
       "capabilities": [
-        "CAP-B-032"
+        "CAP-B-041"
       ],
       "replaces": [],
       "producer_work_packages": [
@@ -36029,7 +36029,13 @@
         ]
       },
       "feature_ids": [
-        "NTF-005"
+        "MTG-018",
+        "NTF-001",
+        "NTF-005",
+        "NTF-006",
+        "NTF-014",
+        "NTF-015",
+        "TSK-014"
       ],
       "acceptance_ids": [],
       "future_case_ids": [],
@@ -36043,16 +36049,25 @@
       "physical_verified": false,
       "columns": [
         {
+          "note": "",
           "name": "task_id",
           "type": "uuid",
           "nullable": false
         },
         {
+          "note": "",
+          "name": "plant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
           "name": "series_id",
           "type": "uuid",
           "nullable": true
         },
         {
+          "note": "",
           "name": "account_id",
           "type": "uuid",
           "nullable": false
@@ -36064,6 +36079,10 @@
       "unique_keys": [],
       "foreign_keys": [
         {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent account."
+          },
           "columns": [
             "account_id"
           ],
@@ -36076,25 +36095,37 @@
           "on_delete": "cascade"
         },
         {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent recurrence."
+          },
           "columns": [
-            "series_id"
+            "series_id",
+            "plant_id"
           ],
           "references": {
             "table": "recurrence",
             "columns": [
-              "id"
+              "id",
+              "plant_id"
             ]
           },
           "on_delete": "cascade"
         },
         {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent task."
+          },
           "columns": [
-            "task_id"
+            "task_id",
+            "plant_id"
           ],
           "references": {
             "table": "task",
             "columns": [
-              "id"
+              "id",
+              "plant_id"
             ]
           },
           "on_delete": "cascade"
@@ -36122,9 +36153,9 @@
         "primary": [],
         "unique": [],
         "foreign": [
-          "personal_reminder_task_id_task_id_fk",
-          "personal_reminder_series_id_recurrence_id_fk",
-          "personal_reminder_account_id_account_id_fk"
+          "personal_reminder_account_id_account_id_fk",
+          "personal_reminder_task",
+          "personal_reminder_series_owner"
         ],
         "checks": []
       },
@@ -43181,7 +43212,7 @@
       "library_owned": false,
       "jsonb_keys": {},
       "capabilities": [
-        "CAP-B-032"
+        "CAP-B-041"
       ],
       "replaces": [],
       "producer_work_packages": [
@@ -43195,7 +43226,13 @@
         ]
       },
       "feature_ids": [
-        "NTF-005"
+        "MTG-018",
+        "NTF-001",
+        "NTF-005",
+        "NTF-006",
+        "NTF-014",
+        "NTF-015",
+        "TSK-014"
       ],
       "acceptance_ids": [],
       "future_case_ids": [],
@@ -43209,27 +43246,32 @@
       "physical_verified": false,
       "columns": [
         {
+          "note": "",
           "name": "id",
           "type": "uuid",
           "nullable": false,
           "default": "gen_random_uuid()"
         },
         {
+          "note": "",
           "name": "device_id",
           "type": "uuid",
           "nullable": false
         },
         {
+          "note": "",
           "name": "notice_id",
           "type": "uuid",
           "nullable": false
         },
         {
+          "note": "Next claim time, cleared on provider acceptance.",
           "name": "retry_at",
           "type": "timestamptz",
           "nullable": true
         },
         {
+          "note": "First authorized receipt by the browser.",
           "name": "received_at",
           "type": "timestamptz",
           "nullable": true
@@ -43248,6 +43290,10 @@
       ],
       "foreign_keys": [
         {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent reminder_device."
+          },
           "columns": [
             "device_id"
           ],
@@ -43260,6 +43306,10 @@
           "on_delete": "cascade"
         },
         {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent notice."
+          },
           "columns": [
             "notice_id"
           ],
@@ -43295,7 +43345,7 @@
       "library_owned": false,
       "jsonb_keys": {},
       "capabilities": [
-        "CAP-B-032"
+        "CAP-B-041"
       ],
       "replaces": [],
       "producer_work_packages": [
@@ -43309,7 +43359,13 @@
         ]
       },
       "feature_ids": [
-        "NTF-005"
+        "MTG-018",
+        "NTF-001",
+        "NTF-005",
+        "NTF-006",
+        "NTF-014",
+        "NTF-015",
+        "TSK-014"
       ],
       "acceptance_ids": [],
       "future_case_ids": [],
@@ -43323,42 +43379,50 @@
       "physical_verified": false,
       "columns": [
         {
+          "note": "",
           "name": "id",
           "type": "uuid",
           "nullable": false,
           "default": "gen_random_uuid()"
         },
         {
+          "note": "",
           "name": "session_id",
           "type": "uuid",
           "nullable": false
         },
         {
+          "note": "",
           "name": "account_id",
           "type": "uuid",
           "nullable": false
         },
         {
+          "note": "",
           "name": "plant_id",
           "type": "uuid",
           "nullable": false
         },
         {
+          "note": "Private push subscription URL.",
           "name": "endpoint",
           "type": "text",
           "nullable": false
         },
         {
+          "note": "Browser encryption public key.",
           "name": "p256dh",
           "type": "text",
           "nullable": false
         },
         {
+          "note": "Private subscription authentication material.",
           "name": "auth",
           "type": "text",
           "nullable": false
         },
         {
+          "note": "",
           "name": "enrolled_at",
           "type": "timestamptz",
           "nullable": false,
@@ -43377,6 +43441,10 @@
       ],
       "foreign_keys": [
         {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent account."
+          },
           "columns": [
             "account_id"
           ],
@@ -43389,6 +43457,10 @@
           "on_delete": "cascade"
         },
         {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent plant."
+          },
           "columns": [
             "plant_id"
           ],
@@ -43401,6 +43473,10 @@
           "on_delete": "cascade"
         },
         {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent auth_session."
+          },
           "columns": [
             "session_id"
           ],

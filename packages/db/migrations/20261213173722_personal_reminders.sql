@@ -1,5 +1,6 @@
 CREATE TABLE "personal_reminder" (
 	"task_id" uuid PRIMARY KEY NOT NULL,
+	"plant_id" uuid NOT NULL,
 	"series_id" uuid,
 	"account_id" uuid NOT NULL
 );
@@ -25,9 +26,9 @@ CREATE TABLE "reminder_device" (
 	CONSTRAINT "reminder_device_endpoint_unique" UNIQUE("endpoint")
 );
 --> statement-breakpoint
-ALTER TABLE "personal_reminder" ADD CONSTRAINT "personal_reminder_task_id_task_id_fk" FOREIGN KEY ("task_id") REFERENCES "task"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "personal_reminder" ADD CONSTRAINT "personal_reminder_series_id_recurrence_id_fk" FOREIGN KEY ("series_id") REFERENCES "recurrence"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "personal_reminder" ADD CONSTRAINT "personal_reminder_account_id_account_id_fk" FOREIGN KEY ("account_id") REFERENCES "account"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "personal_reminder" ADD CONSTRAINT "personal_reminder_task" FOREIGN KEY ("task_id","plant_id") REFERENCES "task"("id","plant_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "personal_reminder" ADD CONSTRAINT "personal_reminder_series_owner" FOREIGN KEY ("series_id","plant_id") REFERENCES "recurrence"("id","plant_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reminder_delivery" ADD CONSTRAINT "reminder_delivery_device_id_reminder_device_id_fk" FOREIGN KEY ("device_id") REFERENCES "reminder_device"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reminder_delivery" ADD CONSTRAINT "reminder_delivery_notice_id_notice_id_fk" FOREIGN KEY ("notice_id") REFERENCES "notice"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reminder_device" ADD CONSTRAINT "reminder_device_session_id_auth_session_id_fk" FOREIGN KEY ("session_id") REFERENCES "auth_session"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

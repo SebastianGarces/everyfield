@@ -20986,7 +20986,7 @@
 				"purpose": "Approved Evry personal reminder and its requesting owner.",
 				"library_owned": false,
 				"jsonb_keys": {},
-				"capabilities": ["CAP-B-032"],
+				"capabilities": ["CAP-B-041"],
 				"replaces": [],
 				"producer_work_packages": ["WP-031"],
 				"producer_derivation": {
@@ -20994,7 +20994,7 @@
 					"rule": "T-981 personal Evry task reminders.",
 					"additional_producers": ["WP-031"]
 				},
-				"feature_ids": ["NTF-005"],
+				"feature_ids": ["MTG-018", "NTF-001", "NTF-005", "NTF-006", "NTF-014", "NTF-015", "TSK-014"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "communication",
@@ -21004,8 +21004,40 @@
 				"deletion": "Cascades from the parent record.",
 				"physical_verified": false
 			},
-			"columns": {},
-			"foreignKeys": {}
+			"columns": {
+				"task_id": {
+					"note": ""
+				},
+				"plant_id": {
+					"note": ""
+				},
+				"series_id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The reminder record goes with its parent account."
+					}
+				},
+				"series_id,plant_id->recurrence(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The reminder record goes with its parent recurrence."
+					}
+				},
+				"task_id,plant_id->task(id,plant_id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The reminder record goes with its parent task."
+					}
+				}
+			}
 		},
 		"reminder_device": {
 			"table": {
@@ -21014,7 +21046,7 @@
 				"purpose": "Web Push subscription bound to the signed-in session and plant.",
 				"library_owned": false,
 				"jsonb_keys": {},
-				"capabilities": ["CAP-B-032"],
+				"capabilities": ["CAP-B-041"],
 				"replaces": [],
 				"producer_work_packages": ["WP-031"],
 				"producer_derivation": {
@@ -21022,7 +21054,7 @@
 					"rule": "T-981 personal Evry task reminders.",
 					"additional_producers": ["WP-031"]
 				},
-				"feature_ids": ["NTF-005"],
+				"feature_ids": ["MTG-018", "NTF-001", "NTF-005", "NTF-006", "NTF-014", "NTF-015", "TSK-014"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "communication",
@@ -21032,8 +21064,52 @@
 				"deletion": "Cascades from the parent record.",
 				"physical_verified": false
 			},
-			"columns": {},
-			"foreignKeys": {}
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"session_id": {
+					"note": ""
+				},
+				"account_id": {
+					"note": ""
+				},
+				"plant_id": {
+					"note": ""
+				},
+				"endpoint": {
+					"note": "Private push subscription URL."
+				},
+				"p256dh": {
+					"note": "Browser encryption public key."
+				},
+				"auth": {
+					"note": "Private subscription authentication material."
+				},
+				"enrolled_at": {
+					"note": ""
+				}
+			},
+			"foreignKeys": {
+				"account_id->account(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The reminder record goes with its parent account."
+					}
+				},
+				"plant_id->plant(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The reminder record goes with its parent plant."
+					}
+				},
+				"session_id->auth_session(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The reminder record goes with its parent auth_session."
+					}
+				}
+			}
 		},
 		"reminder_delivery": {
 			"table": {
@@ -21042,7 +21118,7 @@
 				"purpose": "One Web Push delivery per device and due notice.",
 				"library_owned": false,
 				"jsonb_keys": {},
-				"capabilities": ["CAP-B-032"],
+				"capabilities": ["CAP-B-041"],
 				"replaces": [],
 				"producer_work_packages": ["WP-031"],
 				"producer_derivation": {
@@ -21050,7 +21126,7 @@
 					"rule": "T-981 personal Evry task reminders.",
 					"additional_producers": ["WP-031"]
 				},
-				"feature_ids": ["NTF-005"],
+				"feature_ids": ["MTG-018", "NTF-001", "NTF-005", "NTF-006", "NTF-014", "NTF-015", "TSK-014"],
 				"acceptance_ids": [],
 				"future_case_ids": [],
 				"scope": "communication",
@@ -21060,8 +21136,37 @@
 				"deletion": "Cascades from the parent record.",
 				"physical_verified": false
 			},
-			"columns": {},
-			"foreignKeys": {}
+			"columns": {
+				"id": {
+					"note": ""
+				},
+				"device_id": {
+					"note": ""
+				},
+				"notice_id": {
+					"note": ""
+				},
+				"retry_at": {
+					"note": "Next claim time, cleared on provider acceptance."
+				},
+				"received_at": {
+					"note": "First authorized receipt by the browser."
+				}
+			},
+			"foreignKeys": {
+				"device_id->reminder_device(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The reminder record goes with its parent reminder_device."
+					}
+				},
+				"notice_id->notice(id)": {
+					"deletion": {
+						"action": "cascade",
+						"policy": "The reminder record goes with its parent notice."
+					}
+				}
+			}
 		},
 		"task_invitee": {
 			"table": {

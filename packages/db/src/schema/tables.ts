@@ -7310,15 +7310,26 @@ export const qa_drive_heartbeat = pgTable(
 export const personal_reminder = pgTable(
 	"personal_reminder",
 	{
-		task_id: uuid("task_id")
-			.primaryKey()
-			.references(() => task.id, { onDelete: "cascade" }),
-		series_id: uuid("series_id").references(() => recurrence.id, { onDelete: "cascade" }),
+		task_id: uuid("task_id").primaryKey(),
+		plant_id: uuid("plant_id").notNull(),
+		series_id: uuid("series_id"),
 		account_id: uuid("account_id")
 			.notNull()
 			.references(() => account.id, { onDelete: "cascade" }),
 	},
-	(t) => [index("personal_reminder_series").on(t.series_id)],
+	(t) => [
+		foreignKey({
+			name: "personal_reminder_task",
+			columns: [t.task_id, t.plant_id],
+			foreignColumns: [task.id, task.plant_id],
+		}).onDelete("cascade"),
+		foreignKey({
+			name: "personal_reminder_series_owner",
+			columns: [t.series_id, t.plant_id],
+			foreignColumns: [recurrence.id, recurrence.plant_id],
+		}).onDelete("cascade"),
+		index("personal_reminder_series").on(t.series_id),
+	],
 );
 
 export const reminder_device = pgTable("reminder_device", {

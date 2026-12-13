@@ -279,8 +279,8 @@ const createTask = reviewed<z.infer<typeof createInput>>({
 				})
 			: created;
 		if (a.personal && result.status === "ok") {
-			await tx.execute(sql`INSERT INTO personal_reminder(task_id,series_id,account_id)
-                SELECT t.id,t.series_id,t.creator_id FROM task t WHERE t.id=${taskId} AND t.plant_id=${context.selected.id}
+			await tx.execute(sql`INSERT INTO personal_reminder(task_id,plant_id,series_id,account_id)
+                SELECT t.id,t.plant_id,t.series_id,t.creator_id FROM task t WHERE t.id=${taskId} AND t.plant_id=${context.selected.id}
                 ON CONFLICT DO NOTHING`);
 		}
 		return done(result);

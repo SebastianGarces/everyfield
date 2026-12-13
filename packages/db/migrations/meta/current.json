@@ -19370,6 +19370,12 @@
           "primaryKey": true,
           "notNull": true
         },
+        "plant_id": {
+          "name": "plant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "series_id": {
           "name": "series_id",
           "type": "uuid",
@@ -19401,32 +19407,6 @@
         }
       },
       "foreignKeys": {
-        "personal_reminder_task_id_task_id_fk": {
-          "name": "personal_reminder_task_id_task_id_fk",
-          "tableFrom": "personal_reminder",
-          "tableTo": "task",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "personal_reminder_series_id_recurrence_id_fk": {
-          "name": "personal_reminder_series_id_recurrence_id_fk",
-          "tableFrom": "personal_reminder",
-          "tableTo": "recurrence",
-          "columnsFrom": [
-            "series_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "personal_reminder_account_id_account_id_fk": {
           "name": "personal_reminder_account_id_account_id_fk",
           "tableFrom": "personal_reminder",
@@ -19436,6 +19416,36 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "personal_reminder_task": {
+          "name": "personal_reminder_task",
+          "tableFrom": "personal_reminder",
+          "tableTo": "task",
+          "columnsFrom": [
+            "task_id",
+            "plant_id"
+          ],
+          "columnsTo": [
+            "id",
+            "plant_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "personal_reminder_series_owner": {
+          "name": "personal_reminder_series_owner",
+          "tableFrom": "personal_reminder",
+          "tableTo": "recurrence",
+          "columnsFrom": [
+            "series_id",
+            "plant_id"
+          ],
+          "columnsTo": [
+            "id",
+            "plant_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"

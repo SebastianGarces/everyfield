@@ -2664,7 +2664,7 @@ test("INV-phone: only the enrolled owner receives each Monday once across daylig
 	await create(owner, input);
 	const first = await recurring(input);
 	await f.admin.execute(
-		sql`INSERT INTO personal_reminder SELECT id,series_id,creator_id FROM task WHERE id=${first.id}`,
+		sql`INSERT INTO personal_reminder(task_id,plant_id,series_id,account_id) SELECT id,plant_id,series_id,creator_id FROM task WHERE id=${first.id}`,
 	);
 	const ids: string[] = [];
 	const send: PhoneSender = async (_, id) => {
@@ -2709,7 +2709,9 @@ test("INV-phone: dispatch follows a timed reschedule and skips obsolete tasks, l
 	const due = (time: string) => ({ kind: "resolved_instant", local: "2099-05-01T" + time + ":00" });
 	const make = async () => {
 		const task = await create(owner, { assigneeIds: [owner.id], due: due("12:00") });
-		await f.admin.execute(sql`INSERT INTO personal_reminder(task_id,account_id) VALUES(${task.id},${owner.id})`);
+		await f.admin.execute(
+			sql`INSERT INTO personal_reminder(task_id,plant_id,account_id) VALUES(${task.id},${plant.id},${owner.id})`,
+		);
 		return task;
 	};
 	for (const op of ["complete", "delete", "edit"] as const) {
