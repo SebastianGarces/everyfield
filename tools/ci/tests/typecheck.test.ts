@@ -453,7 +453,6 @@ test("INV-typecheck: a package .env reaches no checker, child process or output"
 			files: {
 				".env": packageEnv,
 				".env.local": packageEnv,
-				// The seat denies reads of default dotenv filenames, even in temporary packages.
 				"runtime.vars": packageEnv,
 				"src/a.ts": "export const a: number = 'one';\n",
 				"print.ts": "console.log(String(process.env.T53_SENTINEL));\n",
