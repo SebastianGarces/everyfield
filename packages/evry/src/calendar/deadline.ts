@@ -101,6 +101,13 @@ function dateAnswer(answer: string) {
 	return answer.replace(/^launch(?: sunday)? (?:is )?(?:on )?/, "").replace(withoutWeekday, "");
 }
 
+function weekdayQuestion(first: string): Deadline {
+	return {
+		question: `Which date do you mean, ${show(first)} or ${show(addDays(first, 7))}?`,
+		choice: { kind: "weekday", first: localDate.parse(first) },
+	};
+}
+
 export function resumeReminder(request: Reminder, choice: Choice, response: string) {
 	const answer = clean(response).toLowerCase();
 	if (choice.kind === "clock") {
@@ -119,10 +126,24 @@ export function resumeReminder(request: Reminder, choice: Choice, response: stri
 			/^which (?:one|is) (?:best|better|earlier|later)$/.test(value);
 		return related ? request : null;
 	}
-	if (choice.kind === "weekday" && (ordinal(answer) >= 0 || answer === "next week")) return request;
-	const date = schedule(dateAnswer(answer));
-	if (!date?.day || date.subject || date.time) return null;
-	return choice.kind === "date" ? { ...request, day: date.day } : request;
+	const value = dateAnswer(answer);
+	const date = schedule(value);
+	const plainDate = date?.day && !date.subject && !date.time ? date.day : null;
+	if (choice.kind === "weekday") {
+		const { first } = choice;
+		const second = addDays(first, 7);
+		const index = ordinal(answer);
+		if (index === 0 || answer === "today") return { ...request, day: first };
+		if (index === 1 || answer === "next week" || answer === "next " + weekdays[weekdayOf(first)])
+			return { ...request, day: second };
+		const selected = [first, second].find(
+			(day) => show(day).toLowerCase() === answer || (plainDate && explicit(value, day.slice(0, 4)) === day),
+		);
+		if (!selected && !plainDate) return null;
+		return { ...request, day: selected ?? null };
+	}
+	if (!plainDate) return null;
+	return choice.kind === "date" ? { ...request, day: plainDate } : request;
 }
 
 export function deadline(
@@ -135,8 +156,8 @@ export function deadline(
 ): Deadline {
 	const { today, time: current, zoneName } = calendarContext(zone, now);
 	const time = choice?.kind === "time" ? (choice.time ?? request.time) : request.time;
-	const offered = choice?.kind === "weekday" ? choice.first : undefined;
-	const day = offered ? weekdays[weekdayOf(offered)] : request.day;
+	const { day } = request;
+	if (choice?.kind === "weekday" && !day) return weekdayQuestion(choice.first);
 	const answer = clean(response).toLowerCase();
 	const year = today.slice(0, 4);
 
@@ -156,24 +177,8 @@ export function deadline(
 		if (target < 0) date = explicit(day, year);
 		else {
 			const ahead = (target - weekdayOf(today) + 7) % 7;
-			if (offered || (!ahead && !day.startsWith("next ") && (!time || time > current))) {
-				const first = offered ?? today;
-				const second = addDays(first, 7);
-				const weekdayAnswer = offered ? answer : "";
-				const index = ordinal(weekdayAnswer);
-				const selected = dateAnswer(weekdayAnswer);
-				date =
-					index === 0 || weekdayAnswer === "today"
-						? first
-						: index === 1 || weekdayAnswer === "next week" || weekdayAnswer === "next " + day
-							? second
-							: [first, second].find((d) => explicit(selected, d.slice(0, 4)) === d);
-				if (!date)
-					return {
-						question: `Which date do you mean, ${show(first)} or ${show(second)}?`,
-						choice: { kind: "weekday", first: localDate.parse(first) },
-					};
-			} else date = addDays(today, ahead || 7);
+			if (!ahead && !day.startsWith("next ") && (!time || time > current)) return weekdayQuestion(today);
+			date = addDays(today, ahead || 7);
 		}
 	}
 	if (!date) return { question: "What date should I use?", choice: { kind: "date" } };

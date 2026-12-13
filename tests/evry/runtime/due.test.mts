@@ -40,6 +40,25 @@ test("INV-calendar: tomorrow and weekday choices use the church day even after m
 	}
 });
 
+test("BUG-c08e9d232: either displayed Thursday selects only that date for the original task or person", async () => {
+	const { ask, person } = await church();
+	const at = new Date("2026-12-17T23:00:00Z");
+	for (const prefix of ["Remind me to call the venue", "Follow up with Jordan Lee"]) {
+		for (const day of [17, 24]) {
+			const question = await ask(prefix + " Thursday at 7 pm", undefined, at);
+			assert.deepEqual(question.proposals, []);
+			assert.match(question.text, /Thu, Dec 17, 2026 or Thu, Dec 24, 2026/);
+			const selected = await ask(`Thu, Dec ${day}, 2026`, question.conversation, at);
+			assert.equal(due(selected), `2026-12-${day} 7:00 PM ET`);
+			const { target, changes } = selected.proposals[0]!.review;
+			if (prefix.startsWith("Follow")) assert.equal(target?.id, person);
+			else assert.equal(changes.find((c) => c.field === "title")?.after, "Call the venue");
+		}
+		const other = await ask(prefix + " Thursday at 7 pm", undefined, at);
+		assert.deepEqual((await ask("Thu, Dec 31, 2026", other.conversation, at)).proposals, []);
+	}
+});
+
 test("INV-calendar: a launch answer supplies only the missing anchor for the original reminder", async () => {
 	const { ask, plant, person } = await church();
 	const question = await ask("Follow up with Jordan Lee the Friday before launch at 3 pm");
