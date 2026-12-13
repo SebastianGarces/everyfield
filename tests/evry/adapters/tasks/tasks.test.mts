@@ -131,15 +131,22 @@ test("AC:GAP-EVR-405 INV-task-windows: overdue and due-today match the Tasks pag
 	assert.ok(!mine.rows.some((r) => ([ids.tomorrow, ids.done, ids.undated] as string[]).includes(r.id)));
 });
 
-test("INV-review-first: a weekly task on Mondays is created with its recurrence only after approval", async () => {
+test("INV-review-first: a weekly task on Mondays is created with its recurrence only after approval", () =>
+	approveWeeklyReminder("the pipeline"));
+test("BUG-91a16cc: approving a Monday reminder keeps both objects of one action", () =>
+	approveWeeklyReminder("the budget and forecast"));
+
+async function approveWeeklyReminder(subject: string) {
+	const message = `remind me every Monday to review ${subject}`;
+	const title = `Review ${subject}`;
 	const owner = await actor("owner");
-	const propose = await turn(owner, "remind me every Monday to review the pipeline");
+	const propose = await turn(owner, message);
 	const monday = await admin.execute(
 		sql`SELECT to_char(d,'YYYY-MM-DD') AS d FROM (SELECT (clock_timestamp() AT TIME ZONE 'America/Chicago')::date + ((8 - extract(isodow FROM clock_timestamp() AT TIME ZONE 'America/Chicago')::int) % 7 + 0) AS d) x`,
 	);
 	const date = String(monday.rows[0]!.d);
 	const input = {
-		title: "Review the pipeline",
+		title,
 		due: date,
 		assigneeIds: ["me"],
 		recurrence: { frequency: "weekly" },
@@ -148,16 +155,15 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 	assert.ok(proposal);
 	const changes = Object.fromEntries(proposal.review.changes.map((c) => [c.field, c.after]));
 	assert.deepEqual(changes, {
-		title: "Review the pipeline",
+		title,
 		due: date,
 		owners: "Olive Owner",
 		recurrence: "weekly on Mondays, America/Chicago",
 	});
 	const count = async () =>
-		(await admin.execute(sql`SELECT count(*)::int n FROM task WHERE plant_id=${plant} AND title='Review the pipeline'`))
-			.rows[0]!.n;
+		(await admin.execute(sql`SELECT count(*)::int n FROM task WHERE plant_id=${plant} AND title=${title}`)).rows[0]!.n;
 	for (const status of ["cancelled", "expired"]) {
-		const other = await (await turn(owner, "remind me every Monday to review the pipeline"))("tasks.create", input);
+		const other = await (await turn(owner, message))("tasks.create", input);
 		assert.ok(other);
 		if (status === "cancelled") await cancelProposal(db, owner, other.id);
 		else await admin.execute(sql`UPDATE proposal SET expires_at=clock_timestamp() WHERE id=${other.id}`);
@@ -168,7 +174,11 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 		);
 	}
 	assert.equal(await count(), 0, "pending, declined and expired reviews produce no tasks");
-	assert.equal((await admin.execute(sql`SELECT FROM personal_reminder`)).rows.length, 0);
+	assert.equal(
+		(await admin.execute(sql`SELECT FROM personal_reminder p JOIN task t ON t.id=p.task_id WHERE t.title=${title}`))
+			.rows.length,
+		0,
+	);
 	const { outcome } = await approveAndRun(owner, proposal);
 	assert.equal(outcome, "completed");
 	assert.equal(
@@ -179,7 +189,7 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 	assert.equal(await count(), 1);
 	const made = await admin.execute(sql`SELECT t.category,r.interval,r.timezone,r.stopped_at,
 			(SELECT array_agg(a.account_id::text) FROM task_assignee a WHERE a.task_id=t.id) AS owners
-		FROM task t JOIN recurrence r ON r.id=t.series_id JOIN personal_reminder p ON p.task_id=t.id AND p.series_id=r.id AND p.account_id=${owner.accountId} WHERE t.plant_id=${plant} AND t.title='Review the pipeline'`);
+		FROM task t JOIN recurrence r ON r.id=t.series_id JOIN personal_reminder p ON p.task_id=t.id AND p.series_id=r.id AND p.account_id=${owner.accountId} WHERE t.plant_id=${plant} AND t.title=${title}`);
 	assert.deepEqual(made.rows, [
 		{
 			category: "recurring",
@@ -189,7 +199,7 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 			owners: [accounts.owner.id],
 		},
 	]);
-});
+}
 
 test("BUG-b9474d5: only the requested task in a mixed turn gets a reminder on approval", async () => {
 	const owner = await actor("owner");

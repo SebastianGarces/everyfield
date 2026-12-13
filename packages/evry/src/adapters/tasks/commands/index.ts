@@ -224,10 +224,13 @@ const dueText = async (context: ReviewContext, actor: EvryActor, due: string | u
 function requestedReminder(actor: EvryActor, context: ReviewContext, taskTitle: string) {
 	return sql`EXISTS(
 		SELECT FROM conversation c JOIN conversation_event e ON e.conversation_id=c.id AND e.turn_id=c.active_turn_id
-		CROSS JOIN LATERAL regexp_split_to_table(lower(e.body->>'text'), '[.!?;,\\n]|\\m(?:and|then|but)\\M') clause
-		CROSS JOIN LATERAL regexp_match(trim(clause), '^(?:(?:can|could|would) you )?(?:please )?remind me (?:.*? )?to (.+)$') request
+		CROSS JOIN LATERAL regexp_split_to_table(lower(e.body->>'text'),
+			'(?:^|[.!?;,\\n]|\\m(?:and|then|but)\\M) *(?:(?:can|could|would) you )?(?:please )?remind me '
+			|| '(?:(?!\\m(?:and|then|but|to)\\M)[^.!?;,\\n])*\\mto '
+		) WITH ORDINALITY AS request(action, position)
 		WHERE c.id=${context.conversationId}::uuid AND c.account_id=${actor.accountId}::uuid AND e.kind='user_message'
-		AND starts_with(request[1] || ' ', lower(${taskTitle}::text) || ' '))`;
+		AND request.position > 1 AND starts_with(request.action, lower(${taskTitle}::text))
+		AND substring(request.action from length(${taskTitle}::text)+1 for 1) ~ '^[ .!?;,\\n]?$')`;
 }
 
 const createInput = z
