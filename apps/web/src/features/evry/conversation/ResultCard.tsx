@@ -174,7 +174,16 @@ export function ResultCard({
 									</span>
 								) : null}
 								<span className="min-w-0 flex-1">
-									<span className={cn("block font-medium", view.signupCode ? "text-pretty" : "truncate")}>
+									<span
+										className={cn(
+											"block font-medium",
+											operation === "meetings.listKit"
+												? "text-pretty break-words"
+												: view.signupCode
+													? "text-pretty"
+													: "truncate",
+										)}
+									>
 										{view.name}
 									</span>
 									{view.line ? (

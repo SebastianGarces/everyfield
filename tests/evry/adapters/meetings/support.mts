@@ -88,7 +88,7 @@ export async function seedMeetings(owner: EvryActor) {
 	const first = await past(-21, "Vision night");
 	const middle = await past(-14, "Vision night");
 	const last = await past(-7, "Vision night");
-	await finalize(owner, first.id, await crowd("Guest A", 18));
+	await finalize(owner, first.id, []);
 	await finalize(owner, last.id, await crowd("Guest B", 24));
 	for (const p of [guests.maria, guests.alex, guests.casey])
 		await native(owner, guestsWriter.inviteGuest as never, { input: { meetingId: middle.id, personId: p } });
