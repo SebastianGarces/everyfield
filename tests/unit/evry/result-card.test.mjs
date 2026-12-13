@@ -1338,3 +1338,13 @@ test("INV-communication-preview-card: Show all counts the 58 people, not the mee
 	assert.equal(view.rows.length, 58);
 	assert.ok(view.rows.every((r) => r.name.startsWith("Prospect ")));
 });
+
+test("BUG-2e41b0b94: a default invitation explains the wording source while an empty template list stays empty", () => {
+	const op = "communication.templates.list";
+	const preview = cardView(op, result(op, [], { facts: { preview: "You're invited to Vision night" } }), null);
+	assert.equal(preview.summary, "Default wording");
+	assert.deepEqual(preview.facts, ["Your church hasn’t saved an invitation for this meeting type."]);
+	const empty = cardView(op, result(op, []), null);
+	assert.equal(empty.summary, "0 templates");
+	assert.deepEqual(empty.facts, ["No email template is available."]);
+});
