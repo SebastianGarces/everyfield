@@ -127,12 +127,24 @@ export function resultForModel(resultId: number, result: SourceResult): ModelRep
 	const value = { resultId, ...result };
 	const json = scrub(JSON.stringify(value));
 	if (json.length <= LIMITS.sectionChars) return JSON.parse(json) as ModelReply;
+	if (result.operation === "communication.templates.list" && result.facts?.preview) {
+		value.facts = {
+			preview: "This invitation is too long to show here. Open Templates in Messages to read the full wording.",
+		};
+		value.completeness = "partial";
+	}
 	const rows: SourceResult["rows"] = [];
 	for (const row of result.rows) {
 		if (JSON.stringify([...rows, row]).length > LIMITS.sectionChars - 1_000) break;
 		rows.push(row);
 	}
-	return JSON.parse(scrub(JSON.stringify({ ...value, rows, truncatedRows: result.rows.length - rows.length })));
+	const shortened = () => scrub(JSON.stringify({ ...value, rows, truncatedRows: result.rows.length - rows.length }));
+	let bounded = shortened();
+	while (bounded.length > LIMITS.sectionChars && rows.length) {
+		rows.pop();
+		bounded = shortened();
+	}
+	return bounded.length <= LIMITS.sectionChars ? JSON.parse(bounded) : { resultId, error: "result_too_large" };
 }
 
 const REVIEW_STATUS: Record<Proposal["status"], string> = {

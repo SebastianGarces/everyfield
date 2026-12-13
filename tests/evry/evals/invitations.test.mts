@@ -20,6 +20,9 @@ import {
 	type Proposal,
 } from "../../../packages/evry/src/index.ts";
 import { scriptedQualifiedModel } from "../../../packages/evry-scripted/src/index.ts";
+import { listTemplates } from "../../../packages/evry/src/adapters/communication/reads/index.ts";
+import { resultForModel } from "../../../packages/evry/src/runtime/tools.ts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import { claimDue, finishClaim } from "../../../packages/domain/src/jobs/queue.ts";
 import { testDatabase, type Database } from "../../support/test-database.mts";
@@ -332,6 +335,27 @@ test("AC:GAP-EVR-428 preview uses the saved church wording and meeting details w
 			assert.equal(preview.answer.includes("We'd love to see you there."), !custom);
 			assert.deepEqual(await effects(), before);
 		}
+		const readTemplates = async (input: { meetingId?: string }) =>
+			resultForModel(42, await gatedTransaction(db, (tx) => listTemplates.invoke(tx, owner, input, null)));
+		for (const repeats of [550, 1100]) {
+			const body = "You are invited. ".repeat(repeats);
+			await admin.execute(
+				sql`UPDATE message_template SET body_html=${`<p>${body}</p>`},body_text=${body} WHERE id=${template}`,
+			);
+			const list = JSON.stringify(await readTemplates({}));
+			assert.ok(list.length <= 16_000);
+			assert.equal(list.includes(body.trim()), repeats === 550);
+			const preview = JSON.stringify(await readTemplates({ meetingId: String(night!.id) }));
+			assert.ok(preview.length <= 16_000, `Preview used ${preview.length} characters`);
+			assert.ok(preview.includes(template) && preview.includes("Our vision"));
+			assert.equal(preview.split("You are invited.").length - 1, repeats === 550 ? repeats : 0);
+			if (repeats === 1100) {
+				const reply = await ask(owner, "show me the invitation for the vision night");
+				assert.match(reply.answer, /too long.*Templates.*Messages/s);
+				assert.deepEqual(reply.proposals, []);
+			}
+		}
+		assert.deepEqual(await effects(), before);
 	} finally {
 		await admin.execute(sql`DELETE FROM message_template WHERE id=${template}`);
 		await admin.execute(sql`UPDATE meeting SET venue_name=null WHERE id=${night!.id}`);

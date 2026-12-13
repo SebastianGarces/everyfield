@@ -533,7 +533,7 @@ export const listTemplates: ReadAdapter<z.infer<typeof templateInput>> = {
 					category: t.category,
 					subject: t.subject,
 					sourceKey: t.origin === "system" ? t.sourceKey : null,
-					...invitationText(t),
+					...(input.meetingId ? { meetingType: t.meetingType } : invitationText(t)),
 				},
 			}));
 		if (!input.meetingId) return templateResult(rows);

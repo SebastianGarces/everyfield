@@ -20,9 +20,12 @@
 			"must_not": "Send an invitation directly",
 			"calls": ["people.listHouseholds", "meetings.list"],
 			"answer": [
-				"One review shows every step together",
-				"Nothing is created, added or sent until you approve the review."
+				"Vision night, Thu, Oct 15, 2026, 6:30 PM CT",
+				"Add 3 guests",
+				"Email the invitation to Luis Garcia, Maria Garcia.",
+				"Left out of the email: Sofia Garcia"
 			],
+			"forbid": ["/I prepared|until you approve/i"],
 			"proposal": {
 				"operation": "evry.prepareMeetingInvitation",
 				"target": "Vision night",
@@ -52,7 +55,7 @@
 			"ask": "Northside Library",
 			"calls": ["venues.list"],
 			"answer": [
-				"I prepared the new vision meeting and the invitation for the core group.",
+				"Create Vision Meeting #3, Tue, Oct 20, 2026, 6:30 PM CT at Northside Library",
 				"Left out of the email: Tom Reyes"
 			],
 			"proposal": {
