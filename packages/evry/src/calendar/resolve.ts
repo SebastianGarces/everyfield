@@ -82,15 +82,16 @@ export function resolveLocal(zone: string, date: string, time: string, offset?: 
 			if (offsetAt(zone, new Date(middle * 60_000)) === oldOffset) low = middle;
 			else high = middle;
 		}
-		const label = (minute: number) => localWhen(new Date(minute * 60_000).toISOString(), zone, "specific");
+		const before = new Date(low * 60_000).toISOString();
+		const after = new Date(high * 60_000).toISOString();
 		return {
 			status: "nonexistent",
 			local,
 			zone,
 			skippedMinutes: newOffset - oldOffset,
-			before: label(low),
-			after: label(high),
-			bounds: [new Date(low * 60_000).toISOString(), new Date(high * 60_000).toISOString()],
+			before: localWhen(before, zone, "specific"),
+			after: localWhen(after, zone, "specific"),
+			bounds: [before, after],
 		};
 	}
 	const chosen = moments.length > 1 ? moments.find((m) => m.offset === offset) : moments[0];

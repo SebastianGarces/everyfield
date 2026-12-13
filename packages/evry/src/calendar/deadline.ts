@@ -94,13 +94,13 @@ export function deadline(
 	choice?: Choice,
 	response = "",
 ): Deadline {
-	const { today, time: current } = calendarContext(zone, now);
+	const { today, time: current, zoneName } = calendarContext(zone, now);
 	const { day, time } = request;
 	const answer = clean(response).toLowerCase();
 	const year = today.slice(0, 4);
 	const index = ordinal(answer);
 	let date: string | undefined;
-	if (request.eastern && !/^E[DS]?T$/.test(zoneAbbr(zone, now)))
+	if (request.eastern && !/^E[DS]?T$/.test(zoneName))
 		return { question: "What time should I use in the church’s time zone?" };
 	if (choice?.kind === "time") date = choice.day;
 	else if (day.includes("before launch")) {
@@ -135,9 +135,7 @@ export function deadline(
 	}
 	if (!date) return { question: "What date should I use?" };
 	if (!time) return { due: date };
-	return timedDeadline(zone, date, time, answer, index);
-}
-function timedDeadline(zone: string, date: string, time: string, answer: string, index: number): Deadline {
+
 	const result = resolveLocal(zone, date, time);
 	if (result.status === "exact") return { due: result.local };
 	const retry = { kind: "time", day: localDate.parse(date) } as const;
