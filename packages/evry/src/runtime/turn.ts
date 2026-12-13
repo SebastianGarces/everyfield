@@ -45,6 +45,15 @@ export type RunDeps = {
 	native?: NativePorts | null;
 	now?: () => Date;
 };
+function meetingRequest(text: string) {
+	return (
+		/\b(meetings?|orientation|invitations?|invites?|vision night|\d{1,2}:\d{2}(?:am|pm)?)\b/i.test(text) ||
+		/^(?:next )?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday) (?:at )?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i.test(
+			text.trim(),
+		)
+	);
+}
+
 const WITHHELD_TEXT = "[An earlier part of this answer used a source that is no longer available.]";
 
 export type RunOutcome = "succeeded" | "failed" | "lost";
@@ -217,9 +226,7 @@ async function run(
 		};
 		const initial = await recent();
 		const previous = initial.findLast((e) => e.kind === "user_message")?.body.text;
-		const meetingTopic =
-			/\b(meetings?|orientation|invitations?|invites?|vision night|sunday|monday|tuesday|wednesday|thursday|friday|saturday|\d{1,2}:\d{2}(?:am|pm)?)\b/i;
-		const meetingPlanning = meetingTopic.test(request) || (typeof previous === "string" && meetingTopic.test(previous));
+		const meetingPlanning = meetingRequest(request) || (typeof previous === "string" && meetingRequest(previous));
 		const turnActor = { ...actor, meetingPlanning };
 		const catalog = readCatalog(turnActor);
 		const compile = async (history: typeof initial) => {

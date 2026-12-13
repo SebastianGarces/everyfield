@@ -1,7 +1,7 @@
 import { meeting, meetingId, standardBody } from "../../meetings/index.ts";
 import type { Transaction } from "@everyfield/db/client";
 import { meetingTitle } from "@everyfield/contracts/common";
-import { plainText } from "@everyfield/contracts/communication";
+import { fillMeetingBlanks, plainText } from "@everyfield/contracts/communication";
 import { meetingType } from "@everyfield/contracts/meetings";
 import { sql, type SQL } from "@everyfield/db/query";
 import { liveRead } from "@everyfield/domain/access";
@@ -544,16 +544,12 @@ export const listTemplates: ReadAdapter<z.infer<typeof templateInput>> = {
 		const when = localWhen(m.startsAt, m.zone);
 		const venue = m.venue?.name ?? null;
 		const details = [m.displayTitle, when, venue].filter(Boolean).join(" · ");
-		const template = own[0];
-		const wording = template ? String(template.fields["body"]) : standardBody({ title: m.displayTitle, when, venue });
-		const [day, time] = when.split(/, (?=\d+:)/);
-		const filled = wording
-			.replaceAll("[Day, date]", day ?? when)
-			.replaceAll("[Start time] to [End time]", time ?? when)
-			.replaceAll("[Address or meeting link]", venue ?? "Place to be decided")
-			.replaceAll("{{name}}", "[guest name]")
-			.replaceAll("{{rsvp_link}}", "[RSVP link]");
-		const preview = [template?.fields.subject ?? `You're invited: ${m.displayTitle}`, template ? details : null, filled]
+		const template = reply.value.templates.find((t) => t.templateId === own[0]?.id);
+		const wording = template
+			? plainText(fillMeetingBlanks(template.bodyHtml, { when, place: venue ?? "Place to be decided", sender: "" }))
+			: standardBody({ title: m.displayTitle, when, venue });
+		const filled = wording.replaceAll("{{name}}", "[guest name]").replaceAll("{{rsvp_link}}", "[RSVP link]");
+		const preview = [template?.subject ?? `You're invited: ${m.displayTitle}`, template ? details : null, filled]
 			.filter(Boolean)
 			.join("\n\n");
 		return templateResult(own, { preview });

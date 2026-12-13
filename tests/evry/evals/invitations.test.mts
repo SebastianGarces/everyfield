@@ -313,16 +313,22 @@ test("AC:GAP-EVR-428 preview uses the saved church wording and meeting details w
 	await admin.execute(sql`UPDATE meeting SET venue_name='Coffee shop' WHERE id=${night!.id}`);
 	try {
 		const before = await effects();
-		for (const custom of [false, true]) {
+		for (const blank of [null, "[Start time]", "[Start time] to [End time]"]) {
+			const custom = blank !== null;
+			const body = `Bring your neighbors! When: [Day, date], ${blank}. Where: [Address or meeting link].`;
 			if (custom)
 				await admin.execute(
-					sql`INSERT INTO message_template(id,plant_id,name,category,meeting_type,subject,body_html,body_text) VALUES(${template},${plant},'Our vision','meeting_invitation','vision_meeting','Gather with us','<p>Bring your neighbors!</p>','Bring your neighbors!')`,
+					sql`INSERT INTO message_template(id,plant_id,name,category,meeting_type,subject,body_html,body_text) VALUES(${template},${plant},'Our vision','meeting_invitation','vision_meeting','Gather with us',${`<p>${body}</p>`},${body}) ON CONFLICT (id) DO UPDATE SET body_html=excluded.body_html,body_text=excluded.body_text`,
 				);
 			const preview = await ask(owner, "show me the invitation for the vision night");
 			assert.deepEqual(preview.reads, ["meetings.list", "communication.templates.list"]);
 			assert.deepEqual(preview.proposals, []);
 			assert.match(preview.answer, /Vision night.*Thu, Oct 15, 2026, 6:30 PM CT.*Coffee shop/s);
-			assert.equal(preview.answer.includes("Bring your neighbors!"), custom);
+			if (custom)
+				assert.ok(
+					preview.answer.includes("Bring your neighbors! When: Thu, Oct 15, 2026, 6:30 PM CT. Where: Coffee shop."),
+					preview.answer,
+				);
 			assert.equal(preview.answer.includes("We'd love to see you there."), !custom);
 			assert.deepEqual(await effects(), before);
 		}

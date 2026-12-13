@@ -18,7 +18,7 @@ import {
 import { LIMITS } from "../../../packages/evry/src/context/limits.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import { claimDue, finishClaim } from "../../../packages/domain/src/jobs/queue.ts";
-import { accounts, actor, admin, db, people, plant, setup, sql, teardown, work } from "./support.mts";
+import { accounts, actor, admin, db, people, plant, setup, sql, teardown, work, scripted } from "./support.mts";
 
 before(async () => {
 	await setup();
@@ -372,4 +372,30 @@ test("AC:GAP-EVR-400 the two people and team carry into the next answer without 
 	const unclear = await say(owner, await conversation(owner), "put those two on that team");
 	assert.deepEqual(unclear.calls, []);
 	assert.match(unclear.text, /Which two people/);
+});
+
+test("INV-meeting-context an unrelated weekday leaves the general tools intact, a date choice keeps meeting tools", async () => {
+	const owner = await actor("owner");
+	const id = await conversation(owner);
+	const model = scripted();
+	if (model.status !== "qualified") assert.fail("scripted model unavailable");
+	const stream = model.model.doStream.bind(model.model);
+	const contracts: string[] = [];
+	model.model.doStream = (options) => {
+		const communication = options.tools?.find((t) => t.name === "communication_read");
+		assert.ok(communication);
+		contracts.push(JSON.stringify(communication));
+		return stream(options);
+	};
+	const contract = async (request: string) => {
+		contracts.length = 0;
+		await say(owner, id, request, model, [], () => new Date("2026-12-17T23:00:00Z"));
+		assert.ok(contracts[0]);
+		return contracts[0];
+	};
+	const general = await contract("What tasks are due?");
+	assert.equal(await contract("What tasks are due Thursday?"), general);
+	const meeting = await contract("Thursday at 7pm");
+	assert.notEqual(meeting, general);
+	assert.equal(await contract("Dec 24"), meeting);
 });
