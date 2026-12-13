@@ -49,7 +49,7 @@ async function loadDevice(account: string): Promise<State> {
 	const result = await request(account, subscription ?? null);
 	return { status: result.enabled && Notification.permission === "granted" ? "on" : "off", key: result.publicKey };
 }
-const check = createRead((account: string) => loadDevice(account), { failed: (): State => ({ status: "failed" }) });
+const check = createRead(loadDevice, { failed: (): State => ({ status: "failed" }) });
 
 export function PhoneReminders({ account, due }: { account: string; due: boolean }) {
 	const read = useRead(check, account);
