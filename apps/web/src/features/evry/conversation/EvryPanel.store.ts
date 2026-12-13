@@ -52,6 +52,7 @@ export type EvryPort = Pick<
 	| "streamUrl"
 	| "stageAttachment"
 > & {
+	scheduleLive: (publish: () => void) => void;
 	stageAvatar: (file: File) => Promise<string | null>;
 	putFile: (url: string, headers: Record<string, string>, file: File) => Promise<boolean>;
 	heldDraft: () => string | null;
@@ -400,9 +401,22 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 					void readShares(wanted, event.sequence);
 			};
 			for (const kind of KINDS) next.addEventListener(kind, onEvent);
+			// Show the first words immediately. Keep one deadline for the rest of each
+			// burst so a continuous stream never postpones the next visible update.
+			let pending: z.infer<typeof liveText>[] = [];
+			const publish = () => {
+				if (!current()) return;
+				const batch = pending;
+				pending = [];
+				update((chat) => batch.reduce((c, part) => mergeLive(c, part.turnId, part.offset, part.text), chat));
+			};
 			next.addEventListener("live", (e) => {
 				const live = message(liveText, (e as MessageEvent<string>).data);
-				if (current() && live) update((c) => mergeLive(c, live.turnId, live.offset, live.text));
+				if (!current() || !live) return;
+				pending.push(live);
+				if (pending.length > 1) return;
+				if (!get().chat.live[live.turnId]) publish();
+				else port.scheduleLive(publish);
 			});
 			next.onopen = () => {
 				if (current()) set({ stream: "live" });
