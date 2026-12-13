@@ -1,5 +1,5 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { churchDay, churchTime, daysBetween } from "@everyfield/contracts/common";
+import { churchDay, churchTime, counted, daysBetween } from "@everyfield/contracts/common";
 import { meetingStatusMachine, targets } from "@everyfield/contracts/machines";
 import type * as c from "@everyfield/contracts/meetings";
 import type { Status } from "@everyfield/ui/display";
@@ -203,6 +203,10 @@ export const CLASSIFICATION_LABEL: Record<Classification, string> = {
 };
 export const classificationLabel = (k: Classification, n: number) =>
 	k === "first_time" && n !== 1 ? "First visits" : CLASSIFICATION_LABEL[k];
+export function attendanceCoverage({ held, finalized }: Pick<z.infer<typeof c.summaryStats>, "held" | "finalized">) {
+	return `${finalized} of ${counted(held, "meeting has", "meetings have")} attendance recorded.`;
+}
+
 export const classificationCount = (k: Classification, n: number) => `${n} ${classificationLabel(k, n).toLowerCase()}`;
 
 export const FACTORS: { key: Factor; label: string; hint: string }[] = [
