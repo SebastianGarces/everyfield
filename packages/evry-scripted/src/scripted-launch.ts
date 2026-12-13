@@ -222,7 +222,7 @@ function readinessText(workspace: Output, phases: Output | undefined) {
 				: " No open prep tasks; no one has completed it yet.";
 			return `- **${m.label}**: not met.${held}${review}${tasks}`;
 		});
-	const head = `${String(f.milestonesDone)} of ${String(f.milestonesTotal)} launch readiness milestones are met on the Launch plan:`;
+	const head = `As of ${dayText(String(f.today))}, ${String(f.milestonesDone)} of ${String(f.milestonesTotal)} launch readiness milestones are met on the Launch plan:`;
 	const phase = (phases?.rows ?? []).find((r) => r.kind === "phase");
 	const criteria = (phases?.rows ?? []).filter((r) => r.kind === "criterion");
 	const exit = !phases
@@ -230,7 +230,7 @@ function readinessText(workspace: Output, phases: Output | undefined) {
 		: !criteria.length
 			? [`${String(phase?.label)} has no exit criteria to show.`]
 			: [
-					`Exit criteria for leaving ${String(phase?.label)} for ${String(phase?.fields.next)}, as Plant Intelligence measured them on ${phase?.fields.measuredOn}:`,
+					`Plant Intelligence exit criteria for leaving ${String(phase?.label)} for ${String(phase?.fields.next)}`,
 					...criteria.map((c) => {
 						const status = c.fields.status === "no data yet" ? "Unknown" : c.fields.status;
 						return `- ${c.label}: ${status} (${c.fields.reading ?? "no reading recorded"})`;

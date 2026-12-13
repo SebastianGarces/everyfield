@@ -801,7 +801,7 @@ export function compileContext(input: {
 							].join("\n")
 						: "",
 					ops.has("launch.readWorkspace") && ops.has("intelligence.readExitCriteria")
-						? "For launch readiness include intelligence.readExitCriteria for the evidence behind each phase status. Give measuredOn and each reading, marking missing readings Unknown. Readiness is the planter's call. For remaining milestones name each linked open task's assignees or say Unassigned. A dated move uses launch.schedule with the user's reason. Only an undated postponement clears the countdown."
+						? "For launch readiness include intelligence.readExitCriteria for the evidence behind each phase status. Date the plan with launch.readWorkspace today. Give each criterion’s reading and mark missing readings Unknown. Readiness is the planter's call. For remaining milestones name each linked open task's assignees or say Unassigned. A dated move uses launch.schedule with the user's reason. Only an undated postponement clears the countdown."
 						: "",
 				];
 	const { role } = input.actor;

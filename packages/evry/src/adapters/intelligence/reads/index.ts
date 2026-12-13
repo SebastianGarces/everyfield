@@ -1,4 +1,4 @@
-import { churchDay, dayText } from "@everyfield/contracts/common";
+import { churchDay } from "@everyfield/contracts/common";
 import * as signalsContract from "@everyfield/contracts/intelligence";
 import * as c from "@everyfield/contracts/phases";
 import type { HistoryEntry } from "@everyfield/contracts/launch";
@@ -186,7 +186,6 @@ const readExitCriteria: ReadAdapter<z.infer<typeof exitInput>> = {
 			facts.readFacts(tx, actor.authority),
 		]);
 		const h = valueOf(history);
-		const readings = valueOf(measured);
 		const phase = input.phase ?? h.state.phase;
 		const head: SourceRow = {
 			kind: "phase",
@@ -195,11 +194,10 @@ const readExitCriteria: ReadAdapter<z.infer<typeof exitInput>> = {
 			fields: {
 				phase: String(phase),
 				current: phase === h.state.phase,
-				measuredOn: dayText(readings.today),
 				next: phase < c.TERMINAL_PHASE ? phaseName(phase + 1) : null,
 			},
 		};
-		const criteria: SourceRow[] = criteriaOf(catalog, phase, readings).map((x) => ({
+		const criteria: SourceRow[] = criteriaOf(catalog, phase, valueOf(measured)).map((x) => ({
 			kind: "criterion",
 			id: x.key,
 			label: x.label,
