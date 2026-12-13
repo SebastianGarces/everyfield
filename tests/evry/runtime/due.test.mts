@@ -101,3 +101,42 @@ test("INV-calendar: the saved launch anchors the existing owner's task without c
 		assert.deepEqual(await task(), before);
 	}
 });
+
+test("BUG-e6cc95f51: the whole deadline stays out of the task title and person search in either order", async () => {
+	const { ask, person } = await church();
+	for (const words of ["at 3 pm tomorrow", "tomorrow at 3 pm", "at 3 pm the day after tomorrow"]) {
+		const expected = words.includes("after") ? "2026-12-15 3:00 PM ET" : "2026-12-14 3:00 PM ET";
+		const task = await ask("Remind me to call the venue " + words);
+		assert.equal(due(task), expected);
+		assert.equal(task.proposals[0]!.review.changes.find((c) => c.field === "title")?.after, "Call the venue");
+		const follow = await ask("Follow up with Jordan Lee " + words);
+		assert.equal(due(follow), expected);
+		assert.equal(follow.proposals[0]!.review.target?.id, person);
+	}
+});
+
+test("BUG-e6cc95f51: conflicting dates wait for a single date before review", async () => {
+	const { ask } = await church();
+	const question = await ask("Remind me to call the venue tomorrow or Thursday");
+	assert.deepEqual(question.proposals, []);
+	assert.match(question.text, /date.*\?/i);
+	const weekday = await ask("Thursday", question.conversation, new Date("2026-12-17T23:00:00Z"));
+	assert.deepEqual(weekday.proposals, []);
+	assert.match(weekday.text, /Dec 17.*Dec 24/);
+	const task = await ask("second", question.conversation);
+	assert.equal(due(task), "2026-12-24");
+	assert.equal(task.proposals[0]!.review.changes.find((c) => c.field === "title")?.after, "Call the venue");
+});
+
+test("BUG-e6cc95f51: a new request after a launch question gets the ordinary task response", async () => {
+	const { ask, owner } = await church();
+	await w.apply(owner, "tasks.create", { title: "Confirm chairs", assigneeIds: ["me"] });
+	const question = await ask("Remind me to call the venue the Friday before launch");
+	assert.match(question.text, /Launch Sunday/);
+	const tasks = await ask("Find my tasks", question.conversation);
+	assert.deepEqual(tasks.proposals, []);
+	assert.equal(tasks.text, (await ask("Find my tasks")).text);
+	const again = await ask("Follow up with Jordan Lee the Friday before launch");
+	const lookup = await ask("Find my task titled Confirm chairs", again.conversation);
+	assert.match(lookup.text, /I found.*Confirm chairs/i);
+});

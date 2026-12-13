@@ -3,7 +3,7 @@ import type { Database } from "@everyfield/db/client";
 import type { z } from "zod";
 import { listTasks, ownerOrAdmin } from "../adapters/tasks/reads/index.ts";
 import { listPeople } from "../adapters/people/reads/index.ts";
-import { clarification, deadline, reminder } from "../calendar/index.ts";
+import { clarification, deadline, reminder, resumeReminder } from "../calendar/index.ts";
 import type { EvryActor } from "../context/actor.ts";
 import type { ConversationEvent } from "../conversations/store.ts";
 import type { ReadAdapter, SourceResult } from "../catalog/types.ts";
@@ -28,11 +28,12 @@ export async function reminderTurn(
 	const fresh = reminder(message.body.text);
 	const prior =
 		!fresh && pending ? history.find((e) => e.sequence === pending.sequence && e.kind === "user_message") : undefined;
-	const request = fresh ?? (typeof prior?.body.text === "string" ? reminder(prior.body.text) : null);
-	if (!request || (!fresh && /^(?:cancel|never mind|stop)\b/i.test(message.body.text))) return null;
+	const original = typeof prior?.body.text === "string" ? reminder(prior.body.text) : null;
+	const request = fresh ?? (original && pending && resumeReminder(original, pending.choice, message.body.text));
+	if (!request) return null;
 	const sequence = prior?.sequence ?? message.sequence;
 	let launch = null;
-	if (request.day.includes("before launch")) {
+	if (request.day?.includes("before launch")) {
 		const plan = await createLaunchReader().readPlan(db, actor.authority);
 		if (plan.status !== "ok") return { text: "I couldn’t check the launch plan. Please try again." };
 		launch = plan.value.plan.launch?.targetDate ?? null;

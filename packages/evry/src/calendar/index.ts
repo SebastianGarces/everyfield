@@ -1,1 +1,1 @@
-export { clarification, deadline, reminder } from "./deadline.ts";
+export { clarification, deadline, reminder, resumeReminder } from "./deadline.ts";

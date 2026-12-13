@@ -8,11 +8,12 @@ const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const pad = (n: number) => String(n).padStart(2, "0");
 const namedDay = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?`;
 const weekday = `(?:${weekdays.join("|")})`;
+const withoutWeekday = new RegExp(`^${weekday},? `, "i");
 const dateWords = new RegExp(
-	`(?:^| )(?:on |by |due |the )?(today|tomorrow|(?:next )?${weekday}|${weekday} before launch(?: sunday)?|${namedDay}|\\d{4}-\\d{2}-\\d{2})$`,
+	`(?:^| )(?:due |by |on |for |to )?(?:the )?(day after tomorrow|today|tomorrow|${weekday} before launch(?: sunday)?|(?:next )?${weekday}|${namedDay}|\\d{4}-\\d{2}-\\d{2})(?=,? |$)`,
 	"i",
 );
-const clock = /(?:^| )(?:at )?(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)(?: (Eastern|ET|EDT|EST))?(?= on |$)/i;
+const clock = /(?:^| )(?:at )?(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)(?: (Eastern|ET|EDT|EST))?(?=,? |$)/i;
 const wallTime = (time: RegExpExecArray) =>
 	`${pad((Number(time[1]) % 12) + (time[3]?.toLowerCase() === "pm" ? 12 : 0))}:${time[2] ?? "00"}`;
 const clean = (text: string) =>
@@ -30,6 +31,26 @@ function explicit(text: string, year: string) {
 	return localDate.safeParse(day).data;
 }
 
+// Read from the first calendar word so a second date cannot turn the first into part of a name.
+function schedule(text: string) {
+	const date = dateWords.exec(text);
+	if (!date) return null;
+	const time = clock.exec(text);
+	const first = time && time.index < date.index ? time : date;
+	const rest = text.slice(first.index + first[0].length).replace(/^,? /, "");
+	const second = first === date ? clock.exec(rest) : dateWords.exec(rest);
+	const complete = !rest || (second?.index === 0 && second[0] === rest);
+	return {
+		subject: text
+			.slice(0, first.index)
+			.replace(/,? (?:to|due|on|for)$/i, "")
+			.replace(/,$/, ""),
+		day: complete ? captured(date, 1).toLowerCase() : null,
+		time: time ? wallTime(time) : null,
+		eastern: !!time?.[4],
+	};
+}
+
 export function reminder(text: string) {
 	const heading =
 		/^(?:please )?(remind me|follow[ -]up with|create (?:a )?task|(?:move|reschedule) (?:the )?task) (.+)$/i.exec(
@@ -39,18 +60,10 @@ export function reminder(text: string) {
 	const action = captured(heading, 1).toLowerCase();
 	const body = captured(heading, 2);
 	const split = action === "remind me" ? /^(.+?) to (.+)$/i.exec(body) : null;
-	const leading = split && dateWords.exec(captured(split, 1).replace(clock, "").trim())?.index === 0 ? split : null;
-	const dated = leading ? captured(leading, 1) : body;
-	const time = clock.exec(dated);
-	const words = dated.replace(clock, "").trim();
-	const date = dateWords.exec(words);
-	if (!date) return null;
-	const subject = leading
-		? "to " + captured(leading, 2)
-		: words
-				.slice(0, date.index)
-				.replace(/\s+(?:to|due|on|for)$/i, "")
-				.trim();
+	const leading = split && schedule(captured(split, 1));
+	const when = leading?.subject === "" ? { ...leading, subject: "to " + captured(split, 2) } : schedule(body);
+	if (!when) return null;
+	const { subject } = when;
 	const followUp = action === "remind me" && /^to follow[ -]up with /i.test(subject);
 	const kind =
 		action.startsWith("follow") || followUp
@@ -62,16 +75,11 @@ export function reminder(text: string) {
 		.replace(followUp ? /^to follow[ -]up with /i : /^(?:to |about |the task |task )/i, "")
 		.replace(/^["“]|["”]$/g, "");
 	if (!title && kind !== "edit") return null;
-	return {
-		kind,
-		title,
-		day: captured(date, 1).toLowerCase(),
-		time: time ? wallTime(time) : null,
-		eastern: !!time?.[4],
-	};
+	return { kind, title, day: when.day, time: when.time, eastern: when.eastern };
 }
 
 const pending = z.discriminatedUnion("kind", [
+	z.strictObject({ kind: z.literal("date") }),
 	z.strictObject({ kind: z.literal("launch") }),
 	z.strictObject({ kind: z.literal("weekday"), first: localDate }),
 	z.strictObject({ kind: z.literal("time"), day: localDate }),
@@ -86,8 +94,31 @@ const ordinal = (answer: string) =>
 			? 1
 			: -1;
 
+type Reminder = NonNullable<ReturnType<typeof reminder>>;
+
+function dateAnswer(answer: string) {
+	return answer.replace(/^launch(?: sunday)? (?:is )?(?:on )?/, "").replace(withoutWeekday, "");
+}
+
+export function resumeReminder(request: Reminder, choice: Choice, response: string) {
+	const answer = clean(response).toLowerCase();
+	if (choice.kind === "time") {
+		const value = answer.replace(/^(?:use|the) /, "");
+		const related =
+			ordinal(answer) >= 0 ||
+			/^(?:(?:earlier|later) )?[a-z]{1,3}[ds]t$/.test(value) ||
+			clock.exec(value)?.[0] === value ||
+			/^which (?:one|is) (?:best|better|earlier|later)$/.test(value);
+		return related ? request : null;
+	}
+	if (choice.kind === "weekday" && (ordinal(answer) >= 0 || answer === "next week")) return request;
+	const date = schedule(dateAnswer(answer));
+	if (!date?.day || date.subject || date.time) return null;
+	return choice.kind === "date" ? { ...request, day: date.day } : request;
+}
+
 export function deadline(
-	request: NonNullable<ReturnType<typeof reminder>>,
+	request: Reminder,
 	zone: string,
 	now: Date,
 	launch: string | null,
@@ -95,7 +126,8 @@ export function deadline(
 	response = "",
 ): Deadline {
 	const { today, time: current, zoneName } = calendarContext(zone, now);
-	const { day, time } = request;
+	const { time } = request;
+	const day = choice?.kind === "weekday" ? weekdays[weekdayOf(choice.first)] : request.day;
 	const answer = clean(response).toLowerCase();
 	const year = today.slice(0, 4);
 	const index = ordinal(answer);
@@ -103,13 +135,14 @@ export function deadline(
 	if (request.eastern && !/^E[DS]?T$/.test(zoneName))
 		return { question: "What time should I use in the church’s time zone?" };
 	if (choice?.kind === "time") date = choice.day;
+	else if (!day) return { question: "What date should I use?", choice: { kind: "date" } };
 	else if (day.includes("before launch")) {
-		const supplied = answer.replace(/^launch(?: sunday)? (?:is |on )?/, "").replace(/^\w+day,? /, "");
-		const anchor = launch ?? explicit(supplied, year);
+		const anchor = launch ?? explicit(dateAnswer(answer), year);
 		if (!anchor) return { question: "What date is Launch Sunday?", choice: { kind: "launch" } };
 		const target = weekdays.indexOf(day.split(" ")[0] ?? "");
 		date = addDays(anchor, -((weekdayOf(anchor) - target + 7) % 7 || 7));
-	} else if (day === "tomorrow" || day === "today") date = addDays(today, day === "tomorrow" ? 1 : 0);
+	} else if (day === "day after tomorrow") date = addDays(today, 2);
+	else if (day === "tomorrow" || day === "today") date = addDays(today, day === "tomorrow" ? 1 : 0);
 	else {
 		const target = weekdays.indexOf(day.replace(/^next /, ""));
 		if (target < 0) date = explicit(day, year);
@@ -118,7 +151,7 @@ export function deadline(
 			if (choice?.kind === "weekday" || (!ahead && !day.startsWith("next ") && (!time || time > current))) {
 				const first = choice?.kind === "weekday" ? choice.first : today;
 				const second = addDays(first, 7);
-				const selected = answer.replace(/^\w+day,? /, "");
+				const selected = dateAnswer(answer);
 				date =
 					index === 0 || answer === "today"
 						? first
@@ -133,14 +166,14 @@ export function deadline(
 			} else date = addDays(today, ahead || 7);
 		}
 	}
-	if (!date) return { question: "What date should I use?" };
+	if (!date) return { question: "What date should I use?", choice: { kind: "date" } };
 	if (!time) return { due: date };
 
 	const result = resolveLocal(zone, date, time);
 	if (result.status === "exact") return { due: result.local };
 	const retry = { kind: "time", day: localDate.parse(date) } as const;
 	if (result.status === "ambiguous") {
-		const occurrence = answer.replace(/^the /, "");
+		const occurrence = answer.replace(/^(?:the|use) /, "");
 		const supplied = clock.exec(occurrence);
 		const selected = result.options.find((o, i) => {
 			const abbreviation = zoneAbbr(zone, o.instant, "specific").toLowerCase();
