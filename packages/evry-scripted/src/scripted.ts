@@ -221,8 +221,17 @@ function documentStep(text: string, system: string, result: Record<string, unkno
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const calendar = (operation: string, input: unknown) => [toolCall("calendar_read", { operation, input })];
+const monthNumber = (name: string) => MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
+function datedTime(m: RegExpExecArray) {
+	const year = m[3] ?? String(new Date().getUTCFullYear());
+	const month = String(monthNumber(captured(m, 1))).padStart(2, "0");
+	return {
+		date: `${year}-${month}-${captured(m, 2).padStart(2, "0")}`,
+		time: clock(captured(m, 4), captured(m, 6), m[5]),
+	};
+}
 function dateStep(text: string, result: Record<string, unknown> | null, canRead: boolean) {
-	const say = (t: string) => [{ type: "text" as const, text: t }];
 	if (/\bthe \d{1,2}(st|nd|rd|th)\b|-ish\b/i.test(text) && !result)
 		return say("Which date do you mean? Tell me the month and day, and I'll check it against the church's calendar.");
 	const m =
@@ -230,20 +239,9 @@ function dateStep(text: string, result: Record<string, unknown> | null, canRead:
 			text,
 		);
 	if (!m || !canRead) return null;
-	if (!result) {
-		const year = m[3] ?? String(new Date().getUTCFullYear());
-
-		const date = `${year}-${String(MONTHS.indexOf(captured(m, 1).toLowerCase().slice(0, 3)) + 1).padStart(2, "0")}-${captured(m, 2).padStart(2, "0")}`;
-		return [
-			toolCall("calendar_read", {
-				operation: "calendar.resolve",
-				input: { date, time: clock(captured(m, 4), captured(m, 6), m[5]) },
-			}),
-		];
-	}
+	if (!result) return calendar("calendar.resolve", datedTime(m));
 	const fields = (result.rows as { fields: Record<string, string> }[] | undefined)?.[0]?.fields;
-	if (!fields) return null;
-	return dateAnswer(fields);
+	return fields ? dateAnswer(fields) : null;
 }
 function dateAnswer(fields: Record<string, unknown>) {
 	if (fields.status === "ambiguous")
@@ -806,7 +804,6 @@ function scheduleStep(options: LanguageModelV4CallOptions, text: string) {
 	const last = results.at(-1);
 	if (last?.error) return say("I can't prepare that meeting yet. Check the date and place in Meetings.");
 	if (last?.proposalId) return say("I prepared the meeting for review. Nothing is saved until you approve.");
-	const calendar = (operation: string, input: unknown) => [toolCall("calendar_read", { operation, input })];
 	let date: string;
 	let time: string;
 	let venueId: string | undefined;
@@ -826,7 +823,7 @@ function scheduleStep(options: LanguageModelV4CallOptions, text: string) {
 				(d) =>
 					pickedDay &&
 					Number(d.slice(8)) === Number(pickedDay[2]) &&
-					(!pickedDay[1] || MONTHS.indexOf(pickedDay[1].slice(0, 3).toLowerCase()) + 1 === Number(d.slice(5, 7))) &&
+					(!pickedDay[1] || monthNumber(pickedDay[1]) === Number(d.slice(5, 7))) &&
 					(!pickedDay[3] || d.startsWith(pickedDay[3])),
 			);
 			if (!choice)
@@ -843,16 +840,14 @@ function scheduleStep(options: LanguageModelV4CallOptions, text: string) {
 			venueId = matches[0].id;
 		}
 	} else if (dated) {
-		const month = MONTHS.indexOf(captured(dated, 1).slice(0, 3).toLowerCase()) + 1;
-		date = `${dated[3]}-${String(month).padStart(2, "0")}-${captured(dated, 2).padStart(2, "0")}`;
-		time = clock(captured(dated, 4), captured(dated, 6), dated[5]);
+		({ date, time } = datedTime(dated));
 	} else return null;
 	const checks = results.filter((r) => r.operation === "calendar.resolve");
 	if (!checks.length) return calendar("calendar.resolve", { date, time });
 	const fields = rowsOf(checks.at(-1), "date")[0]?.fields;
 	if (!fields) return say("I can't check that time yet. Check your calendar in Meetings.");
-	const choice = pickedTime?.[1]?.toLowerCase();
-	if (fields.status === "ambiguous" && choice && checks.length === 1) {
+	const choice = checks.length === 1 ? pickedTime?.[1]?.toLowerCase() : undefined;
+	if (fields.status === "ambiguous" && choice) {
 		const n = /^(first|earlier)$/.test(choice)
 			? 1
 			: /^(second|later)$/.test(choice)
@@ -864,7 +859,7 @@ function scheduleStep(options: LanguageModelV4CallOptions, text: string) {
 					);
 		if (n) return calendar("calendar.resolve", { date, time, offset: fields[`option${n}Offset`] });
 	}
-	if (fields.status === "nonexistent" && choice && checks.length === 1) {
+	if (fields.status === "nonexistent" && choice) {
 		const chosen = /^(1[0-2]|[1-9]):([0-5]\d)\s*([ap]m)/.exec(choice);
 		if (chosen)
 			return calendar("calendar.resolve", {
