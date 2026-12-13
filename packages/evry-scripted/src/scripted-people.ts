@@ -1,6 +1,6 @@
 import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import { churchDay, counted, countWord, dayText } from "@everyfield/contracts/common";
-import { call, say, turnOf, type Content, type Output, type Row } from "./scripted-turn.ts";
+import { call, churchDayText, systemText, say, turnOf, type Content, type Output, type Row } from "./scripted-turn.ts";
 
 const TECH_SKILLS = /\b(tech|technical|sound|audio|video|av|lighting|slides)\b[^.?!]{0,20}\bskill(s|ed)?\b/i;
 const NO_PHOTO = /\b(no|without|doesn['’]?t have|don['’]?t have|missing)\b[^.?!]{0,20}\b(photo|picture)s?\b/i;
@@ -16,7 +16,7 @@ type Ask = {
 	none: (inChurch: number) => string;
 };
 
-function asked(text: string): Ask | null {
+function asked(text: string, system: string): Ask | null {
 	if (TECH_SKILLS.test(text))
 		return {
 			input: { skillCategories: ["tech"] },
@@ -34,13 +34,16 @@ function asked(text: string): Ask | null {
 			answer: (out, rows, inChurch) =>
 				`${String(out.total)} of the ${inChurch} people in this church have no photo.${listed(out, rows)}`,
 		};
-	if (NO_HOUSEHOLD.test(text))
+	if (NO_HOUSEHOLD.test(text)) {
+		const day = churchDayText(system);
+		const asOf = day ? `As of ${day}, ` : "";
 		return {
 			input: { inHousehold: false },
-			none: (inChurch) => `All ${inChurch} people in this church are in a household.`,
+			none: (inChurch) => `All ${inChurch} people in this church are in a household${day ? ` as of ${day}` : ""}.`,
 			answer: (out, rows, inChurch) =>
-				`${String(out.total)} of the ${inChurch} people in this church are in no household.${listed(out, rows)}`,
+				`${asOf}${String(out.total)} of the ${inChurch} people in this church are in no household.${listed(out, rows)}`,
 		};
+	}
 	if (CHILDREN.test(text))
 		return {
 			input: { adultClassification: "child" },
@@ -95,7 +98,7 @@ function offer(out: Output) {
 }
 
 export function peopleStep(options: LanguageModelV4CallOptions, text: string): Content | null {
-	const ask = asked(text);
+	const ask = asked(text, systemText(options.prompt));
 	const { offers, of } = turnOf(options);
 	if (!ask || !offers("people.listPeople")) return null;
 	const out = of("people.listPeople");

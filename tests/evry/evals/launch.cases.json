@@ -53,7 +53,7 @@
 			"calls": ["launch.readWorkspace"],
 			"answer": [
 				"5 of 9 launch milestones are still open",
-				"**Set-up and tear-down training held**: 0 of 3 tasks done. Open: Book the full-Saturday in-service training",
+				"**Set-up and tear-down training held**: 0 of 3 tasks done. Open: Book the full-Saturday in-service training — Unassigned",
 				"**Promotion plan implemented**: 0 of 3 tasks done. Open: Send the press release to local media (due {said:-2}, overdue)"
 			],
 			"absent": ["marked complete", "Worship Center secured", "Promotion plan chosen", "outlets"]
@@ -104,12 +104,15 @@
 			"setup": "readiness",
 			"actor": "owner",
 			"ask": "are we ready to launch?",
-			"calls": ["launch.readWorkspace", "phases.readReadiness"],
+			"calls": ["launch.readWorkspace", "intelligence.readExitCriteria"],
 			"stop": "completed",
 			"unchanged": true,
 			"answer": [
-				"4 of 9 launch readiness milestones are met on the Launch plan:\n- **Set-up equipment on site**: met. Completed by Nate Ellis on Mon, Nov 9, 2026.\n- **Set-up and tear-down training held**: not met. Open: Book the full-Saturday in-service training; Walk the team through set-up, tear-down and storage; Test and improve Worship Center acoustics and lighting.\n- **Worship Center secured and rehearsed in**: met. Completed by Nate Ellis on Mon, Nov 9, 2026.\n- **Prayer and fasting underway**: met. Completed by Nate Ellis on Mon, Nov 9, 2026.\n- **Three pre-launch services held**: not met. 2 of 3 held. Open: Book the Worship Center for three pre-launch services; Run pre-launch service 1; Run pre-launch services 2 and 3.\n- **Ministry training 90–100% complete**: not met. Open: Finish children's ministry training: teachers, curriculum, check-in, safety; Finish the worship team run-through; Test assimilation end to end.\n- **Promotion plan chosen**: met. Completed by Nate Ellis on Mon, Nov 9, 2026.\n- **Promotion plan implemented**: not met. Open: Send the press release to local media (due {said:-2}, overdue); Run the email blast and social posts; Distribute invitation cards, door hangers and mailers.\n- **Partner churches announcing the launch**: not met. Open: Email the launch announcement slide to every partner church; Confirm the partner organization's role in the service.",
-				"Exit criteria for leaving Training & Preparation for Pre-launch, as phase readiness shows them:\n- Team training complete: no data yet\n- Systems tested: met\n- Inside the final launch window: not met",
+				"As of Nov 25, 2026, 4 of 9 launch readiness milestones are met on the Launch plan:\n- **Set-up equipment on site**: met. Completed by Nate Ellis on Mon, Nov 9, 2026.\n- **Set-up and tear-down training held**: not met. Open: Book the full-Saturday in-service training; Walk the team through set-up, tear-down and storage; Test and improve Worship Center acoustics and lighting.\n- **Worship Center secured and rehearsed in**: met. Completed by Nate Ellis on Mon, Nov 9, 2026.\n- **Prayer and fasting underway**: met. Completed by Nate Ellis on Mon, Nov 9, 2026.\n- **Three pre-launch services held**: not met. 2 of 3 held. Open: Book the Worship Center for three pre-launch services; Run pre-launch service 1; Run pre-launch services 2 and 3.\n- **Ministry training 90–100% complete**: not met. Open: Finish children's ministry training: teachers, curriculum, check-in, safety; Finish the worship team run-through; Test assimilation end to end.\n- **Promotion plan chosen**: met. Completed by Nate Ellis on Mon, Nov 9, 2026.\n- **Promotion plan implemented**: not met. Open: Send the press release to local media (due {said:-2}, overdue); Run the email blast and social posts; Distribute invitation cards, door hangers and mailers.\n- **Partner churches announcing the launch**: not met. Open: Email the launch announcement slide to every partner church; Confirm the partner organization's role in the service.",
+				"Plant Intelligence exit criteria for leaving Training & Preparation for Pre-launch",
+				"Team training complete: Unknown",
+				"Systems tested: met (Answered yes as of Mon, Nov 9, 2026)",
+				"Inside the final launch window: not met (44 days to Launch Sunday)",
 				"Readiness is your call, not mine, and I changed nothing."
 			],
 			"absent": ["outlets", "Vision", "pastoral", "30 committed adults"],
