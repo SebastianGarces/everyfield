@@ -31,7 +31,6 @@ function explicit(text: string, year: string) {
 	return localDate.safeParse(day).data;
 }
 
-// Read from the first calendar word so a second date cannot turn the first into part of a name.
 function schedule(text: string) {
 	const date = dateWords.exec(text);
 	if (!date) return null;
@@ -61,7 +60,7 @@ export function reminder(text: string) {
 	const body = captured(heading, 2);
 	const split = action === "remind me" ? /^(.+?) to (.+)$/i.exec(body) : null;
 	const leading = split && schedule(captured(split, 1));
-	const when = leading?.subject === "" ? { ...leading, subject: "to " + captured(split, 2) } : schedule(body);
+	const when = split && leading?.subject === "" ? { ...leading, subject: "to " + captured(split, 2) } : schedule(body);
 	if (!when) return null;
 	const { subject } = when;
 	const followUp = action === "remind me" && /^to follow[ -]up with /i.test(subject);
