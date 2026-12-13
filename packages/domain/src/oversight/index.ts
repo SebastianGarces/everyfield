@@ -8,7 +8,8 @@ import { organizationSeatContext } from "../access/organization-seat.ts";
 import { createLaunchReader, offersTo } from "../launch/reads.ts";
 import { linkActive, type Reader } from "../organizations/core.ts";
 import { areaOf, latestGeography } from "../organizations/geography.ts";
-import { compatible } from "../teams/training/reads.ts";
+import { staffingCounts, trainingCounts } from "./comparison.ts";
+export { compareTeams, teamSharingKey } from "./comparison.ts";
 import { guidedStepsBody, guidedStepsOf } from "./guided.ts";
 import { launchJson, plantLaunchOf, preparationJson } from "./launch.ts";
 import { released, releasedHealth, releasedJson, releasedOf } from "./released.ts";
@@ -204,20 +205,7 @@ const SECTIONS = {
 	},
 	ministryTeams: {
 		share: "share_ministry_teams",
-		body: (p: SQL) => sql`SELECT json_build_object(
-			'teams', (SELECT count(*)::int FROM team t WHERE t.plant_id=${p} AND t.archived_at IS NULL),
-			'roles', (SELECT count(*)::int FROM team_role r JOIN team t ON t.id=r.team_id AND t.archived_at IS NULL
-				WHERE r.plant_id=${p} AND r.retired_at IS NULL),
-			'rolesFilled', (SELECT count(*)::int FROM team_role r JOIN team t ON t.id=r.team_id AND t.archived_at IS NULL
-				WHERE r.plant_id=${p} AND r.retired_at IS NULL AND EXISTS(SELECT FROM team_tenure tn
-					JOIN person pe ON pe.id=tn.person_id AND pe.plant_id=tn.plant_id AND pe.state='live'
-					WHERE tn.role_id=r.id AND tn.plant_id=r.plant_id AND tn.ended_on IS NULL)),
-			'trainingAssigned', count(*)::int,
-			'trainingComplete', (count(*) FILTER (WHERE coalesce(${compatible}, false)))::int)
-			FROM training_assignment a
-			JOIN training_program g ON g.id=a.program_id AND g.plant_id=a.plant_id AND g.required AND g.archived_at IS NULL
-			JOIN person pe ON pe.id=a.person_id AND pe.plant_id=a.plant_id AND pe.state='live'
-			WHERE a.plant_id=${p} AND a.state='active'`,
+		body: (p: SQL) => sql`SELECT (${staffingCounts(p)}) || (${trainingCounts(p)})`,
 		parse: (raw: unknown) => {
 			const r = C.teamCounts.parse(raw);
 			return r.teams ? r : null;

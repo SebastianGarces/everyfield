@@ -2,6 +2,7 @@ import type { Database } from "@everyfield/db/client";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
+import { teamComparison } from "../adapters/oversight/reads/comparison.ts";
 import { ownerZone } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { stepPointer } from "../adapters/tasks/reads/upnext.ts";
@@ -80,6 +81,7 @@ async function run(
 	let lost = false;
 	let stop: StopReason = "completed";
 	let failure: EvryRefusal | null = null;
+	let teamSharing: string | undefined;
 	let text = "";
 	let pending = "";
 	let toolCalls = 0;
@@ -148,6 +150,7 @@ async function run(
 			{
 				state: failed ? "failed" : stop === "completed" || stop === "policy_boundary" ? "completed" : "stopped",
 				reason: stop,
+				teamSharing,
 				text,
 				usage: { ...usage, toolCalls, ...(meter && { costMicroUsd: meter.charged() }) },
 				...(failed ? { error: projectError(failure) } : {}),
@@ -179,6 +182,24 @@ async function run(
 		const catalog = readCatalog(actor);
 		const request = turn.message.body.text;
 
+		let initialHistory: Awaited<ReturnType<typeof loadHistory>> | undefined;
+		if (actor.contextKind === "sending_network" && actor.role) {
+			initialHistory = await loadHistory(db, lease, turn.conversation_id, actor);
+			if (!initialHistory) throw new EvryRefusal("access_denied");
+			const answer = await teamComparison(
+				db,
+				actor,
+				request,
+				turn.message.body.references,
+				initialHistory.at(-1)?.body.text,
+			);
+			if (answer) {
+				text = answer.text;
+				teamSharing = answer.teamSharing;
+				await save("assistant_text", { text, teamSharing });
+				return await finish();
+			}
+		}
 		const classified = await classifyRequest(model, request, abort.signal).catch((error) => {
 			throw abort.signal.aborted ? error : new EvryRefusal("model_unavailable");
 		});
@@ -208,7 +229,8 @@ async function run(
 
 		const zone = await traced("zone", () => ownerZone(db, actor));
 		const compile = async () => {
-			const history = await loadHistory(db, lease, turn.conversation_id, actor);
+			const history = initialHistory ?? (await loadHistory(db, lease, turn.conversation_id, actor));
+			initialHistory = undefined;
 			if (!history) throw new EvryRefusal("access_denied");
 			const references = await resolveReferences(db, actor, turn.message.body.references);
 			const state = await conversationState(db, actor, turn.conversation_id);

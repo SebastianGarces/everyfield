@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { sql } from "../../../packages/db/src/query.ts";
+import { listConversations, readConversation } from "../../../packages/evry/src/index.ts";
+import { fixture } from "../../support/fixture.mts";
+import { withFlag } from "../../support/flags.mts";
+import { harness } from "../evals/intelligence-harness.mts";
+
+test("INV-oversight: Evry averages shared plant percentages separately and withdraws dependent answers", async () => {
+	const f = await fixture({ prefix: "networkteams", plant: { name: "Aspen" } });
+	try {
+		const network = await f.organization("sending_network", { name: "North Network" });
+		const buyer = await f.actor(network);
+		const db = f.pools.runtime;
+		const h = harness(db, new Date());
+		const owner = await h.freshActor(buyer.session);
+		assert.ok(owner);
+		const link = async (id: string) =>
+			f.admin
+				.execute(sql`INSERT INTO affiliation(plant_id,organization_id,accepted_at,share_ministry_teams,share_people,share_tasks,share_meetings,share_wiki,share_activity,shared_findings)
+ VALUES(${id},${network.id},now(),true,false,false,false,false,false,false)`);
+		const other = await f.plant({ name: "Zion" });
+		for (const [id, roles, assigned, completed] of [
+			[f.tenant.id, 4, 2, 1],
+			[other.id, 2, 8, 8],
+		] as const) {
+			await link(id);
+			await f.admin.execute(sql`WITH people AS (
+ INSERT INTO person(tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,pipeline_position,state,created_at)
+ SELECT ${id},${id},'Private '||n,'other','core_group','unknown','unknown',n,'live',now() FROM generate_series(1,${assigned}) n RETURNING id),
+ ministry AS (INSERT INTO team(plant_id,name,state,sort_order) VALUES(${id},'Kids','active',0) RETURNING id),
+ roles AS (INSERT INTO team_role(plant_id,team_id,name,leadership,sort_order)
+ SELECT ${id},ministry.id,'Role '||n,false,n FROM ministry,generate_series(1,${roles}) n RETURNING id,sort_order),
+ held AS (INSERT INTO team_tenure(plant_id,role_id,person_id,started_on)
+ SELECT ${id},roles.id,(SELECT id FROM people LIMIT 1),current_date FROM roles WHERE sort_order>1),
+ program AS (INSERT INTO training_program(plant_id,name,required) VALUES(${id},'Training',true) RETURNING id,version),
+ assignments AS (INSERT INTO training_assignment(plant_id,program_id,person_id,version,state,effective_on)
+ SELECT ${id},program.id,people.id,program.version,'active',current_date FROM people,program RETURNING *)
+ INSERT INTO training_credit(plant_id,person_id,program_id,kind,version,earned_on)
+ SELECT plant_id,person_id,program_id,'earned',version,current_date FROM assignments LIMIT ${completed}`);
+		}
+		for (let i = 0; i < 24; i++) await link((await f.plant({ name: `Middle ${i}` })).id);
+		const ask = (name: string) => h.ask(owner, `How does ${name}’s team health compare with our network average?`);
+		assert.match((await ask("this church plant")).answer, /Church plants/);
+		await withFlag(
+			db,
+			{ flag: "network-team-comparison", scope: { kind: "workspace", id: network.id }, operator: buyer.id },
+			async () => {
+				const clarify = (await ask("this church plant")).answer;
+				assert.match(clarify, /Which church plant/);
+				assert.equal((await ask("Foreign")).answer, clarify);
+				const result = await ask("Aspen");
+				assert.match(
+					result.answer,
+					/Aspen.*North Network.*As of .*75%, above the network average 62.5% \(2 plants\).*50%, below the network average 75% \(2 plants\)/s,
+				);
+				assert.deepEqual(result.proposals, []);
+				assert.doesNotMatch(result.answer + result.results, /Zion|Private/);
+				const conversation = (await listConversations(db, owner, {})).items[0]!;
+				const history = async () => JSON.stringify((await readConversation(db, owner, conversation.id)).events);
+				assert.match(await history(), /62.5%/);
+				await f.admin.execute(sql`DELETE FROM training_credit WHERE plant_id=${f.tenant.id}`);
+				assert.match((await ask("Aspen")).answer, /0%, below the network average 50%/);
+				await f.admin.execute(sql`DELETE FROM training_assignment WHERE plant_id=${f.tenant.id}`);
+				assert.match((await ask("Aspen")).answer, /62.5%.*Unknown \(no assignments\).*Unknown \(1 plant/s);
+				await f.admin.execute(
+					sql`UPDATE affiliation SET share_ministry_teams=false WHERE plant_id=${other.id} AND organization_id=${network.id}`,
+				);
+				assert.doesNotMatch(await history(), /62.5%/);
+				assert.match((await ask("Zion")).answer, /Not shared/);
+				assert.match((await ask("Aspen")).answer, /75%, network average Unknown \(1 plant/);
+			},
+		);
+	} finally {
+		await f.close();
+	}
+});

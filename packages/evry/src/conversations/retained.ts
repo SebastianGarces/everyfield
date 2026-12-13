@@ -1,5 +1,6 @@
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 
+import { teamSharingKey } from "@everyfield/domain/oversight";
 import { leadBeforeIntelligence, rowLive, sharingEnded } from "./liveness.ts";
 
 const live = <RowName extends string>(row: SqlLiteral<RowName>) =>
@@ -9,8 +10,10 @@ export function retainedEvents(events: SQL, use: "reader" | "model" = "reader"):
 	return sql`SELECT e.sequence,e.turn_id,e.kind,e.created_at,
 		(CASE WHEN k.withheld>0
 				THEN jsonb_set(e.body,'{result}',(e.body->'result')||jsonb_build_object('rows',k.rows,'total',NULL,'completeness','partial','withheldRows',k.withheld))
-			WHEN g.gone THEN e.body||'{"text":"","withheld":true}'::jsonb
-			ELSE e.body END)-'notes' AS body
+			WHEN e.body ? 'teamSharing' AND ${use === "model" ? sql`true` : sql`e.body->>'teamSharing' IS DISTINCT FROM ${teamSharingKey(sql.raw("c.tenant_id"))}`}
+ THEN '{"text":"","withheld":true}'::jsonb || (e.body-'text'-'teamSharing')
+ WHEN g.gone THEN e.body||'{"text":"","withheld":true}'::jsonb
+			ELSE e.body END)-'notes'-'teamSharing' AS body
 		FROM (${events}) e
 		LEFT JOIN (
 			SELECT t.conversation_id, t.sequence, k.rows, jsonb_array_length(coalesce(t.body->'result'->'rows','[]'::jsonb))-jsonb_array_length(k.rows) AS withheld
