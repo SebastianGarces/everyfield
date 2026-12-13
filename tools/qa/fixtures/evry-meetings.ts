@@ -1,5 +1,3 @@
-// Run once after a fresh bin/app up with node tools/qa/fixtures/evry-meetings.ts.
-// Use the Owner of Harvest Point for MON-02 and PREP-01 through PREP-05.
 import { execFileSync } from "node:child_process";
 import { readLocalApp, repoAt } from "../../app/state.ts";
 
