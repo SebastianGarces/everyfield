@@ -69,6 +69,16 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 						clarify,
 					);
 				}
+				await link((await f.plant({ name: "Hope Church" })).id);
+				const nested = "Compare team health: New Hope Church vs our network average.";
+				assert.equal((await h.ask(owner, nested, page)).answer, clarify);
+				await link((await f.plant({ name: "New Hope Church" })).id);
+				assert.match((await h.ask(owner, nested, page)).answer, /New Hope Church.*Unknown \(no active roles\)/s);
+				assert.equal(
+					(await h.ask(owner, "Compare team health: Hope Church and New Hope Church vs our network average.", page))
+						.answer,
+					clarify,
+				);
 				const result = await h.ask(
 					owner,
 					"How does this church plant’s team health compare with our network average?",

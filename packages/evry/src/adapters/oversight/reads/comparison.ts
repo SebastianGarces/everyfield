@@ -39,6 +39,17 @@ function reading(
 	return `**${label}**\n\n${plant}, ${relation}network average ${network}.`;
 }
 
+function comparisonName(input: string) {
+	const subject = input
+		.replace(/^(?:how does|compare)\s+/i, "")
+		.replace(/\s+(?:compares?\s+)?(?:vs\.?|versus|with|against|to) (?:our |the )?network\b.*/i, "")
+		.trim();
+	const prefix = /^(?:the )?team health(?:\s*:\s*| (?:for|at|of) )/i;
+	return prefix.test(subject)
+		? subject.replace(prefix, "")
+		: subject.replace(/(?:['’]s)?\s+team (?:health|staffing|training|roles?)$/i, "");
+}
+
 export async function teamComparison(
 	db: Database,
 	actor: EvryActor,
@@ -55,16 +66,11 @@ export async function teamComparison(
 	if (!question && !reply) return null;
 	const page = refs.find((r) => r.kind === "page");
 	const id = page?.route.match(/^\/network\/plants\/([\da-f-]+)\/?$/i)?.[1];
-	const input = text.trim().toLowerCase();
-	const result = await compareTeams(db, actor.authority, {
-		matchesName: (name) => {
-			const literal = name.toLowerCase();
-			if (reply) return input.replace(/^i mean /, "").replace(/[.]$/, "") === literal;
-			const escaped = literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-			return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u").test(input);
-		},
-		pageId: question && /\bthis (?:church(?: plant)?|plant)\b/.test(input) ? id : undefined,
-	});
+	const input = text.trim();
+	const name = reply ? input.replace(/^i mean /i, "").replace(/[.]$/, "") : comparisonName(input);
+	const usePage = !reply && /^this (?:church(?: plant)?|plant)$/i.test(name);
+	const target = usePage ? { pageId: id } : { name };
+	const result = await compareTeams(db, actor.authority, target);
 	if (!result) throw new EvryRefusal("access_denied");
 	if (result.state === "off")
 		return {
