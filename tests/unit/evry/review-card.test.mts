@@ -57,7 +57,9 @@ const REPORTED_BY_SERVICE = "Already delivered";
 const DEFERRED = ["Delivery not confirmed", "Sent, delivery not confirmed yet"];
 const DELIVERY = /deliver|arriv|receiv|inbox|reached/i;
 const claims = (text: string) =>
-	[...Object.values(CANNED), ...DEFERRED].reduce((t, sentence) => t.replaceAll(sentence, ""), text).match(DELIVERY);
+	[...Object.values(CANNED), "Delivery not confirmed yet", ...DEFERRED]
+		.reduce((t, sentence) => t.replaceAll(sentence, ""), text)
+		.match(DELIVERY);
 
 const SEND_AT = { at: "2026-10-23T20:00:00Z", zone: "America/Chicago" };
 const audience = { groups: ["prospects"], teamIds: [ID], personIds: [ID], recipients: 3, getsIt: 2, leftOut: 1 };
@@ -544,4 +546,32 @@ test("INV-evry-collision: a draft whose record was saved first shows the old, sa
 	} as never);
 	assert.match(same, /it already has these values/);
 	assert.match(same, /City\s*Already saved/);
+});
+
+test("INV-invitations: a prepared review is actionable and only a send receipt confirms handoff", async () => {
+	const invite = (over: Record<string, unknown>) => reviewed("evry.prepareMeetingInvitation", mailChanges, over);
+	const pending = await card(invite({}));
+	try {
+		assert.match(pending.text(), /Invitation prepared. No changes saved or email sent yet/);
+		for (const action of ["Approve", "Cancel"])
+			assert.ok(
+				pending.all().some((n) => n.tagName === "BUTTON" && n.textContent.trim() === action),
+				pending.text(),
+			);
+	} finally {
+		await pending.unmount();
+	}
+	const approved = { status: "approved", approvedAt: NOW };
+	assert.doesNotMatch((await shown(invite(approved))).text, /Sent to|saved the invitation/i);
+	const accepted = await shown(
+		invite({
+			...approved,
+			outcome: "completed",
+			receipt: {
+				receiptId: "r",
+				report: { kind: "send", confirmation: "confirmed", accepted: 1, refused: 0, unknown: 0, leftOut: 0 },
+			},
+		}),
+	);
+	assert.match(accepted.text, /saved the invitation. Sent to 1 person. Delivery not confirmed yet/);
 });

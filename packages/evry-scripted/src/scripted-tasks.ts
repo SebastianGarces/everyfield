@@ -1,12 +1,18 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, countWord, weekdayOf } from "@everyfield/contracts/common";
-import { captured, present } from "@everyfield/evry";
+import { captured, LIMITS, present } from "@everyfield/evry";
 import { phaseLead } from "./scripted-launch.ts";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
-type Output = Record<string, unknown> & { operation?: string; rows?: Row[]; total?: number | null; error?: string };
+type Output = Record<string, unknown> & {
+	operation?: string;
+	results?: Output[];
+	rows?: Row[];
+	total?: number | null;
+	error?: string;
+};
 
 function outputs(prompt: Prompt): Output[] {
 	const found: Output[] = [];
@@ -30,8 +36,6 @@ const read = (domain: string, operation: string, input: unknown) => call(`${doma
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
 const last = (list: Output[], operation: string) => list.findLast((o) => o.operation === operation);
 const rows = (o: Output | undefined) => o?.rows ?? [];
-const list = (items: string[]) =>
-	items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 const day = (value: unknown) => (typeof value === "string" ? value.slice(0, 10) : "no date");
 const proposed = (list: Output[]) => list.findLast((o) => typeof o.proposalId === "string");
 const REVIEWED = "I prepared a review. Nothing changes until you approve it.";
@@ -56,6 +60,64 @@ const OUTCOME: Record<string, string> = {
 	administrative_completion: "an administrative completion, not a conversation",
 	no_longer_needed: "the follow-up closed as no longer needed, not a conversation",
 };
+
+function splitRequest(text: string, prompt: Prompt) {
+	const direct = /\bsplit the (\d+) new guests between (.+?) and (.+?)(?: for follow[ -]?up)?[.!?]*$/i.exec(
+		text.trim(),
+	);
+	if (direct || !text.includes(" and ")) return direct;
+	const previous = prompt
+		.slice(
+			0,
+			prompt.findLastIndex((m) => m.role === "user"),
+		)
+		.findLast((m) => m.role === "assistant");
+	const question = previous?.content.find((part) => part.type === "text")?.text;
+	const count = /^Who should split the (\d+) new guests\? Please give both full names\.$/.exec(question ?? "")?.[1];
+	return count ? /^(\d+) (.+?) and (.+?)[.!?]*$/i.exec(`${count} ${text.trim()}`) : null;
+}
+
+function guestCount(prompt: Prompt, quantity: string | undefined) {
+	const prior = prompt
+		.filter((m) => m.role === "user")
+		.at(-2)
+		?.content.find((p) => p.type === "text")?.text;
+	const previous = Number(/\bsplit the (\d+) new guests\b/i.exec(prior ?? "")?.[1]);
+	if (!quantity) return previous;
+	const count = quantity.toLowerCase() === "six" ? 6 : Number(quantity);
+	return previous && previous !== count ? 0 : count;
+}
+
+const askGuests = () =>
+	say("Which guests should I include? I couldn't confirm that many new guests with unassigned follow-ups.");
+
+function assignNewGuests(out: Output[], open: Output, count: number, recipients: Row[]) {
+	const past = last(out, "meetings.list");
+	if (!past)
+		return read("meetings", "meetings.list", { window: "past", statuses: ["completed"], limit: LIMITS.composedReads });
+	const meetings = rows(past);
+	if (!meetings.length) return askGuests();
+	const attendance = out.at(-1)?.results;
+	if (!attendance)
+		return call("compose_reads", {
+			reads: meetings.map((m) => ({ operation: "meetings.listAttendance", input: { meetingId: m.id } })),
+		});
+	if (attendance.length !== meetings.length) return askGuests();
+	const latest = new Map<string, boolean>();
+	for (const result of attendance) {
+		const people = rows(result).filter((r) => r.kind === "person");
+		if (result.error || result.total !== people.length) return askGuests();
+		for (const person of people)
+			if (person.fields.presence === "attended" && !latest.has(person.id))
+				latest.set(person.id, person.fields.visit === "first time");
+	}
+	if (past.next && rows(open).some((d) => !latest.has(String(d.fields.personId)))) return askGuests();
+	const guests = rows(open).filter((d) => latest.get(String(d.fields.personId)));
+	if (guests.length !== count || new Set(guests.map((d) => d.fields.personId)).size !== count) return askGuests();
+	return propose("tasks.assignFollowUp", {
+		items: guests.map((d, i) => ({ taskId: d.id, assigneeIds: [present(recipients[i % recipients.length]).id] })),
+	});
+}
 
 export function taskStep(
 	text: string,
@@ -131,7 +193,7 @@ export function taskStep(
 		const owners = last(out, "tasks.listFollowUpOwners");
 		if (!owners) return read("followups", "tasks.listFollowUpOwners", { personId: person.id });
 		const f = rows(owners)[0];
-		if (!f) return say(`${person.label} has no open follow-up.`);
+		if (!f) return say(`Nobody is following up with ${person.label} yet. There is no open follow-up.`);
 		return say(
 			f.fields.owners
 				? `${String(f.fields.owners)} is following up with ${person.label}.`
@@ -144,17 +206,30 @@ export function taskStep(
 			return say(
 				"I can't read meeting attendance yet, so I can't tell who came for the first time. I won't guess it from pipeline stages. The Meetings page shows attendance.",
 			);
+		const yesterday = /last night|yesterday/i.test(text);
+		const calendar = last(out, "calendar.getContext");
+		if (yesterday && !calendar) return read("calendar", "calendar.getContext", {});
+		const today = rows(calendar)[0]?.id;
 		const past = last(out, "meetings.list");
-		if (!past) return read("meetings", "meetings.list", { window: "past", statuses: ["completed"], limit: 1 });
-		const meeting = rows(past).find((r) => r.kind === "meeting");
-		if (!meeting) return say("I can't find a held meeting in Meetings.");
+		if (!past) return read("meetings", "meetings.list", { window: "past", statuses: ["completed"] });
+		const meeting = rows(past).find(
+			(r) => r.kind === "meeting" && (!yesterday || (today && r.fields.date === addDays(today, -1))),
+		);
+		if (!meeting)
+			return say(
+				yesterday
+					? "I can't find a completed meeting from yesterday in Meetings."
+					: "I can't find a held meeting in Meetings.",
+			);
 		const attendance = last(out, "meetings.listAttendance");
 		if (!attendance) return read("meetings", "meetings.listAttendance", { meetingId: meeting.id });
-		const firstTime = rows(attendance).filter((r) => r.kind === "person" && r.fields.visit === "first time");
-		if (!firstTime.length) return say(`No first-time guest is recorded at ${meeting.label}.`);
+		const firstTime = rows(attendance).filter(
+			(r) => r.kind === "person" && r.fields.presence === "attended" && r.fields.visit === "first time",
+		);
 		const open = last(out, "followups.readObligations");
 		if (!open)
 			return read("followups", "followups.readObligations", { meetingId: meeting.id, state: "open", limit: 100 });
+		if (!firstTime.length) return say(`No first-time guest is recorded at ${meeting.label}.`);
 		const firsts = new Set(firstTime.map((r) => r.id));
 		const needs = rows(open).filter((r) => firsts.has(String(r.fields.personId)));
 		return say(
@@ -191,35 +266,43 @@ export function taskStep(
 		});
 	}
 
-	const split = /\bsplit the (\d+) new guests between ([A-Z][\w'-]+) and ([A-Z][\w'-]+)/i.exec(text);
-	if (split && tasks) {
-		const seats = last(out, "tasks.eligibleAssignees");
-		if (!seats) return read("tasks", "tasks.eligibleAssignees", {});
-		const named = [captured(split, 2), captured(split, 3)].map((n) => ({
-			n,
-			seat: rows(seats).find((r) => r.label.toLowerCase().startsWith(n.toLowerCase())),
-		}));
-		const cannot = named.filter((x) => !x.seat?.fields.canOwnFollowUps);
-		if (cannot.length)
-			return say(
-				`${list(cannot.map((x) => x.seat?.label ?? x.n))} can't be assigned follow-ups. ${list(named.filter((x) => !cannot.includes(x)).map((x) => present(x.seat).label))} can. What would you like to do: give all ${split[1]} to them, or choose someone else?`,
-			);
-	}
-	const all = /\bgive (?:them|all of them|all \w+) (?:all )?to ([A-Z][\w'-]+)/i.exec(text);
-	if (all && tasks && has("propose_change")) {
+	const split = splitRequest(text, prompt);
+	const all = /^give (?:them|all of them|all (\d+|six)) (?:all )?to (.+?)[.!?]*$/i.exec(text.trim());
+	if ((split || all) && tasks) {
+		const names = split ? [captured(split, 2), captured(split, 3)] : [captured(present(all), 2)];
+		const count = split ? Number(split[1]) : guestCount(prompt, all?.[1]);
+		if (!count) return askGuests();
 		if (proposed(out)) return say(REVIEWED);
 		if (failed) return say(`I couldn't prepare that (${String(failed.error)}).`);
-		const open = last(out, "tasks.listFollowUpOwners");
-		if (!open) return read("followups", "tasks.listFollowUpOwners", { owner: "needs_owner" });
 		const seats = last(out, "tasks.eligibleAssignees");
 		if (!seats) return read("tasks", "tasks.eligibleAssignees", {});
-		const seat = rows(seats).find((r) => r.label.toLowerCase().startsWith(captured(all, 1).toLowerCase()));
-		if (!seat?.fields.canOwnFollowUps) return say(`${all[1]} can't be assigned follow-ups.`);
-		return propose("tasks.assignFollowUp", {
-			items: rows(open).map((d) => ({ taskId: d.id, assigneeIds: [seat.id] })),
-		});
+		const matches = names.map((name) =>
+			rows(seats).filter((r) => {
+				const label = r.label.toLowerCase();
+				return (name.includes(" ") ? label : label.split(" ")[0]) === name.toLowerCase();
+			}),
+		);
+		const recipients = matches.flat();
+		if (seats.truncatedRows || matches.some((group) => group.length !== 1) || recipients[0] === recipients[1])
+			return split
+				? say(`Who should split the ${count} new guests? Please give both full names.`)
+				: say("Who should own the follow-ups? Please give their full name.");
+		const cannot = recipients.find((r) => !r.fields.canOwnFollowUps);
+		if (cannot) {
+			if (all) return say(`${cannot.label} can't be assigned follow-ups. Who else should follow up?`);
+			const eligible = recipients.find((r) => r.fields.canOwnFollowUps);
+			if (!eligible) return say("Neither person can own follow-ups. Who else should follow up?");
+			return say(
+				`${cannot.label} can't be assigned follow-ups. ${eligible.label} can. What would you like to do: give all ${count} to ${eligible.label}, or choose someone else?`,
+			);
+		}
+		if (!has("followups_read") || !has("propose_change")) return null;
+		const open = last(out, "tasks.listFollowUpOwners");
+		if (!open) return read("followups", "tasks.listFollowUpOwners", { owner: "needs_owner" });
+		if (open.total !== rows(open).length || count > rows(open).length || !has("meetings_read") || !has("compose_reads"))
+			return askGuests();
+		return assignNewGuests(out, open, count, recipients);
 	}
-
 	const remind = /\bremind me every (monday|week) to (.+?)\.?$/i.exec(text);
 	if (remind && has("propose_change")) {
 		if (proposed(out)) return say(REVIEWED);

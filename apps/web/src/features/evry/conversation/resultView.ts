@@ -857,6 +857,14 @@ const VIEWS: Record<string, OpView> = {
 		empty: "No link is recorded.",
 	},
 };
+const DEFAULT_INVITATION: OpView = {
+	title: "Invitation",
+	noun: ["template", "templates"],
+	icon: "template",
+	counts: "template",
+	summary: () => "Default wording",
+	empty: "Your church hasn’t saved an invitation for this meeting type.",
+};
 const NEVER_EMAILED = people("No email recorded", {
 	empty: "Every live person in this church has had an email from Messages.",
 });
@@ -2753,7 +2761,9 @@ export function cardView(
 	const view =
 		operation === "communication.forPerson" && result.rows.some((r) => r.kind === "person")
 			? NEVER_EMAILED
-			: (VIEWS[operation] ?? fallback);
+			: operation === "communication.templates.list" && result.total === 0 && text(result.facts?.preview)
+				? DEFAULT_INVITATION
+				: (VIEWS[operation] ?? fallback);
 	const [one, many] = view.noun;
 	const shown = shownRows(operation, view, result);
 	const listed = operation === "meetings.readAgenda" ? zonedAgenda(shown) : shown;

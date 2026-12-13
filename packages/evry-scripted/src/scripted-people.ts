@@ -100,6 +100,30 @@ function offer(out: Output) {
 export function peopleStep(options: LanguageModelV4CallOptions, text: string): Content | null {
 	const ask = asked(text, systemText(options.prompt));
 	const { offers, of } = turnOf(options);
+	if (/^put those two on that team[.!]?$/i.test(text)) {
+		const start = options.prompt.findLastIndex((m) => m.role === "user");
+		const previous = options.prompt[start - 1];
+		const answer =
+			previous?.role === "assistant"
+				? previous.content.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("")
+				: "";
+		const pair = /^People: (.+)\n\nTeam: (.+)$/.exec(answer);
+		if (!pair) return say("Which two people and which team do you mean?");
+		return say(
+			`Please review the plan to add ${pair[1]} to ${pair[2]}. I can't add them yet. Each person needs an open role in Teams. Which role should each person fill?`,
+		);
+	}
+	const list = /^(?:show|list) (?:me )?(?:the )?(?:two )?people named (.+?) and (?:the )?(.+?) team[.?]?$/i.exec(text);
+	if (list && offers("people.listPeople") && offers("teams.list")) {
+		const people = of("people.listPeople");
+		if (!people) return call("people_read", { operation: "people.listPeople", input: { search: list[1] } });
+		const teams = of("teams.list");
+		if (!teams) return call("teams_read", { operation: "teams.list", input: {} });
+		const matches = teams.rows?.filter((t) => t.label.toLowerCase() === list[2]?.toLowerCase());
+		if (people.total !== 2 || people.rows?.length !== 2 || matches?.length !== 1 || !matches[0])
+			return say("Which two people and which team do you mean?");
+		return say(`People: ${and(people.rows.map((p) => p.label))}\n\nTeam: ${matches[0].label}`);
+	}
 	if (!ask || !offers("people.listPeople")) return null;
 	const out = of("people.listPeople");
 	if (!out) return call("people_read", { operation: "people.listPeople", input: ask.input });
