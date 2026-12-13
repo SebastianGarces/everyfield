@@ -662,6 +662,7 @@ const MEETING_PAGE = /^\/meetings\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 const ARTICLE_PAGE = /^\/wiki\/(.+?)\/?$/;
 
 export function pageReferences(pathname: string | null, inPlant: boolean): Reference[] {
+	if (pathname && /^\/network\/plants\/[\da-f-]{36}\/?$/i.test(pathname)) return [{ kind: "page", route: pathname }];
 	const route = pathname && inPlant ? appPage(pathname)?.route : undefined;
 	const page: Reference[] = route ? [{ kind: "page", route }] : [];
 	const id = pathname ? PERSON_PAGE.exec(pathname)?.[1] : undefined;

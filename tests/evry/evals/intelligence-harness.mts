@@ -50,9 +50,13 @@ export function harness(
 		const viewer = await readViewer(db, session as never);
 		return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
 	};
-	async function ask(actor: EvryActor, text: string) {
-		const conversationId = (await createConversation(db, actor, { requestKey: randomUUID() })).id;
-		await submitTurn(db, actor, conversationId, { requestKey: randomUUID(), text, references: [] });
+	async function ask(actor: EvryActor, text: string, page?: string, existingId?: string) {
+		const conversationId = existingId ?? (await createConversation(db, actor, { requestKey: randomUUID() })).id;
+		await submitTurn(db, actor, conversationId, {
+			requestKey: randomUUID(),
+			text,
+			references: page ? [{ kind: "page", route: page }] : [],
+		});
 		const [claim] = await claimDue(db, ["assistant_turn"], 1, 240);
 		assert.ok(claim, "the turn is queued");
 		const outcome = await runTurn(
@@ -88,7 +92,7 @@ export function harness(
 				: [],
 		);
 		const proposals = ids.map((id) => read.reviews[id]).filter((p): p is Proposal => Boolean(p));
-		return { reads, answer, proposals, results: JSON.stringify(results.map((e) => e.body)) };
+		return { conversationId, reads, answer, proposals, results: JSON.stringify(results.map((e) => e.body)) };
 	}
 	async function approveAndRun(actor: EvryActor, proposal: Proposal) {
 		const approved = await approveProposal(
