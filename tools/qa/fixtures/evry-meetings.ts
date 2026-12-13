@@ -1,12 +1,46 @@
-import { execFileSync } from "node:child_process";
-import { readLocalApp, repoAt } from "../../app/state.ts";
+import { randomUUID } from "node:crypto";
+import { owner, sessionId } from "../../../packages/contracts/src/common/values.ts";
+import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
+import type { Database } from "../../../packages/db/src/client.ts";
+import { createAttendanceWriter, meetingsWriter } from "../../../packages/domain/src/meetings/index.ts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
-const app = readLocalApp(repoAt(process.cwd()));
-if (app?.phase !== "ready" || !/^evf-app-[a-f0-9]{12}$/.test(app.container)) {
-	throw new Error("Start this worktree's disposable QA app with bin/app up first.");
+export async function seedVisionHistory(
+	admin: Database,
+	runtime: Database,
+	context: { session: string; selected: { kind: "plant"; id: string } },
+	guests: string[],
+) {
+	const ctx = { session: sessionId.parse(context.session), selected: owner.parse(context.selected) };
+	const attendance = createAttendanceWriter({ reminders: async () => {} });
+	const dates = await admin.execute<{ day: string }>(sql`
+		WITH local AS (SELECT (now() AT TIME ZONE timezone)::date AS today FROM plant WHERE id = ${ctx.selected.id})
+		SELECT (today + 1 + (4 - extract(dow FROM today + 1)::int + 7) % 7 - weeks * 7)::text AS day
+		FROM local CROSS JOIN generate_series(4, 2, -1) weeks ORDER BY day`);
+	for (const [index, { day }] of dates.rows.entries()) {
+		const scheduled = await gatedTransaction(runtime, (tx) =>
+			meetingsWriter.schedule(tx, ctx, {
+				requestKey: randomUUID(),
+				input: { type: "vision_meeting", title: `Vision night ${index + 1}`, date: day, time: "18:30", guests },
+			}),
+		);
+		if (scheduled.status !== "ok") throw new Error("Could not schedule QA vision night");
+		const meetingId = scheduled.value.meeting.id;
+		await admin.execute(sql`UPDATE participation SET rsvp = 'confirmed', rsvp_at = ${day}::date - interval '1 day',
+			rsvp_source = 'admin' WHERE meeting_id = ${meetingId}`);
+		if (index === 1) continue;
+		const finalized = await gatedTransaction(runtime, (tx) =>
+			attendance.finalizeAttendance(tx, ctx, {
+				requestKey: randomUUID(),
+				expectedRevision: "1",
+				input: { meetingId, attendeeIds: index === 0 ? [] : guests },
+			}),
+		);
+		if (finalized.status !== "ok") throw new Error("Could not finalize QA vision night");
+	}
 }
 
-const fixture = `
+export const visionPrep = sql`
 DO $seed$
 DECLARE
   church plant;
@@ -18,14 +52,12 @@ BEGIN
   SELECT * INTO STRICT church FROM plant WHERE name = 'Harvest Point (QA)';
   SELECT * INTO STRICT vision FROM meeting WHERE plant_id = church.id AND title = 'QA vision meeting';
   SELECT id INTO STRICT sunday FROM meeting WHERE plant_id = church.id AND title = 'QA orientation';
-  IF (SELECT count(*) FROM meeting WHERE plant_id = church.id) <> 2 THEN
+  IF (SELECT count(*) FROM meeting WHERE plant_id = church.id) <> 5 THEN
     RAISE EXCEPTION 'Expected a fresh Harvest Point QA seed';
   END IF;
 
-  -- The next Thursday and the Sunday immediately following it, even across a clock change.
-  thursday := (now() AT TIME ZONE church.timezone)::date;
-  thursday := thursday + 1 + (4 - extract(dow FROM thursday + 1)::int + 7) % 7;
-  UPDATE meeting SET local_date = thursday, vision_number = 4,
+  SELECT local_date + 14 INTO STRICT thursday FROM meeting WHERE plant_id = church.id AND vision_number = 3;
+  UPDATE meeting SET local_date = thursday,
     starts_at = (thursday + local_time) AT TIME ZONE church.timezone
   WHERE id = vision.id;
   UPDATE meeting SET type = 'vision_meeting', title = 'Sunday vision gathering', vision_number = 5,
@@ -52,32 +84,5 @@ BEGIN
   SELECT church.id, church.id, family, family_role, first_name || ' Garcia', lower(first_name) || '.garcia@example.test',
     'other', now(), 'live', 'prospect', 'adult', 'unknown', 500
   FROM (VALUES ('Ana', 'head'), ('Luis', 'spouse')) names(first_name, family_role);
-
-  -- Both a finalized zero and an unfinalized meeting have affirmative RSVPs.
-  WITH dates AS (
-    SELECT n, thursday - 7 * (5 - n) AS day FROM generate_series(1, 3) n
-  ), past AS (
-    INSERT INTO meeting(plant_id, type, vision_number, title, creator_id, local_date, local_time, timezone,
-      starts_at, resolver_version, status, attendance_revision, finalized_revision, finalized_at)
-    SELECT church.id, vision.type, n, 'Vision night ' || n, vision.creator_id, day, vision.local_time,
-      church.timezone, (day + vision.local_time) AT TIME ZONE church.timezone, vision.resolver_version,
-      CASE WHEN n = 2 THEN 'planning' ELSE 'completed' END, 2, CASE WHEN n <> 2 THEN 2 END,
-      CASE WHEN n <> 2 THEN (day + time '20:00') AT TIME ZONE church.timezone END
-    FROM dates RETURNING id, vision_number, starts_at
-  )
-  INSERT INTO participation(plant_id, meeting_id, person_id, roster_member, rsvp, rsvp_at, rsvp_source, presence, classification)
-  SELECT church.id, past.id, g.person_id, false, 'confirmed', past.starts_at - interval '1 day', 'admin',
-    CASE WHEN past.vision_number = 3 THEN 'attended' ELSE 'absent' END,
-    CASE WHEN past.vision_number = 3 THEN 'first_time' END
-  FROM past CROSS JOIN participation g WHERE g.meeting_id = vision.id;
 END
 $seed$;`;
-
-execFileSync(
-	"docker",
-	["exec", "-i", app.container, "psql", "-X", "-U", "ci", "-d", "everyfield_ci", "-v", "ON_ERROR_STOP=1"],
-	{
-		input: fixture,
-		stdio: ["pipe", "inherit", "inherit"],
-	},
-);
