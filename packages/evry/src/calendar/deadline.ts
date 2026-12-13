@@ -9,10 +9,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const namedDay = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?`;
 const weekday = `(?:${weekdays.join("|")})`;
 const dateWords = new RegExp(
-	`(?:^| )(?:on |by |due |the )?(today|tomorrow|(?:next )?${weekday}(?: before launch(?: sunday)?)?|${namedDay}|\\d{4}-\\d{2}-\\d{2})$`,
+	`(?:^| )(?:on |by |due |the )?(today|tomorrow|(?:next )?${weekday}|${weekday} before launch(?: sunday)?|${namedDay}|\\d{4}-\\d{2}-\\d{2})$`,
 	"i",
 );
 const clock = /(?:^| )(?:at )?(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)(?: (Eastern|ET|EDT|EST))?(?= on |$)/i;
+const wallTime = (time: RegExpExecArray) =>
+	`${pad((Number(time[1]) % 12) + (time[3]?.toLowerCase() === "pm" ? 12 : 0))}:${time[2] ?? "00"}`;
 const clean = (text: string) =>
 	text
 		.trim()
@@ -29,9 +31,10 @@ function explicit(text: string, year: string) {
 }
 
 export function reminder(text: string) {
-	const heading = /^(?:please )?(remind me|follow[ -]up with|create (?:a )?task|move|reschedule) (.+)$/i.exec(
-		clean(text),
-	);
+	const heading =
+		/^(?:please )?(remind me|follow[ -]up with|create (?:a )?task|(?:move|reschedule) (?:the )?task) (.+)$/i.exec(
+			clean(text),
+		);
 	if (!heading || /\bevery\b/i.test(text)) return null;
 	const body = captured(heading, 2);
 	const time = clock.exec(body);
@@ -54,19 +57,17 @@ export function reminder(text: string) {
 		kind,
 		title,
 		day: captured(date, 1).toLowerCase(),
-		time: time
-			? `${pad((Number(time[1]) % 12) + (time[3]?.toLowerCase() === "pm" ? 12 : 0))}:${time[2] ?? "00"}`
-			: null,
+		time: time ? wallTime(time) : null,
 		eastern: !!time?.[4],
 	};
 }
 
 const pending = z.discriminatedUnion("kind", [
-	z.object({ kind: z.literal("launch") }),
-	z.object({ kind: z.literal("weekday"), first: localDate }),
-	z.object({ kind: z.literal("time"), day: localDate }),
+	z.strictObject({ kind: z.literal("launch") }),
+	z.strictObject({ kind: z.literal("weekday"), first: localDate }),
+	z.strictObject({ kind: z.literal("time"), day: localDate }),
 ]);
-export const clarification = z.object({ sequence: z.int(), choice: pending });
+export const clarification = z.strictObject({ sequence: z.int(), choice: pending });
 type Choice = z.infer<typeof pending>;
 type Deadline = { due: string; offsetSeconds?: number } | { question: string; choice?: Choice };
 const ordinal = (answer: string) =>
@@ -112,7 +113,7 @@ export function deadline(
 				date =
 					index === 0 || answer === "today"
 						? first
-						: index === 1 || /^(?:next week|next \w+day)$/.test(answer)
+						: index === 1 || answer === "next week" || answer === "next " + day
 							? second
 							: [first, second].find((d) => explicit(selected, d.slice(0, 4)) === d);
 				if (!date)
@@ -130,7 +131,7 @@ export function deadline(
 	const retry = { kind: "time", day: localDate.parse(date) } as const;
 	if (result.status === "ambiguous") {
 		const selected = result.options.find(
-			(o, i) => i === index || answer.split(" ").includes(zoneAbbr(zone, o.instant, "specific").toLowerCase()),
+			(o, i) => i === index || answer.endsWith(zoneAbbr(zone, o.instant, "specific").toLowerCase()),
 		);
 		if (selected)
 			return {
@@ -143,14 +144,9 @@ export function deadline(
 		};
 	}
 	if (result.status === "nonexistent") {
+		const supplied = clock.exec(answer);
 		const selected = result.bounds.find(
-			(instant, i) =>
-				i === index ||
-				answer.replace(/:00|\s|[a-z]{3}$/gi, "") ===
-					new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" })
-						.format(new Date(instant))
-						.toLowerCase()
-						.replace(/:00|\s/g, ""),
+			(instant, i) => i === index || (supplied && churchMinute(instant, zone).slice(11) === wallTime(supplied)),
 		);
 		if (selected) return { due: churchMinute(selected, zone) };
 		return { question: `The clocks skip that time. Do you mean ${result.before} or ${result.after}?`, choice: retry };

@@ -1,15 +1,15 @@
 import { createLaunchReader } from "@everyfield/domain/launch";
 import type { Database } from "@everyfield/db/client";
-import { z } from "zod";
+import type { z } from "zod";
 import { listTasks, ownerOrAdmin } from "../adapters/tasks/reads/index.ts";
 import { listPeople } from "../adapters/people/reads/index.ts";
-import { clarification, deadline, reminder } from "../calendar/deadline.ts";
+import { clarification, deadline, reminder } from "../calendar/index.ts";
 import type { EvryActor } from "../context/actor.ts";
 import type { ConversationEvent } from "../conversations/store.ts";
+import type { ReadAdapter, SourceResult } from "../catalog/types.ts";
 import type { ToolHandlers } from "./tools.ts";
 
-const matches = z.object({ total: z.number(), rows: z.array(z.object({ id: z.uuid(), label: z.string() })) });
-type Pending = z.infer<typeof clarification>;
+export type Pending = z.infer<typeof clarification>;
 type Answer = { text: string; pending?: Pending };
 export async function reminderTurn(
 	db: Database,
@@ -18,7 +18,8 @@ export async function reminderTurn(
 	now: Date,
 	message: { sequence: number; body: { text: string } },
 	history: ConversationEvent[],
-	handlers: Pick<ToolHandlers, "read" | "propose">,
+	read: <I>(adapter: ReadAdapter<I>, input: I) => Promise<{ result: SourceResult } | { error: string }>,
+	prepare: ToolHandlers["propose"],
 ): Promise<Answer | null> {
 	if (!ownerOrAdmin(actor)) return null;
 	const last = history.at(-1);
@@ -49,7 +50,7 @@ export async function reminderTurn(
 	const { due, offsetSeconds } = when;
 	const { title, kind } = request;
 	const propose = async (operation: string, input: object) => {
-		const reply = await handlers.propose({ operation, input, offsetSeconds });
+		const reply = await prepare({ operation, input, offsetSeconds });
 		return {
 			text: reply.proposalId
 				? "I prepared a review. Nothing changes until you approve it."
@@ -63,17 +64,19 @@ export async function reminderTurn(
 	const query = adapter.input.safeParse(
 		people ? { search: title } : { mine: true, followUps: "exclude", ...(title && { search: title }) },
 	);
-	const result = query.success ? matches.safeParse(await handlers.read(adapter, query.data)).data : undefined;
+	const reply = query.success ? await read(adapter, query.data) : null;
+	if (!reply || "error" in reply) return { text: "I couldn’t check that reminder. Nothing changed." };
+	const { result } = reply;
 	const previous = history
 		.filter((e) => e.sequence < sequence)
 		.slice(-2)
 		.map((e) => e.body.text)
 		.join(" ")
 		.toLowerCase();
-	const found = result?.rows.filter((row) =>
+	const found = result.rows.filter((row) =>
 		title ? row.label.toLowerCase() === title.toLowerCase() : previous.includes(row.label.toLowerCase()),
 	);
-	const target = found?.length === 1 && result?.total === result?.rows.length ? found[0] : undefined;
+	const target = found?.length === 1 && result.total === result.rows.length ? found[0] : undefined;
 	if (!target)
 		return { text: people ? "Which person should I follow up with?" : "Which of your tasks should I update?" };
 	return people

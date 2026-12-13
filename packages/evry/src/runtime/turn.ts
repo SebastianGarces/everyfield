@@ -1,5 +1,5 @@
 import type { Database } from "@everyfield/db/client";
-import { reminderTurn } from "./reminder.ts";
+import { reminderTurn, type Pending } from "./reminder.ts";
 import type { ToolHandlers } from "./tools.ts";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
@@ -93,7 +93,7 @@ async function run(
 	let failure: EvryRefusal | null = null;
 	let text = "";
 	let pending = "";
-	let deadline: Awaited<ReturnType<typeof reminderTurn>> = null;
+	let deadline: Pending | undefined;
 	let toolCalls = 0;
 	let cards = 0;
 	const filesOf = (fresh: EvryActor) => ({
@@ -160,7 +160,7 @@ async function run(
 			{
 				state: failed ? "failed" : stop === "completed" || stop === "policy_boundary" ? "completed" : "stopped",
 				reason: stop,
-				...(deadline?.pending && { deadline: deadline.pending }),
+				...(deadline && { deadline }),
 				text,
 				usage: { ...usage, toolCalls, ...(meter && { costMicroUsd: meter.charged() }) },
 				...(failed ? { error: projectError(failure) } : {}),
@@ -325,7 +325,7 @@ async function run(
 			}
 			return (current = { ...fresh, ...held, meetingPlanning });
 		};
-		const read = async <I>(adapter: ReadAdapter<I>, input: I) => {
+		const runRead = async <I>(adapter: ReadAdapter<I>, input: I) => {
 			const fresh = await admit();
 			if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
 			let result: SourceResult | undefined;
@@ -354,11 +354,14 @@ async function run(
 				}
 			}
 			const sequence = await save("tool_result", { operation: adapter.operation, input, result });
-			return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
+			return sequence === null ? { error: "cancelled" } : { sequence, result };
 		};
 
 		const handlers: ToolHandlers = {
-			read,
+			read: async (adapter, input) => {
+				const reply = await runRead(adapter, input);
+				return reply.result ? resultForModel(reply.sequence, reply.result) : reply;
+			},
 			select: async ({ resultId, ids }) => {
 				const fresh = await admit();
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
@@ -455,10 +458,10 @@ async function run(
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
 		};
-		const reminder = await reminderTurn(db, actor, zone, now, turn.message, initial, handlers);
+		const reminder = await reminderTurn(db, actor, zone, now, turn.message, initial, runRead, handlers.propose);
 		if (reminder) {
 			text = reminder.text;
-			deadline = reminder;
+			deadline = reminder.pending;
 			await save("assistant_text", { text });
 			return await finish();
 		}
