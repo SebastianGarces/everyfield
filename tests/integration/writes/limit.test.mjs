@@ -6,7 +6,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { scheduler } from "node:timers/promises";
+import { setImmediate } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { checkSamples } from "./budgets.mjs";
 import { limitFailure } from "./failures.mjs";
@@ -35,6 +35,7 @@ async function census(t, suites, limit, { samples } = {}) {
 		assert.ok(recorded.every((pid) => Number.isSafeInteger(pid) && pid > 1));
 		return recorded;
 	};
+	const closed = once(child, "close");
 	let cleaned = false;
 	t.after(async () => {
 		if (cleaned || !child.pid) return;
@@ -43,6 +44,7 @@ async function census(t, suites, limit, { samples } = {}) {
 		} finally {
 			const targets = [-child.pid, ...pids()];
 			for (const pid of targets) sendSignal(pid, "SIGKILL");
+			await closed;
 			assert.deepEqual(await remaining(targets), []);
 		}
 	});
@@ -51,7 +53,7 @@ async function census(t, suites, limit, { samples } = {}) {
 		log += chunk;
 		if (log.includes(RETRYING)) writeFileSync(join(directory, "release"), "");
 	});
-	const [exit, signal] = await once(child, "close");
+	const [exit, signal] = await closed;
 	const recorded = pids();
 	assert.deepEqual(await remaining([-child.pid, ...recorded]), [], log);
 	cleaned = true;
@@ -63,10 +65,12 @@ const shapeOf = (text) => text.replace(/\d+ s\b/g, "N s").replace(/load average 
 const RETRYING = "Census retry: running the";
 
 async function remaining(pids) {
-	let left = pids;
-	for (let look = 0; left.length && look < 100; look++) {
-		left = left.filter((pid) => sendSignal(pid, 0));
-		if (left.length) await scheduler.wait(10);
+	const maxReapTurns = 1_000;
+	const alive = (pid) => sendSignal(pid, 0);
+	let left = pids.filter(alive);
+	for (let turn = 0; left.length && turn < maxReapTurns; turn++) {
+		await setImmediate();
+		left = left.filter(alive);
 	}
 	return left;
 }
