@@ -83,7 +83,7 @@ function write<I, F, V>(spec: {
 	operation: string;
 	description: string;
 	input: z.ZodType<I>;
-	general?: ReviewedWrite<I>["general"];
+	general?: ReviewedWrite<NoInfer<I>>["general"];
 	allowed?: (actor: EvryActor) => boolean;
 	member?: true;
 	prepare(db: Reader, actor: EvryActor, input: NoInfer<I>): Promise<Prepared<F> | null>;

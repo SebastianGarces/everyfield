@@ -187,7 +187,6 @@ const recordedAudience = (value: unknown) =>
 		? Object.fromEntries(Object.entries(value).filter(([key]) => !ADDRESS_COUNTS.has(key)))
 		: value;
 type Change = Proposal["review"]["changes"][number];
-// Keep the model's localWhen punctuation when the review uses the compact churchTime label.
 const recorded = (c: Change): Change => {
 	if (c.field === "when" && typeof c.after === "string")
 		return { ...c, after: c.after.replace(/^(\w{3}) (\w{3} \d{1,2}, \d{4}) · /, "$1, $2, ") };

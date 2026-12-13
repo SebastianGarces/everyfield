@@ -216,7 +216,6 @@ async function run(
 			return history;
 		};
 		const initial = await recent();
-		// A choice like "the later one" needs the same calendar tools as the original request.
 		const previous = initial.findLast((e) => e.kind === "user_message")?.body.text;
 		const meetingTopic =
 			/\b(meetings?|orientation|invitations?|invites?|vision night|sunday|monday|tuesday|wednesday|thursday|friday|saturday|\d{1,2}:\d{2}(?:am|pm)?)\b/i;
