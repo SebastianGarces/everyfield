@@ -83,6 +83,7 @@ function write<I, F, V>(spec: {
 	operation: string;
 	description: string;
 	input: z.ZodType<I>;
+	general?: ReviewedWrite<I>["general"];
 	allowed?: (actor: EvryActor) => boolean;
 	member?: true;
 	prepare(db: Reader, actor: EvryActor, input: NoInfer<I>): Promise<Prepared<F> | null>;
@@ -97,6 +98,7 @@ function write<I, F, V>(spec: {
 		operation: spec.operation,
 		description: spec.description,
 		input: spec.input,
+		general: spec.general,
 		allowed: spec.allowed ?? (spec.member ? inPlant : ownerOrAdmin),
 		async review(actor, input, context) {
 			const db = context.db;
@@ -242,6 +244,11 @@ export const schedule = write({
 	description:
 		"A new meeting at a church-local date and 24-hour time, at a saved venue from venues.list if specified. For a repeated time use only the offset the user picked from calendar.resolve. For a bare weekday that is today with a time still ahead, ask whether today or a week later, naming both dates.",
 	input: scheduleInput,
+	general: {
+		description:
+			"A new meeting at a church-local date and 24-hour time, at a saved venue from venues.list. \"Next <weekday>\" can mean this week's or the following week's: ask which date (name both) before proposing.",
+		input: scheduleInput.omit({ offset: true }),
+	},
 	member: true,
 	async prepare(db, actor, i) {
 		const venue = i.venueId ? value(await venuesReader.get(db, actor.authority, { venueId: i.venueId })) : null;

@@ -47,24 +47,33 @@ export const getContext: ReadAdapter<Record<string, never>> = {
 	async invoke(tx, actor, _input, _native, _loaded, _mail, now = new Date()) {
 		const zone = await churchZone(tx, actor);
 		if (!zone) return unavailable("calendar.getContext");
-		const today = calendarContext(zone, now);
-		return answer("calendar.getContext", today.today, "Today", today);
+		const { time, ...today } = calendarContext(zone, now);
+		return answer("calendar.getContext", today.today, "Today", actor.meetingPlanning ? { ...today, time } : today);
 	},
 };
 
-const resolveInput = z.strictObject({
-	date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-	time: z.string().regex(/^\d{2}:\d{2}$/),
-	offset: z
-		.string()
-		.regex(/^[+-]\d{2}:\d{2}$/)
-		.optional()
-		.describe("Only the user's chosen offset"),
-});
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const time = z.string().regex(/^\d{2}:\d{2}$/);
+const offset = z
+	.string()
+	.regex(/^[+-]\d{2}:\d{2}$/)
+	.optional();
+const resolveInput = z.strictObject({ date, time, offset: offset.describe("Only the user's chosen offset") });
 export const resolve: ReadAdapter<z.infer<typeof resolveInput>> = {
 	operation: "calendar.resolve",
 	description:
-		"Check one local date and time in this church's time zone before using it: exact (with its zone), ambiguous (the time happens twice that day as the clocks fall back: ask which one), nonexistent (the clocks skip it that day: offer before and after, the nearest real times) or invalid_date.",
+		"Check a church-local date and 24-hour time. For ambiguous ask which occurrence. For nonexistent offer before and after, the nearest real times.",
+	general: {
+		description:
+			"Check one local date and time in this church's time zone before using it: exact (with its zone), ambiguous (the time happens twice that day as the clocks fall back: ask which one), nonexistent (the clocks skip it that day: ask for another time) or invalid_date.",
+		input: z.strictObject({
+			date: date.describe("The church's local date, like 2026-11-01"),
+			time: time.describe("The church's local time on a 24-hour clock, like 01:30"),
+			offset: offset.describe(
+				"Only after the user chose one of the two times of an ambiguous answer: that option's offset",
+			),
+		}),
+	},
 	input: resolveInput,
 	allowed: inPlant,
 	async invoke(tx, actor, input) {
@@ -81,8 +90,10 @@ export const resolve: ReadAdapter<z.infer<typeof resolveInput>> = {
 			r.options.forEach((o, n) =>
 				Object.assign(fields, { [`option${n + 1}`]: o.label, [`option${n + 1}Offset`]: o.offset }),
 			);
-		if (r.status === "nonexistent")
-			Object.assign(fields, { clocksSkipMinutes: String(r.skippedMinutes), before: r.before, after: r.after });
+		if (r.status === "nonexistent") {
+			fields.clocksSkipMinutes = String(r.skippedMinutes);
+			if (actor.meetingPlanning) Object.assign(fields, { before: r.before, after: r.after });
+		}
 		return answer("calendar.resolve", r.local, r.local, fields);
 	},
 };

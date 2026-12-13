@@ -176,7 +176,7 @@ async function run(
 		if (deps.model.status !== "qualified") throw new EvryRefusal("model_unavailable");
 		if (deps.model.spend) meter = meteredModel(db, deps.model.model, deps.model.spend);
 		const model = meter?.model ?? deps.model.model;
-		const catalog = readCatalog(actor);
+
 		const request = turn.message.body.text;
 
 		const classified = await classifyRequest(model, request, abort.signal).catch((error) => {
@@ -191,7 +191,9 @@ async function run(
 				actor.role === "member" &&
 				(await traced("team leader", () => resolveLeadsTeam(db, actor)));
 			text =
-				classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor, leads) : BOUNDARY_TEXT[classified.kind];
+				classified.kind === "capabilities"
+					? capabilitiesAnswer(readCatalog(actor), actor, leads)
+					: BOUNDARY_TEXT[classified.kind];
 			const pointer = classified.kind === "pastoral_boundary" ? await stepPointer(db, actor, request) : null;
 			if (pointer) text = `${text} ${pointer}`;
 			const start =
@@ -208,14 +210,25 @@ async function run(
 
 		const zone = await traced("zone", () => ownerZone(db, actor));
 		const now = deps.now?.() ?? new Date();
-		const compile = async () => {
+		const recent = async () => {
 			const history = await loadHistory(db, lease, turn.conversation_id, actor);
 			if (!history) throw new EvryRefusal("access_denied");
+			return history;
+		};
+		const initial = await recent();
+		// A choice like "the later one" needs the same calendar tools as the original request.
+		const previous = initial.findLast((e) => e.kind === "user_message")?.body.text;
+		const meetingTopic =
+			/\b(meetings?|orientation|invitations?|invites?|vision night|sunday|monday|tuesday|wednesday|thursday|friday|saturday|\d{1,2}:\d{2}(?:am|pm)?)\b/i;
+		const meetingPlanning = meetingTopic.test(request) || (typeof previous === "string" && meetingTopic.test(previous));
+		const turnActor = { ...actor, meetingPlanning };
+		const catalog = readCatalog(turnActor);
+		const compile = async (history: typeof initial) => {
 			const references = await resolveReferences(db, actor, turn.message.body.references);
 			const state = await conversationState(db, actor, turn.conversation_id);
 			if (!state) throw new EvryRefusal("access_denied");
 			return compileContext({
-				actor,
+				actor: turnActor,
 				catalog,
 				history,
 				text: request,
@@ -228,7 +241,7 @@ async function run(
 				emptyChurch,
 			});
 		};
-		const context = await compile();
+		const context = await compile(initial);
 		let current = actor;
 		const withLiveRows = async (messages: ModelMessage[]) => {
 			type Row = { kind: string; id: string };
@@ -300,7 +313,7 @@ async function run(
 				fail(new EvryRefusal("access_denied"));
 				return null;
 			}
-			return (current = { ...fresh, ...held });
+			return (current = { ...fresh, ...held, meetingPlanning });
 		};
 		const read = async <I>(adapter: ReadAdapter<I>, input: I) => {
 			const fresh = await admit();
@@ -334,7 +347,7 @@ async function run(
 			return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 		};
 
-		const tools = modelTools(actor, {
+		const tools = modelTools(turnActor, {
 			read,
 			select: async ({ resultId, ids }) => {
 				const fresh = await admit();
@@ -450,7 +463,7 @@ async function run(
 			stopWhen: budget,
 			prepareStep: async ({ stepNumber, messages }) => {
 				if (stepNumber === 0) return {};
-				const current = await compile();
+				const current = await compile(await recent());
 				const thisTurn = messages.slice(context.messages.length);
 				return {
 					system: current.system,

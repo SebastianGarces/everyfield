@@ -501,6 +501,11 @@ export const listTemplates: ReadAdapter<z.infer<typeof templateInput>> = {
 	description:
 		"The church's email templates by name. origin is system (Everyfield's own: it can't be edited, only copied first into a church template) or church (the church's own, which can be edited). For invitation wording only, pass meetingId from meetings.list and show the returned preview. Never choose an audience or propose a change for a preview.",
 	input: templateInput,
+	general: {
+		description:
+			"The church's email templates by name. origin is system (Everyfield's own: it can't be edited, only copied first into a church template) or church (the church's own, which can be edited).",
+		input: z.strictObject({}),
+	},
 	allowed: inPlant,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const reply = await communicationWriter.listTemplates(tx, actor.authority);
