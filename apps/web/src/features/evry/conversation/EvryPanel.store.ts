@@ -401,8 +401,6 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 					void readShares(wanted, event.sequence);
 			};
 			for (const kind of KINDS) next.addEventListener(kind, onEvent);
-			// Show the first words immediately. Keep one deadline for the rest of each
-			// burst so a continuous stream never postpones the next visible update.
 			let pending: z.infer<typeof liveText>[] = [];
 			const publish = () => {
 				if (!current()) return;
