@@ -189,10 +189,12 @@ else if ((a[0] === "alias" && a[1] === "rm") || a[0] === "remove") {
 	const drive = (...flags: string[]) => {
 		const out = join(dir, `drive-${hosts.length}.out`),
 			tickLog = join(dir, `drive-${hosts.length}.ticks`);
-		const child = spawn(process.execPath, [...main, "drive", ...flags], {
+		// Exit on worker death without keeping a refused drive alive.
+		const watch = "data:text/javascript,process.stdin.on('end',()=>process.exit(1)).resume().unref()";
+		const child = spawn(process.execPath, ["--import", watch, ...main, "drive", ...flags], {
 			cwd: root,
 			env: { ...env, QA_DRIVE_MINUTE_MS: String(TEST_MINUTE), QA_DRIVE_TICK_LOG: tickLog },
-			stdio: ["ignore", openSync(out, "w"), openSync(out, "a")],
+			stdio: ["pipe", openSync(out, "w"), openSync(out, "a")],
 		});
 		hosts.push(child);
 		const exited = new Promise<number | null>((res) => child.on("exit", (code) => res(code)));
@@ -1519,6 +1521,7 @@ test("INV-qa-cron: one qa drive per repository; a second refuses with the pid, a
 		await until(() => existsSync(lock) && /pid \d+ calls/.test(one.output()));
 		assert.equal(readFileSync(lock, "utf8").trim(), String(one.child.pid));
 		const two = s.drive();
+		await until(() => two.child.exitCode !== null, "second drive did not refuse");
 		assert.equal(await two.exited, 1);
 		assert.match(two.output(), new RegExp(`qa drive already runs for this repository \\(pid ${one.child.pid}\\)`));
 		assert.equal(readFileSync(lock, "utf8").trim(), String(one.child.pid), "the refused host touched the lock");
