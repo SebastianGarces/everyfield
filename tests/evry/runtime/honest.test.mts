@@ -60,8 +60,8 @@ async function say(
 	};
 }
 const proposals = async (id: string) =>
-	(await admin.execute(sql`SELECT operation,state FROM proposal WHERE conversation_id=${id}::uuid ORDER BY created_at`))
-		.rows as { operation: string; state: string }[];
+	(await admin.execute(sql`SELECT id,operation,state FROM proposal WHERE conversation_id=${id} ORDER BY created_at`))
+		.rows as { id: string; operation: string; state: string }[];
 
 test("AC:GAP-EVR-425 INV-dst: in America/New_York a 1:30 AM that happens twice is asked about, a 2:30 AM the clocks skip is refused, and a date Evry can't pin down is asked for", async () => {
 	await admin.execute(sql`UPDATE plant SET timezone='America/New_York' WHERE id=${plant}::uuid`);
@@ -206,9 +206,7 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:GAP-EVR-429 past 24 messages and 64 references t
 	const owner = await actor("owner");
 	const id = await conversation(owner);
 	await say(owner, id, "change Casey's city to Austin");
-	const [card] = (await admin.execute(sql`SELECT id FROM proposal WHERE conversation_id=${id}::uuid`)).rows as {
-		id: string;
-	}[];
+	const [card] = await proposals(id);
 	const review = await readReview(db, owner, card!.id);
 	await approveProposal(db, owner, card!.id, { revision: review.revision, digest: review.digest }, null);
 	assert.equal(await effect(), "completed");
@@ -334,9 +332,9 @@ test("AC:GAP-EVR-424 AC:GAP-EVR-425 a meeting waits for the Owner's date and clo
 				assert.deepEqual(await meetings(), before);
 				turn = await ask(id, answer, now);
 			}
-			const cards = (await admin.execute(sql`SELECT id FROM proposal WHERE conversation_id=${id}`)).rows;
+			const cards = await proposals(id);
 			assert.equal(cards.length, 1, JSON.stringify(turn));
-			const card = String(cards[0]!.id);
+			const card = cards[0]!.id;
 			const review = await readReview(db, owner, card);
 			assert.equal(review.review.changes.find((c) => c.field === "when")?.after, when);
 			if (!question)
