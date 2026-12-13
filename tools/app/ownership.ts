@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { AppError, appDir, EXIT, type LocalApp, type Repo } from "./state.ts";
 
-// SQLite holds an OS lock even while the launcher blocks in spawnSync. A crash
-// releases it without requiring a process list or stale PID recovery.
+const SQLITE_BUSY = 5;
+
 function busy(error: unknown): boolean {
-	return error instanceof Error && "errcode" in error && error.errcode === 5; // SQLITE_BUSY
+	return error instanceof Error && "errcode" in error && error.errcode === SQLITE_BUSY;
 }
 
 function acquire(path: string) {
@@ -36,7 +36,6 @@ function held(path: string): boolean {
 	}
 }
 
-// Keep the lifecycle lock outside the directory that up and down replace.
 const lifecycle = (repo: Repo) => join(repo.common, "evf-app-locks", repo.name);
 export const starting = (repo: Repo) => held(lifecycle(repo));
 

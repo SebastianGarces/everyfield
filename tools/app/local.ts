@@ -490,7 +490,6 @@ export async function serve(repo: Repo): Promise<void> {
 		bucket.close();
 		process.exit(code ?? 1);
 	});
-	// Only the detached group leader signals its group. Never signal a PID from disk.
 	const timer = setInterval(() => {
 		if (!existsSync(path + ".stop")) return;
 		clearInterval(timer);
