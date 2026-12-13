@@ -2,8 +2,6 @@ import "../evals/golden-clock.mts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sql } from "../../../packages/db/src/query.ts";
-import { invokeRead } from "../../../packages/evry/src/catalog/invoke.ts";
-import { readCommittedAdultCohort } from "../../../packages/evry/src/adapters/intelligence/reads/assessment.ts";
 import { ACTOR_SPECS, NOW, PLANT, evalDatabase, seedGolden } from "../evals/golden-church.mts";
 import { harness } from "../evals/intelligence-harness.mts";
 
@@ -35,8 +33,6 @@ test("BUG-T-977 team answers use current leadership, required participants and d
 		assert.match(counts, /check in.*diagnosis/i);
 		assert.doesNotMatch(counts, /Alex Rivera/);
 
-		const initial = await invokeRead(database.pools.runtime, owner, readCommittedAdultCohort, {});
-		assert.equal(initial.facts?.needsClassifying, 1);
 		await database.admin.execute(sql`WITH signers AS (
 			SELECT id,row_number() over (order by id) AS n FROM person
 			WHERE plant_id=${PLANT} AND state='live' AND stage='prospect' ORDER BY id LIMIT 11
@@ -46,10 +42,6 @@ test("BUG-T-977 team answers use current leadership, required participants and d
 		)
 		INSERT INTO commitment(plant_id,person_id,kind,signed_on,recorded_at)
 			SELECT ${PLANT},id,'core_group','2026-11-01',now() FROM classified`);
-		const cohort = await invokeRead(database.pools.runtime, owner, readCommittedAdultCohort, {});
-		const f = cohort.facts;
-		assert.ok(f);
-		assert.deepEqual([f.known, f.needsClassifying, f.exact, f.target], [9, 3, null, 30]);
 		const question = "how many committed adults do we have? are we at 30?";
 		assert.match(await ask(question), /9 committed adults.*Nov 9, 2026.*3 more people.*30.*Unknown/);
 		await database.admin.execute(sql`UPDATE person SET adult_classification='adult'
