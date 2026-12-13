@@ -7,7 +7,7 @@
 			"id": "notifications.feed",
 			"says": "The account's own notifications, newest first, with All and Unread, a category filter and mark as read; the rail bell shows the latest few.",
 			"routes": ["/notifications"],
-			"endpoints": ["/notifications/read"],
+			"endpoints": ["/notifications/read", "/api/reminders"],
 			"catalog": ["NTF-003", "NTF-008", "NTF-009"],
 			"reach": [
 				{
