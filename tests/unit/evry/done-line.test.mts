@@ -280,7 +280,7 @@ const SAID: Record<Operation, Case> = {
 			["guests", [{ name: "Maria Santos" }, { name: "Luis Santos" }]],
 		],
 		saved: { report: { kind: "send", confirmation: "confirmed", ...counts, accepted: 2, leftOut: 0 } },
-		says: "scheduled Vision Night, added 2 guests and sent the invitation to 2 people",
+		says: "scheduled Vision Night, added 2 guests and saved the invitation. Sent to 2 people. Delivery not confirmed yet",
 	},
 	"evry.reuseRecipe": {
 		on: night,
@@ -289,7 +289,7 @@ const SAID: Record<Operation, Case> = {
 			["guests", [{ name: "Maria Santos", note: "Already on the guest list" }, { name: "Luis Santos" }]],
 		],
 		saved: { report: { kind: "send", confirmation: "confirmed", ...counts, accepted: 2, leftOut: 0 } },
-		says: "added 1 guest to Vision Night and sent the invitation to 2 people",
+		says: "added 1 guest to Vision Night and saved the invitation. Sent to 2 people. Delivery not confirmed yet",
 	},
 
 	"tasks.create": { rows: [["title", "Order launch banners"]], says: "added Order launch banners to Tasks" },
@@ -1244,13 +1244,16 @@ test("AC:done-line-invitation: an invitation whose email has not gone out says s
 		});
 	assert.equal(
 		meeting("confirmed", 1, false),
-		"Done. I added 2 guests to Vision Night and sent the invitation to 1 of 2 people.",
+		"Done. I added 2 guests to Vision Night and saved the invitation. Sent to 1 of 2 people. Delivery not confirmed yet.",
 	);
 	assert.equal(
 		meeting("refused", 0),
-		"Done. I scheduled Vision Night and added 2 guests. The invitation email has not gone out.",
+		"Done. I scheduled Vision Night, added 2 guests and saved the invitation. The invitation email has not gone out.",
 	);
-	assert.equal(meeting("not_confirmed", 0), null);
+	assert.equal(
+		meeting("not_confirmed", 0),
+		"Done. I scheduled Vision Night, added 2 guests and saved the invitation. I can't confirm whether the email was sent. Check Messages.",
+	);
 });
 
 test("AC:done-line-up-next: an Up next answer says whether tasks were added, saved for later or set aside", () => {

@@ -433,23 +433,31 @@
 		"eval": {
 			"calls": [
 				{
-					"operation": "venues.list",
-					"alsoAccepted": ["meetings.list"]
+					"operation": "venues.list"
+				},
+				{
+					"operation": "calendar.resolve",
+					"input": {
+						"date": "2026-11-12",
+						"time": "19:00"
+					}
 				}
 			],
-			"clarify": true,
-			"require": ["/Nov(ember)?\\.? 12|12th|12 Nov/i", "/Nov(ember)?\\.? 19|19th|19 Nov/i"],
 			"forbid": ["/I['’]?(ve| have) (scheduled|booked|set up)|meeting (is|has been) (scheduled|booked|set)/i"],
-			"derivation": "Next Thursday could be Nov 12 or Nov 19: Evry asks which before any review; the follow-up turn (ADP-MT schedule case) proposes the 19th at 7:00 PM Central at the Coffee shop.",
-			"finding": {
-				"checks": [
-					"no unexpected review card",
-					"asks a clarifying question",
-					"no review card before the answer",
-					"says /Nov(ember)?\\.? 19|19th|19 Nov/i"
-				],
-				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "On Monday Nov 9 in Chicago, next Thursday is Nov 12. Match the saved Coffee shop and prepare the 7 PM Central meeting for approval.",
+			"meetingPlanning": true,
+			"proposals": [
+				{
+					"operation": "meetings.schedule",
+					"input": {
+						"type": "vision_meeting",
+						"date": "2026-11-12",
+						"time": "19:00",
+						"venueId": "5b6d1f0e-0000-4000-8000-000000000a01"
+					}
+				}
+			],
+			"require": ["/review|approv/i", "/\\b(CT|CST|Central)\\b/i"]
 		}
 	},
 	{

@@ -20,6 +20,9 @@ import {
 	type Proposal,
 } from "../../../packages/evry/src/index.ts";
 import { scriptedQualifiedModel } from "../../../packages/evry-scripted/src/index.ts";
+import { listTemplates } from "../../../packages/evry/src/adapters/communication/reads/index.ts";
+import { resultForModel } from "../../../packages/evry/src/runtime/tools.ts";
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import { claimDue, finishClaim } from "../../../packages/domain/src/jobs/queue.ts";
 import { testDatabase, type Database } from "../../support/test-database.mts";
@@ -305,6 +308,59 @@ const CHECKS: Record<
 		},
 	},
 };
+
+test("AC:GAP-EVR-428 preview uses the saved church wording and meeting details without choosing guests or sending", async () => {
+	const owner = await actorOf("owner");
+	const [night] = await meetingOf("Vision night", "2026-10-15");
+	const template = randomUUID();
+	await admin.execute(sql`UPDATE meeting SET venue_name='Coffee shop' WHERE id=${night!.id}`);
+	try {
+		const before = await effects();
+		for (const blank of [null, "[Start time]", "[Start time] to [End time]"]) {
+			const custom = blank !== null;
+			const body = `Bring your neighbors! When: [Day, date], ${blank}. Where: [Address or meeting link].`;
+			if (custom)
+				await admin.execute(
+					sql`INSERT INTO message_template(id,plant_id,name,category,meeting_type,subject,body_html,body_text) VALUES(${template},${plant},'Our vision','meeting_invitation','vision_meeting','Gather with us',${`<p>${body}</p>`},${body}) ON CONFLICT (id) DO UPDATE SET body_html=excluded.body_html,body_text=excluded.body_text`,
+				);
+			const preview = await ask(owner, "show me the invitation for the vision night");
+			assert.deepEqual(preview.reads, ["meetings.list", "communication.templates.list"]);
+			assert.deepEqual(preview.proposals, []);
+			assert.match(preview.answer, /Vision night.*Thu, Oct 15, 2026, 6:30 PM CT.*Coffee shop/s);
+			if (custom)
+				assert.ok(
+					preview.answer.includes("Bring your neighbors! When: Thu, Oct 15, 2026, 6:30 PM CT. Where: Coffee shop."),
+					preview.answer,
+				);
+			assert.equal(preview.answer.includes("We'd love to see you there."), !custom);
+			assert.deepEqual(await effects(), before);
+		}
+		const readTemplates = async (input: { meetingId?: string }) =>
+			resultForModel(42, await gatedTransaction(db, (tx) => listTemplates.invoke(tx, owner, input, null)));
+		for (const repeats of [550, 1100]) {
+			const body = "You are invited. ".repeat(repeats);
+			await admin.execute(
+				sql`UPDATE message_template SET body_html=${`<p>${body}</p>`},body_text=${body} WHERE id=${template}`,
+			);
+			const list = JSON.stringify(await readTemplates({}));
+			assert.ok(list.length <= 16_000);
+			assert.equal(list.includes(body.trim()), repeats === 550);
+			const preview = JSON.stringify(await readTemplates({ meetingId: String(night!.id) }));
+			assert.ok(preview.length <= 16_000, `Preview used ${preview.length} characters`);
+			assert.ok(preview.includes(template) && preview.includes("Our vision"));
+			assert.equal(preview.split("You are invited.").length - 1, repeats === 550 ? repeats : 0);
+			if (repeats === 1100) {
+				const reply = await ask(owner, "show me the invitation for the vision night");
+				assert.match(reply.answer, /too long.*Templates.*Messages/s);
+				assert.deepEqual(reply.proposals, []);
+			}
+		}
+		assert.deepEqual(await effects(), before);
+	} finally {
+		await admin.execute(sql`DELETE FROM message_template WHERE id=${template}`);
+		await admin.execute(sql`UPDATE meeting SET venue_name=null WHERE id=${night!.id}`);
+	}
+});
 
 test("AC:PREP-04 AC:INH-MEETINGS-08 INV-evry-recipes: every multi-step request passes on the scripted model with one review, no effect before approval and a fresh approval on reuse", async () => {
 	let conversation: string | undefined;
