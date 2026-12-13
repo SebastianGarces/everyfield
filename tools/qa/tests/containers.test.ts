@@ -1,10 +1,10 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AGE_ENV, LABELS, processStart, sweep, sweepCommand } from "../containers.ts";
+import { AGE_ENV, LABELS, UNKNOWN_START, processStart, sweep, sweepCommand } from "../containers.ts";
 
 const MINUTE = 60_000;
 const deadPid = spawnSync("true").pid;
@@ -57,6 +57,7 @@ else if (cmd === "rm") {
 test("INV-qa-containers: the sweep removes old orphans only, and never a live run's or another container", () => {
 	const me: [number, string] = [process.pid, processStart(process.pid)!];
 	using docker = fakeDocker([
+		{ name: "qa-test-unknown-start", ageMinutes: 600, owner: [process.pid, UNKNOWN_START] },
 		{ name: "qa-test-live-owner", ageMinutes: 600, owner: me },
 		{ name: "qa-test-dead-owner", ageMinutes: 180, owner: [deadPid, me[1]] },
 		{ name: "qa-test-reused-pid", ageMinutes: 180, owner: [process.pid, "Thu Jan  1 00:00:00 2026"] },
@@ -68,11 +69,20 @@ test("INV-qa-containers: the sweep removes old orphans only, and never a live ru
 	]);
 	const lines: string[] = [];
 	sweepCommand((line) => lines.push(line), docker.env);
-	assert.deepEqual(docker.removed(), ["qa-test-dead-owner", "qa-test-old-unlabelled", "qa-test-reused-pid"]);
+	const canIdentify = me[1] !== UNKNOWN_START;
+	assert.deepEqual(docker.removed(), [
+		"qa-test-dead-owner",
+		"qa-test-old-unlabelled",
+		...(canIdentify ? ["qa-test-reused-pid"] : []),
+	]);
 	assert.deepEqual(lines.sort(), [
 		`qa-test sweep removed qa-test-dead-owner, 180 min old: its owning run (pid ${deadPid}, started ${me[1]}) is gone`,
 		"qa-test sweep removed qa-test-old-unlabelled, 125 min old: it names no owning run",
-		`qa-test sweep removed qa-test-reused-pid, 180 min old: its owning run (pid ${process.pid}, started Thu Jan  1 00:00:00 2026) is gone`,
+		...(canIdentify
+			? [
+					`qa-test sweep removed qa-test-reused-pid, 180 min old: its owning run (pid ${process.pid}, started Thu Jan  1 00:00:00 2026) is gone`,
+				]
+			: []),
 	]);
 
 	assert.deepEqual(sweep({ ...docker.env, [AGE_ENV]: "20" }), {
@@ -107,7 +117,7 @@ test("INV-qa-containers: without Docker or its daemon the sweep says it skipped,
 const exists = (name: string) =>
 	spawnSync("docker", ["ps", "-a", "-q", "--filter", `name=^/${name}$`], { encoding: "utf8" }).stdout.trim() !== "";
 
-function child(mode: "fail" | "wait" | "parent") {
+function child(t: TestContext, mode: "fail" | "wait" | "parent") {
 	const p = spawn(process.execPath, [join(import.meta.dirname, "fixtures/quiet-database-child.ts"), mode], {
 		stdio: ["pipe", "pipe", "pipe"],
 		env: (({ NODE_TEST_CONTEXT: _, ...env }) => env)(process.env),
@@ -116,6 +126,10 @@ function child(mode: "fail" | "wait" | "parent") {
 		err = "";
 	p.stderr.on("data", (d) => (err += d));
 	const exited = new Promise<number | string>((done) => p.on("exit", (code, signal) => done(code ?? signal!)));
+	t.after(async () => {
+		if (p.exitCode === null && p.signalCode === null) p.kill("SIGKILL");
+		await exited;
+	});
 	const container = new Promise<string>((done, fail) => {
 		p.stdout.on("data", (d) => {
 			out += d;
@@ -133,15 +147,15 @@ async function remains(name: string) {
 }
 
 test("INV-qa-containers: a QA database goes when its test process fails, is interrupted or is killed, or its parent is", async (t) => {
-	await t.test("a failing test", async () => {
-		const run = child("fail");
+	await t.test("a failing test", async (t) => {
+		const run = child(t, "fail");
 		const name = await run.container;
 		assert.equal(await run.exited, 1);
 		assert.equal(exists(name), false);
 	});
 	for (const signal of ["SIGINT", "SIGTERM", "SIGKILL"] as const)
-		await t.test(signal, async () => {
-			const run = child("wait");
+		await t.test(signal, async (t) => {
+			const run = child(t, "wait");
 			const name = await run.container;
 			const labels = JSON.parse(
 				spawnSync("docker", ["inspect", "--format", "{{json .Config.Labels}}", name], { encoding: "utf8" }).stdout,
@@ -153,8 +167,8 @@ test("INV-qa-containers: a QA database goes when its test process fails, is inte
 			assert.equal(await run.exited, signal);
 			assert.equal(await remains(name), false);
 		});
-	await t.test("its parent killed", async () => {
-		const run = child("parent");
+	await t.test("its parent killed", async (t) => {
+		const run = child(t, "parent");
 		const name = await run.container;
 		run.p.kill("SIGKILL");
 		assert.equal(await run.exited, "SIGKILL");

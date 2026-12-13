@@ -24,9 +24,21 @@ const DEFAULT_MINUTES = 120;
 
 const spaced = (text: string) => text.trim().replace(/\s+/g, " ");
 
+export function pidAlive(pid: number): boolean {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code !== "ESRCH";
+	}
+}
+
+export const UNKNOWN_START = "unknown";
+
 export function processStart(pid: number): string | null {
 	const r = spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], { encoding: "utf8" });
-	return r.status === 0 && r.stdout.trim() ? spaced(r.stdout) : null;
+	if (r.status === 0 && r.stdout.trim()) return spaced(r.stdout);
+	return pidAlive(pid) ? UNKNOWN_START : null;
 }
 
 export function ownerLabels(): string[] {
@@ -75,8 +87,11 @@ export function sweep(env = process.env): { removed: Swept[]; skipped?: string }
 			start = labels[LABELS.start];
 		let reason: string;
 		if (!Number.isInteger(pid) || pid <= 0 || !start) reason = "it names no owning run";
-		else if (processStart(pid) === start) continue;
-		else reason = `its owning run (pid ${pid}, started ${start}) is gone`;
+		else {
+			const current = processStart(pid);
+			if (current && (current === start || current === UNKNOWN_START || start === UNKNOWN_START)) continue;
+			reason = `its owning run (pid ${pid}, started ${start}) is gone`;
+		}
 		try {
 			docker("rm", "-f", "-v", c.Id);
 			removed.push({ name, ageMinutes, reason });
