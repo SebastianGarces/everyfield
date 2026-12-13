@@ -2,8 +2,10 @@ import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { setTimeout as wait } from "node:timers/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lockLifecycle, lockSupervisor, serving, starting, supervisorPath } from "./ownership.ts";
 import { QA_LOGINS } from "../qa/qa-guard.ts";
 import { fakeBucket, resignLink, type BucketKeys } from "./bucket.ts";
 import { ownerLabels, sweepQuietly } from "../../scripts/containers.ts";
@@ -75,6 +77,7 @@ type Secrets = {
 };
 type Cookies = Partial<Record<Persona, { name: string; value: string }>>;
 
+const containerName = (repo: Repo) => `evf-app-${createHash("sha256").update(repo.root).digest("hex").slice(0, 12)}`;
 const secretsPath = (repo: Repo) => join(appDir(repo), "secrets.json");
 const cookiesPath = (repo: Repo) => join(appDir(repo), "cookies.json");
 const setupLog = (repo: Repo) => join(appDir(repo), "setup.log");
@@ -83,20 +86,9 @@ const readyMark = (repo: Repo) => join(appDir(repo), "ready");
 const dbUrl = (user: string, password: string, port: number) =>
 	`postgres://${user}:${password}@127.0.0.1:${port}/everyfield_ci`;
 
-const startOf = (pid: number) => run("ps", ["-o", "lstart=", "-p", String(pid)]).stdout.trim();
-
-function ours(pid: number | undefined, start: string | undefined, marker: string): boolean {
-	if (!pid || !start) return false;
-	const seen = run("ps", ["-o", "lstart=,command=", "-p", String(pid)]).stdout.trim();
-	return seen.startsWith(start) && seen.includes(marker);
-}
-
-const serving = (app: LocalApp) => ours(app.pid, app.pidStart, "tools/app/main.ts _serve");
-const starting = (app: LocalApp) => ours(app.upPid, app.upStart, "tools/app/main.ts");
-
 export function staleNote(repo: Repo): string | null {
 	const app = readLocalApp(repo);
-	if (!app || app.mode !== "prod" || !serving(app) || app.fingerprint === fingerprint(repo.root)) return null;
+	if (!app || app.mode !== "prod" || !serving(repo, app) || app.fingerprint === fingerprint(repo.root)) return null;
 	return `! the app serves ${app.head}, but the worktree changed since: app up restarts it on this code`;
 }
 
@@ -186,20 +178,25 @@ function appEnv(app: LocalApp, secrets: Secrets, repo: Repo): Record<string, str
 
 export async function up(repo: Repo, options: { mode: string; timeoutSeconds: number }): Promise<string> {
 	if (options.mode !== "dev" && options.mode !== "prod") throw new AppError(EXIT.usage, "--mode is dev or prod");
+	const lock = lockLifecycle(repo);
+	try {
+		return await start(repo, options.mode, options.timeoutSeconds);
+	} finally {
+		lock.close();
+	}
+}
+
+async function start(repo: Repo, mode: LocalApp["mode"], timeoutSeconds: number): Promise<string> {
 	sweepQuietly(repo.root);
 	const existing = readLocalApp(repo);
 	let restarted = "";
-	if (existing && starting(existing) && !existing.pid)
-		throw new AppError(EXIT.noTarget, `another app up is starting this worktree's app (phase ${existing.phase})`);
-	if (existing && serving(existing)) {
+	if (existing && serving(repo, existing)) {
 		const fresh = existing.mode === "dev" || existing.fingerprint === fingerprint(repo.root);
-		if (fresh && existing.mode === options.mode)
+		if (existing.phase === "ready" && fresh && existing.mode === mode)
 			return `already up ${existing.origin} ${existing.mode} ${existing.head} on this code`;
-		restarted = fresh
-			? ` (restarted in ${options.mode} mode)`
-			: ` (restarted: the code changed since ${existing.head})`;
+		restarted = fresh ? ` (restarted in ${mode} mode)` : ` (restarted: the code changed since ${existing.head})`;
 	}
-	if (existing) down(repo);
+	if (existing) stopApp(repo);
 	const web = join(repo.root, "apps/web");
 	if (!existsSync(join(web, "node_modules/next/dist/bin/next")))
 		throw new AppError(EXIT.noTarget, "apps/web has no node_modules. Run corepack pnpm install --offline first");
@@ -224,19 +221,18 @@ export async function up(repo: Repo, options: { mode: string; timeoutSeconds: nu
 	};
 	writePrivate(secretsPath(repo), secrets);
 	const ports: Ports = { app: await freePort(), pg: await freePort(), bucket: await freePort() };
-	const container = `evf-app-${createHash("sha256").update(repo.root).digest("hex").slice(0, 12)}`;
+	const container = containerName(repo);
 	const app: LocalApp = {
 		worktree: repo.root,
 		origin: `http://127.0.0.1:${ports.app}`,
-		mode: options.mode,
+		mode,
 		head: run("git", ["-C", repo.root, "rev-parse", "--short=9", "HEAD"]).stdout.trim(),
 		ports,
 		container,
 		image: IMAGE,
 		phase: "database",
 		startedAt: new Date().toISOString(),
-		upPid: process.pid,
-		upStart: startOf(process.pid),
+		launchId: hex(24),
 		fingerprint: fingerprint(repo.root),
 	};
 	writeLocalApp(repo, app);
@@ -250,7 +246,7 @@ export async function up(repo: Repo, options: { mode: string; timeoutSeconds: nu
 		for (const file of [setupLog(repo), appLog(repo)])
 			if (existsSync(file)) writeFileSync(kept, readFileSync(file), { flag: "a" });
 		const at = app.phase;
-		down(repo);
+		stopApp(repo);
 		throw new AppError(EXIT.noTarget, `up failed at ${at}: ${message}. Log: ${kept}`);
 	};
 
@@ -330,23 +326,27 @@ export async function up(repo: Repo, options: { mode: string; timeoutSeconds: nu
 	const supervisor = spawn(
 		process.execPath,
 		["--disable-warning=ExperimentalWarning", fileURLToPath(new URL("./main.ts", import.meta.url)), "_serve"],
-		{ cwd: repo.root, detached: true, stdio: ["ignore", out, out], env: baseEnv },
+		{ cwd: repo.root, detached: true, stdio: ["ignore", out, out], env: { ...baseEnv, APP_LAUNCH_ID: app.launchId } },
 	);
 	supervisor.unref();
 	app.pid = supervisor.pid;
-	app.pidStart = supervisor.pid ? startOf(supervisor.pid) : undefined;
 	writeLocalApp(repo, app);
-	const deadline = Date.now() + options.timeoutSeconds * 1000;
+	const deadline = Date.now() + timeoutSeconds * 1000;
+	while (!serving(repo, app)) {
+		if (!app.pid || supervisor.exitCode !== null || supervisor.signalCode || Date.now() > deadline)
+			fail("the supervisor did not start");
+		await wait(50);
+	}
 	for (;;) {
-		if (!serving(app)) fail(`the app process exited; see ${appLog(repo)}`);
+		if (!serving(repo, app)) fail(`the app process exited; see ${appLog(repo)}`);
 		try {
 			const response = await fetch(app.origin + "/access", {
 				redirect: "manual",
 				signal: AbortSignal.timeout(120_000),
 			});
-			if (response.status === 200) break;
+			if (response.status === 200 && serving(repo, app)) break;
 		} catch {}
-		if (Date.now() > deadline) fail(`the app did not serve /access within ${options.timeoutSeconds} s`);
+		if (Date.now() > deadline) fail(`the app did not serve /access within ${timeoutSeconds} s`);
 		sleepSync(1000);
 	}
 	app.readyMs = Date.now() - started;
@@ -385,7 +385,7 @@ function signIn(repo: Repo, app: LocalApp, secrets: Secrets, personas: Persona[]
 
 export function cookieFor(repo: Repo, persona: Persona, fresh: boolean): { name: string; value: string } {
 	const app = readLocalApp(repo);
-	if (!app || !serving(app))
+	if (!app || !serving(repo, app))
 		throw new AppError(EXIT.noTarget, "no local app is up for this worktree: run app up, or pass --cookie-file");
 	const saved = readJson<Cookies>(cookiesPath(repo))?.[persona];
 	if (saved && !fresh) return saved;
@@ -399,7 +399,8 @@ export function cookieFor(repo: Repo, persona: Persona, fresh: boolean): { name:
 export async function cronTick(repo: Repo): Promise<number> {
 	const app = readLocalApp(repo);
 	const secrets = readJson<Secrets>(secretsPath(repo));
-	if (!app || !serving(app) || !secrets) throw new AppError(EXIT.noTarget, "no local app is up for this worktree");
+	if (!app || !serving(repo, app) || !secrets)
+		throw new AppError(EXIT.noTarget, "no local app is up for this worktree");
 	const reply = await fetch(`${app.origin}/api/cron/jobs`, {
 		headers: { authorization: `Bearer ${secrets.cronSecret}` },
 	});
@@ -408,23 +409,26 @@ export async function cronTick(repo: Repo): Promise<number> {
 }
 
 export function down(repo: Repo): string {
+	const lock = lockLifecycle(repo);
+	try {
+		return stopApp(repo);
+	} finally {
+		lock.close();
+	}
+}
+
+function stopApp(repo: Repo): string {
 	const app = readLocalApp(repo);
 	if (!app) return "no local app was up";
-	const signal = (name: NodeJS.Signals) => {
-		try {
-			process.kill(-app.pid!, name);
-		} catch {
-			try {
-				process.kill(app.pid!, name);
-			} catch {}
+	if (serving(repo, app)) {
+		writeFileSync(supervisorPath(repo, app) + ".stop", "");
+		const until = Date.now() + 15_000;
+		while (serving(repo, app)) {
+			if (Date.now() >= until) throw new AppError(EXIT.noTarget, "supervisor did not stop");
+			sleepSync(100);
 		}
-	};
-	const ownServer = serving(app);
-	if (ownServer) signal("SIGTERM");
-	run("docker", ["rm", "-f", "-v", app.container]);
-	const until = Date.now() + 10_000;
-	while (ownServer && serving(app) && Date.now() < until) sleepSync(300);
-	if (ownServer && serving(app)) signal("SIGKILL");
+	}
+	if (app.container === containerName(repo)) run("docker", ["rm", "-f", "-v", app.container]);
 	removeAppDir(repo);
 	return `down ${app.origin}`;
 }
@@ -432,8 +436,8 @@ export function down(repo: Repo): string {
 export async function status(repo: Repo): Promise<string> {
 	const app = readLocalApp(repo);
 	if (!app) return "no local app (app up starts one)";
-	const running = serving(app);
-	if (!running && !app.pid && starting(app)) return `${app.origin} ${app.mode} ${app.head} · starting (${app.phase})`;
+	const running = serving(repo, app);
+	if (app.phase !== "ready" && starting(repo)) return `${app.origin} ${app.mode} ${app.head} · starting (${app.phase})`;
 	let http = "-";
 	if (running)
 		try {
@@ -466,7 +470,9 @@ export function expiredLink(repo: Repo, link: string, signedAt: Date): string {
 export async function serve(repo: Repo): Promise<void> {
 	const app = readLocalApp(repo);
 	const secrets = readJson<Secrets>(secretsPath(repo));
-	if (!app || !secrets) throw new AppError(EXIT.noTarget, "no local app state to serve");
+	if (!app || !secrets || app.worktree !== repo.root || !app.launchId || app.launchId !== process.env.APP_LAUNCH_ID)
+		throw new AppError(EXIT.noTarget, "no local app state to serve");
+	const path = lockSupervisor(repo, app);
 	const bucket = fakeBucket(app.origin, bucketKeys(repo, secrets));
 	await new Promise<void>((done) => bucket.listen(app.ports.bucket, "127.0.0.1", done));
 	const web = join(repo.root, "apps/web");
@@ -484,6 +490,13 @@ export async function serve(repo: Repo): Promise<void> {
 		bucket.close();
 		process.exit(code ?? 1);
 	});
+	// Only the detached group leader signals its group. Never signal a PID from disk.
+	const timer = setInterval(() => {
+		if (!existsSync(path + ".stop")) return;
+		clearInterval(timer);
+		process.kill(-process.pid, "SIGTERM");
+		setTimeout(() => process.kill(-process.pid, "SIGKILL"), 10_000);
+	}, 100);
 	process.on("SIGTERM", stop);
 	process.on("SIGINT", stop);
 }
