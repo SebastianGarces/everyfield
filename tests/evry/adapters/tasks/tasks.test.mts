@@ -73,9 +73,9 @@ async function person(name: string, stage = "attendee") {
 	return id;
 }
 
-async function turn(who: EvryActor) {
+async function turn(who: EvryActor, text = "hold this turn") {
 	const c = await createConversation(db, who, { requestKey: randomUUID() });
-	await submitTurn(db, who, c.id, { requestKey: randomUUID(), text: "hold this turn" });
+	await submitTurn(db, who, c.id, { requestKey: randomUUID(), text });
 	const [claim] = await claimDue(db, ["assistant_turn"], 1, 240);
 	assert.ok(claim);
 	const run = {
@@ -132,7 +132,7 @@ test("AC:GAP-EVR-405 INV-task-windows: overdue and due-today match the Tasks pag
 
 test("INV-review-first: a weekly task on Mondays is created with its recurrence only after approval", async () => {
 	const owner = await actor("owner");
-	const propose = await turn(owner);
+	const propose = await turn(owner, "remind me every Monday to review the pipeline");
 	const monday = await admin.execute(
 		sql`SELECT to_char(d,'YYYY-MM-DD') AS d FROM (SELECT (clock_timestamp() AT TIME ZONE 'America/Chicago')::date + ((8 - extract(isodow FROM clock_timestamp() AT TIME ZONE 'America/Chicago')::int) % 7 + 0) AS d) x`,
 	);
@@ -159,7 +159,7 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 	assert.equal(outcome, "completed");
 	const made = await admin.execute(sql`SELECT t.category,r.interval,r.timezone,r.stopped_at,
 			(SELECT array_agg(a.account_id::text) FROM task_assignee a WHERE a.task_id=t.id) AS owners
-		FROM task t JOIN recurrence r ON r.id=t.series_id WHERE t.plant_id=${plant} AND t.title='Review the pipeline'`);
+		FROM task t JOIN recurrence r ON r.id=t.series_id JOIN personal_reminder p ON p.task_id=t.id AND p.series_id=r.id AND p.account_id=${owner.accountId} WHERE t.plant_id=${plant} AND t.title='Review the pipeline'`);
 	assert.deepEqual(made.rows, [
 		{
 			category: "recurring",

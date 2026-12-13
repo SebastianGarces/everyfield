@@ -20979,6 +20979,120 @@
 			},
 			"foreignKeys": {}
 		},
+		"personal_reminder": {
+			"table": {
+				"name": "personal_reminder",
+				"domain": "communication",
+				"purpose": "Approved Evry personal reminder and its requesting owner.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-032", "CAP-B-041", "CAP-B-042"],
+				"replaces": ["inbox_entry"],
+				"producer_work_packages": ["WP-004", "WP-030"],
+				"producer_derivation": {
+					"old_target_tables": ["inbox_entry"],
+					"rule": "T-981 personal Evry task reminders."
+				},
+				"feature_ids": [
+					"MTG-018",
+					"NTF-001",
+					"NTF-003",
+					"NTF-005",
+					"NTF-006",
+					"NTF-009",
+					"NTF-014",
+					"NTF-015",
+					"PHASE-005",
+					"TSK-014"
+				],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "communication",
+				"invariants": ["Approved Evry personal reminder and its requesting owner."],
+				"revision": "No user edits.",
+				"idempotency": "Unique database key.",
+				"deletion": "Cascades from the parent record.",
+				"physical_verified": false
+			},
+			"columns": {},
+			"foreignKeys": {}
+		},
+		"reminder_device": {
+			"table": {
+				"name": "reminder_device",
+				"domain": "communication",
+				"purpose": "Web Push subscription bound to the signed-in session and plant.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-032", "CAP-B-041", "CAP-B-042"],
+				"replaces": ["inbox_entry"],
+				"producer_work_packages": ["WP-004", "WP-030"],
+				"producer_derivation": {
+					"old_target_tables": ["inbox_entry"],
+					"rule": "T-981 personal Evry task reminders."
+				},
+				"feature_ids": [
+					"MTG-018",
+					"NTF-001",
+					"NTF-003",
+					"NTF-005",
+					"NTF-006",
+					"NTF-009",
+					"NTF-014",
+					"NTF-015",
+					"PHASE-005",
+					"TSK-014"
+				],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "communication",
+				"invariants": ["Web Push subscription bound to the signed-in session and plant."],
+				"revision": "No user edits.",
+				"idempotency": "Unique database key.",
+				"deletion": "Cascades from the parent record.",
+				"physical_verified": false
+			},
+			"columns": {},
+			"foreignKeys": {}
+		},
+		"reminder_delivery": {
+			"table": {
+				"name": "reminder_delivery",
+				"domain": "communication",
+				"purpose": "One Web Push delivery per device and due notice.",
+				"library_owned": false,
+				"jsonb_keys": {},
+				"capabilities": ["CAP-B-032", "CAP-B-041", "CAP-B-042"],
+				"replaces": ["inbox_entry"],
+				"producer_work_packages": ["WP-004", "WP-030"],
+				"producer_derivation": {
+					"old_target_tables": ["inbox_entry"],
+					"rule": "T-981 personal Evry task reminders."
+				},
+				"feature_ids": [
+					"MTG-018",
+					"NTF-001",
+					"NTF-003",
+					"NTF-005",
+					"NTF-006",
+					"NTF-009",
+					"NTF-014",
+					"NTF-015",
+					"PHASE-005",
+					"TSK-014"
+				],
+				"acceptance_ids": [],
+				"future_case_ids": [],
+				"scope": "communication",
+				"invariants": ["One Web Push delivery per device and due notice."],
+				"revision": "No user edits.",
+				"idempotency": "Unique database key.",
+				"deletion": "Cascades from the parent record.",
+				"physical_verified": false
+			},
+			"columns": {},
+			"foreignKeys": {}
+		},
 		"task_invitee": {
 			"table": {
 				"name": "task_invitee",

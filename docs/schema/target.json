@@ -70,9 +70,9 @@
   "contract_status": "Reviewed starting design; builders may change it through a reviewed migration.",
   "as_of": "2026-10-17",
   "implementation_authorized": false,
-  "table_count": 140,
-  "column_count": 1522,
-  "foreign_key_count": 434,
+  "table_count": 143,
+  "column_count": 1538,
+  "foreign_key_count": 442,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
     "date": "YYYY-MM-DD local calendar date, never UTC midnight instant.",
@@ -36009,6 +36009,142 @@
       "rls": false
     },
     {
+      "name": "personal_reminder",
+      "domain": "communication",
+      "purpose": "Approved Evry personal reminder and its requesting owner.",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-B-032",
+        "CAP-B-041",
+        "CAP-B-042"
+      ],
+      "replaces": [
+        "inbox_entry"
+      ],
+      "producer_work_packages": [
+        "WP-004",
+        "WP-030"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [
+          "inbox_entry"
+        ],
+        "rule": "T-981 personal Evry task reminders."
+      },
+      "feature_ids": [
+        "MTG-018",
+        "NTF-001",
+        "NTF-003",
+        "NTF-005",
+        "NTF-006",
+        "NTF-009",
+        "NTF-014",
+        "NTF-015",
+        "PHASE-005",
+        "TSK-014"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "communication",
+      "invariants": [
+        "Approved Evry personal reminder and its requesting owner."
+      ],
+      "revision": "No user edits.",
+      "idempotency": "Unique database key.",
+      "deletion": "Cascades from the parent record.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "name": "task_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "series_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "account_id",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "task_id"
+      ],
+      "unique_keys": [],
+      "foreign_keys": [
+        {
+          "columns": [
+            "account_id"
+          ],
+          "references": {
+            "table": "account",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "columns": [
+            "series_id"
+          ],
+          "references": {
+            "table": "recurrence",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "columns": [
+            "task_id"
+          ],
+          "references": {
+            "table": "task",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {
+        "personal_reminder_series": {
+          "name": "personal_reminder_series",
+          "isUnique": false,
+          "columns": [
+            {
+              "expression": "series_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "constraint_names": {
+        "primary": [],
+        "unique": [],
+        "foreign": [
+          "personal_reminder_task_id_task_id_fk",
+          "personal_reminder_series_id_recurrence_id_fk",
+          "personal_reminder_account_id_account_id_fk"
+        ],
+        "checks": []
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
       "name": "phase_transition",
       "domain": "phases",
       "purpose": "Protected movement or creation provenance with one initial declaration and offer answer.",
@@ -43047,6 +43183,288 @@
           "relationship_invitation_inviter_description_check",
           "relationship_invitation_subject_revision_check"
         ]
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "reminder_delivery",
+      "domain": "communication",
+      "purpose": "One Web Push delivery per device and due notice.",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-B-032",
+        "CAP-B-041",
+        "CAP-B-042"
+      ],
+      "replaces": [
+        "inbox_entry"
+      ],
+      "producer_work_packages": [
+        "WP-004",
+        "WP-030"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [
+          "inbox_entry"
+        ],
+        "rule": "T-981 personal Evry task reminders."
+      },
+      "feature_ids": [
+        "MTG-018",
+        "NTF-001",
+        "NTF-003",
+        "NTF-005",
+        "NTF-006",
+        "NTF-009",
+        "NTF-014",
+        "NTF-015",
+        "PHASE-005",
+        "TSK-014"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "communication",
+      "invariants": [
+        "One Web Push delivery per device and due notice."
+      ],
+      "revision": "No user edits.",
+      "idempotency": "Unique database key.",
+      "deletion": "Cascades from the parent record.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "device_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "notice_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "retry_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "received_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        {
+          "columns": [
+            "device_id",
+            "notice_id"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "device_id"
+          ],
+          "references": {
+            "table": "reminder_device",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "columns": [
+            "notice_id"
+          ],
+          "references": {
+            "table": "notice",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {},
+      "constraint_names": {
+        "primary": [],
+        "unique": [
+          "reminder_delivery_once"
+        ],
+        "foreign": [
+          "reminder_delivery_device_id_reminder_device_id_fk",
+          "reminder_delivery_notice_id_notice_id_fk"
+        ],
+        "checks": []
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "reminder_device",
+      "domain": "communication",
+      "purpose": "Web Push subscription bound to the signed-in session and plant.",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-B-032",
+        "CAP-B-041",
+        "CAP-B-042"
+      ],
+      "replaces": [
+        "inbox_entry"
+      ],
+      "producer_work_packages": [
+        "WP-004",
+        "WP-030"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [
+          "inbox_entry"
+        ],
+        "rule": "T-981 personal Evry task reminders."
+      },
+      "feature_ids": [
+        "MTG-018",
+        "NTF-001",
+        "NTF-003",
+        "NTF-005",
+        "NTF-006",
+        "NTF-009",
+        "NTF-014",
+        "NTF-015",
+        "PHASE-005",
+        "TSK-014"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "communication",
+      "invariants": [
+        "Web Push subscription bound to the signed-in session and plant."
+      ],
+      "revision": "No user edits.",
+      "idempotency": "Unique database key.",
+      "deletion": "Cascades from the parent record.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "session_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "account_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "plant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "name": "endpoint",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "p256dh",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "auth",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "name": "enrolled_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "clock_timestamp()"
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        {
+          "columns": [
+            "endpoint"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "account_id"
+          ],
+          "references": {
+            "table": "account",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "columns": [
+            "plant_id"
+          ],
+          "references": {
+            "table": "plant",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "columns": [
+            "session_id"
+          ],
+          "references": {
+            "table": "auth_session",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {},
+      "constraint_names": {
+        "primary": [],
+        "unique": [
+          "reminder_device_endpoint_unique"
+        ],
+        "foreign": [
+          "reminder_device_session_id_auth_session_id_fk",
+          "reminder_device_account_id_account_id_fk",
+          "reminder_device_plant_id_plant_id_fk"
+        ],
+        "checks": []
       },
       "policies": {},
       "rls": false

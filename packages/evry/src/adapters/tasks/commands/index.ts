@@ -257,21 +257,33 @@ const createTask = reviewed<z.infer<typeof createInput>>({
 				${change("owners", null, json(owners.names.join(", ") || null))}
 				${v.recurrence ? sql`,${change("recurrence", null, ruleText(v.recurrence, dueDay(v.due), zone))}` : sql``}
 				${v.description ? sql`,${change("description", null, json(v.description))}` : sql``})) AS review,
-			jsonb_build_object('input',${json(input)},'recurrence',${json(v.recurrence ?? null)}) AS args`;
+			jsonb_build_object('input',${json(input)},'recurrence',${json(v.recurrence ?? null)},
+                'personal',${actor.role === "owner" && owners.ids.length === 1 && owners.ids[0] === actor.accountId} AND EXISTS(
+                 SELECT FROM conversation c JOIN conversation_event e ON e.conversation_id=c.id AND e.turn_id=c.active_turn_id
+                 WHERE c.id=${context.conversationId}::uuid AND c.account_id=${actor.accountId}::uuid
+                 AND e.kind='user_message' AND e.body->>'text' ~* '\\mremind[[:space:]]+me\\M')) AS args`;
 	},
 	async run(tx, context, args, key, reminders) {
-		const a = z.strictObject({ input: z.unknown(), recurrence: recurrence.nullable() }).parse(args);
+		const a = z
+			.strictObject({ input: z.unknown(), recurrence: recurrence.nullable(), personal: z.boolean().optional() })
+			.parse(args);
 		const tasks = writer(reminders);
 		const created = await tasks.create(tx, context, { requestKey: key("create"), input: a.input });
-		if (created.status !== "ok" || !a.recurrence) return done(created);
-		const rule = { ...a.recurrence, localTime: null };
-		return done(
-			await tasks.configureRecurrence(tx, context, {
-				requestKey: key("recurrence"),
-				expectedRevision: created.value.task.revision,
-				input: { taskId: created.value.task.id, rule },
-			}),
-		);
+		if (created.status !== "ok") return done(created);
+		const taskId = created.value.task.id;
+		const result = a.recurrence
+			? await tasks.configureRecurrence(tx, context, {
+					requestKey: key("recurrence"),
+					expectedRevision: created.value.task.revision,
+					input: { taskId, rule: { ...a.recurrence, localTime: null } },
+				})
+			: created;
+		if (a.personal && result.status === "ok") {
+			await tx.execute(sql`INSERT INTO personal_reminder(task_id,series_id,account_id)
+                SELECT t.id,t.series_id,t.creator_id FROM task t WHERE t.id=${taskId} AND t.plant_id=${context.selected.id}
+                ON CONFLICT DO NOTHING`);
+		}
+		return done(result);
 	},
 });
 

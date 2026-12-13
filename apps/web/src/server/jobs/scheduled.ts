@@ -1,3 +1,4 @@
+import { deliverPhones, type PhoneSender } from "@everyfield/domain/notifications";
 import { instant } from "@everyfield/contracts/common";
 import type { Database } from "@everyfield/db/client";
 import type { PrivateStorage } from "@everyfield/db/schema";
@@ -65,6 +66,7 @@ export function scheduledJobs(config: {
 	messageCancels?: (() => Promise<number>) | null;
 	mountMail?: Partial<Record<Exclude<MailPassName, "mail">, MailPass | null>>;
 	digests: DigestWorker | null;
+	phone?: PhoneSender;
 	notifications?: NotificationWorker | null;
 	feedbackPublication?: ((limit: number, until: number) => Promise<number>) | null;
 	wikiEmbedding?: ((limit: number, until: number) => Promise<number>) | null;
@@ -95,6 +97,7 @@ export function scheduledJobs(config: {
 			return [`${name}-mail`, null, mailing(run && (() => run(20, until)))];
 		};
 		const steps: Step[] = [
+			["phone-reminders", null, config.phone ? () => deliverPhones(db, config.phone!, asOf, until) : null],
 			["close-lost-jobs", "closed", () => transaction(db, (tx) => closeLostJobs(tx))],
 			["people-import", null, () => runDueImports(db, 4, until)],
 			["people-import-files", null, () => deleteExpiredImportFiles(db)],
