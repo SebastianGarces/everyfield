@@ -44,11 +44,6 @@ async function person(name: string) {
 		VALUES(${id},${plant},${plant},${name},'other',clock_timestamp(),'prospect','unknown','unknown',500,'live')`);
 	return id;
 }
-async function crowd(prefix: string, n: number) {
-	const ids: string[] = [];
-	for (let i = 1; i <= n; i++) ids.push(await person(`${prefix} ${String(i).padStart(2, "0")}`));
-	return ids;
-}
 
 export async function seedMeetings(owner: EvryActor) {
 	const venue = (
@@ -89,7 +84,9 @@ export async function seedMeetings(owner: EvryActor) {
 	const middle = await past(-14, "Vision night");
 	const last = await past(-7, "Vision night");
 	await finalize(owner, first.id, []);
-	await finalize(owner, last.id, await crowd("Guest B", 24));
+	const attendees: string[] = [];
+	for (let i = 1; i <= 24; i++) attendees.push(await person(`Guest B ${String(i).padStart(2, "0")}`));
+	await finalize(owner, last.id, attendees);
 	for (const p of [guests.maria, guests.alex, guests.casey])
 		await native(owner, guestsWriter.inviteGuest as never, { input: { meetingId: middle.id, personId: p } });
 	const cancelled = await schedule(owner, {
