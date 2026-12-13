@@ -5,25 +5,25 @@ import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { byName, goldenChurch, NEW_GUESTS, SEATS } from "./golden-church.mts";
 import { scriptedTurns } from "./scripted-turns.mts";
 
+const splitPrompt = "split the 6 new guests between Carlos and Ana for follow up";
+const linkCarlos = sql`UPDATE person SET linked_account_id=${SEATS.carlos.account} WHERE id=${byName("Carlos Mendez").id}`;
+
 test("INV-followups: the Owner reviews one balanced split of unassigned guests only after both people qualify", async (t) => {
-	const church = await goldenChurch({ seatNames: true });
+	const church = await goldenChurch();
 	t.after(() => church.close());
 	const { ask, approve } = scriptedTurns(church.db, null);
 	const owner = church.actors.owner;
-	const prompt = "split the 6 new guests between Carlos and Ana for follow up";
-	assert.equal((await ask(owner, prompt)).proposals.length, 0);
-	await church.admin.execute(
-		sql`UPDATE person SET linked_account_id=${SEATS.carlos.account} WHERE id=${byName("Carlos Mendez").id}`,
-	);
-	const mismatch = await ask(owner, prompt.replace("Ana", "Ana Gomez"));
+	assert.equal((await ask(owner, splitPrompt)).proposals.length, 0);
+	await church.admin.execute(linkCarlos);
+	const mismatch = await ask(owner, splitPrompt.replace("Ana", "Ana Gomez"));
 	assert.equal(mismatch.proposals.length, 0);
 	assert.match(mismatch.answer, /full names/i);
 	await church.admin.execute(sql`UPDATE auth_user SET name='Ana Silva' WHERE id=${SEATS.alex.user}`);
 	await church.admin.execute(sql`UPDATE person SET display_name='Ana Silva' WHERE id=${byName("Alex Rivera").id}`);
-	const ambiguous = await ask(owner, prompt);
+	const ambiguous = await ask(owner, splitPrompt);
 	assert.equal(ambiguous.proposals.length, 0);
 	assert.match(ambiguous.answer, /full names/i);
-	const fullNames = prompt.replace("Carlos and Ana", "Carlos Mendez and Ana Rivera");
+	const fullNames = splitPrompt.replace("Carlos and Ana", "Carlos Mendez and Ana Rivera");
 	const { proposals } = await ask(owner, fullNames);
 	assert.equal(proposals.length, 1);
 	const [split] = proposals;
@@ -78,20 +78,17 @@ test("INV-followups: the first-time guest result excludes returning guests with 
 });
 
 test("INV-followups: six unassigned duties with a returning guest do not establish six new guests", async (t) => {
-	const church = await goldenChurch({ seatNames: true });
+	const church = await goldenChurch();
 	t.after(() => church.close());
-	await church.admin.execute(
-		sql`UPDATE person SET linked_account_id=${SEATS.carlos.account} WHERE id=${byName("Carlos Mendez").id}`,
-	);
+	await church.admin.execute(linkCarlos);
 	await church.admin.execute(
 		sql`UPDATE participation SET classification='returning' WHERE person_id=${byName("Fiona Abbott").id}`,
 	);
 	const { ask } = scriptedTurns(church.db, null);
-	const prompt = "split the 6 new guests between Carlos and Ana for follow up";
-	const uncertain = await ask(church.actors.owner, prompt);
+	const uncertain = await ask(church.actors.owner, splitPrompt);
 	assert.equal(uncertain.proposals.length, 0);
 	assert.match(uncertain.answer, /which guests/i);
-	const five = await ask(church.actors.owner, prompt.replace("6", "5"));
+	const five = await ask(church.actors.owner, splitPrompt.replace("6", "5"));
 	assert.deepEqual(
 		five.proposals.flatMap((p) => p.review.changes.map((c) => c.field)).sort(),
 		NEW_GUESTS.filter((name) => name !== "Fiona Abbott").sort(),
@@ -99,14 +96,12 @@ test("INV-followups: six unassigned duties with a returning guest do not establi
 });
 
 test("BUG-21b39fcd8: giving all six to one owner keeps the verified guests and respects the full name", async (t) => {
-	const church = await goldenChurch({ seatNames: true });
+	const church = await goldenChurch();
 	t.after(() => church.close());
 	const { ask } = scriptedTurns(church.db, null);
 	const owner = church.actors.owner;
 	await church.admin.execute(sql`UPDATE person SET linked_account_id=NULL WHERE id=${byName("Alex Rivera").id}`);
-	await church.admin.execute(
-		sql`UPDATE person SET linked_account_id=${SEATS.carlos.account} WHERE id=${byName("Carlos Mendez").id}`,
-	);
+	await church.admin.execute(linkCarlos);
 	const returning = byName("Isaac Barnes").id;
 	await church.admin.execute(sql`UPDATE participation SET classification='returning' WHERE person_id=${returning}`);
 	await church.admin.execute(
