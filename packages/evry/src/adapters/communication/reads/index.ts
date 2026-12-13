@@ -493,19 +493,31 @@ function invitationText(t: { origin: string; meetingType: string | null; bodyHtm
 	return { meetingType: t.meetingType, body, placeholders: placeholders.join(", ") };
 }
 
-const templateInput = z.strictObject({
-	meetingId: meetingId.optional(),
-});
+const templateDescription =
+	"The church's email templates by name. origin is system (Everyfield's own: it can't be edited, only copied first into a church template) or church (the church's own, which can be edited).";
+const templateInput = z.strictObject({ meetingId: meetingId.optional() });
+
+function templateResult(rows: SourceRow[], facts?: SourceResult["facts"]): SourceResult {
+	const exclusions = ["archived templates"];
+	if (!facts) exclusions.unshift(rows.some((r) => "body" in r.fields) ? "other template bodies" : "template bodies");
+	return {
+		operation: "communication.templates.list",
+		status: facts || rows.length ? "available" : "not_found",
+		rows,
+		total: rows.length,
+		page: 1,
+		next: null,
+		completeness: "complete",
+		exclusions,
+		...(facts && { facts }),
+	};
+}
+
 export const listTemplates: ReadAdapter<z.infer<typeof templateInput>> = {
 	operation: "communication.templates.list",
-	description:
-		"The church's email templates by name. origin is system (Everyfield's own: it can't be edited, only copied first into a church template) or church (the church's own, which can be edited). For invitation wording only, pass meetingId from meetings.list and show the returned preview. Never choose an audience or propose a change for a preview.",
+	description: `${templateDescription} For invitation wording only, pass meetingId from meetings.list and show the returned preview. Never choose an audience or propose a change for a preview.`,
 	input: templateInput,
-	general: {
-		description:
-			"The church's email templates by name. origin is system (Everyfield's own: it can't be edited, only copied first into a church template) or church (the church's own, which can be edited).",
-		input: z.strictObject({}),
-	},
+	general: { description: templateDescription, input: z.strictObject({}) },
 	allowed: inPlant,
 	async invoke(tx, actor, input): Promise<SourceResult> {
 		const reply = await communicationWriter.listTemplates(tx, actor.authority);
@@ -524,58 +536,27 @@ export const listTemplates: ReadAdapter<z.infer<typeof templateInput>> = {
 					...invitationText(t),
 				},
 			}));
-		if (input.meetingId) {
-			const m = await meeting(tx, actor, input.meetingId);
-			if (!m || m.status === "cancelled") throw new EvryRefusal("source_unavailable");
-			const own = rows.filter((t) => t.fields.origin === "church" && t.fields["meetingType"] === m.type);
-			const when = localWhen(m.startsAt, m.zone);
-			const venue = m.venue?.name ?? null;
-			const details = [m.displayTitle, when, venue].filter(Boolean).join(" · ");
-			const template = own[0];
-			const wording = template ? String(template.fields["body"]) : standardBody({ title: m.displayTitle, when, venue });
-			const [day, time] = when.split(/, (?=\d+:)/);
-			const filled = wording
-				.replaceAll("[Day, date]", day ?? when)
-				.replaceAll("[Start time] to [End time]", time ?? when)
-				.replaceAll("[Address or meeting link]", venue ?? "Place to be decided")
-				.replaceAll("{{name}}", "[guest name]")
-				.replaceAll("{{rsvp_link}}", "[RSVP link]");
-			return {
-				operation: "communication.templates.list",
-				status: "available",
-				rows: own,
-				total: own.length,
-				page: 1,
-				next: null,
-				completeness: "complete",
-				exclusions: ["archived templates"],
-				facts:
-					own.length > 1
-						? { chooseTemplate: true }
-						: {
-								preview: [
-									template?.fields.subject ?? `You're invited: ${m.displayTitle}`,
-									template ? details : null,
-									filled,
-								]
-									.filter(Boolean)
-									.join("\n\n"),
-							},
-			};
-		}
-		return {
-			operation: "communication.templates.list",
-			status: rows.length ? "available" : "not_found",
-			rows,
-			total: rows.length,
-			page: 1,
-			next: null,
-			completeness: "complete",
-			exclusions: [
-				rows.some((r) => "body" in r.fields) ? "other template bodies" : "template bodies",
-				"archived templates",
-			],
-		};
+		if (!input.meetingId) return templateResult(rows);
+		const m = await meeting(tx, actor, input.meetingId);
+		if (!m || m.status === "cancelled") throw new EvryRefusal("source_unavailable");
+		const own = rows.filter((t) => t.fields.origin === "church" && t.fields["meetingType"] === m.type);
+		if (own.length > 1) return templateResult(own, { chooseTemplate: true });
+		const when = localWhen(m.startsAt, m.zone);
+		const venue = m.venue?.name ?? null;
+		const details = [m.displayTitle, when, venue].filter(Boolean).join(" · ");
+		const template = own[0];
+		const wording = template ? String(template.fields["body"]) : standardBody({ title: m.displayTitle, when, venue });
+		const [day, time] = when.split(/, (?=\d+:)/);
+		const filled = wording
+			.replaceAll("[Day, date]", day ?? when)
+			.replaceAll("[Start time] to [End time]", time ?? when)
+			.replaceAll("[Address or meeting link]", venue ?? "Place to be decided")
+			.replaceAll("{{name}}", "[guest name]")
+			.replaceAll("{{rsvp_link}}", "[RSVP link]");
+		const preview = [template?.fields.subject ?? `You're invited: ${m.displayTitle}`, template ? details : null, filled]
+			.filter(Boolean)
+			.join("\n\n");
+		return templateResult(own, { preview });
 	},
 };
 
