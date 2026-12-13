@@ -148,21 +148,119 @@ const run = (command: string, args: readonly string[], options: { cwd?: string; 
 		encoding: "utf8",
 		maxBuffer: 256 * 1024 * 1024,
 	});
-	return { status: r.status ?? 1, stdout: r.stdout ?? "", output: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+	return {
+		status: r.status ?? 1,
+		signal: r.signal,
+		stdout: r.stdout ?? "",
+		output: `${r.stdout ?? ""}${r.stderr ?? ""}`,
+	};
 };
 const must = <R extends { status: number; output: string }>(r: R, what: string): R => {
 	if (r.status !== 0) throw new Error(`${what} failed:\n${r.output.slice(-2000)}`);
 	return r;
 };
+const lastCount = (output: string, name: string) =>
+	[...output.matchAll(new RegExp(`^(?:ℹ|#) ${name} (\\d+)\\s*$`, "gm"))].at(-1)?.[1];
 export const counts = (output: string): SuiteRun => {
-	const last = (name: string) => [...output.matchAll(new RegExp(`^(?:ℹ|#) ${name} (\\d+)\\s*$`, "gm"))].at(-1)?.[1];
-	const tests = last("tests");
-	return { passed: Number(last("pass") ?? 0), failed: Number(last("fail") ?? 0) + (tests === undefined ? 1 : 0) };
+	const tests = lastCount(output, "tests");
+	return {
+		passed: Number(lastCount(output, "pass") ?? 0),
+		failed: Number(lastCount(output, "fail") ?? 0) + (tests === undefined ? 1 : 0),
+	};
 };
+
+export type CoverageFailure = { file: string; reason: string; test: string | null; detail: string };
+
+const FAILURE_REPORTER = `data:text/javascript,${encodeURIComponent(`
+export default async function* (source) {
+	const names = [];
+	for await (const { type, data } of source) {
+		if (type === "test:start") names[data.nesting] = data.name;
+		if (type !== "test:fail") continue;
+		const error = data.details.error ?? {};
+		if (error.failureType === "subtestsFailed") continue;
+		yield JSON.stringify({
+			names: [...names.slice(0, data.nesting), data.name],
+			file: data.file ?? null,
+			line: data.line ?? null,
+			failureType: error.failureType ?? null,
+			error: String(error.cause ?? error.message ?? error),
+			exitCode: error.exitCode ?? null,
+			signal: error.signal ?? null,
+		}) + "\\n";
+	}
+}
+`)}`;
+type ReportedFailure = {
+	names: string[];
+	file: string | null;
+	line: number | null;
+	failureType: string | null;
+	error: string;
+	exitCode: number | null;
+	signal: string | null;
+};
+
+const tail = (text: string, lines: number) => text.trimEnd().split("\n").slice(-lines).join("\n");
+
+function fileFailures(
+	file: string,
+	worktree: string,
+	run: { status: number; signal: NodeJS.Signals | null; output: string },
+	report: string,
+): CoverageFailure[] {
+	const output = `last output:\n${tail(run.output, 40) || "(none)"}`;
+	const failures = report
+		.split("\n")
+		.flatMap((line): ReportedFailure[] => {
+			try {
+				return [JSON.parse(line) as ReportedFailure];
+			} catch {
+				return [];
+			}
+		})
+		.map((f): CoverageFailure => {
+			const at = f.file && f.line ? ` (${relative(worktree, f.file).split(sep).join("/")}:${f.line})` : "";
+			if (f.exitCode !== null || f.signal !== null)
+				return {
+					file,
+					test: null,
+					reason: f.signal
+						? `its test process was killed by ${f.signal}`
+						: `its test process exited with code ${f.exitCode}`,
+					detail: output,
+				};
+			const reason =
+				f.failureType === "testTimeoutFailure"
+					? "timed out"
+					: f.failureType === "cancelledByParent"
+						? "canceled when its parent test stopped"
+						: "failed";
+			return { file, test: f.names.join(" › ") + at, reason, detail: f.error };
+		});
+	if (lastCount(run.output, "tests") === undefined)
+		failures.push({
+			file,
+			test: null,
+			reason: run.signal
+				? `killed by ${run.signal} before node:test printed its result`
+				: `exited with status ${run.status} and printed no test result`,
+			detail: output,
+		});
+	else if (counts(run.output).failed > 0 && failures.length === 0)
+		failures.push({ file, test: null, reason: "failed with no failing test reported", detail: output });
+	return failures;
+}
+
+const formatFailure = (f: CoverageFailure) =>
+	`✖ ${f.reason}: ${f.file}${f.test ? ` › ${f.test}` : ""}\n${f.detail.replace(/^/gm, "    ")}`;
 
 const TRACE_READS = pathToFileURL(fileURLToPath(new URL("./trace-reads.mjs", import.meta.url))).href;
 
-export function coverageMap(worktree: string, node = process.execPath): SuiteRun & { tests: Record<string, string[]> } {
+export function coverageMap(
+	worktree: string,
+	node = process.execPath,
+): SuiteRun & { tests: Record<string, string[]>; failures: CoverageFailure[] } {
 	worktree = realpathSync(worktree);
 	const tracked = new Set(run("git", ["-C", worktree, "ls-files", "-z"]).stdout.split("\0").filter(Boolean));
 	const trackedDirs = new Set(
@@ -179,19 +277,28 @@ export function coverageMap(worktree: string, node = process.execPath): SuiteRun
 	};
 	const tests: Record<string, string[]> = {};
 	const total = { passed: 0, failed: 0 };
+	const failures: CoverageFailure[] = [];
 	for (const file of [...tracked].filter((f) => suiteOf(f)).sort()) {
 		const dir = mkdtempSync(join(tmpdir(), "evf-coverage-"));
 		const reads = mkdtempSync(join(tmpdir(), "evf-reads-"));
 		try {
 			const { NODE_TEST_CONTEXT: _, ...env } = process.env;
 			const options = `${env.NODE_OPTIONS ?? ""} --import=${TRACE_READS}`.trim();
-			const r = run(node, ["--test", file], {
+			const report = join(dir, "failures.ndjson");
+			const reporters = [
+				"--test-reporter=spec",
+				"--test-reporter-destination=stdout",
+				`--test-reporter=${FAILURE_REPORTER}`,
+				`--test-reporter-destination=${report}`,
+			];
+			const r = run(node, ["--test", ...reporters, file], {
 				cwd: worktree,
 				env: { ...env, NODE_V8_COVERAGE: dir, TRACE_READS_DIR: reads, NODE_OPTIONS: options },
 			});
 			const c = counts(r.output);
 			total.passed += c.passed;
 			total.failed += c.failed;
+			failures.push(...fileFailures(file, worktree, r, existsSync(report) ? readFileSync(report, "utf8") : ""));
 			const reached = new Set<string>();
 			for (const name of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
 				const { result } = JSON.parse(readFileSync(join(dir, name), "utf8")) as { result: { url: string }[] };
@@ -219,7 +326,7 @@ export function coverageMap(worktree: string, node = process.execPath): SuiteRun
 			rmSync(reads, { recursive: true, force: true });
 		}
 	}
-	return { ...total, tests };
+	return { ...total, tests, failures };
 }
 
 const SLOTS = join(root, ".agents/skills/verify-preview/scripts/preview-slots.mjs");
@@ -363,8 +470,9 @@ export function coverageMapCommand(args: string[], checkout = root, now = () => 
 		return 2;
 	}
 	const head = must(run("git", ["-C", checkout, "rev-parse", "HEAD"]), "git rev-parse").stdout.trim();
-	const { tests, passed, failed } = coverageMap(checkout);
+	const { tests, passed, failed, failures } = coverageMap(checkout);
 	console.log(`coverage: ${passed} passed, ${failed} failed over ${Object.keys(tests).length} test files at ${head}`);
+	for (const failure of failures) console.error(formatFailure(failure));
 	if (failed > 0) {
 		console.error("coverage had failures; no coverage map is written");
 		return 1;

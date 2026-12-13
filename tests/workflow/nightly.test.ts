@@ -238,6 +238,64 @@ test("T-216 the GitHub nightly's coverage-map command writes a map parseCoverage
 	assert.equal(coverageMapCommand([], root), 2);
 });
 
+test("T-972 a red coverage-map run names each failed, timed-out, crashed or killed test file in its log", (t) => {
+	const { root, head } = coverageRepo(t, {
+		"tests/workflow/nested.test.mjs": [
+			'import { test } from "node:test";',
+			'import assert from "node:assert/strict";',
+			'test("outer", async (t) => {',
+			'	await t.test("inner fails", () => assert.equal(1, 2));',
+			'	await t.test("long error", () => {',
+			'		throw new Error("missing required row" + "\\ncontext".repeat(35));',
+			"	});",
+			'	await t.test("inner passes", () => {});',
+			"});",
+		].join("\n"),
+		"tests/workflow/slow.test.mjs": [
+			'import { test } from "node:test";',
+			'test("never finishes", { timeout: 50 }, (t) =>',
+			"	new Promise((resolve) => {",
+			"		const timer = setTimeout(resolve, 30_000);",
+			'		t.signal.addEventListener("abort", () => clearTimeout(timer));',
+			"	}));",
+		].join("\n"),
+		"tests/workflow/crash.test.mjs": 'console.error("loading crash");\nthrow new Error("boom while loading");\n',
+		"tests/workflow/killed.test.mjs": [
+			'import { test } from "node:test";',
+			'console.log("about to kill the runner");',
+			'test("kills its runner", () => process.kill(process.ppid, "SIGKILL"));',
+		].join("\n"),
+	});
+	const log = t.mock.method(console, "log", () => {});
+	const error = t.mock.method(console, "error", () => {});
+	const out = join(home(t), "coverage-map.json");
+	assert.equal(coverageMapCommand([out], root), 1);
+	assert.equal(existsSync(out), false);
+	assert.deepEqual(
+		log.mock.calls.map((c) => c.arguments.join(" ")),
+		[`coverage: 1 passed, 5 failed over 4 test files at ${head}`],
+	);
+	const printed = error.mock.calls.map((c) => c.arguments.join(" "));
+	assert.equal(printed.at(-1), "coverage had failures; no coverage map is written");
+	const blocks = printed.slice(0, -1);
+	assert.deepEqual(
+		blocks.map((b) => b.split("\n")[0]),
+		[
+			"✖ its test process exited with code 1: tests/workflow/crash.test.mjs",
+			"✖ killed by SIGKILL before node:test printed its result: tests/workflow/killed.test.mjs",
+			"✖ failed: tests/workflow/nested.test.mjs › outer › inner fails (tests/workflow/nested.test.mjs:4)",
+			"✖ failed: tests/workflow/nested.test.mjs › outer › long error (tests/workflow/nested.test.mjs:5)",
+			"✖ timed out: tests/workflow/slow.test.mjs › never finishes (tests/workflow/slow.test.mjs:2)",
+		],
+	);
+	const [crash, killed, nested, longError, slow] = blocks;
+	assert.match(crash ?? "", /last output:[\s\S]*Error: boom while loading/);
+	assert.match(killed ?? "", /last output:\n {4}.*about to kill the runner/);
+	assert.match(nested ?? "", /^ {4}AssertionError.*Expected values to be strictly equal:$[\s\S]*^ {4}1 !== 2$/m);
+	assert.match(longError ?? "", /^ {4}Error: missing required row$/m);
+	assert.equal(slow?.split("\n")[1], "    test timed out after 50ms");
+});
+
 test("T-41 the coverage map records what each test ran or read, also through a child process", (t) => {
 	const root = mkdtempSync(join(tmpdir(), "evf-coverage-repo-"));
 	t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -278,6 +336,7 @@ test("T-41 the coverage map records what each test ran or read, also through a c
 	assert.deepEqual(map, {
 		passed: 3,
 		failed: 0,
+		failures: [],
 		tests: {
 			"tests/workflow/cli.test.mjs": ["scripts/cli.mjs", "scripts/lib.mjs"],
 			"tests/workflow/plain.test.mjs": [],
