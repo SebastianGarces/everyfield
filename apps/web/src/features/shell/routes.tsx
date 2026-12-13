@@ -1,7 +1,9 @@
 import { ownResidencyLinks } from "../organizations/mount";
 import { evryAvailable } from "@everyfield/db/provider";
 import { serverEnv } from "@/server/config";
-import { getViewer } from "@/server/request-context";
+import type { Metadata } from "next";
+import { RealRespond, WithdrawnOrganizationRequest } from "../organizations/RealRespond";
+import { getViewer, organizationSeat } from "@/server/request-context";
 import { avatarRoute } from "@everyfield/contracts/settings";
 import type { ReactNode } from "react";
 import { settingsViewerOf } from "../settings/server";
@@ -35,5 +37,25 @@ export async function ProductFrameLayout({
 		>
 			{children}
 		</ProductFrame>
+	);
+}
+
+export const respondMetadata: Metadata = { title: "Connection request", robots: { index: false, follow: false } };
+
+type Search = Promise<Record<string, string | string[] | undefined>>;
+export async function RespondPage({ searchParams }: { searchParams: Search }) {
+	const raw = (await searchParams).invitation;
+	const seat = await organizationSeat();
+	return (
+		<RealRespond
+			invitationId={typeof raw === "string" ? raw : null}
+			withdrawnPage={
+				seat ? (
+					<ProductFrameLayout>
+						<WithdrawnOrganizationRequest />
+					</ProductFrameLayout>
+				) : null
+			}
+		/>
 	);
 }

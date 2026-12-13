@@ -22,14 +22,10 @@ import {
 } from "./mount";
 import { pipelineAggregateAccessRequest } from "@everyfield/contracts/organizations";
 import { receivedIds, withdrawnIds } from "./connection-reads";
-import { organizationSeat } from "@/server/request-context";
-import { ProductFrameLayout } from "@/features/shell/routes";
-import { RealRespond, WithdrawnOrganizationRequest } from "./RealRespond";
 import { RealSharing, type SharingPageData } from "./RealSharing";
 import { sharingPrompts } from "../wiki/prompts.ts";
 
 export const sharingMetadata: Metadata = { title: "Sharing and privacy", robots: { index: false, follow: false } };
-export const respondMetadata: Metadata = { title: "Connection request", robots: { index: false, follow: false } };
 
 export async function SharingPage() {
 	const who = await viewerOf();
@@ -107,22 +103,4 @@ export async function SharingPage() {
 		codes: codes?.status === "ok" && codes.value ? { ...codes.value, origin: m.origin } : null,
 	};
 	return <RealSharing data={data} />;
-}
-
-type Search = Promise<Record<string, string | string[] | undefined>>;
-export async function RespondPage({ searchParams }: { searchParams: Search }) {
-	const raw = (await searchParams).invitation;
-	const seat = await organizationSeat();
-	return (
-		<RealRespond
-			invitationId={typeof raw === "string" ? raw : null}
-			withdrawnPage={
-				seat ? (
-					<ProductFrameLayout>
-						<WithdrawnOrganizationRequest />
-					</ProductFrameLayout>
-				) : null
-			}
-		/>
-	);
 }

@@ -57,12 +57,12 @@ const invitations = createRead(
 	{ failed: () => UNAVAILABLE, keep: () => false },
 );
 
-const WithdrawnInviter = createContext("");
+const WithdrawnInviterContext = createContext("");
 
 export function WithdrawnOrganizationRequest() {
 	return (
 		<div className="py-12 max-app-sm:py-6">
-			<InvitationWithdrawn inviterDescription={useContext(WithdrawnInviter)} organizationHome />
+			<InvitationWithdrawn inviterDescription={useContext(WithdrawnInviterContext)} organizationHome />
 		</div>
 	);
 }
@@ -86,7 +86,7 @@ export function RealRespond({
 	);
 
 	if (state.kind === "withdrawn" && withdrawnPage)
-		return <WithdrawnInviter value={state.inviterDescription}>{withdrawnPage}</WithdrawnInviter>;
+		return <WithdrawnInviterContext value={state.inviterDescription}>{withdrawnPage}</WithdrawnInviterContext>;
 
 	if (state.kind === "signed_out")
 		return (
