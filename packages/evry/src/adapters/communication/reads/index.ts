@@ -1,6 +1,7 @@
+import { meeting, meetingId, standardBody } from "../../meetings/index.ts";
 import type { Transaction } from "@everyfield/db/client";
 import { meetingTitle } from "@everyfield/contracts/common";
-import { plainText } from "@everyfield/contracts/communication";
+import { fillMeetingBlanks, plainText } from "@everyfield/contracts/communication";
 import { meetingType } from "@everyfield/contracts/meetings";
 import { sql, type SQL } from "@everyfield/db/query";
 import { liveRead } from "@everyfield/domain/access";
@@ -492,16 +493,36 @@ function invitationText(t: { origin: string; meetingType: string | null; bodyHtm
 	return { meetingType: t.meetingType, body, placeholders: placeholders.join(", ") };
 }
 
-export const listTemplates: ReadAdapter<Record<string, never>> = {
+const templateDescription =
+	"The church's email templates by name. origin is system (Everyfield's own: it can't be edited, only copied first into a church template) or church (the church's own, which can be edited).";
+const templateInput = z.strictObject({ meetingId: meetingId.optional() });
+
+function templateResult(rows: SourceRow[], facts?: SourceResult["facts"]): SourceResult {
+	const exclusions = ["archived templates"];
+	if (!facts) exclusions.unshift(rows.some((r) => "body" in r.fields) ? "other template bodies" : "template bodies");
+	return {
+		operation: "communication.templates.list",
+		status: facts || rows.length ? "available" : "not_found",
+		rows,
+		total: rows.length,
+		page: 1,
+		next: null,
+		completeness: "complete",
+		exclusions,
+		...(facts && { facts }),
+	};
+}
+
+export const listTemplates: ReadAdapter<z.infer<typeof templateInput>> = {
 	operation: "communication.templates.list",
-	description:
-		"The church's email templates by name. origin is system (Everyfield's own: it can't be edited, only copied first into a church template) or church (the church's own, which can be edited).",
-	input: z.strictObject({}),
+	description: `${templateDescription} For invitation wording only, pass meetingId from meetings.list and show the returned preview. Never choose an audience or propose a change for a preview.`,
+	input: templateInput,
+	general: { description: templateDescription, input: z.strictObject({}) },
 	allowed: inPlant,
-	async invoke(tx, actor): Promise<SourceResult> {
+	async invoke(tx, actor, input): Promise<SourceResult> {
 		const reply = await communicationWriter.listTemplates(tx, actor.authority);
 		if (reply.status !== "ok") throw new EvryRefusal("source_unavailable");
-		const rows = reply.value.templates
+		const rows: SourceRow[] = reply.value.templates
 			.filter((t) => !t.archived)
 			.map((t) => ({
 				kind: "template" as const,
@@ -512,22 +533,26 @@ export const listTemplates: ReadAdapter<Record<string, never>> = {
 					category: t.category,
 					subject: t.subject,
 					sourceKey: t.origin === "system" ? t.sourceKey : null,
-					...invitationText(t),
+					...(input.meetingId ? { meetingType: t.meetingType } : invitationText(t)),
 				},
 			}));
-		return {
-			operation: "communication.templates.list",
-			status: rows.length ? "available" : "not_found",
-			rows,
-			total: rows.length,
-			page: 1,
-			next: null,
-			completeness: "complete",
-			exclusions: [
-				rows.some((r) => "body" in r.fields) ? "other template bodies" : "template bodies",
-				"archived templates",
-			],
-		};
+		if (!input.meetingId) return templateResult(rows);
+		const m = await meeting(tx, actor, input.meetingId);
+		if (!m || m.status === "cancelled") throw new EvryRefusal("source_unavailable");
+		const own = rows.filter((t) => t.fields.origin === "church" && t.fields["meetingType"] === m.type);
+		if (own.length > 1) return templateResult(own, { chooseTemplate: true });
+		const when = localWhen(m.startsAt, m.zone);
+		const venue = m.venue?.name ?? null;
+		const details = [m.displayTitle, when, venue].filter(Boolean).join(" · ");
+		const template = reply.value.templates.find((t) => t.templateId === own[0]?.id);
+		const wording = template
+			? plainText(fillMeetingBlanks(template.bodyHtml, { when, place: venue ?? "Place to be decided", sender: "" }))
+			: standardBody({ title: m.displayTitle, when, venue });
+		const filled = wording.replaceAll("{{name}}", "[guest name]").replaceAll("{{rsvp_link}}", "[RSVP link]");
+		const preview = [template?.subject ?? `You're invited: ${m.displayTitle}`, template ? details : null, filled]
+			.filter(Boolean)
+			.join("\n\n");
+		return templateResult(own, { preview });
 	},
 };
 

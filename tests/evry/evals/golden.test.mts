@@ -112,6 +112,7 @@ type Eval = Checks & {
 	attachments?: CaseFile[];
 	kind?: Conversation["kind"];
 	guidance?: boolean;
+	meetingPlanning?: boolean;
 	target?: Checks & {
 		futureOperations?: string[];
 		futureCapability?: string;
@@ -701,6 +702,7 @@ async function runCase(item: GoldenCase | ExtraCase): Promise<Row> {
 			{
 				pinIds: PINNED_SEEDS.has(spec.church),
 				guidance: spec.guidance ?? false,
+				meetingPlanning: spec.meetingPlanning,
 				...(spec.earlier ? { earlier: resolve(spec.earlier) as Earlier } : {}),
 			},
 		);
