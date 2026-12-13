@@ -1,12 +1,18 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, countWord, weekdayOf } from "@everyfield/contracts/common";
-import { captured, present } from "@everyfield/evry";
+import { captured, LIMITS, present } from "@everyfield/evry";
 import { phaseLead } from "./scripted-launch.ts";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
-type Output = Record<string, unknown> & { operation?: string; rows?: Row[]; total?: number | null; error?: string };
+type Output = Record<string, unknown> & {
+	operation?: string;
+	results?: Output[];
+	rows?: Row[];
+	total?: number | null;
+	error?: string;
+};
 
 function outputs(prompt: Prompt): Output[] {
 	const found: Output[] = [];
@@ -54,6 +60,51 @@ const OUTCOME: Record<string, string> = {
 	administrative_completion: "an administrative completion, not a conversation",
 	no_longer_needed: "the follow-up closed as no longer needed, not a conversation",
 };
+
+function splitRequest(text: string, prompt: Prompt) {
+	const direct = /\bsplit the (\d+) new guests between (.+?) and (.+?)(?: for follow[ -]?up)?[.!?]*$/i.exec(
+		text.trim(),
+	);
+	if (direct || !text.includes(" and ")) return direct;
+	const previous = prompt
+		.slice(
+			0,
+			prompt.findLastIndex((m) => m.role === "user"),
+		)
+		.findLast((m) => m.role === "assistant");
+	const question = previous?.content.find((part) => part.type === "text")?.text;
+	const count = /^Who should split the (\d+) new guests\? Please give both full names\.$/.exec(question ?? "")?.[1];
+	return count ? /^(\d+) (.+?) and (.+?)[.!?]*$/i.exec(`${count} ${text.trim()}`) : null;
+}
+
+const askGuests = () =>
+	say("Which guests should I include? I couldn't confirm that many new guests with unassigned follow-ups.");
+
+function newGuestDuties(out: Output[], open: Output, count: number) {
+	const past = last(out, "meetings.list");
+	if (!past)
+		return read("meetings", "meetings.list", { window: "past", statuses: ["completed"], limit: LIMITS.composedReads });
+	const meetings = rows(past);
+	if (!meetings.length) return askGuests();
+	const attendance = out.at(-1)?.results;
+	if (!attendance)
+		return call("compose_reads", {
+			reads: meetings.map((m) => ({ operation: "meetings.listAttendance", input: { meetingId: m.id } })),
+		});
+	if (attendance.length !== meetings.length) return askGuests();
+	const latest = new Map<string, boolean>();
+	for (const result of attendance) {
+		const people = rows(result).filter((r) => r.kind === "person");
+		if (result.error || result.total !== people.length) return askGuests();
+		for (const person of people)
+			if (person.fields.presence === "attended" && !latest.has(person.id))
+				latest.set(person.id, person.fields.visit === "first time");
+	}
+	if (past.next && rows(open).some((d) => !latest.has(String(d.fields.personId)))) return askGuests();
+	const guests = rows(open).filter((d) => latest.get(String(d.fields.personId)));
+	if (guests.length !== count || new Set(guests.map((d) => d.fields.personId)).size !== count) return askGuests();
+	return { guests };
+}
 
 export function taskStep(
 	text: string,
@@ -204,18 +255,21 @@ export function taskStep(
 		});
 	}
 
-	const split = /\bsplit the (\d+) new guests between ([A-Z][\w'-]+) and ([A-Z][\w'-]+)/i.exec(text);
+	const split = splitRequest(text, prompt);
 	if (split && tasks) {
 		if (proposed(out)) return say(REVIEWED);
 		if (failed) return say(`I couldn't prepare that (${String(failed.error)}).`);
 		const seats = last(out, "tasks.eligibleAssignees");
 		if (!seats) return read("tasks", "tasks.eligibleAssignees", {});
 		const matches = [captured(split, 2), captured(split, 3)].map((name) =>
-			rows(seats).filter((r) => r.label.toLowerCase().split(" ")[0] === name.toLowerCase()),
+			rows(seats).filter((r) => {
+				const label = r.label.toLowerCase();
+				return (name.includes(" ") ? label : label.split(" ")[0]) === name.toLowerCase();
+			}),
 		);
 		const pair = matches.flat();
-		if (matches.some((group) => group.length !== 1) || pair[0] === pair[1])
-			return say("Which two people do you mean? Please give their full names.");
+		if (seats.truncatedRows || matches.some((group) => group.length !== 1) || pair[0] === pair[1])
+			return say(`Who should split the ${split[1]} new guests? Please give both full names.`);
 		const cannot = pair.find((r) => !r.fields.canOwnFollowUps);
 		if (cannot) {
 			const eligible = pair.find((r) => r.fields.canOwnFollowUps);
@@ -227,17 +281,19 @@ export function taskStep(
 		if (!has("followups_read") || !has("propose_change")) return null;
 		const open = last(out, "tasks.listFollowUpOwners");
 		if (!open) return read("followups", "tasks.listFollowUpOwners", { owner: "needs_owner" });
-		const guests = rows(open);
 		const count = Number(split[1]);
 		if (
 			!count ||
-			open.total !== count ||
-			guests.length !== count ||
-			new Set(guests.map((d) => d.fields.personId)).size !== count
+			open.total !== rows(open).length ||
+			count > rows(open).length ||
+			!has("meetings_read") ||
+			!has("compose_reads")
 		)
-			return say("Which guests should I include? The unassigned follow-ups don't match that count.");
+			return askGuests();
+		const selection = newGuestDuties(out, open, count);
+		if (!("guests" in selection)) return selection;
 		return propose("tasks.assignFollowUp", {
-			items: guests.map((d, i) => ({ taskId: d.id, assigneeIds: [present(pair[i % pair.length]).id] })),
+			items: selection.guests.map((d, i) => ({ taskId: d.id, assigneeIds: [present(pair[i % pair.length]).id] })),
 		});
 	}
 	const all = /\bgive (?:them|all of them|all \w+) (?:all )?to ([A-Z][\w'-]+)/i.exec(text);
