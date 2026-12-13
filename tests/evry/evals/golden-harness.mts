@@ -513,6 +513,7 @@ type ConverseOptions = {
 	earlier?: Earlier;
 	pinIds?: boolean;
 	guidance?: boolean;
+	meetingPlanning?: boolean;
 };
 
 export type EvalActor =
@@ -528,13 +529,21 @@ export async function converse(
 	page?: string,
 	offer: readonly string[] = [],
 	repetition = 1,
-	{ recordings = golden, mail = MAIL, earlier, pinIds = false, guidance = false }: ConverseOptions = {},
+	{
+		recordings = golden,
+		mail = MAIL,
+		earlier,
+		pinIds = false,
+		guidance = false,
+		meetingPlanning = false,
+	}: ConverseOptions = {},
 ): Promise<Conversation> {
 	const { db } = church;
 	const native = nativePorts();
 	const writer = oneWriterAtATime(db);
-	const actor = church.actors[as];
-	if (!actor) throw Error(`no ${as} in this church`);
+	const seat = church.actors[as];
+	if (!seat) throw Error(`no ${as} in this church`);
+	const actor = { ...seat, meetingPlanning };
 	const keys: string[] = [];
 	const inputs: string[] = [];
 	const recordedModel = recordings.model(keys, inputs, repetition);
@@ -656,7 +665,7 @@ export async function converse(
 				calls.push(call);
 				const resultId = ++sequence;
 				try {
-					call.result = pinnedAsOf(await invokeRead(db, actor, adapter, input, native, conversationFiles, MAIL));
+					call.result = pinnedAsOf(await invokeRead(db, actor, adapter, input, native, conversationFiles, MAIL, NOW));
 					return keep(resultId, call.result);
 				} catch (error) {
 					if (

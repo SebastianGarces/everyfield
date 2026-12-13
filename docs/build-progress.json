@@ -3170,7 +3170,7 @@
           "note": "REQ-EVR-017 passed EVRY-FAMILY-RUNTIME-CONVERSATION, INH-MEETINGS-08 and INH-REGRESSION-DST-GAP/FOLD. The nine package gates include both DST cases, GAP-EVR-400/422/424/425/428/429 and INH-EDGES-14. All nine case actions passed. T-974 holds the paired Owner captures and effects for checks 1\u20139."
         }
       ],
-      "notes": "Closure pending confirmation of WP-051, WP-013, WP-019, WP-020, WP-037 and WP-053, review and merge of every part including T-974, and a WP-056/WP-057 integration report naming WP-085. The recorded PREP-08 finding remains open.",
+      "notes": "T-991 tracks closure after confirmation of WP-051, WP-013, WP-019, WP-020, WP-037 and WP-053, review and merge of every part including T-974, and a WP-056/WP-057 integration report naming WP-085. T-991 also verifies the PREP-08 recording against the next Thursday review rubric.",
       "owner": null,
       "revision": 1,
       "updated_at": "2026-12-13T15:08:10.000Z"
