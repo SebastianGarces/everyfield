@@ -148,7 +148,7 @@ async function run(
 		stop = "failed";
 		abort.abort("failed");
 	};
-	const finish = async (): Promise<RunOutcome> => {
+	const finish = async (awaitingPlant?: boolean): Promise<RunOutcome> => {
 		if (lost) return "lost";
 		const failed = stop === "failed";
 		const sequence = await appendEvent(
@@ -159,6 +159,7 @@ async function run(
 			{
 				state: failed ? "failed" : stop === "completed" || stop === "policy_boundary" ? "completed" : "stopped",
 				reason: stop,
+				awaitingPlant,
 				teamSharing,
 				text,
 				usage: { ...usage, toolCalls, ...(meter && { costMicroUsd: meter.charged() }) },
@@ -203,13 +204,13 @@ async function run(
 				actor,
 				request,
 				turn.message.body.references,
-				networkHistory.at(-1)?.body.text,
+				networkHistory.at(-1)?.body.awaitingPlant === true,
 			);
 			if (answer) {
 				text = answer.text;
 				teamSharing = answer.teamSharing;
 				await save("assistant_text", { text, teamSharing });
-				return await finish();
+				return await finish(answer.awaitingPlant);
 			}
 		}
 		const classified = await classifyRequest(model, request, abort.signal).catch((error) => {

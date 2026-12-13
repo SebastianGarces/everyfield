@@ -50,8 +50,8 @@ export function harness(
 		const viewer = await readViewer(db, session as never);
 		return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
 	};
-	async function ask(actor: EvryActor, text: string, page?: string) {
-		const conversationId = (await createConversation(db, actor, { requestKey: randomUUID() })).id;
+	async function ask(actor: EvryActor, text: string, page?: string, existingId?: string) {
+		const conversationId = existingId ?? (await createConversation(db, actor, { requestKey: randomUUID() })).id;
 		await submitTurn(db, actor, conversationId, {
 			requestKey: randomUUID(),
 			text,

@@ -55,14 +55,14 @@ export async function teamComparison(
 	actor: EvryActor,
 	text: string,
 	refs: Reference[],
-	previous: unknown,
+	awaitingPlant: boolean,
 ) {
 	const question =
 		/\bteams?\b/i.test(text) &&
 		/\b(health|healthy|staffing|training|roles?)\b/i.test(text) &&
 		/\bnetwork\b/i.test(text) &&
 		/\b(average|compare|compares|comparison|versus|vs)\b/i.test(text);
-	const reply = !question && previous === clarify && !text.includes("?") && text.length <= 200;
+	const reply = !question && awaitingPlant;
 	if (!question && !reply) return null;
 	const page = refs.find((r) => r.kind === "page");
 	const id = page?.route.match(/^\/network\/plants\/([\da-f-]+)\/?$/i)?.[1];
@@ -72,11 +72,12 @@ export async function teamComparison(
 	const target = usePage ? { pageId: id } : { name };
 	const result = await compareTeams(db, actor.authority, target);
 	if (!result) throw new EvryRefusal("access_denied");
+	if (reply && (result.state === "off" || (result.state === "unmatched" && !/^i mean /i.test(input)))) return null;
 	if (result.state === "off")
 		return {
 			text: "Network team comparisons aren’t available yet. Open [Church plants](/network) and choose a plant to see the Ministry Teams totals it shares.",
 		};
-	if (result.state === "clarify") return { text: clarify };
+	if (result.state !== "comparison") return { text: clarify, awaitingPlant: true };
 	return {
 		teamSharing: result.key,
 		text: [

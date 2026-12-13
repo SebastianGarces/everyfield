@@ -91,7 +91,8 @@ export async function compareTeams(db: Reader, authority: RequestActor, target: 
 		"name" in target ? p.name.toLowerCase() === target.name.toLowerCase() : p.id === target.pageId,
 	);
 	const selected = matches[0];
-	if (!selected || matches.length !== 1 || !key) return { state: "clarify" } as const;
+	if (!selected) return { state: "unmatched" } as const;
+	if (matches.length !== 1 || !key) return { state: "clarify" } as const;
 	return {
 		state: "comparison",
 		network,

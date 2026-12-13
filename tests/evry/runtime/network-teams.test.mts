@@ -49,8 +49,22 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 			db,
 			{ flag: "network-team-comparison", scope: { kind: "workspace", id: network.id }, operator: buyer.id },
 			async () => {
-				const clarify = (await ask("this church plant")).answer;
+				const { answer: clarify, conversationId } = await ask("this church plant");
 				assert.match(clarify, /Which church plant/);
+				const reply = (text: string) => h.ask(owner, text, undefined, conversationId);
+				await link((await f.plant({ name: "Middle 0" })).id);
+				assert.equal((await reply("Middle 0")).answer, clarify);
+				const directory = await reply("List our church plants");
+				assert.deepEqual(directory.reads, ["oversight.listPlants"]);
+				assert.match(directory.answer, /Aspen/);
+				assert.equal(
+					(await reply("How does this church plant’s team health compare with our network average?")).answer,
+					clarify,
+				);
+				assert.match(
+					(await reply("Zion Point (QA)")).answer,
+					/Zion Point \(QA\).*50%, below the network average 62\.5%/s,
+				);
 				assert.equal((await ask("Foreign")).answer, clarify);
 				assert.equal((await ask("Unknown")).answer, clarify);
 				const page = `/network/plants/${f.tenant.id}`;
