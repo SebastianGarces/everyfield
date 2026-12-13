@@ -62,11 +62,22 @@ test("INV-followups: the first-time guest result excludes returning guests with 
 		for (const name of names) assert.ok(answer.includes(name));
 		if (names.length) assert.match(answer, /Hannah Barnes.*Ana Rivera/);
 		else assert.match(answer, /none.*open follow-up/i);
-		const turns = turnsOf(conversationEvent.array().parse(JSON.parse(transcript)));
-		const cards = turns.flatMap((turn) =>
-			turn.blocks.flatMap((block) => (block.kind === "result" ? block.result.rows.map((row) => row.label) : [])),
-		);
-		assert.deepEqual(cards.sort(), names);
+		const events = conversationEvent.array().parse(JSON.parse(transcript));
+		const reads = events.filter((e) => e.kind === "tool_result");
+		const attendance = reads.find((e) => e.body.operation === "meetings.listAttendance");
+		const obligations = reads.find((e) => e.body.operation === "followups.readObligations");
+		assert.ok(attendance && obligations);
+		const reversed = events.map((e) => {
+			if (e === attendance) return { ...e, body: obligations.body };
+			if (e === obligations) return { ...e, body: attendance.body };
+			return e;
+		});
+		for (const order of [events, reversed]) {
+			const cards = turnsOf(order).flatMap((turn) =>
+				turn.blocks.flatMap((block) => (block.kind === "result" ? block.result.rows.map((row) => row.label) : [])),
+			);
+			assert.deepEqual(cards.sort(), names);
+		}
 	};
 	await check(["Hannah Barnes"]);
 	await church.admin.execute(sql`UPDATE task SET status='not_started', completed_at=NULL

@@ -351,21 +351,37 @@ const CONTEXT_READS = new Set(["calendar.getContext", "calendar.resolve", "commu
 
 function firstTimeFollowUps(turn: Turn): Block[] {
 	if (!/\bfirst[ -]time\b.*\bneeds? (?:a )?follow[ -]?up\b/i.test(turn.ask?.text ?? "")) return turn.blocks;
-	const guests = new Map<string, Set<string>>();
-	return turn.blocks.map((block) => {
-		if (block.kind !== "result") return block;
-		const { input, result, operation } = block;
+	const meetingOf = (block: Block) => {
+		if (block.kind !== "result") return null;
+		const { input, operation } = block;
 		if (!input || typeof input !== "object" || !("meetingId" in input) || typeof input.meetingId !== "string")
-			return block;
-		if (operation === "meetings.listAttendance") {
-			const first = result.rows.filter(
-				(r) => r.kind === "person" && r.fields.presence === "attended" && r.fields.visit === "first time",
-			);
-			guests.set(input.meetingId, new Set(first.map((r) => r.id)));
+			return null;
+		if (operation === "meetings.listAttendance") return input.meetingId;
+		if (operation === "followups.readObligations" && "state" in input && input.state === "open") return input.meetingId;
+		return null;
+	};
+	const guests = new Map<string, Set<string>>();
+	const open = new Set<string>();
+	for (const block of turn.blocks) {
+		const meeting = meetingOf(block);
+		if (!meeting || block.kind !== "result") continue;
+		if (block.operation === "followups.readObligations") {
+			open.add(meeting);
+			continue;
 		}
-		const first = guests.get(input.meetingId);
-		if (operation !== "followups.readObligations" || !first || !("state" in input) || input.state !== "open")
-			return block;
+		const first = guests.get(meeting) ?? new Set<string>();
+		for (const row of block.result.rows)
+			if (row.kind === "person" && row.fields.presence === "attended" && row.fields.visit === "first time")
+				first.add(row.id);
+		guests.set(meeting, first);
+	}
+	return turn.blocks.flatMap<Block>((block) => {
+		const meeting = meetingOf(block);
+		if (!meeting || block.kind !== "result" || !open.has(meeting)) return block;
+		if (block.operation === "meetings.listAttendance") return [];
+		const first = guests.get(meeting);
+		if (!first) return block;
+		const { result } = block;
 		const rows = result.rows.filter((r) => first.has(String(r.fields.personId)));
 		return { ...block, result: { ...result, rows, total: result.next ? null : rows.length } };
 	});
