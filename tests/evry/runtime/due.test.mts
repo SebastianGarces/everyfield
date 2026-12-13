@@ -26,7 +26,10 @@ function due(turn: Turn) {
 }
 
 test("INV-calendar: tomorrow and weekday choices use the church day even after midnight UTC", async () => {
-	const { ask } = await church();
+	const { ask, person } = await church();
+	const follow = await ask("Remind me tomorrow to follow up with Jordan Lee");
+	assert.equal(due(follow), "2026-12-14");
+	assert.equal(follow.proposals[0]!.review.target?.id, person);
 	for (const prefix of ["Remind me to call the venue", "Follow up with Jordan Lee"]) {
 		assert.equal(due(await ask(prefix + " tomorrow")), "2026-12-14");
 		const at = new Date("2026-12-17T23:00:00Z");
@@ -64,6 +67,8 @@ test("INV-dst: neither skipped nor repeated times go to review until chosen, and
 		const fold = await ask(prefix + " on November 7, 2027 at 1:30 AM Eastern");
 		assert.deepEqual(fold.proposals, []);
 		assert.match(fold.text, /1:30 AM EDT.*1:30 AM EST/);
+		const unclear = await ask("Which is best?", fold.conversation);
+		assert.deepEqual(unclear.proposals, []);
 		const selected = await ask(answer, fold.conversation);
 		assert.equal(due(selected), `2027-11-07 1:30 AM ${zone}`);
 		assert.equal((await w.approve(owner, selected.proposals[0]!)).review.outcome, "completed");
@@ -89,7 +94,7 @@ test("INV-calendar: the saved launch anchors the existing owner's task without c
 		await w.admin.execute(
 			sql`INSERT INTO launch(plant_id,status,target_date) VALUES(${plant},'scheduled',${launch}) ON CONFLICT(plant_id) DO UPDATE SET target_date=excluded.target_date,status='scheduled'`,
 		);
-		const context = await ask("My task is Confirm chairs");
+		const context = await ask("Find my task titled Confirm chairs");
 		const review = await ask("remind me the Friday before launch", context.conversation);
 		assert.equal(due(review), expected);
 		assert.equal(review.proposals[0]!.review.target?.id, before[0]!.id);

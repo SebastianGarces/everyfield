@@ -48,7 +48,14 @@ export async function reminderTurn(
 	if ("question" in when)
 		return { text: when.question, ...(when.choice && { pending: { sequence, choice: when.choice } }) };
 	const { due, offsetSeconds } = when;
-	const { title, kind } = request;
+	const { kind } = request;
+	const previous = history.filter((e) => e.sequence < sequence).slice(-2);
+	const named = previous.find((e) => e.kind === "user_message")?.body.text;
+	const subject =
+		typeof named === "string"
+			? /\btask (?:called|titled|named|is) ["“]?(.+?)["”]?[.!?]*$/i.exec(named)?.[1]
+			: undefined;
+	const title = request.title || subject || "";
 	const propose = async (operation: string, input: object) => {
 		const reply = await prepare({ operation, input, offsetSeconds });
 		return {
@@ -67,16 +74,14 @@ export async function reminderTurn(
 	const reply = query.success ? await read(adapter, query.data) : null;
 	if (!reply || "error" in reply) return { text: "I couldn’t check that reminder. Nothing changed." };
 	const { result } = reply;
-	const previous = history
-		.filter((e) => e.sequence < sequence)
-		.slice(-2)
-		.map((e) => e.body.text)
-		.join(" ")
-		.toLowerCase();
 	const found = result.rows.filter((row) =>
-		title ? row.label.toLowerCase() === title.toLowerCase() : previous.includes(row.label.toLowerCase()),
+		title
+			? row.label.toLowerCase() === title.toLowerCase()
+			: previous.some(
+					(e) => typeof e.body.text === "string" && e.body.text.toLowerCase().includes(row.label.toLowerCase()),
+				),
 	);
-	const target = found?.length === 1 && result.total === result.rows.length ? found[0] : undefined;
+	const target = found.length === 1 && result.total === result.rows.length ? found[0] : undefined;
 	if (!target)
 		return { text: people ? "Which person should I follow up with?" : "Which of your tasks should I update?" };
 	return people

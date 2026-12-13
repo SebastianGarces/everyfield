@@ -36,22 +36,31 @@ export function reminder(text: string) {
 			clean(text),
 		);
 	if (!heading || /\bevery\b/i.test(text)) return null;
+	const action = captured(heading, 1).toLowerCase();
 	const body = captured(heading, 2);
-	const time = clock.exec(body);
-	const words = body.replace(clock, "").trim();
+	const split = action === "remind me" ? /^(.+?) to (.+)$/i.exec(body) : null;
+	const leading = split && dateWords.exec(captured(split, 1).replace(clock, "").trim())?.index === 0 ? split : null;
+	const dated = leading ? captured(leading, 1) : body;
+	const time = clock.exec(dated);
+	const words = dated.replace(clock, "").trim();
 	const date = dateWords.exec(words);
 	if (!date) return null;
-	const subject = words
-		.slice(0, date.index)
-		.replace(/\s+(?:to|due|on|for)$/i, "")
-		.trim();
-	const action = captured(heading, 1).toLowerCase();
-	const kind = action.startsWith("follow")
-		? "follow"
-		: action.startsWith("create") || /^to /i.test(subject)
-			? "create"
-			: "edit";
-	const title = subject.replace(/^(?:to |about |the task |task )/i, "").replace(/^["“]|["”]$/g, "");
+	const subject = leading
+		? "to " + captured(leading, 2)
+		: words
+				.slice(0, date.index)
+				.replace(/\s+(?:to|due|on|for)$/i, "")
+				.trim();
+	const followUp = action === "remind me" && /^to follow[ -]up with /i.test(subject);
+	const kind =
+		action.startsWith("follow") || followUp
+			? "follow"
+			: action.startsWith("create") || /^to /i.test(subject)
+				? "create"
+				: "edit";
+	const title = subject
+		.replace(followUp ? /^to follow[ -]up with /i : /^(?:to |about |the task |task )/i, "")
+		.replace(/^["“]|["”]$/g, "");
 	if (!title && kind !== "edit") return null;
 	return {
 		kind,
@@ -126,13 +135,25 @@ export function deadline(
 	}
 	if (!date) return { question: "What date should I use?" };
 	if (!time) return { due: date };
+	return timedDeadline(zone, date, time, answer, index);
+}
+function timedDeadline(zone: string, date: string, time: string, answer: string, index: number): Deadline {
 	const result = resolveLocal(zone, date, time);
 	if (result.status === "exact") return { due: result.local };
 	const retry = { kind: "time", day: localDate.parse(date) } as const;
 	if (result.status === "ambiguous") {
-		const selected = result.options.find(
-			(o, i) => i === index || answer.endsWith(zoneAbbr(zone, o.instant, "specific").toLowerCase()),
-		);
+		const occurrence = answer.replace(/^the /, "");
+		const supplied = clock.exec(occurrence);
+		const selected = result.options.find((o, i) => {
+			const abbreviation = zoneAbbr(zone, o.instant, "specific").toLowerCase();
+			const order = i === 0 ? "earlier" : "later";
+			return (
+				i === index ||
+				occurrence === abbreviation ||
+				occurrence === order + " " + abbreviation ||
+				(supplied?.index === 0 && wallTime(supplied) === time && supplied[4] === abbreviation)
+			);
+		});
 		if (selected)
 			return {
 				due: result.local,
@@ -144,9 +165,13 @@ export function deadline(
 		};
 	}
 	if (result.status === "nonexistent") {
-		const supplied = clock.exec(answer);
+		const supplied = clock.exec(answer.replace(/^use /, ""));
 		const selected = result.bounds.find(
-			(instant, i) => i === index || (supplied && churchMinute(instant, zone).slice(11) === wallTime(supplied)),
+			(instant, i) =>
+				i === index ||
+				(supplied?.index === 0 &&
+					churchMinute(instant, zone).slice(11) === wallTime(supplied) &&
+					(!supplied[4] || supplied[4] === zoneAbbr(zone, instant, "specific").toLowerCase())),
 		);
 		if (selected) return { due: churchMinute(selected, zone) };
 		return { question: `The clocks skip that time. Do you mean ${result.before} or ${result.after}?`, choice: retry };
