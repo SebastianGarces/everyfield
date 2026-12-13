@@ -14,7 +14,7 @@
 			"answer": [
 				"You have at least 28 committed adults, as Plant Intelligence measured it on Oct 13, 2026.",
 				"2 more people with a commitment need an adult or child classification.",
-				"Until they're classified I can't say whether you're at 30 committed adults.",
+				"The exact total and whether you've reached 30 are both Unknown.",
 				"Only signed commitments count, not a People stage."
 			],
 			"absent": ["38 committed", "40 committed", "criterion is met"]

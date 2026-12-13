@@ -7,7 +7,7 @@ import { KeyValue, KeyValueList } from "@everyfield/ui/display";
 import type { ReactNode } from "react";
 import { Await, createRead, useRead } from "../../components/read.tsx";
 import { visionReport } from "./fetch.ts";
-import { CLASSIFICATION_LABEL, scoreText, type Classification } from "./model.ts";
+import { attendanceCoverage, CLASSIFICATION_LABEL, scoreText, type Classification } from "./model.ts";
 import type { MeetingsReport } from "./server.ts";
 import { loadProblem } from "../../components/read-failed.ts";
 
@@ -136,6 +136,7 @@ function Body({ report, thisYear }: { report: MeetingsReport; thisYear: number }
 						})}
 					</div>
 					<figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">
+						{s ? <span className="basis-full">{attendanceCoverage(s)}</span> : null}
 						{(["first_time", "returning", "core_group"] as const).map((k) => (
 							<span key={k} className="inline-flex items-center gap-1.5">
 								<span aria-hidden="true" className={`size-2 rounded-full ${BAR[k]}`} />

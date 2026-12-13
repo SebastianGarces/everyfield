@@ -349,6 +349,44 @@ const strings = (value: unknown): string[] =>
 
 const CONTEXT_READS = new Set(["calendar.getContext", "calendar.resolve", "communication.templates.list"]);
 
+function firstTimeFollowUps(turn: Turn): Block[] {
+	if (!/\bfirst[ -]time\b.*\bneeds? (?:a )?follow[ -]?up\b/i.test(turn.ask?.text ?? "")) return turn.blocks;
+	const meetingOf = (block: Block) => {
+		if (block.kind !== "result") return null;
+		const { input, operation } = block;
+		if (!input || typeof input !== "object" || !("meetingId" in input) || typeof input.meetingId !== "string")
+			return null;
+		if (operation === "meetings.listAttendance") return input.meetingId;
+		if (operation === "followups.readObligations" && "state" in input && input.state === "open") return input.meetingId;
+		return null;
+	};
+	const guests = new Map<string, Set<string>>();
+	const open = new Set<string>();
+	for (const block of turn.blocks) {
+		const meeting = meetingOf(block);
+		if (!meeting || block.kind !== "result") continue;
+		if (block.operation === "followups.readObligations") {
+			open.add(meeting);
+			continue;
+		}
+		const first = guests.get(meeting) ?? new Set<string>();
+		for (const row of block.result.rows)
+			if (row.kind === "person" && row.fields.presence === "attended" && row.fields.visit === "first time")
+				first.add(row.id);
+		guests.set(meeting, first);
+	}
+	return turn.blocks.flatMap<Block>((block) => {
+		const meeting = meetingOf(block);
+		if (!meeting || block.kind !== "result" || !open.has(meeting)) return block;
+		if (block.operation === "meetings.listAttendance") return [];
+		const first = guests.get(meeting);
+		if (!first) return block;
+		const { result } = block;
+		const rows = result.rows.filter((r) => first.has(String(r.fields.personId)));
+		return { ...block, result: { ...result, rows, total: result.next ? null : rows.length } };
+	});
+}
+
 function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block[] {
 	const reads = blocks.filter((b) => b.kind === "result");
 	const rowKey = (r: SourceRow) => `${r.kind}:${r.id}`;
@@ -442,7 +480,7 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 				break;
 		}
 	}
-	for (const turn of turns.values()) turn.blocks = answering(turn.blocks, inputs);
+	for (const turn of turns.values()) turn.blocks = answering(firstTimeFollowUps(turn), inputs);
 	for (const turn of turns.values()) {
 		const streamed = live[turn.id];
 		if (!streamed || turn.end) continue;

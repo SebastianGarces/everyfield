@@ -2,6 +2,7 @@ import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	attendanceCoverage,
 	classificationCount,
 	DEFAULT_QUERY,
 	evaluationIssues,
@@ -117,4 +118,9 @@ test("an RSVP an Admin corrected names that Admin and when, in the church's time
 		"set by an Admin",
 	);
 	assert.equal(rsvpSourceText({ rsvpSource: "token", rsvpAt: at, rsvpBy: null }, "America/Chicago"), "from their link");
+});
+
+test("INV-counts: the attendance caption counts all final records beyond the 12 displayed meetings", () => {
+	assert.equal(attendanceCoverage({ held: 15, finalized: 13 }), "13 of 15 meetings have attendance recorded.");
+	assert.equal(attendanceCoverage({ held: 3, finalized: 2 }), "2 of 3 meetings have attendance recorded.");
 });

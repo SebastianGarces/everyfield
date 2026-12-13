@@ -781,6 +781,9 @@ export function compileContext(input: {
 	const refs = input.references.slice(0, LIMITS.references);
 	const goal = input.launchTeamGoal ?? null;
 	const ops = new Set(input.catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
+	const teamFigures =
+		ops.has("teams.health") && /\b(teams?|ministr(?:y|ies)|training|serving|committed adults?)\b/i.test(input.text);
+	const householdList = ops.has("people.listPeople") && /\bhouseholds?\b/i.test(input.text);
 	const guidance =
 		input.settingsGuidance === false
 			? []
@@ -791,6 +794,19 @@ export function compileContext(input: {
 					].join("\n"),
 					roleRule(input.actor, input.residency ?? null, goal),
 					churchRule(input.actor, ops.has("launch.readCountdown")),
+					teamFigures || householdList ? `Church day: ${churchDay(input.now, input.zone)}.` : "",
+					householdList ? "Date the list of people without a household with the church day." : "",
+					teamFigures
+						? [
+								"Date staffing and training with the church day and attendance with its meeting window. Give the measured figures even without a published assessment.",
+								"For leader gaps use teams.staffingSummary and list only leaderStatus none. For unfinished training find the required program and list only its saved participants with complete no. Leave unrelated screening out.",
+								"For service across teams use teams.personTeamCounts with the requested minimum. Give names and counts. Explain that this is a prompt to check in and a count cannot diagnose burnout.",
+								"When exact is null for committed adults, both the exact total and goal comparison must say Unknown, even if the criterion field says not met. Otherwise compare exact with target and give any shortfall.",
+							].join("\n")
+						: "",
+					ops.has("launch.readWorkspace") && ops.has("intelligence.readExitCriteria")
+						? "For launch readiness include intelligence.readExitCriteria for the evidence behind each phase status. Date readiness and open milestone lists with today from launch.readWorkspace, independent of task due dates. Give each criterion’s reading and mark missing readings Unknown. Readiness is the planter's call. For remaining milestones name each linked open task's assignees or say Unassigned. A dated move uses launch.schedule with the user's reason. Only an undated postponement clears the countdown."
+						: "",
 				];
 	const { role } = input.actor;
 	const writes = input.catalog.reviewedWrites.length > 0;
