@@ -347,8 +347,8 @@ test("INV-census: the fourth check has a full attempt and retry even if both hol
 	assert.ok(Number.isFinite(cutoff));
 	const hang = (run) => run.hangUntilTheLimit();
 	for (const wait of [0, 2 * limit]) {
-		// The fixture clock starts at admission.
-		const census = fakeCensus(["slow"], { limit, deadline: cutoff - setup - wait });
+		const remainingAtAdmission = cutoff - setup - wait;
+		const census = fakeCensus(["slow"], { limit, deadline: remainingAtAdmission });
 		await assert.rejects(census.drive([hang, hang]), /timed out under load after its retry/);
 		assert.equal(census.elapsed(), 2 * limit);
 	}
