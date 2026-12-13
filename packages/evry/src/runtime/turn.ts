@@ -3,6 +3,7 @@ import { reminderTurn, type Pending } from "./reminder.ts";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
+import { teamComparison } from "../adapters/oversight/reads/index.ts";
 import { ownerZone } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { stepPointer } from "../adapters/tasks/reads/upnext.ts";
@@ -97,6 +98,7 @@ async function run(
 	let lost = false;
 	let stop: StopReason = "completed";
 	let failure: EvryRefusal | null = null;
+	let teamSharing: string | undefined;
 	let text = "";
 	let pending = "";
 	let deadline: Pending | undefined;
@@ -155,7 +157,7 @@ async function run(
 		stop = "failed";
 		abort.abort("failed");
 	};
-	const finish = async (): Promise<RunOutcome> => {
+	const finish = async (awaitingPlant?: boolean): Promise<RunOutcome> => {
 		if (lost) return "lost";
 		const failed = stop === "failed";
 		const sequence = await appendEvent(
@@ -167,6 +169,8 @@ async function run(
 				state: failed ? "failed" : stop === "completed" || stop === "policy_boundary" ? "completed" : "stopped",
 				reason: stop,
 				...(deadline && { deadline }),
+				awaitingPlant,
+				teamSharing,
 				text,
 				usage: { ...usage, toolCalls, ...(meter && { costMicroUsd: meter.charged() }) },
 				...(failed ? { error: projectError(failure) } : {}),
@@ -198,6 +202,27 @@ async function run(
 
 		const request = turn.message.body.text;
 
+		const recent = async () => {
+			const history = await loadHistory(db, lease, turn.conversation_id, actor);
+			if (!history) throw new EvryRefusal("access_denied");
+			return history;
+		};
+		const networkHistory = actor.contextKind === "sending_network" && actor.role ? await recent() : undefined;
+		if (networkHistory) {
+			const answer = await teamComparison(
+				db,
+				actor,
+				request,
+				turn.message.body.references,
+				networkHistory.at(-1)?.body.awaitingPlant === true,
+			);
+			if (answer) {
+				text = answer.text;
+				teamSharing = answer.teamSharing;
+				await save("assistant_text", { text, teamSharing });
+				return await finish(answer.awaitingPlant);
+			}
+		}
 		const classified = await classifyRequest(model, request, abort.signal).catch((error) => {
 			throw abort.signal.aborted ? error : new EvryRefusal("model_unavailable");
 		});
@@ -229,12 +254,7 @@ async function run(
 
 		const zone = await traced("zone", () => ownerZone(db, actor));
 		const now = deps.now?.() ?? new Date();
-		const recent = async () => {
-			const history = await loadHistory(db, lease, turn.conversation_id, actor);
-			if (!history) throw new EvryRefusal("access_denied");
-			return history;
-		};
-		const initial = await recent();
+		const initial = networkHistory ?? (await recent());
 		const previous = initial.findLast((e) => e.kind === "user_message")?.body.text;
 		const meetingPlanning = meetingRequest(request) || (typeof previous === "string" && meetingRequest(previous));
 		const turnActor = { ...actor, meetingPlanning };

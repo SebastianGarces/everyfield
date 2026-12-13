@@ -1,7 +1,7 @@
 "use client";
 
 import { MailValidation01Icon } from "@hugeicons/core-free-icons";
-import { EvryBot, useHydrated } from "@everyfield/ui/foundations";
+import { createDebouncer, EvryBot, useHydrated } from "@everyfield/ui/foundations";
 import { Sheet, StatePanel } from "@everyfield/ui/controls";
 import { Suspense, useState, type ReactNode } from "react";
 import { lazyModule, LoadFailed, Opened, useLazyModule, type Failure } from "@/components/lazy";
@@ -33,6 +33,7 @@ function holdDraft(draft: string | null) {
 
 const PORT: EvryPort = {
 	...api,
+	scheduleLive: (publish) => createDebouncer(1000 / 60).run(publish),
 	stageAvatar,
 	putFile,
 	heldDraft,
