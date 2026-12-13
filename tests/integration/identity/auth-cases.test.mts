@@ -872,18 +872,23 @@ test("AC:AUTH-006 a pending account or church deletion cancels only with a nativ
 			assert.equal(reply.status, "ok", JSON.stringify(reply));
 			return witnessOf(subject.id);
 		};
-		const ordinary = async () => {
-			const viewer = await readViewer(f.db, sessionId.parse(owner.session));
-			if (kind === "account") return viewer?.authority != null;
-			const actor = await gatedTransaction(f.db, (tx) =>
-				currentActor(tx, sessionId.parse(owner.session), { kind: "plant", id: tenantId.parse(P.id) }, false),
-			);
-			return actor.status === "active";
-		};
+		const ordinary = (at: string) =>
+			frozenAt(at, async () => {
+				const viewer = await readViewer(f.db, sessionId.parse(owner.session));
+				if (kind === "account") return viewer?.authority != null;
+				const actor = await gatedTransaction(f.db, (tx) =>
+					currentActor(tx, sessionId.parse(owner.session), { kind: "plant", id: tenantId.parse(P.id) }, false),
+				);
+				return actor.status === "active";
+			});
 		const requested = await ask();
 		assert.deepEqual([requested.state, new Date(requested.cancel_until).toISOString()], ["pending_deletion", deadline]);
 		const request = { subject, requestId: requested.request_id };
-		assert.equal(await ordinary(), false, `${kind}: the ordinary session is closed while the deletion is pending`);
+		assert.equal(
+			await ordinary(str(given.requested_at)),
+			false,
+			`${kind}: the ordinary session is closed while the deletion is pending`,
+		);
 		if (kind === "account") assert.equal(await liveUser(owner.cookie), null, "and revoked");
 		const open = async (at: string) => {
 			instant(at);
@@ -928,20 +933,21 @@ test("AC:AUTH-006 a pending account or church deletion cancels only with a nativ
 					1,
 					"its purge is due but delayed",
 				);
-				assert.equal(await ordinary(), expected.ordinary_data_allowed, `${kind} ${at}: ordinary data`);
+				assert.equal(await ordinary(at), expected.ordinary_data_allowed, `${kind} ${at}: ordinary data`);
 			} else
 				assert.equal(
-					await ordinary(),
+					await ordinary(at),
 					expected.ordinary_data_before_cancel,
 					`${kind}: no ordinary data before the cancel`,
 				);
 		}
 		assert.equal((await witnessOf(subject.id)).state, "cancelled");
-		owner = await nativeLogin(owner);
-		assert.equal(await ordinary(), true, `${kind}: a new sign-in reads ordinary data again once cancelled`);
+		const before = steps[0]!.clock.now;
+		instant(before);
+		owner = await frozenAt(before, () => nativeLogin(owner));
+		assert.equal(await ordinary(before), true, `${kind}: a new sign-in reads ordinary data again once cancelled`);
 		const again = await ask();
 		assert.notEqual(again.request_id, request.requestId);
-		const before = steps[0]!.clock.now;
 		const stale = await untouched(f.admin, async () => ({
 			oldProof: await cancel(before, proofs.at(-1)!, { subject, requestId: again.request_id }),
 			oldRequest: await cancel(before, proofs.at(-1)!),
