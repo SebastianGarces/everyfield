@@ -902,8 +902,7 @@ function meetingsStep(
 	if (!canRead) return null;
 	const proposeTool = tools?.find((t) => t.name === "propose_change");
 	const can = (op: string) => !!proposeTool && JSON.stringify(proposeTool).includes(op);
-	const earlierTexts = earlierUserTexts(prompt);
-	const earlier = earlierTexts.join("\n");
+	const earlier = earlierUserTexts(prompt).join("\n");
 	const scores = SCORE_WORDS.map((w) => Number(new RegExp(`\\b${w}\\s*(\\d)\\b`, "i").exec(text)?.[1]));
 	const scored = scores.every((n) => n >= 1 && n <= 5) && /\bscore last night'?s vision meeting\b/i.test(earlier);
 	const deleting = /\bdelete\b/i.test(text) && !can("meetings.delete");

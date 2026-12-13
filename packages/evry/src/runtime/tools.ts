@@ -138,13 +138,12 @@ export function resultForModel(resultId: number, result: SourceResult): ModelRep
 		if (JSON.stringify([...rows, row]).length > LIMITS.sectionChars - 1_000) break;
 		rows.push(row);
 	}
-	const shortened = () => scrub(JSON.stringify({ ...value, rows, truncatedRows: result.rows.length - rows.length }));
-	let bounded = shortened();
-	while (bounded.length > LIMITS.sectionChars && rows.length) {
+	for (;;) {
+		const bounded = scrub(JSON.stringify({ ...value, rows, truncatedRows: result.rows.length - rows.length }));
+		if (bounded.length <= LIMITS.sectionChars) return JSON.parse(bounded);
+		if (!rows.length) return { resultId, error: "result_too_large" };
 		rows.pop();
-		bounded = shortened();
 	}
-	return bounded.length <= LIMITS.sectionChars ? JSON.parse(bounded) : { resultId, error: "result_too_large" };
 }
 
 const REVIEW_STATUS: Record<Proposal["status"], string> = {
