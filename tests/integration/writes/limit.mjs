@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { loadavg } from "node:os";
 import { join } from "node:path";
@@ -167,29 +167,34 @@ export function checkElapsed(pid = process.pid) {
 	}
 }
 
-function killTree(root) {
+export function killTree(root) {
 	const frozen = new Set();
-	for (let found = [root]; found.length; found = childrenOf(frozen).filter((pid) => !frozen.has(pid)))
-		for (const pid of found) {
-			frozen.add(pid);
-			signal(pid, "SIGSTOP");
-		}
-	for (const pid of frozen) signal(pid, "SIGKILL");
+	try {
+		for (let found = [root]; found.length; found = childrenOf(frozen).filter((pid) => !frozen.has(pid)))
+			for (const pid of found) {
+				frozen.add(pid);
+				sendSignal(pid, "SIGSTOP");
+			}
+	} finally {
+		for (const pid of frozen) sendSignal(pid, "SIGKILL");
+	}
 }
 
 function childrenOf(parents) {
-	return execFileSync("ps", ["-Ao", "pid=,ppid="], { encoding: "utf8" })
-		.trim()
-		.split("\n")
-		.map((line) => line.trim().split(/\s+/).map(Number))
-		.filter(([, parent]) => parents.has(parent))
-		.map(([pid]) => pid);
+	const { error, status, stdout, stderr } = spawnSync("pgrep", ["-P", [...parents].join(",")], { encoding: "utf8" });
+	if (error) throw error;
+	if (status === 1) return [];
+	if (status !== 0) throw Error("Cannot list census children: " + stderr);
+	const children = stdout.trim().split(/\s+/).map(Number);
+	if (!children.every((pid) => Number.isSafeInteger(pid) && pid > 1)) throw Error("Invalid census child PID");
+	return children;
 }
 
-function signal(pid, name) {
+export function sendSignal(pid, name) {
 	try {
-		process.kill(pid, name);
+		return process.kill(pid, name);
 	} catch (error) {
 		if (error.code !== "ESRCH") throw error;
+		return false;
 	}
 }

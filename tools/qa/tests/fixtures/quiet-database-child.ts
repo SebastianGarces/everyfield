@@ -9,11 +9,10 @@ if (mode === "fail")
 		started();
 		throw new Error("the QA test failed");
 	});
-else if (mode === "parent") {
-	spawn(process.execPath, [import.meta.filename, "wait"], { stdio: ["pipe", "inherit", "inherit"] });
-	setInterval(() => {}, 60_000);
-} else {
+else {
 	process.stdin.on("end", () => process.exit(0)).resume();
-	started();
-	setInterval(() => {}, 60_000);
+	if (mode === "parent") {
+		const child = spawn(process.execPath, [import.meta.filename, "wait"], { stdio: ["pipe", "inherit", "inherit"] });
+		child.on("exit", (code) => process.exit(code ?? 1));
+	} else started();
 }

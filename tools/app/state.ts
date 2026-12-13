@@ -79,9 +79,7 @@ export type LocalApp = {
 	phase: string;
 	startedAt: string;
 	pid?: number;
-	pidStart?: string;
-	upPid?: number;
-	upStart?: string;
+	launchId?: string;
 	fingerprint?: string;
 	readyMs?: number;
 };
