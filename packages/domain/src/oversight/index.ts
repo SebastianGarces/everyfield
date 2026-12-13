@@ -205,7 +205,9 @@ const SECTIONS = {
 	},
 	ministryTeams: {
 		share: "share_ministry_teams",
-		body: (p: SQL) => sql`SELECT (${staffingCounts(p)}) || (${trainingCounts(p)})`,
+		body: (p: SQL) => sql`SELECT jsonb_build_object(
+			'teams', (SELECT count(*)::int FROM team t WHERE t.plant_id=${p} AND t.archived_at IS NULL))
+			|| ${staffingCounts(p)} || (${trainingCounts(p)})`,
 		parse: (raw: unknown) => {
 			const r = C.teamCounts.parse(raw);
 			return r.teams ? r : null;

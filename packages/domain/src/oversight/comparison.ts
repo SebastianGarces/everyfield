@@ -8,8 +8,7 @@ import { readFlags } from "../flags/index.ts";
 import { linkActive, type Reader } from "../organizations/core.ts";
 import { compatible } from "../teams/training/reads.ts";
 
-export const staffingCounts = (p: SQL) => sql`SELECT jsonb_build_object(
-	'teams', (SELECT count(*)::int FROM team t WHERE t.plant_id=${p} AND t.archived_at IS NULL),
+export const staffingCounts = (p: SQL) => sql`jsonb_build_object(
 	'roles', (SELECT count(*)::int FROM team_role r JOIN team t ON t.id=r.team_id AND t.archived_at IS NULL
 		WHERE r.plant_id=${p} AND r.retired_at IS NULL),
 	'rolesFilled', (SELECT count(*)::int FROM team_role r JOIN team t ON t.id=r.team_id AND t.archived_at IS NULL
@@ -33,7 +32,7 @@ const plant = z.object({
 	id: z.uuid(),
 	name: z.string(),
 	shared: z.boolean(),
-	staffing: teamCounts.pick({ teams: true, roles: true, rolesFilled: true }).nullable(),
+	staffing: teamCounts.pick({ roles: true, rolesFilled: true }).nullable(),
 	training: teamCounts.pick({ trainingAssigned: true, trainingComplete: true }).nullable(),
 });
 type Plant = z.infer<typeof plant>;
