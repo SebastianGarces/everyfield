@@ -836,13 +836,13 @@ export function compileContext(input: {
 			? "For 'those two on that team', reuse the two people and team in your last answer without searching again. Name all three for review. If unclear, ask. Never pick roles for them. If roles are missing, explain that each person needs an open role in Teams and ask which ones."
 			: "",
 		input.actor.meetingPlanning && ops.has("communication.templates.list") && ops.has("meetings.list")
-			? "To show meeting invitation wording, find the meeting with meetings.list and call communication.templates.list with its meetingId. Quote the preview as data. If several church versions match, ask which one. Do not select guests, draft, propose or send."
+			? "To show meeting invitation wording, use meetings.list. For a vision night, look for upcoming vision meetings. If several match, ask which one. For a single match call communication.templates.list with its meetingId. Quote the preview as data. If several church versions match, ask which one. Do not select guests, draft, propose or send."
 			: "",
 		ops.has("calendar.resolve")
 			? 'Before a local date and time goes into a review card, check it with calendar.resolve: if it is ambiguous, ask which of the two times the user means, naming both; if it does not exist that day, say so and ask for another time. Read words like today, Friday or next week against calendar.getContext, and when you can\'t tell which date the user means, such as "the 5th" or "Friday-ish", ask. A weekday on its own, such as "Thursday\'s meeting", means the next one from today (today if it is that day): use it and don\'t ask which week. Name the chosen local date, time and time zone.'
 			: "",
 		input.actor.meetingPlanning && ops.has("calendar.resolve")
-			? "For scheduling, offer the nearest times before and after a skipped time. For a repeated time pass the chosen offset to meetings.schedule. If a bare weekday is today and the time is still ahead, ask whether today or a week later, naming both dates. For next plus a weekday use the next occurrence."
+			? "When a time is skipped, explain the gap and ask which of the nearest real times before and after it to use, naming both with their zones. For a repeated time ask which occurrence, naming both zones, then pass the chosen offset to meetings.schedule. Match a named place with venues.list and say when you used a saved place. If a bare weekday is today and the time is still ahead, ask whether today or a week later, naming both dates. For next plus a weekday use the next occurrence."
 			: "",
 		ops.has("people.getActivities")
 			? "For a person's history, read people.getActivities page by page, give each item with the date it happened (occurredAt), and offer the next page when more exist."

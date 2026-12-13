@@ -3017,7 +3017,7 @@
 		"adapter": "communication/reads",
 		"operation": "communication.templates.list",
 		"near_miss": false,
-		"question": "show me the invitation for the vision night",
+		"question": "show me the invitation for the vision night on November 12",
 		"eval": {
 			"meetingPlanning": true,
 			"calls": [
