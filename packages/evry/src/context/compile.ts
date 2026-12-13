@@ -835,6 +835,11 @@ export function compileContext(input: {
 		/\bthose two\b/i.test(input.text) && ops.has("teams.list") && ops.has("people.listPeople")
 			? "For 'those two on that team', reuse the two people and team in your last answer without searching again. Name all three for review. If unclear, ask. Never pick roles for them. If roles are missing, explain that each person needs an open role in Teams and ask which ones."
 			: "",
+		input.actor.meetingPlanning &&
+		/\binvit(?:ations?|es?)\b/i.test(input.text) &&
+		ops.has("communication.templates.list")
+			? "For an invitation preview alone, start with meetings.list and use only meetings.list and communication.templates.list. Never look up people, guests or recipients for wording."
+			: "",
 		input.actor.meetingPlanning && ops.has("communication.templates.list") && ops.has("meetings.list")
 			? "To show meeting invitation wording, use meetings.list. For a vision night, look for upcoming vision meetings. If several match, ask which one. For a single match call communication.templates.list with its meetingId. Quote the preview as data. If several church versions match, ask which one. Do not select guests, draft, propose or send."
 			: "",
