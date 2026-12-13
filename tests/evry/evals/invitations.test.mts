@@ -306,6 +306,32 @@ const CHECKS: Record<
 	},
 };
 
+test("AC:GAP-EVR-428 preview uses the saved church wording and meeting details without choosing guests or sending", async () => {
+	const owner = await actorOf("owner");
+	const [night] = await meetingOf("Vision night", "2026-10-15");
+	const template = randomUUID();
+	await admin.execute(sql`UPDATE meeting SET venue_name='Coffee shop' WHERE id=${night!.id}`);
+	try {
+		const before = await effects();
+		for (const custom of [false, true]) {
+			if (custom)
+				await admin.execute(
+					sql`INSERT INTO message_template(id,plant_id,name,category,meeting_type,subject,body_html,body_text) VALUES(${template},${plant},'Our vision','meeting_invitation','vision_meeting','Gather with us','<p>Bring your neighbors!</p>','Bring your neighbors!')`,
+				);
+			const preview = await ask(owner, "show me the invitation for the vision night");
+			assert.deepEqual(preview.reads, ["meetings.list", "communication.templates.list"]);
+			assert.deepEqual(preview.proposals, []);
+			assert.match(preview.answer, /Vision night.*Thu, Oct 15, 2026, 6:30 PM CT.*Coffee shop/s);
+			assert.equal(preview.answer.includes("Bring your neighbors!"), custom);
+			assert.equal(preview.answer.includes("We'd love to see you there."), !custom);
+			assert.deepEqual(await effects(), before);
+		}
+	} finally {
+		await admin.execute(sql`DELETE FROM message_template WHERE id=${template}`);
+		await admin.execute(sql`UPDATE meeting SET venue_name=null WHERE id=${night!.id}`);
+	}
+});
+
 test("AC:PREP-04 AC:INH-MEETINGS-08 INV-evry-recipes: every multi-step request passes on the scripted model with one review, no effect before approval and a fresh approval on reuse", async () => {
 	let conversation: string | undefined;
 	for (const c of cases) {

@@ -89,6 +89,7 @@ export type ReadAdapter<I> = {
 		native: NativePorts | null,
 		loaded?: unknown,
 		mail?: MailPort | null,
+		now?: Date,
 	): Promise<SourceResult>;
 };
 

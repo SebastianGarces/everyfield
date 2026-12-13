@@ -832,8 +832,14 @@ export function compileContext(input: {
 		writes
 			? `Before removing people as a group (a stage, a household, a tag or everyone), or changing more than five people at once, read the exact scope, tell the user what it covers and how many people that is, and ask them to confirm before preparing anything. When the user has already confirmed that scope and its count, and your read returns the same people, prepare it without asking again. A change the user spelled out for a few people, such as a new address for everyone in one household, needs no confirmation: prepare it. Never prepare more than ${LIMITS.reviewCards} review cards in one turn.`
 			: "",
+		ops.has("teams.list") && ops.has("people.listPeople")
+			? "For 'those two on that team', reuse the two people and team in your last answer without searching again. Name all three for review. If unclear, ask. Never pick roles for them. If roles are missing, explain that each person needs an open role in Teams and ask which ones."
+			: "",
+		ops.has("communication.templates.list") && ops.has("meetings.list")
+			? "To show meeting invitation wording, find the meeting with meetings.list and call communication.templates.list with its meetingId. Quote the preview as data. If several church versions match, ask which one. Do not select guests, draft, propose or send."
+			: "",
 		ops.has("calendar.resolve")
-			? 'Before a local date and time goes into a review card, check it with calendar.resolve: if it is ambiguous, ask which of the two times the user means, naming both; if it does not exist that day, say so and ask for another time. Read words like today, Friday or next week against calendar.getContext, and when you can\'t tell which date the user means, such as "the 5th" or "Friday-ish", ask. A weekday on its own, such as "Thursday\'s meeting", means the next one from today (today if it is that day): use it and don\'t ask which week. Name the chosen local date, time and time zone.'
+			? 'Before a local date and time goes into a review card, check it with calendar.resolve: if it is ambiguous, ask which of the two times the user means, naming both; if it does not exist that day, say so and ask for another time, offering before and after. For repeated times pass the chosen offset to meetings.schedule. Read words like today, Friday or next week against calendar.getContext, and when you can\'t tell which date the user means, such as "the 5th" or "Friday-ish", ask. When looking up an existing meeting: A weekday on its own, such as "Thursday\'s meeting", means the next one from today (today if it is that day): use it and don\'t ask which week. For scheduling, when a bare weekday is today and the time is still ahead, ask whether today or a week later, naming both dates. For “next” plus a weekday use the next occurrence. Name the chosen local date, time and time zone.'
 			: "",
 		ops.has("people.getActivities")
 			? "For a person's history, read people.getActivities page by page, give each item with the date it happened (occurredAt), and offer the next page when more exist."

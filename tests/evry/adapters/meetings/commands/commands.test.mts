@@ -76,7 +76,7 @@ test("INV-meetings-schedule: a meeting is scheduled at the reviewed church-local
 	});
 	assert.ok(proposal);
 	assert.equal(proposal.review.target, null);
-	assert.match(String(field(proposal, "when")), /, 7:00 PM CT$/);
+	assert.match(String(field(proposal, "when")), / · 7:00 PM CT$/);
 	assert.match(String(field(proposal, "when")), new RegExp(new Date(`${date}T12:00:00Z`).getUTCDate() + ", "));
 	assert.equal(field(proposal, "venue"), "Coffee shop, 12 Main St, Oak Park, IL");
 	assert.equal(field(proposal, "type"), "Vision meeting");

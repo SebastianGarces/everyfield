@@ -207,6 +207,7 @@ async function run(
 		}
 
 		const zone = await traced("zone", () => ownerZone(db, actor));
+		const now = deps.now?.() ?? new Date();
 		const compile = async () => {
 			const history = await loadHistory(db, lease, turn.conversation_id, actor);
 			if (!history) throw new EvryRefusal("access_denied");
@@ -219,7 +220,7 @@ async function run(
 				history,
 				text: request,
 				references,
-				now: deps.now?.() ?? new Date(),
+				now,
 				zone,
 				state,
 				residency,
@@ -307,7 +308,16 @@ async function run(
 			let result: SourceResult | undefined;
 			for (let attempt = 0; result === undefined; attempt++) {
 				try {
-					result = await invokeRead(db, fresh, adapter, input, deps.native ?? null, filesOf(fresh), deps.mail ?? null);
+					result = await invokeRead(
+						db,
+						fresh,
+						adapter,
+						input,
+						deps.native ?? null,
+						filesOf(fresh),
+						deps.mail ?? null,
+						now,
+					);
 				} catch (error) {
 					if (error instanceof EvryRefusal && ATTACHMENT_REFUSALS.has(error.code)) return { error: error.code };
 					if (error instanceof EvryRefusal && error.problem) return { error: error.code, problem: error.problem };

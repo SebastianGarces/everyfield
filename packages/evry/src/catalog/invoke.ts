@@ -15,6 +15,7 @@ export async function invokeRead<I>(
 	native: NativePorts | null = null,
 	files?: ConversationFiles,
 	mail: MailPort | null = null,
+	now?: Date,
 ): Promise<SourceResult> {
 	if (!adapter.allowed(actor)) throw new EvryRefusal("access_denied");
 	const loaded = adapter.load
@@ -29,6 +30,6 @@ export async function invokeRead<I>(
 		: undefined;
 	return gatedTransaction(db, async (tx) => {
 		await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${LIMITS.readTimeoutMs}`));
-		return adapter.invoke(tx, actor, input, native, loaded, mail);
+		return adapter.invoke(tx, actor, input, native, loaded, mail, now);
 	});
 }

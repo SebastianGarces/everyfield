@@ -34,7 +34,7 @@ import {
 	leftOutPeople,
 	recipientNames,
 } from "../../communication/audience.ts";
-import { day, id, meeting, ownerOrAdmin, value } from "../shared.ts";
+import { day, id, meeting, ownerOrAdmin, standardBody, value } from "../shared.ts";
 
 const GROUPS = ["core_group", "launch_team", "leaders", "prospects"] as const;
 const audience = z.strictObject({
@@ -164,9 +164,6 @@ async function meetingFacts(actor: EvryActor, plan: Plan, context: ReviewContext
 	};
 	return { facts, saved: { kind: "new" as const, input } };
 }
-
-const standardBody = (s: Shown) =>
-	`Hi {{name}},\n\nYou're invited to ${s.title} on ${s.when}${s.venue ? ` at ${s.venue}` : ""}. We'd love to see you there.`;
 
 const classifiedRow = z.strictObject({
 	guests: z.array(z.strictObject({ id: z.uuid(), name: z.string() })),

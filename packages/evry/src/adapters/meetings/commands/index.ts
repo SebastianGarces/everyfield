@@ -1,4 +1,4 @@
-import { localDateTime, resolveCalendar, timeZone } from "@everyfield/contracts/common";
+import { churchTime, localDateTime, resolveCalendar, timeZone } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/meetings";
 import type { MeetingsReply } from "@everyfield/contracts/meetings";
 import type { Transaction } from "@everyfield/db/client";
@@ -219,11 +219,18 @@ const reason = c.reason;
 const sectionText = (s: { title: string; minutes: number }) => `${s.title} (${s.minutes} min)`;
 const clock = z.string().regex(/^\d{2}:\d{2}$/);
 
+function offsetSeconds(offset: string) {
+	return (offset.startsWith("-") ? -1 : 1) * (Number(offset.slice(1, 3)) * 3600 + Number(offset.slice(4)) * 60);
+}
 const scheduleInput = z.strictObject({
 	type: c.meetingType,
 	title: z.string().trim().min(1).max(200).optional(),
 	date: day,
 	time: clock,
+	offset: z
+		.string()
+		.regex(/^[+-]\d{2}:[0-5]\d$/)
+		.optional(),
 	venueId: venueId.optional(),
 	teamId: id.optional(),
 	subtype: c.meetingSubtype.optional(),
@@ -233,7 +240,7 @@ const scheduleInput = z.strictObject({
 export const schedule = write({
 	operation: "meetings.schedule",
 	description:
-		"A new meeting at a church-local date and 24-hour time, at a saved venue from venues.list. \"Next <weekday>\" can mean this week's or the following week's: ask which date (name both) before proposing.",
+		"A new meeting at a church-local date and 24-hour time, at a saved venue from venues.list if specified. For a repeated time use only the offset the user picked from calendar.resolve. For a bare weekday that is today with a time still ahead, ask whether today or a week later, naming both dates.",
 	input: scheduleInput,
 	member: true,
 	async prepare(db, actor, i) {
@@ -247,6 +254,7 @@ export const schedule = write({
 					...(i.title ? { title: i.title } : {}),
 					date: i.date,
 					time: i.time,
+					...(i.offset ? { offsetSeconds: offsetSeconds(i.offset) } : {}),
 					venue: i.venueId ? { kind: "existing", venueId: i.venueId } : { kind: "none" },
 					...(i.teamId ? { teamId: i.teamId } : {}),
 					...(i.subtype ? { subtype: i.subtype } : {}),
@@ -258,6 +266,7 @@ export const schedule = write({
 				type: i.type,
 				date: i.date,
 				time: i.time,
+				repeated: !!i.offset,
 				zone: await ownerZone(db, actor),
 				venue: venue?.status === "available" ? venue.venue : null,
 			},
@@ -269,12 +278,14 @@ export const schedule = write({
 		created("when", localWhenText(`${facts.date}T${facts.time}`, facts.zone)),
 		created("venue", facts.venue?.name ?? null),
 	],
-	changes: ({ value: v }: { value: MeetingResult }) => {
+	changes: ({ value: v, prepared }) => {
 		const m = v.meeting;
+		const repeated = prepared.facts.repeated;
+		const when = churchTime(m.startsAt, m.zone, 0, repeated ? "specific" : "generic");
 		return [
 			created("type", TYPE_LABEL[m.type]),
 			created("title", m.displayTitle),
-			created("when", localWhen(m.startsAt, m.zone)),
+			created("when", repeated ? `${when} (${new Date(m.startsAt).toISOString().slice(11, 16)} UTC)` : when),
 			created("venue", venueText(m.venue)),
 			...(m.team ? [created("team", m.team.name)] : []),
 			created("status", STATUS[m.status]),

@@ -368,6 +368,10 @@ export function ReviewCard({
 	const headRef = useFocusRequest(key, keepFocus);
 	const reviseRef = useFocusRequest<HTMLButtonElement>(closes);
 
+	const prepared =
+		view === "pending" && review && isInvitation(review.operation) && !review.review.refusal && !review.stale
+			? "Invitation prepared. No changes saved or email sent yet."
+			: null;
 	const done = view === "cancelled" ? CANCELED_LINE : view === "completed" && review ? doneText(review, zone) : null;
 	const why = note(view, review, r.lapsed, unknown);
 	const base = view === "loading" || view === "lost" ? HEAD.pending : HEAD[view];
@@ -556,9 +560,9 @@ export function ReviewCard({
 	return (
 		<>
 			{card}
-			{done ? (
-				<p data-done={proposalId} className="break-words">
-					{done}
+			{done || prepared ? (
+				<p data-done={done ? proposalId : undefined} className="break-words">
+					{done ?? prepared}
 				</p>
 			) : null}
 		</>

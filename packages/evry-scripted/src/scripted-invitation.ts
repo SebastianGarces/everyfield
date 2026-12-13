@@ -86,6 +86,29 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 	const start = lastUser(prompt);
 	const before = prompt.slice(0, start).findLast((m) => m.role === "user");
 	const pickedFor = before && !SET_UP.test(text) && text.trim().length <= 60 ? SET_UP.exec(textOf(before)) : null;
+	if (/show me the invitation for (?:the )?vision (?:night|meeting)/i.test(text)) {
+		const outputs = turnOutputs(prompt);
+		const unavailable =
+			"I can't preview that invitation yet. Check the meeting in Meetings and the wording in Messages.";
+		if (!has("meetings_read") || !has("communication_read") || outputs.at(-1)?.error) return say(unavailable);
+		if (!outputs.length)
+			return call("meetings_read", {
+				operation: "meetings.list",
+				input: { window: "upcoming", types: ["vision_meeting"], statuses: ["planning", "ready"], limit: 1 },
+			});
+		const next = rowsOf(outputs[0], "meeting")[0];
+		if (!next) return say(unavailable);
+		if (outputs.length === 1)
+			return call("communication_read", { operation: "communication.templates.list", input: { meetingId: next.id } });
+		const facts = outputs[1]?.facts as { preview?: string; chooseTemplate?: boolean } | undefined;
+		if (facts?.chooseTemplate)
+			return say(
+				`Which invitation do you mean? ${rowsOf(outputs[1], "template")
+					.map((t) => t.label)
+					.join(", ")}`,
+			);
+		return facts?.preview ? say(facts.preview, "", "No guests selected. Nothing sent.") : say(unavailable);
+	}
 	const invite = INVITE.exec(text);
 	const setUp = SET_UP.exec(text) ?? pickedFor;
 	const follow = FOLLOW.exec(text);
