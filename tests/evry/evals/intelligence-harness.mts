@@ -50,9 +50,13 @@ export function harness(
 		const viewer = await readViewer(db, session as never);
 		return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
 	};
-	async function ask(actor: EvryActor, text: string) {
+	async function ask(actor: EvryActor, text: string, page?: string) {
 		const conversationId = (await createConversation(db, actor, { requestKey: randomUUID() })).id;
-		await submitTurn(db, actor, conversationId, { requestKey: randomUUID(), text, references: [] });
+		await submitTurn(db, actor, conversationId, {
+			requestKey: randomUUID(),
+			text,
+			references: page ? [{ kind: "page", route: page }] : [],
+		});
 		const [claim] = await claimDue(db, ["assistant_turn"], 1, 240);
 		assert.ok(claim, "the turn is queued");
 		const outcome = await runTurn(

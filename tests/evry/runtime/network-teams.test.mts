@@ -21,7 +21,7 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 			VALUES(${id},${organization},now(),true,false,false,false,false,false,false)`);
 		const foreign = await f.organization("sending_network");
 		await link((await f.plant({ name: "Foreign" })).id, foreign.id);
-		const other = await f.plant({ name: "Zion" });
+		const other = await f.plant({ name: "Zion Point (QA)" });
 		for (const [id, roles, assigned, completed] of [
 			[f.tenant.id, 4, 2, 1],
 			[other.id, 2, 8, 8],
@@ -52,7 +52,28 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 				assert.match(clarify, /Which church plant/);
 				assert.equal((await ask("Foreign")).answer, clarify);
 				assert.equal((await ask("Unknown")).answer, clarify);
-				const result = await ask("Aspen");
+				const page = `/network/plants/${f.tenant.id}`;
+				for (const question of [
+					"Compare team health: Zion Point (QA) vs our network average.",
+					"Compare Zion Point (QA) with our network average on team health.",
+				]) {
+					const { answer } = await h.ask(owner, question, page);
+					assert.match(
+						answer,
+						/Zion Point \(QA\).*50%, below the network average 62\.5%.*100%, above the network average 75%/s,
+					);
+				}
+				for (const name of ["Unknown", "Aspen and Zion Point (QA)", "Aspenwood"]) {
+					assert.equal(
+						(await h.ask(owner, `Compare team health: ${name} vs our network average.`, page)).answer,
+						clarify,
+					);
+				}
+				const result = await h.ask(
+					owner,
+					"How does this church plant’s team health compare with our network average?",
+					page,
+				);
 				assert.match(
 					result.answer,
 					/Aspen.*North Network.*As of .*75%, above the network average 62.5% \(2 plants\).*50%, below the network average 75% \(2 plants\)/s,
@@ -74,7 +95,7 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 				);
 				assert.doesNotMatch(await replay(conversation.id), /62.5%/);
 				await link(other.id, foreign.id);
-				assert.match((await ask("Zion")).answer, /Not shared/);
+				assert.match((await ask("Zion Point (QA)")).answer, /Not shared/);
 				assert.match((await ask("Aspen")).answer, /75%, network average Unknown \(1 plant/);
 				const recent = (await listConversations(db, owner, {})).items[0]!;
 				assert.match(await replay(recent.id), /75%/);
@@ -85,7 +106,7 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 				assert.doesNotMatch(await replay(recent.id), /75%/);
 				await f.admin.execute(sql`UPDATE seat SET ended_at=now() WHERE account_id=${buyer.id}`);
 				await assert.rejects(replay(conversation.id), { code: "not_found" });
-				await assert.rejects(ask("Zion"), { code: "access_denied" });
+				await assert.rejects(ask("Zion Point (QA)"), { code: "access_denied" });
 			},
 		);
 	} finally {

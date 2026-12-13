@@ -55,15 +55,16 @@ export async function teamComparison(
 	if (!question && !reply) return null;
 	const page = refs.find((r) => r.kind === "page");
 	const id = page?.route.match(/^\/network\/plants\/([\da-f-]+)\/?$/i)?.[1];
-	const named = reply
-		? text.replace(/^I mean /i, "").replace(/[.]$/, "")
-		: (text.match(/^(?:(?:how does|compare) )?(.+?)['’]s team\b/i)?.[1] ??
-			text.match(/\b(?:for|at|of) (.+?)(?: compare| (?:with|against|to|vs) (?:our|the) network|[?.]|$)/i)?.[1] ??
-			text.match(/^(?:how does|compare) (.+?) team\b/i)?.[1]);
-	const name = named?.trim();
-	const generic = /^(?:this(?: church)? plant|this church|our|the|this)$/i;
-	const target = name && !generic.test(name) ? { name } : id ? { id } : null;
-	const result = await compareTeams(db, actor.authority, target);
+	const input = text.trim().toLowerCase();
+	const result = await compareTeams(db, actor.authority, {
+		matchesName: (name) => {
+			const literal = name.toLowerCase();
+			if (reply) return input.replace(/^i mean /, "").replace(/[.]$/, "") === literal;
+			const escaped = literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "u").test(input);
+		},
+		pageId: question && /\bthis (?:church(?: plant)?|plant)\b/.test(input) ? id : undefined,
+	});
 	if (!result) throw new EvryRefusal("access_denied");
 	if (result.state === "off")
 		return {
