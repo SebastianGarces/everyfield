@@ -2837,6 +2837,8 @@ export function cardView(
 		if (originalTotal !== null) facts.push(`Picked from ${counted(originalTotal, "match", "matches")}.`);
 	} else if (view.countAnswer) {
 		if (!missing) facts.push(view.countAnswer);
+	} else if (operation === "meetings.listGuests" && !missing) {
+		facts.push("Meetings doesn’t offer a Maybe reply yet. Open the meeting’s Guests tab to see saved replies.");
 	} else if (result.exclusions.length) facts.push(`Not included: ${result.exclusions.join(", ")}.`);
 	return {
 		title: view.title,

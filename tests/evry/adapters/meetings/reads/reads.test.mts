@@ -100,12 +100,12 @@ test("INV-meetings-kit: what is still needed from the kit is exactly the two unc
 	assert.equal(all.total, seeded.kitItems.length);
 });
 
-test("INV-meetings-not-recorded: the last three Vision nights read 18, not recorded and 24: a night with no attendance is never 0", async () => {
+test("INV-meetings-not-recorded: the last three Vision nights distinguish a recorded zero, missing attendance and a positive count", async () => {
 	const r = await read(owner, "meetings.attendanceTrend", { limit: 3 });
 	assert.deepEqual(
 		r.rows.map((p) => [p.id, p.fields.date, p.fields.attended]),
 		[
-			[seeded.first.id, localDate(-21), "18"],
+			[seeded.first.id, localDate(-21), "0"],
 			[seeded.middle.id, localDate(-14), "not recorded"],
 			[seeded.last.id, localDate(-7), "24"],
 		],
