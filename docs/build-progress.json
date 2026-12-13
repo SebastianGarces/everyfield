@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "project_id": "everyfield-v3",
-  "revision": 171,
-  "updated_at": "2026-12-01T00:00:00.000Z",
+  "revision": 172,
+  "updated_at": "2026-12-13T15:08:10.000Z",
   "packages": {
     "WP-001": {
       "status": "in_progress",
@@ -3160,12 +3160,20 @@
       "updated_at": null
     },
     "WP-085": {
-      "status": "not_started",
-      "evidence": [],
-      "notes": "",
+      "status": "in_progress",
+      "evidence": [
+        {
+          "path": "tests/evry/",
+          "commit": "b059726365b213a00f13ecd5d3e55ad0093b94b8",
+          "test": "T-974 QA walkthrough, focused Evry tests and python3 docs/package-context.py --check-case-actions WP-085",
+          "result": "passed",
+          "note": "REQ-EVR-017 passed EVRY-FAMILY-RUNTIME-CONVERSATION, INH-MEETINGS-08 and INH-REGRESSION-DST-GAP/FOLD. The nine package gates include both DST cases, GAP-EVR-400/422/424/425/428/429 and INH-EDGES-14. All nine case actions passed. T-974 holds the paired Owner captures and effects for checks 1\u20139."
+        }
+      ],
+      "notes": "T-991 tracks closure after confirmation of WP-051, WP-013, WP-019, WP-020, WP-037 and WP-053, review and merge of every part including T-974, and a WP-056/WP-057 integration report naming WP-085. T-991 also verifies the PREP-08 recording against the next Thursday review rubric.",
       "owner": null,
-      "revision": 0,
-      "updated_at": null
+      "revision": 1,
+      "updated_at": "2026-12-13T15:08:10.000Z"
     },
     "WP-086": {
       "status": "retired",
