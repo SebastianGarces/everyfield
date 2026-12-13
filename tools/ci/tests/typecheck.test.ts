@@ -127,7 +127,6 @@ test("INV-typecheck: a failed package fixture keeps inherited values out of the 
 	const bin = mkdtempSync(join(tmpdir(), "typecheck-report-"));
 	t.after(() => rmSync(bin, { recursive: true, force: true }));
 	const marker = randomUUID();
-	// Give p an unexpected compiler diagnostic and let q run its real probe.
 	writeFileSync(
 		join(bin, "sh"),
 		`#!/bin/sh
