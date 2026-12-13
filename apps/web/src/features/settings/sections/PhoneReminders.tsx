@@ -34,24 +34,22 @@ async function request(account: string, subscription: PushSubscription | null, e
 	return data;
 }
 
-const check = createRead(
-	async (account: string): Promise<State> => {
-		if (
-			!window.isSecureContext ||
-			!("serviceWorker" in navigator) ||
-			!("PushManager" in window) ||
-			!("Notification" in window) ||
-			!("showNotification" in ServiceWorkerRegistration.prototype)
-		)
-			return { status: "unavailable" };
-		if (Notification.permission === "denied") return { status: "denied" };
-		const registration = await navigator.serviceWorker.getRegistration("/");
-		const subscription = await registration?.pushManager.getSubscription();
-		const result = await request(account, subscription ?? null);
-		return { status: result.enabled && Notification.permission === "granted" ? "on" : "off", key: result.publicKey };
-	},
-	{ failed: (): State => ({ status: "failed" }) },
-);
+async function loadDevice(account: string): Promise<State> {
+	if (
+		!window.isSecureContext ||
+		!("serviceWorker" in navigator) ||
+		!("PushManager" in window) ||
+		!("Notification" in window) ||
+		!("showNotification" in ServiceWorkerRegistration.prototype)
+	)
+		return { status: "unavailable" };
+	if (Notification.permission === "denied") return { status: "denied" };
+	const registration = await navigator.serviceWorker.getRegistration("/");
+	const subscription = await registration?.pushManager.getSubscription();
+	const result = await request(account, subscription ?? null);
+	return { status: result.enabled && Notification.permission === "granted" ? "on" : "off", key: result.publicKey };
+}
+const check = createRead((account: string) => loadDevice(account), { failed: (): State => ({ status: "failed" }) });
 
 export function PhoneReminders({ account, due }: { account: string; due: boolean }) {
 	const read = useRead(check, account);

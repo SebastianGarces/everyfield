@@ -78,7 +78,7 @@ export function scheduledJobs(config: {
 		const db = config.db;
 		const until = Date.now() + START_MS;
 		const asOf = (config.now?.() ?? new Date()).toISOString();
-		const { storage, cleanup, effects, digests, mail } = config;
+		const { storage, cleanup, effects, digests, mail, phone } = config;
 		const messages = config.messages ?? null;
 		const notifications = config.notifications ?? null;
 		const feedbackPublication = config.feedbackPublication ?? null;
@@ -97,7 +97,7 @@ export function scheduledJobs(config: {
 			return [`${name}-mail`, null, mailing(run && (() => run(20, until)))];
 		};
 		const steps: Step[] = [
-			["phone-reminders", null, config.phone ? () => deliverPhones(db, config.phone!, asOf, until) : null],
+			["phone-reminders", null, phone ? () => deliverPhones(db, phone, asOf, until) : null],
 			["close-lost-jobs", "closed", () => transaction(db, (tx) => closeLostJobs(tx))],
 			["people-import", null, () => runDueImports(db, 4, until)],
 			["people-import-files", null, () => deleteExpiredImportFiles(db)],
