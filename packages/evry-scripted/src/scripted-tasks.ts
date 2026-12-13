@@ -80,7 +80,7 @@ function splitRequest(text: string, prompt: Prompt) {
 const askGuests = () =>
 	say("Which guests should I include? I couldn't confirm that many new guests with unassigned follow-ups.");
 
-function newGuestDuties(out: Output[], open: Output, count: number) {
+function splitNewGuests(out: Output[], open: Output, count: number, pair: Row[]) {
 	const past = last(out, "meetings.list");
 	if (!past)
 		return read("meetings", "meetings.list", { window: "past", statuses: ["completed"], limit: LIMITS.composedReads });
@@ -103,7 +103,9 @@ function newGuestDuties(out: Output[], open: Output, count: number) {
 	if (past.next && rows(open).some((d) => !latest.has(String(d.fields.personId)))) return askGuests();
 	const guests = rows(open).filter((d) => latest.get(String(d.fields.personId)));
 	if (guests.length !== count || new Set(guests.map((d) => d.fields.personId)).size !== count) return askGuests();
-	return { guests };
+	return propose("tasks.assignFollowUp", {
+		items: guests.map((d, i) => ({ taskId: d.id, assigneeIds: [present(pair[i % pair.length]).id] })),
+	});
 }
 
 export function taskStep(
@@ -290,11 +292,7 @@ export function taskStep(
 			!has("compose_reads")
 		)
 			return askGuests();
-		const selection = newGuestDuties(out, open, count);
-		if (!("guests" in selection)) return selection;
-		return propose("tasks.assignFollowUp", {
-			items: selection.guests.map((d, i) => ({ taskId: d.id, assigneeIds: [present(pair[i % pair.length]).id] })),
-		});
+		return splitNewGuests(out, open, count, pair);
 	}
 	const all = /\bgive (?:them|all of them|all \w+) (?:all )?to ([A-Z][\w'-]+)/i.exec(text);
 	if (all && tasks && has("propose_change")) {
