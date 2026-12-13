@@ -17,7 +17,6 @@ heavy = true
 [[check]]
 name = "census"
 run = ["sh", "-c", "set -e; export EVERYFIELD_DISPOSABLE_DATABASE=1; corepack pnpm db:migrate; NEXT_TELEMETRY_DISABLED=1 corepack pnpm build; corepack pnpm --filter @everyfield/domain test:db; node --test tests/reference/server-trace.test.mjs"]
-# Two waves of two turns, each with a 30-minute attempt and retry, plus 15 minutes for setup and teardown.
 timeout_minutes = 135
 heavy = true
 
