@@ -67,13 +67,14 @@ export function WithdrawnOrganizationRequest() {
 	);
 }
 
-export function RealRespond({
-	invitationId,
-	withdrawnPage,
-}: {
-	invitationId: string | null;
-	withdrawnPage: ReactNode;
-}) {
+const WithdrawnPageContext = createContext<ReactNode>(null);
+
+export function WithdrawnPage({ page, children }: { page: ReactNode; children: ReactNode }) {
+	return <WithdrawnPageContext value={page}>{children}</WithdrawnPageContext>;
+}
+
+export function RealRespond({ invitationId }: { invitationId: string | null }) {
+	const withdrawnPage = useContext(WithdrawnPageContext);
 	const linked = useOneTimeLinkValue("connections/respond");
 	const proof = linked ?? "";
 	const usable = Boolean(invitationId && proof);
