@@ -25,30 +25,28 @@ function due(turn: Turn) {
 	return turn.proposals[0]!.review.changes.find((change) => change.field === "due")?.after;
 }
 
-test("INV-calendar: tomorrow and weekday choices use the church day even after midnight UTC", async () => {
+test("INV-calendar: tomorrow uses the church day even after midnight UTC", async () => {
 	const { ask, person } = await church();
 	const follow = await ask("Remind me tomorrow to follow up with Jordan Lee");
 	assert.equal(due(follow), "2026-12-14");
 	assert.equal(follow.proposals[0]!.review.target?.id, person);
-	for (const prefix of ["Remind me to call the venue", "Follow up with Jordan Lee"]) {
-		assert.equal(due(await ask(prefix + " tomorrow")), "2026-12-14");
-		const at = new Date("2026-12-17T23:00:00Z");
-		const question = await ask(prefix + " Thursday at 7 pm", undefined, at);
-		assert.deepEqual(question.proposals, []);
-		assert.match(question.text, /Dec 17.*Dec 24/);
-		assert.equal(due(await ask("December 24", question.conversation, at)), "2026-12-24 7:00 PM ET");
-	}
+	assert.equal(due(await ask("Remind me to call the venue tomorrow")), "2026-12-14");
+	assert.equal(due(await ask("Follow up with Jordan Lee tomorrow")), "2026-12-14");
 });
 
 test("BUG-c08e9d232: either displayed Thursday selects only that date for the original task or person", async () => {
 	const { ask, person } = await church();
 	const at = new Date("2026-12-17T23:00:00Z");
 	for (const prefix of ["Remind me to call the venue", "Follow up with Jordan Lee"]) {
-		for (const day of [17, 24]) {
+		for (const [answer, day] of [
+			["Thu, Dec 17, 2026", 17],
+			["Thu, Dec 24, 2026", 24],
+			["December 24", 24],
+		] as const) {
 			const question = await ask(prefix + " Thursday at 7 pm", undefined, at);
 			assert.deepEqual(question.proposals, []);
 			assert.match(question.text, /Thu, Dec 17, 2026 or Thu, Dec 24, 2026/);
-			const selected = await ask(`Thu, Dec ${day}, 2026`, question.conversation, at);
+			const selected = await ask(answer, question.conversation, at);
 			assert.equal(due(selected), `2026-12-${day} 7:00 PM ET`);
 			const { target, changes } = selected.proposals[0]!.review;
 			if (prefix.startsWith("Follow")) assert.equal(target?.id, person);
