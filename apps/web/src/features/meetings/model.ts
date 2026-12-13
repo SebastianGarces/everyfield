@@ -203,6 +203,12 @@ export const CLASSIFICATION_LABEL: Record<Classification, string> = {
 };
 export const classificationLabel = (k: Classification, n: number) =>
 	k === "first_time" && n !== 1 ? "First visits" : CLASSIFICATION_LABEL[k];
+export function attendanceCoverage({ held, finalized }: Pick<z.infer<typeof c.summaryStats>, "held" | "finalized">) {
+	return held === 1
+		? `${finalized} of 1 meeting has attendance recorded.`
+		: `${finalized} of ${held} meetings have attendance recorded.`;
+}
+
 export const classificationCount = (k: Classification, n: number) => `${n} ${classificationLabel(k, n).toLowerCase()}`;
 
 export const FACTORS: { key: Factor; label: string; hint: string }[] = [

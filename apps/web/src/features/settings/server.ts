@@ -31,7 +31,7 @@ import { z } from "zod";
 import { serverConfig, serverEnv, type ServerConfig } from "../../server/config.ts";
 import { database } from "../../server/database.ts";
 import { enqueueJob, queueJobs } from "@everyfield/domain/jobs";
-import { current as organizationMount } from "../organizations/mount.ts";
+import { current as organizationMount, workspaceZoneOf } from "../organizations/mount.ts";
 import { getViewer } from "../../server/request-context.ts";
 import { settingsMail } from "./mail.ts";
 import type { SettingsViewer } from "./port.ts";
@@ -411,8 +411,8 @@ export async function restrictedStatus(kind: Kind) {
 	const ops = settingsMount();
 	const context = { kind: "restricted_deletion" as const, handle: session.handle };
 	const { request } = session;
-	return logged("restricted_status_failed", () =>
-		gatedTransaction(ops.db, (tx) =>
+	return logged("restricted_status_failed", async () => {
+		const reply = await gatedTransaction(ops.db, (tx) =>
 			kind === "account"
 				? ops.deletion.getAccountDeletionStatus(tx, context, N.getAccountDeletionStatusRequest.parse(request))
 				: kind === "plant"
@@ -422,8 +422,11 @@ export async function restrictedStatus(kind: Kind) {
 							context,
 							N.getOrganizationDeletionStatusRequest.parse(request),
 						),
-		),
-	);
+		);
+		if (reply.status !== "ok" || reply.value.subject.kind !== "organization") return reply;
+		const organizationZone = await workspaceZoneOf(reply.value.subject);
+		return { ...reply, value: { ...reply.value, organizationZone } };
+	});
 }
 
 export async function cancelRestrictedDeletion(kind: Kind, expectedRevision: string) {
