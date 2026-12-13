@@ -32,10 +32,10 @@ flowchart LR
 
 ### evry.panel
 
-The Evry panel beside any page: ask in words and see what Evry read as cards of linked rows. Each person has their own chats; Discovery chats go read-only when a church starts. With no provider record, Evry says it is not live. Nothing calls the catalog endpoint.
+Private Evry chats with linked records. Owners and Admins see teams without leaders 1–28 days before launch. Discovery chats become read-only when a church starts. No provider record means chat is off. Catalog unused.
 
 - Routes: none
-- Endpoints: `/api/evry/catalog`, `/api/evry/open`, `/api/evry/conversations`, `/api/evry/conversations/[id]`, `/api/evry/conversations/[id]/attachments`, `/api/evry/conversations/[id]/turns`, `/api/evry/conversations/[id]/stream`, `/api/evry/conversations/[id]/cancel`, `/api/evry/conversations/[id]/retry`, `/api/evry/photos`
+- Endpoints: `/api/evry/catalog`, `/api/evry/open`, `/api/evry/reminder`, `/api/evry/conversations`, `/api/evry/conversations/[id]`, `/api/evry/conversations/[id]/attachments`, `/api/evry/conversations/[id]/turns`, `/api/evry/conversations/[id]/stream`, `/api/evry/conversations/[id]/cancel`, `/api/evry/conversations/[id]/retry`, `/api/evry/photos`
 - Personas: `owner` write, `member` write, `network` write, `visitor` none
 - Catalog: EVR-003, EVR-005, EVR-008, EVR-021, EVR-029
 
