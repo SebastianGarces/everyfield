@@ -17,7 +17,7 @@ import {
 } from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList, List, ListRow, Tag } from "@everyfield/ui/display";
 import { createDebouncer } from "@everyfield/ui/foundations";
-import { useOptimistic, useState, useTransition } from "react";
+import { useId, useOptimistic, useState, useTransition } from "react";
 import { Await, createRead, useRead } from "../../components/read.tsx";
 import { changeVenue, createVenue } from "./actions.ts";
 import { getVenue, listVenues } from "./fetch.ts";
@@ -46,11 +46,23 @@ export function VenuesSheet({
 		onOpenChange(next);
 		if (!next) setScreen({ kind: "list" });
 	};
+	if (screen.kind === "new" || screen.kind === "edit")
+		return (
+			<VenueForm
+				open={open}
+				onOpenChange={close}
+				venue={screen.kind === "edit" ? screen.venue : undefined}
+				onDone={(id, saved) => {
+					if (id) placeDetails.forget(id);
+					setScreen(id ? { kind: "venue", id, saved } : { kind: "list" });
+				}}
+			/>
+		);
 	return (
 		<Sheet
 			open={open}
 			onOpenChange={close}
-			title={screen.kind === "new" ? "Add a place" : screen.kind === "edit" ? "Change a place" : "Places"}
+			title="Places"
 			description={
 				screen.kind === "list"
 					? "Where your meetings happen. A meeting keeps the place details it was saved with."
@@ -67,7 +79,7 @@ export function VenuesSheet({
 					}}
 					onAdd={() => setScreen({ kind: "new" })}
 				/>
-			) : screen.kind === "venue" ? (
+			) : (
 				<Place
 					key={screen.id + (screen.saved?.revision ?? "")}
 					id={screen.id}
@@ -75,14 +87,6 @@ export function VenuesSheet({
 					canWrite={canWrite}
 					onBack={() => setScreen({ kind: "list" })}
 					onEdit={(venue) => setScreen({ kind: "edit", venue })}
-				/>
-			) : (
-				<VenueForm
-					venue={screen.kind === "edit" ? screen.venue : undefined}
-					onDone={(id, saved) => {
-						if (id) placeDetails.forget(id);
-						setScreen(id ? { kind: "venue", id, saved } : { kind: "list" });
-					}}
 				/>
 			)}
 		</Sheet>
@@ -399,7 +403,18 @@ const draftOf = (venue: Venue | undefined): VenueDraft => ({
 	reason: "",
 });
 
-function VenueForm({ venue: opened, onDone }: { venue?: Venue; onDone: (id: string | null, saved?: Venue) => void }) {
+function VenueForm({
+	open,
+	onOpenChange,
+	venue: opened,
+	onDone,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	venue?: Venue;
+	onDone: (id: string | null, saved?: Venue) => void;
+}) {
+	const form = useId();
 	const [venue, setVenue] = useState(opened);
 	const [draft, setDraft] = useState<VenueDraft>(() => draftOf(opened));
 	const [touched, setTouched] = useState(false);
@@ -468,8 +483,8 @@ function VenueForm({ venue: opened, onDone }: { venue?: Venue; onDone: (id: stri
 	}
 
 	const show = (k: keyof typeof errors) => (touched ? errors[k] : null);
-	return (
-		<form onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={pending || undefined}>
+	const fields = (
+		<form id={form} onSubmit={submit} noValidate className="flex flex-col gap-4" aria-busy={pending || undefined}>
 			<Field label="Name" error={show("name")}>
 				<Input
 					value={draft.name}
@@ -546,14 +561,26 @@ function VenueForm({ venue: opened, onDone }: { venue?: Venue; onDone: (id: stri
 				</Field>
 			) : null}
 			<SaveNotice {...lane.noticeProps} dialogOpen={false} />
-			<div className="flex flex-wrap justify-end gap-2.5">
-				<Button variant="secondary" type="button" onClick={() => onDone(venue?.id ?? null)} disabled={pending}>
-					Cancel
-				</Button>
-				<SaveButton wait={lane.wait} saving={pending}>
-					{venue ? "Save changes" : "Add place"}
-				</SaveButton>
-			</div>
 		</form>
+	);
+	return (
+		<Sheet
+			open={open}
+			onOpenChange={onOpenChange}
+			title={venue ? "Change a place" : "Add a place"}
+			size="lg"
+			footer={
+				<div className="flex w-full flex-wrap justify-end gap-2.5">
+					<Button variant="secondary" type="button" onClick={() => onDone(venue?.id ?? null)} disabled={pending}>
+						Cancel
+					</Button>
+					<SaveButton form={form} wait={lane.wait} saving={pending}>
+						{venue ? "Save changes" : "Add place"}
+					</SaveButton>
+				</div>
+			}
+		>
+			{fields}
+		</Sheet>
 	);
 }

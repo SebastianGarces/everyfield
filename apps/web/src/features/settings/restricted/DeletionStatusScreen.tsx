@@ -17,6 +17,7 @@ import { OUT_OF_REACH } from "../flows/DeletionDialogs";
 import type { DeletionPort, DeletionStatus, Reply } from "../port";
 import { OFFLINE_REFERENCE, refusalOf, type Refusal } from "../save";
 import { SaveError } from "../SaveError";
+import { cancellationDeadline } from "../model";
 import { formatMoment } from "../../../components/time.ts";
 
 type Subject = { kind: "account" } | { kind: "workspace"; churchName?: string } | { kind: "organization" };
@@ -172,7 +173,7 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 	switch (status.status) {
 		case "pending_deletion": {
 			const open = now() < Date.parse(status.cancelUntil) && cancelError?.code !== "deadline_passed";
-			const deadline = formatMoment(status.cancelUntil, zone);
+			const deadline = cancellationDeadline(subject.kind, status.cancelUntil, zone, status.organizationZone);
 			return (
 				<Panel
 					heading={heading}
@@ -293,7 +294,7 @@ function Proof({
 				</h1>
 				<p className="text-pretty">
 					{requestedUntil
-						? `${PROOF_TEXT[subject].requested.lead} You can cancel until ${formatMoment(requestedUntil, zone)}. To see the request or cancel it, enter your email and password.`
+						? `${PROOF_TEXT[subject].requested.lead} You can cancel until ${cancellationDeadline(subject, requestedUntil, zone)}. To see the request or cancel it, enter your email and password.`
 						: PROOF_TEXT[subject].later.lead}
 				</p>
 				{requestedUntil && subject !== "account" ? (

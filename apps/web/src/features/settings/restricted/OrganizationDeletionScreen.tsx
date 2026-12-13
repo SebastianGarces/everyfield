@@ -3,7 +3,6 @@
 import { cancelOrganizationDeletion, openOrganizationDeletion } from "../actions";
 import { getOrganizationDeletionStatus } from "../fetch";
 import type { DeletionPort, DeletionStatus, Reply } from "../port";
-import { useBrowserZone } from "@everyfield/ui/foundations";
 import { DeletionStatusScreen } from "./DeletionStatusScreen";
 
 const PORT: DeletionPort = {
@@ -14,8 +13,10 @@ const PORT: DeletionPort = {
 
 export function OrganizationDeletionScreen({
 	initial,
+	zone,
 	requestedUntil,
 }: {
+	zone: string;
 	initial: Promise<Reply<DeletionStatus>>;
 	requestedUntil: string | null;
 }) {
@@ -26,7 +27,7 @@ export function OrganizationDeletionScreen({
 			initial={initial}
 			requestedUntil={requestedUntil}
 			now={Date.now}
-			zone={useBrowserZone() ?? "UTC"}
+			zone={zone}
 			signInHref="/signin"
 		/>
 	);

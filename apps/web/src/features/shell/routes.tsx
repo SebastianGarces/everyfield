@@ -1,7 +1,8 @@
 import { ownResidencyLinks } from "../organizations/mount";
 import { evryAvailable } from "@everyfield/db/provider";
 import { serverEnv } from "@/server/config";
-import { getViewer } from "@/server/request-context";
+import { WithdrawnPage, WithdrawnOrganizationRequest } from "../organizations/RealRespond";
+import { getViewer, organizationSeat } from "@/server/request-context";
 import { avatarRoute } from "@everyfield/contracts/settings";
 import type { ReactNode } from "react";
 import { settingsViewerOf } from "../settings/server";
@@ -35,5 +36,20 @@ export async function ProductFrameLayout({
 		>
 			{children}
 		</ProductFrame>
+	);
+}
+
+export async function RespondLayout({ children }: { children: ReactNode }) {
+	if (!(await organizationSeat())) return children;
+	return (
+		<WithdrawnPage
+			page={
+				<ProductFrameLayout>
+					<WithdrawnOrganizationRequest />
+				</ProductFrameLayout>
+			}
+		>
+			{children}
+		</WithdrawnPage>
 	);
 }

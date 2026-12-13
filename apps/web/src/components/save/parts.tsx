@@ -174,6 +174,7 @@ export function RecordDialog({
 const WAIT_HINT = { saving: "Waiting for the last save.", unknown: "Check the last save first." } as const;
 
 export function SaveButton({
+	form,
 	wait,
 	saving = false,
 	blocked = null,
@@ -182,6 +183,7 @@ export function SaveButton({
 	className,
 	children,
 }: {
+	form?: string;
 	wait: Wait;
 	saving?: boolean;
 	blocked?: string | null;
@@ -201,6 +203,7 @@ export function SaveButton({
 			) : null}
 			<Button
 				type="submit"
+				form={form}
 				variant={variant}
 				loading={saving}
 				disabled={wait !== null || blocked !== null || disabled}
