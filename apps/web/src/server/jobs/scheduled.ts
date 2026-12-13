@@ -33,6 +33,7 @@ import { asLogWord, logFailure } from "@everyfield/domain/log";
 import { readSwitches, switchedOff, type KillSwitch } from "@everyfield/domain/flags";
 
 const START_MS = 60_000;
+const PHONE_START_MS = 10_000;
 
 type StepStatus =
 	{ status: "ok"; count: unknown } | { status: "skipped" } | { status: "paused" } | { status: "failed" };
@@ -76,7 +77,8 @@ export function scheduledJobs(config: {
 }) {
 	return async (): Promise<Response> => {
 		const db = config.db;
-		const until = Date.now() + START_MS;
+		const started = Date.now();
+		const until = started + START_MS;
 		const asOf = (config.now?.() ?? new Date()).toISOString();
 		const { storage, cleanup, effects, digests, mail, phone } = config;
 		const messages = config.messages ?? null;
@@ -97,7 +99,7 @@ export function scheduledJobs(config: {
 			return [`${name}-mail`, null, mailing(run && (() => run(20, until)))];
 		};
 		const steps: Step[] = [
-			["phone-reminders", null, phone ? () => deliverPhones(db, phone, asOf, until) : null],
+			["phone-reminders", null, phone ? () => deliverPhones(db, phone, asOf, started + PHONE_START_MS) : null],
 			["close-lost-jobs", "closed", () => transaction(db, (tx) => closeLostJobs(tx))],
 			["people-import", null, () => runDueImports(db, 4, until)],
 			["people-import-files", null, () => deleteExpiredImportFiles(db)],

@@ -2707,6 +2707,7 @@ test("INV-phone: only the enrolled owner receives each Monday once across daylig
 test("INV-phone: dispatch follows a timed reschedule and skips obsolete tasks, lost access and disabled devices", async () => {
 	const { enable, ids, send } = reminderDevice("timed");
 	assert.equal((await enable(true)).status, "ok");
+	await f.admin.execute(sql`UPDATE reminder_device SET enrolled_at='2099-05-01T00:00Z' WHERE account_id=${owner.id}`);
 	const due = (time: string) => ({ kind: "resolved_instant", local: "2099-05-01T" + time + ":00" });
 	const make = async () => {
 		const task = await create(owner, { assigneeIds: [owner.id], due: due("12:00") });
@@ -2751,4 +2752,50 @@ test("INV-phone: dispatch follows a timed reschedule and skips obsolete tasks, l
 	await make();
 	assert.equal((await enable(false)).status, "ok");
 	assert.equal(await run("17:00:00"), 0);
+});
+
+test("BUG-b9474d5: Monday bursts drain at quarter-hour ticks even when earlier deliveries keep failing", async () => {
+	const { enable, subscription } = reminderDevice("burst");
+	ok(await enable(true));
+	await f.admin.execute(sql`UPDATE reminder_device SET enrolled_at='2099-06-01T00:00Z' WHERE account_id=${owner.id}`);
+	for (const [size, failures] of [
+		[81, 0],
+		[21, 20],
+	] as const) {
+		const tasks = [];
+		for (let i = 0; i < size; i++) {
+			const task = await create(owner, {
+				assigneeIds: [owner.id],
+				due: { kind: "local_date", date: "2099-06-01" },
+			});
+			tasks.push(task.id);
+		}
+		await f.admin.execute(sql`INSERT INTO personal_reminder(task_id,plant_id,account_id)
+			SELECT id,plant_id,creator_id FROM task WHERE id IN ${tasks}`);
+		const attempts = new Map<string, number>();
+		const failing = new Set<string>();
+		const send: PhoneSender = async (_, id) => {
+			attempts.set(id, (attempts.get(id) ?? 0) + 1);
+			if (failing.size < failures) failing.add(id);
+			return failing.has(id) ? "retry" : "accepted";
+		};
+		for (const time of ["14:00", "14:15", "14:30", "14:45", "15:00", "15:15"]) {
+			await deliverPhones(f.db, send, "2099-06-01T" + time + ":00Z", Infinity);
+		}
+		assert.equal(attempts.size, size);
+		for (const [id, count] of attempts) assert.equal(count, failing.has(id) ? 4 : 1);
+		assert.equal(
+			(
+				await rows(sql`SELECT FROM reminder_delivery r JOIN notice n ON r.notice_id=n.id
+			WHERE n.source_record_id IN ${tasks}`)
+			).length,
+			size,
+		);
+	}
+	const late = await create(owner, { assigneeIds: [owner.id], due: { kind: "local_date", date: "2099-06-08" } });
+	await f.admin.execute(
+		sql`INSERT INTO personal_reminder(task_id,plant_id,account_id) VALUES(${late.id},${plant.id},${owner.id})`,
+	);
+	assert.equal(await deliverPhones(f.db, async () => "gone", "2099-06-08T15:00:00Z", Infinity), 1);
+	assert.equal(await phoneEnabled(f.db, owner.actor, subscription), false);
 });

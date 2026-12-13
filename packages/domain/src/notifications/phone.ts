@@ -71,33 +71,47 @@ export type PhoneSender = (
 	delivery: string,
 ) => Promise<"accepted" | "gone" | "retry">;
 
+const batchSize = 20;
+
 export async function deliverPhones(db: Database, send: PhoneSender, asOf: string, until: number) {
 	let count = 0;
-	while (count < 20 && Date.now() < until) {
+	while (Date.now() < until) {
 		const claimed = await db.execute(sql`WITH candidate AS (
  SELECT d.id device,n.id notice,d.endpoint,d.auth,d.p256dh ${eligible}
  LEFT JOIN reminder_delivery r ON r.device_id=d.id AND r.notice_id=n.id
- WHERE ${current} AND n.eligible_at<=${asOf} AND n.eligible_at>${asOf}::timestamptz-interval '1 hour'
- AND (r.id IS NULL OR (r.received_at IS NULL AND r.retry_at<=${asOf}))
- ORDER BY n.eligible_at,n.id LIMIT 1 FOR UPDATE OF d SKIP LOCKED
+ WHERE ${current} AND n.eligible_at<=${asOf}
+ AND (r.id IS NULL OR (r.received_at IS NULL AND r.retry_at<=${asOf}
+ AND n.eligible_at>${asOf}::timestamptz-interval '1 hour'))
+ ORDER BY r.id IS NOT NULL,n.eligible_at,n.id,d.id LIMIT ${batchSize} FOR UPDATE OF d SKIP LOCKED
  ), claimed AS (
  INSERT INTO reminder_delivery(device_id,notice_id,retry_at)
  SELECT device,notice,${asOf}::timestamptz+interval '1 minute' FROM candidate
  ON CONFLICT(device_id,notice_id) DO UPDATE SET retry_at=excluded.retry_at
- WHERE reminder_delivery.retry_at<=${asOf} AND reminder_delivery.received_at IS NULL RETURNING id)
- SELECT id,endpoint,auth,p256dh FROM claimed,candidate`);
-		const row = claimed.rows[0];
-		if (!row) break;
-		const { endpoint, auth, p256dh } = row;
-		const id = z.uuid().parse(row.id);
-		const sub = subscription.parse({ endpoint, keys: { auth, p256dh } });
-		const outcome = await send(sub, id).catch(() => "retry");
-		if (outcome === "gone")
-			await db.execute(
-				sql`DELETE FROM reminder_device d USING reminder_delivery r WHERE r.id=${id} AND d.id=r.device_id AND d.auth=${sub.keys.auth}`,
-			);
-		if (outcome === "accepted") await db.execute(sql`UPDATE reminder_delivery SET retry_at=NULL WHERE id=${id}`);
-		count++;
+ WHERE reminder_delivery.retry_at<=${asOf} AND reminder_delivery.received_at IS NULL RETURNING id,device_id,notice_id)
+ SELECT id,endpoint,auth,p256dh FROM claimed JOIN candidate ON device=device_id AND notice=notice_id`);
+		if (!claimed.rows.length) break;
+		const deliveries = claimed.rows.map(({ id, endpoint, auth, p256dh }) => ({
+			id: z.uuid().parse(id),
+			sub: subscription.parse({ endpoint, keys: { auth, p256dh } }),
+		}));
+		const pending = deliveries.map(async ({ id, sub }) => ({
+			id,
+			auth: sub.keys.auth,
+			outcome: await send(sub, id).catch(() => "retry"),
+		}));
+		const accepted = [];
+		const gone = [];
+		for await (const { id, auth, outcome } of pending) {
+			if (outcome === "accepted") accepted.push(id);
+			if (outcome === "gone") gone.push({ id, auth });
+		}
+		if (accepted.length) await db.execute(sql`UPDATE reminder_delivery SET retry_at=NULL WHERE id IN ${accepted}`);
+		if (gone.length)
+			await db.execute(sql`DELETE FROM reminder_device d USING reminder_delivery r,
+			jsonb_to_recordset(${JSON.stringify(gone)}::jsonb) g(id uuid,auth text)
+			WHERE r.id=g.id AND d.id=r.device_id AND d.auth=g.auth`);
+		count += deliveries.length;
+		if (deliveries.length < batchSize) break;
 	}
 	return count;
 }
