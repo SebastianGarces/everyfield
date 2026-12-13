@@ -10,7 +10,6 @@ if (mode === "fail")
 		throw new Error("the QA test failed");
 	});
 else {
-	// EOF follows the whole chain, even when the test worker is killed.
 	process.stdin.on("end", () => process.exit(0)).resume();
 	if (mode === "parent") {
 		const child = spawn(process.execPath, [import.meta.filename, "wait"], { stdio: ["pipe", "inherit", "inherit"] });

@@ -24,7 +24,6 @@ const DEFAULT_MINUTES = 120;
 
 const spaced = (text: string) => text.trim().replace(/\s+/g, " ");
 
-// A sandbox may deny ps even for our own children. Only ESRCH proves the PID is gone.
 export function pidAlive(pid: number): boolean {
 	try {
 		process.kill(pid, 0);

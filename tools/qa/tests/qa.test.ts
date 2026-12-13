@@ -189,7 +189,6 @@ else if ((a[0] === "alias" && a[1] === "rm") || a[0] === "remove") {
 	const drive = (...flags: string[]) => {
 		const out = join(dir, `drive-${hosts.length}.out`),
 			tickLog = join(dir, `drive-${hosts.length}.ticks`);
-		// Exit on worker death without keeping a refused drive alive.
 		const watch = "data:text/javascript,process.stdin.on('end',()=>process.exit(1)).resume().unref()";
 		const child = spawn(process.execPath, ["--import", watch, ...main, "drive", ...flags], {
 			cwd: root,
