@@ -35,8 +35,8 @@ export function scriptedTurns(db: Database, native: NativePorts | null, storage:
 		const viewer = await readViewer(db, session as never);
 		return viewer?.authority ? evryActor(viewer.authority, viewer.discovery) : null;
 	};
-	async function claimedTurn(actor: EvryActor, text: string) {
-		const { id } = await createConversation(db, actor, { requestKey: randomUUID() });
+	async function claimedTurn(actor: EvryActor, text: string, conversationId?: string) {
+		const id = conversationId ?? (await createConversation(db, actor, { requestKey: randomUUID() })).id;
 		await submitTurn(db, actor, id, { requestKey: randomUUID(), text });
 		const [claim] = await claimDue(db, ["assistant_turn"], 1, 240);
 		assert.ok(claim, "the turn is queued");
@@ -48,8 +48,8 @@ export function scriptedTurns(db: Database, native: NativePorts | null, storage:
 		};
 		return { id, claim, lease };
 	}
-	async function ask(actor: EvryActor, text: string) {
-		const { id, claim, lease } = await claimedTurn(actor, text);
+	async function ask(actor: EvryActor, text: string, conversationId?: string) {
+		const { id, claim, lease } = await claimedTurn(actor, text, conversationId);
 		const outcome = await runTurn({ db, model, freshActor, native, storage }, lease, {
 			claimStart: new Date(),
 			claimEnd: new Date(),
@@ -62,6 +62,7 @@ export function scriptedTurns(db: Database, native: NativePorts | null, storage:
 		);
 		const proposals = Object.values(reviews).filter((p): p is Proposal => Boolean(p));
 		return {
+			conversationId: id,
 			answer: events
 				.flatMap((e) => (e.kind === "assistant_text" && typeof e.body.text === "string" ? [e.body.text] : []))
 				.join(""),
