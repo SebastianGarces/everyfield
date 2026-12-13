@@ -518,7 +518,7 @@ type ConverseOptions = {
 
 export type EvalActor =
 	ActorName | "ana" | Exclude<PipelineName, "hill"> | "director" | "networkMember" | "otherDirector" | "starter";
-export type EvalChurch = { db: GoldenChurch["db"]; actors: Partial<Record<EvalActor, EvryActor>> };
+export type EvalChurch = { now?: Date; db: GoldenChurch["db"]; actors: Partial<Record<EvalActor, EvryActor>> };
 export async function converse(
 	church: EvalChurch,
 	as: EvalActor,
@@ -538,7 +538,7 @@ export async function converse(
 		meetingPlanning = false,
 	}: ConverseOptions = {},
 ): Promise<Conversation> {
-	const { db } = church;
+	const { db, now = NOW } = church;
 	const native = nativePorts();
 	const writer = oneWriterAtATime(db);
 	const seat = church.actors[as];
@@ -577,7 +577,7 @@ export async function converse(
 			}) as unknown as ConversationEvent,
 	);
 	const files: Attached[] = attachments.map((f) => ({ ...f, bytes: bytesOf(f) }));
-	const attachedAt = new Date(NOW.getTime() - 5 * 60_000);
+	const attachedAt = new Date(now.getTime() - 5 * 60_000);
 	const conversationFiles = {
 		read: async (id: string) => {
 			const f = files.find((x) => x.id === id);
@@ -629,7 +629,7 @@ export async function converse(
 			actor,
 			page ? [page.startsWith("/") ? { kind: "page", route: page } : { kind: "article", slug: page }] : [],
 		),
-		now: NOW,
+		now,
 		zone: await ownerZone(db, actor),
 		state,
 		settingsGuidance: guidance,
@@ -665,7 +665,7 @@ export async function converse(
 				calls.push(call);
 				const resultId = ++sequence;
 				try {
-					call.result = pinnedAsOf(await invokeRead(db, actor, adapter, input, native, conversationFiles, MAIL, NOW));
+					call.result = pinnedAsOf(await invokeRead(db, actor, adapter, input, native, conversationFiles, MAIL, now));
 					return keep(resultId, call.result);
 				} catch (error) {
 					if (
@@ -735,7 +735,7 @@ export async function converse(
 					...proposal,
 					review: pinnedContactTime(proposal.review, call.input),
 					id: shownAs(proposal.id),
-					expiresAt: new Date(NOW.getTime() + REVIEW_MINUTES * 60_000),
+					expiresAt: new Date(now.getTime() + REVIEW_MINUTES * 60_000),
 				});
 			}),
 			readNotes: inOrder(async () => {
