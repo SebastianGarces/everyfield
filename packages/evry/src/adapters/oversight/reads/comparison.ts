@@ -67,9 +67,13 @@ export async function teamComparison(
 	const page = refs.find((r) => r.kind === "page");
 	const id = page?.route.match(/^\/network\/plants\/([\da-f-]+)\/?$/i)?.[1];
 	const input = text.trim();
-	const name = reply ? input.replace(/^i mean /i, "").replace(/[.]$/, "") : comparisonName(input);
+	const name = reply ? input : comparisonName(input);
 	const usePage = !reply && /^this (?:church(?: plant)?|plant)$/i.test(name);
-	const target = usePage ? { pageId: id } : { name };
+	const target = usePage
+		? { pageId: id }
+		: reply
+			? { name, fallbackName: input.replace(/^i mean /i, "").replace(/[.]$/, "") }
+			: { name };
 	const result = await compareTeams(db, actor.authority, target);
 	if (!result) throw new EvryRefusal("access_denied");
 	if (reply && (result.state === "off" || (result.state === "unmatched" && !/^i mean /i.test(input)))) return null;

@@ -21,7 +21,7 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 			VALUES(${id},${organization},now(),true,false,false,false,false,false,false)`);
 		const foreign = await f.organization("sending_network");
 		await link((await f.plant({ name: "Foreign" })).id, foreign.id);
-		const other = await f.plant({ name: "Zion Point (QA)" });
+		const other = await f.plant({ name: "Aspen." });
 		for (const [id, roles, assigned, completed] of [
 			[f.tenant.id, 4, 2, 1],
 			[other.id, 2, 8, 8],
@@ -52,15 +52,22 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 				const { answer: clarify, conversationId } = await ask("this church plant");
 				assert.match(clarify, /Which church plant/);
 				const reply = (text: string) => h.ask(owner, text, undefined, conversationId);
-				await link((await f.plant({ name: "Middle 0" })).id);
-				assert.equal((await reply("Middle 0")).answer, clarify);
+				const askAgain = () => reply("How does this church plant’s team health compare with our network average?");
+				assert.match(
+					(await reply(" Aspen. ")).answer,
+					/Aspen\..*50%, below the network average 62\.5%.*100%, above the network average 75%/s,
+				);
+				assert.equal((await askAgain()).answer, clarify);
+				await link((await f.plant({ name: "Aspen." })).id);
+				assert.equal((await reply("Aspen.")).answer, clarify);
+				await f.admin.execute(sql`UPDATE plant SET name='Zion Point (QA)' WHERE id=${other.id}`);
+				assert.equal((await askAgain()).answer, clarify);
+				assert.match((await reply("I mean Aspen.")).answer, /Aspen.*75%, above.*50%, below/s);
+				assert.equal((await askAgain()).answer, clarify);
 				const directory = await reply("List our church plants");
 				assert.deepEqual(directory.reads, ["oversight.listPlants"]);
 				assert.match(directory.answer, /Aspen/);
-				assert.equal(
-					(await reply("How does this church plant’s team health compare with our network average?")).answer,
-					clarify,
-				);
+				assert.equal((await askAgain()).answer, clarify);
 				assert.match(
 					(await reply("Zion Point (QA)")).answer,
 					/Zion Point \(QA\).*50%, below the network average 62\.5%/s,

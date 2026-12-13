@@ -36,7 +36,7 @@ const plant = z.object({
 	training: teamCounts.pick({ trainingAssigned: true, trainingComplete: true }).nullable(),
 });
 type Plant = z.infer<typeof plant>;
-type Target = { name: string } | { pageId: string | undefined };
+type Target = { name: string; fallbackName?: string } | { pageId: string | undefined };
 
 function measure(plants: Plant[], target: Plant, counts: (p: Plant) => [number, number] | null) {
 	const percentage = (p: Plant) => {
@@ -87,9 +87,9 @@ export async function compareTeams(db: Reader, authority: RequestActor, target: 
 	);
 	if (!data) return null;
 	const { plants, day, network, key } = data;
-	const matches = plants.filter((p) =>
-		"name" in target ? p.name.toLowerCase() === target.name.toLowerCase() : p.id === target.pageId,
-	);
+	const named = (name: string) => plants.filter((p) => p.name.toLowerCase() === name.toLowerCase());
+	let matches = "name" in target ? named(target.name) : plants.filter((p) => p.id === target.pageId);
+	if (!matches.length && "name" in target && target.fallbackName) matches = named(target.fallbackName);
 	const selected = matches[0];
 	if (!selected) return { state: "unmatched" } as const;
 	if (matches.length !== 1 || !key) return { state: "clarify" } as const;
