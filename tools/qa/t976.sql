@@ -1,4 +1,3 @@
--- Apply once with psql to the disposable local app's Hope QA seed.
 \set ON_ERROR_STOP on
 BEGIN;
 SELECT id AS church, (now() AT TIME ZONE timezone)::date AS today, timezone AS zone

@@ -170,7 +170,6 @@ export function taskStep(
 			return read("followups", "followups.readObligations", { meetingId: meeting.id, state: "open", limit: 100 });
 		const firsts = new Set(firstTime.map((r) => r.id));
 		const needs = rows(open).filter((r) => firsts.has(String(r.fields.personId)));
-		// Show the matching follow-up's detail instead of the whole meeting's open work.
 		if (needs.length === 1 && rows(open).length > 1 && tasks && !last(out, "tasks.get"))
 			return read("tasks", "tasks.get", { taskId: present(needs[0]).id });
 		return say(
