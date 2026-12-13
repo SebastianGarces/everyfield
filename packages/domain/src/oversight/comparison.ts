@@ -36,7 +36,7 @@ const plant = z.object({
 	training: teamCounts.pick({ trainingAssigned: true, trainingComplete: true }).nullable(),
 });
 type Plant = z.infer<typeof plant>;
-type Target = { id: string } | { matchesName: (name: string) => boolean; pageId?: string };
+type Target = { matchesName?: (name: string) => boolean; pageId?: string };
 
 function measure(plants: Plant[], target: Plant, counts: (p: Plant) => [number, number] | null) {
 	const percentage = (p: Plant) => {
@@ -52,7 +52,7 @@ function measure(plants: Plant[], target: Plant, counts: (p: Plant) => [number, 
 	};
 }
 
-export async function compareTeams(db: Reader, authority: RequestActor, target: Target) {
+export async function compareTeams(db: Reader, authority: RequestActor, { matchesName, pageId }: Target) {
 	const owner = organizationSeatContext(authority)?.owner;
 	if (owner?.organizationKind !== "sending_network") return null;
 	if (!(await readFlags(db, authority)).value("network-team-comparison")) return { state: "off" } as const;
@@ -87,9 +87,8 @@ export async function compareTeams(db: Reader, authority: RequestActor, target: 
 	);
 	if (!data) return null;
 	const { plants, day, network, key } = data;
-	const named = "matchesName" in target ? plants.filter((p) => target.matchesName(p.name)) : [];
-	const id = "id" in target ? target.id : target.pageId;
-	const matches = named.length || !id ? named : plants.filter((p) => p.id === id);
+	const named = plants.filter((p) => matchesName?.(p.name));
+	const matches = named.length || !pageId ? named : plants.filter((p) => p.id === pageId);
 	const selected = matches[0];
 	if (!selected || matches.length !== 1 || !key) return { state: "clarify" } as const;
 	return {

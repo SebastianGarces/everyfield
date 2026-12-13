@@ -187,7 +187,7 @@ export function organizationsCases(t: Tenancy, who: TenancyOwner) {
 			[
 				["oversight:listPlants", () => listPlants(t.f.db, who.actor)],
 				["oversight:getPlant", () => getPlant(t.f.db, who.actor, t.plantA.id)],
-				["oversight:compareTeams", () => compareTeams(t.f.db, who.actor, { id: t.plantA.id })],
+				["oversight:compareTeams", () => compareTeams(t.f.db, who.actor, { pageId: t.plantA.id })],
 				["oversight:listSendingChurches", () => listSendingChurches(t.f.db, who.actor)],
 				["oversight:getSendingChurch", () => getSendingChurch(t.f.db, who.actor, a.network)],
 				["oversight:readIntelligence", () => readIntelligence(t.f.db, who.actor, { level: "portfolio", runId: null })],
