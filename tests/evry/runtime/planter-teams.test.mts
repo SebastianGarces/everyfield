@@ -34,7 +34,8 @@ test("BUG-T-977 team answers use current leadership, required participants and d
 		assert.match(counts, /check in.*diagnosis/i);
 		assert.doesNotMatch(counts, /Alex Rivera/);
 
-		// Hope already has one unclassified signer, Ana Rivera.
+		const initial = await invokeRead(database.pools.runtime, owner, readCommittedAdultCohort, {});
+		assert.equal(initial.facts?.needsClassifying, 1);
 		await database.admin.execute(sql`WITH signers AS (
 			SELECT id,row_number() over (order by id) AS n FROM person
 			WHERE plant_id=${PLANT} AND state='live' AND stage='prospect' ORDER BY id LIMIT 11
