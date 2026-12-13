@@ -30,8 +30,6 @@ const read = (domain: string, operation: string, input: unknown) => call(`${doma
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
 const last = (list: Output[], operation: string) => list.findLast((o) => o.operation === operation);
 const rows = (o: Output | undefined) => o?.rows ?? [];
-const list = (items: string[]) =>
-	items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 const day = (value: unknown) => (typeof value === "string" ? value.slice(0, 10) : "no date");
 const proposed = (list: Output[]) => list.findLast((o) => typeof o.proposalId === "string");
 const REVIEWED = "I prepared a review. Nothing changes until you approve it.";
@@ -216,15 +214,16 @@ export function taskStep(
 			rows(seats).filter((r) => r.label.toLowerCase().split(" ")[0] === name.toLowerCase()),
 		);
 		const pair = matches.flat();
-		if (matches.some((group) => group.length !== 1) || new Set(pair).size !== 2)
+		if (matches.some((group) => group.length !== 1) || pair[0] === pair[1])
 			return say("Which two people do you mean? Please give their full names.");
-		const cannot = pair.filter((r) => !r.fields.canOwnFollowUps);
-		if (cannot.length)
+		const cannot = pair.find((r) => !r.fields.canOwnFollowUps);
+		if (cannot) {
+			const eligible = pair.find((r) => r.fields.canOwnFollowUps);
+			if (!eligible) return say("Neither person can own follow-ups. Who else should follow up?");
 			return say(
-				cannot.length === pair.length
-					? "Neither person can own follow-ups. Who else should follow up?"
-					: `${list(cannot.map((r) => r.label))} can't be assigned follow-ups. ${list(pair.filter((r) => r.fields.canOwnFollowUps).map((r) => r.label))} can. What would you like to do: give all ${split[1]} to them, or choose someone else?`,
+				`${cannot.label} can't be assigned follow-ups. ${eligible.label} can. What would you like to do: give all ${split[1]} to them, or choose someone else?`,
 			);
+		}
 		if (!has("followups_read") || !has("propose_change")) return null;
 		const open = last(out, "tasks.listFollowUpOwners");
 		if (!open) return read("followups", "tasks.listFollowUpOwners", { owner: "needs_owner" });
