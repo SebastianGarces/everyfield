@@ -791,6 +791,18 @@ export function compileContext(input: {
 					].join("\n"),
 					roleRule(input.actor, input.residency ?? null, goal),
 					churchRule(input.actor, ops.has("launch.readCountdown")),
+					ops.has("teams.health") &&
+					/\b(teams?|ministr(?:y|ies)|training|serving|committed adults?)\b/i.test(input.text)
+						? [
+								`Current team figures are as of ${churchDay(input.now, input.zone)} in this church. Date staffing and training with that day and attendance with its meeting window. Give the measured figures even without a published assessment.`,
+								"For leader gaps use teams.staffingSummary and list only leaderStatus none. For unfinished training find the required program and list only its saved participants with complete no. Leave unrelated screening out.",
+								"For service across teams use teams.personTeamCounts with the requested minimum. Give names and counts. Explain that this is a prompt to check in and a count cannot diagnose burnout.",
+								"When exact is null for committed adults, both the exact total and goal comparison must say Unknown, even if the criterion field says not met. Otherwise compare exact with target and give any shortfall.",
+							].join("\n")
+						: "",
+					ops.has("launch.readWorkspace") && ops.has("intelligence.readExitCriteria")
+						? "For launch readiness include intelligence.readExitCriteria for the evidence behind each phase status. Give measuredOn and each reading, marking missing readings Unknown. Readiness is the planter's call. For remaining milestones name each linked open task's assignees or say Unassigned. A dated move uses launch.schedule with the user's reason. Only an undated postponement clears the countdown."
+						: "",
 				];
 	const { role } = input.actor;
 	const writes = input.catalog.reviewedWrites.length > 0;

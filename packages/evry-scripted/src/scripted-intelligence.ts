@@ -1,6 +1,6 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
-import { counted } from "@everyfield/contracts/common";
+import { counted, dayText } from "@everyfield/contracts/common";
 import { INTELLIGENCE_RULES, MEMBER_INTELLIGENCE, OVERSIGHT_RULES } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -33,6 +33,10 @@ function turnOutputs(prompt: Prompt): Output[] {
 const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
 const ADULTS = /\bcommitted adults?\b|\bare we at 30\b/i;
+const LEADERLESS = /\b(?:teams|ministries) (?:without|don['’]?t have|have no|lack) (?:a )?leaders?\b/i;
+const TRAINING =
+	/\b(?:hasn['’]?t|has not|haven['’]?t|needs? to) (?:finished|finish|completed|complete) (.+? training)\b/i;
+const SERVING = /\bserving on (?:at least )?(\d+)\+? (?:teams|ministries)\b/i;
 const HEALTH = /\bhow healthy\b|\b(?:core )?team health\b|\bhealth of (?:our|the) (?:core )?team\b/i;
 const EXPLAIN = /\bexplain\b.*\bassessment\b|\bwhat does (?:the|this week'?s) assessment say\b/i;
 const CHANGED = /\bwhat(?:'s| has)? changed since\b|\bwhat moved\b/i;
@@ -60,7 +64,7 @@ function adultsAnswer(f: Record<string, unknown>) {
 	const measured = `as Plant Intelligence measured it on ${String(f.measuredOn)}`;
 	const known = Number(f.known);
 	if (f.exact === null || f.exact === undefined)
-		return `You have at least ${counted(known, "committed adult")}, ${measured}. ${counted(Number(f.needsClassifying), "more person with a commitment needs", "more people with a commitment need")} an adult or child classification. ${INTELLIGENCE_RULES.unclassified} Only signed commitments count, not a People stage. See ${String(f.screen)}.`;
+		return `You have at least ${counted(known, "committed adult")}, ${measured}. ${counted(Number(f.needsClassifying), "more person with a commitment needs", "more people with a commitment need")} an adult or child classification. The exact total and whether you've reached ${f.target} are both Unknown. Only signed commitments count, not a People stage. See ${String(f.screen)}.`;
 	const exact = Number(f.exact);
 	const verdict =
 		f.criterion === "met"
@@ -69,7 +73,45 @@ function adultsAnswer(f: Record<string, unknown>) {
 	return `You have ${counted(exact, "committed adult")}, ${measured}. ${verdict} Only signed commitments count, not a People stage. See ${String(f.screen)}.`;
 }
 
-function plantStep(options: LanguageModelV4CallOptions, text: string, system: string, outputs: Output[]) {
+function teamStep(options: LanguageModelV4CallOptions, text: string, outputs: Output[], measured: string) {
+	if (!options.tools?.some((t) => t.name === "teams_read")) return null;
+	const read = (operation: string, input: unknown = {}) => call("teams_read", { operation, input });
+	const last = outputs.at(-1);
+	const training = TRAINING.exec(text)?.[1];
+	const minimum = SERVING.exec(text)?.[1];
+	if (!training && !minimum && !LEADERLESS.test(text)) return null;
+	if (last && (last.status !== "available" || last.completeness === "partial"))
+		return say("I couldn't check the full list. See [Teams](/teams).");
+	if (training) {
+		const programs = lastOf(outputs, "teams.listTraining");
+		if (!programs) return read("teams.listTraining");
+		const matches = programs.rows?.filter((r) => r.label.toLowerCase() === training.toLowerCase() && r.fields.required);
+		const program = matches?.[0];
+		if (!program || matches.length !== 1)
+			return say("Which required program do you mean? Check the name in [Teams](/teams).");
+		const participants = lastOf(outputs, "teams.readRequiredTrainingParticipants");
+		if (!participants) return read("teams.readRequiredTrainingParticipants", { programId: program.id });
+		const missing = participants.rows?.filter((r) => r.kind === "person" && r.fields.complete === "no") ?? [];
+		if (!missing.length) return say(`No required participants have outstanding training${measured}.`);
+		return say(`Still to finish **${program.label}**${measured}\n\n${missing.map((r) => `- ${r.label}`).join("\n")}`);
+	}
+	if (minimum) {
+		if (!last) return read("teams.personTeamCounts", { minTeams: Number(minimum) });
+		const lines = (last.rows ?? []).map(
+			(r) => `- ${r.label} serves on ${counted(Number(r.fields.ministries), "team")}${measured}.`,
+		);
+		if (!lines.length) return say(`No one serves on ${minimum} or more teams${measured}.`);
+		return say(`${lines.join("\n")}\n\nUse this as a prompt to check in. A team count isn't a diagnosis.`);
+	}
+	if (!last) return read("teams.staffingSummary");
+	const names = last.rows?.filter((r) => r.fields.leaderStatus === "none").map((r) => r.label);
+	if (!names?.length) return say(`No teams are recorded as leaderless${measured}.`);
+	return say(
+		`Teams without an appointed or fallback leader${measured}\n\n${names.map((name) => `- ${name}`).join("\n")}`,
+	);
+}
+
+function plantStep(options: LanguageModelV4CallOptions, text: string, system: string, outputs: Output[], asOf: string) {
 	const tools = options.tools ?? [];
 	const has = (name: string) => tools.some((t) => t.name === name);
 	const can = (operation: string) =>
@@ -111,31 +153,38 @@ function plantStep(options: LanguageModelV4CallOptions, text: string, system: st
 		const teams = lastOf(outputs, "teams.aggregateHealth");
 		if (!teams && has("teams_read")) return call("teams_read", { operation: "teams.aggregateHealth", input: {} });
 		const f = fieldsOf(card);
-		if (card.status === "not_found")
-			return say(`There's no published assessment yet, so I have no scorecard to quote. See ${String(f.screen)}.`);
+
 		const lenses = (card.rows ?? [])
 			.filter((r) => r.kind === "item")
 			.map(
 				(r) =>
 					`- **${r.label}**: ${String(r.fields.standing)} (${String(r.fields.evidence).toLowerCase()} evidence${r.fields.facts ? `; ${String(r.fields.facts)}` : ""})`,
 			);
-		const lines = [`Your latest assessment, measured ${String(f.measuredOn)}, gives this scorecard:`, ...lenses];
+		const lines =
+			card.status === "not_found"
+				? ["No assessment has been published yet."]
+				: [`Your latest assessment, measured ${String(f.measuredOn)}, gives this scorecard:`, ...lenses];
 		const t = teams?.facts;
 		if (t) {
 			const percent = (v: unknown) => (v === null || v === undefined ? "Unknown" : `${String(v)}%`);
-			const measured = (teams.rows ?? []).map(
+			const core = /\bcore team\b/i.test(text) && teams.rows?.find((r) => /^core team$/i.test(r.label));
+			const measured = (core ? [core] : (teams.rows ?? [])).map(
 				(r) =>
-					`- **${r.label}**: composite ${String(r.fields.composite)}, staffing ${percent(r.fields.staffingPercent)}, training ${percent(r.fields.trainingPercent)}, attendance ${percent(r.fields.attendancePercent)} (${r.fields.windowFrom ? `team meetings ${String(r.fields.windowFrom)} to ${String(r.fields.windowTo)}` : "no team meetings measured yet"})`,
+					`- **${r.label}**${asOf} · Composite ${String(r.fields.composite)}, staffing ${percent(r.fields.staffingPercent)}, training ${percent(r.fields.trainingPercent)}, attendance ${percent(r.fields.attendancePercent)} (${r.fields.windowFrom ? `team meetings ${dayText(String(r.fields.windowFrom))} to ${dayText(String(r.fields.windowTo))}` : "no team meetings measured yet"})`,
 			);
 			lines.push(
 				"",
-				`Measured ministry health: composite ${String(t.composite)}, from ${String(t.measuredMinistries)} of ${String(t.ministries)} ministries measured.`,
+				core
+					? "Measured ministry health:"
+					: `Measured ministry health: composite ${String(t.composite)}, from ${String(t.measuredMinistries)} of ${String(t.ministries)} ministries measured.`,
 				...measured,
 			);
 		}
 		lines.push(
 			"",
-			`These are the assessment's and the measured facts' own words, not my opinion. See ${String(f.screen)}.`,
+			card.status === "not_found"
+				? `See ${String(f.screen)}.`
+				: `These are the assessment's and the measured facts' own words, not my opinion. See ${String(f.screen)}.`,
 		);
 		return say(lines.join("\n"));
 	}
@@ -641,5 +690,11 @@ function organizationStep(options: LanguageModelV4CallOptions, text: string, sys
 export function intelligenceStep(options: LanguageModelV4CallOptions, text: string) {
 	const system = systemText(options.prompt);
 	const outputs = turnOutputs(options.prompt);
-	return organizationStep(options, text, system, outputs) ?? plantStep(options, text, system, outputs);
+	const day = /Current team figures are as of (\d{4}-\d{2}-\d{2})/.exec(system)?.[1];
+	const measured = day ? ` as of ${dayText(day)}` : "";
+	return (
+		organizationStep(options, text, system, outputs) ??
+		teamStep(options, text, outputs, measured) ??
+		plantStep(options, text, system, outputs, measured)
+	);
 }

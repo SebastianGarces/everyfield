@@ -140,6 +140,7 @@ export function ResultCard({
 		useChurchZone(),
 	);
 	const shown = rows.length;
+	const wrapName = operation === "launch.readWorkspace" || operation === "phases.readHistory";
 	const rowClass = "flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-ink";
 
 	return (
@@ -174,7 +175,7 @@ export function ResultCard({
 									</span>
 								) : null}
 								<span className="min-w-0 flex-1">
-									<span className={cn("block font-medium", view.signupCode ? "text-pretty" : "truncate")}>
+									<span className={cn("block font-medium", view.signupCode || wrapName ? "text-pretty" : "truncate")}>
 										{view.name}
 									</span>
 									{view.line ? (

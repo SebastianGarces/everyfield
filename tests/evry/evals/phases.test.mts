@@ -167,7 +167,7 @@ test("INV-phases-exit-criteria: intelligence.readExitCriteria gives each phase's
 		kind: "phase",
 		id: "1",
 		label: "Core Group Development",
-		fields: { phase: "1", current: true, next: "Launch Team Formation" },
+		fields: { phase: "1", current: true, measuredOn: "Nov 9, 2026", next: "Launch Team Formation" },
 	});
 	assert.equal(current.find((r) => r.id === "committed_adults")?.fields.reading, "18 of 30 committed adults");
 });
