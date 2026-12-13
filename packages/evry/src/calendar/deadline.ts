@@ -14,6 +14,7 @@ const dateWords = new RegExp(
 	"i",
 );
 const clock = /(?:^| )(?:at )?(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)(?: (Eastern|ET|EDT|EST))?(?=,? |$)/i;
+const clocks = new RegExp(clock, "gi");
 const wallTime = (time: RegExpExecArray) =>
 	`${pad((Number(time[1]) % 12) + (time[3]?.toLowerCase() === "pm" ? 12 : 0))}:${time[2] ?? "00"}`;
 const clean = (text: string) =>
@@ -31,22 +32,24 @@ function explicit(text: string, year: string) {
 	return localDate.safeParse(day).data;
 }
 
-function schedule(text: string) {
+function schedule(body: string, allowLeading = false) {
+	const leading = allowLeading && (dateWords.exec(body)?.index === 0 || clock.exec(body)?.index === 0);
+	const text = leading ? body.replace(/^(.+?),? (to .+)$/i, "$2 $1") : body;
 	const date = dateWords.exec(text);
 	if (!date) return null;
-	const time = clock.exec(text);
-	const first = time && time.index < date.index ? time : date;
-	const rest = text.slice(first.index + first[0].length).replace(/^,? /, "");
-	const second = first === date ? clock.exec(rest) : dateWords.exec(rest);
-	const complete = !rest || second?.[0] === rest;
+	const times = [...text.matchAll(clocks)];
+	const time = times[0];
+	const start = Math.min(date.index, time?.index ?? date.index);
+	const rest = text.slice(start).replace(dateWords, "").replaceAll(clocks, "").trim();
 	return {
 		subject: text
-			.slice(0, first.index)
+			.slice(0, start)
 			.replace(/,? (?:to|due|on|for)$/i, "")
 			.replace(/,$/, ""),
-		day: complete ? captured(date, 1).toLowerCase() : null,
-		time: time ? wallTime(time) : null,
-		eastern: !!time?.[4],
+		day: !rest || rest === "," || (times.length > 1 && /^or$/i.test(rest)) ? captured(date, 1).toLowerCase() : null,
+		time: time && times.length === 1 ? wallTime(time) : null,
+		conflictingTimes: times.length > 1,
+		eastern: times.some((t) => t[4]),
 	};
 }
 
@@ -58,11 +61,9 @@ export function reminder(text: string) {
 	if (!heading || /\bevery\b/i.test(text)) return null;
 	const action = captured(heading, 1).toLowerCase();
 	const body = captured(heading, 2);
-	const split = action === "remind me" ? /^(.+?) to (.+)$/i.exec(body) : null;
-	const leading = split && schedule(captured(split, 1));
-	const when = split && leading?.subject === "" ? { ...leading, subject: "to " + captured(split, 2) } : schedule(body);
+	const when = schedule(body, action === "remind me");
 	if (!when) return null;
-	const { subject } = when;
+	const { subject, ...deadline } = when;
 	const followUp = action === "remind me" && /^to follow[ -]up with /i.test(subject);
 	const kind =
 		action.startsWith("follow") || followUp
@@ -74,14 +75,15 @@ export function reminder(text: string) {
 		.replace(followUp ? /^to follow[ -]up with /i : /^(?:to |about |the task |task )/i, "")
 		.replace(/^["“]|["”]$/g, "");
 	if (!title && kind !== "edit") return null;
-	return { kind, title, day: when.day, time: when.time, eastern: when.eastern };
+	return { kind, title, ...deadline };
 }
 
 const pending = z.discriminatedUnion("kind", [
 	z.strictObject({ kind: z.literal("date") }),
 	z.strictObject({ kind: z.literal("launch") }),
 	z.strictObject({ kind: z.literal("weekday"), first: localDate }),
-	z.strictObject({ kind: z.literal("time"), day: localDate }),
+	z.strictObject({ kind: z.literal("clock"), day: localDate }),
+	z.strictObject({ kind: z.literal("time"), day: localDate, time: z.iso.time({ precision: -1 }).optional() }),
 ]);
 export const clarification = z.strictObject({ sequence: z.int(), choice: pending });
 type Choice = z.infer<typeof pending>;
@@ -101,6 +103,13 @@ function dateAnswer(answer: string) {
 
 export function resumeReminder(request: Reminder, choice: Choice, response: string) {
 	const answer = clean(response).toLowerCase();
+	if (choice.kind === "clock") {
+		const value = answer.replace(/^use /, "");
+		const time = clock.exec(value);
+		return time && time[0] === value
+			? { ...request, time: wallTime(time), eastern: request.eastern || !!time[4] }
+			: null;
+	}
 	if (choice.kind === "time") {
 		const value = answer.replace(/^(?:use|the) /, "");
 		const related =
@@ -125,15 +134,15 @@ export function deadline(
 	response = "",
 ): Deadline {
 	const { today, time: current, zoneName } = calendarContext(zone, now);
-	const { time } = request;
+	const time = choice?.kind === "time" ? (choice.time ?? request.time) : request.time;
 	const day = choice?.kind === "weekday" ? weekdays[weekdayOf(choice.first)] : request.day;
 	const answer = clean(response).toLowerCase();
 	const year = today.slice(0, 4);
-	const index = ordinal(answer);
+
 	let date: string | undefined;
 	if (request.eastern && !/^E[DS]?T$/.test(zoneName))
 		return { question: "What time should I use in the church’s time zone?" };
-	if (choice?.kind === "time") date = choice.day;
+	if (choice?.kind === "time" || choice?.kind === "clock") date = choice.day;
 	else if (!day) return { question: "What date should I use?", choice: { kind: "date" } };
 	else if (day.includes("before launch")) {
 		const anchor = launch ?? explicit(dateAnswer(answer), year);
@@ -150,11 +159,13 @@ export function deadline(
 			if (choice?.kind === "weekday" || (!ahead && !day.startsWith("next ") && (!time || time > current))) {
 				const first = choice?.kind === "weekday" ? choice.first : today;
 				const second = addDays(first, 7);
-				const selected = dateAnswer(answer);
+				const weekdayAnswer = choice?.kind === "weekday" ? answer : "";
+				const index = ordinal(weekdayAnswer);
+				const selected = dateAnswer(weekdayAnswer);
 				date =
-					index === 0 || answer === "today"
+					index === 0 || weekdayAnswer === "today"
 						? first
-						: index === 1 || answer === "next week" || answer === "next " + day
+						: index === 1 || weekdayAnswer === "next week" || weekdayAnswer === "next " + day
 							? second
 							: [first, second].find((d) => explicit(selected, d.slice(0, 4)) === d);
 				if (!date)
@@ -166,13 +177,17 @@ export function deadline(
 		}
 	}
 	if (!date) return { question: "What date should I use?", choice: { kind: "date" } };
+	if (!time && request.conflictingTimes)
+		return { question: "What time should I use?", choice: { kind: "clock", day: localDate.parse(date) } };
 	if (!time) return { due: date };
 
 	const result = resolveLocal(zone, date, time);
 	if (result.status === "exact") return { due: result.local };
-	const retry = { kind: "time", day: localDate.parse(date) } as const;
+	const retry = { kind: "time", day: localDate.parse(date), time } as const;
+	const timeAnswer = choice?.kind === "time" ? answer : "";
+	const index = ordinal(timeAnswer);
 	if (result.status === "ambiguous") {
-		const occurrence = answer.replace(/^(?:the|use) /, "");
+		const occurrence = timeAnswer.replace(/^(?:the|use) /, "");
 		const supplied = clock.exec(occurrence);
 		const selected = result.options.find((o, i) => {
 			const abbreviation = zoneAbbr(zone, o.instant, "specific").toLowerCase();
@@ -195,7 +210,7 @@ export function deadline(
 		};
 	}
 	if (result.status === "nonexistent") {
-		const supplied = clock.exec(answer.replace(/^use /, ""));
+		const supplied = clock.exec(timeAnswer.replace(/^use /, ""));
 		const selected = result.bounds.find(
 			(instant, i) =>
 				i === index ||

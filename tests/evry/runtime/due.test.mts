@@ -140,3 +140,36 @@ test("BUG-e6cc95f51: a new request after a launch question gets the ordinary tas
 	const lookup = await ask("Find my task titled Confirm chairs", again.conversation);
 	assert.match(lookup.text, /I found.*Confirm chairs/i);
 });
+
+test("BUG-28aae341c: a day before the action and a clock after it form one deadline", async () => {
+	const { ask, person } = await church();
+	const task = await ask("Remind me tomorrow to call the venue at 3 pm");
+	assert.equal(due(task), "2026-12-14 3:00 PM ET");
+	assert.equal(task.proposals[0]!.review.changes.find((c) => c.field === "title")?.after, "Call the venue");
+	const follow = await ask("Remind me tomorrow to follow up with Jordan Lee at 3 pm");
+	assert.equal(due(follow), "2026-12-14 3:00 PM ET");
+	assert.equal(follow.proposals[0]!.review.target?.id, person);
+	const conflict = await ask("Remind me tomorrow at 2 pm to call the venue at 3 pm");
+	assert.deepEqual(conflict.proposals, []);
+	assert.match(conflict.text, /time.*\?/i);
+	assert.equal(due(await ask("3 pm", conflict.conversation)), "2026-12-14 3:00 PM ET");
+});
+
+test("BUG-28aae341c: picking a Sunday leaves the skipped or repeated hour undecided", async () => {
+	const { ask } = await church();
+	for (const [now, time, dates, times, expected] of [
+		["2027-03-07T05:15Z", "2:30", /Mar 7.*Mar 14/, /1:59 AM EST.*3:00 AM EDT/, "2027-03-14 1:59 AM ET"],
+		["2027-10-31T04:15Z", "1:30", /Oct 31.*Nov 7/, /1:30 AM EDT.*1:30 AM EST/, "2027-11-07 1:30 AM EDT"],
+	] as const) {
+		const at = new Date(now);
+		for (const prefix of ["Remind me to call the venue", "Follow up with Jordan Lee"]) {
+			const day = await ask(prefix + " Sunday at " + time + " AM Eastern", undefined, at);
+			assert.deepEqual(day.proposals, []);
+			assert.match(day.text, dates);
+			const hour = await ask("second", day.conversation, at);
+			assert.equal(hour.proposals.length, 0, hour.text);
+			assert.match(hour.text, times);
+			assert.equal(due(await ask("first", day.conversation, at)), expected);
+		}
+	}
+});
