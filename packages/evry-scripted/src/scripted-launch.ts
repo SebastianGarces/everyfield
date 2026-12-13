@@ -196,8 +196,7 @@ function milestonesText(out: Output) {
 	if (!milestones.length)
 		return `All ${String(f.milestonesTotal)} launch milestones are marked complete on the Launch plan.`;
 	const lines = milestones.map((m) => {
-		const open = tasks(m.id);
-		const work = open.map((t) => `${prepText(t)} — ${t.fields.assignees || "Unassigned"}`);
+		const work = tasks(m.id).map((t) => `${prepText(t)} — ${t.fields.assignees || "Unassigned"}`);
 		const progress = `${m.fields.done} of ${counted(Number(m.fields.total), "task")} done`;
 		return `- **${m.label}**: ${progress}. ${work.length ? `Open: ${work.join("; ")}` : "No open prep tasks. No owner listed."}`;
 	});
@@ -228,7 +227,7 @@ function readinessText(workspace: Output, phases: Output | undefined) {
 	const criteria = (phases?.rows ?? []).filter((r) => r.kind === "criterion");
 	const exit = !phases
 		? ["Phase readiness is for Owners and Admins, so I left the phase's exit criteria out."]
-		: phase?.fields.terminal === true || !criteria.length
+		: !criteria.length
 			? [`${String(phase?.label)} has no exit criteria to show.`]
 			: [
 					`Exit criteria for leaving ${String(phase?.label)} for ${String(phase?.fields.next)}, as Plant Intelligence measured them on ${phase?.fields.measuredOn}:`,

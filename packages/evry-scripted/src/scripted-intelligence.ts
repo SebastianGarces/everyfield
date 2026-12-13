@@ -82,6 +82,7 @@ function teamStep(options: LanguageModelV4CallOptions, text: string, outputs: Ou
 	if (!training && !minimum && !LEADERLESS.test(text)) return null;
 	if (last && (last.status !== "available" || last.completeness === "partial"))
 		return say("I couldn't check the full list. See [Teams](/teams).");
+	const bullets = (rows: Row[]) => rows.map((r) => `- ${r.label}`).join("\n");
 	if (training) {
 		const programs = lastOf(outputs, "teams.listTraining");
 		if (!programs) return read("teams.listTraining");
@@ -93,7 +94,7 @@ function teamStep(options: LanguageModelV4CallOptions, text: string, outputs: Ou
 		if (!participants) return read("teams.readRequiredTrainingParticipants", { programId: program.id });
 		const missing = participants.rows?.filter((r) => r.kind === "person" && r.fields.complete === "no") ?? [];
 		if (!missing.length) return say(`No required participants have outstanding training${measured}.`);
-		return say(`Still to finish **${program.label}**${measured}\n\n${missing.map((r) => `- ${r.label}`).join("\n")}`);
+		return say(`Still to finish **${program.label}**${measured}\n\n${bullets(missing)}`);
 	}
 	if (minimum) {
 		if (!last) return read("teams.personTeamCounts", { minTeams: Number(minimum) });
@@ -104,11 +105,9 @@ function teamStep(options: LanguageModelV4CallOptions, text: string, outputs: Ou
 		return say(`${lines.join("\n")}\n\nUse this as a prompt to check in. A team count isn't a diagnosis.`);
 	}
 	if (!last) return read("teams.staffingSummary");
-	const names = last.rows?.filter((r) => r.fields.leaderStatus === "none").map((r) => r.label);
-	if (!names?.length) return say(`No teams are recorded as leaderless${measured}.`);
-	return say(
-		`Teams without an appointed or fallback leader${measured}\n\n${names.map((name) => `- ${name}`).join("\n")}`,
-	);
+	const teams = last.rows?.filter((r) => r.fields.leaderStatus === "none");
+	if (!teams?.length) return say(`No teams are recorded as leaderless${measured}.`);
+	return say(`Teams without an appointed or fallback leader${measured}\n\n${bullets(teams)}`);
 }
 
 function plantStep(options: LanguageModelV4CallOptions, text: string, system: string, outputs: Output[], asOf: string) {
