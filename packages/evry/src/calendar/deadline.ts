@@ -135,7 +135,8 @@ export function deadline(
 ): Deadline {
 	const { today, time: current, zoneName } = calendarContext(zone, now);
 	const time = choice?.kind === "time" ? (choice.time ?? request.time) : request.time;
-	const day = choice?.kind === "weekday" ? weekdays[weekdayOf(choice.first)] : request.day;
+	const offered = choice?.kind === "weekday" ? choice.first : undefined;
+	const day = offered ? weekdays[weekdayOf(offered)] : request.day;
 	const answer = clean(response).toLowerCase();
 	const year = today.slice(0, 4);
 
@@ -143,23 +144,22 @@ export function deadline(
 	if (request.eastern && !/^E[DS]?T$/.test(zoneName))
 		return { question: "What time should I use in the church’s time zone?" };
 	if (choice?.kind === "time" || choice?.kind === "clock") date = choice.day;
-	else if (!day) return { question: "What date should I use?", choice: { kind: "date" } };
-	else if (day.includes("before launch")) {
+	else if (day?.includes("before launch")) {
 		const anchor = launch ?? explicit(dateAnswer(answer), year);
 		if (!anchor) return { question: "What date is Launch Sunday?", choice: { kind: "launch" } };
 		const target = weekdays.indexOf(day.split(" ")[0] ?? "");
 		date = addDays(anchor, -((weekdayOf(anchor) - target + 7) % 7 || 7));
 	} else if (day === "day after tomorrow") date = addDays(today, 2);
 	else if (day === "tomorrow" || day === "today") date = addDays(today, day === "tomorrow" ? 1 : 0);
-	else {
+	else if (day) {
 		const target = weekdays.indexOf(day.replace(/^next /, ""));
 		if (target < 0) date = explicit(day, year);
 		else {
 			const ahead = (target - weekdayOf(today) + 7) % 7;
-			if (choice?.kind === "weekday" || (!ahead && !day.startsWith("next ") && (!time || time > current))) {
-				const first = choice?.kind === "weekday" ? choice.first : today;
+			if (offered || (!ahead && !day.startsWith("next ") && (!time || time > current))) {
+				const first = offered ?? today;
 				const second = addDays(first, 7);
-				const weekdayAnswer = choice?.kind === "weekday" ? answer : "";
+				const weekdayAnswer = offered ? answer : "";
 				const index = ordinal(weekdayAnswer);
 				const selected = dateAnswer(weekdayAnswer);
 				date =

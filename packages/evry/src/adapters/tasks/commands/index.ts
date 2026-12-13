@@ -218,8 +218,8 @@ function ruleText(rule: Recurrence, first: string | null, zone: SQL) {
 	return sql`to_jsonb(${`${rule.frequency}${on}${until}`}::text||', '||${zone})`;
 }
 const churchZone = (actor: EvryActor) => sql`(SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid)`;
-const dueText = async (context: ReviewContext, actor: EvryActor, due: string | undefined, offset = context.dueOffset) =>
-	json(due ? dueWords(due, await ownerZone(context.db, actor), offset) : null);
+const dueText = async (context: ReviewContext, actor: EvryActor, due: string | undefined) =>
+	json(due ? dueWords(due, await ownerZone(context.db, actor), context.dueOffset) : null);
 
 const createInput = z
 	.strictObject({
@@ -337,11 +337,12 @@ const editTask = reviewed<z.infer<typeof editInput> & { offsetSeconds?: number }
 	description: "Propose changing one task's title, description, priority, category, due date, owners or link.",
 	input: editInput,
 	allowed: ownerOrAdmin,
-	async review(actor, v, context) {
+	async review(actor, v, ctx) {
+		const context = { ...ctx, dueOffset: v.offsetSeconds ?? ctx.dueOffset };
 		const owners = v.patch.assigneeIds ? await namedAccounts(context, actor, v.patch.assigneeIds, "any") : null;
 		const patch = {
 			...v.patch,
-			...(v.patch.due ? { due: nativeDue(v.patch.due, v.offsetSeconds ?? context.dueOffset) } : {}),
+			...(v.patch.due ? { due: nativeDue(v.patch.due, context.dueOffset) } : {}),
 			...(owners ? { assigneeIds: owners.ids } : {}),
 		};
 		const rows = [
@@ -352,11 +353,7 @@ const editTask = reviewed<z.infer<typeof editInput> & { offsetSeconds?: number }
 			v.patch.priority ? change("priority", sql`to_jsonb(t.priority)`, json(v.patch.priority)) : null,
 			v.patch.category ? change("category", sql`to_jsonb(t.category)`, json(v.patch.category)) : null,
 			v.patch.due
-				? change(
-						"due",
-						await dueOf(context, actor, [v.taskId]),
-						await dueText(context, actor, v.patch.due, v.offsetSeconds),
-					)
+				? change("due", await dueOf(context, actor, [v.taskId]), await dueText(context, actor, v.patch.due))
 				: null,
 			owners ? change("owners", ownersOf("t"), json(owners.names.join(", ") || null)) : null,
 		].filter((r) => r !== null);
