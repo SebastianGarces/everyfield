@@ -572,3 +572,4 @@ export const OVERSIGHT_READS = [
 	listOverseenChurches,
 	readOverseenChurch,
 ] as const;
+export { teamComparison } from "./comparison.ts";

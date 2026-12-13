@@ -13,6 +13,14 @@ export type FlagDeclaration = {
 export type Registry = Readonly<Record<string, FlagDeclaration>>;
 
 export const registry = {
+	"network-team-comparison": {
+		owner: "Sebastian",
+		task: "T-985",
+		kind: "release",
+		default: false,
+		created: "2026-12-13",
+		expires: "2027-03-13",
+	},
 	"overview-role-subtitle": {
 		owner: "Sebastian",
 		task: "T-470",
