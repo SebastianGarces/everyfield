@@ -86,15 +86,15 @@ export async function deliverPhones(db: Database, send: PhoneSender, asOf: strin
  ON CONFLICT(device_id,notice_id) DO UPDATE SET retry_at=excluded.retry_at
  WHERE reminder_delivery.retry_at<=${asOf} AND reminder_delivery.received_at IS NULL RETURNING id)
  SELECT id,endpoint,auth,p256dh FROM claimed,candidate`);
-		if (!claimed.rows.length) break;
-		const { id, endpoint, auth, p256dh } = z
-			.object({ id: z.uuid(), endpoint: z.string(), auth: z.string(), p256dh: z.string() })
-			.parse(claimed.rows[0]);
+		const row = claimed.rows[0];
+		if (!row) break;
+		const { endpoint, auth, p256dh } = row;
+		const id = z.uuid().parse(row.id);
 		const sub = subscription.parse({ endpoint, keys: { auth, p256dh } });
 		const outcome = await send(sub, id).catch(() => "retry");
 		if (outcome === "gone")
 			await db.execute(
-				sql`DELETE FROM reminder_device d USING reminder_delivery r WHERE r.id=${id} AND d.id=r.device_id AND d.auth=${auth}`,
+				sql`DELETE FROM reminder_device d USING reminder_delivery r WHERE r.id=${id} AND d.id=r.device_id AND d.auth=${sub.keys.auth}`,
 			);
 		if (outcome === "accepted") await db.execute(sql`UPDATE reminder_delivery SET retry_at=NULL WHERE id=${id}`);
 		count++;

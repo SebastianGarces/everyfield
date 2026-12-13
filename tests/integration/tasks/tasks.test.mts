@@ -4,7 +4,7 @@ import {
 	phoneTask,
 	setPhone,
 	type PhoneSender,
-} from "../../../packages/domain/src/notifications/phone.ts";
+} from "../../../packages/domain/src/notifications/index.ts";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -2650,12 +2650,22 @@ test("AC:TARGET-TSK-014 a seat that has not accepted yet gets no task-reminder m
 	assert.equal((await allowed()).size, 2);
 });
 
-test("INV-phone: only the enrolled owner receives each Monday once across daylight saving and a retry", async () => {
+function reminderDevice(name: string, retryFirst = false) {
 	const subscription = {
-		endpoint: "https://fcm.googleapis.com/wp/test",
+		endpoint: `https://fcm.googleapis.com/wp/${name}`,
 		keys: { auth: randomBytes(16).toString("base64url"), p256dh: randomBytes(65).toString("base64url") },
 	};
 	const enable = (enabled: boolean) => setPhone(f.db, owner.actor, { requestKey: randomUUID(), subscription, enabled });
+	const ids: string[] = [];
+	const send: PhoneSender = async (_, id) => {
+		ids.push(id);
+		return retryFirst && ids.length === 1 ? "retry" : "accepted";
+	};
+	return { subscription, enable, ids, send };
+}
+
+test("INV-phone: only the enrolled owner receives each Monday once across daylight saving and a retry", async () => {
+	const { subscription, enable, ids, send } = reminderDevice("test", true);
 	assert.equal(await phoneEnabled(f.db, owner.actor, subscription), false);
 	assert.deepEqual(await enable(true), { status: "ok", value: true });
 	assert.equal(await phoneEnabled(f.db, owner.actor, subscription), true);
@@ -2666,11 +2676,6 @@ test("INV-phone: only the enrolled owner receives each Monday once across daylig
 	await f.admin.execute(
 		sql`INSERT INTO personal_reminder(task_id,plant_id,series_id,account_id) SELECT id,plant_id,series_id,creator_id FROM task WHERE id=${first.id}`,
 	);
-	const ids: string[] = [];
-	const send: PhoneSender = async (_, id) => {
-		ids.push(id);
-		return ids.length === 1 ? "retry" : "accepted";
-	};
 	const run = (at: string) => deliverPhones(f.db, send, "2099-03-" + at + ":00Z", Infinity);
 	assert.equal(await run("02T14:59"), 0);
 	await Promise.all([run("02T15:00"), run("02T15:00")]);
@@ -2700,11 +2705,7 @@ test("INV-phone: only the enrolled owner receives each Monday once across daylig
 });
 
 test("INV-phone: dispatch follows a timed reschedule and skips obsolete tasks, lost access and disabled devices", async () => {
-	const subscription = {
-		endpoint: "https://fcm.googleapis.com/wp/timed",
-		keys: { auth: randomBytes(16).toString("base64url"), p256dh: randomBytes(65).toString("base64url") },
-	};
-	const enable = (enabled: boolean) => setPhone(f.db, owner.actor, { requestKey: randomUUID(), subscription, enabled });
+	const { enable, ids, send } = reminderDevice("timed");
 	assert.equal((await enable(true)).status, "ok");
 	const due = (time: string) => ({ kind: "resolved_instant", local: "2099-05-01T" + time + ":00" });
 	const make = async () => {
@@ -2732,17 +2733,7 @@ test("INV-phone: dispatch follows a timed reschedule and skips obsolete tasks, l
 			input: { taskId: task.id, patch: { due: due("12:10") } },
 		}),
 	);
-	const sent: string[] = [];
-	const run = (time: string) =>
-		deliverPhones(
-			f.db,
-			async (_, id) => {
-				sent.push(id);
-				return "accepted";
-			},
-			"2099-05-01T" + time + "Z",
-			Infinity,
-		);
+	const run = (time: string) => deliverPhones(f.db, send, "2099-05-01T" + time + "Z", Infinity);
 	assert.equal(await run("17:00:00"), 0);
 	assert.equal(await run("17:09:59"), 0);
 	await f.admin.execute(
@@ -2756,7 +2747,7 @@ test("INV-phone: dispatch follows a timed reschedule and skips obsolete tasks, l
 	assert.equal(await run("17:10:00"), 0);
 	await f.admin.execute(sql`UPDATE seat SET ended_at=NULL WHERE account_id=${owner.id}`);
 	assert.equal(await run("17:10:00"), 1);
-	assert.equal(await phoneTask(f.db, owner.actor, sent[0]!, true), task.id);
+	assert.equal(await phoneTask(f.db, owner.actor, ids[0]!, true), task.id);
 	await make();
 	assert.equal((await enable(false)).status, "ok");
 	assert.equal(await run("17:00:00"), 0);
