@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sql } from "../../../packages/db/src/query.ts";
-import { listConversations, readConversation } from "../../../packages/evry/src/index.ts";
+import { readConversation } from "../../../packages/evry/src/index.ts";
 import { fixture } from "../../support/fixture.mts";
 import { withFlag } from "../../support/flags.mts";
 import { harness } from "../evals/intelligence-harness.mts";
@@ -42,7 +42,8 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 			SELECT plant_id,person_id,program_id,'earned',version,current_date FROM assignments LIMIT ${completed}`);
 		}
 		for (let i = 0; i < 24; i++) await link((await f.plant({ name: `Middle ${i}` })).id);
-		const ask = (name: string) => h.ask(owner, `How does ${name}’s team health compare with our network average?`);
+		const ask = (name: string, page?: string) =>
+			h.ask(owner, `How does ${name}’s team health compare with our network average?`, page);
 		assert.match((await ask("this church plant")).answer, /Church plants/);
 		await withFlag(
 			db,
@@ -79,20 +80,15 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 						.answer,
 					clarify,
 				);
-				const result = await h.ask(
-					owner,
-					"How does this church plant’s team health compare with our network average?",
-					page,
-				);
+				const result = await ask("this church plant", page);
 				assert.match(
 					result.answer,
 					/Aspen.*North Network.*As of .*75%, above the network average 62.5% \(2 plants\).*50%, below the network average 75% \(2 plants\)/s,
 				);
 				assert.deepEqual(result.proposals, []);
 				assert.doesNotMatch(result.answer + result.results, /Zion|Private/);
-				const conversation = (await listConversations(db, owner, {})).items[0]!;
 				const replay = async (id: string) => JSON.stringify((await readConversation(db, owner, id)).events);
-				assert.match(await replay(conversation.id), /62.5%/);
+				assert.match(await replay(result.conversationId), /62.5%/);
 				await f.admin.execute(sql`ALTER TABLE training_credit RENAME TO missing_credit`);
 				assert.match((await ask("Aspen")).answer, /62.5%.*Unknown \(data unavailable\)/s);
 				await f.admin.execute(sql`ALTER TABLE missing_credit RENAME TO training_credit`);
@@ -103,19 +99,19 @@ test("INV-oversight: Evry averages shared plant percentages separately and withd
 				await f.admin.execute(
 					sql`UPDATE affiliation SET share_ministry_teams=false WHERE plant_id=${other.id} AND organization_id=${network.id}`,
 				);
-				assert.doesNotMatch(await replay(conversation.id), /62.5%/);
+				assert.doesNotMatch(await replay(result.conversationId), /62.5%/);
 				await link(other.id, foreign.id);
 				assert.match((await ask("Zion Point (QA)")).answer, /Not shared/);
-				assert.match((await ask("Aspen")).answer, /75%, network average Unknown \(1 plant/);
-				const recent = (await listConversations(db, owner, {})).items[0]!;
-				assert.match(await replay(recent.id), /75%/);
+				const recent = await ask("Aspen");
+				assert.match(recent.answer, /75%, network average Unknown \(1 plant/);
+				assert.match(await replay(recent.conversationId), /75%/);
 				await f.admin.execute(
 					sql`UPDATE affiliation SET ended_at=now() WHERE plant_id=${f.tenant.id} AND organization_id=${network.id}`,
 				);
 				assert.equal((await ask("Aspen")).answer, clarify);
-				assert.doesNotMatch(await replay(recent.id), /75%/);
+				assert.doesNotMatch(await replay(recent.conversationId), /75%/);
 				await f.admin.execute(sql`UPDATE seat SET ended_at=now() WHERE account_id=${buyer.id}`);
-				await assert.rejects(replay(conversation.id), { code: "not_found" });
+				await assert.rejects(replay(result.conversationId), { code: "not_found" });
 				await assert.rejects(ask("Zion Point (QA)"), { code: "access_denied" });
 			},
 		);

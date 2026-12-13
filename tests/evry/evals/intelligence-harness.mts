@@ -92,7 +92,7 @@ export function harness(
 				: [],
 		);
 		const proposals = ids.map((id) => read.reviews[id]).filter((p): p is Proposal => Boolean(p));
-		return { reads, answer, proposals, results: JSON.stringify(results.map((e) => e.body)) };
+		return { conversationId, reads, answer, proposals, results: JSON.stringify(results.map((e) => e.body)) };
 	}
 	async function approveAndRun(actor: EvryActor, proposal: Proposal) {
 		const approved = await approveProposal(
