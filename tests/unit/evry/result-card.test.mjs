@@ -807,7 +807,8 @@ test("INV-meetings-rsvp: guests on an RSVP card are marked by their answer, neve
 			["Elena Garcia", "No answer", `/people/${H}`],
 		],
 	);
-	assert.equal(/attend/i.test(JSON.stringify(view)), false);
+	assert.equal(/attend/i.test(JSON.stringify(view.rows)), false);
+	assert.match(view.facts.join(" "), /an RSVP is not attendance/i);
 });
 
 test("INV-meetings-list: a meetings list row says when and where in the church's words, marks a cancelled one and opens the meeting", () => {
