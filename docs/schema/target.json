@@ -36015,34 +36015,21 @@
       "library_owned": false,
       "jsonb_keys": {},
       "capabilities": [
-        "CAP-B-032",
-        "CAP-B-041",
-        "CAP-B-042"
+        "CAP-B-032"
       ],
-      "replaces": [
-        "inbox_entry"
-      ],
+      "replaces": [],
       "producer_work_packages": [
-        "WP-004",
-        "WP-030"
+        "WP-031"
       ],
       "producer_derivation": {
-        "old_target_tables": [
-          "inbox_entry"
-        ],
-        "rule": "T-981 personal Evry task reminders."
+        "old_target_tables": [],
+        "rule": "T-981 personal Evry task reminders.",
+        "additional_producers": [
+          "WP-031"
+        ]
       },
       "feature_ids": [
-        "MTG-018",
-        "NTF-001",
-        "NTF-003",
-        "NTF-005",
-        "NTF-006",
-        "NTF-009",
-        "NTF-014",
-        "NTF-015",
-        "PHASE-005",
-        "TSK-014"
+        "NTF-005"
       ],
       "acceptance_ids": [],
       "future_case_ids": [],
@@ -43194,34 +43181,21 @@
       "library_owned": false,
       "jsonb_keys": {},
       "capabilities": [
-        "CAP-B-032",
-        "CAP-B-041",
-        "CAP-B-042"
+        "CAP-B-032"
       ],
-      "replaces": [
-        "inbox_entry"
-      ],
+      "replaces": [],
       "producer_work_packages": [
-        "WP-004",
-        "WP-030"
+        "WP-031"
       ],
       "producer_derivation": {
-        "old_target_tables": [
-          "inbox_entry"
-        ],
-        "rule": "T-981 personal Evry task reminders."
+        "old_target_tables": [],
+        "rule": "T-981 personal Evry task reminders.",
+        "additional_producers": [
+          "WP-031"
+        ]
       },
       "feature_ids": [
-        "MTG-018",
-        "NTF-001",
-        "NTF-003",
-        "NTF-005",
-        "NTF-006",
-        "NTF-009",
-        "NTF-014",
-        "NTF-015",
-        "PHASE-005",
-        "TSK-014"
+        "NTF-005"
       ],
       "acceptance_ids": [],
       "future_case_ids": [],
@@ -43321,34 +43295,21 @@
       "library_owned": false,
       "jsonb_keys": {},
       "capabilities": [
-        "CAP-B-032",
-        "CAP-B-041",
-        "CAP-B-042"
+        "CAP-B-032"
       ],
-      "replaces": [
-        "inbox_entry"
-      ],
+      "replaces": [],
       "producer_work_packages": [
-        "WP-004",
-        "WP-030"
+        "WP-031"
       ],
       "producer_derivation": {
-        "old_target_tables": [
-          "inbox_entry"
-        ],
-        "rule": "T-981 personal Evry task reminders."
+        "old_target_tables": [],
+        "rule": "T-981 personal Evry task reminders.",
+        "additional_producers": [
+          "WP-031"
+        ]
       },
       "feature_ids": [
-        "MTG-018",
-        "NTF-001",
-        "NTF-003",
-        "NTF-005",
-        "NTF-006",
-        "NTF-009",
-        "NTF-014",
-        "NTF-015",
-        "PHASE-005",
-        "TSK-014"
+        "NTF-005"
       ],
       "acceptance_ids": [],
       "future_case_ids": [],

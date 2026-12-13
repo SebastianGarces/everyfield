@@ -2698,3 +2698,64 @@ test("INV-phone: only the enrolled owner receives each Monday once across daylig
 	assert.deepEqual(await enable(false), { status: "ok", value: false });
 	assert.equal(await phoneTask(f.db, owner.actor, ids[2]!, false), undefined);
 });
+
+test("INV-phone: dispatch follows a timed reschedule and skips obsolete tasks, lost access and disabled devices", async () => {
+	const subscription = {
+		endpoint: "https://fcm.googleapis.com/wp/timed",
+		keys: { auth: randomBytes(16).toString("base64url"), p256dh: randomBytes(65).toString("base64url") },
+	};
+	const enable = (enabled: boolean) => setPhone(f.db, owner.actor, { requestKey: randomUUID(), subscription, enabled });
+	assert.equal((await enable(true)).status, "ok");
+	const due = (time: string) => ({ kind: "resolved_instant", local: "2099-05-01T" + time + ":00" });
+	const make = async () => {
+		const task = await create(owner, { assigneeIds: [owner.id], due: due("12:00") });
+		await f.admin.execute(sql`INSERT INTO personal_reminder(task_id,account_id) VALUES(${task.id},${owner.id})`);
+		return task;
+	};
+	for (const op of ["complete", "delete", "edit"] as const) {
+		const task = await make();
+		ok(
+			await write(owner, op, {
+				requestKey: randomUUID(),
+				expectedRevision: task.revision,
+				input: { taskId: task.id, ...(op === "edit" ? { patch: { assigneeIds: [member.id] } } : {}) },
+			}),
+		);
+	}
+	const task = await make();
+	ok(
+		await write(owner, "edit", {
+			requestKey: randomUUID(),
+			expectedRevision: task.revision,
+			input: { taskId: task.id, patch: { due: due("12:10") } },
+		}),
+	);
+	const sent: string[] = [];
+	const run = (time: string) =>
+		deliverPhones(
+			f.db,
+			async (_, id) => {
+				sent.push(id);
+				return "accepted";
+			},
+			"2099-05-01T" + time + "Z",
+			Infinity,
+		);
+	assert.equal(await run("17:00:00"), 0);
+	assert.equal(await run("17:09:59"), 0);
+	await f.admin.execute(
+		sql`INSERT INTO notification_preference(account_id,category,channel,enabled,unsubscribe_revision) VALUES(${owner.id},'task_due','in_app',false,1) ON CONFLICT(account_id,category,channel) DO UPDATE SET enabled=false`,
+	);
+	assert.equal(await run("17:10:00"), 0);
+	await f.admin.execute(
+		sql`DELETE FROM notification_preference WHERE account_id=${owner.id} AND category='task_due' AND channel='in_app'`,
+	);
+	await f.admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${owner.id}`);
+	assert.equal(await run("17:10:00"), 0);
+	await f.admin.execute(sql`UPDATE seat SET ended_at=NULL WHERE account_id=${owner.id}`);
+	assert.equal(await run("17:10:00"), 1);
+	assert.equal(await phoneTask(f.db, owner.actor, sent[0]!, true), task.id);
+	await make();
+	assert.equal((await enable(false)).status, "ok");
+	assert.equal(await run("17:00:00"), 0);
+});

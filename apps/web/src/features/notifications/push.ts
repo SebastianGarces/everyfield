@@ -1,5 +1,6 @@
 import "server-only";
 import { createECDH, hkdfSync } from "node:crypto";
+import { SITE_URL } from "../../site.ts";
 import webPush from "web-push";
 import type { PhoneSender } from "@everyfield/domain/notifications";
 import { serverConfig } from "../../server/config.ts";
@@ -12,7 +13,7 @@ export function pushKeys() {
 	return {
 		publicKey: pair.getPublicKey().toString("base64url"),
 		privateKey: pair.getPrivateKey().toString("base64url"),
-		subject: "https://everyfield.com",
+		subject: SITE_URL,
 	};
 }
 

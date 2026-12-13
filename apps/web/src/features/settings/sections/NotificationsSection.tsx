@@ -56,6 +56,7 @@ function Preferences({
 	const [refusal, setRefusal] = useState<{ key: string; refusal: Refusal } | null>(null);
 	const values = section.values;
 	const rows = preferenceRows(values.choices);
+	const due = rows.find((row) => row.category === "task_due")?.inApp;
 
 	const save = async (key: string, patch: NotificationPatch, optimistic: { enabled?: boolean; cadence?: string }) => {
 		if (pending) return;
@@ -152,11 +153,8 @@ function Preferences({
 					/>
 				) : null}
 			</div>
-			{viewer.context === "plant" && viewer.role === "owner" && rows.some((row) => row.category === "task_due") ? (
-				<PhoneReminders
-					account={viewer.accountId}
-					due={rows.find((row) => row.category === "task_due")?.inApp?.enabled ?? false}
-				/>
+			{viewer.context === "plant" && viewer.role === "owner" && due ? (
+				<PhoneReminders account={viewer.accountId} due={shown(due)} />
 			) : null}
 			{rows.length === 0 ? (
 				<p className="py-6 text-text-2">Nothing here sends you notifications yet.</p>

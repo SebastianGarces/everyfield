@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import {
 	approveProposal,
+	cancelProposal,
 	createConversation,
 	executeProposal,
 	invokeRead,
@@ -137,12 +138,13 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 		sql`SELECT to_char(d,'YYYY-MM-DD') AS d FROM (SELECT (clock_timestamp() AT TIME ZONE 'America/Chicago')::date + ((8 - extract(isodow FROM clock_timestamp() AT TIME ZONE 'America/Chicago')::int) % 7 + 0) AS d) x`,
 	);
 	const date = String(monday.rows[0]!.d);
-	const proposal = await propose("tasks.create", {
+	const input = {
 		title: "Review the pipeline",
 		due: date,
 		assigneeIds: ["me"],
 		recurrence: { frequency: "weekly" },
-	});
+	};
+	const proposal = await propose("tasks.create", input);
 	assert.ok(proposal);
 	const changes = Object.fromEntries(proposal.review.changes.map((c) => [c.field, c.after]));
 	assert.deepEqual(changes, {
@@ -154,9 +156,27 @@ test("INV-review-first: a weekly task on Mondays is created with its recurrence 
 	const count = async () =>
 		(await admin.execute(sql`SELECT count(*)::int n FROM task WHERE plant_id=${plant} AND title='Review the pipeline'`))
 			.rows[0]!.n;
-	assert.equal(await count(), 0, "nothing exists before approval");
+	for (const status of ["cancelled", "expired"]) {
+		const other = await (await turn(owner, "remind me every Monday to review the pipeline"))("tasks.create", input);
+		assert.ok(other);
+		if (status === "cancelled") await cancelProposal(db, owner, other.id);
+		else await admin.execute(sql`UPDATE proposal SET expires_at=clock_timestamp() WHERE id=${other.id}`);
+		assert.equal((await readReview(db, owner, other.id)).status, status);
+		assert.equal(
+			await refusal(approveProposal(db, owner, other.id, { revision: other.revision, digest: other.digest }, null)),
+			status === "cancelled" ? "review_closed" : "review_expired",
+		);
+	}
+	assert.equal(await count(), 0, "pending, declined and expired reviews produce no tasks");
+	assert.equal((await admin.execute(sql`SELECT FROM personal_reminder`)).rows.length, 0);
 	const { outcome } = await approveAndRun(owner, proposal);
 	assert.equal(outcome, "completed");
+	assert.equal(
+		(await approveProposal(db, owner, proposal.id, { revision: proposal.revision, digest: proposal.digest }, null))
+			.replayed,
+		true,
+	);
+	assert.equal(await count(), 1);
 	const made = await admin.execute(sql`SELECT t.category,r.interval,r.timezone,r.stopped_at,
 			(SELECT array_agg(a.account_id::text) FROM task_assignee a WHERE a.task_id=t.id) AS owners
 		FROM task t JOIN recurrence r ON r.id=t.series_id JOIN personal_reminder p ON p.task_id=t.id AND p.series_id=r.id AND p.account_id=${owner.accountId} WHERE t.plant_id=${plant} AND t.title='Review the pipeline'`);
