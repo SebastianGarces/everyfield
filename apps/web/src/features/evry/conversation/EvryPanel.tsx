@@ -1,6 +1,6 @@
 "use client";
 
-import { type AppAssetPath, lost } from "@everyfield/contracts/common";
+import { type AppAssetPath, dayText, lost } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
 	Cancel01Icon,
@@ -43,8 +43,9 @@ import {
 	type ReactNode,
 	type Ref,
 } from "react";
-import { createRead, useRead } from "@/components/read";
+import { createRead, useLocalRead, useRead } from "@/components/read";
 import { useShallow } from "@/components/store";
+import { readReminder } from "./fetch.ts";
 import * as api from "./api.ts";
 import { Panel } from "./panel.tsx";
 import {
@@ -271,17 +272,21 @@ export function EvryPanel({
 							}}
 						/>
 					) : (
-						<Chat
-							available={available}
-							stream={stream}
-							turns={turns}
-							contentRef={content}
-							focusComposer={focusComposer}
-							onEdit={(s) => {
-								actions.edit(s);
-								focusComposer();
-							}}
-						/>
+						<div ref={content} className="flex flex-col gap-4">
+							<Chat
+								available={available}
+								stream={stream}
+								turns={turns}
+								focusComposer={focusComposer}
+								onEdit={(s) => {
+									actions.edit(s);
+									focusComposer();
+								}}
+							/>
+							{open && attaches === "church" && !moved && load === "ready" ? (
+								<LeaderReminder key={context} context={context} />
+							) : null}
+						</div>
 					)
 				}
 			</Following>
@@ -312,18 +317,31 @@ function Following({ children }: { children: (stream: Stream) => ReactNode }) {
 	return children(stream);
 }
 
+function LeaderReminder({ context }: { context: string }) {
+	const { value } = useLocalRead(readReminder, { failed: () => null }, context);
+	if (!value) return null;
+	return (
+		<Alert role="status" tone="neutral" title={`Launch Sunday is ${dayText(value.date)}`}>
+			<p>{value.teams.length === 1 ? "This team needs a leader." : "These teams need leaders."}</p>
+			<ul className="mt-1 list-disc pl-4 [overflow-wrap:anywhere]">
+				{value.teams.map((team) => (
+					<li key={team.teamId}>{team.name}</li>
+				))}
+			</ul>
+		</Alert>
+	);
+}
+
 function Chat({
 	available,
 	stream,
 	turns,
-	contentRef,
 	onEdit,
 	focusComposer,
 }: {
 	available: boolean;
 	stream: Stream;
 	turns: Turn[];
-	contentRef: (node: HTMLDivElement | null) => (() => void) | undefined;
 	onEdit: (send: Send) => void;
 	focusComposer: () => void;
 }) {
@@ -385,7 +403,7 @@ function Chat({
 		);
 
 	return (
-		<div ref={contentRef} className="flex flex-col gap-4">
+		<div className="flex flex-col gap-4">
 			<ol className="flex flex-col gap-4" aria-label="Messages">
 				{turns.map((turn) => (
 					<TurnView

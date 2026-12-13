@@ -21,6 +21,7 @@
 			"endpoints": [
 				"/api/evry/catalog",
 				"/api/evry/open",
+				"/api/evry/reminder",
 				"/api/evry/conversations",
 				"/api/evry/conversations/[id]",
 				"/api/evry/conversations/[id]/attachments",
