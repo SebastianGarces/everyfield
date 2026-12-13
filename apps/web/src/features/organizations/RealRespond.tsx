@@ -2,7 +2,7 @@
 
 import * as C from "@everyfield/contracts/organizations";
 import { Button, Card, Skeleton } from "@everyfield/ui/controls";
-import { useMemo } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { currentOneTimeLinkValue, spendOneTimeLinkValue, useOneTimeLinkValue } from "../../components/location.ts";
 import { createRead, useRead } from "../../components/read.tsx";
 import { AuthFrame, AuthHeading } from "../identity/AuthFrame";
@@ -57,7 +57,24 @@ const invitations = createRead(
 	{ failed: () => UNAVAILABLE, keep: () => false },
 );
 
+const WithdrawnInviterContext = createContext("");
+
+export function WithdrawnOrganizationRequest() {
+	return (
+		<div className="py-12 max-app-sm:py-6">
+			<InvitationWithdrawn inviterDescription={useContext(WithdrawnInviterContext)} organizationHome />
+		</div>
+	);
+}
+
+const WithdrawnPageContext = createContext<ReactNode>(null);
+
+export function WithdrawnPage({ page, children }: { page: ReactNode; children: ReactNode }) {
+	return <WithdrawnPageContext value={page}>{children}</WithdrawnPageContext>;
+}
+
 export function RealRespond({ invitationId }: { invitationId: string | null }) {
+	const withdrawnPage = useContext(WithdrawnPageContext);
 	const linked = useOneTimeLinkValue("connections/respond");
 	const proof = linked ?? "";
 	const usable = Boolean(invitationId && proof);
@@ -68,6 +85,9 @@ export function RealRespond({ invitationId }: { invitationId: string | null }) {
 		() => createNames(state.kind === "invitation" || state.kind === "expired" ? state.names : {}),
 		[state],
 	);
+
+	if (state.kind === "withdrawn" && withdrawnPage)
+		return <WithdrawnInviterContext value={state.inviterDescription}>{withdrawnPage}</WithdrawnInviterContext>;
 
 	if (state.kind === "signed_out")
 		return (

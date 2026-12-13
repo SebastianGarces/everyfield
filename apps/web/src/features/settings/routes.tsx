@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { readEmailChangeProof } from "@/server/email-change-proof";
 import { requireActor } from "@/server/sign-in";
-import { instant } from "@everyfield/contracts/common";
+import { instant, timeZone } from "@everyfield/contracts/common";
 import { confirmEmailChange } from "./actions";
 import { ConfirmEmailScreen } from "./restricted/ConfirmEmailScreen";
 import { AccountDeletionScreen } from "./restricted/AccountDeletionScreen";
@@ -43,9 +43,12 @@ export const organizationDeletionMetadata: Metadata = {
 };
 
 export async function OrganizationDeletionPage({ searchParams }: { searchParams: Search }) {
-	const until = instant.safeParse(one((await searchParams).until));
+	const params = await searchParams;
+	const until = instant.safeParse(one(params.until));
+	const zone = timeZone.safeParse(one(params.zone));
 	return (
 		<OrganizationDeletionScreen
+			zone={zone.data ?? "UTC"}
 			initial={restrictedStatus("organization")}
 			requestedUntil={until.success ? until.data : null}
 		/>

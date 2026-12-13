@@ -1,3 +1,4 @@
+import { formatMoment, formatStamp } from "../../components/time.ts";
 import type { GetSectionRequest, NotificationChoice, SectionKey, SettingsError, SettingsViewer } from "./port";
 
 const SECTION_ORDER: readonly SectionKey[] = [
@@ -176,3 +177,12 @@ export function preferenceRows(choices: readonly NotificationChoice[]) {
 }
 
 export { same } from "./drafts.ts";
+
+export function cancellationDeadline(
+	subject: "account" | "workspace" | "organization",
+	until: string,
+	zone: string,
+	organizationZone?: string,
+) {
+	return subject === "organization" ? formatStamp(until, organizationZone ?? zone) : formatMoment(until, zone);
+}

@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { constants, homedir, tmpdir } from "node:os";
@@ -7,6 +7,38 @@ import { join } from "node:path";
 const TAG = "EVF_BROWSER_RUN";
 const AGENT_BROWSER_DIR = join(homedir(), ".agent-browser");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const macTaggedProcesses = String.raw`
+import ctypes as c, json, os, sys
+
+lib = c.CDLL(None)
+PROC_UID_ONLY = 4
+CTL_KERN, KERN_PROCARGS2 = 1, 49
+pids = (c.c_int * os.sysconf("SC_CHILD_MAX"))()
+n = lib.proc_listpids(PROC_UID_ONLY, os.getuid(), pids, c.sizeof(pids))
+if n <= 0 or n >= c.sizeof(pids):
+    raise RuntimeError("incomplete process list")
+
+args = c.create_string_buffer(os.sysconf("SC_ARG_MAX"))
+tag = sys.argv[1].encode()
+matches = []
+for pid in pids[:n // c.sizeof(c.c_int)]:
+    if pid <= 0 or pid == os.getpid():
+        continue
+    size = c.c_size_t(len(args))
+    mib = (c.c_int * 3)(CTL_KERN, KERN_PROCARGS2, pid)
+    if lib.sysctl(mib, 3, args, c.byref(size), None, 0) != 0:
+        continue  # Exited or inaccessible.
+    data = args[:size.value]
+    if tag not in data:
+        continue
+    # KERN_PROCARGS2 lays out argc, executable path, padding, argv, then env.
+    argc = int.from_bytes(data[:4], sys.byteorder)
+    fields = data[4:].partition(b"\0")[2].lstrip(b"\0").split(b"\0")
+    if tag in fields[argc:]:
+        matches.append(pid)
+print(json.dumps(matches))
+`;
 
 export function taggedProcesses(token: string): number[] {
 	const needle = `${TAG}=${token}`;
@@ -23,12 +55,8 @@ export function taggedProcesses(token: string): number[] {
 			})
 			.map(Number);
 	} else {
-		const ps = spawnSync("ps", ["-A", "-wwE", "-o", "pid=,command="], { encoding: "utf8", maxBuffer: 256 << 20 });
-		const match = new RegExp(`\\s${needle}(\\s|$)`);
-		pids = ps.stdout
-			.split("\n")
-			.filter((line) => match.test(line))
-			.map((line) => Number(line.trim().split(/\s+/)[0]));
+		const result = execFileSync("/usr/bin/python3", ["-I", "-c", macTaggedProcesses, needle], { encoding: "utf8" });
+		pids = JSON.parse(result);
 	}
 	return pids.filter((pid) => pid !== process.pid);
 }
@@ -90,12 +118,16 @@ export async function browserRun(argv: string[], opts: BrowserRunOptions): Promi
 
 	if (existsSync(join(AGENT_BROWSER_DIR, `${session}.pid`)))
 		spawnSync("agent-browser", ["--session", session, "close"], { env, stdio: "ignore", timeout: 15000 });
-	const left = await stopTagged(token);
-	if (!opts.session && existsSync(AGENT_BROWSER_DIR))
-		for (const f of readdirSync(AGENT_BROWSER_DIR))
-			if (f.startsWith(`${session}.`)) rmSync(join(AGENT_BROWSER_DIR, f), { force: true });
-	for (const [sig, h] of handlers) process.off(sig, h);
-	rmSync(tmp, { recursive: true, force: true });
+	let left: number[];
+	try {
+		left = await stopTagged(token);
+	} finally {
+		if (!opts.session && existsSync(AGENT_BROWSER_DIR))
+			for (const f of readdirSync(AGENT_BROWSER_DIR))
+				if (f.startsWith(`${session}.`)) rmSync(join(AGENT_BROWSER_DIR, f), { force: true });
+		for (const [sig, h] of handlers) process.off(sig, h);
+		rmSync(tmp, { recursive: true, force: true });
+	}
 
 	if (stopped) console.error(`browser run: ${stopped.reason}; stopped the run.`);
 	if (left.length) {
