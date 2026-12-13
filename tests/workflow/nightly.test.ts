@@ -245,6 +245,9 @@ test("T-972 a red coverage-map run names each failed, timed-out, crashed or kill
 			'import assert from "node:assert/strict";',
 			'test("outer", async (t) => {',
 			'	await t.test("inner fails", () => assert.equal(1, 2));',
+			'	await t.test("long error", () => {',
+			'		throw new Error("missing required row" + "\\ncontext".repeat(35));',
+			"	});",
 			'	await t.test("inner passes", () => {});',
 			"});",
 		].join("\n"),
@@ -270,7 +273,7 @@ test("T-972 a red coverage-map run names each failed, timed-out, crashed or kill
 	assert.equal(existsSync(out), false);
 	assert.deepEqual(
 		log.mock.calls.map((c) => c.arguments.join(" ")),
-		[`coverage: 1 passed, 4 failed over 4 test files at ${head}`],
+		[`coverage: 1 passed, 5 failed over 4 test files at ${head}`],
 	);
 	const printed = error.mock.calls.map((c) => c.arguments.join(" "));
 	assert.equal(printed.at(-1), "coverage had failures; no coverage map is written");
@@ -281,13 +284,15 @@ test("T-972 a red coverage-map run names each failed, timed-out, crashed or kill
 			"✖ its test process exited with code 1: tests/workflow/crash.test.mjs",
 			"✖ killed by SIGKILL before node:test printed its result: tests/workflow/killed.test.mjs",
 			"✖ failed: tests/workflow/nested.test.mjs › outer › inner fails (tests/workflow/nested.test.mjs:4)",
+			"✖ failed: tests/workflow/nested.test.mjs › outer › long error (tests/workflow/nested.test.mjs:5)",
 			"✖ timed out: tests/workflow/slow.test.mjs › never finishes (tests/workflow/slow.test.mjs:2)",
 		],
 	);
-	const [crash, killed, nested, slow] = blocks;
+	const [crash, killed, nested, longError, slow] = blocks;
 	assert.match(crash ?? "", /last output:[\s\S]*Error: boom while loading/);
 	assert.match(killed ?? "", /last output:\n {4}.*about to kill the runner/);
 	assert.match(nested ?? "", /^ {4}AssertionError.*Expected values to be strictly equal:$[\s\S]*^ {4}1 !== 2$/m);
+	assert.match(longError ?? "", /^ {4}Error: missing required row$/m);
 	assert.equal(slow?.split("\n")[1], "    test timed out after 50ms");
 });
 

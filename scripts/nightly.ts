@@ -236,7 +236,7 @@ function fileFailures(
 					: f.failureType === "cancelledByParent"
 						? "canceled when its parent test stopped"
 						: "failed";
-			return { file, test: f.names.join(" › ") + at, reason, detail: tail(f.error, 30) };
+			return { file, test: f.names.join(" › ") + at, reason, detail: f.error };
 		});
 	if (lastCount(run.output, "tests") === undefined)
 		failures.push({
