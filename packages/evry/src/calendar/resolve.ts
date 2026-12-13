@@ -38,7 +38,15 @@ export type Moment = { instant: string; offset: string; label: string };
 export type Resolved =
 	| { status: "exact"; local: string; zone: string; at: Moment }
 	| { status: "ambiguous"; local: string; zone: string; options: [Moment, Moment] }
-	| { status: "nonexistent"; local: string; zone: string; skippedMinutes: number; before: string; after: string }
+	| {
+			status: "nonexistent";
+			local: string;
+			zone: string;
+			skippedMinutes: number;
+			before: string;
+			after: string;
+			bounds: [string, string];
+	  }
 	| { status: "invalid_date"; local: string; zone: string };
 
 const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -82,6 +90,7 @@ export function resolveLocal(zone: string, date: string, time: string, offset?: 
 			skippedMinutes: newOffset - oldOffset,
 			before: label(low),
 			after: label(high),
+			bounds: [new Date(low * 60_000).toISOString(), new Date(high * 60_000).toISOString()],
 		};
 	}
 	const chosen = moments.length > 1 ? moments.find((m) => m.offset === offset) : moments[0];

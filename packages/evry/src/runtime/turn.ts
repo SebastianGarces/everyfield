@@ -1,4 +1,6 @@
 import type { Database } from "@everyfield/db/client";
+import { reminderTurn } from "./reminder.ts";
+import type { ToolHandlers } from "./tools.ts";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
@@ -91,6 +93,7 @@ async function run(
 	let failure: EvryRefusal | null = null;
 	let text = "";
 	let pending = "";
+	let deadline: Awaited<ReturnType<typeof reminderTurn>> = null;
 	let toolCalls = 0;
 	let cards = 0;
 	const filesOf = (fresh: EvryActor) => ({
@@ -157,6 +160,7 @@ async function run(
 			{
 				state: failed ? "failed" : stop === "completed" || stop === "policy_boundary" ? "completed" : "stopped",
 				reason: stop,
+				...(deadline?.pending && { deadline: deadline.pending }),
 				text,
 				usage: { ...usage, toolCalls, ...(meter && { costMicroUsd: meter.charged() }) },
 				...(failed ? { error: projectError(failure) } : {}),
@@ -353,7 +357,7 @@ async function run(
 			return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 		};
 
-		const tools = modelTools(turnActor, {
+		const handlers: ToolHandlers = {
 			read,
 			select: async ({ resultId, ids }) => {
 				const fresh = await admit();
@@ -382,7 +386,7 @@ async function run(
 				});
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
-			propose: async (call) => {
+			propose: async ({ offsetSeconds, ...call }) => {
 				if (++cards > LIMITS.reviewCards) return { error: "review_limit" };
 				const fresh = await admit();
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
@@ -395,6 +399,7 @@ async function run(
 					deps.mail,
 					deps.native ?? null,
 					filesOf(fresh),
+					offsetSeconds,
 				).catch((error: unknown) =>
 					error instanceof EvryRefusal
 						? { ...refusalForModel(error.code), ...(error.problem && { problem: error.problem }) }
@@ -449,8 +454,15 @@ async function run(
 				const sequence = await save("tool_result", { operation: result.operation, result });
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
-		});
-
+		};
+		const reminder = await reminderTurn(db, actor, zone, now, turn.message, initial, handlers);
+		if (reminder) {
+			text = reminder.text;
+			deadline = reminder;
+			await save("assistant_text", { text });
+			return await finish();
+		}
+		const tools = modelTools(turnActor, handlers);
 		const before = { ...usage };
 		const budget: StopCondition<ToolSet> = ({ steps }) => {
 			const input = before.inputTokens + Math.max(0, ...steps.map((s) => s.usage.inputTokens ?? 0));
