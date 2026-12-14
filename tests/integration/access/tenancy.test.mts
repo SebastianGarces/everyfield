@@ -35,6 +35,7 @@ import {
 	personFields,
 	previewStoredImport,
 	readColumnOrders,
+	readDirectory,
 	readPersonPage,
 	readPersonPhoto,
 	readPersonPhotos,
@@ -683,6 +684,48 @@ function cases(who: TenancyOwner) {
 					photos: [{ personId: a.avery, photo: { kind: "account", accountId: ownerA.id, versionId: a.avatar } }],
 				}),
 		}),
+		ppl(
+			"readDirectory",
+			() =>
+				reads((t, c) =>
+					plain(async () => ({
+						list: ok(await readDirectory(t, c, listPeopleRequest.parse({}))),
+						board: ok(await readDirectory(t, c, listPeopleRequest.parse({ view: "pipeline" }))),
+					})),
+				),
+			{
+				check: ({ list, board }) => {
+					for (const result of [list, board]) {
+						assert.deepEqual(result.details, []);
+						assert.deepEqual(result.summary, {
+							stages: {},
+							additions: 0,
+							overdue: 0,
+							noContact: 0,
+							recentDays: 14,
+							tags: [],
+						});
+					}
+					assert.equal(list.kind, "list");
+					assert.deepEqual(list.page.owner, plantB);
+					assert.equal(list.page.total, 0);
+					assert.deepEqual(list.page.items, []);
+					assert.equal(board.kind, "pipeline");
+					assert.deepEqual(board.pipeline.owner, plantB);
+					assert.deepEqual(board.committed, { core_group: 0, launch_team: 0, leader: 0 });
+					for (const group of board.pipeline.groups) {
+						assert.equal(group.total, 0);
+						assert.deepEqual(group.cards, []);
+					}
+				},
+				control: ({ list, board }) => {
+					for (const result of [list, board]) {
+						assert.ok(result.details.some((row) => row.id === a.avery));
+						assert.ok(Object.keys(result.summary.stages).length > 0);
+					}
+				},
+			},
+		),
 		ppl(
 			"peopleReader.getPipelineData",
 			() => reads((t, c) => peopleReader.getPipelineData(t, c, listPeopleRequest.parse({}))),
