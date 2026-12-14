@@ -1,7 +1,5 @@
 const equal = (a, b, i) => a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2];
 
-// Build summed areas so every candidate rectangle costs four lookups per field.
-// Keep signed offsets, sample count and the number of changes between neighbors.
 function offsetTable(a, b, width, height, ignored, matches) {
 	const previous = new Uint16Array(width);
 
@@ -22,13 +20,11 @@ function offsetTable(a, b, width, height, ignored, matches) {
 			const above = previous[x];
 			previous[x] = 0;
 			const peak = Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db));
-			// Include one level of surface shift on top of three levels of noise.
 			if (!ignored[p] && peak <= 4) {
 				r += dr;
 				g += dg;
 				blue += db;
 				n++;
-				// Encode three signed digits in [-4,4]. Zero denotes an unavailable neighbor.
 				const delta = 1000 + dr * 100 + dg * 10 + db;
 				previous[x] = delta;
 				if (x && previous[x - 1] && previous[x - 1] !== delta) transitions++;
@@ -53,7 +49,6 @@ function offsetTable(a, b, width, height, ignored, matches) {
 			g = sum(1),
 			blue = sum(2),
 			n = sum(3);
-		// Fitting the mean instead of zero reduces squared error by n * |mean|².
 		return {
 			transitions: sum(4),
 			gain: n ? (r * r + g * g + blue * blue) / n : 0,
@@ -65,8 +60,6 @@ function offsetTable(a, b, width, height, ignored, matches) {
 function agreements(a, b, width, height, ignored) {
 	const matches = new Uint8Array(width * height);
 	const stats = offsetTable(a, b, width, height, ignored, matches);
-	// Binary segmentation fits a separate mean on each side of a strong edge.
-	// Charge one level squared along a line spanning the equivalent square.
 	const splitCost = Math.sqrt(width * height);
 	function classify(x, y, w, h) {
 		const region = stats(x, y, w, h);
@@ -85,8 +78,6 @@ function agreements(a, b, width, height, ignored) {
 			for (const child of children) classify(...child);
 			return;
 		}
-		// A rectangle alone has at most two crossings per row and column.
-		// Without evidence of repeated variation keep exact pixel comparison.
 		const fluctuates = region.transitions > 2 * (w + h);
 		for (let j = y; j < y + h; j++)
 			for (let i = x; i < x + w; i++) {

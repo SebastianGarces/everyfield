@@ -56,7 +56,6 @@ test("BUG-09b44df89: gradient noise on either side preserves existing mismatches
 		assertNoiseScore(shifted, gradient, 80, 0);
 		assertNoiseScore(shifted, noisy, 80);
 
-		// A contrasting divider inside the shifted fifth must not erase its penalty.
 		shifted.fill(128, 9 * 300, 10 * 300);
 		assertNoiseScore(shifted, gradient, 80, 0);
 		assertNoiseScore(shifted, noisy, 80);
