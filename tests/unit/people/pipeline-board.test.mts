@@ -57,9 +57,14 @@ const board = (revision: string, names: readonly string[]) => ({
 		})),
 	},
 });
-let moves: ReturnType<typeof usePipelineMoves>;
+let moveFollowing: (accepted: boolean) => void;
 function Directory(props: Parameters<typeof PipelineBoard>[0]) {
-	moves = usePipelineMoves(props.data);
+	const moves = usePipelineMoves(props.data);
+	moveFollowing = (accepted) => {
+		const card = props.data.pipeline.groups.find((g) => g.column === "following_up")?.cards[0];
+		assert.ok(card);
+		moves.place(card, accepted ? { ...card.person, stage: "core_group" } : null);
+	};
 	return h("div", null, h(DirectorySummary, { summary: moves.summary }), h(PipelineBoard, { ...props, moves }));
 }
 
@@ -101,7 +106,7 @@ test("AC:TARGET-PPL-007 mixed milestones retain their saved order and badges in 
 
 test("AC:TARGET-PPL-007 filtered moves update global headlines and legend, restore on refusal and retain on success", async () => {
 	const data = board("1", ["Ana"]);
-	const card = data.pipeline.groups[2]!.cards[0]!;
+
 	const page = await mount(Directory, {
 		query: { ...parseQuery(new URLSearchParams()), stages: ["following_up"] },
 		data,
@@ -115,15 +120,14 @@ test("AC:TARGET-PPL-007 filtered moves update global headlines and legend, resto
 		assert.match(page.byTag("UL")[0]!.textContent, new RegExp(`Following up${following}.*Core group${core}`));
 		assert.equal(page.byTag("ARTICLE").length, following);
 	};
-	const move = (revision: string | null) =>
-		page.run(() => moves.place(card, revision ? { ...card.person, stage: "core_group", revision } : null));
+	const move = (accepted: boolean) => page.run(() => moveFollowing(accepted));
 	check(1, 1);
-	await move("1");
+	await move(true);
 	check(0, 2);
-	await move(null);
+	await move(false);
 	check(1, 1);
-	await move("1");
-	await move("2");
+	await move(true);
+	await move(true);
 	check(0, 2);
 	await page.unmount();
 });
@@ -137,7 +141,7 @@ test("AC:TARGET-PPL-007 Show more renders contact and ministry on the 25th prosp
 		group.cards = [];
 		group.total = 0;
 	}
-	Object.assign(data.pipeline.groups[0], { next: 2, total: 25 });
+	Object.assign(data.pipeline.groups[0]!, { next: 2, total: 25 });
 	const card = board("1", ["Lee"]).pipeline.groups[0]!.cards[0]!;
 	more = {
 		cards: [card],

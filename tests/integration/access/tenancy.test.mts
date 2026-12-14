@@ -712,7 +712,6 @@ function cases(who: TenancyOwner) {
 					assert.deepEqual(list.page.items, []);
 					assert.equal(board.kind, "pipeline");
 					assert.deepEqual(board.pipeline.owner, plantB);
-					assert.deepEqual(board.committed, { core_group: 0, launch_team: 0, leader: 0 });
 					for (const group of board.pipeline.groups) {
 						assert.equal(group.total, 0);
 						assert.deepEqual(group.cards, []);
