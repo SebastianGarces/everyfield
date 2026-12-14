@@ -35,11 +35,14 @@ On the reported Owner pair the app PNGs and original design PNG stayed identical
 
 Chrome now runs with GPU rasterization disabled to reduce redraw variation. On each side the tool requires three identical PNGs in a row, sampled 300 ms apart, first with text visible and then with the mask held in place. Each view gets up to nine samples. After removing the mask the original must match again or the tool retries the pair (up to three attempts). Persistent changes stop the run with the affected side and no score. These checks cannot rule out a change after sampling.
 
-Between settled captures, equal RGB values always match. A difference of up to three levels in every channel also matches when the surrounding 9 × 9 pixels show local variation. Count only eligible positions where the two sides are within three levels and each side is within six levels of its own center pixel (the span from −3 to +3). The window reaches four pixels in each direction because a smaller window can sit entirely inside a band of one-level noise. Require six distinct app/design color pairs with more than one RGB difference vector. The higher pair count limits false matches around edges in the larger window.
+Between settled captures, equal RGB values always match. A difference of up to three levels per channel can also match under either rule below. Both rules use only eligible neighbors where the two sides differ by at most three levels per channel and each side stays within six levels of its own center pixel (the span from −3 to +3).
 
-On nearly flat bands, isolated speckles can produce just two color pairs. They also match if at least three of the four immediate neighbors (up, down, left, right) pass the same eligibility checks and agree exactly across captures. Uniform shifts, even a one-level surface change, still count. A small deliberate variation in a textured region can still look like noise. Inspect the pair alongside the diff.
+- In a textured gradient, look for six distinct app/design color pairs within a centered 9 × 9 window. The RGB difference must vary among those pairs. Requiring several pairs limits false matches near edges.
+- A smooth gradient can have just two pairs across a whole band of noise. Look for exact matches within six pixels horizontally and vertically (a 13 × 13 window). The center must lie inside or on the bounding box of those matches. This reaches both edges of a six-pixel band even from its first column. A single matching edge off to one side is insufficient.
 
-Replaying the two archived pairs now gives 96.15% and 96.23% structural. The local rule applies only to scoring. Frame stability and the glyph mask diagnostic still use exact equality.
+A consistent one-level shift across a flat surface or gradient still counts. Small intentional marks surrounded by matching pixels can resemble noise. Inspect the pair alongside the diff.
+
+Replaying the two archived pairs now gives 96.21% and 96.28% structural. The local rules apply only to scoring. Frame stability and the glyph mask diagnostic still use exact equality.
 
 ## Design fix loop
 

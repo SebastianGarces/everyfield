@@ -68,23 +68,30 @@ test("INV-fidelity: a consistent one-level color shift across a gradient counts"
 	assert.equal(result.structural, 0);
 });
 
-test("BUG-34b9ddd2d: one-level green bands on either side barely move a matching gradient", () => {
-	const gradient = Buffer.alloc(100 * 100 * 3);
-	const banded = Buffer.alloc(gradient.length);
-	for (let y = 0; y < 100; y++) {
-		for (let x = 0; x < 100; x++) {
-			const i = (y * 100 + x) * 3;
-			banded[i] = gradient[i] = 180 + Math.floor(x / 4);
-			banded[i + 1] = gradient[i + 1] = 200 + Math.floor(y / 4);
-			if (x % 10 >= 2 && x % 10 <= 7) banded[i + 1]++;
+for (const step of [4, 8, 16]) {
+	test(`BUG-a9a1ecb62: green bands preserve gradient scores at one level per ${step} pixels`, () => {
+		const gradient = Buffer.alloc(100 * 100 * 3);
+		const banded = Buffer.alloc(gradient.length);
+		for (let y = 0; y < 100; y++) {
+			for (let x = 0; x < 100; x++) {
+				const i = (y * 100 + x) * 3;
+				banded[i] = gradient[i] = 180 + Math.floor(x / step);
+				banded[i + 1] = gradient[i + 1] = 200 + Math.floor(y / step);
+				if (x % 10 >= 2 && x % 10 <= 7) banded[i + 1]++;
+			}
 		}
-	}
-	for (const [app, design] of [
-		[gradient, banded],
-		[banded, gradient],
-	]) {
-		const { result } = score(100, 100, { app, design, appLayout: app, designLayout: design }, [], false);
-		assert.ok(result.structural >= 99.5, String(result.structural));
-		assert.equal(result.raw, result.structural);
-	}
-});
+		const gap = Buffer.from(gradient).fill(255, 0, 3000);
+		for (const fixed of [gradient, gap]) {
+			for (const [app, design] of [
+				[fixed, banded],
+				[banded, fixed],
+			]) {
+				const images = { app, design, appLayout: app, designLayout: design };
+				const { result } = score(100, 100, images, [], false);
+				const expected = fixed === gradient ? 100 : 90;
+				assert.ok(Math.abs(result.structural - expected) <= 0.5, String(result.structural));
+				assert.equal(result.raw, result.structural);
+			}
+		}
+	});
+}

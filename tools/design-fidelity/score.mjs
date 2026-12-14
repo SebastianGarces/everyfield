@@ -17,21 +17,31 @@ function matches(a, b, i, width, height, ignored) {
 	const delta = rgb(a, i) - rgb(b, i);
 	let variedDelta = false;
 	const pairs = new Set();
-	let matchingNeighbors = 0;
+	let left = false,
+		right = false,
+		above = false,
+		below = false;
 
-	for (let row = Math.max(0, y - 4); row <= Math.min(height - 1, y + 4); row++) {
-		for (let col = Math.max(0, x - 4); col <= Math.min(width - 1, x + 4); col++) {
+	for (let row = Math.max(0, y - 6); row <= Math.min(height - 1, y + 6); row++) {
+		for (let col = Math.max(0, x - 6); col <= Math.min(width - 1, x + 6); col++) {
 			const j = (row * width + col) * 3;
 			if (ignored[j / 3] || !near(a, j, b, j) || !near(a, i, a, j, 2 * noise) || !near(b, i, b, j, 2 * noise)) continue;
 			const appColor = rgb(a, j),
 				designColor = rgb(b, j);
-			if (appColor === designColor && Math.abs(row - y) + Math.abs(col - x) === 1) matchingNeighbors++;
+			if (appColor === designColor) {
+				left ||= col <= x;
+				right ||= col >= x;
+				above ||= row <= y;
+				below ||= row >= y;
+				if (left && right && above && below) return true;
+			}
+			if (Math.abs(col - x) > 4 || Math.abs(row - y) > 4) continue;
 			variedDelta ||= delta !== appColor - designColor;
 			pairs.add(appColor * 0x1000000 + designColor);
 			if (variedDelta && pairs.size >= 6) return true;
 		}
 	}
-	return matchingNeighbors >= 3;
+	return false;
 }
 
 export function score(width, height, { app, design, appLayout, designLayout }, exclusions, comparable) {
