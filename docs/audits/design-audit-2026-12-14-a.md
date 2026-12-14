@@ -72,6 +72,10 @@ Tile centers determine inclusion. Exclude the scrollbar from x = 1425. Page scor
 
 **Core group.** The stage count stays in scope. The change and benchmark beneath it in `design/everyfield-ui.html:2819` have no matching stage target. `packages/contracts/src/intelligence/facts.ts:9` defines a target of 30 and `packages/domain/src/intelligence/facts.ts:306–317` counts adults with active commitments. That population differs from the core_group stage. The replay hides only the benchmark row within that statistic.
 
+**Bell detail.** The 20 populated app captures in `badge3.png` cover 11 states. Only saved dark and team-full light have a count in just one theme. The static dot against a zero-unread app is a fixture difference. Where populated, the 18 px counter covers more of the bell than the 8 px dot. Both use the same amber and a 2 px ring. The HTML ring stays white in dark mode while the app matches its raised surface. T-1038 covers the treatment regardless of count.
+
+**Directory body.** See `light3.png` and `dark3.png` for the first rows in tagged, list, home-return, more-people, page-two and member order. The table compares visible slots from the top, including partial rows. Coordinates come from the corresponding `-html.json` and `-app.json` even where the prototype dock overlaps content. The tagged first row shows Maria Santos and an email on both sides. The HTML also shows an inviter and a household on other records. The app uses contact details or a fallback. Different addresses, name widths and stage choices reflect the seed. Both stage chips already have a 6 px dot, 26 px height, 10 px side padding and 6 px gap. Their line heights differ. Both avatars measure 32 px with 12 px semibold initials. The HTML varies their colors by record. The app uses neutral tones. The name box compares a block with the inline link bounds. Both names retain a 20.3 px line height. Cell padding stays at 14 px. The missing 2 px margin above the secondary line and tighter leading explain the shorter rows, with another pixel lost on the sole tagged result.
+
 **Comparison boundaries.** Each image pair places HTML on the left. Contact sheets `pairs0` through `pairs8` were inspected in both themes. Nonmatching empty states retain their original pairs for context, with only comparable controls measured. Reminder and assignment numbers are visual slots in reading order. Compare their geometry and styling, not the particular person, reminder category or time. A 50% radius and a computed `3.35544e+07px` both yield circles on the square avatars and dots, so these are equivalent. The title, button and tip measurements include fractional pixels. A change to an icon’s box is independent of its parent. The HTML replay hides the unsupported offer badge and suffix, mapping step and inline Merge buttons. Existing training results and the missing summary data still count.
 
 **Task selection detail.** Selected is the page at the top. The prototype bar starts at document y 1090.6. Bulk-visible is a separate component comparison. The HTML scrolls to its maximum 358 while the shorter app stays at zero. Both bars start at x 125 and span 796 px. See `aligned-light.png` and `aligned-dark.png` for the crops, HTML above app. Shift app pixels down 236 px to align y 496.2 with 732.6, then compare tile centers inside [125,730,921,790) with Reassign hidden on the HTML side. The full diff keeps the raw viewports. Inset rows use each bar’s own origin. The unavailable bulk operation is distinct from an individual task edit.
@@ -96,7 +100,7 @@ Dates and PR numbers come from git log, blame and the merged commit subjects and
 
 ## State and score index
 
-Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 5,187 drift rows, 156 wiring gaps and 57 deferred rows across repeated states.
+Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 6,582 drift rows, 156 wiring gaps and 57 deferred rows across repeated states.
 
 |State / file stem|Route|QA seat|Control or destination|HTML and region|Light|Dark|
 |---|---|---|---|---|---:|---:|
@@ -366,7 +370,7 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 
 ## Findings
 
-Measurements are CSS pixels unless shown otherwise. Shared differences appear under the light pair when identical in dark. Theme-specific values use their own pair. Static examples beside empty data describe the captured state only. Keep server and role rules. A missing reference has evidence in the index and no invented visual delta.
+Measurements are CSS pixels unless shown otherwise. The People body and populated bell entries repeat both themes. Other shared differences appear under the light pair when identical in dark. Theme-specific values use their own pair. Static examples beside empty data describe the captured state only. Keep server and role rules. A missing reference has evidence in the index and no invented visual delta.
 
 |State|Element|HTML|App|Evidence|Class|Disposition|
 |---|---|---|---|---|---|---|
@@ -648,6 +652,153 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | settings | Sharing and privacy icon · y | 307.9 | 351.9 | shots/settings-light-pair.png | drift | T-1040 |
 | settings | Your account · y | 339.9 | 427.9 | shots/settings-light-pair.png | drift | T-1040 |
 | settings | Your account icon · y | 351.9 | 439.9 | shots/settings-light-pair.png | drift | T-1040 |
+| member | Body 1 · row · y | 728.9 | 407.2 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · row · height | 70.1 | 67.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · Person cell · width | 282.9 | 477.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · identity group · y | 742.9 | 421.2 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · identity group · width | 254.9 | 449.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · identity group · height | 41.1 | 38.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · initials · y | 747.4 | 424.6 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · initials · fill | rgb(27, 41, 55) | rgb(33, 38, 45) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · initials · ink | rgb(179, 207, 237) | rgb(205, 210, 218) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · initials · line height | 17.4px | 16px | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · name · y | 742.9 | 422.2 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · name · height | 20.3 | 18 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · name · weight | 500 | 600 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · secondary line · y | 765.2 | 441.5 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · secondary line · height | 18.8 | 18.6 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · space above secondary line | 2px | 0px | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · Stage cell · x | 417.9 | 612.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · Stage cell · width | 172.8 | 238.3 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · stage chip · x | 431.9 | 626.9 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · stage chip · y | 750.4 | 427.6 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 1 · stage chip · line height | 17.4px | 16px | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · row · y | 799 | 475.1 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · row · height | 70.1 | 67.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · Person cell · width | 282.9 | 477.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · identity group · y | 813 | 489.1 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · identity group · width | 254.9 | 449.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · identity group · height | 41.1 | 38.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · initials · y | 817.6 | 492.5 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · initials · fill | rgb(54, 36, 26) | rgb(33, 38, 45) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · initials · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · initials · line height | 17.4px | 16px | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · name · y | 813 | 490.1 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · name · height | 20.3 | 18 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · name · weight | 500 | 600 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · secondary line · y | 835.3 | 509.4 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · secondary line · height | 18.8 | 18.6 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · space above secondary line | 2px | 0px | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · Stage cell · x | 417.9 | 612.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · Stage cell · width | 172.8 | 238.3 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 2 · stage chip · x | 431.9 | 626.9 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · stage chip · y | 820.6 | 495.5 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 2 · stage chip · line height | 17.4px | 16px | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · row · y | 869.1 | 542.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 3 · row · height | 70.1 | 67.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 3 · Person cell · width | 282.9 | 477.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 3 · identity group · y | 883.1 | 556.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 3 · identity group · width | 254.9 | 449.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 3 · identity group · height | 41.1 | 38.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 3 · initials · y | 887.7 | 560.3 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · initials · fill | rgb(17, 49, 32) | rgb(33, 38, 45) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · initials · ink | rgb(178, 247, 205) | rgb(205, 210, 218) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · initials · line height | 17.4px | 16px | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · name · y | 883.1 | 557.9 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · name · height | 20.3 | 18 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · name · weight | 500 | 600 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · Stage cell · x | 417.9 | 612.9 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 3 · Stage cell · width | 172.8 | 238.3 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 3 · stage chip · x | 431.9 | 626.9 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · stage chip · y | 890.7 | 563.3 | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body 3 · stage chip · line height | 17.4px | 16px | shots/member-dark-pair.png | drift | T-1037 |
+| member | Body rows entering viewport | 3 | 8 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Adult or child body cell · x | No column | 851.1 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Adult or child body cell · width | No column | 201.1 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Adult or child body cell · ink | No column | rgb(138, 145, 158) | shots/member-dark-pair.png | drift | T-1040 |
+| member | Source body cell · x | No column | 1052.3 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Source body cell · width | No column | 123.3 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Source body cell · ink | No column | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1040 |
+| member | Added body cell · x | No column | 1175.5 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Added body cell · width | No column | 194.5 | shots/member-dark-pair.png | drift | T-1040 |
+| member | Added body cell · ink | No column | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1040 |
+| member | Body 1 · row · y | 728.9 | 407.2 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · row · height | 70.1 | 67.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · Person cell · width | 282.9 | 477.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · identity group · y | 742.9 | 421.2 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · identity group · width | 254.9 | 449.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · identity group · height | 41.1 | 38.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · initials · y | 747.4 | 424.6 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · initials · fill | rgb(230, 239, 249) | rgb(237, 240, 244) | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · initials · ink | rgb(42, 98, 150) | rgb(52, 56, 67) | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · initials · line height | 17.4px | 16px | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · name · y | 742.9 | 422.2 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · name · height | 20.3 | 18 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · name · weight | 500 | 600 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · secondary line · y | 765.2 | 441.5 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · secondary line · height | 18.8 | 18.6 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · space above secondary line | 2px | 0px | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · Stage cell · x | 417.9 | 612.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · Stage cell · width | 172.8 | 238.3 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 1 · stage chip · x | 431.9 | 626.9 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · stage chip · y | 750.4 | 427.6 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 1 · stage chip · line height | 17.4px | 16px | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · row · y | 799 | 475.1 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · row · height | 70.1 | 67.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · Person cell · width | 282.9 | 477.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · identity group · y | 813 | 489.1 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · identity group · width | 254.9 | 449.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · identity group · height | 41.1 | 38.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · initials · y | 817.6 | 492.5 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · initials · fill | rgb(255, 235, 214) | rgb(237, 240, 244) | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · initials · ink | rgb(154, 74, 12) | rgb(52, 56, 67) | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · initials · line height | 17.4px | 16px | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · name · y | 813 | 490.1 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · name · height | 20.3 | 18 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · name · weight | 500 | 600 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · secondary line · y | 835.3 | 509.4 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · secondary line · height | 18.8 | 18.6 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · space above secondary line | 2px | 0px | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · Stage cell · x | 417.9 | 612.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · Stage cell · width | 172.8 | 238.3 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 2 · stage chip · x | 431.9 | 626.9 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · stage chip · y | 820.6 | 495.5 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 2 · stage chip · line height | 17.4px | 16px | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · row · y | 869.1 | 542.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 3 · row · height | 70.1 | 67.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 3 · Person cell · width | 282.9 | 477.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 3 · identity group · y | 883.1 | 556.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 3 · identity group · width | 254.9 | 449.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 3 · identity group · height | 41.1 | 38.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 3 · initials · y | 887.7 | 560.3 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · initials · fill | rgb(202, 251, 220) | rgb(237, 240, 244) | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · initials · ink | rgb(11, 92, 56) | rgb(52, 56, 67) | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · initials · line height | 17.4px | 16px | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · name · y | 883.1 | 557.9 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · name · height | 20.3 | 18 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · name · weight | 500 | 600 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · Stage cell · x | 417.9 | 612.9 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 3 · Stage cell · width | 172.8 | 238.3 | shots/member-light-pair.png | drift | T-1040 |
+| member | Body 3 · stage chip · x | 431.9 | 626.9 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · stage chip · y | 890.7 | 563.3 | shots/member-light-pair.png | drift | T-1037 |
+| member | Body 3 · stage chip · line height | 17.4px | 16px | shots/member-light-pair.png | drift | T-1037 |
+| member | Body rows entering viewport | 3 | 8 | shots/member-light-pair.png | drift | T-1040 |
+| member | Adult or child body cell · x | No column | 851.1 | shots/member-light-pair.png | drift | T-1040 |
+| member | Adult or child body cell · width | No column | 201.1 | shots/member-light-pair.png | drift | T-1040 |
+| member | Adult or child body cell · ink | No column | rgb(102, 108, 120) | shots/member-light-pair.png | drift | T-1040 |
+| member | Source body cell · x | No column | 1052.3 | shots/member-light-pair.png | drift | T-1040 |
+| member | Source body cell · width | No column | 123.3 | shots/member-light-pair.png | drift | T-1040 |
+| member | Source body cell · ink | No column | rgb(24, 29, 25) | shots/member-light-pair.png | drift | T-1040 |
+| member | Added body cell · x | No column | 1175.5 | shots/member-light-pair.png | drift | T-1040 |
+| member | Added body cell · width | No column | 194.5 | shots/member-light-pair.png | drift | T-1040 |
+| member | Added body cell · ink | No column | rgb(24, 29, 25) | shots/member-light-pair.png | drift | T-1040 |
 | member | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-light-pair.png | drift | T-1038 |
 | member | Access request | Ask for access button | Absent | shots/member-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member | Summary card | Four statistics across 848.7px | Absent above filters | shots/member-light-pair.png | drift | T-1037 |
@@ -687,13 +838,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member | Source Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1038 |
 | member | Age filter | No dedicated button | Adult or child visible | shots/member-light-pair.png | drift | T-1038 |
 | member | View switch | Two choices | Cards between List and Pipeline | shots/member-light-pair.png | drift | T-1038 |
-| member | Person secondary line | Household, invitation or first visit | Contact detail or fallback | shots/member-light-pair.png | drift | T-1040 |
+| member | Secondary line options | Email for Maria, inviter for James | Contact detail or fallback | shots/member-light-pair.png | drift | T-1040 |
 | member | Last contact column | Date or absent-contact status | Missing | shots/member-light-pair.png | wiring-only | T-1040 · `plantFacts.contact.people`[].`lastContactedAt` |
 | member | Vision meetings column | Count plus green dots | Missing | shots/member-light-pair.png | wiring-only | T-1040 · meeting attendance records by person and meeting type |
 | member | Ministry column | Team names | Missing | shots/member-light-pair.png | wiring-only | T-1040 · teams `personTeamCounts` and `teamNames` |
 | member | Tags column | Colored chips | Missing | shots/member-light-pair.png | wiring-only | T-1040 · `personTagsResult.tags` |
 | member | Row affordance | Right chevron | Name link only | shots/member-light-pair.png | drift | T-1040 |
-| member | Stage badge | Stage-specific filled chips | Smaller inline chip with dot | shots/member-light-pair.png | drift | T-1037 |
 | member | Source column | No dedicated column | Visible | shots/member-light-pair.png | drift | T-1040 |
 | member | Added column | No dedicated column | Visible | shots/member-light-pair.png | drift | T-1040 |
 | member | Retired filter | Behind extra filters | Dedicated button | shots/member-light-pair.png | drift | T-1038 |
@@ -865,6 +1015,242 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home | Light mode control · padding | 1px 6px | 0px | shots/home-light-pair.png | drift | T-1038 |
 | home | Dark mode control · padding | 1px 6px | 0px | shots/home-light-pair.png | drift | T-1038 |
 | home | Page title · width | 585 | 1293 | shots/home-light-pair.png | drift | T-1038 |
+| home-return | Body 1 · row · y | 659.9 | 398.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · row · height | 70.1 | 67.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · Person cell · x | 183 | 135 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · Person cell · width | 271.9 | 410.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · identity group · x | 197 | 149 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · identity group · y | 673.9 | 412.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · identity group · width | 243.9 | 382.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · identity group · height | 41.1 | 38.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · initials · x | 197 | 149 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · initials · y | 678.4 | 416.3 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · initials · fill | rgb(27, 41, 55) | rgb(33, 38, 45) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · initials · ink | rgb(179, 207, 237) | rgb(205, 210, 218) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · initials · line height | 17.4px | 16px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · x | 241 | 193 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · y | 673.9 | 413.9 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · height | 20.3 | 18 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · weight | 500 | 600 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · secondary line · x | 241 | 193 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · secondary line · y | 696.2 | 433.2 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · secondary line · height | 18.8 | 18.6 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · space above secondary line | 2px | 0px | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · Stage cell · x | 454.9 | 545.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · Stage cell · width | 166.1 | 204.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · stage chip · x | 468.9 | 559.9 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · stage chip · y | 681.4 | 419.3 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 1 · stage chip · line height | 17.4px | 16px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · row · y | 730 | 466.8 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · row · height | 70.1 | 67.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · Person cell · x | 183 | 135 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · Person cell · width | 271.9 | 410.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · identity group · x | 197 | 149 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · identity group · y | 744 | 480.8 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · identity group · width | 243.9 | 382.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · identity group · height | 41.1 | 38.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · initials · x | 197 | 149 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · initials · y | 748.6 | 484.2 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · initials · fill | rgb(54, 36, 26) | rgb(33, 38, 45) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · initials · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · initials · line height | 17.4px | 16px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · x | 241 | 193 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · y | 744 | 481.8 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · height | 20.3 | 18 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · weight | 500 | 600 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · secondary line · x | 241 | 193 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · secondary line · y | 766.3 | 501.1 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · secondary line · height | 18.8 | 18.6 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · space above secondary line | 2px | 0px | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · Stage cell · x | 454.9 | 545.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · Stage cell · width | 166.1 | 204.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 2 · stage chip · x | 468.9 | 559.9 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · stage chip · y | 751.6 | 487.2 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 2 · stage chip · line height | 17.4px | 16px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · row · y | 800.1 | 534.6 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · row · height | 70.1 | 67.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · Person cell · x | 183 | 135 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · Person cell · width | 271.9 | 410.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · identity group · x | 197 | 149 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · identity group · y | 814.1 | 548.6 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · identity group · width | 243.9 | 382.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · identity group · height | 41.1 | 38.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · initials · x | 197 | 149 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · initials · y | 818.7 | 552 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · initials · fill | rgb(17, 49, 32) | rgb(33, 38, 45) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · initials · ink | rgb(178, 247, 205) | rgb(205, 210, 218) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · initials · line height | 17.4px | 16px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · x | 241 | 193 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · y | 814.1 | 549.6 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · height | 20.3 | 18 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · weight | 500 | 600 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · secondary line · x | 241 | 193 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · secondary line · y | 836.4 | 568.9 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · secondary line · height | 18.8 | 18.6 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · secondary line · line height | 18.85px | 18.5714px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · space above secondary line | 2px | 0px | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · Stage cell · x | 454.9 | 545.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · Stage cell · width | 166.1 | 204.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 3 · stage chip · x | 468.9 | 559.9 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · stage chip · y | 821.7 | 555 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 3 · stage chip · line height | 17.4px | 16px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · row · y | 870.3 | 602.5 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · row · height | 70.1 | 67.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · Person cell · x | 183 | 135 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · Person cell · width | 271.9 | 410.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · identity group · x | 197 | 149 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · identity group · y | 884.3 | 616.5 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · identity group · width | 243.9 | 382.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · identity group · height | 41.1 | 38.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · initials · x | 197 | 149 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · initials · y | 888.8 | 619.9 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · initials · fill | rgb(54, 35, 32) | rgb(33, 38, 45) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · initials · ink | rgb(234, 198, 192) | rgb(205, 210, 218) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · initials · line height | 17.4px | 16px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · x | 241 | 193 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · y | 884.3 | 617.5 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · height | 20.3 | 18 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · weight | 500 | 600 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · Stage cell · x | 454.9 | 545.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · Stage cell · width | 166.1 | 204.9 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 4 · stage chip · x | 468.9 | 559.9 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · stage chip · y | 891.8 | 622.9 | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body 4 · stage chip · line height | 17.4px | 16px | shots/home-return-dark-pair.png | drift | T-1037 |
+| home-return | Body rows entering viewport | 4 | 8 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Commitment body cell · x | No column | 750.8 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Commitment body cell · width | No column | 173 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Commitment body cell · ink | No column | rgb(138, 145, 158) | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Adult or child body cell · x | No column | 923.8 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Adult or child body cell · width | No column | 173 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Adult or child body cell · ink | No column | rgb(138, 145, 158) | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Source body cell · x | No column | 1096.7 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Source body cell · width | No column | 106 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Source body cell · ink | No column | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Added body cell · x | No column | 1202.8 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Added body cell · width | No column | 167.3 | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Added body cell · ink | No column | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1040 |
+| home-return | Body 1 · row · y | 659.9 | 398.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · row · height | 70.1 | 67.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · Person cell · x | 183 | 135 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · Person cell · width | 271.9 | 410.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · identity group · x | 197 | 149 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · identity group · y | 673.9 | 412.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · identity group · width | 243.9 | 382.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · identity group · height | 41.1 | 38.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · initials · x | 197 | 149 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · initials · y | 678.4 | 416.3 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · initials · fill | rgb(230, 239, 249) | rgb(237, 240, 244) | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · initials · ink | rgb(42, 98, 150) | rgb(52, 56, 67) | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · initials · line height | 17.4px | 16px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · x | 241 | 193 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · y | 673.9 | 413.9 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · height | 20.3 | 18 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · name · weight | 500 | 600 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · secondary line · x | 241 | 193 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · secondary line · y | 696.2 | 433.2 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · secondary line · height | 18.8 | 18.6 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · space above secondary line | 2px | 0px | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · Stage cell · x | 454.9 | 545.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · Stage cell · width | 166.1 | 204.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 1 · stage chip · x | 468.9 | 559.9 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · stage chip · y | 681.4 | 419.3 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 1 · stage chip · line height | 17.4px | 16px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · row · y | 730 | 466.8 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · row · height | 70.1 | 67.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · Person cell · x | 183 | 135 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · Person cell · width | 271.9 | 410.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · identity group · x | 197 | 149 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · identity group · y | 744 | 480.8 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · identity group · width | 243.9 | 382.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · identity group · height | 41.1 | 38.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · initials · x | 197 | 149 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · initials · y | 748.6 | 484.2 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · initials · fill | rgb(255, 235, 214) | rgb(237, 240, 244) | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · initials · ink | rgb(154, 74, 12) | rgb(52, 56, 67) | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · initials · line height | 17.4px | 16px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · x | 241 | 193 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · y | 744 | 481.8 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · height | 20.3 | 18 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · name · weight | 500 | 600 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · secondary line · x | 241 | 193 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · secondary line · y | 766.3 | 501.1 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · secondary line · height | 18.8 | 18.6 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · space above secondary line | 2px | 0px | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · Stage cell · x | 454.9 | 545.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · Stage cell · width | 166.1 | 204.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 2 · stage chip · x | 468.9 | 559.9 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · stage chip · y | 751.6 | 487.2 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 2 · stage chip · line height | 17.4px | 16px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · row · y | 800.1 | 534.6 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · row · height | 70.1 | 67.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · Person cell · x | 183 | 135 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · Person cell · width | 271.9 | 410.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · identity group · x | 197 | 149 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · identity group · y | 814.1 | 548.6 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · identity group · width | 243.9 | 382.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · identity group · height | 41.1 | 38.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · initials · x | 197 | 149 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · initials · y | 818.7 | 552 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · initials · fill | rgb(202, 251, 220) | rgb(237, 240, 244) | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · initials · ink | rgb(11, 92, 56) | rgb(52, 56, 67) | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · initials · line height | 17.4px | 16px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · x | 241 | 193 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · y | 814.1 | 549.6 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · height | 20.3 | 18 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · name · weight | 500 | 600 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · secondary line · x | 241 | 193 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · secondary line · y | 836.4 | 568.9 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · secondary line · height | 18.8 | 18.6 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · secondary line · line height | 18.85px | 18.5714px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · space above secondary line | 2px | 0px | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · Stage cell · x | 454.9 | 545.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · Stage cell · width | 166.1 | 204.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 3 · stage chip · x | 468.9 | 559.9 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · stage chip · y | 821.7 | 555 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 3 · stage chip · line height | 17.4px | 16px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · row · y | 870.3 | 602.5 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · row · height | 70.1 | 67.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · Person cell · x | 183 | 135 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · Person cell · width | 271.9 | 410.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · identity group · x | 197 | 149 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · identity group · y | 884.3 | 616.5 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · identity group · width | 243.9 | 382.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · identity group · height | 41.1 | 38.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · initials · x | 197 | 149 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · initials · y | 888.8 | 619.9 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · initials · fill | rgb(249, 228, 225) | rgb(237, 240, 244) | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · initials · ink | rgb(130, 93, 87) | rgb(52, 56, 67) | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · initials · line height | 17.4px | 16px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · x | 241 | 193 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · y | 884.3 | 617.5 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · height | 20.3 | 18 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · name · weight | 500 | 600 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · Stage cell · x | 454.9 | 545.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · Stage cell · width | 166.1 | 204.9 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Body 4 · stage chip · x | 468.9 | 559.9 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · stage chip · y | 891.8 | 622.9 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body 4 · stage chip · line height | 17.4px | 16px | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Body rows entering viewport | 4 | 8 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Commitment body cell · x | No column | 750.8 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Commitment body cell · width | No column | 173 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Commitment body cell · ink | No column | rgb(102, 108, 120) | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Adult or child body cell · x | No column | 923.8 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Adult or child body cell · width | No column | 173 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Adult or child body cell · ink | No column | rgb(102, 108, 120) | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Source body cell · x | No column | 1096.7 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Source body cell · width | No column | 106 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Source body cell · ink | No column | rgb(24, 29, 25) | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Added body cell · x | No column | 1202.8 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Added body cell · width | No column | 167.3 | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Added body cell · ink | No column | rgb(24, 29, 25) | shots/home-return-light-pair.png | drift | T-1040 |
 | home-return | Messages position | Communication · third rail slot | Fourth Main link | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Rail order | Intelligence before Launch | Launch before Intelligence | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Summary card | Four statistics across 848.7px | Absent above filters | shots/home-return-light-pair.png | drift | T-1037 |
@@ -909,13 +1295,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-return | View switch | Two choices | Cards between List and Pipeline | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Download | Icon on toolbar right | Export CSV in header for managers | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Selection | Checkbox column | No row selectors | shots/home-return-light-pair.png | not built yet | Deferred · No People bulk selection workflow |
-| home-return | Person secondary line | Household, invitation or first visit | Contact detail or fallback | shots/home-return-light-pair.png | drift | T-1040 |
+| home-return | Secondary line options | Email for Maria, inviter for James, household for Ana | Contact detail or fallback | shots/home-return-light-pair.png | drift | T-1040 |
 | home-return | Last contact column | Date or absent-contact status | Missing | shots/home-return-light-pair.png | wiring-only | T-1040 · `plantFacts.contact.people`[].`lastContactedAt` |
 | home-return | Vision meetings column | Count plus green dots | Missing | shots/home-return-light-pair.png | wiring-only | T-1040 · meeting attendance records by person and meeting type |
 | home-return | Ministry column | Team names | Missing | shots/home-return-light-pair.png | wiring-only | T-1040 · teams `personTeamCounts` and `teamNames` |
 | home-return | Tags column | Colored chips | Missing | shots/home-return-light-pair.png | wiring-only | T-1040 · `personTagsResult.tags` |
 | home-return | Row affordance | Right chevron | Name link only | shots/home-return-light-pair.png | drift | T-1040 |
-| home-return | Stage badge | Stage-specific filled chips | Smaller inline chip with dot | shots/home-return-light-pair.png | drift | T-1037 |
 | home-return | Source column | No dedicated column | Visible | shots/home-return-light-pair.png | drift | T-1040 |
 | home-return | Added column | No dedicated column | Visible | shots/home-return-light-pair.png | drift | T-1040 |
 | home-return | Retired filter | Behind extra filters | Dedicated button | shots/home-return-light-pair.png | drift | T-1038 |
@@ -1035,6 +1420,242 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-overview | Account · width | 194.8 | 177.4 | shots/member-overview-light-pair.png | drift | T-1038 |
 | member-overview | Account avatar · x | 1216.2 | 1233.6 | shots/member-overview-light-pair.png | drift | T-1038 |
 | member-overview | Page title · width | 585 | 1293 | shots/member-overview-light-pair.png | drift | T-1038 |
+| list | Body 1 · row · y | 659.9 | 398.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · row · height | 70.1 | 67.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · Person cell · x | 183 | 135 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · Person cell · width | 271.9 | 410.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · identity group · x | 197 | 149 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · identity group · y | 673.9 | 412.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · identity group · width | 243.9 | 382.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · identity group · height | 41.1 | 38.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · initials · x | 197 | 149 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · initials · y | 678.4 | 416.3 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · initials · fill | rgb(27, 41, 55) | rgb(33, 38, 45) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · initials · ink | rgb(179, 207, 237) | rgb(205, 210, 218) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · initials · line height | 17.4px | 16px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · name · x | 241 | 193 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · name · y | 673.9 | 413.9 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · name · height | 20.3 | 18 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · name · weight | 500 | 600 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · secondary line · x | 241 | 193 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · secondary line · y | 696.2 | 433.2 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · secondary line · height | 18.8 | 18.6 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · space above secondary line | 2px | 0px | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · Stage cell · x | 454.9 | 545.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · Stage cell · width | 166.1 | 204.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · stage chip · x | 468.9 | 559.9 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · stage chip · y | 681.4 | 419.3 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 1 · stage chip · line height | 17.4px | 16px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · row · y | 730 | 466.8 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · row · height | 70.1 | 67.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · Person cell · x | 183 | 135 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · Person cell · width | 271.9 | 410.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · identity group · x | 197 | 149 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · identity group · y | 744 | 480.8 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · identity group · width | 243.9 | 382.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · identity group · height | 41.1 | 38.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · initials · x | 197 | 149 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · initials · y | 748.6 | 484.2 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · initials · fill | rgb(54, 36, 26) | rgb(33, 38, 45) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · initials · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · initials · line height | 17.4px | 16px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · name · x | 241 | 193 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · name · y | 744 | 481.8 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · name · height | 20.3 | 18 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · name · weight | 500 | 600 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · secondary line · x | 241 | 193 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · secondary line · y | 766.3 | 501.1 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · secondary line · height | 18.8 | 18.6 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · space above secondary line | 2px | 0px | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · Stage cell · x | 454.9 | 545.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · Stage cell · width | 166.1 | 204.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 2 · stage chip · x | 468.9 | 559.9 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · stage chip · y | 751.6 | 487.2 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 2 · stage chip · line height | 17.4px | 16px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · row · y | 800.1 | 534.6 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · row · height | 70.1 | 67.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · Person cell · x | 183 | 135 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · Person cell · width | 271.9 | 410.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · identity group · x | 197 | 149 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · identity group · y | 814.1 | 548.6 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · identity group · width | 243.9 | 382.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · identity group · height | 41.1 | 38.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · initials · x | 197 | 149 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · initials · y | 818.7 | 552 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · initials · fill | rgb(17, 49, 32) | rgb(33, 38, 45) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · initials · ink | rgb(178, 247, 205) | rgb(205, 210, 218) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · initials · line height | 17.4px | 16px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · name · x | 241 | 193 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · name · y | 814.1 | 549.6 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · name · height | 20.3 | 18 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · name · weight | 500 | 600 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · secondary line · x | 241 | 193 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · secondary line · y | 836.4 | 568.9 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · secondary line · height | 18.8 | 18.6 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · secondary line · line height | 18.85px | 18.5714px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · space above secondary line | 2px | 0px | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · Stage cell · x | 454.9 | 545.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · Stage cell · width | 166.1 | 204.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 3 · stage chip · x | 468.9 | 559.9 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · stage chip · y | 821.7 | 555 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 3 · stage chip · line height | 17.4px | 16px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · row · y | 870.3 | 602.5 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · row · height | 70.1 | 67.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · Person cell · x | 183 | 135 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · Person cell · width | 271.9 | 410.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · identity group · x | 197 | 149 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · identity group · y | 884.3 | 616.5 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · identity group · width | 243.9 | 382.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · identity group · height | 41.1 | 38.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · initials · x | 197 | 149 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · initials · y | 888.8 | 619.9 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · initials · fill | rgb(54, 35, 32) | rgb(33, 38, 45) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · initials · ink | rgb(234, 198, 192) | rgb(205, 210, 218) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · initials · line height | 17.4px | 16px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · name · x | 241 | 193 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · name · y | 884.3 | 617.5 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · name · height | 20.3 | 18 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · name · weight | 500 | 600 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · Stage cell · x | 454.9 | 545.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · Stage cell · width | 166.1 | 204.9 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 4 · stage chip · x | 468.9 | 559.9 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · stage chip · y | 891.8 | 622.9 | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body 4 · stage chip · line height | 17.4px | 16px | shots/list-dark-pair.png | drift | T-1037 |
+| list | Body rows entering viewport | 4 | 8 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Commitment body cell · x | No column | 750.8 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Commitment body cell · width | No column | 173 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Commitment body cell · ink | No column | rgb(138, 145, 158) | shots/list-dark-pair.png | drift | T-1040 |
+| list | Adult or child body cell · x | No column | 923.8 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Adult or child body cell · width | No column | 173 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Adult or child body cell · ink | No column | rgb(138, 145, 158) | shots/list-dark-pair.png | drift | T-1040 |
+| list | Source body cell · x | No column | 1096.7 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Source body cell · width | No column | 106 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Source body cell · ink | No column | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1040 |
+| list | Added body cell · x | No column | 1202.8 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Added body cell · width | No column | 167.3 | shots/list-dark-pair.png | drift | T-1040 |
+| list | Added body cell · ink | No column | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1040 |
+| list | Body 1 · row · y | 659.9 | 398.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · row · height | 70.1 | 67.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · Person cell · x | 183 | 135 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · Person cell · width | 271.9 | 410.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · identity group · x | 197 | 149 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · identity group · y | 673.9 | 412.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · identity group · width | 243.9 | 382.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · identity group · height | 41.1 | 38.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · initials · x | 197 | 149 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · initials · y | 678.4 | 416.3 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · initials · fill | rgb(230, 239, 249) | rgb(237, 240, 244) | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · initials · ink | rgb(42, 98, 150) | rgb(52, 56, 67) | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · initials · line height | 17.4px | 16px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · name · x | 241 | 193 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · name · y | 673.9 | 413.9 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · name · height | 20.3 | 18 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · name · weight | 500 | 600 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · secondary line · x | 241 | 193 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · secondary line · y | 696.2 | 433.2 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · secondary line · height | 18.8 | 18.6 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · space above secondary line | 2px | 0px | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · Stage cell · x | 454.9 | 545.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · Stage cell · width | 166.1 | 204.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 1 · stage chip · x | 468.9 | 559.9 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · stage chip · y | 681.4 | 419.3 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 1 · stage chip · line height | 17.4px | 16px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · row · y | 730 | 466.8 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · row · height | 70.1 | 67.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · Person cell · x | 183 | 135 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · Person cell · width | 271.9 | 410.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · identity group · x | 197 | 149 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · identity group · y | 744 | 480.8 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · identity group · width | 243.9 | 382.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · identity group · height | 41.1 | 38.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · initials · x | 197 | 149 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · initials · y | 748.6 | 484.2 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · initials · fill | rgb(255, 235, 214) | rgb(237, 240, 244) | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · initials · ink | rgb(154, 74, 12) | rgb(52, 56, 67) | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · initials · line height | 17.4px | 16px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · name · x | 241 | 193 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · name · y | 744 | 481.8 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · name · height | 20.3 | 18 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · name · weight | 500 | 600 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · secondary line · x | 241 | 193 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · secondary line · y | 766.3 | 501.1 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · secondary line · height | 18.8 | 18.6 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · space above secondary line | 2px | 0px | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · Stage cell · x | 454.9 | 545.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · Stage cell · width | 166.1 | 204.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 2 · stage chip · x | 468.9 | 559.9 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · stage chip · y | 751.6 | 487.2 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 2 · stage chip · line height | 17.4px | 16px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · row · y | 800.1 | 534.6 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · row · height | 70.1 | 67.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · Person cell · x | 183 | 135 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · Person cell · width | 271.9 | 410.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · identity group · x | 197 | 149 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · identity group · y | 814.1 | 548.6 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · identity group · width | 243.9 | 382.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · identity group · height | 41.1 | 38.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · initials · x | 197 | 149 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · initials · y | 818.7 | 552 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · initials · fill | rgb(202, 251, 220) | rgb(237, 240, 244) | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · initials · ink | rgb(11, 92, 56) | rgb(52, 56, 67) | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · initials · line height | 17.4px | 16px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · name · x | 241 | 193 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · name · y | 814.1 | 549.6 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · name · height | 20.3 | 18 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · name · weight | 500 | 600 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · secondary line · x | 241 | 193 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · secondary line · y | 836.4 | 568.9 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · secondary line · height | 18.8 | 18.6 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · secondary line · line height | 18.85px | 18.5714px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · space above secondary line | 2px | 0px | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · Stage cell · x | 454.9 | 545.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · Stage cell · width | 166.1 | 204.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 3 · stage chip · x | 468.9 | 559.9 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · stage chip · y | 821.7 | 555 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 3 · stage chip · line height | 17.4px | 16px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · row · y | 870.3 | 602.5 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · row · height | 70.1 | 67.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · Person cell · x | 183 | 135 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · Person cell · width | 271.9 | 410.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · identity group · x | 197 | 149 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · identity group · y | 884.3 | 616.5 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · identity group · width | 243.9 | 382.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · identity group · height | 41.1 | 38.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · initials · x | 197 | 149 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · initials · y | 888.8 | 619.9 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · initials · fill | rgb(249, 228, 225) | rgb(237, 240, 244) | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · initials · ink | rgb(130, 93, 87) | rgb(52, 56, 67) | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · initials · line height | 17.4px | 16px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · name · x | 241 | 193 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · name · y | 884.3 | 617.5 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · name · height | 20.3 | 18 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · name · weight | 500 | 600 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · Stage cell · x | 454.9 | 545.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · Stage cell · width | 166.1 | 204.9 | shots/list-light-pair.png | drift | T-1040 |
+| list | Body 4 · stage chip · x | 468.9 | 559.9 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · stage chip · y | 891.8 | 622.9 | shots/list-light-pair.png | drift | T-1037 |
+| list | Body 4 · stage chip · line height | 17.4px | 16px | shots/list-light-pair.png | drift | T-1037 |
+| list | Body rows entering viewport | 4 | 8 | shots/list-light-pair.png | drift | T-1040 |
+| list | Commitment body cell · x | No column | 750.8 | shots/list-light-pair.png | drift | T-1040 |
+| list | Commitment body cell · width | No column | 173 | shots/list-light-pair.png | drift | T-1040 |
+| list | Commitment body cell · ink | No column | rgb(102, 108, 120) | shots/list-light-pair.png | drift | T-1040 |
+| list | Adult or child body cell · x | No column | 923.8 | shots/list-light-pair.png | drift | T-1040 |
+| list | Adult or child body cell · width | No column | 173 | shots/list-light-pair.png | drift | T-1040 |
+| list | Adult or child body cell · ink | No column | rgb(102, 108, 120) | shots/list-light-pair.png | drift | T-1040 |
+| list | Source body cell · x | No column | 1096.7 | shots/list-light-pair.png | drift | T-1040 |
+| list | Source body cell · width | No column | 106 | shots/list-light-pair.png | drift | T-1040 |
+| list | Source body cell · ink | No column | rgb(24, 29, 25) | shots/list-light-pair.png | drift | T-1040 |
+| list | Added body cell · x | No column | 1202.8 | shots/list-light-pair.png | drift | T-1040 |
+| list | Added body cell · width | No column | 167.3 | shots/list-light-pair.png | drift | T-1040 |
+| list | Added body cell · ink | No column | rgb(24, 29, 25) | shots/list-light-pair.png | drift | T-1040 |
 | list | Messages position | Communication · third rail slot | Fourth Main link | shots/list-light-pair.png | drift | T-1038 |
 | list | Rail order | Intelligence before Launch | Launch before Intelligence | shots/list-light-pair.png | drift | T-1038 |
 | list | Summary card | Four statistics across 848.7px | Absent above filters | shots/list-light-pair.png | drift | T-1037 |
@@ -1079,13 +1700,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | list | View switch | Two choices | Cards between List and Pipeline | shots/list-light-pair.png | drift | T-1038 |
 | list | Download | Icon on toolbar right | Export CSV in header for managers | shots/list-light-pair.png | drift | T-1038 |
 | list | Selection | Checkbox column | No row selectors | shots/list-light-pair.png | not built yet | Deferred · No People bulk selection workflow |
-| list | Person secondary line | Household, invitation or first visit | Contact detail or fallback | shots/list-light-pair.png | drift | T-1040 |
+| list | Secondary line options | Email for Maria, inviter for James, household for Ana | Contact detail or fallback | shots/list-light-pair.png | drift | T-1040 |
 | list | Last contact column | Date or absent-contact status | Missing | shots/list-light-pair.png | wiring-only | T-1040 · `plantFacts.contact.people`[].`lastContactedAt` |
 | list | Vision meetings column | Count plus green dots | Missing | shots/list-light-pair.png | wiring-only | T-1040 · meeting attendance records by person and meeting type |
 | list | Ministry column | Team names | Missing | shots/list-light-pair.png | wiring-only | T-1040 · teams `personTeamCounts` and `teamNames` |
 | list | Tags column | Colored chips | Missing | shots/list-light-pair.png | wiring-only | T-1040 · `personTagsResult.tags` |
 | list | Row affordance | Right chevron | Name link only | shots/list-light-pair.png | drift | T-1040 |
-| list | Stage badge | Stage-specific filled chips | Smaller inline chip with dot | shots/list-light-pair.png | drift | T-1037 |
 | list | Source column | No dedicated column | Visible | shots/list-light-pair.png | drift | T-1040 |
 | list | Added column | No dedicated column | Visible | shots/list-light-pair.png | drift | T-1040 |
 | list | Retired filter | Behind extra filters | Dedicated button | shots/list-light-pair.png | drift | T-1038 |
@@ -3184,6 +3804,18 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | hope-overview | Account · width | 194.8 | 170 | shots/hope-overview-light-pair.png | drift | T-1038 |
 | hope-overview | Account avatar · x | 1216.2 | 1241 | shots/hope-overview-light-pair.png | drift | T-1038 |
 | hope-overview | Page title · width | 585 | 1293 | shots/hope-overview-light-pair.png | drift | T-1038 |
+| saved | Bell unread badge · x | 1055.7 | 1050.7 | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · y | 37 | 34 | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · width | 8 | 18 | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · height | 8 | 18 | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · content | Unnumbered dot | Count 4 | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · font | No numeral | "DM Sans" | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · size | No numeral | 11px | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · weight | No numeral | 600 | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · line height | No numeral | 18px | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · padding | No numeral | 0px 4px | shots/saved-dark-pair.png | drift | T-1038 |
+| saved | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/saved-dark-pair.png | drift | T-1038 |
 | saved | Messages position | Communication · third rail slot | Fourth Main link | shots/saved-light-pair.png | drift | T-1038 |
 | saved | Rail order | Intelligence before Launch | Launch before Intelligence | shots/saved-light-pair.png | drift | T-1038 |
 | saved | Title | Personal greeting | Overview | shots/saved-light-pair.png | drift | T-1038 |
@@ -3843,6 +4475,242 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-recursive | Light mode control · padding | 1px 6px | 0px | shots/home-recursive-light-pair.png | drift | T-1038 |
 | home-recursive | Dark mode control · padding | 1px 6px | 0px | shots/home-recursive-light-pair.png | drift | T-1038 |
 | home-recursive | Page title · width | 585 | 1293 | shots/home-recursive-light-pair.png | drift | T-1038 |
+| more-people | Body 1 · row · y | 659.9 | 398.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · row · height | 70.1 | 67.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · Person cell · x | 183 | 135 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · Person cell · width | 271.9 | 495.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · identity group · x | 197 | 149 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · identity group · y | 673.9 | 412.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · identity group · width | 243.9 | 467.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · identity group · height | 41.1 | 38.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · initials · x | 197 | 149 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · initials · y | 678.4 | 416.3 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · initials · fill | rgb(27, 41, 55) | rgb(33, 38, 45) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · initials · ink | rgb(179, 207, 237) | rgb(205, 210, 218) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · initials · line height | 17.4px | 16px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · x | 241 | 193 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · y | 673.9 | 413.9 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · height | 20.3 | 18 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · weight | 500 | 600 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · secondary line · x | 241 | 193 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · secondary line · y | 696.2 | 433.2 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · secondary line · height | 18.8 | 18.6 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · space above secondary line | 2px | 0px | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · Stage cell · x | 454.9 | 630.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · Stage cell · width | 166.1 | 179.2 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · stage chip · x | 468.9 | 644.4 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · stage chip · y | 681.4 | 419.3 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 1 · stage chip · line height | 17.4px | 16px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · row · y | 730 | 466.8 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · row · height | 70.1 | 67.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · Person cell · x | 183 | 135 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · Person cell · width | 271.9 | 495.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · identity group · x | 197 | 149 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · identity group · y | 744 | 480.8 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · identity group · width | 243.9 | 467.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · identity group · height | 41.1 | 38.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · initials · x | 197 | 149 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · initials · y | 748.6 | 484.2 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · initials · fill | rgb(54, 36, 26) | rgb(33, 38, 45) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · initials · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · initials · line height | 17.4px | 16px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · x | 241 | 193 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · y | 744 | 481.8 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · height | 20.3 | 18 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · weight | 500 | 600 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · secondary line · x | 241 | 193 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · secondary line · y | 766.3 | 501.1 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · secondary line · height | 18.8 | 18.6 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · space above secondary line | 2px | 0px | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · Stage cell · x | 454.9 | 630.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · Stage cell · width | 166.1 | 179.2 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 2 · stage chip · x | 468.9 | 644.4 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · stage chip · y | 751.6 | 487.2 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 2 · stage chip · line height | 17.4px | 16px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · row · y | 800.1 | 534.6 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · row · height | 70.1 | 67.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · Person cell · x | 183 | 135 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · Person cell · width | 271.9 | 495.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · identity group · x | 197 | 149 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · identity group · y | 814.1 | 548.6 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · identity group · width | 243.9 | 467.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · identity group · height | 41.1 | 38.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · initials · x | 197 | 149 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · initials · y | 818.7 | 552 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · initials · fill | rgb(17, 49, 32) | rgb(33, 38, 45) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · initials · ink | rgb(178, 247, 205) | rgb(205, 210, 218) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · initials · line height | 17.4px | 16px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · x | 241 | 193 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · y | 814.1 | 549.6 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · height | 20.3 | 18 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · weight | 500 | 600 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · secondary line · x | 241 | 193 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · secondary line · y | 836.4 | 568.9 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · secondary line · height | 18.8 | 18.6 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · secondary line · line height | 18.85px | 18.5714px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · space above secondary line | 2px | 0px | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · Stage cell · x | 454.9 | 630.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · Stage cell · width | 166.1 | 179.2 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 3 · stage chip · x | 468.9 | 644.4 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · stage chip · y | 821.7 | 555 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 3 · stage chip · line height | 17.4px | 16px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · row · y | 870.3 | 602.5 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · row · height | 70.1 | 67.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · Person cell · x | 183 | 135 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · Person cell · width | 271.9 | 495.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · identity group · x | 197 | 149 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · identity group · y | 884.3 | 616.5 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · identity group · width | 243.9 | 467.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · identity group · height | 41.1 | 38.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · initials · x | 197 | 149 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · initials · y | 888.8 | 619.9 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · initials · fill | rgb(54, 35, 32) | rgb(33, 38, 45) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · initials · ink | rgb(234, 198, 192) | rgb(205, 210, 218) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · initials · line height | 17.4px | 16px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · x | 241 | 193 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · y | 884.3 | 617.5 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · height | 20.3 | 18 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · weight | 500 | 600 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · Stage cell · x | 454.9 | 630.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · Stage cell · width | 166.1 | 179.2 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 4 · stage chip · x | 468.9 | 644.4 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · stage chip · y | 891.8 | 622.9 | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body 4 · stage chip · line height | 17.4px | 16px | shots/more-people-dark-pair.png | drift | T-1037 |
+| more-people | Body rows entering viewport | 4 | 8 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Commitment body cell · x | No column | 809.6 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Commitment body cell · width | No column | 162.9 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Commitment body cell · ink | No column | rgb(138, 145, 158) | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Adult or child body cell · x | No column | 972.5 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Adult or child body cell · width | No column | 151.2 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Adult or child body cell · ink | No column | rgb(138, 145, 158) | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Source body cell · x | No column | 1123.7 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Source body cell · width | No column | 92.7 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Source body cell · ink | No column | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Added body cell · x | No column | 1216.4 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Added body cell · width | No column | 153.6 | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Added body cell · ink | No column | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1040 |
+| more-people | Body 1 · row · y | 659.9 | 398.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · row · height | 70.1 | 67.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · Person cell · x | 183 | 135 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · Person cell · width | 271.9 | 495.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · identity group · x | 197 | 149 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · identity group · y | 673.9 | 412.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · identity group · width | 243.9 | 467.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · identity group · height | 41.1 | 38.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · initials · x | 197 | 149 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · initials · y | 678.4 | 416.3 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · initials · fill | rgb(230, 239, 249) | rgb(237, 240, 244) | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · initials · ink | rgb(42, 98, 150) | rgb(52, 56, 67) | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · initials · line height | 17.4px | 16px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · x | 241 | 193 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · y | 673.9 | 413.9 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · height | 20.3 | 18 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · name · weight | 500 | 600 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · secondary line · x | 241 | 193 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · secondary line · y | 696.2 | 433.2 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · secondary line · height | 18.8 | 18.6 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · space above secondary line | 2px | 0px | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · Stage cell · x | 454.9 | 630.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · Stage cell · width | 166.1 | 179.2 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 1 · stage chip · x | 468.9 | 644.4 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · stage chip · y | 681.4 | 419.3 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 1 · stage chip · line height | 17.4px | 16px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · row · y | 730 | 466.8 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · row · height | 70.1 | 67.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · Person cell · x | 183 | 135 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · Person cell · width | 271.9 | 495.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · identity group · x | 197 | 149 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · identity group · y | 744 | 480.8 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · identity group · width | 243.9 | 467.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · identity group · height | 41.1 | 38.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · initials · x | 197 | 149 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · initials · y | 748.6 | 484.2 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · initials · fill | rgb(255, 235, 214) | rgb(237, 240, 244) | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · initials · ink | rgb(154, 74, 12) | rgb(52, 56, 67) | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · initials · line height | 17.4px | 16px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · x | 241 | 193 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · y | 744 | 481.8 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · height | 20.3 | 18 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · name · weight | 500 | 600 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · secondary line · x | 241 | 193 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · secondary line · y | 766.3 | 501.1 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · secondary line · height | 18.8 | 18.6 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · space above secondary line | 2px | 0px | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · Stage cell · x | 454.9 | 630.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · Stage cell · width | 166.1 | 179.2 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 2 · stage chip · x | 468.9 | 644.4 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · stage chip · y | 751.6 | 487.2 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 2 · stage chip · line height | 17.4px | 16px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · row · y | 800.1 | 534.6 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · row · height | 70.1 | 67.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · Person cell · x | 183 | 135 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · Person cell · width | 271.9 | 495.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · identity group · x | 197 | 149 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · identity group · y | 814.1 | 548.6 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · identity group · width | 243.9 | 467.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · identity group · height | 41.1 | 38.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · initials · x | 197 | 149 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · initials · y | 818.7 | 552 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · initials · fill | rgb(202, 251, 220) | rgb(237, 240, 244) | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · initials · ink | rgb(11, 92, 56) | rgb(52, 56, 67) | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · initials · line height | 17.4px | 16px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · x | 241 | 193 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · y | 814.1 | 549.6 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · height | 20.3 | 18 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · name · weight | 500 | 600 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · secondary line · x | 241 | 193 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · secondary line · y | 836.4 | 568.9 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · secondary line · height | 18.8 | 18.6 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · secondary line · line height | 18.85px | 18.5714px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · space above secondary line | 2px | 0px | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · Stage cell · x | 454.9 | 630.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · Stage cell · width | 166.1 | 179.2 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 3 · stage chip · x | 468.9 | 644.4 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · stage chip · y | 821.7 | 555 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 3 · stage chip · line height | 17.4px | 16px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · row · y | 870.3 | 602.5 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · row · height | 70.1 | 67.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · Person cell · x | 183 | 135 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · Person cell · width | 271.9 | 495.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · identity group · x | 197 | 149 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · identity group · y | 884.3 | 616.5 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · identity group · width | 243.9 | 467.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · identity group · height | 41.1 | 38.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · initials · x | 197 | 149 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · initials · y | 888.8 | 619.9 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · initials · fill | rgb(249, 228, 225) | rgb(237, 240, 244) | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · initials · ink | rgb(130, 93, 87) | rgb(52, 56, 67) | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · initials · line height | 17.4px | 16px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · x | 241 | 193 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · y | 884.3 | 617.5 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · height | 20.3 | 18 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · name · weight | 500 | 600 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · Stage cell · x | 454.9 | 630.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · Stage cell · width | 166.1 | 179.2 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Body 4 · stage chip · x | 468.9 | 644.4 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · stage chip · y | 891.8 | 622.9 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body 4 · stage chip · line height | 17.4px | 16px | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Body rows entering viewport | 4 | 8 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Commitment body cell · x | No column | 809.6 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Commitment body cell · width | No column | 162.9 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Commitment body cell · ink | No column | rgb(102, 108, 120) | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Adult or child body cell · x | No column | 972.5 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Adult or child body cell · width | No column | 151.2 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Adult or child body cell · ink | No column | rgb(102, 108, 120) | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Source body cell · x | No column | 1123.7 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Source body cell · width | No column | 92.7 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Source body cell · ink | No column | rgb(24, 29, 25) | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Added body cell · x | No column | 1216.4 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Added body cell · width | No column | 153.6 | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Added body cell · ink | No column | rgb(24, 29, 25) | shots/more-people-light-pair.png | drift | T-1040 |
 | more-people | Messages position | Communication · third rail slot | Fourth Main link | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Rail order | Intelligence before Launch | Launch before Intelligence | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Summary card | Four statistics across 848.7px | Absent above filters | shots/more-people-light-pair.png | drift | T-1037 |
@@ -3887,13 +4755,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | more-people | View switch | Two choices | Cards between List and Pipeline | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Download | Icon on toolbar right | Export CSV in header for managers | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Selection | Checkbox column | No row selectors | shots/more-people-light-pair.png | not built yet | Deferred · No People bulk selection workflow |
-| more-people | Person secondary line | Household, invitation or first visit | Contact detail or fallback | shots/more-people-light-pair.png | drift | T-1040 |
+| more-people | Secondary line options | Email for Maria, inviter for James, household for Ana | Contact detail or fallback | shots/more-people-light-pair.png | drift | T-1040 |
 | more-people | Last contact column | Date or absent-contact status | Missing | shots/more-people-light-pair.png | wiring-only | T-1040 · `plantFacts.contact.people`[].`lastContactedAt` |
 | more-people | Vision meetings column | Count plus green dots | Missing | shots/more-people-light-pair.png | wiring-only | T-1040 · meeting attendance records by person and meeting type |
 | more-people | Ministry column | Team names | Missing | shots/more-people-light-pair.png | wiring-only | T-1040 · teams `personTeamCounts` and `teamNames` |
 | more-people | Tags column | Colored chips | Missing | shots/more-people-light-pair.png | wiring-only | T-1040 · `personTagsResult.tags` |
 | more-people | Row affordance | Right chevron | Name link only | shots/more-people-light-pair.png | drift | T-1040 |
-| more-people | Stage badge | Stage-specific filled chips | Smaller inline chip with dot | shots/more-people-light-pair.png | drift | T-1037 |
 | more-people | Source column | No dedicated column | Visible | shots/more-people-light-pair.png | drift | T-1040 |
 | more-people | Added column | No dedicated column | Visible | shots/more-people-light-pair.png | drift | T-1040 |
 | more-people | Retired filter | Behind extra filters | Dedicated button | shots/more-people-light-pair.png | drift | T-1038 |
@@ -3969,6 +4836,242 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | door-board | Action bar | Single walk-in action | Walk-in and Finish | shots/door-board-light-pair.png | drift | T-1040 |
 | call-board | Header | Countdown on phone | Breadcrumb and assignment | shots/call-board-light-pair.png | drift | T-1040 |
 | call-board | Outcomes | Stacked phone choices | Wide radio list | shots/call-board-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · row · y | 659.9 | 398.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · row · height | 70.1 | 67.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · Person cell · x | 183 | 135 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · Person cell · width | 271.9 | 532.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · identity group · x | 197 | 149 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · identity group · y | 673.9 | 412.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · identity group · width | 243.9 | 504.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · identity group · height | 41.1 | 38.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · initials · x | 197 | 149 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · initials · y | 678.4 | 416.3 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · initials · fill | rgb(27, 41, 55) | rgb(33, 38, 45) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · initials · ink | rgb(179, 207, 237) | rgb(205, 210, 218) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · initials · line height | 17.4px | 16px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · x | 241 | 193 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · y | 673.9 | 413.9 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · height | 20.3 | 18 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · weight | 500 | 600 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · secondary line · x | 241 | 193 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · secondary line · y | 696.2 | 433.2 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · secondary line · height | 18.8 | 18.6 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · space above secondary line | 2px | 0px | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · Stage cell · x | 454.9 | 667.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · Stage cell · width | 166.1 | 151.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · stage chip · x | 468.9 | 681.4 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · stage chip · y | 681.4 | 419.3 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 1 · stage chip · line height | 17.4px | 16px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · row · y | 730 | 466.8 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · row · height | 70.1 | 67.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · Person cell · x | 183 | 135 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · Person cell · width | 271.9 | 532.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · identity group · x | 197 | 149 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · identity group · y | 744 | 480.8 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · identity group · width | 243.9 | 504.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · identity group · height | 41.1 | 38.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · initials · x | 197 | 149 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · initials · y | 748.6 | 484.2 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · initials · fill | rgb(54, 36, 26) | rgb(33, 38, 45) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · initials · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · initials · line height | 17.4px | 16px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · x | 241 | 193 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · y | 744 | 481.8 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · height | 20.3 | 18 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · weight | 500 | 600 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · secondary line · x | 241 | 193 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · secondary line · y | 766.3 | 501.1 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · secondary line · height | 18.8 | 18.6 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · space above secondary line | 2px | 0px | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · Stage cell · x | 454.9 | 667.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · Stage cell · width | 166.1 | 151.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 2 · stage chip · x | 468.9 | 681.4 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · stage chip · y | 751.6 | 487.2 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 2 · stage chip · line height | 17.4px | 16px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · row · y | 800.1 | 534.6 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · row · height | 70.1 | 67.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · Person cell · x | 183 | 135 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · Person cell · width | 271.9 | 532.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · identity group · x | 197 | 149 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · identity group · y | 814.1 | 548.6 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · identity group · width | 243.9 | 504.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · identity group · height | 41.1 | 38.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · initials · x | 197 | 149 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · initials · y | 818.7 | 552 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · initials · fill | rgb(17, 49, 32) | rgb(33, 38, 45) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · initials · ink | rgb(178, 247, 205) | rgb(205, 210, 218) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · initials · line height | 17.4px | 16px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · x | 241 | 193 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · y | 814.1 | 549.6 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · height | 20.3 | 18 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · weight | 500 | 600 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · secondary line · x | 241 | 193 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · secondary line · y | 836.4 | 568.9 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · secondary line · height | 18.8 | 18.6 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · secondary line · line height | 18.85px | 18.5714px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · space above secondary line | 2px | 0px | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · Stage cell · x | 454.9 | 667.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · Stage cell · width | 166.1 | 151.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 3 · stage chip · x | 468.9 | 681.4 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · stage chip · y | 821.7 | 555 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 3 · stage chip · line height | 17.4px | 16px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · row · y | 870.3 | 602.5 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · row · height | 70.1 | 67.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · Person cell · x | 183 | 135 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · Person cell · width | 271.9 | 532.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · identity group · x | 197 | 149 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · identity group · y | 884.3 | 616.5 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · identity group · width | 243.9 | 504.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · identity group · height | 41.1 | 38.9 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · initials · x | 197 | 149 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · initials · y | 888.8 | 619.9 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · initials · fill | rgb(54, 35, 32) | rgb(33, 38, 45) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · initials · ink | rgb(234, 198, 192) | rgb(205, 210, 218) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · initials · line height | 17.4px | 16px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · x | 241 | 193 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · y | 884.3 | 617.5 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · height | 20.3 | 18 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · weight | 500 | 600 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · Stage cell · x | 454.9 | 667.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · Stage cell · width | 166.1 | 151.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 4 · stage chip · x | 468.9 | 681.4 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · stage chip · y | 891.8 | 622.9 | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body 4 · stage chip · line height | 17.4px | 16px | shots/page-two-dark-pair.png | drift | T-1037 |
+| page-two | Body rows entering viewport | 4 | 8 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Commitment body cell · x | No column | 818.8 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Commitment body cell · width | No column | 151.8 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Commitment body cell · ink | No column | rgb(138, 145, 158) | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Adult or child body cell · x | No column | 970.6 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Adult or child body cell · width | No column | 151.8 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Adult or child body cell · ink | No column | rgb(138, 145, 158) | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Source body cell · x | No column | 1122.3 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Source body cell · width | No column | 93 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Source body cell · ink | No column | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Added body cell · x | No column | 1215.4 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Added body cell · width | No column | 154.6 | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Added body cell · ink | No column | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1040 |
+| page-two | Body 1 · row · y | 659.9 | 398.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · row · height | 70.1 | 67.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · Person cell · x | 183 | 135 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · Person cell · width | 271.9 | 532.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · identity group · x | 197 | 149 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · identity group · y | 673.9 | 412.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · identity group · width | 243.9 | 504.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · identity group · height | 41.1 | 38.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · initials · x | 197 | 149 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · initials · y | 678.4 | 416.3 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · initials · fill | rgb(230, 239, 249) | rgb(237, 240, 244) | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · initials · ink | rgb(42, 98, 150) | rgb(52, 56, 67) | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · initials · line height | 17.4px | 16px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · x | 241 | 193 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · y | 673.9 | 413.9 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · height | 20.3 | 18 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · name · weight | 500 | 600 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · secondary line · x | 241 | 193 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · secondary line · y | 696.2 | 433.2 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · secondary line · height | 18.8 | 18.6 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · space above secondary line | 2px | 0px | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · Stage cell · x | 454.9 | 667.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · Stage cell · width | 166.1 | 151.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 1 · stage chip · x | 468.9 | 681.4 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · stage chip · y | 681.4 | 419.3 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 1 · stage chip · line height | 17.4px | 16px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · row · y | 730 | 466.8 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · row · height | 70.1 | 67.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · Person cell · x | 183 | 135 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · Person cell · width | 271.9 | 532.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · identity group · x | 197 | 149 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · identity group · y | 744 | 480.8 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · identity group · width | 243.9 | 504.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · identity group · height | 41.1 | 38.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · initials · x | 197 | 149 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · initials · y | 748.6 | 484.2 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · initials · fill | rgb(255, 235, 214) | rgb(237, 240, 244) | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · initials · ink | rgb(154, 74, 12) | rgb(52, 56, 67) | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · initials · line height | 17.4px | 16px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · x | 241 | 193 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · y | 744 | 481.8 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · height | 20.3 | 18 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · name · weight | 500 | 600 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · secondary line · x | 241 | 193 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · secondary line · y | 766.3 | 501.1 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · secondary line · height | 18.8 | 18.6 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · secondary line · line height | 18.85px | 18.5714px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · space above secondary line | 2px | 0px | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · Stage cell · x | 454.9 | 667.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · Stage cell · width | 166.1 | 151.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 2 · stage chip · x | 468.9 | 681.4 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · stage chip · y | 751.6 | 487.2 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 2 · stage chip · line height | 17.4px | 16px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · row · y | 800.1 | 534.6 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · row · height | 70.1 | 67.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · Person cell · x | 183 | 135 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · Person cell · width | 271.9 | 532.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · identity group · x | 197 | 149 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · identity group · y | 814.1 | 548.6 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · identity group · width | 243.9 | 504.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · identity group · height | 41.1 | 38.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · initials · x | 197 | 149 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · initials · y | 818.7 | 552 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · initials · fill | rgb(202, 251, 220) | rgb(237, 240, 244) | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · initials · ink | rgb(11, 92, 56) | rgb(52, 56, 67) | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · initials · line height | 17.4px | 16px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · x | 241 | 193 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · y | 814.1 | 549.6 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · height | 20.3 | 18 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · name · weight | 500 | 600 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · secondary line · x | 241 | 193 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · secondary line · y | 836.4 | 568.9 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · secondary line · height | 18.8 | 18.6 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · secondary line · line height | 18.85px | 18.5714px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · space above secondary line | 2px | 0px | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · Stage cell · x | 454.9 | 667.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · Stage cell · width | 166.1 | 151.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 3 · stage chip · x | 468.9 | 681.4 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · stage chip · y | 821.7 | 555 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 3 · stage chip · line height | 17.4px | 16px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · row · y | 870.3 | 602.5 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · row · height | 70.1 | 67.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · Person cell · x | 183 | 135 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · Person cell · width | 271.9 | 532.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · identity group · x | 197 | 149 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · identity group · y | 884.3 | 616.5 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · identity group · width | 243.9 | 504.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · identity group · height | 41.1 | 38.9 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · initials · x | 197 | 149 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · initials · y | 888.8 | 619.9 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · initials · fill | rgb(249, 228, 225) | rgb(237, 240, 244) | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · initials · ink | rgb(130, 93, 87) | rgb(52, 56, 67) | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · initials · line height | 17.4px | 16px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · x | 241 | 193 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · y | 884.3 | 617.5 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · height | 20.3 | 18 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · name · weight | 500 | 600 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · Stage cell · x | 454.9 | 667.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · Stage cell · width | 166.1 | 151.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Body 4 · stage chip · x | 468.9 | 681.4 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · stage chip · y | 891.8 | 622.9 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body 4 · stage chip · line height | 17.4px | 16px | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Body rows entering viewport | 4 | 8 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Commitment body cell · x | No column | 818.8 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Commitment body cell · width | No column | 151.8 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Commitment body cell · ink | No column | rgb(102, 108, 120) | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Adult or child body cell · x | No column | 970.6 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Adult or child body cell · width | No column | 151.8 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Adult or child body cell · ink | No column | rgb(102, 108, 120) | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Source body cell · x | No column | 1122.3 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Source body cell · width | No column | 93 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Source body cell · ink | No column | rgb(24, 29, 25) | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Added body cell · x | No column | 1215.4 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Added body cell · width | No column | 154.6 | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Added body cell · ink | No column | rgb(24, 29, 25) | shots/page-two-light-pair.png | drift | T-1040 |
 | page-two | Messages position | Communication · third rail slot | Fourth Main link | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Rail order | Intelligence before Launch | Launch before Intelligence | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Summary card | Four statistics across 848.7px | Absent above filters | shots/page-two-light-pair.png | drift | T-1037 |
@@ -4013,13 +5116,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | page-two | View switch | Two choices | Cards between List and Pipeline | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Download | Icon on toolbar right | Export CSV in header for managers | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Selection | Checkbox column | No row selectors | shots/page-two-light-pair.png | not built yet | Deferred · No People bulk selection workflow |
-| page-two | Person secondary line | Household, invitation or first visit | Contact detail or fallback | shots/page-two-light-pair.png | drift | T-1040 |
+| page-two | Secondary line options | Email for Maria, inviter for James, household for Ana | Contact detail or fallback | shots/page-two-light-pair.png | drift | T-1040 |
 | page-two | Last contact column | Date or absent-contact status | Missing | shots/page-two-light-pair.png | wiring-only | T-1040 · `plantFacts.contact.people`[].`lastContactedAt` |
 | page-two | Vision meetings column | Count plus green dots | Missing | shots/page-two-light-pair.png | wiring-only | T-1040 · meeting attendance records by person and meeting type |
 | page-two | Ministry column | Team names | Missing | shots/page-two-light-pair.png | wiring-only | T-1040 · teams `personTeamCounts` and `teamNames` |
 | page-two | Tags column | Colored chips | Missing | shots/page-two-light-pair.png | wiring-only | T-1040 · `personTagsResult.tags` |
 | page-two | Row affordance | Right chevron | Name link only | shots/page-two-light-pair.png | drift | T-1040 |
-| page-two | Stage badge | Stage-specific filled chips | Smaller inline chip with dot | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | Source column | No dedicated column | Visible | shots/page-two-light-pair.png | drift | T-1040 |
 | page-two | Added column | No dedicated column | Visible | shots/page-two-light-pair.png | drift | T-1040 |
 | page-two | Retired filter | Behind extra filters | Dedicated button | shots/page-two-light-pair.png | drift | T-1038 |
@@ -4090,6 +5192,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | page-two | List icon · y | 567 | 314.3 | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | Pipeline icon · x | 1222.1 | 319.7 | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | Pipeline icon · y | 567 | 314.3 | shots/page-two-light-pair.png | drift | T-1037 |
+| feed-full | Bell unread badge · x | 1055.7 | 1050.7 | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · y | 37 | 34 | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · width | 8 | 18 | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · height | 8 | 18 | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · content | Unnumbered dot | Count 8 | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · font | No numeral | "DM Sans" | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · size | No numeral | 11px | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · weight | No numeral | 600 | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · line height | No numeral | 18px | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · padding | No numeral | 0px 4px | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · x | 1055.7 | 1050.7 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · y | 37 | 34 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · width | 8 | 18 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · height | 8 | 18 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · content | Unnumbered dot | Count 8 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · font | No numeral | "DM Sans" | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · size | No numeral | 11px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · weight | No numeral | 600 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · line height | No numeral | 18px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Bell unread badge · padding | No numeral | 0px 4px | shots/feed-full-light-pair.png | drift | T-1038 |
 | feed-full | Messages position | Communication · third rail slot | Fourth Main link | shots/feed-full-light-pair.png | drift | T-1038 |
 | feed-full | Rail order | Intelligence before Launch | Launch before Intelligence | shots/feed-full-light-pair.png | drift | T-1038 |
 | feed-full | By area | Right summary panel | Unused right column | shots/feed-full-light-pair.png | wiring-only | T-1040 · `readFirstPage` category and unread filters with `readMore` |
@@ -4315,6 +5440,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | feed-full | Reminder 7 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1040 |
 | feed-full | Pause callout | Email status with settings link | Preferences action only | shots/feed-full-light-pair.png | wiring-only | T-1040 · Communication → Your address delivery state |
 | feed-full | Headline emphasis | Bold subject within sentence | Entire unread title semibold | shots/feed-full-light-pair.png | drift | T-1040 |
+| bell-full | Bell unread badge · x | 1055.7 | 1050.7 | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · y | 37 | 34 | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · width | 8 | 18 | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · height | 8 | 18 | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · content | Unnumbered dot | Count 4 | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · font | No numeral | "DM Sans" | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · size | No numeral | 11px | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · weight | No numeral | 600 | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · line height | No numeral | 18px | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · padding | No numeral | 0px 4px | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · x | 1055.7 | 1050.7 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · y | 37 | 34 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · width | 8 | 18 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · height | 8 | 18 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · content | Unnumbered dot | Count 4 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · font | No numeral | "DM Sans" | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · size | No numeral | 11px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · weight | No numeral | 600 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · line height | No numeral | 18px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell unread badge · padding | No numeral | 0px 4px | shots/bell-full-light-pair.png | drift | T-1038 |
 | bell-full | Overlay · x | 703.7 | 691 | shots/bell-full-light-pair.png | drift | T-1038 |
 | bell-full | Overlay · y | 84 | 82 | shots/bell-full-light-pair.png | drift | T-1038 |
 | bell-full | Overlay · width | 360 | 380 | shots/bell-full-light-pair.png | drift | T-1038 |
@@ -4462,6 +5610,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | bell-full | Reminder 4 icon tile · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
 | bell-full | Reminder 4 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
 | bell-full | Headline emphasis | Bold words within longer summary | Entire unread title semibold | shots/bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · x | 1055.7 | 1068.1 | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · y | 37 | 34 | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · width | 8 | 18 | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · height | 8 | 18 | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · content | Unnumbered dot | Count 4 | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · font | No numeral | "DM Sans" | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · size | No numeral | 11px | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · weight | No numeral | 600 | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · line height | No numeral | 18px | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · padding | No numeral | 0px 4px | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · x | 1055.7 | 1068.1 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · y | 37 | 34 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · width | 8 | 18 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · height | 8 | 18 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · content | Unnumbered dot | Count 4 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · font | No numeral | "DM Sans" | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · size | No numeral | 11px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · weight | No numeral | 600 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · line height | No numeral | 18px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell unread badge · padding | No numeral | 0px 4px | shots/member-bell-full-light-pair.png | drift | T-1038 |
 | member-bell-full | Overlay · x | 703.7 | 708 | shots/member-bell-full-light-pair.png | drift | T-1038 |
 | member-bell-full | Overlay · y | 84 | 82 | shots/member-bell-full-light-pair.png | drift | T-1038 |
 | member-bell-full | Overlay · width | 360 | 380 | shots/member-bell-full-light-pair.png | drift | T-1038 |
@@ -4603,6 +5774,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-bell-full | Reminder 4 icon tile · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
 | member-bell-full | Reminder 4 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
 | member-bell-full | Headline emphasis | Bold words within longer summary | Entire unread title semibold | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · x | 1055.7 | 1068.1 | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · y | 37 | 34 | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · width | 8 | 18 | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · height | 8 | 18 | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · content | Unnumbered dot | Count 8 | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · font | No numeral | "DM Sans" | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · size | No numeral | 11px | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · weight | No numeral | 600 | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · line height | No numeral | 18px | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · padding | No numeral | 0px 4px | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · x | 1055.7 | 1068.1 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · y | 37 | 34 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · width | 8 | 18 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · height | 8 | 18 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · content | Unnumbered dot | Count 8 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · font | No numeral | "DM Sans" | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · size | No numeral | 11px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · weight | No numeral | 600 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · line height | No numeral | 18px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Bell unread badge · padding | No numeral | 0px 4px | shots/member-feed-full-light-pair.png | drift | T-1038 |
 | member-feed-full | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-feed-full-light-pair.png | drift | T-1038 |
 | member-feed-full | Access request | Ask for access button | Absent | shots/member-feed-full-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-feed-full | By area | Right summary panel | Unused right column | shots/member-feed-full-light-pair.png | wiring-only | T-1040 · `readFirstPage` category and unread filters with `readMore` |
@@ -4839,6 +6033,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-feed-full | Reminder 7 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
 | member-feed-full | Pause callout | Email status with settings link | Preferences action only | shots/member-feed-full-light-pair.png | wiring-only | T-1040 · Communication → Your address delivery state |
 | member-feed-full | Headline emphasis | Bold subject within sentence | Entire unread title semibold | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-team-full | Bell unread badge · x | 1055.7 | 1068.1 | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · y | 37 | 34 | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · width | 8 | 18 | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · height | 8 | 18 | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · content | Unnumbered dot | Count 8 | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · font | No numeral | "DM Sans" | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · size | No numeral | 11px | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · weight | No numeral | 600 | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · line height | No numeral | 18px | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · padding | No numeral | 0px 4px | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · x | 1055.7 | 1068.1 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · y | 37 | 34 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · width | 8 | 18 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · height | 8 | 18 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · content | Unnumbered dot | Count 8 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · font | No numeral | "DM Sans" | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · size | No numeral | 11px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · weight | No numeral | 600 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · line height | No numeral | 18px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Bell unread badge · padding | No numeral | 0px 4px | shots/member-team-full-light-pair.png | drift | T-1038 |
 | member-team-full | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-team-full-light-pair.png | drift | T-1038 |
 | member-team-full | Access request | Ask for access button | Absent | shots/member-team-full-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-team-full | Identity | Large tinted music icon | Smaller neutral mark | shots/member-team-full-light-pair.png | drift | T-1037 |
@@ -5112,6 +6329,17 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-team-full | Role 6 training badge | 1 of 2 | No training result in role slot | shots/member-team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
 | member-team-full | Role 7 training badge | Trained | No training result in role slot | shots/member-team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
 | member-team-full | Open slot action | Fill at end of Sound tech | No edit affordance for Member, retain access rules | shots/member-team-full-light-pair.png | drift | T-1040 |
+| team-full | Bell unread badge · x | 1055.7 | 1050.7 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · y | 37 | 34 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · width | 8 | 18 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · height | 8 | 18 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · content | Unnumbered dot | Count 7 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · font | No numeral | "DM Sans" | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · size | No numeral | 11px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · weight | No numeral | 600 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · line height | No numeral | 18px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Bell unread badge · padding | No numeral | 0px 4px | shots/team-full-light-pair.png | drift | T-1038 |
 | team-full | Messages position | Communication · third rail slot | Fourth Main link | shots/team-full-light-pair.png | drift | T-1038 |
 | team-full | Rail order | Intelligence before Launch | Launch before Intelligence | shots/team-full-light-pair.png | drift | T-1038 |
 | team-full | Identity | Large tinted music icon | Smaller neutral mark | shots/team-full-light-pair.png | drift | T-1037 |
@@ -5411,6 +6639,110 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | team-full | Fill · x | 857.5 | 809.5 | shots/team-full-light-pair.png | drift | T-1037 |
 | team-full | Fill · y | 625.5 | 649 | shots/team-full-light-pair.png | drift | T-1037 |
 | team-full | Fill · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1037 |
+| tagged | Bell unread badge · x | 1055.7 | 1050.7 | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · y | 37 | 34 | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · width | 8 | 18 | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · height | 8 | 18 | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · content | Unnumbered dot | Count 8 | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · font | No numeral | "DM Sans" | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · size | No numeral | 11px | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · weight | No numeral | 600 | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · line height | No numeral | 18px | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · padding | No numeral | 0px 4px | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Body 1 · row · y | 659.9 | 398.9 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · row · height | 70.1 | 66.9 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · Person cell · x | 183 | 135 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · Person cell · width | 271.9 | 414.4 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · identity group · x | 197 | 149 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · identity group · y | 673.9 | 412.9 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · identity group · width | 243.9 | 386.4 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · identity group · height | 41.1 | 38.9 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · initials · x | 197 | 149 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · initials · y | 678.4 | 416.3 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · initials · fill | rgb(27, 41, 55) | rgb(33, 38, 45) | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · initials · ink | rgb(179, 207, 237) | rgb(205, 210, 218) | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · initials · line height | 17.4px | 16px | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · x | 241 | 193 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · y | 673.9 | 413.9 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · height | 20.3 | 18 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · weight | 500 | 600 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · secondary line · x | 241 | 193 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · secondary line · y | 696.2 | 433.2 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · secondary line · height | 18.8 | 18.6 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · space above secondary line | 2px | 0px | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · Stage cell · x | 454.9 | 549.4 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · Stage cell · width | 166.1 | 191.7 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · stage chip · x | 468.9 | 563.4 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · stage chip · y | 681.4 | 419.3 | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Body 1 · stage chip · line height | 17.4px | 16px | shots/tagged-dark-pair.png | drift | T-1037 |
+| tagged | Commitment body cell · x | No column | 741 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Commitment body cell · width | No column | 175.7 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Commitment body cell · ink | No column | rgb(138, 145, 158) | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Adult or child body cell · x | No column | 916.7 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Adult or child body cell · width | No column | 175.7 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Adult or child body cell · ink | No column | rgb(138, 145, 158) | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Source body cell · x | No column | 1092.4 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Source body cell · width | No column | 107.7 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Source body cell · ink | No column | rgb(238, 240, 244) | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Added body cell · x | No column | 1200.1 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Added body cell · width | No column | 169.9 | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Added body cell · ink | No column | rgb(238, 240, 244) | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Body 1 · rule below record | 1px between records | No bottom rule on sole result | shots/tagged-dark-pair.png | drift | T-1040 |
+| tagged | Bell unread badge · x | 1055.7 | 1050.7 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · y | 37 | 34 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · width | 8 | 18 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · height | 8 | 18 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · content | Unnumbered dot | Count 8 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · font | No numeral | "DM Sans" | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · size | No numeral | 11px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · weight | No numeral | 600 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · line height | No numeral | 18px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Bell unread badge · padding | No numeral | 0px 4px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Body 1 · row · y | 659.9 | 398.9 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · row · height | 70.1 | 66.9 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · Person cell · x | 183 | 135 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · Person cell · width | 271.9 | 414.4 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · identity group · x | 197 | 149 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · identity group · y | 673.9 | 412.9 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · identity group · width | 243.9 | 386.4 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · identity group · height | 41.1 | 38.9 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · initials · x | 197 | 149 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · initials · y | 678.4 | 416.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · initials · fill | rgb(230, 239, 249) | rgb(237, 240, 244) | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · initials · ink | rgb(42, 98, 150) | rgb(52, 56, 67) | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · initials · line height | 17.4px | 16px | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · x | 241 | 193 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · y | 673.9 | 413.9 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · height | 20.3 | 18 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · name · weight | 500 | 600 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · secondary line · x | 241 | 193 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · secondary line · y | 696.2 | 433.2 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · secondary line · height | 18.8 | 18.6 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · secondary line · line height | 18.85px | 18.5714px | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · space above secondary line | 2px | 0px | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · Stage cell · x | 454.9 | 549.4 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · Stage cell · width | 166.1 | 191.7 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · stage chip · x | 468.9 | 563.4 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · stage chip · y | 681.4 | 419.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Body 1 · stage chip · line height | 17.4px | 16px | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Commitment body cell · x | No column | 741 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Commitment body cell · width | No column | 175.7 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Commitment body cell · ink | No column | rgb(102, 108, 120) | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Adult or child body cell · x | No column | 916.7 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Adult or child body cell · width | No column | 175.7 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Adult or child body cell · ink | No column | rgb(102, 108, 120) | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Source body cell · x | No column | 1092.4 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Source body cell · width | No column | 107.7 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Source body cell · ink | No column | rgb(24, 29, 25) | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Added body cell · x | No column | 1200.1 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Added body cell · width | No column | 169.9 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Added body cell · ink | No column | rgb(24, 29, 25) | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Body 1 · rule below record | 1px between records | No bottom rule on sole result | shots/tagged-light-pair.png | drift | T-1040 |
 | tagged | Messages position | Communication · third rail slot | Fourth Main link | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Rail order | Intelligence before Launch | Launch before Intelligence | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Summary card | Four statistics across 848.7px | Absent above filters | shots/tagged-light-pair.png | drift | T-1037 |
@@ -5460,13 +6792,11 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tagged | View switch | Two choices | Cards between List and Pipeline | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Download | Icon on toolbar right | Export CSV in header for managers | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Selection | Checkbox column | No row selectors | shots/tagged-light-pair.png | not built yet | Deferred · No People bulk selection workflow |
-| tagged | Person secondary line | Household, invitation or first visit | Contact detail or fallback | shots/tagged-light-pair.png | drift | T-1040 |
 | tagged | Last contact column | Date or absent-contact status | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · `plantFacts.contact.people`[].`lastContactedAt` |
 | tagged | Vision meetings column | Count plus green dots | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · meeting attendance records by person and meeting type |
 | tagged | Ministry column | Team names | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · teams `personTeamCounts` and `teamNames` |
 | tagged | Tags column | Colored chips | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · `personTagsResult.tags` |
 | tagged | Row affordance | Right chevron | Name link only | shots/tagged-light-pair.png | drift | T-1040 |
-| tagged | Stage badge | Stage-specific filled chips | Smaller inline chip with dot | shots/tagged-light-pair.png | drift | T-1037 |
 | tagged | Source column | No dedicated column | Visible | shots/tagged-light-pair.png | drift | T-1040 |
 | tagged | Added column | No dedicated column | Visible | shots/tagged-light-pair.png | drift | T-1040 |
 | tagged | Retired filter | Behind extra filters | Dedicated button | shots/tagged-light-pair.png | drift | T-1038 |
@@ -5532,6 +6862,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tagged | Tag chip icon · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/tagged-dark-pair.png | drift | T-1038 |
 | tagged | Applied tag identity | Tag followed by name | Tag followed by literal Selected | shots/tagged-light-pair.png | wiring-only | T-1040 · personFields.listTags returns names for query.tags IDs |
 | tagged | View switch | Right of chips on first line | Wraps to left of second line | shots/tagged-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · x | 1055.7 | 1050.7 | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · y | 37 | 34 | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · width | 8 | 18 | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · height | 8 | 18 | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · content | Unnumbered dot | Count 8 | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · font | No numeral | "DM Sans" | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · size | No numeral | 11px | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · weight | No numeral | 600 | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · line height | No numeral | 18px | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · padding | No numeral | 0px 4px | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · x | 1055.7 | 1050.7 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · y | 37 | 34 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · width | 8 | 18 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · height | 8 | 18 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · content | Unnumbered dot | Count 8 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · font | No numeral | "DM Sans" | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · size | No numeral | 11px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · weight | No numeral | 600 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · line height | No numeral | 18px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Bell unread badge · padding | No numeral | 0px 4px | shots/csv-check-light-pair.png | drift | T-1038 |
 | csv-check | Messages position | Communication · third rail slot | Fourth Main link | shots/csv-check-light-pair.png | drift | T-1038 |
 | csv-check | Rail order | Intelligence before Launch | Launch before Intelligence | shots/csv-check-light-pair.png | drift | T-1038 |
 | csv-check | File | Name and count | Name and short count line | shots/csv-check-light-pair.png | drift | T-1040 |
@@ -5744,9 +7097,55 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | csv-check | Duplicate 2 reason format | Match type and stage | Same email or phone without stage | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 3 matched avatar | Initials tile | Text only | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 3 reason format | Match type and stage | Same email or phone without stage | shots/csv-check-light-pair.png | drift | T-1040 |
+| phone-call | Bell unread badge · x | 1055.7 | 1050.7 | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · y | 37 | 34 | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · width | 8 | 18 | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · height | 8 | 18 | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · content | Unnumbered dot | Count 8 | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · font | No numeral | "DM Sans" | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · size | No numeral | 11px | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · weight | No numeral | 600 | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · line height | No numeral | 18px | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · padding | No numeral | 0px 4px | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/phone-call-dark-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · x | 1055.7 | 1050.7 | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · y | 37 | 34 | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · width | 8 | 18 | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · height | 8 | 18 | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · content | Unnumbered dot | Count 8 | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · font | No numeral | "DM Sans" | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · size | No numeral | 11px | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · weight | No numeral | 600 | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · line height | No numeral | 18px | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/phone-call-light-pair.png | drift | T-1038 |
+| phone-call | Bell unread badge · padding | No numeral | 0px 4px | shots/phone-call-light-pair.png | drift | T-1038 |
 | phone-call | Header | Countdown on phone | Breadcrumb and assignment | shots/phone-call-light-pair.png | drift | T-1040 |
 | phone-call | Outcomes | Stacked phone choices | Wide radio list | shots/phone-call-light-pair.png | drift | T-1040 |
 | phone-call | Phone actions | Two adjacent actions | Call and Text with Email across the next row | shots/phone-call-light-pair.png | drift | T-1040 |
+| bulk-visible | Bell unread badge · x | 1055.7 | 1050.7 | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · y | 37 | 34 | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · width | 8 | 18 | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · height | 8 | 18 | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · content | Unnumbered dot | Count 8 | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · font | No numeral | "DM Sans" | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · size | No numeral | 11px | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · weight | No numeral | 600 | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · line height | No numeral | 18px | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · padding | No numeral | 0px 4px | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · ring | rgb(255, 255, 255) 0px 0px 0px 2px | rgb(28, 32, 38) 0px 0px 0px 2px | shots/bulk-visible-dark-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · x | 1055.7 | 1050.7 | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · y | 37 | 34 | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · width | 8 | 18 | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · height | 8 | 18 | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · content | Unnumbered dot | Count 8 | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · font | No numeral | "DM Sans" | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · size | No numeral | 11px | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · weight | No numeral | 600 | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · line height | No numeral | 18px | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · ink | No numeral | rgb(24, 29, 25) | shots/bulk-visible-light-pair.png | drift | T-1038 |
+| bulk-visible | Bell unread badge · padding | No numeral | 0px 4px | shots/bulk-visible-light-pair.png | drift | T-1038 |
 | bulk-visible | Selection bar · height | 50 | 52 | shots/bulk-visible-light-pair.png | drift | T-1040 |
 | bulk-visible | Selection bar · padding | 8px 8px 8px 18px | 8px 8px 8px 12px | shots/bulk-visible-light-pair.png | drift | T-1040 |
 | bulk-visible | Selection bar · gap | 12px | 8px | shots/bulk-visible-light-pair.png | drift | T-1040 |
