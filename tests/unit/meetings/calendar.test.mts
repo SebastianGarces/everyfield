@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { instant } from "../../../packages/contracts/src/common/time.ts";
 import { meetingCalendar } from "../../../apps/web/src/features/meetings/calendar.ts";
 
-test("Calendar import preserves the instant across midnight, escapes text and omits missing locations", () => {
+test("INV-calendar: import preserves the instant across midnight, escapes text and omits missing locations", () => {
 	const meeting = {
 		displayTitle: "Team, planning; Q&A\nNotes",
 		startsAt: instant.parse("2026-10-12T23:30:00.000Z"),
