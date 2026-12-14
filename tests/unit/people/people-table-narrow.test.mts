@@ -70,7 +70,15 @@ const html = () =>
 						noContact: null,
 						recentDays: 14,
 					},
-					details: items.map((p) => ({ id: p.id, vision: 0, teamNames: [], tags: [], lastContactedAt: null })),
+					details: items.map((p) => ({
+						id: p.id,
+						vision: 0,
+						teamNames: [],
+						tags: [],
+						household: null,
+						inviter: null,
+						lastContactedAt: null,
+					})),
 					page: {
 						owner,
 						items,

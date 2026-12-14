@@ -40,6 +40,8 @@ export function summarySql(ctx: Context, gate: SQL) {
 }
 
 export const directoryRow = z.object({
+	household: z.string().nullable(),
+	inviter: z.string().nullable(),
 	lastContactedAt: z.string().nullable(),
 	vision: count,
 	teamNames: z.array(z.string()),
@@ -48,6 +50,12 @@ export const directoryRow = z.object({
 
 export function rowSql(ctx: Context) {
 	return sql`jsonb_build_object(
+	'household', (SELECT h.name FROM household h WHERE h.plant_id=person.plant_id AND h.id=person.household_id),
+	'inviter', CASE WHEN ${adminRead(ctx)} AND person.state='live' AND person.email IS NULL AND person.phone IS NULL THEN
+		(SELECT i.display_name FROM participation pa JOIN meeting m ON m.id=pa.meeting_id AND m.plant_id=pa.plant_id
+		JOIN person i ON i.id=pa.inviter_person_id AND i.plant_id=pa.plant_id AND i.state='live'
+		WHERE pa.plant_id=person.plant_id AND pa.person_id=person.id AND pa.removed_at IS NULL
+		AND pa.presence='attended' AND ${heldMeeting()} ORDER BY coalesce(m.actual_occurrence_at,m.starts_at),m.id LIMIT 1) END,
 	'lastContactedAt', CASE WHEN ${adminRead(ctx)} AND person.state='live' THEN
 		(SELECT max(e.occurred_at) FROM contact_outcome e WHERE e.plant_id=person.plant_id
 		AND e.person_id=person.id AND e.voided_at IS NULL AND e.outcome='contacted') END,

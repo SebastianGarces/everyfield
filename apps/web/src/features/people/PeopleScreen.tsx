@@ -614,7 +614,11 @@ const COLUMNS: Column<ListRow>[] = [
 					<PersonLink href={`/people/${p.id}`} className="scroll-mb-24 font-medium text-ink hover:underline">
 						{p.displayName}
 					</PersonLink>
-					<div className="mt-0.5 text-sm text-text-3 app-sm:truncate">{p.email ?? p.phone ?? "No contact details"}</div>
+					<div className="mt-0.5 text-sm text-text-3 app-sm:truncate">
+						{p.email ??
+							p.phone ??
+							(p.detail.inviter ? `Invited by ${p.detail.inviter}` : (p.detail.household ?? "No contact details"))}
+					</div>
 					<div className="mt-1.5 app-sm:hidden">
 						<PersonBadges person={p} />
 					</div>

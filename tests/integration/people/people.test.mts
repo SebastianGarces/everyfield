@@ -1342,6 +1342,11 @@ test("directory totals span pages and filters, while Member reads omit contact f
 	const tag = randomUUID();
 	await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,pipeline_position,state,created_at)
 SELECT gen_random_uuid(),${plant.id},${plant.id},'Directory '||n,'other',CASE WHEN n=101 THEN 'core_group' ELSE 'prospect' END,'unknown','unknown',0,'live',CASE WHEN n=101 THEN now() ELSE now()-interval '60 days' END FROM generate_series(1,101) n`);
+	const home = randomUUID();
+	await admin.execute(sql`INSERT INTO household(id,plant_id,name) VALUES(${home},${plant.id},'Rivera household')`);
+	await admin.execute(
+		sql`UPDATE person SET household_id=${home}, household_role='other' WHERE plant_id=${plant.id} AND stage='core_group'`,
+	);
 	await admin.execute(
 		sql`INSERT INTO tag(id,plant_id,name,normalized_name,color) VALUES(${tag},${plant.id},'Sunday','sunday','#004488')`,
 	);
@@ -1385,6 +1390,7 @@ SELECT gen_random_uuid(),plant_id,'Call','follow_up','medium','not_started',now(
 	);
 	assert.deepEqual(filtered.details[0]?.tags, filtered.summary.tags);
 	assert.ok(filtered.details[0]?.lastContactedAt);
+	assert.equal(filtered.details[0]?.household, "Rivera household");
 	const restricted = (await page(member, `tag=${tag}`)).data;
 	assert.equal(restricted.kind, "list");
 	assert.equal(restricted.summary.noContact, null);
