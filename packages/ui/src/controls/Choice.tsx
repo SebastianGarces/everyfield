@@ -54,7 +54,7 @@ export function Checkbox({
 			id={boxId}
 			onCheckedChange={unlessReset(onCheckedChange)}
 			className={cn(
-				"group/check grid size-5 flex-none place-items-center bg-surface-raised shadow-choice transition-[background-color,box-shadow] duration-150 disabled:bg-surface-3 data-[state=checked]:bg-ink data-[state=checked]:shadow-none data-[state=indeterminate]:bg-ink data-[state=indeterminate]:shadow-none",
+				"group/check grid size-5 flex-none place-items-center bg-surface-raised shadow-edge-inset transition-[background-color,box-shadow] duration-150 disabled:bg-surface-3 data-[state=checked]:bg-ink data-[state=checked]:shadow-none data-[state=indeterminate]:bg-ink data-[state=indeterminate]:shadow-none",
 				shape === "round" ? "rounded-full" : "rounded-card",
 				!label && className,
 			)}
@@ -110,7 +110,7 @@ export function Radio({ label, description, id, className, ...props }: RadioProp
 		<div className={cn("flex min-h-11 items-start gap-3 py-3", className)}>
 			<RadioPrimitive.Item
 				id={itemId}
-				className="size-5 flex-none rounded-full bg-on-ink shadow-choice transition-[box-shadow] duration-150 disabled:bg-surface-3 data-[state=checked]:shadow-[inset_0_0_0_6px_var(--ef-ink)]"
+				className="size-5 flex-none rounded-full bg-on-ink shadow-edge-inset transition-[box-shadow] duration-150 disabled:bg-surface-3 data-[state=checked]:shadow-[inset_0_0_0_6px_var(--ef-ink)]"
 				{...props}
 			/>
 			<ChoiceLabel htmlFor={itemId} label={label} description={description} disabled={props.disabled} />

@@ -35,7 +35,6 @@ const merge = extendTailwindMerge({
 				"control",
 				"control-focus",
 				"control-invalid",
-				"choice",
 				"switch",
 				"thumb",
 				"badge",
