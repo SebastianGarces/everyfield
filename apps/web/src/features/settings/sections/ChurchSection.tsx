@@ -228,6 +228,8 @@ function ChurchForm({
 				<SettingRow label="About" description="Optional. A few sentences for your church page.">
 					<Field className="[&>label]:sr-only" label="About your church" error={visible.description}>
 						<Textarea
+							className="scroll-my-2"
+							onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest" })}
 							value={draft.description}
 							onChange={(e) => set("description", e.target.value)}
 							invalid={Boolean(visible.description)}
