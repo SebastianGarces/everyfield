@@ -25,8 +25,8 @@ Read the page.tsx exports in apps/web/src/app/(product), the frame layout, `Prod
 |/people/import|import-export `ImportPage`, Import CSV|managers, upload, invalid header, duplicate choices, invalid row review, server progress and completion|people/import shows Review only|
 |/people/duplicates|corrections `DuplicatesPage`, count link when pairs exist or direct, Review on queue|managers, pending, dismissed, compare, reverse survivor, confirmation and dismissal|people/duplicates shows comparison|
 |`/people/[personId]`|people `PersonPage`, person name or card|Profile and Communication when allowed. Member capture has no tab strip. Ask Evry opens context. More actions opens edit, record correction, adult or child and retirement dialogs. Edit profile can prompt to discard. Add tag opens church tag management. Owner or Admin can restore from the retired profile|people/maria-santos, one composite profile|
-|/meetings|meetings `MeetingsPage`, Main|church seats, list, date, type, status, places and planning|meetings|
-|`/meetings/[meetingId]`|meetings `MeetingPage`, Next or meeting row|Guests and Results, RSVP filters, inviter search and guest removal for managers|meetings/vision-12|
+|/meetings|meetings `MeetingsPage`, Main|church seats, list, date, type, status, place details, history, changes, archive confirmation and planning|meetings|
+|`/meetings/[meetingId]`|meetings `MeetingPage`, Next or meeting row|Guests and Results, RSVP filters, inviter search, guest removal, Vision response cards and attendance finalization or correction for managers|meetings/vision-12|
 |`/meetings/[meetingId]/check-in`|meetings `CheckInPage`, Start check-in outside frame|meeting staff, name search, Here, undo, walk-in, finish preview and final roster|mobile contains a phone illustration only|
 |/me/check-in|intelligence `CheckInPage`, account menu weekly link|personal record, week, corrections and older history|me/check-in|
 |/communication|communication `CommunicationPage`, Messages|managers, Messages, Templates, Your address, compose, scheduling, delivery, follow-up review and confirmations, Member boundary|communication|
@@ -35,7 +35,7 @@ Read the page.tsx exports in apps/web/src/app/(product), the frame layout, `Prod
 |/tasks/follow-ups|followups `FollowUpsPage`, Tasks then Follow-ups|coverage queue, ownership, handoff|no design screen|
 |`/follow-ups/[taskId]`|followups `FollowUpCallPage`, open assigned contact from queue|authorized task viewer, phone and email actions, four outcomes, save and closed history|mobile contains a phone illustration only|
 |/ministries|teams `TeamsPage`, Main|teams or organization chart, manager templates and creation|ministries, chart button only|
-|`/ministries/[teamId]`|teams `TeamPage`, Worship tile|Roles, Responsibilities, People, Training, History, staffing, edit, remove and retire actions|ministries/worship, Roles composition only|
+|`/ministries/[teamId]`|teams `TeamPage`, Worship tile|Roles, Responsibilities, People, Training, History, staffing, responsibility changes, required programs, completions, corrections and retirement|ministries/worship, Roles composition only|
 
 ## Reading the interaction captures
 
@@ -73,6 +73,17 @@ Headed Chrome at 1440 × 900 on the local QA seed at 58aa29e49 supplied the extr
 - **Messages.** Changing the subject exposes the leave warning. Delete draft warns that removal is permanent. Review offers immediate delivery to one recipient, presets and a custom time field. The preset confirmation gives the church time. The delivered QA message is under 24 hours old, so Review follow-up lists exclusions and disables Save follow-up. A fork of the system invitation exposes distinct archive and delete warnings.
 - **Messages summary.** The HTML groups delivery outcomes beside Resend. The app counts the loaded history rows by status below the filters. Compare slots by position for layout only. The values measure different things. For a 30-day comparison, group sent history by `sentAt` across pages, aggregate the corresponding delivery totals and compare the previous 30 days. Count distinct known person IDs separately from sends. Never infer missing email from a bounce. Directory counts require authorized, complete People results. The report makes no claim that the current history page alone supplies church-wide rates.
 
+### Places, guest responses, attendance and staff controls
+
+I checked both themes in headed Chrome at 1440 × 900 on a disposable QA seed at 3c3b76c9c. The index lists each view separately. These interactions have no HTML equivalent. The meeting and team drawings show the underlying pages only.
+
+- **Places.** The cafeteria sheet lists contact details and an empty History. Change details opens a form with a reason field. Saving capacity as 120 adds a dated capacity entry. Archive opens a warning over the sheet. Existing meetings keep their details.
+- **Vision meeting.** James Okafor’s guest menu offers Record response card. The dialog has five choices and optional notes. Saving Interested replaces Record with Correct and Clear. Correct preselects Interested. Clear asks for a reason and explains what stays in history.
+- **Results.** Finalize attendance shows zero attendees and the expected effects for QA orientation. After finalizing that disposable roster, Correct attendance shows three unchecked names, a change preview and a reason field.
+- **Worship.** The Prepare music row exposes edit and delete icons. Edit loads its text. Delete warns about permanent removal of Playbook lines. The required Sound basics program shows version 1 and no assignments. Record completion and Record again ask for a person and date. Revoke asks for a person. Correct program retains the required flag and asks for a reason. More actions opens Record again, Choose who must finish and Retire program. The assignment views show zero selected and then Maria Santos selected through Add someone else. Retirement explains which history survives.
+
+I dismissed Archive, Clear, Delete, Revoke and Retire without confirming. The assignment was left unsaved.
+
 ## Capture and scoring
 
 Evidence paths are relative to `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/audit-a/`. In each inventory row the state is the file stem. Append `-light-app.png` or `-dark-app.png` under shots/. A match also has html, pair and diff in place of app. Single captures and diffs are 1440 × 900. Pairs are 2880 × 900. The corresponding JSON files record measured boxes, computed styles and visible text. `plan.json` records actions and roles. @people, @meetings, @ministries and @follow resolve to Mia Hall, QA orientation, Worship and James Okafor. Maria and vision-detail are closer seed matches. Hope supplies 85 people, a second page, duplicate pairs and a later phase. Clean CSV review uses two synthetic rows. Dismissals leave one pair then none. No outbound sends. Counts, dates, avatar animation and fixtures differ.
@@ -105,7 +116,7 @@ Tile centers determine inclusion. Exclude the scrollbar from x = 1425. Page scor
 |---|---|
 |2026-10-18 37733bc59 #83 and a8bc6f622 #99, 2026-10-20 e7fa0046c #171|`AppShell` and shared controls precede November. Blame on HTML line 40 dates neutral gray to #171, which also set square corners. product.css line 52 traces the body variable to 3417da535 #104 on Oct 18. No reproducer or proven PR for white paint in the recording.|
 |2026-10-19 37313a5c7 #124, Oct 21 a8b59f329 #198, Oct 30 f3a8d274b #352|#124 explicitly shipped three views, a five-column workflow, URL filters and a record-oriented Person for WP-011. No statistics strip in that first list. CSV and corrections shipped separately. The pair count link came later in ed9350516 on Nov 12, PR unknown. Zero pending hides it.|
-|2026-10-30 579fe36e8 #347|HistoryPanel.tsx lines 847–852 trace all four tiles to the original history-first Messages workflow. The PR describes sent, scheduled and draft history. Why the team omitted the HTML delivery summary is unknown.|
+|2026-10-30 579fe36e8 #347|The Templates tab and the plus on New message date to this PR (blame on `CommunicationScreen.tsx` lines 40 and 68–69). HistoryPanel.tsx lines 847–852 trace all four tiles to the original history-first Messages workflow. The PR describes sent, scheduled and draft history. Why the team omitted the HTML delivery summary is unknown.|
 |2026-10-24 958505d21 #285, Oct 25 46c2caf17 #296, Oct 23 fe8677e5b #276|#285 inserts MESSAGES between MEETINGS and TASKS in main. Composition, recipient history and notification preferences shipped as separate work. The placement is explicit. Its rationale beyond feature access is unknown.|
 |2026-10-24 fbc39837d #278, Oct 29 46e677ff3 #340, Oct 30 64fd84221 #356, Oct 31 de7d95e44 #398|Teams shipped roster, appointments and chart. Meetings shipped venues, invitations and RSVP. Those workflows explain the added actions. No documented decision to drop the prototype summary grids was found.|
 |2026-10-22 e6b13b95f #246, Oct 28 45c1fbd24 #341, Oct 31 8746ecc8a #384, Nov 2 030611269 #431|Task core, follow-up outcomes and phase templates have separate entry points. The resulting tabs and queue are functional scope differences. Pixel intent unknown.|
@@ -119,7 +130,7 @@ Dates and PR numbers come from git log, blame and the merged commit subjects and
 
 ## State and score index
 
-Headed Chrome captured 289 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 7,670 drift rows, 252 wiring gaps and 385 deferred rows across repeated states.
+Headed Chrome captured 312 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 7,754 drift rows, 252 wiring gaps and 385 deferred rows across repeated states.
 
 |State / file stem|Route|QA seat|Control or destination|HTML and region|Light|Dark|
 |---|---|---|---|---|---:|---:|
@@ -194,9 +205,15 @@ Headed Chrome captured 289 states in two themes. 58 desktop comparisons yielded 
 | practice | /meetings | owner | Practice | no design screen · state absent | N/A | N/A |
 | meeting-status | /meetings | owner | Status | no design screen · state absent | N/A | N/A |
 | places | /meetings | owner | Places | no design screen · state absent | N/A | N/A |
+| place-history | /meetings | owner | Places → Travis Elementary cafeteria → details and History | no design screen · state absent | N/A | N/A |
+| place-change | /meetings | owner | Places → cafeteria → Change details | no design screen · state absent | N/A | N/A |
+| place-revision | /meetings | owner | Places → cafeteria → History after capacity update | no design screen · state absent | N/A | N/A |
+| place-archive | /meetings | owner | Places → cafeteria → Archive | no design screen · state absent | N/A | N/A |
 | plan | /meetings | owner | Plan a meeting | no design screen · state absent | N/A | N/A |
 | meeting | `/meetings/[meetingId]` | owner | Open | #/meetings/vision-12 · page | 51.04% below | 50.42% below |
 | results | `/meetings/[meetingId]` | owner | Results | no design screen · state absent | N/A | N/A |
+| result-final | `/meetings/[meetingId]` | owner | Orientation → Results → Finalize attendance | no design screen · state absent | N/A | N/A |
+| result-correct | `/meetings/[meetingId]` | owner | Orientation → Results → Correct attendance after finalizing | no design screen · state absent | N/A | N/A |
 | pending | `/meetings/[meetingId]` | owner | QA vision meeting → Pending | no design screen · state absent | N/A | N/A |
 | yes | `/meetings/[meetingId]` | owner | Yes | no design screen · state absent | N/A | N/A |
 | no | `/meetings/[meetingId]` | owner | No | no design screen · state absent | N/A | N/A |
@@ -271,6 +288,11 @@ Headed Chrome captured 289 states in two themes. 58 desktop comparisons yielded 
 | first | /people | `hopeEmpty` | Open | #/people · page | 81.85% below | 82.72% below |
 | maria | `/people/[personId]` | owner | Open | #/people/maria-santos · page | 54.61% below | 55.84% below |
 | vision-detail | `/meetings/[meetingId]` | owner | Open | #/meetings/vision-12 · page | 47.4% below | 45.83% below |
+| vision-guest | `/meetings/[meetingId]` | owner | Vision → James → Actions | no design screen · state absent | N/A | N/A |
+| card-record | `/meetings/[meetingId]` | owner | Vision → James → Record response card | no design screen · state absent | N/A | N/A |
+| vision-card-menu | `/meetings/[meetingId]` | owner | Vision → James → Actions with saved card | no design screen · state absent | N/A | N/A |
+| card-correct | `/meetings/[meetingId]` | owner | Vision → James → Correct response card | no design screen · state absent | N/A | N/A |
+| card-clear | `/meetings/[meetingId]` | owner | Vision → James → Clear response card | no design screen · state absent | N/A | N/A |
 | launch-hover | /people | owner | Hover Meetings | #/people · shell | 84.12% below | 84.3% below |
 | pair | /people/duplicates | `hopeOwner` | Review | #/people/duplicates · page | 53.85% below | 52.53% below |
 | toast | /overview | owner | Later: Set | no design screen · state absent | N/A | N/A |
@@ -404,7 +426,19 @@ Headed Chrome captured 289 states in two themes. 58 desktop comparisons yielded 
 | staff-people | `/ministries/[teamId]` | owner | People | no design screen · state absent | N/A | N/A |
 | catch-add | /overview/catch-up | riverside | Add to tasks | no design screen · state absent | N/A | N/A |
 | staff-responsibilities | `/ministries/[teamId]` | owner | Responsibilities | no design screen · state absent | N/A | N/A |
+| responsibility-row | `/ministries/[teamId]` | owner | Worship → Responsibilities → Prepare music | no design screen · state absent | N/A | N/A |
+| responsibility-edit | `/ministries/[teamId]` | owner | Worship → Responsibilities → Edit Prepare music | no design screen · state absent | N/A | N/A |
+| responsibility-delete | `/ministries/[teamId]` | owner | Worship → Responsibilities → Delete Prepare music | no design screen · state absent | N/A | N/A |
 | staff-training | `/ministries/[teamId]` | owner | Training | no design screen · state absent | N/A | N/A |
+| training-row | `/ministries/[teamId]` | owner | Worship → Training → Sound basics (required) | no design screen · state absent | N/A | N/A |
+| training-actions | `/ministries/[teamId]` | owner | Sound basics → More actions | no design screen · state absent | N/A | N/A |
+| training-complete | `/ministries/[teamId]` | owner | Sound basics → Record completion | no design screen · state absent | N/A | N/A |
+| training-revoke | `/ministries/[teamId]` | owner | Sound basics → Revoke completion | no design screen · state absent | N/A | N/A |
+| training-again | `/ministries/[teamId]` | owner | Sound basics → Record again | no design screen · state absent | N/A | N/A |
+| training-correct | `/ministries/[teamId]` | owner | Sound basics → Correct program | no design screen · state absent | N/A | N/A |
+| training-assign | `/ministries/[teamId]` | owner | Sound basics → Choose who must finish | no design screen · state absent | N/A | N/A |
+| training-selected | `/ministries/[teamId]` | owner | Sound basics → Choose who must finish → select Maria Santos | no design screen · state absent | N/A | N/A |
+| training-retire | `/ministries/[teamId]` | owner | Sound basics → Retire program | no design screen · state absent | N/A | N/A |
 | staff-history | `/ministries/[teamId]` | owner | History | no design screen · state absent | N/A | N/A |
 | remove-singer | `/ministries/[teamId]` | owner | Remove Maria Santos confirmation | no design screen · state absent | N/A | N/A |
 | fill-search | `/ministries/[teamId]` | owner | Fill → search Tom | no design screen · state absent | N/A | N/A |
@@ -415,7 +449,7 @@ Headed Chrome captured 289 states in two themes. 58 desktop comparisons yielded 
 
 ## Findings
 
-Measurements are CSS pixels unless shown otherwise. The People body, populated bell, missing Search, Messages summary, task filter measurements and ministry detail measurements repeat both themes. Other shared differences appear under the light pair when identical in dark. Theme-specific values use their own pair. Static examples beside empty data describe the captured state only. Keep server and role rules. A missing reference has evidence in the index and no invented visual delta.
+Measurements are CSS pixels unless shown otherwise. The People body, populated bell, missing Search, Messages summary and actions, task filter measurements and ministry detail measurements repeat both themes. Other shared differences appear under the light pair when identical in dark. Theme-specific values use their own pair. Static examples beside empty data describe the captured state only. Keep server and role rules. A missing reference has evidence in the index and no invented visual delta.
 
 |State|Element|HTML|App|Evidence|Class|Disposition|
 |---|---|---|---|---|---|---|
@@ -2831,9 +2865,106 @@ Measurements are CSS pixels unless shown otherwise. The People body, populated b
 | messages | Messages position | Communication · third rail slot | Fourth Main link | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Rail order | Intelligence before Launch | Launch before Intelligence | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Title | Communication | Messages | shots/messages-light-pair.png | drift | T-1038 |
-| messages | Templates | Header button | Tab | shots/messages-light-pair.png | drift | T-1040 |
-| messages | Compose | Primary envelope action | New message with plus | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Address | No tab | Your address | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Header action count | 2 | 1 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Page header action group · x | 1119.6 | 1239.6 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Page header action group · width | 279.4 | 159.4 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates | Header button | Tab between Messages and Your address | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Templates · x | 1119.6 | 205.2 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · y | 148.3 | 246.3 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · width | 135 | 96.1 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · height | 44 | 34 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · fill | rgb(237, 240, 244) | rgba(0, 0, 0, 0) | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · ink | rgb(24, 29, 25) | rgb(77, 83, 97) | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · size | 15px | 14px | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · line height | 21.75px | 20.3px | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · padding | 0px 18px | 0px 14px | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates · gap | 8px | 6px | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Templates file icon | File · 18 × 18 at (1137.6, 161.3) · rgb(24, 29, 25) | Absent | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Primary action · label | New email | New message | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Primary action · x | 1264.6 | 1239.6 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Primary action · width | 134.4 | 159.4 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Primary action icon · glyph | Send envelope | Plus | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Primary action icon · x | 1282.6 | 1257.6 | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Section bar | No section tabs | 1293 × 42 at (106, 242.3) · rgb(237, 240, 244) fill · rgb(24, 29, 25) ink | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Messages tab | No section tabs | 93.2 × 34 at (110, 246.3) · rgba(0, 0, 0, 0) fill · rgb(24, 29, 25) ink | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Active tab surface | No section tabs | 93.2 × 34 at (110, 246.3) · rgb(255, 255, 255) fill · rgb(24, 29, 25) ink | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Your address tab | No section tabs | 113.8 × 34 at (303.3, 246.3) · rgba(0, 0, 0, 0) fill · rgb(77, 83, 97) ink | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Active tab shadow | No section tabs | rgba(24, 29, 25, 0.06) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 4px 12px -4px | shots/messages-light-pair.png | drift | T-1037 |
+| messages | History toolbar · Sent filter group | 393.1 × 42 at (476.5, 450.9) · rgb(237, 240, 244) fill · rgb(24, 29, 25) ink | No type segments in History | shots/messages-light-pair.png | drift | T-1038 |
+| messages | History toolbar · Selected All surface | 44.1 × 34 at (480.5, 454.9) · rgb(255, 255, 255) fill · rgb(24, 29, 25) ink | No type segments in History | shots/messages-light-pair.png | drift | T-1038 |
+| messages | History toolbar · All | 44.1 × 34 at (480.5, 454.9) · rgba(0, 0, 0, 0) fill · rgb(24, 29, 25) ink | No type segments in History | shots/messages-light-pair.png | drift | T-1038 |
+| messages | History toolbar · Invitations | 96.8 × 34 at (526.6, 454.9) · rgba(0, 0, 0, 0) fill · rgb(77, 83, 97) ink | No type segments in History | shots/messages-light-pair.png | drift | T-1038 |
+| messages | History toolbar · Follow-ups | 101.3 × 34 at (625.4, 454.9) · rgba(0, 0, 0, 0) fill · rgb(77, 83, 97) ink | No type segments in History | shots/messages-light-pair.png | drift | T-1038 |
+| messages | History toolbar · Announcements | 136.8 × 34 at (728.8, 454.9) · rgba(0, 0, 0, 0) fill · rgb(77, 83, 97) ink | No type segments in History | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Subject or message | No matching field in Sent | 420.3 × 44 at (106, 332.9) | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Subject or message · fill | No matching field in Sent | rgb(255, 255, 255) | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Subject or message · outside edge | No matching field in Sent | rgba(22, 30, 46, 0.13) 0px 0px 0px 1px | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Any status | No matching field in Sent | 420.3 × 44 at (542.3, 332.9) | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Any status · fill | No matching field in Sent | rgb(255, 255, 255) | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Any status · outside edge | No matching field in Sent | rgba(22, 30, 46, 0.13) 0px 0px 0px 1px | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Any status · chevron | Absent | 16 × 16 at (932.7, 346.9) · rgb(102, 108, 120) | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Any recorded channel | No matching field in Sent | 420.3 × 44 at (978.7, 332.9) | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Any recorded channel · fill | No matching field in Sent | rgb(255, 255, 255) | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Any recorded channel · outside edge | No matching field in Sent | rgba(22, 30, 46, 0.13) 0px 0px 0px 1px | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Any recorded channel · chevron | Absent | 16 × 16 at (1369, 346.9) · rgb(102, 108, 120) | shots/messages-light-pair.png | drift | T-1037 |
+| messages | Inline editor · Remove group icon | 13 × 13 at (1136.6, 545.1) · rgb(102, 108, 120) ink | Absent in hub · separate Who step | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Inline editor · Remove person icon | 13 × 13 at (1259, 545.1) · rgb(102, 108, 120) ink | Absent in hub · separate Who step | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Inline editor · Add recipients | 73 × 34 at (1286, 534.6) · rgb(24, 29, 25) ink | Absent in hub · separate Who step | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Inline editor · Add recipients plus | 16 × 16 at (1298, 543.6) · rgb(24, 29, 25) ink | Absent in hub · separate Who step | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Inline editor · Template picker | 340.4 × 38 at (1029.6, 593.6) · rgb(24, 29, 25) ink | Absent in hub · separate Write step | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Inline editor · Template chevron | 18 × 18 at (1338, 603.6) · rgb(102, 108, 120) ink | Absent in hub · separate Write step | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Inline editor · Preview next button | 34 × 34 at (1318, 831.4) · rgb(52, 56, 67) ink | Absent in hub · separate Write step | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Inline editor · Preview right arrow | 16 × 16 at (1327, 840.4) · rgb(52, 56, 67) ink | Absent in hub · separate Write step | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Header action count | 2 | 1 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Page header action group · x | 1119.6 | 1239.6 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Page header action group · width | 279.4 | 159.4 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates | Header button | Tab between Messages and Your address | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Templates · x | 1119.6 | 205.2 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · y | 148.3 | 246.3 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · width | 135 | 96.1 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · height | 44 | 34 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · fill | rgb(33, 38, 45) | rgba(0, 0, 0, 0) | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · ink | rgb(238, 240, 244) | rgb(177, 183, 194) | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · size | 15px | 14px | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · line height | 21.75px | 20.3px | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · padding | 0px 18px | 0px 14px | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates · gap | 8px | 6px | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Templates file icon | File · 18 × 18 at (1137.6, 161.3) · rgb(238, 240, 244) | Absent | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Primary action · label | New email | New message | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Primary action · x | 1264.6 | 1239.6 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Primary action · width | 134.4 | 159.4 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Primary action icon · glyph | Send envelope | Plus | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Primary action icon · x | 1282.6 | 1257.6 | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Section bar | No section tabs | 1293 × 42 at (106, 242.3) · rgb(33, 38, 45) fill · rgb(236, 238, 242) ink | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Messages tab | No section tabs | 93.2 × 34 at (110, 246.3) · rgba(0, 0, 0, 0) fill · rgb(238, 240, 244) ink | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Active tab surface | No section tabs | 93.2 × 34 at (110, 246.3) · rgb(28, 32, 38) fill · rgb(238, 240, 244) ink | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Your address tab | No section tabs | 113.8 × 34 at (303.3, 246.3) · rgba(0, 0, 0, 0) fill · rgb(177, 183, 194) ink | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Active tab shadow | No section tabs | rgba(0, 0, 0, 0.4) 0px 1px 2px 0px, rgba(0, 0, 0, 0.45) 0px 4px 12px -4px | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | History toolbar · Sent filter group | 393.1 × 42 at (476.5, 450.9) · rgb(33, 38, 45) fill · rgb(236, 238, 242) ink | No type segments in History | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | History toolbar · Selected All surface | 44.1 × 34 at (480.5, 454.9) · rgb(28, 32, 38) fill · rgb(236, 238, 242) ink | No type segments in History | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | History toolbar · All | 44.1 × 34 at (480.5, 454.9) · rgba(0, 0, 0, 0) fill · rgb(238, 240, 244) ink | No type segments in History | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | History toolbar · Invitations | 96.8 × 34 at (526.6, 454.9) · rgba(0, 0, 0, 0) fill · rgb(177, 183, 194) ink | No type segments in History | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | History toolbar · Follow-ups | 101.3 × 34 at (625.4, 454.9) · rgba(0, 0, 0, 0) fill · rgb(177, 183, 194) ink | No type segments in History | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | History toolbar · Announcements | 136.8 × 34 at (728.8, 454.9) · rgba(0, 0, 0, 0) fill · rgb(177, 183, 194) ink | No type segments in History | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | Subject or message | No matching field in Sent | 420.3 × 44 at (106, 332.9) | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | Subject or message · fill | No matching field in Sent | rgb(28, 32, 38) | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Subject or message · outside edge | No matching field in Sent | rgba(255, 255, 255, 0.13) 0px 0px 0px 1px | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Any status | No matching field in Sent | 420.3 × 44 at (542.3, 332.9) | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | Any status · fill | No matching field in Sent | rgb(28, 32, 38) | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Any status · outside edge | No matching field in Sent | rgba(255, 255, 255, 0.13) 0px 0px 0px 1px | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Any status · chevron | Absent | 16 × 16 at (932.7, 346.9) · rgb(138, 145, 158) | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Any recorded channel | No matching field in Sent | 420.3 × 44 at (978.7, 332.9) | shots/messages-dark-pair.png | drift | T-1038 |
+| messages | Any recorded channel · fill | No matching field in Sent | rgb(28, 32, 38) | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Any recorded channel · outside edge | No matching field in Sent | rgba(255, 255, 255, 0.13) 0px 0px 0px 1px | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Any recorded channel · chevron | Absent | 16 × 16 at (1369, 346.9) · rgb(138, 145, 158) | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Inline editor · Remove group icon | 13 × 13 at (1136.6, 545.1) · rgb(138, 145, 158) ink | Absent in hub · separate Who step | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Inline editor · Remove person icon | 13 × 13 at (1259, 545.1) · rgb(138, 145, 158) ink | Absent in hub · separate Who step | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Inline editor · Add recipients | 73 × 34 at (1286, 534.6) · rgb(238, 240, 244) ink | Absent in hub · separate Who step | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Inline editor · Add recipients plus | 16 × 16 at (1298, 543.6) · rgb(238, 240, 244) ink | Absent in hub · separate Who step | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Inline editor · Template picker | 340.4 × 38 at (1029.6, 593.6) · rgb(238, 240, 244) ink | Absent in hub · separate Write step | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Inline editor · Template chevron | 18 × 18 at (1338, 603.6) · rgb(138, 145, 158) ink | Absent in hub · separate Write step | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Inline editor · Preview next button | 34 × 34 at (1318, 831.4) · rgb(205, 210, 218) ink | Absent in hub · separate Write step | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Inline editor · Preview right arrow | 16 × 16 at (1327, 840.4) · rgb(205, 210, 218) ink | Absent in hub · separate Write step | shots/messages-dark-pair.png | drift | T-1040 |
 | messages | History filters | Message-type segments | Subject, status and channel | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Summary placement | Immediately below header | Below tabs and three filters | shots/messages-light-pair.png | drift | T-1040 |
 | messages | Summary grouping | One card with four columns beside Resend | Four separate status tiles | shots/messages-light-pair.png | drift | T-1040 |
@@ -3124,7 +3255,6 @@ Measurements are CSS pixels unless shown otherwise. The People body, populated b
 | messages | Delivery bars | Inline multi-color tracks | Absent in list | shots/messages-light-pair.png | wiring-only | T-1040 · communication delivery totals |
 | messages | Editor | Inline at right | Choose a message placeholder then separate workflow | shots/messages-light-pair.png | drift | T-1040 |
 | messages | Preview | Inline sample | Desktop and Phone tabs in Write | shots/messages-light-pair.png | drift | T-1040 |
-| messages | Channel | No channel field in toolbar | Any recorded channel picker | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Main · x | 344.8 | 321.5 | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Main · width | 490.3 | 586.8 | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Main · gap | 2px | normal | shots/messages-light-pair.png | drift | T-1038 |
@@ -3149,19 +3279,7 @@ Measurements are CSS pixels unless shown otherwise. The People body, populated b
 | messages | Guide control · padding | 1px 6px | 0px | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Send feedback control · padding | 1px 6px | 0px | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Page title · weight | 500 | 400 | shots/messages-light-pair.png | drift | T-1038 |
-| messages | Templates · x | 1119.6 | 205.2 | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · y | 148.3 | 246.3 | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · width | 135 | 96.1 | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · height | 44 | 34 | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · fill | rgb(237, 240, 244) | rgba(0, 0, 0, 0) | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · ink | rgb(24, 29, 25) | rgb(77, 83, 97) | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · size | 15px | 14px | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · line height | 21.75px | 20.3px | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · padding | 0px 18px | 0px 14px | shots/messages-light-pair.png | drift | T-1037 |
-| messages | Templates · gap | 8px | 6px | shots/messages-light-pair.png | drift | T-1037 |
 | messages | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/messages-dark-pair.png | drift | T-1038 |
-| messages | Templates · fill | rgb(33, 38, 45) | rgba(0, 0, 0, 0) | shots/messages-dark-pair.png | drift | T-1037 |
-| messages | Templates · ink | rgb(238, 240, 244) | rgb(177, 183, 194) | shots/messages-dark-pair.png | drift | T-1037 |
 | messages | Launch control icon · y | 398 | 365.5 | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Plant Intelligence control icon · y | 346 | 417.5 | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Documents control icon · y | 502 | 469.5 | shots/messages-light-pair.png | drift | T-1038 |
