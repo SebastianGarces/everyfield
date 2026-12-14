@@ -18,7 +18,7 @@ import {
 import { LIMITS } from "../../../packages/evry/src/context/limits.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import { claimDue, finishClaim } from "../../../packages/domain/src/jobs/queue.ts";
-import { accounts, actor, admin, db, people, plant, setup, sql, teardown, work } from "./support.mts";
+import { accounts, actor, admin, db, people, plant, setup, sql, teardown, work, scripted } from "./support.mts";
 
 before(async () => {
 	await setup();
@@ -36,9 +36,10 @@ async function say(
 	text: string,
 	model?: Parameters<typeof work>[0],
 	references: { kind: "person"; id: string }[] = [],
+	now?: () => Date,
 ) {
 	await submitTurn(db, who, id, { requestKey: randomUUID(), text, references });
-	assert.equal(await work(model), "succeeded");
+	assert.equal(await work(model, now ? { now } : {}), "succeeded");
 	const events = [];
 	for (
 		let page = await readConversation(db, who, id);
@@ -59,8 +60,8 @@ async function say(
 	};
 }
 const proposals = async (id: string) =>
-	(await admin.execute(sql`SELECT operation,state FROM proposal WHERE conversation_id=${id}::uuid ORDER BY created_at`))
-		.rows as { operation: string; state: string }[];
+	(await admin.execute(sql`SELECT id,operation,state FROM proposal WHERE conversation_id=${id} ORDER BY created_at`))
+		.rows as { id: string; operation: string; state: string }[];
 
 test("AC:GAP-EVR-425 INV-dst: in America/New_York a 1:30 AM that happens twice is asked about, a 2:30 AM the clocks skip is refused, and a date Evry can't pin down is asked for", async () => {
 	await admin.execute(sql`UPDATE plant SET timezone='America/New_York' WHERE id=${plant}::uuid`);
@@ -77,7 +78,7 @@ test("AC:GAP-EVR-425 INV-dst: in America/New_York a 1:30 AM that happens twice i
 		assert.deepEqual(gap.calls, ["calendar.resolve"]);
 		assert.equal(
 			gap.text,
-			"That time doesn't exist that day in America/New_York: the clocks skip it. What time would you like instead?",
+			"The clocks skip that time. Do you mean Sun, Mar 14, 2027, 1:59 AM EST or Sun, Mar 14, 2027, 3:00 AM EDT?",
 		);
 		const vague = await say(owner, id, "Actually send it the 5th");
 		assert.match(vague.text, /^Which date do you mean\?/);
@@ -205,9 +206,7 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:GAP-EVR-429 past 24 messages and 64 references t
 	const owner = await actor("owner");
 	const id = await conversation(owner);
 	await say(owner, id, "change Casey's city to Austin");
-	const [card] = (await admin.execute(sql`SELECT id FROM proposal WHERE conversation_id=${id}::uuid`)).rows as {
-		id: string;
-	}[];
+	const [card] = await proposals(id);
 	const review = await readReview(db, owner, card!.id);
 	await approveProposal(db, owner, card!.id, { revision: review.revision, digest: review.digest }, null);
 	assert.equal(await effect(), "completed");
@@ -267,4 +266,134 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:GAP-EVR-429 past 24 messages and 64 references t
 			'- "Volunteer thanks": sent, delivery not confirmed yet',
 		].join("\n"),
 	);
+});
+
+test("AC:GAP-EVR-424 AC:GAP-EVR-425 a meeting waits for the Owner's date and clock choices, then saves only the reviewed instant", async () => {
+	const owner = await actor("owner");
+	await admin.execute(sql`UPDATE plant SET timezone='America/New_York' WHERE id=${plant}`);
+	await admin.execute(
+		sql`INSERT INTO venue(id,plant_id,name,address) VALUES(${randomUUID()},${plant},'Coffee shop','1 Main St')`,
+	);
+	const ask = (id: string, text: string, now: () => Date) => say(owner, id, text, undefined, [], now);
+	const meetings = async () =>
+		(await admin.execute(sql`SELECT starts_at FROM meeting WHERE plant_id=${plant} ORDER BY starts_at`)).rows;
+	try {
+		for (const [request, question, answer, when, instant] of [
+			[
+				"set up a vision meeting next Thursday 7pm at the coffee shop",
+				null,
+				null,
+				"Thu Dec 17, 2026 · 7:00 PM ET",
+				"2026-12-18T00:00:00.000Z",
+			],
+			[
+				"Thursday at 7pm",
+				/Dec 17, 2026.*Dec 24, 2026/,
+				"Dec 24",
+				"Thu Dec 24, 2026 · 7:00 PM ET",
+				"2026-12-25T00:00:00.000Z",
+			],
+			[
+				"Schedule a vision meeting at 2:30 AM on Sun Mar 14, 2027",
+				/1:59 AM EST.*3:00 AM EDT/,
+				"1:59 AM EST",
+				"Sun Mar 14, 2027 · 1:59 AM ET",
+				"2027-03-14T06:59:00.000Z",
+			],
+			[
+				"Schedule a vision meeting on Sunday Mar 14, 2027 at 2:30 AM",
+				/1:59 AM EST.*3:00 AM EDT/,
+				"3:00 AM",
+				"Sun Mar 14, 2027 · 3:00 AM ET",
+				"2027-03-14T07:00:00.000Z",
+			],
+			[
+				"Schedule a vision meeting on Sunday Nov 7, 2027 at 1:30 AM",
+				/1:30 AM EDT.*1:30 AM EST/,
+				"earlier",
+				"Sun Nov 7, 2027 · 1:30 AM EDT (05:30 UTC)",
+				"2027-11-07T05:30:00.000Z",
+			],
+			[
+				"Schedule a vision meeting on Sunday Nov 7, 2027 at 1:30 AM",
+				/1:30 AM EDT.*1:30 AM EST/,
+				"later",
+				"Sun Nov 7, 2027 · 1:30 AM EST (06:30 UTC)",
+				"2027-11-07T06:30:00.000Z",
+			],
+		] as const) {
+			const now = () => new Date(request === "Thursday at 7pm" ? "2026-12-17T23:00:00Z" : "2026-12-13T17:00:00Z");
+			const before = await meetings();
+			const id = await conversation(owner);
+			let turn = await ask(id, request, now);
+			if (question) {
+				assert.match(turn.text, question);
+				assert.deepEqual(await proposals(id), []);
+				assert.deepEqual(await meetings(), before);
+				turn = await ask(id, answer, now);
+			}
+			const cards = await proposals(id);
+			assert.equal(cards.length, 1, JSON.stringify(turn));
+			const card = cards[0]!.id;
+			const review = await readReview(db, owner, card);
+			assert.equal(review.review.changes.find((c) => c.field === "when")?.after, when);
+			if (!question)
+				assert.equal(review.review.changes.find((c) => c.field === "venue")?.after, "Coffee shop, 1 Main St");
+			assert.deepEqual(await meetings(), before);
+			await approveProposal(db, owner, card, { revision: review.revision, digest: review.digest }, null);
+			assert.equal(await effect(), "completed");
+			const saved = await meetings();
+			assert.equal(saved.length, before.length + 1);
+			assert.equal(new Date(String(saved.at(-1)?.starts_at)).toISOString(), instant);
+		}
+	} finally {
+		await admin.execute(sql`UPDATE plant SET timezone='America/Chicago' WHERE id=${plant}`);
+	}
+});
+
+test("AC:GAP-EVR-400 the two people and team carry into the next answer without another search or guessing roles", async () => {
+	const owner = await actor("owner");
+	await admin.execute(
+		sql`INSERT INTO team(id,plant_id,name,state,sort_order) VALUES(${randomUUID()},${plant},'Worship','active',1)`,
+	);
+	const id = await conversation(owner);
+	const list = await say(owner, id, "Show me the people named Alex and the Worship team");
+	assert.deepEqual(list.calls, ["people.listPeople", "teams.list"]);
+	const follow = await say(owner, id, "put those two on that team");
+	for (const name of ["Alex Chen", "Alex Rivera", "Worship"]) {
+		assert.ok(list.text.includes(name), list.text);
+		assert.ok(follow.text.includes(name), follow.text);
+	}
+	assert.deepEqual(follow.calls, []);
+	assert.match(follow.text, /Which role should each person fill/);
+	assert.deepEqual(await proposals(id), []);
+	const unclear = await say(owner, await conversation(owner), "put those two on that team");
+	assert.deepEqual(unclear.calls, []);
+	assert.match(unclear.text, /Which two people/);
+});
+
+test("INV-meeting-context an unrelated weekday leaves the general tools intact, a date choice keeps meeting tools", async () => {
+	const owner = await actor("owner");
+	const id = await conversation(owner);
+	const model = scripted();
+	if (model.status !== "qualified") assert.fail("scripted model unavailable");
+	const stream = model.model.doStream.bind(model.model);
+	const contracts: string[] = [];
+	model.model.doStream = (options) => {
+		const communication = options.tools?.find((t) => t.name === "communication_read");
+		assert.ok(communication);
+		contracts.push(JSON.stringify(communication));
+		return stream(options);
+	};
+	const contract = async (request: string) => {
+		contracts.length = 0;
+		await say(owner, id, request, model, [], () => new Date("2026-12-17T23:00:00Z"));
+		assert.ok(contracts[0]);
+		return contracts[0];
+	};
+	const general = await contract("What tasks are due?");
+	assert.equal(await contract("What tasks are due Thursday?"), general);
+	const meeting = await contract("Thursday at 7pm");
+	assert.notEqual(meeting, general);
+	assert.equal(await contract("Dec 24"), meeting);
 });

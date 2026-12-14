@@ -221,8 +221,17 @@ function documentStep(text: string, system: string, result: Record<string, unkno
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const calendar = (operation: string, input: unknown) => [toolCall("calendar_read", { operation, input })];
+const monthNumber = (name: string) => MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
+function datedTime(m: RegExpExecArray) {
+	const year = m[3] ?? String(new Date().getUTCFullYear());
+	const month = String(monthNumber(captured(m, 1))).padStart(2, "0");
+	return {
+		date: `${year}-${month}-${captured(m, 2).padStart(2, "0")}`,
+		time: clock(captured(m, 4), captured(m, 6), m[5]),
+	};
+}
 function dateStep(text: string, result: Record<string, unknown> | null, canRead: boolean) {
-	const say = (t: string) => [{ type: "text" as const, text: t }];
 	if (/\bthe \d{1,2}(st|nd|rd|th)\b|-ish\b/i.test(text) && !result)
 		return say("Which date do you mean? Tell me the month and day, and I'll check it against the church's calendar.");
 	const m =
@@ -230,27 +239,17 @@ function dateStep(text: string, result: Record<string, unknown> | null, canRead:
 			text,
 		);
 	if (!m || !canRead) return null;
-	if (!result) {
-		const year = m[3] ?? String(new Date().getUTCFullYear());
-		const h = (Number(m[4]) % 12) + (/^p/i.test(captured(m, 6)) ? 12 : 0);
-		const date = `${year}-${String(MONTHS.indexOf(captured(m, 1).toLowerCase().slice(0, 3)) + 1).padStart(2, "0")}-${captured(m, 2).padStart(2, "0")}`;
-		return [
-			toolCall("calendar_read", {
-				operation: "calendar.resolve",
-				input: { date, time: `${String(h).padStart(2, "0")}:${m[5]}` },
-			}),
-		];
-	}
+	if (!result) return calendar("calendar.resolve", datedTime(m));
 	const fields = (result.rows as { fields: Record<string, string> }[] | undefined)?.[0]?.fields;
-	if (!fields) return null;
+	return fields ? dateAnswer(fields) : null;
+}
+function dateAnswer(fields: Record<string, unknown>) {
 	if (fields.status === "ambiguous")
 		return say(
 			`That time happens twice that day as the clocks fall back. Do you mean ${fields.option1} (the first) or ${fields.option2} (the second)?`,
 		);
 	if (fields.status === "nonexistent")
-		return say(
-			`That time doesn't exist that day in ${fields.zone}: the clocks skip it. What time would you like instead?`,
-		);
+		return say(`The clocks skip that time. Do you mean ${fields.before} or ${fields.after}?`);
 	if (fields.status === "exact") return say(`That is ${fields.shows}.`);
 	return say("That isn't a real date. Which date do you mean?");
 }
@@ -325,9 +324,9 @@ function nextDate(day: string, now = new Date()) {
 	const ahead = (DAYS.indexOf(day.toLowerCase()) - now.getUTCDay() + 7) % 7 || 7;
 	return new Date(now.getTime() + ahead * 86_400_000).toISOString().slice(0, 10);
 }
-function clock(hour: string, am: string) {
+function clock(hour: string, am: string, minutes = "00") {
 	const h = (Number(hour) % 12) + (/^p/i.test(am) ? 12 : 0);
-	return `${String(h).padStart(2, "0")}:00`;
+	return `${String(h).padStart(2, "0")}:${minutes}`;
 }
 const DAY = `(${DAYS.join("|")})`;
 const DRAFT = /\bdraft an email to the launch team\b/i;
@@ -763,8 +762,6 @@ const read = (operation: string, input: unknown) => [toolCall("meetings_read", {
 const propose = (operation: string, input: unknown) => [toolCall("propose_change", { operation, input })];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const zone = "America/Chicago";
-const nextWeekday = (day: number, from = churchDay(new Date(), zone)) =>
-	addDays(from, (day - weekdayOf(from) + 7) % 7 || 7);
 const RSVP_GROUPS = [
 	["yes", "RSVP yes"],
 	["no", "RSVP no"],
@@ -786,7 +783,102 @@ const meetingLine = (r: Row) =>
 const NEXT_MEETING = /\bnext meeting\b/i;
 const MEETINGS_INTENT =
 	/\bnext meeting\b|\bupcoming meetings\b|\brsvp'?d for\b|\bagenda for \w+|\bvision kit\b|\bvision nights? growing\b|\bset up a vision meeting\b|\badd a walk-in\b|\bas attended and finalize\b|\bscore last night'?s vision meeting\b/i;
-const SET_UP = /\bset up a vision meeting next thursday (\d{1,2})\s*(am|pm) at the (.+?)\.?$/i;
+const WEEKDAY_MEETING =
+	/^(?:(?:set up|schedule|plan) (?:a )?(?:vision )?meeting (?:for |on )?)?(next )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday) (?:at )?(1[0-2]|[1-9])(?::([0-5]\d))?\s*(am|pm)(?: at (?:the )?(.+?))?[.!]?$/i;
+const DATED_MEETING =
+	/\b(?:vision meeting|orientation|meeting) (?:on |for )?(?:\w+[,]? )?([a-z]+) (\d{1,2}),? (\d{4}) at (1[0-2]|[1-9]):([0-5]\d)\s*(am|pm)(?: eastern)?[.!]?$/i;
+
+function scheduleStep(options: LanguageModelV4CallOptions, text: string) {
+	const tools = options.tools ?? [];
+	if (!tools.some((t) => t.name === "meetings_read") || !tools.some((t) => t.name === "calendar_read")) return null;
+	const previous = earlierUserTexts(options.prompt).at(-1) ?? "";
+	const pickedDay = /^(?:the )?(?:(?:thursday,? )?([a-z]+) )?(\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?\.?$/i.exec(text);
+	const pickedTime = /^(?:the )?(earlier|later|first|second|\d{1,2}:\d{2}\s*[ap]m(?: [A-Z]{2,5})?)(?: one)?\.?$/i.exec(
+		text,
+	);
+	const weekday = WEEKDAY_MEETING.exec(pickedDay ? previous : text);
+	const request = (pickedTime ? previous : text).replace(/\bat (\d{1,2}:\d{2}\s*[ap]m) on (.+)$/i, "on $2 at $1");
+	const dated = DATED_MEETING.exec(request);
+	if (!weekday && !dated) return null;
+	const results = turnOutputs(options.prompt);
+	const last = results.at(-1);
+	if (last?.error) return say("I can't prepare that meeting yet. Check the date and place in Meetings.");
+	if (last?.proposalId) return say("I prepared the meeting for review. Nothing is saved until you approve.");
+	let date: string;
+	let time: string;
+	let venueId: string | undefined;
+	if (weekday) {
+		const context = rowsOf(
+			results.find((r) => r.operation === "calendar.getContext"),
+			"date",
+		)[0]?.fields;
+		if (!results.length) return calendar("calendar.getContext", {});
+		if (!context) return say("I can't check your church's clock yet. Check the date in Meetings.");
+		const today = String(context.today);
+		time = clock(captured(weekday, 3), captured(weekday, 5), weekday[4]);
+		const delta = (DAYS.indexOf(captured(weekday, 2).toLowerCase()) - weekdayOf(today) + 7) % 7;
+		date = addDays(today, delta || 7);
+		if (!delta && !weekday[1] && (time > String(context.time) || pickedDay)) {
+			const choice = [today, date].find(
+				(d) =>
+					pickedDay &&
+					Number(d.slice(8)) === Number(pickedDay[2]) &&
+					(!pickedDay[1] || monthNumber(pickedDay[1]) === Number(d.slice(5, 7))) &&
+					(!pickedDay[3] || d.startsWith(pickedDay[3])),
+			);
+			if (!choice)
+				return say(`Do you mean ${dayText(today, { weekday: "long" })} or ${dayText(date, { weekday: "long" })}?`);
+			date = choice;
+		}
+		const place = weekday[6];
+		if (place) {
+			const venues = results.find((r) => r.operation === "venues.list");
+			if (!venues) return read("venues.list", { search: place });
+			const matches = rowsOf(venues, "venue").filter((v) => v.label.toLowerCase() === place.toLowerCase());
+			if (matches.length !== 1 || !matches[0])
+				return say(`I couldn't match “${place}” to one saved venue in Meetings. Which place do you mean?`);
+			venueId = matches[0].id;
+		}
+	} else if (dated) {
+		({ date, time } = datedTime(dated));
+	} else return null;
+	const checks = results.filter((r) => r.operation === "calendar.resolve");
+	if (!checks.length) return calendar("calendar.resolve", { date, time });
+	const fields = rowsOf(checks.at(-1), "date")[0]?.fields;
+	if (!fields) return say("I can't check that time yet. Check your calendar in Meetings.");
+	const choice = checks.length === 1 ? pickedTime?.[1]?.toLowerCase() : undefined;
+	if (fields.status === "ambiguous" && choice) {
+		const n = /^(first|earlier)$/.test(choice)
+			? 1
+			: /^(second|later)$/.test(choice)
+				? 2
+				: [1, 2].find((i) =>
+						String(fields[`option${i}`])
+							.toLowerCase()
+							.endsWith(" " + choice),
+					);
+		if (n) return calendar("calendar.resolve", { date, time, offset: fields[`option${n}Offset`] });
+	}
+	if (fields.status === "nonexistent" && choice) {
+		const chosen = /^(1[0-2]|[1-9]):([0-5]\d)\s*([ap]m)/.exec(choice);
+		if (chosen)
+			return calendar("calendar.resolve", {
+				date,
+				time: clock(captured(chosen, 1), captured(chosen, 3), chosen[2]),
+			});
+	}
+	if (fields.status !== "exact") return dateAnswer(fields);
+	if (!JSON.stringify(tools.find((t) => t.name === "propose_change") ?? {}).includes("meetings.schedule"))
+		return say("An Owner or Admin has to schedule that meeting in Meetings.");
+	const initial = rowsOf(checks[0], "date")[0]?.fields;
+	return propose("meetings.schedule", {
+		type: /\borientation\b/i.test(dated?.[0] ?? "") ? "orientation" : "vision_meeting",
+		date,
+		time: String(fields.local).slice(11),
+		venueId,
+		...(initial?.status === "ambiguous" ? { offset: fields.offset } : {}),
+	});
+}
 
 const STAGE_COUNT = /\bhow many (prospects|attendees|leaders)\b/i;
 function stageCountStep(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
@@ -810,18 +902,11 @@ function meetingsStep(
 	if (!canRead) return null;
 	const proposeTool = tools?.find((t) => t.name === "propose_change");
 	const can = (op: string) => !!proposeTool && JSON.stringify(proposeTool).includes(op);
-	const earlierTexts = earlierUserTexts(prompt);
-	const earlier = earlierTexts.join("\n");
-	const pickedDay = /^(?:the )?(\d{1,2})(?:st|nd|rd|th)?\.?$|\bthursday,? (\w+ \d{1,2})\b/i.exec(text.trim());
-	const asked =
-		earlierTexts
-			.reverse()
-			.map((t) => SET_UP.exec(t))
-			.find(Boolean) ?? null;
+	const earlier = earlierUserTexts(prompt).join("\n");
 	const scores = SCORE_WORDS.map((w) => Number(new RegExp(`\\b${w}\\s*(\\d)\\b`, "i").exec(text)?.[1]));
 	const scored = scores.every((n) => n >= 1 && n <= 5) && /\bscore last night'?s vision meeting\b/i.test(earlier);
 	const deleting = /\bdelete\b/i.test(text) && !can("meetings.delete");
-	if (!MEETINGS_INTENT.test(text) && !(pickedDay && asked) && !scored && !deleting) return null;
+	if (!MEETINGS_INTENT.test(text) && !scored && !deleting) return null;
 	const outputs = turnOutputs(prompt);
 	const last = outputs.at(-1);
 	if (typeof last?.proposalId === "string") return say("I prepared a review. Nothing changes until you approve it.");
@@ -909,42 +994,6 @@ function meetingsStep(
 		return say(
 			`Attendance at the last ${points.length} Vision nights, oldest first:\n\n${points.map((p) => `- ${dayText(String(p.fields.date), { weekday: "long", year: "never" })}: ${p.fields.attended === "not recorded" ? "not recorded" : `${String(p.fields.attended)} attended`}`).join("\n")}\n\nA night with no attendance recorded is not counted as zero.`,
 		);
-	}
-	const setUp = SET_UP.exec(text);
-	const chosen = setUp ?? (pickedDay && asked);
-	if (chosen) {
-		const hour = captured(chosen, 1),
-			ampm = captured(chosen, 2),
-			place = captured(chosen, 3);
-		if (!outputs.length) return read("venues.list", { search: place.split(" ")[0] });
-		const venues = rowsOf(outputs[0], "venue");
-		const [venue] = venues;
-		if (!venue || venues.length !== 1)
-			return say(
-				venues.length
-					? `More than one saved venue matches "${place}": ${venues.map((v) => v.label).join(", ")}. Which one?`
-					: `I can't find a saved venue called "${place}". Which venue should it be, or should I save a new one?`,
-			);
-		const first = nextWeekday(4),
-			second = addDays(first, 7);
-		if (setUp || !pickedDay)
-			return say(
-				`Do you mean ${dayText(first, { weekday: "long", year: "never" })} or ${dayText(second, { weekday: "long", year: "never" })}? I'll set it for ${hour} ${ampm.toUpperCase()} Central at ${venue.label}.`,
-			);
-		const day = Number(pickedDay[1] ?? /\d+/.exec(pickedDay[2] ?? "")?.[0]);
-		const date = [first, second].find((d) => Number(d.slice(8)) === day);
-		if (!date)
-			return say(
-				`Do you mean ${dayText(first, { weekday: "long", year: "never" })} or ${dayText(second, { weekday: "long", year: "never" })}?`,
-			);
-		return can("meetings.schedule")
-			? propose("meetings.schedule", {
-					type: "vision_meeting",
-					date,
-					time: clock(hour, ampm),
-					venueId: venue.id,
-				})
-			: say("An Owner or Admin has to schedule that meeting.");
 	}
 	const walkIn = /\badd a walk-in,? ([A-Z][\w'-]+)/i.exec(text);
 	if (walkIn) {
@@ -1043,7 +1092,7 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (plan) return plan;
 	const intelligence = intelligenceStep(options, text);
 	if (intelligence) return intelligence;
-	const invitation = invitationStep(options, text);
+	const invitation = invitationStep(options, text) ?? scheduleStep(options, text);
 	if (invitation) return invitation;
 	const overview = overviewStep(options, text);
 	if (overview) return overview;

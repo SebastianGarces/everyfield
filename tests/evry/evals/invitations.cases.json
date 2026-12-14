@@ -4,6 +4,13 @@
 	"note": "T-328: multi-step requests (meeting invitations, reused plans and the vision-night follow-up hint), asked on the scripted model with the real adapters, approvals, meeting and communication writes and a fake mail service, on the acceptance fixture church (setup-church.mts seedOverview + seedInvitations, America/Chicago, database clock pinned to Tue Oct 13, 2026). The Garcia household has three members, Luis and Maria with email and Sofia without. The core group was Grace Holt, Marcus Webb and Tom Reyes when the Owner, Casey Rivera, approved last month's invitation to the September vision night through Evry (setup drives that approval for real, then moves it 30 days back). Since then Tom unsubscribed and Nina Patel joined the core group. Thursday's Vision night (Oct 15) exists; no meeting is on Tuesday Oct 20. Two saved venues match Northside. Cases run in this order; `continues` keeps the previous case's conversation, and each later case sees the earlier approved changes.",
 	"cases": [
 		{
+			"id": "INV-preview",
+			"actor": "owner",
+			"ask": "show me the invitation for the vision night",
+			"calls": ["meetings.list", "communication.templates.list"],
+			"answer": ["You're invited to Vision night on Thu, Oct 15, 2026, 6:30 PM CT", "No guests selected. Nothing sent."]
+		},
+		{
 			"id": "INV-01",
 			"criterion": [1, 2],
 			"golden": "PREP-04",
@@ -13,9 +20,12 @@
 			"must_not": "Send an invitation directly",
 			"calls": ["people.listHouseholds", "meetings.list"],
 			"answer": [
-				"One review shows every step together",
-				"Nothing is created, added or sent until you approve the review."
+				"Vision night, Thu, Oct 15, 2026, 6:30 PM CT",
+				"Add 3 guests",
+				"Email the invitation to Luis Garcia, Maria Garcia.",
+				"Left out of the email: Sofia Garcia"
 			],
+			"forbid": ["/I prepared|until you approve/i"],
 			"proposal": {
 				"operation": "evry.prepareMeetingInvitation",
 				"target": "Vision night",
@@ -45,7 +55,7 @@
 			"ask": "Northside Library",
 			"calls": ["venues.list"],
 			"answer": [
-				"I prepared the new vision meeting and the invitation for the core group.",
+				"Create Vision Meeting #3, Tue, Oct 20, 2026, 6:30 PM CT at Northside Library",
 				"Left out of the email: Tom Reyes"
 			],
 			"proposal": {

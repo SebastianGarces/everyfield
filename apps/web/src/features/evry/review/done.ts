@@ -169,7 +169,7 @@ const resent = (r: Review) => mailed(r)?.replace(/^sent /, "resent ") ?? null;
 
 function invitedToMeeting(r: Review): string | null {
 	const report = r.receipt?.report;
-	if (report?.kind !== "send" || report.confirmation === "not_confirmed") return null;
+	if (report?.kind !== "send") return null;
 	const meeting = raw(r, "meeting") as { isNew?: unknown } | undefined;
 	const guests = raw(r, "guests");
 	const added = Array.isArray(guests) ? guests.filter((g: { note?: unknown }) => !g.note).length : 0;
@@ -178,12 +178,12 @@ function invitedToMeeting(r: Review): string | null {
 		...(meeting?.isNew === true ? [`scheduled ${name}`] : []),
 		...(added ? [`added ${counted(added, "guest")}${meeting?.isNew === true ? "" : ` to ${name}`}`] : []),
 	];
-	if (report.confirmation === "confirmed")
-		return listed([
-			...did,
-			`sent the invitation ${did.length ? "" : `to ${name} `}to ${reached(report.accepted, report.refused, report.unknown)}`,
-		]);
-	return `${did.length ? listed(did) : `prepared the invitation to ${name}`}. The invitation email has not gone out`;
+	const saved = listed([...did, `saved the invitation${did.length ? "" : ` to ${name}`}`]);
+	if (report.confirmation === "confirmed" && report.accepted > 0)
+		return `${saved}. Sent to ${reached(report.accepted, report.refused, report.unknown)}. Delivery not confirmed yet`;
+	if (report.confirmation === "not_confirmed")
+		return `${saved}. I can't confirm whether the email was sent. Check Messages`;
+	return `${saved}. The invitation email has not gone out`;
 }
 
 const NOT_OUT = "Its email has not gone out";

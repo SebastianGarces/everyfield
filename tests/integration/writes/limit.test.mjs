@@ -228,7 +228,7 @@ test(
 	},
 );
 
-function fakeCensus(files, { deadline } = {}) {
+function fakeCensus(files, { deadline, limit = 30_000 } = {}) {
 	let clock = 0;
 	let reach;
 	let stopHang;
@@ -271,7 +271,7 @@ function fakeCensus(files, { deadline } = {}) {
 	const drive = (attempts) =>
 		withinLimit(
 			{
-				limit: 30_000,
+				limit,
 				deadline,
 				phases,
 				now: () => clock,
@@ -290,7 +290,7 @@ function fakeCensus(files, { deadline } = {}) {
 				return "passed";
 			},
 		);
-	return { drive, logs, counts, pendings };
+	return { drive, logs, counts, pendings, elapsed: () => clock };
 }
 
 test("INV-census: a limit reached with no failed file retries exactly the unfinished files, and the budget check reads the counts of both attempts", async () => {
@@ -336,6 +336,22 @@ test("INV-census: a limit reached again on the retry ends with a timeout error, 
 		].join("\n"),
 	);
 	assert.deepEqual(census.pendings, [["a", "b"], ["b"]]);
+});
+
+test("INV-census: the fourth check has a full attempt and retry even if both holders use theirs", async () => {
+	const toml = readFileSync(new URL("../../../evf.toml", import.meta.url), "utf8");
+	const minute = 60_000;
+	const limit = 30 * minute;
+	const setup = 10 * minute;
+	const cutoff = evfCheckDeadline({ toml, elapsed: setup, now: setup });
+	assert.ok(Number.isFinite(cutoff));
+	const hang = (run) => run.hangUntilTheLimit();
+	for (const wait of [0, 2 * limit]) {
+		const remainingAtAdmission = cutoff - setup - wait;
+		const census = fakeCensus(["slow"], { limit, deadline: remainingAtAdmission });
+		await assert.rejects(census.drive([hang, hang]), /timed out under load after its retry/);
+		assert.equal(census.elapsed(), 2 * limit);
+	}
 });
 
 test("INV-census: with no time left before evf's check timeout the census reports a timeout without a retry", async () => {
