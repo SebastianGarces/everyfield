@@ -373,7 +373,7 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 				) : article?.article.body ? (
 					<>
 						{article.orderPrompt ? <OrderPrompt fallback={article.version} /> : null}
-						<div id="wiki-article" className="rounded-card bg-surface px-6 py-8 shadow-card max-app-sm:px-4 sm:px-11">
+						<div id="wiki-article" className="rounded-card bg-surface px-6 py-9 shadow-card max-app-sm:px-4 sm:px-11">
 							{article.article.originalBy ? (
 								<div className="mx-auto mb-6 flex max-w-[700px] flex-col gap-2 border-b border-line pb-5">
 									<div className="flex flex-wrap items-center gap-2 text-sm text-text-2">
@@ -383,7 +383,11 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 									{article.article.excerpt ? <p className="text-text-2">{article.article.excerpt}</p> : null}
 								</div>
 							) : null}
-							<ArticleBody contentType={article.article.contentType} body={article.article.body} />
+							<ArticleBody
+								className="[&>p:first-child]:text-[18px] [&>p:first-child]:text-ink"
+								contentType={article.article.contentType}
+								body={article.article.body}
+							/>
 							{article.suggestions ? <SuggestedTasks data={article.suggestions} /> : null}
 							{data.feedback ? (
 								<ArticleFeedback articleId={article.article.articleId} vote={data.feedback.vote} />

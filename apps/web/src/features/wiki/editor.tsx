@@ -190,7 +190,7 @@ function TextFields({
 				error={error}
 			>
 				<Textarea
-					className={`[field-sizing:content] min-h-12 bg-surface px-2 py-2 text-ink shadow-none hover:bg-surface-2 focus-visible:bg-surface-raised ${block.kind === "heading" ? "font-title text-[22px] leading-tight" : "text-base leading-relaxed"}`}
+					className={`[field-sizing:content] min-h-12 bg-surface px-0 py-1 text-ink-2 shadow-none focus-visible:bg-surface-raised ${block.kind === "heading" ? (block.level === 3 ? "font-title text-[19px] leading-tight text-ink" : "font-display text-[26px] leading-tight text-ink") : index === 0 ? "text-[18px] leading-[1.7] text-ink" : "text-base leading-[1.7]"}`}
 					ref={focusText}
 					value={block.text}
 					rows={block.kind === "paragraph" || block.kind === "list" ? 5 : 2}
@@ -456,9 +456,9 @@ export function WikiEditor({
 				aria-label="Organization version"
 				onSubmit={(event) => event.preventDefault()}
 			>
-				<div className="min-w-0 rounded-card bg-surface px-6 py-8 shadow-card max-app-sm:px-4 sm:px-11">
-					<div className="mx-auto flex max-w-[700px] flex-col gap-6">
-						<h2 className="font-display text-[38px] leading-tight tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
+				<div className="min-w-0 rounded-card bg-surface px-6 pt-[22px] pb-11 shadow-card max-app-sm:px-4 sm:px-11">
+					<div className="flex max-w-[700px] flex-col gap-3.5">
+						<h2 className="font-display text-[38px] leading-[1.12] tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
 							{title}
 						</h2>
 						<BlockList
@@ -467,25 +467,30 @@ export function WikiEditor({
 							locked={locked}
 							error={formError === EMPTY_TEXT ? formError : undefined}
 						/>
-						<StepsEditor view={steps} state={stepList} disabled={locked} />
 					</div>
 				</div>
-				<aside className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card lg:top-24 lg:bottom-auto">
-					<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
-					<p role="status" className="empty:sr-only text-sm text-text-2">
-						{notice.status}
-					</p>
-					<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>
-					<div className="flex flex-wrap gap-3">
-						<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
-							Save draft
-						</Button>
-
-						{canHide ? (
-							<Button type="button" variant="danger" disabled={locked} onClick={openHide}>
-								Hide this source
+				<aside className="contents lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-116px)] lg:flex-col lg:gap-4">
+					<div className="min-w-0 rounded-card bg-surface px-[22px] py-5 shadow-card lg:overflow-y-auto">
+						<StepsEditor sidebar view={steps} state={stepList} disabled={locked} />
+					</div>
+					<div className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface px-[22px] py-5 shadow-card lg:static lg:order-first">
+						<p className="font-title text-[19px] leading-tight text-ink">{steps.organizationName}</p>
+						<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
+						<p role="status" className="empty:sr-only text-sm text-text-2">
+							{notice.status}
+						</p>
+						<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>
+						<div className="flex flex-wrap gap-3">
+							<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
+								Save draft
 							</Button>
-						) : null}
+
+							{canHide ? (
+								<Button type="button" variant="danger" disabled={locked} onClick={openHide}>
+									Hide this source
+								</Button>
+							) : null}
+						</div>
 					</div>
 				</aside>
 				<Dialog
@@ -505,12 +510,12 @@ export function WikiEditor({
 							closable={!saving}
 						/>
 						<DialogBody>
-							<p className="mb-3 text-sm font-medium text-ink">
+							<p className="mt-1.5 mb-1.5 text-sm font-medium text-ink">
 								{hiding ? "You can publish this source again later." : "Readers of this wiki will see this version."}
 							</p>
-							<ul className={hiding ? "list-disc pl-5 leading-relaxed" : "flex flex-col gap-2"}>
+							<ul className={hiding ? "list-disc pl-5 leading-[1.7]" : "flex flex-col gap-2"}>
 								{details.map((detail, i) => (
-									<li className={hiding ? undefined : "rounded-md bg-surface-2 px-3 py-2"} key={i}>
+									<li className={hiding ? undefined : "rounded-card bg-surface-2 px-3 py-2.5"} key={i}>
 										{detail}
 									</li>
 								))}

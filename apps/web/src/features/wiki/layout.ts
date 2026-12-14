@@ -1,5 +1,5 @@
 export const BELOW_WIDE_ONLY = "min-[1280px]:hidden";
-export const SOURCE_BAR_GAP = "mb-6 min-[1280px]:mb-4";
+export const SOURCE_BAR_GAP = "mb-6 min-[1280px]:mb-5";
 export const HEADING_STOP = "min-[1280px]:[&_h2]:scroll-mt-3 min-[1280px]:[&_h3]:scroll-mt-3";
 export const FRAME =
 	"min-[1280px]:-mb-[72px] min-[1280px]:flex min-[1280px]:h-[var(--frame-h,calc(100dvh-132px))] min-[1280px]:flex-col";

@@ -500,7 +500,7 @@ export function ArticleColumns({
 					onScroll={(event) => {
 						sidenavTop = event.currentTarget.scrollTop;
 					}}
-					className={`${RAIL} rounded-card bg-surface px-2.5 pt-3.5 shadow-card [&_a[aria-current=page]]:bg-surface-2`}
+					className={`${RAIL} rounded-card bg-surface px-2.5 pt-3.5 shadow-card [&_a[aria-current=page]]:bg-surface-raised`}
 				>
 					<ArticleTree phases={phases} more={more} currentId={currentId} meter={meter} />
 				</div>
@@ -524,7 +524,7 @@ export function ArticleColumns({
 				</div>
 				<div ref={watchHeadings} className={`${RAIL} ${RAIL_TOC_PAD}`}>
 					{toc ? (
-						<div className="rounded-card bg-surface p-5 shadow-card">
+						<div className="rounded-card bg-surface px-[22px] py-5 shadow-card">
 							{toc}
 							{session ? <ReadingProgress /> : null}
 						</div>
