@@ -255,7 +255,7 @@ function Notice({ description, variant }: { description: Description; variant?: 
 						</>
 					)}
 				</p>
-				<p className={cn("mt-1 text-text-3", (compact || login) && "text-xs")}>
+				<p className={cn("text-text-3", login ? "mt-0.5" : "mt-1", variant && "text-xs")}>
 					Expires <time dateTime={description.expiresAt}>{churchTime(description.expiresAt, zone)}</time>
 				</p>
 			</div>

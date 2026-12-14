@@ -125,7 +125,7 @@ export function StepHeading({
 				tabIndex={-1}
 				className={cn(
 					"mt-[18px] text-[32px] leading-[1.1] text-balance text-ink outline-none sm:text-[44px]",
-					journey && "sm:leading-[1.45] text-text",
+					journey && "mx-auto max-w-[620px] sm:leading-[1.45] text-text",
 				)}
 			>
 				{title}
