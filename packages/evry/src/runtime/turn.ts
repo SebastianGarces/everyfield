@@ -1,7 +1,10 @@
 import type { Database } from "@everyfield/db/client";
+import { reminderTurn, type Pending } from "./reminder.ts";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
+import { guestCoverageQuestion } from "@everyfield/contracts/followups";
+import { onlyCoverage } from "../adapters/followups/reads/index.ts";
 import { teamComparison } from "../adapters/oversight/reads/index.ts";
 import { ownerZone } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
@@ -32,7 +35,14 @@ import type { MailPort, NativePorts } from "../proposals/types.ts";
 import type { QualifiedModel } from "./model.ts";
 import { appendEvent, loadHistory, loadTurn, savedResult, type RunLease, type Turn } from "./run-store.ts";
 import { liveRoom } from "./live.ts";
-import { modelTools, proposalForModel, refusalForModel, resultForModel, reviewsRead } from "./tools.ts";
+import {
+	type ToolHandlers,
+	modelTools,
+	proposalForModel,
+	refusalForModel,
+	resultForModel,
+	reviewsRead,
+} from "./tools.ts";
 import { meteredModel } from "./spend.ts";
 import { traced, traceTurn, type Claimed } from "./trace.ts";
 import { isTransient } from "@everyfield/domain/log";
@@ -93,6 +103,7 @@ async function run(
 	let teamSharing: string | undefined;
 	let text = "";
 	let pending = "";
+	let deadline: Pending | undefined;
 	let toolCalls = 0;
 	let cards = 0;
 	const filesOf = (fresh: EvryActor) => ({
@@ -159,6 +170,7 @@ async function run(
 			{
 				state: failed ? "failed" : stop === "completed" || stop === "policy_boundary" ? "completed" : "stopped",
 				reason: stop,
+				...(deadline && { deadline }),
 				awaitingPlant,
 				teamSharing,
 				text,
@@ -247,8 +259,10 @@ async function run(
 		const initial = networkHistory ?? (await recent());
 		const previous = initial.findLast((e) => e.kind === "user_message")?.body.text;
 		const meetingPlanning = meetingRequest(request) || (typeof previous === "string" && meetingRequest(previous));
-		const turnActor = { ...actor, meetingPlanning };
-		const catalog = readCatalog(turnActor);
+		const guestCoverage = actor.contextKind === "plant" && guestCoverageQuestion(request);
+		const offered = guestCoverage ? onlyCoverage : undefined;
+		const turnActor = { ...actor, meetingPlanning, guestCoverage };
+		const catalog = readCatalog(turnActor, offered);
 		const compile = async (history: typeof initial) => {
 			const references = await resolveReferences(db, actor, turn.message.body.references);
 			const state = await conversationState(db, actor, turn.conversation_id);
@@ -339,9 +353,9 @@ async function run(
 				fail(new EvryRefusal("access_denied"));
 				return null;
 			}
-			return (current = { ...fresh, ...held, meetingPlanning });
+			return (current = { ...fresh, ...held, meetingPlanning, guestCoverage });
 		};
-		const read = async <I>(adapter: ReadAdapter<I>, input: I) => {
+		const runRead = async <I>(adapter: ReadAdapter<I>, input: I) => {
 			const fresh = await admit();
 			if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
 			let result: SourceResult | undefined;
@@ -370,11 +384,14 @@ async function run(
 				}
 			}
 			const sequence = await save("tool_result", { operation: adapter.operation, input, result });
-			return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
+			return sequence === null ? { error: "cancelled" } : { sequence, result };
 		};
 
-		const tools = modelTools(turnActor, {
-			read,
+		const handlers: ToolHandlers = {
+			read: async (adapter, input) => {
+				const reply = await runRead(adapter, input);
+				return reply.result ? resultForModel(reply.sequence, reply.result) : reply;
+			},
 			select: async ({ resultId, ids }) => {
 				const fresh = await admit();
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
@@ -402,7 +419,7 @@ async function run(
 				});
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
-			propose: async (call) => {
+			propose: async ({ offsetSeconds, ...call }) => {
 				if (++cards > LIMITS.reviewCards) return { error: "review_limit" };
 				const fresh = await admit();
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
@@ -415,6 +432,7 @@ async function run(
 					deps.mail,
 					deps.native ?? null,
 					filesOf(fresh),
+					offsetSeconds,
 				).catch((error: unknown) =>
 					error instanceof EvryRefusal
 						? { ...refusalForModel(error.code), ...(error.problem && { problem: error.problem }) }
@@ -469,8 +487,17 @@ async function run(
 				const sequence = await save("tool_result", { operation: result.operation, result });
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
-		});
-
+		};
+		const reminder = guestCoverage
+			? null
+			: await reminderTurn(db, actor, zone, now, turn.message, initial, runRead, handlers.propose);
+		if (reminder) {
+			text = reminder.text;
+			deadline = reminder.pending;
+			await save("assistant_text", { text });
+			return await finish();
+		}
+		const tools = modelTools(turnActor, handlers, offered);
 		const before = { ...usage };
 		const budget: StopCondition<ToolSet> = ({ steps }) => {
 			const input = before.inputTokens + Math.max(0, ...steps.map((s) => s.usage.inputTokens ?? 0));

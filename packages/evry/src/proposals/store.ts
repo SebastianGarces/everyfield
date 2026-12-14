@@ -105,12 +105,13 @@ export async function prepareProposal(
 	mail: MailPort | null = null,
 	native: NativePorts | null = null,
 	files: ReviewContext["files"] = null,
+	dueOffset?: number,
 ): Promise<Proposal | null> {
 	const call = parse(proposeInput, raw);
 	const write = adapter(actor, call.operation);
 	const input = parse(write.input, call.input);
 	refuseWhileMailPaused(write, mail, "evry.prepareProposal");
-	const reviewSql = await write.review(actor, input, { db, mail, native, conversationId, files });
+	const reviewSql = await write.review(actor, input, { db, mail, native, conversationId, files, dueOffset });
 	if (!reviewSql) return null;
 	const r = await db.execute(sql`
 		WITH r AS (${reviewSql}),
