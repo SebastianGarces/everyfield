@@ -4,6 +4,7 @@ import { type Outcome, lost } from "@everyfield/contracts/common";
 
 import { Alert02Icon, MailRemove01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { Button, InlineAlert } from "@everyfield/ui/controls";
+import { initials } from "@everyfield/ui/display";
 import { Icon, LogoMark, type IconSvgElement } from "@everyfield/ui/foundations";
 import { useState, useTransition, type ReactNode } from "react";
 
@@ -83,6 +84,34 @@ function Choice({
 			(r) => (r.expired ? { kind: "late" } : { kind: "on" }),
 		);
 
+	if (preferences && !done)
+		return (
+			<main className="flex min-h-dvh justify-center bg-frame">
+				<div className="w-full max-w-[306px] bg-frame px-[18px] pt-[58px] pb-[18px] wrap-anywhere">
+					<header className="flex items-center gap-2.5">
+						<span
+							aria-hidden="true"
+							className="grid size-[30px] shrink-0 place-items-center rounded-card bg-ink text-xs font-bold text-on-ink"
+						>
+							{initials(church)}
+						</span>
+						<span className="font-semibold">{church}</span>
+					</header>
+					<h1 className="mt-[18px] font-display text-[24px] leading-[1.15] tracking-[-0.02em]">
+						You get email from {church}
+					</h1>
+					<p className="mt-2 text-sm text-text-2">
+						{church} can send you its messages by email. To stop them, press Unsubscribe. Email from other churches
+						stays as it is.
+					</p>
+					<Button variant="ghost" className="mt-2 w-full text-magenta-600" loading={pending} onClick={unsubscribe}>
+						Unsubscribe
+					</Button>
+					<p className="mt-2 text-center text-xs text-text-3">Email preferences</p>
+					<InlineAlert>{problem}</InlineAlert>
+				</div>
+			</main>
+		);
 	return (
 		<Shell>
 			<Header label={preferences ? "Email preferences" : "Unsubscribe"}>
@@ -92,9 +121,7 @@ function Choice({
 						? preferences && view.unsubscribed
 							? `You do not get email from ${church}`
 							: `You will no longer get email from ${church}`
-						: preferences
-							? `You get email from ${church}`
-							: `Stop email from ${church}?`}
+						: `Stop email from ${church}?`}
 			</Header>
 			<div className="flex flex-col gap-5 px-6 py-6" aria-live="polite">
 				{done ? (
@@ -112,9 +139,7 @@ function Choice({
 					</div>
 				) : (
 					<p className="text-md text-text-2 text-pretty">
-						{preferences
-							? `${church} can send you its messages by email. To stop them, press Unsubscribe. Email from other churches stays as it is.`
-							: `You will stop getting the messages ${church} sends you by email. Nothing changes until you press Unsubscribe.`}
+						{`You will stop getting the messages ${church} sends you by email. Nothing changes until you press Unsubscribe.`}
 					</p>
 				)}
 				{done === null ? (

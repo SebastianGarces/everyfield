@@ -10,6 +10,7 @@ import { Icon, LogoMark } from "@everyfield/ui/foundations";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import type { z } from "zod";
 import { answerRsvp, readRsvpLink } from "./actions.ts";
+import { meetingCalendar } from "./calendar.ts";
 import { problemText } from "./model.ts";
 
 type View = z.infer<typeof c.rsvpTokenView>;
@@ -65,87 +66,50 @@ function Invitation({ token, view }: { token: string; view: Open }) {
 			await settle();
 		});
 
+	const reply = shown.state === "answered" && shown.rsvp !== "pending" ? shown.rsvp : null;
 	return (
 		<Shell>
-			<header className="relative bg-ink-fixed px-6 pt-14 pb-7 text-cream max-app-sm:pt-12">
-				<LogoMark className="h-8 w-8 text-green-500" />
-				<h1 className="mt-5 font-display text-[26px] leading-[1.15] tracking-[-0.02em] text-balance">
-					{shown.state === "closed"
-						? m.displayTitle
-						: shown.state === "answered" && shown.rsvp === "confirmed"
-							? `See you there, ${name}`
-							: shown.state === "answered" && shown.rsvp === "declined"
-								? `Thanks for letting us know, ${name}`
-								: `You're invited to ${m.displayTitle}`}
-				</h1>
-				{shown.state === "answered" ? <p className="mt-1.5 text-sm text-cream/75">{m.displayTitle}</p> : null}
-			</header>
-			<div className="flex flex-col gap-5 px-6 py-6">
-				<dl className="flex flex-col">
-					<Row icon={Calendar03Icon} label="When">
-						{meetingWhenText(m)}
-					</Row>
-					<Row icon={Location01Icon} label="Where">
-						{m.venue ? (
-							<span className="flex flex-col">
-								<span>{m.venue.name}</span>
-								<a
-									href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(m.venue.address)}`}
-									target="_blank"
-									rel="noreferrer noopener"
-									className="text-sm text-blue-600 underline underline-offset-2 hover:text-blue-700"
-								>
-									{m.venue.address}
-									<span className="sr-only"> (opens a map in a new tab)</span>
-								</a>
-							</span>
+			{reply ? (
+				<Receipt answer={reply} name={name} meeting={m}>
+					<p className="text-sm text-text-3">
+						{pending
+							? "Saving…"
+							: asked
+								? "Not confirmed yet."
+								: "This link is now closed. To change your answer, contact the person who invited you."}
+					</p>
+					{!pending && !asked && saved.state === "answered" && saved.rsvp === "confirmed" ? (
+						<Button className="mt-4 w-full" icon={Calendar03Icon} onClick={() => downloadCalendar(m)}>
+							Add to calendar
+						</Button>
+					) : null}
+				</Receipt>
+			) : (
+				<>
+					<Hero>{shown.state === "closed" ? m.displayTitle : `You're invited to ${m.displayTitle}`}</Hero>
+					<div className="px-[18px] pt-[18px] pb-3">
+						<Details meeting={m} />
+						{shown.state === "closed" ? (
+							<Notice icon={Alert02Icon} title="This meeting is closed">
+								It was cancelled or has already happened, so it takes no more answers. Contact the person who invited
+								you with any questions.
+							</Notice>
+						) : shown.state === "expired" ? (
+							<Notice icon={Alert02Icon} title="This link has expired">
+								A link works for 7 days after it is sent, or until the meeting starts if that is later. Ask the person
+								who invited you for a new one.
+							</Notice>
+						) : shown.state === "answered" && shown.rsvp === "pending" ? (
+							<Notice icon={Alert02Icon} title="This link is closed">
+								Your invitation changed after this link was sent. Ask the person who invited you for a new one.
+							</Notice>
 						) : (
-							<span className="text-text-3">The place will follow</span>
+							<Choices onAnswer={answer}>Hi {name}, will you come?</Choices>
 						)}
-					</Row>
-				</dl>
-
-				{shown.state === "closed" ? (
-					<Notice icon={Alert02Icon} title="This meeting is closed">
-						It was cancelled or has already happened, so it takes no more answers. Contact the person who invited you
-						with any questions.
-					</Notice>
-				) : shown.state === "expired" ? (
-					<Notice icon={Alert02Icon} title="This link has expired">
-						A link works for 7 days after it is sent, or until the meeting starts if that is later. Ask the person who
-						invited you for a new one.
-					</Notice>
-				) : shown.state === "answered" && shown.rsvp === "pending" ? (
-					<Notice icon={Alert02Icon} title="This link is closed">
-						Your invitation changed after this link was sent. Ask the person who invited you for a new one.
-					</Notice>
-				) : shown.state === "answered" ? (
-					<div className="flex flex-col items-center gap-2 text-center" aria-live="polite">
-						<span className="grid size-12 place-items-center rounded-full bg-green-500 text-ink-fixed">
-							<Icon icon={Tick02Icon} size={24} />
-						</span>
-						<p className="font-semibold text-ink">
-							{shown.rsvp === "confirmed" ? "Your answer: Yes, I'll come" : "Your answer: I can't make it"}
-						</p>
-						<p className="text-sm text-text-3">
-							{pending
-								? "Saving…"
-								: asked
-									? "Not confirmed yet."
-									: "This link is now closed. To change your answer, contact the person who invited you."}
-						</p>
 					</div>
-				) : (
-					<div className="flex flex-col gap-3">
-						<p className="font-semibold text-ink">Hi {name}, will you come?</p>
-						<Button variant="primary" onClick={() => answer("confirmed")} className="w-full">
-							Yes, I&apos;ll come
-						</Button>
-						<Button variant="secondary" onClick={() => answer("declined")} className="w-full">
-							Can&apos;t make it
-						</Button>
-					</div>
-				)}
+				</>
+			)}
+			<div className="px-[18px] pb-5">
 				<InlineAlert
 					actions={
 						problem === "unknown" ? (
@@ -169,55 +133,130 @@ export function RsvpPreview() {
 	const [answer, setAnswer] = useState<Answer | null>(null);
 	return (
 		<Shell>
-			<Alert tone="warning" title="Invitation preview" className="rounded-none px-6">
+			{answer ? (
+				<Receipt answer={answer}>
+					<p className="text-sm text-text-3">This is a preview, so nothing was saved.</p>
+					<Button className="mt-4" size="sm" onClick={() => setAnswer(null)}>
+						Show the question again
+					</Button>
+				</Receipt>
+			) : (
+				<>
+					<Hero>You&apos;re invited to the meeting</Hero>
+					<div className="px-[18px] pt-[18px] pb-3">
+						<Details />
+						<Choices onAnswer={setAnswer}>Hi, will you come?</Choices>
+					</div>
+				</>
+			)}
+			<Alert tone="warning" title="Invitation preview">
 				This is how a guest&apos;s RSVP page looks. Each guest gets their own link with the meeting&apos;s details.
 				Nothing you choose here is saved.
 			</Alert>
-			<header className="relative bg-ink-fixed px-6 pt-10 pb-7 text-cream">
-				<LogoMark className="h-8 w-8 text-green-500" />
-				<h1 className="mt-5 font-display text-[26px] leading-[1.15] tracking-[-0.02em] text-balance">
-					{answer === "confirmed"
-						? "See you there"
-						: answer === "declined"
-							? "Thanks for letting us know"
-							: "You're invited to the meeting"}
-				</h1>
-			</header>
-			<div className="flex flex-col gap-5 px-6 py-6">
-				<dl className="flex flex-col">
-					<Row icon={Calendar03Icon} label="When">
-						<span className="text-text-3">The meeting&apos;s date and time</span>
-					</Row>
-					<Row icon={Location01Icon} label="Where">
-						<span className="text-text-3">The meeting&apos;s place</span>
-					</Row>
-				</dl>
-				{answer ? (
-					<div className="flex flex-col items-center gap-2 text-center" aria-live="polite">
-						<span className="grid size-12 place-items-center rounded-full bg-green-500 text-ink-fixed">
-							<Icon icon={Tick02Icon} size={24} />
-						</span>
-						<p className="font-semibold text-ink">
-							{answer === "confirmed" ? "Your answer: Yes, I'll come" : "Your answer: I can't make it"}
-						</p>
-						<p className="text-sm text-text-3">This is a preview, so nothing was saved.</p>
-						<Button variant="secondary" size="sm" onClick={() => setAnswer(null)}>
-							Show the question again
-						</Button>
-					</div>
-				) : (
-					<div className="flex flex-col gap-3">
-						<p className="font-semibold text-ink">Hi, will you come?</p>
-						<Button variant="primary" onClick={() => setAnswer("confirmed")} className="w-full">
-							Yes, I&apos;ll come
-						</Button>
-						<Button variant="secondary" onClick={() => setAnswer("declined")} className="w-full">
-							Can&apos;t make it
-						</Button>
-					</div>
-				)}
-			</div>
 		</Shell>
+	);
+}
+
+function downloadCalendar(meeting: Open["meeting"]) {
+	const link = document.createElement("a");
+	link.download = "meeting.ics";
+	link.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(meetingCalendar(meeting));
+	link.click();
+}
+
+function Hero({ children }: { children: ReactNode }) {
+	return (
+		<header className="bg-ink-fixed px-[22px] pt-[66px] pb-[26px] text-cream">
+			<LogoMark className="size-[34px] text-green-500" />
+			<h1 className="mt-[18px] font-display text-[24px] leading-[1.15] tracking-[-0.02em]">{children}</h1>
+		</header>
+	);
+}
+
+function Choices({ children, onAnswer }: { children: ReactNode; onAnswer: (answer: Answer) => void }) {
+	return (
+		<>
+			<p className="mt-4 font-semibold">{children}</p>
+			<div className="mt-3 flex flex-col gap-2">
+				<Button variant="primary" onClick={() => onAnswer("confirmed")}>
+					Yes, I&apos;ll come
+				</Button>
+				<Button className="w-[calc(50%-4px)] min-w-fit self-end" onClick={() => onAnswer("declined")}>
+					Can&apos;t make it
+				</Button>
+			</div>
+		</>
+	);
+}
+
+function Receipt({
+	answer,
+	name,
+	meeting,
+	children,
+}: {
+	answer: Answer;
+	name?: string;
+	meeting?: Open["meeting"];
+	children: ReactNode;
+}) {
+	const confirmed = answer === "confirmed";
+	return (
+		<section className="bg-frame px-[18px] pt-[58px] pb-[18px]" aria-live="polite">
+			<LogoMark className="size-[30px] text-green-600" />
+			<div className="mt-[22px] mb-1.5 text-center">
+				<span className="mx-auto grid size-[52px] place-items-center rounded-full bg-green-500 text-ink-fixed">
+					<Icon icon={Tick02Icon} size={26} />
+				</span>
+				<h1 className="mt-2.5 font-display text-[24px] tracking-[-0.02em]">
+					{confirmed ? "See you there" : "Thanks for letting us know"}
+					{name ? `, ${name}` : ""}
+				</h1>
+				<p className="text-sm text-text-3">
+					{meeting ? `${meeting.displayTitle} · ${meetingWhenText(meeting)}` : "The meeting's date and time"}
+				</p>
+			</div>
+			<Details meeting={meeting} hideTime />
+			<div className="mt-4 text-center">
+				<p className="mb-2 font-semibold">
+					{confirmed ? "Your answer: Yes, I'll come" : "Your answer: I can't make it"}
+				</p>
+				{children}
+			</div>
+		</section>
+	);
+}
+
+function Details({ meeting, hideTime = false }: { meeting?: Open["meeting"]; hideTime?: boolean }) {
+	const [date, time] = meeting ? meetingWhenText(meeting).split(" · ") : ["The meeting's date and time"];
+	const venue = meeting?.venue;
+	return (
+		<dl>
+			{hideTime ? null : (
+				<Row icon={Calendar03Icon} label="When" value={time}>
+					{date}
+				</Row>
+			)}
+			<Row
+				icon={Location01Icon}
+				label="Where"
+				value={
+					venue?.address ? (
+						<a
+							href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue.address)}`}
+							target="_blank"
+							rel="noreferrer noopener"
+							className="text-blue-600 underline underline-offset-2 hover:text-blue-700"
+						>
+							{venue.address}
+							<span className="sr-only"> (opens a map in a new tab)</span>
+						</a>
+					) : null
+				}
+			>
+				{venue ? venue.name : meeting ? "The place will follow" : "The meeting's place"}
+			</Row>
+		</dl>
 	);
 }
 
@@ -230,22 +269,33 @@ const LINK_PROBLEM: Record<string, string> = {
 
 function Shell({ children }: { children: ReactNode }) {
 	return (
-		<main className="flex min-h-dvh justify-center bg-frame sm:px-4 sm:py-10">
-			<div className="w-full max-w-[440px] self-start overflow-hidden bg-surface sm:rounded-card sm:shadow-card">
-				{children}
-			</div>
+		<main className="flex min-h-dvh justify-center bg-frame">
+			<div className="w-full max-w-[306px] self-start wrap-anywhere">{children}</div>
 		</main>
 	);
 }
 
-function Row({ icon, label, children }: { icon: typeof Calendar03Icon; label: string; children: ReactNode }) {
+function Row({
+	icon,
+	label,
+	children,
+	value,
+}: {
+	icon: typeof Calendar03Icon;
+	label: string;
+	children: ReactNode;
+	value: ReactNode;
+}) {
 	return (
-		<div className="flex items-start gap-3 border-t border-line py-3 first:border-t-0">
-			<dt className="flex-none pt-0.5 text-text-3">
-				<Icon icon={icon} size={18} />
-				<span className="sr-only">{label}</span>
-			</dt>
-			<dd className="min-w-0 flex-1 text-md text-ink">{children}</dd>
+		<div className="border-t border-line py-2.5 first:border-t-0">
+			<dt className="sr-only">{label}</dt>
+			<dd className="flex items-center justify-between gap-2">
+				<span className="flex items-center gap-2 text-text-2">
+					<Icon icon={icon} size={18} className="shrink-0" />
+					{children}
+				</span>
+				{value ? <span className="text-right text-sm">{value}</span> : null}
+			</dd>
 		</div>
 	);
 }
