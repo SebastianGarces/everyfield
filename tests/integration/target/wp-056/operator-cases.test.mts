@@ -547,18 +547,24 @@ test("AC:CASE-OPS-008 a preview of another checkout or server is not accepted, a
 
 	await t.test("a copied production secret refuses the preview before anything is started", async () => {
 		const secret = "postgres://neondb_owner:PRODUCTION-SECRET@ep-gentle-dust-1.aws.neon.test/neondb";
-		mkdirSync(join(candidate, "apps/web"), { recursive: true });
-		const settings = join(candidate, "apps/web/.env.local");
+		const settings = join(candidate, "preview.fixture");
 		writeFileSync(settings, `DATABASE_URL=${secret}\n`);
 		writeFileSync(registry, "[]");
 		rmSync(calls, { force: true });
-		const preview = () =>
-			node(
-				[at(".agents/skills/verify-preview/scripts/preview.mjs"), candidate, "--mode", "development"],
-				env,
+		const fixture = new URL("./preview-fixture.mjs", import.meta.url);
+		const refusedPreview = await node(
+			[
+				"--import",
+				fixture.href,
+				at(".agents/skills/verify-preview/scripts/preview.mjs"),
 				candidate,
-			);
-		const refusedPreview = await preview();
+				"--mode",
+				"development",
+			],
+			env,
+			candidate,
+		);
+		assert.match(refusedPreview.stdout, /preview fixture read/);
 		assert.equal(refusedPreview.code === 0, result.preview_allowed);
 		assert.match(
 			refusedPreview.stderr,

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { inOutbox } from "./app.mjs";
 import { ask, approve, closeEvry, json, one, quoted, refused, reopen, sql, storedHolds } from "./evry.mjs";
 import { draftOf } from "./member.mjs";
 import { button, RUN, writeMessage } from "./owner.mjs";
@@ -88,23 +87,6 @@ export function sameSaved(app, kind, screen, evry, read = SAVED[kind]) {
 	console.log(`     saved ${kind}: screen "${screen}" = Evry "${evry}" ${a.join(" ")}`);
 }
 
-const outboxHolds = (outbox, text) =>
-	readdirSync(outbox, { recursive: true }).some((file) => {
-		try {
-			return readFileSync(join(outbox, String(file)), "utf8").includes(text);
-		} catch {
-			return false;
-		}
-	});
-
-async function inOutbox(s, app, subject) {
-	const deadline = Date.now() + 60_000;
-	while (!outboxHolds(app.outbox, subject)) {
-		assert.ok(Date.now() < deadline, `no mail with "${subject}" reached ${app.outbox}`);
-		await s.page.waitForTimeout(1_000);
-	}
-}
-
 export async function asksAndApproves(s, said, path) {
 	const asked = await ask(s, said, { path });
 	assert.equal(asked.cards, 1, `Evry prepared no review for "${said}": ${asked.answer}`);
@@ -124,14 +106,21 @@ async function newTask(s, title, assignee) {
 	await form.waitFor({ state: "hidden" });
 }
 
+function taskCheckbox(s, title, done) {
+	return s.main().getByRole("checkbox", {
+		name: `${done ? "Reopen" : "Complete"} ${title}`,
+		exact: true,
+		checked: done,
+		disabled: false,
+	});
+}
+
 async function taskShows(s, title, done) {
 	await s.go("/tasks?view=all");
 	const status = s.main().getByRole("button", { name: "Remove Status filter" });
-	if (await status.count()) await status.click();
-	await s
-		.main()
-		.getByRole("checkbox", { name: `${done ? "Reopen" : "Complete"} ${title}`, checked: done })
-		.waitFor();
+	await status.click();
+	await status.waitFor({ state: "hidden" });
+	await taskCheckbox(s, title, done).waitFor();
 }
 
 async function openTask(s, app, title) {
@@ -575,27 +564,20 @@ const STALE_ROWS = [
 			await newTask(s, title);
 			const asked = await ask(s, `Complete ${title}`, { path: "/tasks" });
 			assert.equal(asked.cards, 1, asked.answer);
+			await asked.card.getByText(title, { exact: true }).waitFor();
 			await taskShows(s, title, false);
-			await s
-				.main()
-				.getByRole("checkbox", { name: `Complete ${title}` })
-				.click();
-			await s
-				.main()
-				.getByRole("checkbox", { name: `Reopen ${title}` })
-				.click();
-			await s
-				.main()
-				.getByRole("checkbox", { name: `Complete ${title}` })
-				.waitFor();
-			await s.page.waitForLoadState("networkidle");
+			const open = taskCheckbox(s, title, false);
+			await open.click();
+			await taskCheckbox(s, title, true).click();
+			await open.waitFor();
 			const card = await notSavedThenScreen(s, asked);
+			await card.getByText(title, { exact: true }).waitFor();
 			await s.shot("evry-not-saved-task");
 			await card.getByRole("link", { name: "Open task" }).click();
 			await s.page.waitForURL(/\/tasks\?task=[0-9a-f-]{36}$/);
-			const task = s.page.getByRole("dialog", { name: title });
-			await task.waitFor();
-			await task.getByRole("button", { name: "Mark done" }).click();
+			const task = s.page.getByRole("dialog", { name: title, exact: true });
+			await button(task, "Mark done").click();
+			await task.getByRole("button", { name: "Reopen", exact: true, disabled: false }).waitFor();
 			await taskShows(s, title, true);
 		},
 	),

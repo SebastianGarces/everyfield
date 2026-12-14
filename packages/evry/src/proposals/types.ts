@@ -42,6 +42,7 @@ export type NativePorts = {
 };
 
 export type ReviewContext = {
+	dueOffset?: number;
 	db: Database;
 	mail: MailPort | null;
 	native: NativePorts | null;

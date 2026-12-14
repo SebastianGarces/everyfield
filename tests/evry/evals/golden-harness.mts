@@ -23,6 +23,8 @@ import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catal
 import { localTime, ownerZone } from "../../../packages/evry/src/adapters/clock.ts";
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
+import { guestCoverageQuestion } from "../../../packages/contracts/src/followups/index.ts";
+import { onlyCoverage } from "../../../packages/evry/src/adapters/followups/reads/index.ts";
 import { resolveLeadsTeam } from "../../../packages/evry/src/context/self.ts";
 import { resolveEmptyChurch } from "../../../packages/evry/src/context/empty-church.ts";
 import {
@@ -543,14 +545,19 @@ export async function converse(
 	const writer = oneWriterAtATime(db);
 	const seat = church.actors[as];
 	if (!seat) throw Error(`no ${as} in this church`);
-	const actor = { ...seat, meetingPlanning };
+	const actor = {
+		...seat,
+		meetingPlanning,
+		guestCoverage: seat.contextKind === "plant" && guestCoverageQuestion(text),
+	};
 	const keys: string[] = [];
 	const inputs: string[] = [];
 	const recordedModel = recordings.model(keys, inputs, repetition);
 	const model = override ?? (pinIds ? withPinnedSeed(recordedModel) : recordedModel);
 	const recorded = override ? (op: string) => SCRIPTED_ONLY.has(op) || RECORDED(op) : RECORDED;
 	const held = (op: string) => actor.owner.kind === "organization" && ORGANIZATION_LATER.has(op);
-	const offered = (op: string) => offer.includes(op) || (recorded(op) && !held(op));
+	const offered = (op: string) =>
+		(!actor.guestCoverage || onlyCoverage(op)) && (offer.includes(op) || (recorded(op) && !held(op)));
 	const catalog = readCatalog(actor, offered);
 	const calls: ToolCall[] = [];
 	const proposals: Proposal[] = [];
