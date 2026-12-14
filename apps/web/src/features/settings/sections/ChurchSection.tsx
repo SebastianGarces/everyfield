@@ -340,7 +340,7 @@ function DigestControl({
 		<div className="flex flex-wrap items-center gap-3">
 			{value.cadence !== "off" ? (
 				<Select
-					className="w-auto max-w-full max-app-sm:w-full"
+					className="max-w-full app-sm:w-auto"
 					aria-label="Digest time"
 					options={hours}
 					value={String(value.hour)}
@@ -363,7 +363,7 @@ function DigestControl({
 			/>
 			{value.cadence === "weekly" ? (
 				<Select
-					className="w-auto max-w-full max-app-sm:w-full"
+					className="max-w-full app-sm:w-auto"
 					aria-label="Digest day"
 					options={DAYS}
 					value={String(value.weekday)}
