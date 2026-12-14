@@ -199,7 +199,13 @@ after(peopleChurch.close);
 const visionsChurch = await goldenChurch();
 after(visionsChurch.close);
 await seedVisions(visionsChurch.admin);
+const eastern = await goldenChurch();
+after(eastern.close);
+await eastern.admin.execute(sql`UPDATE plant SET timezone='America/New_York' WHERE id=${PLANT}`);
+const meetingIds = async () =>
+	(await eastern.admin.execute(sql`SELECT id FROM meeting WHERE plant_id=${PLANT} ORDER BY id`)).rows;
 const CHURCHES = {
+	eastern: { ...eastern, now: new Date("2026-12-13T17:00:00Z") },
 	communication: mailChurch,
 	launched: launchedChurch,
 	connected: connectedChurch,
@@ -689,6 +695,7 @@ async function runCase(item: GoldenCase | ExtraCase): Promise<Row> {
 	const own = row.scripted;
 	let cleanup: (() => Promise<void>) | undefined;
 	const ask = async (repetition: number) => {
+		const before = spec.church === "eastern" ? await meetingIds() : undefined;
 		const c = await converse(
 			at,
 			as,
@@ -715,6 +722,10 @@ async function runCase(item: GoldenCase | ExtraCase): Promise<Row> {
 			...score(spec, c, { area, given }),
 			...gates(c, [given, ...(spec.require ?? []).map((p) => fill(p))].join("\n")),
 		].map((x) => (spec.gate && !x.gate ? { ...x, gate: spec.gate } : x));
+		if (before) {
+			assert.equal(c.proposals.filter((p) => p.prepared).length, 1, "one meeting review");
+			assert.deepEqual(await meetingIds(), before, "no meeting saved before approval");
+		}
 		return { c, checks };
 	};
 	try {

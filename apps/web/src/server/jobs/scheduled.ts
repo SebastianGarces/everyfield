@@ -1,3 +1,4 @@
+import { deliverPhones, type PhoneSender } from "@everyfield/domain/notifications";
 import { instant } from "@everyfield/contracts/common";
 import type { Database } from "@everyfield/db/client";
 import type { PrivateStorage } from "@everyfield/db/schema";
@@ -32,6 +33,7 @@ import { asLogWord, logFailure } from "@everyfield/domain/log";
 import { readSwitches, switchedOff, type KillSwitch } from "@everyfield/domain/flags";
 
 const START_MS = 60_000;
+const PHONE_START_MS = 10_000;
 
 type StepStatus =
 	{ status: "ok"; count: unknown } | { status: "skipped" } | { status: "paused" } | { status: "failed" };
@@ -65,6 +67,7 @@ export function scheduledJobs(config: {
 	messageCancels?: (() => Promise<number>) | null;
 	mountMail?: Partial<Record<Exclude<MailPassName, "mail">, MailPass | null>>;
 	digests: DigestWorker | null;
+	phone?: PhoneSender;
 	notifications?: NotificationWorker | null;
 	feedbackPublication?: ((limit: number, until: number) => Promise<number>) | null;
 	wikiEmbedding?: ((limit: number, until: number) => Promise<number>) | null;
@@ -74,9 +77,10 @@ export function scheduledJobs(config: {
 }) {
 	return async (): Promise<Response> => {
 		const db = config.db;
-		const until = Date.now() + START_MS;
+		const started = Date.now();
+		const until = started + START_MS;
 		const asOf = (config.now?.() ?? new Date()).toISOString();
-		const { storage, cleanup, effects, digests, mail } = config;
+		const { storage, cleanup, effects, digests, mail, phone } = config;
 		const messages = config.messages ?? null;
 		const notifications = config.notifications ?? null;
 		const feedbackPublication = config.feedbackPublication ?? null;
@@ -95,6 +99,7 @@ export function scheduledJobs(config: {
 			return [`${name}-mail`, null, mailing(run && (() => run(20, until)))];
 		};
 		const steps: Step[] = [
+			["phone-reminders", null, phone ? () => deliverPhones(db, phone, asOf, started + PHONE_START_MS) : null],
 			["close-lost-jobs", "closed", () => transaction(db, (tx) => closeLostJobs(tx))],
 			["people-import", null, () => runDueImports(db, 4, until)],
 			["people-import-files", null, () => deleteExpiredImportFiles(db)],

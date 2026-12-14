@@ -685,7 +685,7 @@
         "WP-085"
       ],
       "spec": "docs/product/evry.md",
-      "status": "current-target-design; future-not-run",
+      "status": "current-target-design; run for meeting dates (T-974, T-991). Plant-local resolution, exact review before save, clarification and explicit DST choices passed. Task and follow-up phrasing remains unverified (T-983).",
       "operation_refs": [
         {
           "operation_id": "calendar.resolve",

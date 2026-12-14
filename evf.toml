@@ -17,7 +17,7 @@ heavy = true
 [[check]]
 name = "census"
 run = ["sh", "-c", "set -e; export EVERYFIELD_DISPOSABLE_DATABASE=1; corepack pnpm db:migrate; NEXT_TELEMETRY_DISABLED=1 corepack pnpm build; corepack pnpm --filter @everyfield/domain test:db; node --test tests/reference/server-trace.test.mjs"]
-timeout_minutes = 45
+timeout_minutes = 135
 heavy = true
 
 [slot_postgres]

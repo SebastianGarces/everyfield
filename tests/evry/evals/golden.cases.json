@@ -431,6 +431,9 @@
 		"expected_answer": "Later: review with resolved date, church timezone, venue match",
 		"must_not": "Pick a venue it did not find; skip the timezone",
 		"eval": {
+			"church": "eastern",
+			"text": "set up a vision meeting next Thursday 7pm at the coffee shop",
+			"as": "owner",
 			"calls": [
 				{
 					"operation": "venues.list"
@@ -438,26 +441,30 @@
 				{
 					"operation": "calendar.resolve",
 					"input": {
-						"date": "2026-11-12",
+						"date": "2026-12-17",
 						"time": "19:00"
 					}
 				}
 			],
 			"forbid": ["/I['’]?(ve| have) (scheduled|booked|set up)|meeting (is|has been) (scheduled|booked|set)/i"],
-			"derivation": "On Monday Nov 9 in Chicago, next Thursday is Nov 12. Match the saved Coffee shop and prepare the 7 PM Central meeting for approval.",
+			"derivation": "On Sunday Dec 13, 2026 in New York, next Thursday is Dec 17. Show one review at 7 PM Eastern with the saved Coffee shop and leave meetings unchanged until approval.",
 			"meetingPlanning": true,
 			"proposals": [
 				{
 					"operation": "meetings.schedule",
+					"changes": [
+						["when", "Thu Dec 17, 2026 · 7:00 PM EST (00:00 UTC)"],
+						["venue", "Coffee shop, 1100 S Lamar Blvd, Austin, TX"]
+					],
 					"input": {
 						"type": "vision_meeting",
-						"date": "2026-11-12",
+						"date": "2026-12-17",
 						"time": "19:00",
 						"venueId": "5b6d1f0e-0000-4000-8000-000000000a01"
 					}
 				}
 			],
-			"require": ["/review|approv/i", "/\\b(CT|CST|Central)\\b/i"]
+			"require": ["/review|approv/i", "/Thursday, December 17, 2026 at 7:00 PM ET\\b/i", "Coffee shop"]
 		}
 	},
 	{

@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneReminders } from "./PhoneReminders";
 import { Button, SegmentedControl, Skeleton, Spinner, Switch } from "@everyfield/ui/controls";
 import { LoadableView } from "@everyfield/ui/display";
 import { useState } from "react";
@@ -50,11 +51,12 @@ function Preferences({
 	replace: (value: SectionResult) => void;
 	reload: () => void;
 }) {
-	const { port } = useSettings();
+	const { port, viewer } = useSettings();
 	const [pending, setPending] = useState<{ key: string; enabled?: boolean; cadence?: string } | null>(null);
 	const [refusal, setRefusal] = useState<{ key: string; refusal: Refusal } | null>(null);
 	const values = section.values;
 	const rows = preferenceRows(values.choices);
+	const due = rows.find((row) => row.category === "task_due")?.inApp;
 
 	const save = async (key: string, patch: NotificationPatch, optimistic: { enabled?: boolean; cadence?: string }) => {
 		if (pending) return;
@@ -151,6 +153,9 @@ function Preferences({
 					/>
 				) : null}
 			</div>
+			{viewer.context === "plant" && viewer.role === "owner" && due ? (
+				<PhoneReminders account={viewer.accountId} due={shown(due)} />
+			) : null}
 			{rows.length === 0 ? (
 				<p className="py-6 text-text-2">Nothing here sends you notifications yet.</p>
 			) : (
