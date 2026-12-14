@@ -18,6 +18,6 @@ export async function readRowPhotos(personIds: string[]): Promise<Record<string,
 const reminder = readsFrom<typeof Reminder>("/api/evry/reminder");
 
 export async function readReminder(context: string) {
-	const reply = await reminder("leaders", context);
+	const reply = await reminder("panel", context);
 	return reply.status === "ok" ? reply.value : null;
 }
