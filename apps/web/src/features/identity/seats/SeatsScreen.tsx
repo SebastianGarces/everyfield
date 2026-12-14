@@ -316,16 +316,13 @@ function InviteCard({
 		<section
 			aria-labelledby="invite-title"
 			className={cn(
-				"rounded-lg bg-surface-2 px-5 py-[18px]",
+				"rounded-lg bg-surface-2 px-5 pt-[18px] pb-3 shadow-card-inset [--ef-panel-rim:0_0_transparent]",
 				!after && !problem && !intent.problem && "top-0 z-10 app-sm:[@media(min-height:800px)]:sticky",
 			)}
 		>
-			<div className="sr-only">
-				<CardTitle id="invite-title" size="sm">
-					Invite someone
-				</CardTitle>
-				<CardDescription>They get an email with a code and a link that work once, for 30 days.</CardDescription>
-			</div>
+			<CardTitle id="invite-title" size="sm" className="sr-only">
+				Invite someone
+			</CardTitle>
 			<form
 				noValidate
 				onSubmit={submit}
@@ -370,6 +367,9 @@ function InviteCard({
 					{intent.held ? "Try again" : "Send invitation"}
 				</Button>
 			</form>
+			<CardDescription className="mt-2 text-sm text-text-2">
+				They get an email with a code and a link that work once, for 30 days.
+			</CardDescription>
 			<ProblemLine
 				problem={intent.problem}
 				refused={inviteRefused(intent.code, retryAt, data.zone, place)}
@@ -497,12 +497,10 @@ function RosterCard({
 	const roleProblem = roleIntent.problem;
 	return (
 		<section className="mt-4" aria-labelledby="roster-title" aria-busy={refreshing}>
-			<div className="sr-only">
-				<CardTitle id="roster-title" size="sm">
-					Seats
-				</CardTitle>
-				<span className="text-sm text-text-3">{counted(active.length, "seat")}</span>
-			</div>
+			<CardTitle id="roster-title" size="sm" className="sr-only">
+				Seats
+			</CardTitle>
+			<p className="text-sm font-medium text-text-2">{counted(active.length, "seat")}</p>
 			<ul className="flex flex-col">
 				{active.map((seat) => {
 					const canRole = seat.allowedActions.includes("appoint_admin") || seat.allowedActions.includes("demote");
@@ -793,7 +791,7 @@ function PendingCard({
 							>
 								<span
 									aria-hidden="true"
-									className="mt-1.5 grid size-8 flex-none self-start place-items-center rounded-full border-[1.5px] border-dashed border-line-2 text-text-3"
+									className="mt-1.5 grid size-8 flex-none self-start place-items-center rounded-full border border-dashed border-line-2/52 text-text-3 dark:border-line-2/50"
 								>
 									<Icon icon={Mail01Icon} size={16} />
 								</span>
