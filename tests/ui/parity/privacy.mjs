@@ -27,7 +27,6 @@ export async function wikiSearch(s, query) {
 	return (await wikiSearchResults(s, query)).text;
 }
 
-// Copies share the original URL. The first line identifies the version above the snippet.
 export function wikiArticleLinks(locator) {
 	return locator.evaluateAll((links) =>
 		links.map((link) => ({ href: link.getAttribute("href"), title: link.innerText.split("\n")[0] })),
