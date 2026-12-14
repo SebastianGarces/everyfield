@@ -14,7 +14,7 @@ export const buttonVariants = cva(
 				secondary: "bg-surface-2 text-ink hover:bg-surface-3",
 				outline: "bg-surface-raised text-ink shadow-control",
 				ghost: "bg-transparent text-ink hover:bg-hover",
-				light: "bg-white text-ink-fixed",
+				light: "bg-white text-ink-fixed shadow-raised",
 				glass: "bg-white/14 text-white ring-1 ring-white/25 ring-inset",
 				danger: "bg-magenta-100 text-magenta-600",
 			},
