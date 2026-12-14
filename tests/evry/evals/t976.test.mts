@@ -136,3 +136,48 @@ test("BUG-21b39fcd8: giving all six to one owner keeps the verified guests and r
 	assert.equal(wrong.proposals.length, 0);
 	assert.match(wrong.answer, /full name/i);
 });
+
+test("INV-followups: guest coverage counts people across duties and ignores ordinary tasks and invitations", async (t) => {
+	const church = await goldenChurch();
+	t.after(() => church.close());
+	const { ask } = scriptedTurns(church.db, null);
+	const { owner, member } = church.actors;
+	const question = "which guests have nobody on them";
+	const aaron = byName("Aaron Abbott").id;
+	const gavin = byName("Gavin Abbott").id;
+	const hannah = byName("Hannah Barnes").id;
+	await church.admin.execute(sql`UPDATE participation SET removed_at=now()
+		WHERE person_id NOT IN (${aaron}, ${gavin}, ${hannah}) AND presence='attended'`);
+	await church.admin
+		.execute(sql`INSERT INTO participation(plant_id,meeting_id,person_id,roster_member,presence,classification)
+		SELECT plant_id,meeting_id,${aaron},false,'attended','returning' FROM participation WHERE person_id=${hannah}`);
+	await church.admin
+		.execute(sql`INSERT INTO task(plant_id,title,category,priority,status,created_at,due_kind,due_date,person_id)
+		SELECT plant_id,'Earlier duty','follow_up','medium','not_started',now(),'date_only','2026-01-01',id
+		FROM person CROSS JOIN generate_series(1,20) WHERE id=${hannah}`);
+	await church.admin.execute(sql`INSERT INTO task_assignee(plant_id,task_id,account_id)
+		SELECT plant_id,id,${SEATS.alex.account} FROM task WHERE person_id=${aaron}`);
+	await church.admin.execute(sql`UPDATE person SET stage='attendee' WHERE linked_account_id=${SEATS.alex.account}`);
+	await church.admin.execute(sql`UPDATE task SET person_id=${gavin} WHERE title='Call the worship leader'`);
+	const mixed = await ask(owner, question);
+	assert.deepEqual(
+		mixed.results.flatMap((r) => r.rows.map((p) => [p.label, p.fields.coverage])),
+		[
+			["Aaron Abbott", "needs_owner"],
+			["Gavin Abbott", "uncovered"],
+		],
+	);
+	assert.equal(mixed.proposals.length, 0);
+	const denied = await ask(member, question);
+	assert.deepEqual(denied.results, []);
+	assert.doesNotMatch(denied.answer, /Abbott|Barnes/);
+	await church.admin.execute(sql`UPDATE person SET stage='core_group' WHERE linked_account_id=${SEATS.alex.account}`);
+	await church.admin.execute(sql`UPDATE participation SET removed_at=now() WHERE person_id=${gavin}`);
+	const covered = await ask(owner, "which guests have no one following up?");
+	assert.match(covered.answer, /every guest.*assigned/i);
+	assert.deepEqual(
+		covered.results.map((r) => r.total),
+		[0],
+	);
+	assert.equal(covered.proposals.length, 0);
+});
