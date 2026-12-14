@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { afterUser } from "./scripted-turn.ts";
+import { turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { UP_NEXT_WORDS } from "@everyfield/evry";
 
@@ -32,15 +32,6 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content => ({
 const read = () => [call("tasks_read", { operation: "tasks.readUpNext", input: {} })];
 const propose = (operation: string, input: unknown) => [call("propose_change", { operation, input })];
 
-function outputs(prompt: Prompt): Output[] {
-	return afterUser(prompt).flatMap((m) =>
-		m.role === "tool"
-			? m.content.flatMap((p) =>
-					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-				)
-			: [],
-	);
-}
 function articleReference(prompt: Prompt): string | null {
 	const system = prompt.find((m) => m.role === "system")?.content;
 	const line = typeof system === "string" ? system.split(VERIFIED)[1]?.split("\n")[0] : undefined;
@@ -90,7 +81,7 @@ export function upNextStep(options: LanguageModelV4CallOptions, text: string): L
 	const tool = (name: string) => JSON.stringify(options.tools?.find((t) => t.name === name) ?? {});
 	if (!tool("tasks_read").includes('"tasks.readUpNext"')) return null;
 	const proposes = (op: string) => tool("propose_change").includes(`"${op}"`);
-	const out = outputs(options.prompt);
+	const out = turnOutputs<Output>(options.prompt);
 	if (out.some((o) => typeof o.proposalId === "string"))
 		return say("I prepared a review. Nothing changes until you approve it.");
 	const failed = out.findLast((o) => typeof o.error === "string");

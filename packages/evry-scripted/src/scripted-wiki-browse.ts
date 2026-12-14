@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { afterUser } from "./scripted-turn.ts";
+import { turnOutputs } from "./scripted-turn.ts";
 import { counted } from "@everyfield/contracts/common";
 import { APP_PAGES } from "@everyfield/contracts/wiki";
 import { captured } from "@everyfield/evry";
@@ -42,15 +42,6 @@ const linked = (row: Row) => `[${row.label}](${String(row.fields.href)})`;
 const bare = (title: string) => title.toLowerCase().replace(/^the /, "");
 const bullets = (rows: Row[], line: (row: Row) => string) => rows.map((row) => `- ${line(row)}`).join("\n");
 
-function outputs(prompt: Prompt): Output[] {
-	return afterUser(prompt).flatMap((m) =>
-		m.role === "tool"
-			? m.content.flatMap((p) =>
-					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-				)
-			: [],
-	);
-}
 function pageReference(prompt: Prompt, kind: string): Reference | null {
 	const system = prompt.find((m) => m.role === "system")?.content;
 	const line = typeof system === "string" ? system.split(VERIFIED)[1]?.split("\n")[0] : undefined;
@@ -77,7 +68,7 @@ export function wikiBrowseStep(options: LanguageModelV4CallOptions, text: string
 	if (!ASKS.some((ask) => ask.test(text))) return null;
 	const tool = options.tools?.find((t) => t.name === "wiki_read");
 	if (!tool || !JSON.stringify(tool).includes('"wiki.navigation"')) return null;
-	const done = outputs(options.prompt);
+	const done = turnOutputs<Output>(options.prompt);
 	const last = done.at(-1);
 	if (last?.error) return say(`I could not read the Wiki (${String(last.error)}).`);
 	const rows = last?.rows ?? [];
