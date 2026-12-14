@@ -14,8 +14,7 @@ import {
 	storedHolds,
 } from "./evry.mjs";
 import { asksAndApproves, recordCareNote, recordFourCs, sameSaved } from "./evry-core.mjs";
-import { titlesIn, wikiTitles } from "./evry-rest.mjs";
-import { wikiSearch } from "./privacy.mjs";
+import { wikiArticleLinks, wikiSearchResults } from "./privacy.mjs";
 import { button, RUN } from "./owner.mjs";
 import { act } from "./rows.mjs";
 
@@ -780,20 +779,29 @@ const WIKI_ROWS = DIRECTORS.map((role) =>
 		role,
 		"Wiki",
 		'ask Evry what the Wiki says about designated giving, and search the Wiki for "designated giving"',
-		`Evry cites the articles the Wiki's own search lists, with ${WIKI_COPY} only where this director's Wiki shows it`,
-		async ({ as, app }) => {
+		"Evry cites the first five ranked Wiki results or all if fewer, with the Grace Church copy only for sending",
+		async ({ as }) => {
 			const s = await as(role);
-			const titles = wikiTitles(app);
-			const shown = titlesIn(await wikiSearch(s, "designated giving"), titles);
-			const { answer, cards } = await ask(s, "What does the Wiki say about designated giving?", { path: "/wiki" });
-			assert.equal(cards, 0);
-			const cited = titlesIn(answer, titles);
-			assert.ok(shown.length, "the Wiki search lists nothing");
-			assert.deepEqual(cited, shown, `Evry cited ${JSON.stringify(cited)}, the search ${JSON.stringify(shown)}`);
-			assert.equal(cited.includes(WIKI_COPY), role === "sending", `${role}: ${JSON.stringify(cited)}`);
+			const { articles } = await wikiSearchResults(s, "designated giving");
+			assert.ok(articles.length, "the Wiki search lists nothing");
+			assert.equal(
+				articles.some(({ title }) => title === WIKI_COPY),
+				role === "sending",
+				`${role}: ${WIKI_COPY}`,
+			);
+			const expected = articles.slice(0, 5);
+			const { panel, answer, cards } = await ask(s, "What does the Wiki say about designated giving?", {
+				path: "/wiki",
+			});
+			assert.equal(cards, 0, "a Wiki question prepared a review");
 			assert.ok(!/no longer available/.test(answer), `Evry dropped a cited article: ${answer}`);
+			const cited = await wikiArticleLinks(panel.getByRole("region", { name: /^Wiki articles\b/ }).getByRole("link"));
+			console.log(
+				`     Wiki top ${expected.length} of ${articles.length}: ${JSON.stringify(expected)}, Evry: ${JSON.stringify(cited)}`,
+			);
+			const byHref = (a, b) => a.href.localeCompare(b.href);
+			assert.deepEqual(cited.toSorted(byHref), expected.toSorted(byHref));
 			await s.shot("evry-wiki-copy");
-			console.log(`     cited = searched: ${JSON.stringify(cited)}`);
 		},
 	),
 );
