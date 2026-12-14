@@ -947,7 +947,7 @@
 	--tok-border: var(--paper-line);
 }
 
-.ef-native:not(.ef-revision) .ProseMirror {
+.ef-sheet.ef-native .ProseMirror {
 	display: block;
 	font-size: 16px;
 	line-height: 1.7;
@@ -1011,6 +1011,11 @@
 
 .ef-native.ef-revision .ef-paper {
 	padding: 40px 8% 48px;
+
+	& .ProseMirror {
+		font-size: 14px;
+		line-height: 1.6;
+	}
 }
 
 @container (width < 480px) {
