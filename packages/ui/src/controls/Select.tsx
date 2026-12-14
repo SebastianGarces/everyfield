@@ -5,7 +5,7 @@ import { Select as SelectPrimitive } from "radix-ui";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 import { cn, Icon } from "../foundations";
 import { unlessReset } from "../foundations/form-reset";
-import { inputBox, inputInvalid, useFieldControl } from "./Field";
+import { inputBox, inputFocus, inputInvalid, useFieldControl } from "./Field";
 import { usePortalContainer } from "./overlay-portal";
 import { popSurface } from "./Popover";
 
@@ -55,9 +55,8 @@ export function Select({
 				aria-label={props["aria-label"]}
 				className={cn(
 					inputBox,
-					isInvalid
-						? inputInvalid
-						: "focus-visible:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)] focus-visible:outline-none",
+					isInvalid && inputInvalid,
+					inputFocus,
 					"justify-between text-left data-[placeholder]:text-text-3 disabled:opacity-60",
 					className,
 				)}

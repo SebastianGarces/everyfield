@@ -182,7 +182,7 @@ export function DataTable<Row>({
 												className={cn(
 													TD,
 													c.align === "right" && "text-right",
-													c.numeric && "text-base tabular-nums",
+													c.numeric && "text-[16px] tabular-nums",
 													c.hideBelow && HIDE_BELOW[c.hideBelow],
 												)}
 											>
@@ -202,8 +202,7 @@ export function DataTable<Row>({
 
 const HIDE_BELOW = { "app-sm": "max-app-sm:hidden" } as const;
 const TH = "border-b border-line px-3.5 pb-3 text-left text-sm font-normal whitespace-nowrap text-text-3";
-const TD =
-	"border-b border-line p-3.5 align-middle text-ink group-last/row:border-b-0 first:rounded-l-md last:rounded-r-md";
+const TD = "border-b border-line p-3.5 align-middle group-last/row:border-b-0 first:rounded-l-md last:rounded-r-md";
 
 function SelectAll<Row>({
 	rows,
@@ -291,7 +290,7 @@ export function Pagination({
 				aria-label="Previous page"
 				disabled={page <= 1}
 				onClick={() => onPageChange(page - 1)}
-				className={cn(base, "shadow-[0_0_0_1px_var(--ef-line-2)]")}
+				className={cn(base, "shadow-control")}
 			>
 				<Icon icon={ArrowLeft01Icon} size={16} />
 			</button>
@@ -322,7 +321,7 @@ export function Pagination({
 				aria-label="Next page"
 				disabled={page >= pageCount}
 				onClick={() => onPageChange(page + 1)}
-				className={cn(base, "shadow-[0_0_0_1px_var(--ef-line-2)]")}
+				className={cn(base, "shadow-control")}
 			>
 				<Icon icon={ArrowRight01Icon} size={16} />
 			</button>
