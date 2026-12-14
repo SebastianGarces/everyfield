@@ -49,8 +49,8 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 	}
 
 	return (
-		<section id="saved" aria-labelledby="saved-heading" className="mt-8 scroll-mt-24">
-			<Card className="gap-4">
+		<section id="saved" aria-labelledby="saved-heading" className="mt-5 scroll-mt-24">
+			<Card className="gap-4 lg:min-h-[336px]">
 				<h2 id="saved-heading" className="font-title text-title-sm tracking-[-0.02em] text-ink">
 					Saved for your church
 				</h2>
@@ -90,7 +90,7 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 									Save a template to keep a copy here. A preview download stays on this device.
 								</EmptyState>
 							) : (
-								<ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
+								<ul className="flex max-h-96 flex-col gap-2 overflow-y-auto lg:max-h-[228px]">
 									{entries.value.map((entry) => (
 										<li
 											key={entry.id}

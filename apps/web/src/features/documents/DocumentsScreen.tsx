@@ -565,7 +565,7 @@ export function DocumentsScreen({
 										key={template.id}
 										size="sm"
 										className={cn(
-											"gap-3 transition-shadow hover:shadow-md",
+											"sm:min-h-[296px] gap-3 transition-shadow hover:shadow-md",
 											pressed && "ring-2 ring-ink",
 											"has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus",
 										)}
@@ -594,7 +594,10 @@ export function DocumentsScreen({
 														</Tag>
 													))}
 												</span>
-												<span id={`template-${template.id}-name`} className="mt-1.5 text-md font-semibold text-ink">
+												<span
+													id={`template-${template.id}-name`}
+													className="mt-1.5 text-md font-semibold leading-5 text-ink"
+												>
 													{template.name}
 												</span>
 												<span className="mt-2 line-clamp-2 text-sm text-text-2">{template.description}</span>
@@ -606,7 +609,12 @@ export function DocumentsScreen({
 						</div>
 					)}
 				</div>
-				<aside ref={landWhenLinked} id={PANEL_ID} className="scroll-mt-20 min-w-0 lg:sticky lg:top-[100px]">
+				{/* Allow the preview, gap and saved list (600 + 20 + 336) to scroll above an 80px bottom gutter. */}
+				<aside
+					ref={landWhenLinked}
+					id={PANEL_ID}
+					className="scroll-mt-20 min-w-0 lg:sticky lg:top-[min(100px,calc(100dvh-1036px))]"
+				>
 					<Card className="gap-4">
 						{selected && activeFormat ? (
 							<TemplatePanel
@@ -709,17 +717,15 @@ function TemplatePanel({
 	onCreate: () => void;
 }) {
 	return (
-		<div className={cn("flex flex-col gap-4", format === "pdf" && canPreview && "lg:min-h-[546px]")}>
-			<div className="flex min-h-[54px] items-start justify-between gap-2">
-				<div className="min-w-0">
-					<h2 className="font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance">
-						{template.name}
-					</h2>
-					<p className="mt-1 text-sm text-text-3">
-						{[categoryLabel(template.category), phaseText(template.phase)].filter(Boolean).join(" · ")}
-					</p>
-				</div>
-				<div className="flex shrink-0 flex-col items-end gap-1">
+		<div className={cn("flex flex-col gap-4", format === "pdf" && canPreview && "lg:min-h-[545px]")}>
+			<div className="grid min-h-[55px] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
+				<h2 className="col-span-2 font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink wrap-anywhere">
+					{template.name}
+				</h2>
+				<p className="mt-1 text-sm text-text-3">
+					{[categoryLabel(template.category), phaseText(template.phase)].filter(Boolean).join(" · ")}
+				</p>
+				<div className="flex items-center gap-1 mt-1">
 					<Tag className={FORMAT_TAG} tone={format === "pdf" ? "magenta" : "blue"}>
 						{FORMAT_LABEL[format]}
 					</Tag>
