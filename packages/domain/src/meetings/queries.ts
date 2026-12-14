@@ -1,16 +1,25 @@
-import { MEETING_TYPE_TITLE } from "@everyfield/contracts/common";
+import { type Clock, MEETING_TYPE_TITLE } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/meetings";
 import { sql, type SQL } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
-import type { RequestActor } from "../access/session.ts";
+import { liveRead, liveRows, type RequestActor } from "../access/session.ts";
 import { deny, one, parse, read, type Reader } from "./core.ts";
 import { attendanceColumns, attendanceValue } from "./analytics.ts";
 import { card, guest, guestColumns, guestRow } from "./guests.ts";
 import { kitColumns, kitItem, kitRow } from "./meetings.ts";
 import { personAliasPhoto } from "../people/photos.ts";
 import { currentPersonJoin } from "../people/lineage.ts";
-import { agendaOf, detail, heldMeeting, meetingColumns, meetingRow, plantMeeting, summary } from "./rows.ts";
+import {
+	agendaOf,
+	detail,
+	displayTitle,
+	heldMeeting,
+	meetingColumns,
+	meetingRow,
+	plantMeeting,
+	summary,
+} from "./rows.ts";
 
 const current = (plantId: string, meetingId: string) =>
 	sql`${plantMeeting(plantId, meetingId)} AND m.retired_at IS NULL`;
@@ -34,6 +43,32 @@ const emailOpens = sql`(SELECT coalesce(json_agg(json_build_object(
 			AND ml.opened_at IS NOT NULL
 		GROUP BY p.id
 	) o)`;
+
+const reminderRow = meetingRow
+	.pick({ id: true, type: true, title: true, vision_number: true, local_date: true })
+	.extend({ pending: z.int().positive() });
+
+export async function readVisionReminders(db: Reader, authority: RequestActor, clock?: Clock) {
+	return read(authority, async (v) => {
+		const now = clock ? sql`${clock.now()}::timestamptz` : sql`statement_timestamp()`;
+		const rows = await liveRows(
+			db,
+			liveRead({ ...v.access, role: "owner" }),
+			sql`SELECT m.id, m.type, m.title, m.vision_number, m.local_date::text AS local_date, count(*)::int AS pending
+				FROM meeting m JOIN participation g ON g.meeting_id = m.id AND g.plant_id = m.plant_id
+				WHERE m.plant_id = ${v.plantId}::uuid AND m.type = 'vision_meeting' AND m.retired_at IS NULL
+					AND m.status IN ('planning', 'ready') AND m.starts_at > ${now}
+					AND ((m.local_date - 1 + m.local_time) AT TIME ZONE m.timezone) <= ${now}
+					AND g.removed_at IS NULL AND coalesce(g.rsvp, 'pending') = 'pending'
+				GROUP BY m.id ORDER BY m.starts_at, m.id`,
+		);
+		if (!rows) deny("unavailable");
+		return reminderRow
+			.array()
+			.parse(rows)
+			.map((m) => ({ id: m.id, title: displayTitle(m), date: m.local_date, pending: m.pending }));
+	});
+}
 
 export const meetingsReader = {
 	async list(db: Reader, authority: RequestActor, raw: unknown) {
