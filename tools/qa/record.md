@@ -1,36 +1,36 @@
-# Record a QA scenario
+# Record a desktop QA scenario
 
-1. From the worktree root, run `bin/app up` and check the printed build and QA seed.
-   This uses the local app and scripted Evry. Use only seeded personas and masked password fields.
-   You need the repo's Playwright Chromium and ffmpeg installation plus `ffprobe` and `ffmpeg` on PATH
-   with VP8 and libx264. On macOS the recorder temporarily points Playwright at the PATH
-   encoder in its own scratch directory.
-2. Try the desktop walkthrough. It edits Mia Hall's summary and asks Evry about tasks.
+1. Run `bin/app up` in your worktree. Check the printed build and QA seed. Use only seeded
+   personas, masked password fields and local scripted Evry. Install Playwright Chromium
+   and its video tools, plus `ffprobe` and `ffmpeg` with VP8 and libx264 on PATH. On macOS
+   the recorder uses the PATH encoder in a temporary Playwright cache.
+2. Try the walkthrough at 1440 px. It edits Mia Hall’s summary and asks Evry about tasks.
+   Pick a fresh run name like `qa-YYYY-MM-DD-people` using lowercase letters, digits and hyphens.
 
    ```sh
-   evf run -- bin/dev browser run -- node tools/qa/record.mjs tools/qa/walkthrough.mjs seat1 people-walkthrough T-1017 1440
+   evf run -- bin/dev browser run -- node tools/qa/record.mjs tools/qa/walkthrough.mjs seat1 people-walkthrough T-1017 qa-2026-12-14-example
    ```
 
-3. For your own check, copy `walkthrough.mjs` beside it. Keep the default async function and
-   replace its steps. Use `page` for Playwright locators and assertions. Call `step("Open People")`
-   as coverage begins and `problem("Save stayed disabled")` when an issue appears. Both mark
-   the current video time. Finish the function normally to publish the recording.
+3. For another check, copy `walkthrough.mjs` beside it. Change its exported `title` and
+   `description` and replace the steps in the default function. Change the script path,
+   seat, scenario, check ID and run name in the command. Use letters, digits, underscores
+   and hyphens for the seat, scenario and check. The last two appear throughout the video.
+4. Mark each step with `step("Edit the summary")`. Use `page` for locators and assertions.
+   Use `go("/signin")`, `click(locator)`, `type(locator, text)` and `press("PageDown")` for
+   actions. Each pauses 900 ms afterward. Clicks show a ring 367 ms before landing.
+   Typing clicks first and takes 170 ms per character (about 70 wpm). Append two numbers
+   after the run name to change pause and key delays, for example `800 150`.
+   For every submit and slow input, pass the expected result locator last. The recorder
+   waits until it appears and holds it for at least one second. Add `wait(ms)` for reading.
 
    ```js
-   step("Open People");
-   await click(page.getByRole("link", { name: "People", exact: true }));
-   await type(page.getByRole("searchbox", { name: "Search people" }), "Mia Hall");
-   await wait(3000);
+   step("Save and check the summary");
+   await click(page.getByRole("button", { name: "Save changes" }), page.getByText(summary, { exact: true }));
    ```
 
-4. Replace the script path, seat, scenario and check ID in the command. Use letters,
-   digits, underscores and hyphens. Keep the default desktop width of 1440 px.
-   Use `go("/signin")`, `click(locator)`, `type(locator, text)` and `press("PageDown")`
-   for paced actions. Each pauses 1350 ms afterward. Typing clicks first and takes 175 ms
-   per key. Append two numbers after the width to change those delays, e.g. `1440 900 170`.
-   Use `wait(ms)` for extra reading time. Wait for slow results before moving on.
-5. Open the printed MP4 and matching Markdown index in the main checkout's
-   `.notes/qa-videos/`. A repeat with the same seat, scenario and check ID replaces both.
-   Times are estimates scaled to the encoded duration. Check each mark at normal speed,
-   correct any drift and add any problems spotted on playback with their mm:ss.
-   Run `bin/app close` and, when finished with this local build, `bin/app down`.
+5. Call `problem("Save stayed disabled")` at any issue. Return normally to publish.
+   Open the printed MP4, `manifest.json` and `index.md` under the shared checkout’s
+   `.notes/qa-videos/<run-name>/`. Check the estimated timestamps at normal speed.
+   Use one build and URL per run. A repeat filename needs a fresh run. Keep the manifests
+   and hidden ID counter so seats retain stable IDs. Run `bin/app close` and then
+   `bin/app down` when finished with this build.

@@ -1,27 +1,37 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, symlinkSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, symlinkSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 import { homedir } from "node:os";
 import { timeline } from "./timeline.mjs";
+import { publish } from "./publish.mjs";
 
-const [file, seat, scenario, check, widthArg = "1440", pauseArg = "1350", keyArg = "175"] = process.argv.slice(2);
-const width = Number(widthArg);
+const [file, seat, scenario, check, id, pauseArg = "900", keyArg = "170"] = process.argv.slice(2);
+const width = 1440;
 const pause = Number(pauseArg);
 const key = Number(keyArg);
 if (
 	!file ||
 	![seat, scenario, check].every((x) => x && /^[\w-]+$/.test(x)) ||
-	![1440, 390].includes(width) ||
+	!/^qa-\d{4}-\d{2}-\d{2}-[a-z0-9]+(-[a-z0-9]+)*$/.test(id) ||
 	![pause, key].every((x) => Number.isSafeInteger(x) && x > 0)
 ) {
-	throw Error("Usage: node tools/qa/record.mjs script.mjs seat scenario check [1440|390] [pause-ms] [key-ms]");
+	throw Error("Usage: node tools/qa/record.mjs script.mjs seat scenario check qa-YYYY-MM-DD-name [pause-ms] [key-ms]");
 }
 const status = execFileSync("bin/app", ["status"], { encoding: "utf8" });
-const origin = status.match(/^(http:\/\/127\.0\.0\.1:\d+) .*up \(ready\)/m)?.[1];
+const [, origin, sha] = status.match(/^(http:\/\/127\.0\.0\.1:\d+) \w+ ([a-f0-9]+) · up \(ready\)/m) ?? [];
 if (!origin) throw Error("Start the local QA app with bin/app up first.");
-const run = (await import(pathToFileURL(resolve(file)).href)).default;
+const { default: run, title, description } = await import(pathToFileURL(resolve(file)).href);
+if (!title?.trim() || !description?.trim()) throw Error("Export a title and description from the scenario.");
+const started = new Date().toISOString();
+const metadata = {
+	id,
+	title: id.slice(14).replaceAll("-", " "),
+	started_at: started,
+	build: execFileSync("git", ["rev-parse", sha], { encoding: "utf8" }).trim(),
+	base_url: origin,
+};
 const root = dirname(
 	execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8" }).trim(),
 );
@@ -29,7 +39,7 @@ const directory = join(root, ".notes", "qa-videos");
 mkdirSync(directory, { recursive: true });
 const name = [seat, scenario, check].join("-");
 const scratch = mkdtempSync(join(directory, ".capture-"));
-const viewport = { width, height: width === 390 ? 844 : 900 };
+const viewport = { width, height: 900 };
 const caption = join(scratch, "caption.png");
 
 async function makeCaption(browser) {
@@ -59,9 +69,12 @@ async function capture(browser) {
 	page.setDefaultTimeout(20000);
 	const video = page.video();
 	const start = performance.now();
-	const index = timeline(name);
-	const hold = () => wait(pause);
-	async function click(target) {
+	const index = timeline();
+	async function hold(result) {
+		if (result) await result.waitFor();
+		await wait(result ? Math.max(1000, pause) : pause);
+	}
+	async function click(target, result) {
 		await target.hover();
 		const box = await target.boundingBox();
 		if (!box) throw Error("Click target disappeared");
@@ -72,34 +85,33 @@ async function capture(browser) {
 				const ring = document.createElement("div");
 				ring.style.cssText = `position:fixed;pointer-events:none;z-index:2147483647;left:${x - 18}px;top:${y - 18}px;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:4px solid #ff3366;box-shadow:0 0 0 2px white,0 1px 6px #0008;background:#ff336622`;
 				document.body.append(ring);
-				setTimeout(() => ring.remove(), 950);
+				setTimeout(() => ring.remove(), 633);
 			},
 			{ x, y },
 		);
-		await wait(550);
+		await wait(367);
 		await page.mouse.click(x, y);
-		await hold();
+		await hold(result);
 	}
 	await run({
 		page,
-		width,
 		click,
 		wait,
 		step: index.step,
 		problem: index.problem,
-		async go(path) {
+		async go(path, result) {
 			if (new URL(path, origin).origin !== origin) throw Error("Expected a local app path");
 			await page.goto(path);
-			await hold();
+			await hold(result);
 		},
-		async type(target, text) {
+		async type(target, text, result) {
 			await click(target);
 			await target.pressSequentially(text, { delay: key });
-			await hold();
+			await hold(result);
 		},
-		async press(keyName) {
+		async press(keyName, result) {
 			await page.keyboard.press(keyName);
-			await hold();
+			await hold(result);
 		},
 	});
 	const elapsedMs = performance.now() - start;
@@ -153,12 +165,24 @@ try {
 		}),
 	);
 	if (!(seconds > 0)) throw Error("Missing video duration");
-	writeFileSync(join(scratch, name + ".md"), index.markdown(elapsedMs, seconds));
-	for (const ext of [".mp4", ".md"]) {
-		const path = join(directory, name + ext);
-		renameSync(join(scratch, name + ext), path);
-		console.log(path);
-	}
+	const paths = await publish(
+		directory,
+		metadata,
+		{
+			title,
+			description,
+			seat,
+			scenario,
+			check_id: check,
+			viewport: "desktop",
+			file: name + ".mp4",
+			duration_s: seconds,
+			recorded_at: started,
+		},
+		index.finish(elapsedMs, seconds),
+		output,
+	);
+	console.log(paths.join("\n"));
 } finally {
 	rmSync(scratch, { recursive: true, force: true });
 }
