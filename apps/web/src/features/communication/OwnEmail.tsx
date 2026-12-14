@@ -52,9 +52,8 @@ export function OwnEmail({
 				return;
 			}
 			setReason("");
-			const fresh = await readOwnSuppression().catch(() => lost);
-			if (fresh.status === "ok") ownSuppression.patch(() => fresh);
-			const text = restoreText(result.value, settings && fresh.status === "ok" ? fresh.value : undefined);
+			const fresh = await ownSuppression.refresh();
+			const text = restoreText(result.value, fresh.status === "ok" ? fresh.value : undefined);
 			setRestored(text ? { text, tone: "status" } : null);
 		});
 	};

@@ -162,13 +162,19 @@ function Preferences({
 						<caption className="sr-only">Notifications by category and channel</caption>
 						<thead>
 							<tr className="text-sm leading-[1.45] text-text-3">
-								<th scope="col" className="px-2 pb-2.5 text-left font-medium">
+								<th scope="col" className="px-2 pb-2.5 text-left font-medium max-app-sm:px-1">
 									What
 								</th>
-								<th scope="col" className="w-[110px] px-2 pb-2.5 text-center font-medium max-app-sm:w-[84px]">
+								<th
+									scope="col"
+									className="w-[110px] px-2 pb-2.5 text-center font-medium max-app-sm:w-20 max-app-sm:px-0"
+								>
 									In Everyfield
 								</th>
-								<th scope="col" className="w-[110px] px-2 pb-2.5 text-center font-medium max-app-sm:w-[84px]">
+								<th
+									scope="col"
+									className="w-[110px] px-2 pb-2.5 text-center font-medium max-app-sm:w-20 max-app-sm:px-0"
+								>
 									Email
 								</th>
 							</tr>
@@ -176,7 +182,10 @@ function Preferences({
 						<tbody>
 							{rows.map((row) => (
 								<tr key={row.category}>
-									<th scope="row" className="border-t border-line px-2 py-3 text-left font-normal">
+									<th
+										scope="row"
+										className="border-t border-line px-2 py-3 text-left font-normal max-app-sm:px-1 max-app-sm:py-1.5"
+									>
 										<span className="block font-medium text-ink">{row.label}</span>
 										<span className="block text-sm leading-[1.45] text-text-3">{row.description}</span>
 										{row.category === "planter_digest" && values.planterCadence
@@ -186,10 +195,12 @@ function Preferences({
 											? cadence("oversight_cadence", values.oversightCadence, row.label)
 											: null}
 									</th>
-									<td className="border-t border-line px-2 py-3 text-center">
+									<td className="border-t border-line px-2 py-3 text-center max-app-sm:py-2">
 										{cell(row.inApp, row.label, "in Everyfield")}
 									</td>
-									<td className="border-t border-line px-2 py-3 text-center">{cell(row.email, row.label, "email")}</td>
+									<td className="border-t border-line px-2 py-3 text-center max-app-sm:py-2">
+										{cell(row.email, row.label, "email")}
+									</td>
 								</tr>
 							))}
 						</tbody>
