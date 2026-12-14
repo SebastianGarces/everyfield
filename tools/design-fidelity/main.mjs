@@ -111,7 +111,7 @@ async function capture(page, theme, reference) {
 		throw Error("Font loading failed. Check reference CDN access.");
 	const shot = () => page.screenshot({ animations: "disabled", caret: "hide", style: reference ? dock : "" });
 	const source = reference ? "Design" : "App";
-	for (let attempt = 0; attempt < 3; attempt++) {
+	for (let attempt = 0; attempt < 6; attempt++) {
 		const original = await settled(shot, source + " original");
 		const style = await page.addStyleTag({ content: mask });
 		let layout;
