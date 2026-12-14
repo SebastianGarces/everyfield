@@ -987,8 +987,12 @@ function meetingsStep(
 	if (trend) {
 		if (!outputs.length) return read("meetings.attendanceTrend", { limit: Number(/\d+/.exec(text)?.[0] ?? 3) });
 		const points = rowsOf(last, "item");
+		const heading =
+			points.length === 1
+				? "Attendance at the last Vision Meeting"
+				: `Attendance at the last ${points.length} Vision Meetings, oldest first`;
 		return say(
-			`Attendance at the last ${points.length} Vision nights, oldest first:\n\n${points.map((p) => `- ${dayText(String(p.fields.date), { weekday: "long", year: "never" })}: ${p.fields.attended === "not recorded" ? "not recorded" : `${String(p.fields.attended)} attended`}`).join("\n")}\n\nA night with no attendance recorded is not counted as zero.`,
+			`${heading}:\n\n${points.map((p) => `- ${dayText(String(p.fields.date), { weekday: "long", year: "never" })}: ${p.fields.attended === "not recorded" ? "not recorded" : `${String(p.fields.attended)} attended`}`).join("\n")}\n\nA meeting with no attendance recorded is not counted as zero.`,
 		);
 	}
 	const walkIn = /\badd a walk-in,? ([A-Z][\w'-]+)/i.exec(text);

@@ -121,10 +121,10 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 		const steps = rowsOf(last, "step");
 		if (!steps.length)
 			return say(
-				"Your seat can't take the follow-up steps after a vision night. An Owner or Admin of this church can.",
+				"Your seat can't take the follow-up steps after a Vision Meeting. An Owner or Admin of this church can.",
 			);
 		return say(
-			"Here is a follow-up plan after vision night, using what Everyfield can do for your role:",
+			"Here's a follow-up plan after a Vision Meeting. Your role allows these steps:",
 			"",
 			...steps.map((s, n) => `${n + 1}. ${s.label}. Say "${String(s.fields.say)}".`),
 			"",
@@ -170,7 +170,7 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 				input: { window: "upcoming", types: ["vision_meeting"], limit: 1 },
 			});
 		const [next] = rowsOf(listed, "meeting");
-		if (!next) return say("No vision meeting is coming up in Meetings. Should I set one up and invite them?");
+		if (!next) return say("No Vision Meeting is coming up. Should I set one up and invite them?");
 		return call("propose_change", {
 			operation: "evry.prepareMeetingInvitation",
 			input: {
@@ -221,6 +221,6 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 		});
 	const month = churchToday(prompt).slice(0, 7);
 	const meeting = rowsOf(last, "meeting").find((r) => String(r.fields.date).startsWith(month));
-	if (!meeting) return say("No vision night is left in Meetings this month.");
+	if (!meeting) return say("There are no Vision Meetings left this month.");
 	return call("propose_change", { operation: "evry.reuseRecipe", input: { meetingId: meeting.id } });
 }

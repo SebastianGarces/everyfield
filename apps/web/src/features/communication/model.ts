@@ -35,7 +35,7 @@ export const categoryLabel: Record<TemplateCategory, string> = {
 export const meetingTypes = ["vision_meeting", "orientation", "team_meeting"] as const;
 export type MeetingType = (typeof meetingTypes)[number];
 export const meetingLabel: Record<MeetingType, string> = {
-	vision_meeting: "Vision meeting",
+	vision_meeting: "Vision Meeting",
 	orientation: "Orientation",
 	team_meeting: "Team meeting",
 };

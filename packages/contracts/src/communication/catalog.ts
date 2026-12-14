@@ -18,14 +18,14 @@ export type SystemTemplate = {
 export const systemTemplates: readonly SystemTemplate[] = [
 	{
 		sourceKey: "vision-meeting-invitation",
-		name: "Vision meeting invitation",
-		description: "Invites a guest to a vision meeting with the date, time, place and what to expect.",
+		name: "Vision Meeting invitation",
+		description: "Invites a guest to a Vision Meeting with the date, time, place and what to expect.",
 		category: "meeting_invitation",
 		meetingType: "vision_meeting",
 		subject: "You are invited to hear the vision for our new church",
 		bodyHtml:
 			"<p>Hello {{name}},</p>" +
-			"<p>We are starting a new church, and we would love for you to hear the vision behind it. Please join us for a vision meeting.</p>" +
+			"<p>We are starting a new church, and we would love for you to hear the vision behind it. Please join us for a Vision Meeting.</p>" +
 			"<p><strong>When:</strong> [Day, date], [Start time] to [End time]<br /><strong>Where:</strong> [Address or meeting link]</p>" +
 			"<p>{{rsvp_link}}</p>" +
 			"<p>What to expect:</p>" +

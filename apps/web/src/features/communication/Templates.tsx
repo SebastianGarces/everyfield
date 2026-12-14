@@ -92,9 +92,9 @@ function TemplateList({ templates, onSelect }: { templates: Template[]; onSelect
 									<button
 										type="button"
 										onClick={() => onSelect(row.templateId)}
-										className="grid w-full grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-baseline gap-4 px-5 py-3 text-left hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ef-focus)]"
+										className="grid w-full grid-cols-3 items-baseline gap-x-4 gap-y-1 px-5 py-3 text-left sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ef-focus)]"
 									>
-										<span className="truncate font-medium text-ink">{row.name}</span>
+										<span className="col-span-full truncate font-medium text-ink sm:col-span-1">{row.name}</span>
 										<span className="truncate text-sm text-text-2">{categoryLabel[row.category]}</span>
 										<span className="truncate text-sm text-text-2">
 											{row.meetingType ? meetingLabel[row.meetingType] : "Any"}

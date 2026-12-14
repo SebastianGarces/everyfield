@@ -12,7 +12,7 @@ const rsvpKeys = new Set([
 ]);
 
 const pinned = [
-	["vision-meeting-invitation", "Vision meeting invitation", "meeting_invitation", "vision_meeting"],
+	["vision-meeting-invitation", "Vision Meeting invitation", "meeting_invitation", "vision_meeting"],
 	["vision-meeting-reminder", "Vision meeting reminder", "meeting_reminder", null],
 	["vision-meeting-follow-up-attended", "Vision meeting follow-up", "follow_up", null],
 	["vision-meeting-follow-up-no-show", "Vision meeting follow-up for a missed guest", "follow_up", null],

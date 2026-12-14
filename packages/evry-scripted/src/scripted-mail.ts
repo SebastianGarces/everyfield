@@ -78,7 +78,7 @@ function invitation(found: Result | undefined) {
 	const church = typeof found?.facts?.church === "string" ? found.facts.church : null;
 	const when = meeting ? startText(meeting.fields.startsAt) : "Thursday";
 	const place = typeof meeting?.fields.place === "string" ? ` at ${meeting.fields.place}` : "";
-	const title = meeting?.label ?? "Vision Night";
+	const title = meeting?.label ?? "Vision Meeting";
 	return {
 		title,
 		when,
@@ -504,7 +504,7 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 		if (last.proposalId) return text("Here's the template to review. Nothing is saved until you press Approve.");
 		const draft = invitation(last);
 		return propose("communication.templates.create", {
-			name: "Vision night invitation",
+			name: "Vision Meeting invitation",
 			category: "meeting_invitation",
 			subject: draft.subject,
 			body: draft.body,
