@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { afterUser, userMessages } from "./scripted-turn.ts";
+import { turnOutputs, userMessages } from "./scripted-turn.ts";
 import { addDays, churchDay, dayText } from "@everyfield/contracts/common";
 import { captured, present } from "@everyfield/evry";
 
@@ -9,15 +9,6 @@ type Output = Record<string, unknown> & { operation?: string; rows?: Row[]; prop
 type Call = (toolName: string, input: unknown) => LanguageModelV4Content;
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 
-function turnOutputs(prompt: Prompt): Output[] {
-	const out: Output[] = [];
-	for (const m of afterUser(prompt)) {
-		if (m.role !== "tool") continue;
-		for (const part of m.content)
-			if (part.type === "tool-result" && part.output.type === "json") out.push(part.output.value as Output);
-	}
-	return out;
-}
 const userTexts = (prompt: Prompt) =>
 	userMessages(prompt).flatMap((m) => m.content.flatMap((p) => (p.type === "text" ? [p.text] : [])));
 const assistantTexts = (prompt: Prompt) =>
@@ -202,7 +193,7 @@ export function assessmentStep(
 		);
 	const gap = missing(intent);
 	if (gap) return say(`I need ${gap} before I prepare this. I won't fill it in for you.`);
-	const outputs = turnOutputs(prompt);
+	const outputs = turnOutputs<Output>(prompt);
 	const last = outputs.at(-1);
 	const read = (operation: string, input: unknown) => [toolCall("peopleAssessments_read", { operation, input })];
 	const propose = (operation: string, input: unknown) => [toolCall("propose_change", { operation, input })];

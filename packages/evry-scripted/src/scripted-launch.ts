@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { afterUser, lastAssistantText } from "./scripted-turn.ts";
+import { systemText, turnOutputs, lastAssistantText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { addDays, counted, countWord, dayText } from "@everyfield/contracts/common";
 import { GUEST_NAME_MAX } from "@everyfield/contracts/launch";
@@ -20,17 +20,6 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 	{ type: "tool-call", toolCallId: randomUUID(), toolName, input: JSON.stringify(input) },
 ];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
-
-function turnOutputs(prompt: Prompt): Output[] {
-	return afterUser(prompt).flatMap((m) =>
-		m.role === "tool"
-			? m.content.flatMap((p) =>
-					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-				)
-			: [],
-	);
-}
-const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
 const COUNTDOWN =
 	/\b(?:how many|how long)\b.*\b(?:days?|weeks?)\b.*\blaunch\b|\bdays? (?:till|until|to|left)\b.*\blaunch\b|\blaunch countdown\b/i;
@@ -289,7 +278,7 @@ function summaryFrom(f: Record<string, unknown>) {
 const WHERE_TO_START = /\bwhere (?:should|do|can) i (?:start|begin)\b|\bwhat (?:should|do) i do first\b/i;
 export function emptyChurchStart(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
 	if (!WHERE_TO_START.test(text) || !systemText(options.prompt).includes(EMPTY_CHURCH_START)) return null;
-	const countdown = turnOutputs(options.prompt).findLast((o) => o.operation === "launch.readCountdown");
+	const countdown = turnOutputs<Output>(options.prompt).findLast((o) => o.operation === "launch.readCountdown");
 	if (!countdown) return call("launch_read", { operation: "launch.readCountdown", input: {} });
 	const launch = countdown.status === "available" ? countdownText(countdown.facts ?? {}) : LAUNCH_RULES.unloaded;
 	return say(
@@ -315,7 +304,7 @@ function phaseText(countdown: Output) {
 }
 export function phaseLead(prompt: Prompt): { read: LanguageModelV4Content[] } | { lines: string[] } {
 	if (!systemText(prompt).includes(PHASE_FIRST)) return { lines: [] };
-	const countdown = turnOutputs(prompt).findLast((o) => o.operation === "launch.readCountdown");
+	const countdown = turnOutputs<Output>(prompt).findLast((o) => o.operation === "launch.readCountdown");
 	return countdown ? { lines: [phaseText(countdown), ""] } : { read: readCountdown() };
 }
 
@@ -323,7 +312,7 @@ const MEMBER_ASK =
 	/\bwhat can i do\b|\bhow can i help\b|\bwhere (?:should|do|can) i (?:start|begin)\b|\bjust joined\b/i;
 export function memberStart(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
 	if (!MEMBER_ASK.test(text) || !systemText(options.prompt).includes(MEMBER_START)) return null;
-	const outputs = turnOutputs(options.prompt);
+	const outputs = turnOutputs<Output>(options.prompt);
 	const countdown = outputs.findLast((o) => o.operation === "launch.readCountdown");
 	if (!countdown) return readCountdown();
 	const meetings = outputs.findLast((o) => o.operation === "meetings.list");
@@ -350,7 +339,7 @@ export function launchStep(options: LanguageModelV4CallOptions, text: string): L
 	if (!offers("launch.readCountdown")) return null;
 	const system = systemText(options.prompt);
 	const rule = (reply: string) => (system.includes(reply) ? say(reply) : null);
-	const outputs = turnOutputs(options.prompt);
+	const outputs = turnOutputs<Output>(options.prompt);
 	const last = outputs.at(-1);
 	const read = (operation: string, input: Record<string, unknown> = {}) => call("launch_read", { operation, input });
 	const found = (operation: string) => outputs.findLast((o) => o.operation === operation);

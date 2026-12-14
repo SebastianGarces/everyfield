@@ -50,16 +50,20 @@ export const call = (toolName: string, input: unknown): Content => [
 export const say = (text: string): Content => [{ type: "text", text }];
 export const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
 
+function jsonOutputs<T extends Record<string, unknown>>(after: Prompt): T[] {
+	return after.flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) => (p.type === "tool-result" && p.output.type === "json" ? [p.output.value as T] : []))
+			: [],
+	);
+}
+
+export const turnOutputs = <T extends Record<string, unknown>>(prompt: Prompt) => jsonOutputs<T>(afterUser(prompt));
+
 export function turnOf(options: LanguageModelV4CallOptions) {
 	const tools = JSON.stringify(options.tools ?? []);
 	const { previous, after } = turnMessages(options.prompt);
-	const outputs = after.flatMap((m) =>
-		m.role === "tool"
-			? m.content.flatMap((p) =>
-					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-				)
-			: [],
-	);
+	const outputs = jsonOutputs<Output>(after);
 	return {
 		previous,
 		offers: (operation: string) => tools.includes(`"${operation}"`),

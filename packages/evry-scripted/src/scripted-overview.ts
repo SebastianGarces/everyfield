@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { afterUser } from "./scripted-turn.ts";
+import { systemText, turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, dayText } from "@everyfield/contracts/common";
 import { captured } from "@everyfield/evry";
@@ -21,17 +21,6 @@ const call = (toolName: string, operation: string, input: unknown = {}): Languag
 	{ type: "tool-call", toolCallId: randomUUID(), toolName, input: JSON.stringify({ operation, input }) },
 ];
 const say = (...lines: string[]): LanguageModelV4Content[] => [{ type: "text", text: lines.join("\n") }];
-
-function turnOutputs(prompt: Prompt): Output[] {
-	return afterUser(prompt).flatMap((m) =>
-		m.role === "tool"
-			? m.content.flatMap((p) =>
-					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-				)
-			: [],
-	);
-}
-const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
 const FOCUS = /\bwhat should (?:i|we) focus on\b|\bfocus on this week\b/i;
 const ADDED = /\bwho (?:did we|have we) add(?:ed)?\b|\bwho (?:was|were|got) added\b/i;
@@ -194,7 +183,7 @@ const feedbackLine = (r: Row) => `- ${r.label}, sent ${String(r.fields.sent)}: $
 export function overviewStep(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
 	const tools = JSON.stringify(options.tools ?? []);
 	const offers = (operation: string) => tools.includes(`"${operation}"`);
-	const outputs = turnOutputs(options.prompt);
+	const outputs = turnOutputs<Output>(options.prompt);
 	const last = outputs.at(-1);
 	const of = (operation: string) => outputs.findLast((o) => o.operation === operation);
 

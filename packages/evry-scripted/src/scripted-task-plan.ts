@@ -1,22 +1,12 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { afterUser } from "./scripted-turn.ts";
+import { turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import { captured } from "@everyfield/evry";
 
-type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Output = { operation?: string; rows?: Row[]; error?: string; proposalId?: string };
 
-function turnOutputs(prompt: Prompt): Output[] {
-	return afterUser(prompt).flatMap((m) =>
-		m.role === "tool"
-			? m.content.flatMap((p) =>
-					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-				)
-			: [],
-	);
-}
 const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 	{ type: "tool-call", toolCallId: randomUUID(), toolName, input: JSON.stringify(input) },
 ];
@@ -197,7 +187,7 @@ export function planStep(options: LanguageModelV4CallOptions, text: string): Lan
 	if (!want) return null;
 	const has = (name: string) => options.tools?.some((t) => t.name === name) ?? false;
 	if (!has("tasks_read") && !has("followups_read")) return say(NO_TASK_CONTEXT);
-	const out = turnOutputs(options.prompt);
+	const out = turnOutputs<Output>(options.prompt);
 	if (want.kind === "receipt") return has("tasks_read") ? receiptStep(out) : null;
 	const proposable = JSON.stringify(options.tools?.find((t) => t.name === "propose_change") ?? {});
 	if (!proposable.includes(`"${want.op}"`)) return say(`${OWNER_ONLY[want.area]} I prepared nothing.`);

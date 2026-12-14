@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { afterUser, previousUser, messageText } from "./scripted-turn.ts";
+import { systemText, turnOutputs, previousUser, messageText } from "./scripted-turn.ts";
 import { addDays, churchDay, counted, weekdayOf } from "@everyfield/contracts/common";
 import { randomUUID } from "node:crypto";
 import { captured } from "@everyfield/evry";
@@ -30,18 +30,9 @@ const GROUP: Record<string, string> = {
 };
 const OWNER_ONLY = "An Owner or Admin has to make that change. Your seat can't, so I didn't prepare it.";
 
-function turnOutputs(prompt: Prompt): Output[] {
-	return afterUser(prompt).flatMap((m) =>
-		m.role === "tool"
-			? m.content.flatMap((p) =>
-					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-				)
-			: [],
-	);
-}
 const rowsOf = (o: Output | undefined, kind: string) => (o?.rows ?? []).filter((r) => r.kind === kind);
 function churchToday(prompt: Prompt) {
-	const system = prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
+	const system = systemText(prompt);
 	const clock = /Current time \(trusted server clock\): (\S+?)\.?(?:\s|$)/.exec(system)?.[1];
 	return churchDay(clock ? new Date(clock) : new Date(), "America/Chicago");
 }
@@ -77,7 +68,7 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 	const before = previousUser(prompt);
 	const pickedFor = before && !SET_UP.test(text) && text.trim().length <= 60 ? SET_UP.exec(messageText(before)) : null;
 	if (/show me the invitation for (?:the )?vision (?:night|meeting)/i.test(text)) {
-		const outputs = turnOutputs(prompt);
+		const outputs = turnOutputs<Output>(prompt);
 		const unavailable =
 			"I can't preview that invitation yet. Check the meeting in Meetings and the wording in Messages.";
 		if (!has("meetings_read") || !has("communication_read") || outputs.at(-1)?.error) return say(unavailable);
@@ -103,7 +94,7 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 	const setUp = SET_UP.exec(text) ?? pickedFor;
 	const follow = FOLLOW.exec(text);
 	if (!invite && !setUp && !REUSE.test(text) && !PLAN.test(text) && !follow) return null;
-	const outputs = turnOutputs(prompt);
+	const outputs = turnOutputs<Output>(prompt);
 	const last = outputs.at(-1);
 
 	if (PLAN.test(text)) {
