@@ -48,6 +48,21 @@ async function select(store: ReturnType<typeof createEvryPanelStore>, id: string
 	return store.getState();
 }
 
+test("BUG-907d790: reopening Evry from History returns to the selected chat with its draft", async () => {
+	const store = panelWith(async () => ({
+		status: "ok",
+		value: { conversation: conversation(OTHER), run: null, events: [], reviews: {}, more: false },
+	}));
+	const { actions } = await select(store, OTHER);
+	actions.write("Who's leading worship?");
+	actions.setView("history");
+	assert.equal(store.getState().view, "history");
+	actions.show(false);
+	actions.show(true);
+	const { open, view, chat, draft } = store.getState();
+	assert.deepEqual([open, view, chat.conversation?.id, draft], [true, "chat", OTHER, "Who's leading worship?"]);
+});
+
 test("opening a conversation from History that the server refuses says access is gone, not the connection", async () => {
 	for (const code of ["not_found", "access_denied"] as const) {
 		const state = await select(
