@@ -61,10 +61,7 @@ test("BUG-09b44df89: gradient noise on either side preserves existing mismatches
 	gradient.fill(210, 0, 3000);
 	assertNoiseScore(gradient, noisy, 90);
 	assertNoiseScore(gradient, sparseGreen, 90);
-	const solid = Buffer.alloc(gradient.length, 254);
-	const white = Buffer.alloc(gradient.length, 255);
-	const images = { app: solid, design: white, appLayout: solid, designLayout: white };
-	assert.equal(score(100, 100, images, [], false).result.goal, 0);
+	assertNoiseScore(Buffer.alloc(gradient.length, gray), Buffer.alloc(gradient.length, white), 0, 0);
 });
 
 test("INV-fidelity: a consistent one-level color shift across a gradient counts", () => {
