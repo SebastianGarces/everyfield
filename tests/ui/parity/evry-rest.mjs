@@ -141,6 +141,8 @@ export function titlesIn(text, titles) {
 	return found.sort();
 }
 
+const EVRY_WIKI_CITATION_LIMIT = 5;
+
 const wikiAsk = (role, topic) =>
 	act(
 		role,
@@ -151,8 +153,7 @@ const wikiAsk = (role, topic) =>
 			const s = await as(role);
 			const { hrefs } = await wikiSearchResults(s, topic);
 			assert.ok(hrefs.length, `the Wiki search for "${topic}" lists nothing`);
-			// wiki.search gives Evry the first five articles from the Wiki's ranked page of up to 20.
-			const expected = hrefs.slice(0, 5);
+			const expected = hrefs.slice(0, EVRY_WIKI_CITATION_LIMIT);
 			const { panel, cards } = await ask(s, `What does the Wiki say about ${topic}?`, { path: "/wiki" });
 			assert.equal(cards, 0, "a Wiki question prepared a review");
 			const cited = await panel
