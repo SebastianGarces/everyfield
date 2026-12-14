@@ -24,7 +24,7 @@ const SOFT: Record<Status, string> = {
 };
 
 const badgeVariants = cva(
-	"inline-flex flex-none items-center gap-1.5 rounded-pill font-semibold whitespace-nowrap text-ink",
+	"inline-flex flex-none items-center gap-1.5 rounded-pill font-semibold whitespace-nowrap text-text",
 	{
 		variants: {
 			fill: {
@@ -83,7 +83,7 @@ export function DeltaChip({
 				size === "sm" ? "h-6 px-2 text-xs" : "h-[30px] px-[11px] text-md",
 				onInk
 					? "bg-[var(--pill-bg)] text-[var(--on)] shadow-[inset_0_0_0_1px_var(--pill-edge)]"
-					: "bg-surface-raised text-ink shadow-badge",
+					: "bg-surface-raised text-text shadow-badge",
 				className,
 			)}
 		>
