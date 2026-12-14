@@ -263,7 +263,6 @@ function PairReview({
 	const fromSource = fields.filter((f) => choices[f.field] === "source").map((f) => f.field);
 	const { stage } = review;
 	const stageMoves = stage && stage.result !== stage.survivor;
-	const swapLabel = keepLabel(review);
 	const isContact = (f: Field) => ["displayName", "firstName", "lastName", "email", "phone"].includes(f.field);
 	const details = fields.filter(isContact);
 	const other = fields.filter((f) => !isContact(f));
@@ -302,19 +301,17 @@ function PairReview({
 					{stage ? (
 						<div className="grid grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 py-2 max-app-sm:grid-cols-2">
 							<span className="text-sm text-text-3 max-app-sm:col-span-2">Stage</span>
-							{(["survivor", "source"] as const).map((side) => {
-								return (
-									<div
-										key={side}
-										className="flex min-h-[46px] flex-wrap items-center gap-2 rounded-card bg-surface-raised px-3.5 py-1 shadow-badge app-md:pl-[42px]"
-									>
-										<StageChip stage={STAGE_KEY[stage[side]]}>{STAGE_LABEL[stage[side]]}</StageChip>
-										{stage[side] === stage.result && stage.source !== stage.survivor ? (
-											<span className="text-sm text-text-3">the later of the two</span>
-										) : null}
-									</div>
-								);
-							})}
+							{(["survivor", "source"] as const).map((side) => (
+								<div
+									key={side}
+									className="flex min-h-[46px] flex-wrap items-center gap-2 rounded-card bg-surface-raised px-3.5 py-1 shadow-badge app-md:pl-[42px]"
+								>
+									<StageChip stage={STAGE_KEY[stage[side]]}>{STAGE_LABEL[stage[side]]}</StageChip>
+									{stage[side] === stage.result && stage.source !== stage.survivor ? (
+										<span className="text-sm text-text-3">the later of the two</span>
+									) : null}
+								</div>
+							))}
 						</div>
 					) : null}
 					{other.map(renderField)}
@@ -453,7 +450,7 @@ function PairReview({
 												loading={loading}
 												onClick={() => onKeep(source.personId)}
 											>
-												{swapLabel}
+												{keepLabel(review)}
 											</Button>
 										) : null}
 									</li>
