@@ -245,7 +245,7 @@ function SearchBox({ go }: { go: (q: PeopleQuery, replace?: boolean) => void }) 
 	);
 }
 
-export function DirectorySummary({ summary }: { summary: Summary }) {
+function DirectorySummary({ summary }: { summary: Summary }) {
 	const { stages, additions, overdue, noContact, recentDays } = summary;
 	const total = STAGES.reduce((n, s) => n + (stages[s] ?? 0), 0);
 	const metrics = [

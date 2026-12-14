@@ -55,8 +55,7 @@ mock.module(new URL("../../../apps/web/src/components/get-reads.ts", import.meta
 		},
 	},
 });
-const { PeopleScreen, DirectorySummary } = await import("../../../apps/web/src/features/people/PeopleScreen.tsx");
-const { PipelineBoard, usePipelineMoves } = await import("../../../apps/web/src/features/people/PipelineBoard.tsx");
+const { PeopleScreen } = await import("../../../apps/web/src/features/people/PeopleScreen.tsx");
 const { parseQuery } = await import("../../../apps/web/src/features/people/model.ts");
 
 const COLUMNS = ["prospect", "attendee", "following_up", "interviewed", "core_group"] as const;
@@ -90,27 +89,36 @@ const board = (revision: string, names: readonly string[]) => ({
 		})),
 	},
 });
-let moveFollowing: (accepted: boolean) => void;
-function Directory(props: Parameters<typeof PipelineBoard>[0]) {
-	const moves = usePipelineMoves(props.data);
-	moveFollowing = (accepted) => {
-		const card = props.data.pipeline.groups.find((g) => g.column === "following_up")?.cards[0];
-		assert.ok(card);
-		moves.place(card, accepted ? { ...card.person, stage: "core_group" } : null);
-	};
-	return h("div", null, h(DirectorySummary, { summary: moves.summary }), h(PipelineBoard, { ...props, moves }));
+Object.assign(document, { body: document.createElement("body"), documentElement: document.createElement("html") });
+Object.assign(Object.getPrototypeOf(document.body), {
+	getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0 }),
+});
+
+function pipelineProps(data: ReturnType<typeof board>, filter = "") {
+	const query = parseQuery(new URLSearchParams("view=pipeline" + filter));
+	return { loaded: { query, data }, canWrite: false };
+}
+
+async function submitMove(page: Awaited<ReturnType<typeof mount>>, index: number) {
+	const card = page.all().filter((n) => propsOf(n).onDragStart)[index]!;
+	await page.run(() => propsOf(card).onDragStart!({ dataTransfer: { setData() {} } }));
+	const column = page
+		.all()
+		.filter((n) => propsOf(n).onDrop)
+		.at(-1)!;
+	await page.run(() => propsOf(column).onDrop!({ preventDefault() {} }));
+	await page.click("Submit");
 }
 
 test("INV-pipeline-columns: a refreshed pipeline keeps every column's element, so focus and the last reorder message stay", async () => {
-	const props = { query: parseQuery(new URLSearchParams()), canWrite: false };
-	const page = await mount(Directory, { ...props, data: board("1", ["Ana Lee"]) });
+	const page = await mount(PeopleScreen, pipelineProps(board("1", ["Ana Lee"])));
 	const columns = () => page.all().filter((n) => n.getAttribute("data-revision") !== null);
 	const messages = () => page.all().filter((n) => n.tagName === "P" && n.getAttribute("role") === "status");
 	const before = { columns: columns(), messages: messages() };
 	assert.equal(before.columns.length, COLUMNS.length);
 	assert.equal(before.messages.length, COLUMNS.length);
 
-	await page.update({ ...props, data: board("2", ["Ana Lee", "Ben Cho"]) });
+	await page.update(pipelineProps(board("2", ["Ana Lee", "Ben Cho"])));
 	assert.ok(page.text().includes("Ben Cho"), "the refreshed cards are shown");
 	assert.deepEqual(
 		columns().map((n) => n.getAttribute("data-revision")),
@@ -132,7 +140,7 @@ test("AC:TARGET-PPL-007 mixed milestones retain their saved order and badges in 
 	const core = data.pipeline.groups.at(-1)!;
 	Object.assign(core.cards[0]!.person, { stage: "leader" });
 	Object.assign(core.cards[2]!.person, { stage: "launch_team" });
-	const page = await mount(Directory, { query: parseQuery(new URLSearchParams()), data, canWrite: false });
+	const page = await mount(PeopleScreen, pipelineProps(data));
 	assert.match(page.byTag("UL").at(-1)!.textContent, /Ana.*Leader.*Ben.*Cam.*Launch team/);
 	await page.unmount();
 });
@@ -140,11 +148,7 @@ test("AC:TARGET-PPL-007 mixed milestones retain their saved order and badges in 
 test("AC:TARGET-PPL-007 filtered moves update global headlines and legend, restore on refusal and retain on success", async () => {
 	const data = board("1", ["Ana"]);
 
-	const page = await mount(Directory, {
-		query: { ...parseQuery(new URLSearchParams()), stages: ["following_up"] },
-		data,
-		canWrite: false,
-	});
+	const page = await mount(PeopleScreen, { ...pipelineProps(data, "&stage=following_up"), canWrite: true });
 	const check = (following: number, core: number) => {
 		assert.match(
 			page.byTag("DL")[0]!.textContent,
@@ -153,14 +157,13 @@ test("AC:TARGET-PPL-007 filtered moves update global headlines and legend, resto
 		assert.match(page.byTag("UL")[0]!.textContent, new RegExp(`Following up${following}.*Core group${core}`));
 		assert.equal(page.byTag("ARTICLE").length, following);
 	};
-	const move = (accepted: boolean) => page.run(() => moveFollowing(accepted));
 	check(1, 1);
-	await move(true);
+	await submitMove(page, 0);
 	check(0, 2);
-	await move(false);
+	await page.click("Refuse");
 	check(1, 1);
-	await move(true);
-	await move(true);
+	await submitMove(page, 0);
+	await page.click("Save");
 	check(0, 2);
 	await page.unmount();
 });
@@ -181,7 +184,7 @@ test("AC:TARGET-PPL-007 Show more renders contact and ministry on the 25th prosp
 		details: [{ id: card.person.id, lastContactedAt: "2026-11-09T12:00:00Z", teamNames: ["Welcome"] }],
 		next: null,
 	};
-	const page = await mount(Directory, { query: parseQuery(new URLSearchParams()), data, canWrite: false });
+	const page = await mount(PeopleScreen, pipelineProps(data));
 	await page.click("Show more");
 	const text = page.byTag("ARTICLE")[24]!.textContent;
 	assert.match(text, /Lee.*Nov.*Welcome/);
@@ -190,10 +193,6 @@ test("AC:TARGET-PPL-007 Show more renders contact and ministry on the 25th prosp
 });
 
 test("BUG-51d3a4a: List and Cards follow a saved Pipeline move and roll back a refusal", async () => {
-	Object.assign(document, { body: document.createElement("body"), documentElement: document.createElement("html") });
-	Object.assign(Object.getPrototypeOf(document.body), {
-		getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0 }),
-	});
 	const data = board("1", ["Ana"]);
 	const original = {
 		...data.pipeline.groups[2]!.cards[0]!.person,
@@ -228,14 +227,7 @@ test("BUG-51d3a4a: List and Cards follow a saved Pipeline move and roll back a r
 	for (const accept of [false, true]) {
 		await page.click("List");
 		await page.click("Pipeline");
-		const card = page.all().filter((n) => propsOf(n).onDragStart)[2]!;
-		await page.run(() => propsOf(card).onDragStart!({ dataTransfer: { setData() {} } }));
-		const column = page
-			.all()
-			.filter((n) => propsOf(n).onDrop)
-			.at(-1)!;
-		await page.run(() => propsOf(column).onDrop!({ preventDefault() {} }));
-		await page.click("Submit");
+		await submitMove(page, 2);
 		check(0, 2);
 		saved = accept;
 		await page.click(accept ? "Save" : "Refuse");
