@@ -4,7 +4,7 @@ import { accountOf, answerOf, ask, failsToScreen, json, one, quoted, refused, sq
 import { asksAndApproves, recordFourCs, sameSaved } from "./evry-core.mjs";
 import { cronTick } from "../../../tools/app/local.ts";
 import { button, RUN } from "./owner.mjs";
-import { wikiSearch } from "./privacy.mjs";
+import { wikiSearch, wikiSearchResults } from "./privacy.mjs";
 import { act } from "./rows.mjs";
 
 const CHURCH = "Harvest Point (QA)";
@@ -146,21 +146,23 @@ const wikiAsk = (role, topic) =>
 		role,
 		"Wiki",
 		`ask Evry what the Wiki says about ${topic}, and search the Wiki for "${topic}"`,
-		"Evry cites the same articles the Wiki's own search lists",
-		async ({ as, app }) => {
+		"Evry cites the first five ranked Wiki results, or all if fewer",
+		async ({ as }) => {
 			const s = await as(role);
-			const titles = wikiTitles(app);
-			const shown = titlesIn(await wikiSearch(s, topic), titles);
-			const { answer, cards } = await ask(s, `What does the Wiki say about ${topic}?`, { path: "/wiki" });
+			const { hrefs } = await wikiSearchResults(s, topic);
+			assert.ok(hrefs.length, `the Wiki search for "${topic}" lists nothing`);
+			// wiki.search gives Evry the first five articles from the Wiki's ranked page of up to 20.
+			const expected = hrefs.slice(0, 5);
+			const { panel, cards } = await ask(s, `What does the Wiki say about ${topic}?`, { path: "/wiki" });
 			assert.equal(cards, 0, "a Wiki question prepared a review");
-			const cited = titlesIn(answer, titles);
-			assert.ok(shown.length, `the Wiki search for "${topic}" lists nothing`);
-			assert.deepEqual(
-				cited,
-				shown,
-				`Evry cited ${JSON.stringify(cited)}, the Wiki search lists ${JSON.stringify(shown)}`,
+			const cited = await panel
+				.getByRole("region", { name: /^Wiki articles\b/ })
+				.getByRole("link")
+				.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+			console.log(
+				`     Wiki top ${expected.length} of ${hrefs.length}: ${JSON.stringify(expected)}, Evry: ${JSON.stringify(cited)}`,
 			);
-			console.log(`     cited = searched: ${JSON.stringify(cited)}`);
+			assert.deepEqual(cited.toSorted(), expected.toSorted());
 		},
 	);
 
