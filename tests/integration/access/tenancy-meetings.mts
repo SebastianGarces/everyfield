@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { frozenClock, instant } from "../../../packages/contracts/src/common/index.ts";
 import { sql } from "../../../packages/db/src/query.ts";
 import {
 	attendanceReader,
@@ -7,6 +8,7 @@ import {
 	meetingsReader,
 	meetingsWriter,
 	previewMeetingsWrite,
+	readVisionReminders,
 	rosterReader,
 	venuesReader,
 	venuesWriter,
@@ -97,6 +99,12 @@ export async function seedMeetings(t: Tenancy) {
 			}),
 		),
 	);
+	await schedule({
+		type: "vision_meeting",
+		title: `${MARK} upcoming vision night`,
+		date: "2027-03-14",
+		guests: [a.blair],
+	});
 	a.teamMeeting = (
 		await schedule({ type: "team_meeting", teamId: a.team, title: `${MARK} team night`, date: occurredOn })
 	).id;
@@ -129,6 +137,15 @@ export function meetingsCases(t: Tenancy, who: TenancyOwner) {
 			)
 		)[0];
 	return [
+		tenancyCase(
+			"meetings:readVisionReminders",
+			() => readVisionReminders(db, who.actor, frozenClock(instant.parse("2027-03-14T17:00:00.000Z"))),
+			{
+				value: [],
+				control: (value) =>
+					assert.partialDeepStrictEqual(value, [{ title: `${MARK} upcoming vision night`, pending: 1 }]),
+			},
+		),
 		m("list", () => meetingsReader.list(db, who.actor, {}), { value: { items: [], page: 1, total: 0, next: null } }),
 		m("get", () => meetingsReader.get(db, who.actor, meeting), { value: { status: "unavailable" }, echo: [a.vision] }),
 		m("hasHistory", () => meetingsReader.hasHistory(db, who.actor, {}), {
