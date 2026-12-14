@@ -28,7 +28,6 @@ import {
 	columnOf,
 	isFiltered,
 	listRequest,
-	moveInOrder,
 	STAGE_KEY,
 	STAGE_LABEL,
 	STAGES,
@@ -208,19 +207,12 @@ function Column({
 	const [said, setSaid] = useState("");
 	const filtered = isFiltered(query);
 	const complete = !filtered && !more_.next && cards.length <= 100;
-	async function reorder(card: CardData, direction: "up" | "down") {
-		const lane = cards.filter((c) => c.person.stage === card.person.stage);
-		const ordered = moveInOrder(
-			lane.map((c) => c.person.id),
-			card.person.id,
-			direction,
-		);
-		const ids = cards.filter((c) => c.person.id !== card.person.id).map((c) => c.person.id);
-		const target = ordered.indexOf(card.person.id);
-		const neighbor = ordered[direction === "up" ? target + 1 : target - 1];
+	async function reorder(card: CardData, direction: "up" | "down", lane: CardData[]) {
+		const neighbor = lane[lane.indexOf(card) + (direction === "up" ? -1 : 1)];
 		if (!neighbor) return;
-		ids.splice(ids.findIndex((id) => id === neighbor) + (direction === "down" ? 1 : 0), 0, card.person.id);
-		const at = ids.indexOf(card.person.id);
+		const ids = cards.filter((c) => c.person.id !== card.person.id).map((c) => c.person.id);
+		const at = ids.indexOf(neighbor.person.id) + (direction === "down" ? 1 : 0);
+		ids.splice(at, 0, card.person.id);
 		const input = { column: group.column, personId: card.person.id, afterId: ids[at - 1] ?? null };
 		const rev = order.saved.revision;
 		setPending({ from: group, ids });
@@ -303,7 +295,7 @@ function Column({
 															<MoveMenu
 																card={card}
 																onMove={onMove}
-																onReorder={complete && order.pending === null ? (d) => reorder(card, d) : null}
+																onReorder={complete && order.pending === null ? (d) => reorder(card, d, lane) : null}
 																why={filtered ? "Clear filters to reorder" : "Show the whole column to reorder"}
 																first={card === lane[0]}
 																last={card === lane.at(-1)}

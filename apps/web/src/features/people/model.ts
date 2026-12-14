@@ -208,18 +208,6 @@ export function withEntry<E extends { id: string }, A extends { items: E[]; next
 	return { status: "ok", value: { ...list, items: [entry, ...list.items] } };
 }
 
-export function moveInOrder(ids: readonly string[], id: string, direction: "up" | "down"): string[] {
-	const from = ids.indexOf(id),
-		to = direction === "up" ? from - 1 : from + 1;
-	const moving = ids[from];
-	const other = ids[to];
-	if (moving === undefined || other === undefined) return [...ids];
-	const next = [...ids];
-	next[from] = other;
-	next[to] = moving;
-	return next;
-}
-
 export function columnOf(stage: StageValue): ColumnValue {
 	return stage === "launch_team" || stage === "leader" ? "core_group" : stage;
 }
