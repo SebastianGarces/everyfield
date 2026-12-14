@@ -187,7 +187,7 @@ function OwnVersions({ documentId }: { documentId: string }) {
 	const shown = chosen ?? current;
 	return (
 		<section aria-label="Version history" className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_300px]">
-			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:bg-surface lg:p-3">
+			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:self-start lg:bg-surface lg:p-3">
 				<VersionList
 					heading="Saved versions"
 					noun="Version"
@@ -211,7 +211,7 @@ function OwnVersions({ documentId }: { documentId: string }) {
 function OwnVersion({ documentId, version, current }: { documentId: string; version: number; current: boolean }) {
 	const read = useRead(versions, documentId, version);
 	return (
-		<div className="flex min-w-0 flex-col gap-3 bg-canvas p-6 [&_.ef-paper]:min-h-[800px]">
+		<div className="flex min-w-0 flex-col gap-3 bg-canvas p-3 lg:p-6 lg:[&_.ef-paper]:min-h-[800px]">
 			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 				<p role="status" className="text-sm text-text-2">
 					<span className="font-semibold text-ink tabular-nums">Version {version}</span>

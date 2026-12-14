@@ -250,6 +250,15 @@ export function EditorToolbar({
 								{t.label}
 							</DropdownMenuItem>
 						))}
+						{!church ? (
+							<DropdownMenuItem
+								className={MENU_ITEM}
+								disabled={!s.insertable.divider}
+								onSelect={() => insertBlock(editor, "divider")}
+							>
+								Divider
+							</DropdownMenuItem>
+						) : null}
 					</DropdownMenuContent>
 				</DropdownMenu>
 				{church ? (
@@ -295,17 +304,18 @@ export function EditorToolbar({
 					</ToolbarGroup>
 				</>
 			) : null}
-			<ToolbarSeparator />
-			<ToolbarGroup>
-				<Action
-					editor={editor}
-					label="Divider"
-					icon={SeparatorHorizontalIcon}
-					disabled={!s.insertable.divider}
-					run={() => insertBlock(editor, "divider")}
-				/>
-				{church ? (
-					<>
+			{church ? (
+				<>
+					<ToolbarSeparator />
+					<ToolbarGroup>
+						<Action
+							editor={editor}
+							label="Divider"
+							icon={SeparatorHorizontalIcon}
+							disabled={!s.insertable.divider}
+							run={() => insertBlock(editor, "divider")}
+						/>
+
 						<Action
 							editor={editor}
 							label="Spacer"
@@ -320,9 +330,9 @@ export function EditorToolbar({
 							disabled={!s.insertable.pageBreak}
 							run={() => insertBlock(editor, "pageBreak")}
 						/>
-					</>
-				) : null}
-			</ToolbarGroup>
+					</ToolbarGroup>
+				</>
+			) : null}
 			<ToolbarSeparator />
 			<ToolbarGroup>
 				{church ? (
@@ -451,7 +461,6 @@ export function EditorToolbar({
 								onMouseDown={(event) => event.preventDefault()}
 							>
 								{glyph(Add01Icon)}
-								<span>Insert</span>
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent portal align="start" aria-label="Insert block" collisionPadding={8}>
@@ -466,33 +475,46 @@ export function EditorToolbar({
 									{k.label}
 								</DropdownMenuItem>
 							))}
+							<DropdownMenuItem className={MENU_ITEM} disabled={!s.up} onSelect={() => moveBlock(editor, -1)}>
+								Move block up
+							</DropdownMenuItem>
+							<DropdownMenuItem className={MENU_ITEM} disabled={!s.down} onSelect={() => moveBlock(editor, 1)}>
+								Move block down
+							</DropdownMenuItem>
+							<DropdownMenuItem className={MENU_ITEM} disabled={!s.hasBlock} onSelect={() => deleteBlock(editor)}>
+								Delete block
+							</DropdownMenuItem>
 						</DropdownMenuContent>
 					</DropdownMenu>
 				)}
-				<Action
-					editor={editor}
-					label="Move block up"
-					icon={ArrowUp01Icon}
-					shortcutKeys="mod+alt+up"
-					disabled={!s.up}
-					run={() => moveBlock(editor, -1)}
-				/>
-				<Action
-					editor={editor}
-					label="Move block down"
-					icon={ArrowDown01Icon}
-					shortcutKeys="mod+alt+down"
-					disabled={!s.down}
-					run={() => moveBlock(editor, 1)}
-				/>
-				<Action
-					editor={editor}
-					label="Delete block"
-					icon={Delete02Icon}
-					shortcutKeys="mod+alt+backspace"
-					disabled={!s.hasBlock}
-					run={() => deleteBlock(editor)}
-				/>
+				{church ? (
+					<>
+						<Action
+							editor={editor}
+							label="Move block up"
+							icon={ArrowUp01Icon}
+							shortcutKeys="mod+alt+up"
+							disabled={!s.up}
+							run={() => moveBlock(editor, -1)}
+						/>
+						<Action
+							editor={editor}
+							label="Move block down"
+							icon={ArrowDown01Icon}
+							shortcutKeys="mod+alt+down"
+							disabled={!s.down}
+							run={() => moveBlock(editor, 1)}
+						/>
+						<Action
+							editor={editor}
+							label="Delete block"
+							icon={Delete02Icon}
+							shortcutKeys="mod+alt+backspace"
+							disabled={!s.hasBlock}
+							run={() => deleteBlock(editor)}
+						/>
+					</>
+				) : null}
 				{!church || s.region ? null : (
 					<WrapAction
 						editor={editor}

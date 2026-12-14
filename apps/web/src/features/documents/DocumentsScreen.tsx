@@ -456,15 +456,15 @@ export function DocumentsScreen({
 				subtitle="Print-ready templates from the Playbook, filled in with your church's details."
 				actions={
 					<>
-						{written ? <WrittenLink written={written} /> : null}
 						{written === "church" ? (
-							<Button variant="secondary" asChild>
+							<Button variant="ghost" asChild>
 								<IntentLink href="/documents/church">
 									<Icon icon={Folder01Icon} size={18} />
 									Church documents
 								</IntentLink>
 							</Button>
 						) : null}
+						{written ? <WrittenLink written={written} /> : null}
 						<Button variant="secondary" asChild>
 							<a href="#saved" data-scroll="instant">
 								<Icon icon={Clock01Icon} size={18} />
@@ -604,7 +604,7 @@ export function DocumentsScreen({
 						</div>
 					)}
 				</div>
-				<aside ref={landWhenLinked} id={PANEL_ID} className="scroll-mt-20 lg:sticky lg:top-[100px] min-w-0">
+				<aside ref={landWhenLinked} id={PANEL_ID} className="scroll-mt-20 min-w-0 lg:sticky lg:top-[100px]">
 					<Card className="gap-4">
 						{selected && activeFormat ? (
 							<TemplatePanel
@@ -776,14 +776,10 @@ function TemplatePanel({
 								: SOURCE_LABEL.override;
 					const invalid = field.required && missing.includes(field.key);
 					return (
-						<Field
-							key={field.key}
-							label={field.label}
-
-							error={invalid ? fieldError(field.key, field.label) : undefined}
-						>
+						<Field key={field.key} label={field.label} error={invalid ? fieldError(field.key, field.label) : undefined}>
 							<Input
 								value={value}
+								boxClassName="h-10"
 								trailing={shown ? <Tag tone="green">{shown}</Tag> : null}
 								maxLength={MERGE_VALUE_MAX}
 								onChange={(event) => onDraft(field.key, event.target.value)}
@@ -808,18 +804,24 @@ function TemplatePanel({
 					Preview uses the church name, the pastor, and the launch date. This account has no current church seat.
 				</p>
 			)}
-			<div className="flex flex-wrap justify-between gap-3">
+			{canPreview && make === "save" ? (
+				<Button
+					className="self-start"
+					variant="secondary"
+					loading={saving}
+					disabled={!ready || !canStore}
+					onClick={onSave}
+				>
+					Save for your church
+				</Button>
+			) : null}
+			<div className="flex flex-wrap justify-between gap-2 pt-3">
 				<Button size="sm" variant="secondary" loading={busy} disabled={!ready} onClick={onPreview}>
 					{preview.kind === "pdf" ? "Update preview" : "Preview"}
 				</Button>
 				<Button size="sm" variant="primary" icon={Download01Icon} loading={busy} disabled={!ready} onClick={onDownload}>
 					Download {FORMAT_LABEL[format]}
 				</Button>
-				{canPreview && make === "save" ? (
-					<Button variant="secondary" loading={saving} disabled={!ready || !canStore} onClick={onSave}>
-						Save for your church
-					</Button>
-				) : null}
 			</div>
 			{make === "both" ? (
 				<section aria-labelledby="make-heading" className="flex flex-col gap-3 border-t border-line pt-4">

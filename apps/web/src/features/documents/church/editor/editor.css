@@ -946,6 +946,13 @@
 	--tok-border: var(--paper-line);
 }
 
+@container (width < 480px) {
+	.ef-native .ef-paper {
+		--ef-paper-pad: 20px;
+		padding-block: 18px;
+	}
+}
+
 .ef-paper span.ef-read-head {
 	display: block;
 	cursor: default;

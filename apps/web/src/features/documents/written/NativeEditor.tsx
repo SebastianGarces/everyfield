@@ -178,7 +178,7 @@ export default function NativeEditor({
 	return (
 		<EditorContext.Provider value={editorContext}>
 			<div className="flex flex-col gap-4" {...leaveHoldMark(changed)}>
-				<h2 className="font-title text-title-lg leading-[1.2] text-ink wrap-anywhere">
+				<h2 className="font-display text-title-lg leading-[1.15] text-ink wrap-anywhere">
 					{title.trim() || (saved.id ? saved.title : "New document")}{" "}
 					{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
 				</h2>
@@ -334,7 +334,7 @@ export default function NativeEditor({
 										<Input
 											placeholder="New document"
 											boxClassName="bg-transparent px-0 shadow-none"
-											className="font-display text-[34px] font-medium text-ink-fixed"
+											className="font-display text-[34px] font-medium text-ink-fixed max-sm:text-title-lg"
 											ref={doc && !moved?.titleFocused ? undefined : focusOnMount}
 											value={title}
 											maxLength={200}
