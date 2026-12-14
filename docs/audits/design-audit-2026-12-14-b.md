@@ -8,7 +8,7 @@ The largest structural differences start inside the frame. Documents gives a ful
 
 On Documents, the unfocused input has the same white fill and 1 px `rgba(22,30,46,.13)` edge on both sides. Compositing over white gives approximately `#E1E2E4`, about 1.3× against white. The weak edge is present in the reference too. Focus differs. The Attestations totals retain the reference `#FAFBFC` face, 1 px white at .85, inset edge and two drop shadows. Their dimensions and gutters differ. The dark card face there is `#161A1F`. The template cards use a different surface. See the individual rows before changing shared tokens.
 
-37 page patterns · 343 app captures per theme · 63 HTML captures per theme · 154 comparisons · 7430 rows (7273 drift, 94 wiring-only, 63 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
+37 page patterns · 343 app captures per theme · 63 HTML captures per theme · 146 scored comparisons · 40 context comparisons · 7361 rows (7200 drift, 94 wiring-only, 67 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
 
 ## Reading the evidence
 
@@ -96,7 +96,7 @@ The HTML has ten relevant page switches. Documents has one special written subro
 
 The score register doubles as the screenshot index. Pairs start at scroll 0 except for the offsets listed here and under What is comparable. Below offsets in CSS pixels are Documents 715, written 275, Wiki editor 380, Launch 1000, attestations 580 and plant 545, matched on both sides. End keys are supplemental views at each page's own end, outside the score. Some controls scroll themselves into view. Dialog comparisons use the foreground at its native position. The reference Link command scrolls to the selection, so Dlink records that state and `DlinkTop` records the matched top offset.
 
-For reproducibility run `node "$E/score.cjs"` from the pinned worktree with E set to the evidence directory. The script uses sharp and the saved originals. For each non-overlapping 12 × 12 tile anchored at (0, 0), count exact RGB triples on each side after exclusions. Sum the smaller count for each color across all tiles, divide by the number of included pixels and multiply by 100. A partial tile uses its actual size. This structural pixel measure allows glyphs to move within a small tile, less than a typical body line, without forgiving a moved row or changed surface. Color tolerance is zero. Text, names and counts still affect the result. No data rectangle is erased. Strict raw agreement is 100 × same-coordinate exact RGB matches / included pixels. Red marks raw mismatches, charcoal matches, slate exclusions. A small scrim tint change can therefore depress the score across the entire viewport.
+For reproducibility run `node "$E/score.cjs"` from the pinned worktree with E set to the evidence directory. The script uses sharp and the saved originals. For each non-overlapping 12 × 12 tile anchored at (0, 0), count exact RGB triples on each side after exclusions. Sum the smaller count for each color across all tiles, divide by the number of included pixels and multiply by 100. A partial tile uses its actual size. This structural pixel measure allows glyphs to move within a small tile, less than a typical body line, without forgiving a moved row or changed surface. Color tolerance is zero. Text, names and counts still affect the result. Names and counts for supported metrics remain in the comparison. Strict raw agreement is 100 × same-coordinate exact RGB matches / included pixels. Red marks raw mismatches, charcoal matches, slate exclusions. A small scrim tint change can therefore depress the score across the entire viewport.
 
 The exclusions column gives exact shared rectangles as x, y, width, height in pixels, half-open, in addition to the prototype dock measured from the HTML nav.doc-dock box. The dock is usually `278,832,869,50` or `278,817,869,50`. The local scores.json lists every rectangle, included pixel count, raw matches and unmatched tile counts. Exclusions cover the prototype simulation strip, unavailable controls and unbacked elements listed below. No wiring gap is intentionally excluded. The score includes existing functions even when their presentation is conditional. At least 90% in both modes is the target. N/A means no corresponding rendered screen or state, a supplemental scroll, or a reference-only prototype, never a pass. There is no replacement score from an unrelated screen.
 
@@ -114,9 +114,29 @@ The following comparisons are context only. Their HTML sides have different inte
 
 |Keys|Reference|Reason for N/A|
 |---|---|---|
+|launch, `launchAdmin`, mlaunch, team|Dlaunch|No date. The HTML only shows Scheduled. Use schedule for the dated baseline and `scheduleBelow` for the lower view.|
 |intel, failure, later|Dintel|First assessment pending or failed. No published result to compare.|
 |active, `niRun`, `emptyAssess`, nintel, portfolio, region, state, country, scope|Dni|No run, unresolved geography or insufficient shared results. No corresponding pattern in those captures.|
 |answer, update, `answerEdit`, `signalHistory`|Danswer|The prototype opens on Yes with Save enabled. The app requires a new choice. See yes and `historySelected` for aligned selections.|
+
+### Launch date and role differences
+
+The following state differences explain the unscored pairs in both themes. They require no fix. `LaunchScreen.tsx` selects the date actions by management access and date at lines 159–177 and the empty countdown message at lines 296–298. The HTML has Move date and Record outcome. With no date, the countdown gives way to No launch date yet. The independent shell and layout differences remain in the findings.
+
+|App key|Element|Scheduled HTML|No date in app|Evidence|
+|---|---|---|---|---|
+|launch|Header date control|Move date|Set Launch Sunday with calendar at `1204,170,195,44`|`shots/launch-light-pair.png`|
+|`launchAdmin`|Header date control|Move date|Set Launch Sunday with calendar at `1204,170,195,44`|`shots/launchAdmin-light-pair.png`|
+|team|Header date control|Move date|Set Launch Sunday with calendar at `1204,170,195,44`|`shots/team-light-pair.png`|
+|launch|Gradient card action|Open run sheet|Second Set Launch Sunday with arrow at `136,468,195,44`|`shots/launch-light-pair.png`|
+|`launchAdmin`|Gradient card action|Open run sheet|Second Set Launch Sunday with arrow at `136,468,195,44`|`shots/launchAdmin-light-pair.png`|
+|team|Gradient card action|Open run sheet|Second Set Launch Sunday with arrow at `136,468,195,44`|`shots/team-light-pair.png`|
+|mlaunch|Header date control|Move date|Member cannot set the date|`shots/mlaunch-light-pair.png`|
+|mlaunch|Gradient card action|Open run sheet|Owner or Admin guidance with no date button|`shots/mlaunch-light-pair.png`|
+|launch|Readiness|Totals and tasks|Guidance until milestones exist|`shots/launch-light-pair.png`|
+|`launchAdmin`|Readiness|Totals and tasks|Guidance until milestones exist|`shots/launchAdmin-light-pair.png`|
+|mlaunch|Readiness|Totals and tasks|Guidance until milestones exist|`shots/mlaunch-light-pair.png`|
+|team|Readiness|4 of 9 milestones and 13 of 23 tasks|Existing plan retains 2 of 9 and 0 of 3 despite having no date|`shots/team-light-pair.png`|
 
 ### Attestation interaction and fixture differences
 
@@ -162,6 +182,10 @@ The directory has a real wiring gap. In packages/contracts/src/oversight/index.t
 For duplicate review the two synthetic records share an email and disagree on name. The sequence is `dupPairs` → `dupOpen` → `dupCompare` → `dupReady` → `dupMerged` → `dupUndo`. `dupError` interrupts review and `dupMergeError` interrupts submission. `dupBlocked` uses two linked records. `dupEqual` shows equal fields. Staff creation and revocation follow `earlyCreated` → `earlyList` → `earlyConfirm` → `earlyRevoked`. `earlyRevokeError` interrupts confirmation before `earlyAfterRetry` completes the revoke. The local invitations were revoked. The second theme can show the earlier revoked row. These workflows have no organization or staff counterpart in the prototype.
 
 Upload validation covers unsupported extensions, macros, size, empty content and a damaged file. `uploadFail` interrupts signing. `uploadSaving` and `uploadUnconfirmed` follow a completed transfer with delayed and then lost confirmation. `saveFail` preserves the edited written title. `wikiSaveError` preserves the draft. The interrupted feedback and evidence reads use the actual failure UI. These are separate N/A states. The scripts exercise the visible outcomes with synthetic data and browser request interruption. They do not simulate every server refusal or race.
+
+For plant, `senderPlant`, `plantIndirect` and `plantBelow` the People card is still scored. Only the unsupported headline number and its committed adults and growth caption are additionally excluded. The two rectangles come from the HTML span boxes in each theme, shifted up 545 px for `plantBelow`. The app total of 14, card edges, stage bar and stage legend remain in scope. The oversight contract exposes total and `byStage` in `peopleCounts`, without age-qualified commitment or its history.
+
+Page subtitle measurements require the active page heading and its aligned subtitle eight pixels below it. Member banners are separate. Scrolled views compare the visible content. The factor heading and legend are visible at the top scroll position in Dintel and have scrolled behind the fixed header in Dfactor.
 
 ### Scores and paired evidence
 
@@ -209,11 +233,7 @@ Each score cell shows structural %, then raw %. Pass requires 90% structural. Ea
 |editorial|Dedit|47.26 / 46.31|48.72 / 47.94|below|dock only|
 |hide|Dhide|3.19 / 2.60|13.00 / 10.91|below|dock only|
 |publish|Dpublish|1.07 / 0.47|10.21 / 8.02|below|dock only|
-|`launchAdmin`|Dlaunch|60.13 / 58.75|61.23 / 60.05|below|`136,528,171,44`|
 |schedule|Dlaunch|59.93 / 58.45|61.14 / 59.89|below|`136,528,171,44`|
-|launch|Dlaunch|60.63 / 59.32|61.72 / 60.60|below|`136,528,171,44`|
-|mlaunch|Dlaunch|54.40 / 51.73|55.76 / 53.57|below|`136,528,171,44`|
-|team|Dlaunch|59.84 / 58.31|61.05 / 59.71|below|`136,528,171,44`|
 |current|Dintel|38.01 / 37.45|38.43 / 37.91|below|`995,148,184,44`|
 |`currentFactors`|Dfactor|30.53 / 29.79|32.05 / 31.42|below|dock only|
 |changes|Dfactor|44.65 / 43.81|46.11 / 45.26|below|dock only|
@@ -228,9 +248,9 @@ Each score cell shows structural %, then raw %. Pass requires 90% structural. Ea
 |net|Dnet|42.77 / 42.01|43.66 / 42.91|below|`1246,148,153,44` + `763,283,308,139`|
 |hill|Dnet|42.81 / 42.03|43.67 / 42.92|below|`1246,148,153,44` + `763,283,308,139`|
 |send|Dnet|43.37 / 42.66|44.27 / 43.55|below|`1246,148,153,44` + `763,283,308,139`|
-|plant|Dplant|61.56 / 60.28|63.02 / 61.92|below|`1261,179,138,44` + `106,249,783,259`|
-|`senderPlant`|Dplant|61.60 / 60.33|63.07 / 61.99|below|`1261,179,138,44` + `106,249,783,259`|
-|`plantIndirect`|Dplant|61.56 / 60.29|63.01 / 61.94|below|`1261,179,138,44` + `106,249,783,259`|
+|plant|Dplant|61.51 / 60.23|62.98 / 61.89|below|`1261,179,138,44` + `106,249,783,259` + `135,641,41,40` + `188,656,197,25`|
+|`senderPlant`|Dplant|61.55 / 60.28|63.03 / 61.95|below|`1261,179,138,44` + `106,249,783,259` + `135,641,41,40` + `188,656,197,25`|
+|`plantIndirect`|Dplant|61.51 / 60.25|62.97 / 61.90|below|`1261,179,138,44` + `106,249,783,259` + `135,641,41,40` + `188,656,197,25`|
 |patterns|Dni|36.37 / 35.34|37.83 / 36.99|below|`1246,148,153,44` + `309,701,129,44`|
 |`patternState`|Dni|36.38 / 35.35|37.82 / 36.98|below|`1246,148,153,44` + `309,701,129,44`|
 |`patternCountry`|Dni|36.39 / 35.36|37.83 / 36.99|below|`1246,148,153,44` + `309,701,129,44`|
@@ -244,7 +264,7 @@ Each score cell shows structural %, then raw %. Pass requires 90% structural. Ea
 |`writtenBelow`|`DwriteBelow`|43.51 / 43.32|41.01 / 40.84|below|`621,570,624,153` + `621,777,624,123`|
 |`scheduleBelow`|`DlaunchBelow`|68.15 / 66.72|68.90 / 67.63|below|dock only|
 |`attBelow`|`DattBelow`|43.29 / 42.00|44.46 / 43.64|below|dock only|
-|`plantBelow`|`DplantBelow`|57.42 / 56.11|58.66 / 57.51|below|`981,265,418,227` + `909,512,490,256`|
+|`plantBelow`|`DplantBelow`|57.34 / 56.04|58.59 / 57.45|below|`135,96,41,40` + `188,111,197,25` + `981,265,418,227` + `909,512,490,256`|
 |`editBelow`|`DeditBelow`|42.00 / 41.45|43.05 / 42.57|below|dock only|
 
 ### App state register
@@ -375,8 +395,8 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |wikisearch|`/wiki/[[...slug]]`|owner|Input "vision"|N/A · no matching state|
 |date|`/launch`|owner|Set Launch Sunday|N/A · no matching state|
 |goal|`/launch`|owner|Set goal|N/A · no matching state|
-|launch|`/launch`|owner|Launch plan No date · No launch date yet|Dlaunch|
-|`launchAdmin`|`/launch`|admin|Launch plan No date · No launch date yet|Dlaunch|
+|launch|`/launch`|owner|Launch plan No date · No launch date yet|N/A · context Dlaunch|
+|`launchAdmin`|`/launch`|admin|Launch plan No date · No launch date yet|N/A · context Dlaunch|
 |`launchCorrect`|`/launch`|owner|Correct Launch Sunday dialog|N/A · no matching state|
 |`launchCount`|`/launch`|owner|Yes reveals guest count|N/A · no matching state|
 |`launchDebrief`|`/launch`|owner|Launched header after recording|N/A · no matching state|
@@ -396,13 +416,13 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |`launchSummary`|`/launch`|owner|Summary draft|N/A · no matching state|
 |loadinglaunch|`/launch`|owner|Loading fallback|N/A · no matching state|
 |milestone|`/launch`|`hopeEmpty`|Set-up equipment on site|N/A · no matching state|
-|mlaunch|`/launch`|member|Launch plan No date · No launch date yet|Dlaunch|
+|mlaunch|`/launch`|member|Launch plan No date · No launch date yet|N/A · context Dlaunch|
 |move|`/launch`|`hopeEmpty`|Move date|N/A · no matching state|
 |postpone|`/launch`|`hopeEmpty`|Postpone|N/A · no matching state|
 |schedule|`/launch`|`hopeEmpty`|Launch plan Scheduled · Before the launch window|Dlaunch|
 |`scheduleBelow`|`/launch`|`hopeEmpty`|Scroll 1000px|`DlaunchBelow`|
 |`scheduleEnd`|`/launch`|`hopeEmpty`|End of page|N/A · supplement|
-|team|`/launch`|`hopeOwner`|Launch plan No date · No launch date yet|Dlaunch|
+|team|`/launch`|`hopeOwner`|Launch plan No date · No launch date yet|N/A · context Dlaunch|
 |changes|`/intelligence`|owner|Strength, citation and change since previous run at 710 px|Dfactor|
 |citation|`/intelligence`|owner|Open saved Vision meeting evidence|N/A · no matching state|
 |`citationError`|`/intelligence`|owner|Evidence fetch interrupted|N/A · no matching state|
@@ -602,7 +622,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |HTML key|Hash|State|App keys or reason for N/A|
 |---|---|---|---|
 |Dactual|#/documents|First tile click|N/A · HTML interaction only|
-|Danswer|#/intelligence/attestations|Update|yes, `historySelected`, answer, update, `signalHistory`, `answerEdit`|
+|Danswer|#/intelligence/attestations|Update|yes, `historySelected`, answer (context only), update (context only), `signalHistory` (context only), `answerEdit` (context only)|
 |Darchive|#/documents/written|Archived filter|N/A · HTML interaction only|
 |Datt|#/intelligence/attestations|Plant Intelligence · Prayer|retracted, att, `ownerAtt`, `attAdmin`|
 |`DattBelow`|#/intelligence/attestations|Scroll 580px|`attBelow`|
@@ -631,9 +651,9 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |Dhide|#/wiki|Hide confirmation|hide|
 |Dhistory|#/documents/written|More actions → Version history|`ownHistory`|
 |Dhover|#/documents|Rail hover|hover|
-|Dintel|#/intelligence|Plant Intelligence · Eight critical success factors|current, intel, failure, later|
+|Dintel|#/intelligence|Plant Intelligence · Eight critical success factors|current, intel (context only), failure (context only), later (context only)|
 |`DintelEnd`|#/intelligence|End of page|N/A · supplemental scroll|
-|Dlaunch|#/launch|Scheduled launch|`launchAdmin`, schedule, launch, mlaunch, team|
+|Dlaunch|#/launch|Scheduled launch|schedule, launch (context only), `launchAdmin` (context only), mlaunch (context only), team (context only)|
 |`DlaunchBelow`|#/launch|Scroll 1000px|`scheduleBelow`|
 |`DlaunchEnd`|#/launch|End of page|N/A · supplemental scroll|
 |Dlenses|#/network/intelligence|Scroll 585px|`patternRows`|
@@ -643,7 +663,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |Dnet|#/network|Plant directory|ni, net, hill, send|
 |`DnetEnd`|#/network|End of page|N/A · supplemental scroll|
 |Dnew|#/documents/written|New document menu|N/A · HTML interaction only|
-|Dni|#/network/intelligence|Network Intelligence · Network lenses|patterns, `patternState`, `patternCountry`, `previousPattern`, active, `niRun`, `emptyAssess`, nintel, portfolio, region, state, country, scope|
+|Dni|#/network/intelligence|Network Intelligence · Network lenses|patterns, `patternState`, `patternCountry`, `previousPattern`, active (context only), `niRun` (context only), `emptyAssess` (context only), nintel (context only), portfolio (context only), region (context only), state (context only), country (context only), scope (context only)|
 |`DniEnd`|#/network/intelligence|End of page|N/A · supplemental scroll|
 |Dnone|#/documents/written|None selected|N/A · HTML interaction only|
 |Dofficial|#/documents/written|Official document|use|
@@ -1121,47 +1141,41 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mdocs-29|mdocs|Page title width|523|1000|drift|T-1037|`shots/mdocs-light-pair.png`|
 |mdocs-30|mdocs|Page title weight|500|400|drift|T-1037|`shots/mdocs-light-pair.png`|
 |mdocs-31|mdocs|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/mdocs-dark-pair.png`|
-|mdocs-32|mdocs|Subtitle x|106|150|drift|T-1038|`shots/mdocs-light-pair.png`|
-|mdocs-33|mdocs|Subtitle y|171|120|drift|T-1038|`shots/mdocs-light-pair.png`|
-|mdocs-34|mdocs|Subtitle width|523|1233|drift|T-1038|`shots/mdocs-light-pair.png`|
-|mdocs-35|mdocs|Subtitle height|22|20|drift|T-1038|`shots/mdocs-light-pair.png`|
-|mdocs-36|mdocs|Subtitle size|15px|14px|drift|T-1038|`shots/mdocs-light-pair.png`|
-|mdocs-37|mdocs|Subtitle line height|21.75px|20.3px|drift|T-1038|`shots/mdocs-light-pair.png`|
-|mdocs-38|mdocs|Subtitle color|`rgb(77, 83, 97)`|`rgb(52, 56, 67)`|drift|T-1038|`shots/mdocs-light-pair.png`|
-|mdocs-39|mdocs|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(205, 210, 218)`|drift|T-1037|`shots/mdocs-dark-pair.png`|
-|mdocs-40|mdocs|Header destination|Written documents|Church documents, written list below templates|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-41|mdocs|Written count|9 badge|No header count from documents.`listOwned`|wiring-only|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-42|mdocs|Header file glyph|Outlined sheet|Text only|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-43|mdocs|History clock|Circular arrow|Text only|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-44|mdocs|Tabs container|Content width|Stretches across template column|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-45|mdocs|All count|White selected chip with count 11|Separate shaded badge for live count|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-46|mdocs|Search alignment|Right of tabs|Next row left|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-47|mdocs|Grid tracks|Three|Two|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-48|mdocs|Grid gutter to editor|20px|Narrow gap before independent scroller|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-49|mdocs|Card surface|`#FAFBFC` / `#161A1F`|`#FFFFFF` / `#1C2026` raised|drift|T-1037|`shots/mdocs-light-pair.png`|
-|mdocs-50|mdocs|Card stroke|1px translucent white|No border width, outline via shadow|drift|T-1037|`shots/mdocs-light-pair.png`|
-|mdocs-51|mdocs|Card inset|20px vertical|12px|drift|T-1037|`shots/mdocs-light-pair.png`|
-|mdocs-52|mdocs|Card side inset|22px|12px|drift|T-1037|`shots/mdocs-light-pair.png`|
-|mdocs-53|mdocs|Selected outline|Thin dark edge within card|2px external ink ring|drift|T-1037|`shots/mdocs-light-pair.png`|
-|mdocs-54|mdocs|Thumbnail stage|248×150|355×224|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-55|mdocs|Thumbnail scale|Small paper with generous margins|Near full-height form|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-56|mdocs|Thumbnail art|Schematic with colored rule|Rendered black and green document|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-57|mdocs|Stack rotation|Loose angled stack on cards|Upright page|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-58|mdocs|Card metadata|Category above title|Title first|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-59|mdocs|File format|Right aligned on category row|Separate row under category|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-60|mdocs|Fillable flag|Absent from grid|Green tag alongside PDF|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-61|mdocs|Description|One short line or two|Extended multiline summary|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-62|mdocs|Preview alignment|Below toolbar|Starts at toolbar height|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-63|mdocs|Preview width|360px|500px|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-64|mdocs|Preview format tag|Beside heading|Below heading|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-65|mdocs|Preview scroll|Compact sticky group|Inner vertical scrollbar|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-66|mdocs|Preview stage|Small stylized page|Full document with readable fields|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-67|mdocs|Church field|Immediately under miniature|Below tall preview|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-68|mdocs|Meeting selector|Visible under church name|Template-dependent, outside first view|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-69|mdocs|Preview action|Inside first viewport|Below preview|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-70|mdocs|Download action|Inside first viewport|Below preview|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-71|mdocs|Saved history|Right column below options|Full-width after grid|drift|T-1041|`shots/mdocs-light-pair.png`|
-|mdocs-72|mdocs|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/mdocs-light-pair.png`|
+|mdocs-32|mdocs|Subtitle y|171|233|drift|T-1038|`shots/mdocs-light-pair.png`|
+|mdocs-33|mdocs|Subtitle width|523|760|drift|T-1038|`shots/mdocs-light-pair.png`|
+|mdocs-34|mdocs|Header destination|Written documents|Church documents, written list below templates|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-35|mdocs|Written count|9 badge|No header count from documents.`listOwned`|wiring-only|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-36|mdocs|Header file glyph|Outlined sheet|Text only|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-37|mdocs|History clock|Circular arrow|Text only|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-38|mdocs|Tabs container|Content width|Stretches across template column|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-39|mdocs|All count|White selected chip with count 11|Separate shaded badge for live count|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-40|mdocs|Search alignment|Right of tabs|Next row left|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-41|mdocs|Grid tracks|Three|Two|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-42|mdocs|Grid gutter to editor|20px|Narrow gap before independent scroller|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-43|mdocs|Card surface|`#FAFBFC` / `#161A1F`|`#FFFFFF` / `#1C2026` raised|drift|T-1037|`shots/mdocs-light-pair.png`|
+|mdocs-44|mdocs|Card stroke|1px translucent white|No border width, outline via shadow|drift|T-1037|`shots/mdocs-light-pair.png`|
+|mdocs-45|mdocs|Card inset|20px vertical|12px|drift|T-1037|`shots/mdocs-light-pair.png`|
+|mdocs-46|mdocs|Card side inset|22px|12px|drift|T-1037|`shots/mdocs-light-pair.png`|
+|mdocs-47|mdocs|Selected outline|Thin dark edge within card|2px external ink ring|drift|T-1037|`shots/mdocs-light-pair.png`|
+|mdocs-48|mdocs|Thumbnail stage|248×150|355×224|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-49|mdocs|Thumbnail scale|Small paper with generous margins|Near full-height form|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-50|mdocs|Thumbnail art|Schematic with colored rule|Rendered black and green document|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-51|mdocs|Stack rotation|Loose angled stack on cards|Upright page|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-52|mdocs|Card metadata|Category above title|Title first|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-53|mdocs|File format|Right aligned on category row|Separate row under category|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-54|mdocs|Fillable flag|Absent from grid|Green tag alongside PDF|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-55|mdocs|Description|One short line or two|Extended multiline summary|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-56|mdocs|Preview alignment|Below toolbar|Starts at toolbar height|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-57|mdocs|Preview width|360px|500px|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-58|mdocs|Preview format tag|Beside heading|Below heading|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-59|mdocs|Preview scroll|Compact sticky group|Inner vertical scrollbar|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-60|mdocs|Preview stage|Small stylized page|Full document with readable fields|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-61|mdocs|Church field|Immediately under miniature|Below tall preview|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-62|mdocs|Meeting selector|Visible under church name|Template-dependent, outside first view|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-63|mdocs|Preview action|Inside first viewport|Below preview|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-64|mdocs|Download action|Inside first viewport|Below preview|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-65|mdocs|Saved history|Right column below options|Full-width after grid|drift|T-1041|`shots/mdocs-light-pair.png`|
+|mdocs-66|mdocs|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/mdocs-light-pair.png`|
 |docssearch-01|docssearch|Main nav x|352|322|drift|T-1038|`shots/docssearch-light-pair.png`|
 |docssearch-02|docssearch|Main nav width|490|587|drift|T-1038|`shots/docssearch-light-pair.png`|
 |docssearch-03|docssearch|Main nav gap|2px|normal|drift|T-1038|`shots/docssearch-light-pair.png`|
@@ -2152,35 +2166,34 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`archWritten`-35|`archWritten`|Dialog width|620|440|drift|T-1037|`shots/archWritten-light-pair.png`|
 |`archWritten`-36|`archWritten`|Dialog height|211|259|drift|T-1037|`shots/archWritten-light-pair.png`|
 |`archWritten`-37|`archWritten`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/archWritten-light-pair.png`|
-|`archWritten`-38|`archWritten`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/archWritten-light-pair.png`|
-|`archWritten`-39|`archWritten`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/archWritten-dark-pair.png`|
-|`archWritten`-40|`archWritten`|Scrim alpha|32%|28%|drift|T-1037|`shots/archWritten-light-pair.png`|
-|`archWritten`-41|`archWritten`|Page title|Written documents|Document title or New document|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-42|`archWritten`|Subtitle|Letterhead explanation|Ownership label|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-43|`archWritten`|List surface|340px left panel|Separate landing page|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-44|`archWritten`|New command|Dark button above sidebar|On landing page|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-45|`archWritten`|List search|Inline title search|No adjacent search|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-46|`archWritten`|List filters|All, Official, Draft and Archived|No segmented list control|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-47|`archWritten`|List groups|Stacked by status|No grouping in editor|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-48|`archWritten`|List selection|Outlined row|Single open file|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-49|`archWritten`|Neighbor titles|Other documents in sidebar|Absent beside editor, reuse documents.`listOwned`|wiring-only|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-50|`archWritten`|Status treatment|Dot and lifecycle label|Saved state or revision line|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-51|`archWritten`|Title editing|On paper|Separate 44px input above tools|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-52|`archWritten`|Toolbar alignment|Centered floating strip|Full-width strip aligned to sheet|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-53|`archWritten`|Toolbar order|Paragraph first|Undo and redo first|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-54|`archWritten`|Toolbar insert|Inline editing tools|Additional Insert command|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-55|`archWritten`|Block actions|Inline document controls|Separate move and trash icons|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-56|`archWritten`|Canvas|Inset `#E9ECF0` around sheet|Page frame behind paper|drift|T-1037|`shots/archWritten-light-pair.png`|
-|`archWritten`-57|`archWritten`|Sheet inset left|96px|88px|drift|T-1037|`shots/archWritten-light-pair.png`|
-|`archWritten`-58|`archWritten`|Sheet inset top|64px|72px|drift|T-1037|`shots/archWritten-light-pair.png`|
-|`archWritten`-59|`archWritten`|Sheet shadow|1px soft and 4px/12px layers|8px/24px shadow with edge|drift|T-1037|`shots/archWritten-light-pair.png`|
-|`archWritten`-60|`archWritten`|Letterhead|Colored initials|No initials on native sheet|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-61|`archWritten`|Letterhead rule|Dashed separation|No rule|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-62|`archWritten`|Title typography|Serif on sheet|Sans input above sheet|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-63|`archWritten`|Danger glyph|None|Red warning tile|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-64|`archWritten`|Focus|Neutral footer|Cancel outlined|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-65|`archWritten`|Consequence|Inline explanation|Additional note block|drift|T-1041|`shots/archWritten-light-pair.png`|
-|`archWritten`-66|`archWritten`|Template protection|Locked blocks behind prompt|No native protected section|not built yet|Deferred|`shots/archWritten-light-pair.png`|
+|`archWritten`-38|`archWritten`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/archWritten-dark-pair.png`|
+|`archWritten`-39|`archWritten`|Scrim alpha|32%|28%|drift|T-1037|`shots/archWritten-light-pair.png`|
+|`archWritten`-40|`archWritten`|Page title|Written documents|Document title or New document|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-41|`archWritten`|Subtitle|Letterhead explanation|Ownership label|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-42|`archWritten`|List surface|340px left panel|Separate landing page|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-43|`archWritten`|New command|Dark button above sidebar|On landing page|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-44|`archWritten`|List search|Inline title search|No adjacent search|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-45|`archWritten`|List filters|All, Official, Draft and Archived|No segmented list control|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-46|`archWritten`|List groups|Stacked by status|No grouping in editor|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-47|`archWritten`|List selection|Outlined row|Single open file|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-48|`archWritten`|Neighbor titles|Other documents in sidebar|Absent beside editor, reuse documents.`listOwned`|wiring-only|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-49|`archWritten`|Status treatment|Dot and lifecycle label|Saved state or revision line|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-50|`archWritten`|Title editing|On paper|Separate 44px input above tools|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-51|`archWritten`|Toolbar alignment|Centered floating strip|Full-width strip aligned to sheet|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-52|`archWritten`|Toolbar order|Paragraph first|Undo and redo first|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-53|`archWritten`|Toolbar insert|Inline editing tools|Additional Insert command|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-54|`archWritten`|Block actions|Inline document controls|Separate move and trash icons|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-55|`archWritten`|Canvas|Inset `#E9ECF0` around sheet|Page frame behind paper|drift|T-1037|`shots/archWritten-light-pair.png`|
+|`archWritten`-56|`archWritten`|Sheet inset left|96px|88px|drift|T-1037|`shots/archWritten-light-pair.png`|
+|`archWritten`-57|`archWritten`|Sheet inset top|64px|72px|drift|T-1037|`shots/archWritten-light-pair.png`|
+|`archWritten`-58|`archWritten`|Sheet shadow|1px soft and 4px/12px layers|8px/24px shadow with edge|drift|T-1037|`shots/archWritten-light-pair.png`|
+|`archWritten`-59|`archWritten`|Letterhead|Colored initials|No initials on native sheet|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-60|`archWritten`|Letterhead rule|Dashed separation|No rule|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-61|`archWritten`|Title typography|Serif on sheet|Sans input above sheet|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-62|`archWritten`|Danger glyph|None|Red warning tile|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-63|`archWritten`|Focus|Neutral footer|Cancel outlined|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-64|`archWritten`|Consequence|Inline explanation|Additional note block|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-65|`archWritten`|Template protection|Locked blocks behind prompt|No native protected section|not built yet|Deferred|`shots/archWritten-light-pair.png`|
 |`ownHistory`-01|`ownHistory`|Main nav x|345|503|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-02|`ownHistory`|Main nav width|490|249|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-03|`ownHistory`|Main nav gap|2px|normal|drift|T-1038|`shots/ownHistory-light-pair.png`|
@@ -2493,32 +2506,27 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`memberWiki`-31|`memberWiki`|Page title line height|54.6px|42px|drift|T-1037|`shots/memberWiki-light-pair.png`|
 |`memberWiki`-32|`memberWiki`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/memberWiki-light-pair.png`|
 |`memberWiki`-33|`memberWiki`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/memberWiki-dark-pair.png`|
-|`memberWiki`-34|`memberWiki`|Subtitle x|106|150|drift|T-1038|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-35|`memberWiki`|Subtitle y|201|120|drift|T-1038|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-36|`memberWiki`|Subtitle width|638|1233|drift|T-1038|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-37|`memberWiki`|Subtitle height|22|20|drift|T-1038|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-38|`memberWiki`|Subtitle size|15px|14px|drift|T-1038|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-39|`memberWiki`|Subtitle line height|21.75px|20.3px|drift|T-1038|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-40|`memberWiki`|Subtitle color|`rgb(77, 83, 97)`|`rgb(52, 56, 67)`|drift|T-1038|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-41|`memberWiki`|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(205, 210, 218)`|drift|T-1037|`shots/memberWiki-dark-pair.png`|
-|`memberWiki`-42|`memberWiki`|Breadcrumb|Phase number and meeting topic|Category and article name|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-43|`memberWiki`|Metadata|Reading time and release month|Reading percentage or read flag and source information|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-44|`memberWiki`|Search width|280px|232px|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-45|`memberWiki`|Print|No dedicated header icon|Third utility icon|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-46|`memberWiki`|Source badge|Peach organization example|Source-specific initials and color|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-47|`memberWiki`|Source bar|Edited version and preferred indicator|Publication or source status|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-48|`memberWiki`|Tree panel|250px card|Unboxed scrollable list|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-49|`memberWiki`|Tree hierarchy|Numbered expandable phase rows|Section label and flat article titles|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-50|`memberWiki`|Tree active row|White inset selection|Highlighted article text|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-51|`memberWiki`|Tree progress|Per phase line|Read marks on entries|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-52|`memberWiki`|Article side margins|Separate 20px gutters|Different allocation to contents and tree|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-53|`memberWiki`|Article border|1px translucent highlight|0px|drift|T-1037|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-54|`memberWiki`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-55|`memberWiki`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-56|`memberWiki`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-57|`memberWiki`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-58|`memberWiki`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-59|`memberWiki`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-34|`memberWiki`|Subtitle y|201|251|drift|T-1038|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-35|`memberWiki`|Subtitle width|638|760|drift|T-1038|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-36|`memberWiki`|Subtitle height|22|26|drift|T-1038|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-37|`memberWiki`|Breadcrumb|Phase number and meeting topic|Category and article name|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-38|`memberWiki`|Metadata|Reading time and release month|Reading percentage or read flag and source information|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-39|`memberWiki`|Search width|280px|232px|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-40|`memberWiki`|Print|No dedicated header icon|Third utility icon|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-41|`memberWiki`|Source badge|Peach organization example|Source-specific initials and color|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-42|`memberWiki`|Source bar|Edited version and preferred indicator|Publication or source status|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-43|`memberWiki`|Tree panel|250px card|Unboxed scrollable list|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-44|`memberWiki`|Tree hierarchy|Numbered expandable phase rows|Section label and flat article titles|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-45|`memberWiki`|Tree active row|White inset selection|Highlighted article text|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-46|`memberWiki`|Tree progress|Per phase line|Read marks on entries|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-47|`memberWiki`|Article side margins|Separate 20px gutters|Different allocation to contents and tree|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-48|`memberWiki`|Article border|1px translucent highlight|0px|drift|T-1037|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-49|`memberWiki`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-50|`memberWiki`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-51|`memberWiki`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-52|`memberWiki`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-53|`memberWiki`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-54|`memberWiki`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/memberWiki-light-pair.png`|
 |`memberArticle`-01|`memberArticle`|Main nav x|345|353|drift|T-1038|`shots/memberArticle-light-pair.png`|
 |`memberArticle`-02|`memberArticle`|Main nav gap|2px|normal|drift|T-1038|`shots/memberArticle-light-pair.png`|
 |`memberArticle`-03|`memberArticle`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/memberArticle-light-pair.png`|
@@ -2552,32 +2560,26 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`memberArticle`-31|`memberArticle`|Page title line height|54.6px|42px|drift|T-1037|`shots/memberArticle-light-pair.png`|
 |`memberArticle`-32|`memberArticle`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/memberArticle-light-pair.png`|
 |`memberArticle`-33|`memberArticle`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/memberArticle-dark-pair.png`|
-|`memberArticle`-34|`memberArticle`|Subtitle x|106|150|drift|T-1038|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-35|`memberArticle`|Subtitle y|201|120|drift|T-1038|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-36|`memberArticle`|Subtitle width|638|1233|drift|T-1038|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-37|`memberArticle`|Subtitle height|22|20|drift|T-1038|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-38|`memberArticle`|Subtitle size|15px|14px|drift|T-1038|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-39|`memberArticle`|Subtitle line height|21.75px|20.3px|drift|T-1038|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-40|`memberArticle`|Subtitle color|`rgb(77, 83, 97)`|`rgb(52, 56, 67)`|drift|T-1038|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-41|`memberArticle`|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(205, 210, 218)`|drift|T-1037|`shots/memberArticle-dark-pair.png`|
-|`memberArticle`-42|`memberArticle`|Breadcrumb|Phase number and meeting topic|Category and article name|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-43|`memberArticle`|Metadata|Reading time and release month|Reading percentage or read flag and source information|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-44|`memberArticle`|Search width|280px|232px|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-45|`memberArticle`|Print|No dedicated header icon|Third utility icon|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-46|`memberArticle`|Source badge|Peach organization example|Source-specific initials and color|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-47|`memberArticle`|Source bar|Edited version and preferred indicator|Publication or source status|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-48|`memberArticle`|Tree panel|250px card|Unboxed scrollable list|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-49|`memberArticle`|Tree hierarchy|Numbered expandable phase rows|Section label and flat article titles|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-50|`memberArticle`|Tree active row|White inset selection|Highlighted article text|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-51|`memberArticle`|Tree progress|Per phase line|Read marks on entries|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-52|`memberArticle`|Article side margins|Separate 20px gutters|Different allocation to contents and tree|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-53|`memberArticle`|Article border|1px translucent highlight|0px|drift|T-1037|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-54|`memberArticle`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-55|`memberArticle`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-56|`memberArticle`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-57|`memberArticle`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-58|`memberArticle`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-59|`memberArticle`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-34|`memberArticle`|Subtitle y|201|251|drift|T-1038|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-35|`memberArticle`|Subtitle width|638|760|drift|T-1038|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-36|`memberArticle`|Breadcrumb|Phase number and meeting topic|Category and article name|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-37|`memberArticle`|Metadata|Reading time and release month|Reading percentage or read flag and source information|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-38|`memberArticle`|Search width|280px|232px|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-39|`memberArticle`|Print|No dedicated header icon|Third utility icon|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-40|`memberArticle`|Source badge|Peach organization example|Source-specific initials and color|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-41|`memberArticle`|Source bar|Edited version and preferred indicator|Publication or source status|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-42|`memberArticle`|Tree panel|250px card|Unboxed scrollable list|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-43|`memberArticle`|Tree hierarchy|Numbered expandable phase rows|Section label and flat article titles|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-44|`memberArticle`|Tree active row|White inset selection|Highlighted article text|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-45|`memberArticle`|Tree progress|Per phase line|Read marks on entries|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-46|`memberArticle`|Article side margins|Separate 20px gutters|Different allocation to contents and tree|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-47|`memberArticle`|Article border|1px translucent highlight|0px|drift|T-1037|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-48|`memberArticle`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-49|`memberArticle`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-50|`memberArticle`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-51|`memberArticle`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-52|`memberArticle`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-53|`memberArticle`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/memberArticle-light-pair.png`|
 |editor-01|editor|Main nav x|345|407|drift|T-1038|`shots/editor-light-pair.png`|
 |editor-02|editor|Main nav width|490|353|drift|T-1038|`shots/editor-light-pair.png`|
 |editor-03|editor|Main nav gap|2px|normal|drift|T-1038|`shots/editor-light-pair.png`|
@@ -2965,26 +2967,28 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |editorial-16|editorial|Page title height|42|84|drift|T-1037|`shots/editorial-light-pair.png`|
 |editorial-17|editorial|Page title weight|500|400|drift|T-1037|`shots/editorial-light-pair.png`|
 |editorial-18|editorial|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/editorial-dark-pair.png`|
-|editorial-19|editorial|Heading|Editing for organization|Edit and title|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-20|editorial|Breadcrumb|Topic then Edit|Full article path then Edit|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-21|editorial|Draft badge|Dot and state|No inline badge|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-22|editorial|Saved time|In subtitle|Organization label|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-23|editorial|Discard|Header action|Back to article link|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-24|editorial|Preview|Header button|No matching preview button|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-25|editorial|Publish position|Top right|Bottom action area|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-26|editorial|Search|Absent from editing header|Search field|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-27|editorial|Update alert|Full-width upstream notice|No persistent callout|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-28|editorial|Sidebar|Version metadata at right|Article tree at left|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-29|editorial|Editor|Single prose surface|Separate numbered blocks|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-30|editorial|Formatting|Floating toolbar|Block type select|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-31|editorial|Paragraph|Typeset directly|Textarea with inset|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-32|editorial|Reorder|No persistent movement buttons|Move up and down|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-33|editorial|Deletion|No persistent remove row|Remove per block|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-34|editorial|Change markers|Colored vertical strips|No strips|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-35|editorial|Version summary|Right card|Absent|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-36|editorial|Audience|Separate readership card|Short organization line|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-37|editorial|Timeline|Right-side version list|No version rail|drift|T-1041|`shots/editorial-light-pair.png`|
-|editorial-38|editorial|Suggested tasks|Absent from first editor surface|Additional section below blocks|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-19|editorial|Subtitle y|188|230|drift|T-1038|`shots/editorial-light-pair.png`|
+|editorial-20|editorial|Subtitle width|634|760|drift|T-1038|`shots/editorial-light-pair.png`|
+|editorial-21|editorial|Heading|Editing for organization|Edit and title|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-22|editorial|Breadcrumb|Topic then Edit|Full article path then Edit|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-23|editorial|Draft badge|Dot and state|No inline badge|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-24|editorial|Saved time|In subtitle|Organization label|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-25|editorial|Discard|Header action|Back to article link|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-26|editorial|Preview|Header button|No matching preview button|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-27|editorial|Publish position|Top right|Bottom action area|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-28|editorial|Search|Absent from editing header|Search field|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-29|editorial|Update alert|Full-width upstream notice|No persistent callout|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-30|editorial|Sidebar|Version metadata at right|Article tree at left|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-31|editorial|Editor|Single prose surface|Separate numbered blocks|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-32|editorial|Formatting|Floating toolbar|Block type select|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-33|editorial|Paragraph|Typeset directly|Textarea with inset|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-34|editorial|Reorder|No persistent movement buttons|Move up and down|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-35|editorial|Deletion|No persistent remove row|Remove per block|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-36|editorial|Change markers|Colored vertical strips|No strips|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-37|editorial|Version summary|Right card|Absent|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-38|editorial|Audience|Separate readership card|Short organization line|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-39|editorial|Timeline|Right-side version list|No version rail|drift|T-1041|`shots/editorial-light-pair.png`|
+|editorial-40|editorial|Suggested tasks|Absent from first editor surface|Additional section below blocks|drift|T-1041|`shots/editorial-light-pair.png`|
 |hide-01|hide|Main nav x|345|414|drift|T-1038|`shots/hide-light-pair.png`|
 |hide-02|hide|Main nav width|490|353|drift|T-1038|`shots/hide-light-pair.png`|
 |hide-03|hide|Main nav gap|2px|normal|drift|T-1038|`shots/hide-light-pair.png`|
@@ -2999,27 +3003,18 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |hide-12|hide|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/hide-light-pair.png`|
 |hide-13|hide|Send feedback nav y|700|752|drift|T-1038|`shots/hide-light-pair.png`|
 |hide-14|hide|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/hide-light-pair.png`|
-|hide-15|hide|Page title width|638|890|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-16|hide|Page title height|55|42|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-17|hide|Page title size|52px|40px|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-18|hide|Page title weight|500|400|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-19|hide|Page title line height|54.6px|42px|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-20|hide|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-21|hide|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/hide-dark-pair.png`|
-|hide-22|hide|Subtitle y|201|188|drift|T-1038|`shots/hide-light-pair.png`|
-|hide-23|hide|Subtitle width|638|760|drift|T-1038|`shots/hide-light-pair.png`|
-|hide-24|hide|Dialog x|403|493|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-25|hide|Dialog y|286|306|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-26|hide|Dialog width|620|440|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-27|hide|Dialog height|328|288|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-28|hide|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-29|hide|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-30|hide|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/hide-dark-pair.png`|
-|hide-31|hide|Scrim alpha|32%|28%|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-32|hide|Backdrop blur|3px|2px|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-33|hide|Scope|Network article title|Source visibility|drift|T-1041|`shots/hide-light-pair.png`|
-|hide-34|hide|Warning|Three lines|Two bullet points|drift|T-1041|`shots/hide-light-pair.png`|
-|hide-35|hide|Danger icon|Absent|Red warning tile|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-15|hide|Dialog x|403|493|drift|T-1037|`shots/hide-light-pair.png`|
+|hide-16|hide|Dialog y|286|306|drift|T-1037|`shots/hide-light-pair.png`|
+|hide-17|hide|Dialog width|620|440|drift|T-1037|`shots/hide-light-pair.png`|
+|hide-18|hide|Dialog height|328|288|drift|T-1037|`shots/hide-light-pair.png`|
+|hide-19|hide|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/hide-light-pair.png`|
+|hide-20|hide|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/hide-dark-pair.png`|
+|hide-21|hide|Scrim alpha|32%|28%|drift|T-1037|`shots/hide-light-pair.png`|
+|hide-22|hide|Backdrop blur|3px|2px|drift|T-1037|`shots/hide-light-pair.png`|
+|hide-23|hide|Background|Article reader|Source editor|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-24|hide|Scope|Network article title|Source visibility|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-25|hide|Warning|Three lines|Two bullet points|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-26|hide|Danger icon|Absent|Red warning tile|drift|T-1041|`shots/hide-light-pair.png`|
 |publish-01|publish|Main nav x|345|407|drift|T-1038|`shots/publish-light-pair.png`|
 |publish-02|publish|Main nav width|490|353|drift|T-1038|`shots/publish-light-pair.png`|
 |publish-03|publish|Main nav gap|2px|normal|drift|T-1038|`shots/publish-light-pair.png`|
@@ -3045,58 +3040,13 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |publish-23|publish|Dialog width|620|440|drift|T-1037|`shots/publish-light-pair.png`|
 |publish-24|publish|Dialog height|493|259|drift|T-1037|`shots/publish-light-pair.png`|
 |publish-25|publish|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/publish-light-pair.png`|
-|publish-26|publish|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/publish-light-pair.png`|
-|publish-27|publish|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/publish-dark-pair.png`|
-|publish-28|publish|Scrim alpha|32%|28%|drift|T-1037|`shots/publish-light-pair.png`|
-|publish-29|publish|Backdrop blur|3px|2px|drift|T-1037|`shots/publish-light-pair.png`|
-|publish-30|publish|Change review|Per-section list|Short confirmation bullet|drift|T-1041|`shots/publish-light-pair.png`|
-|publish-31|publish|Audience warning|Separate Who sees it area|Brief visibility statement|drift|T-1041|`shots/publish-light-pair.png`|
-|publish-32|publish|Acknowledgment|Checkbox before publish|No checkbox|drift|T-1041|`shots/publish-light-pair.png`|
-|publish-33|publish|Close|Top-right X|Footer cancel|drift|T-1041|`shots/publish-light-pair.png`|
-|`launchAdmin`-01|`launchAdmin`|Main nav x|345|332|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-02|`launchAdmin`|Main nav width|490|587|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-03|`launchAdmin`|Main nav gap|2px|normal|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-04|`launchAdmin`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-05|`launchAdmin`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-06|`launchAdmin`|Middle rail y|325|345|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-07|`launchAdmin`|Middle rail height|222|170|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-08|`launchAdmin`|Utility group x|969|1040|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-09|`launchAdmin`|Utility group width|228|178|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-10|`launchAdmin`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-11|`launchAdmin`|Overview nav x|353|340|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-12|`launchAdmin`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-13|`launchAdmin`|People nav x|445|432|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-14|`launchAdmin`|People nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-15|`launchAdmin`|Meetings nav x|520|507|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-16|`launchAdmin`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-17|`launchAdmin`|Tasks nav x|611|695|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-18|`launchAdmin`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-19|`launchAdmin`|Ministries nav x|677|761|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-20|`launchAdmin`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-21|`launchAdmin`|Wiki nav x|772|856|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-22|`launchAdmin`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-23|`launchAdmin`|Notifications nav x|1027|1048|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-24|`launchAdmin`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-25|`launchAdmin`|Launch nav y|387|355|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-26|`launchAdmin`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-27|`launchAdmin`|Documents nav y|491|459|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-28|`launchAdmin`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-29|`launchAdmin`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-30|`launchAdmin`|Page title width|163|1074|drift|T-1037|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-31|`launchAdmin`|Page title weight|500|400|drift|T-1037|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-32|`launchAdmin`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/launchAdmin-dark-pair.png`|
-|`launchAdmin`-33|`launchAdmin`|Subtitle width|541|760|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-34|`launchAdmin`|Subtitle height|22|44|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-35|`launchAdmin`|Heading|Launch|Launch plan|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-36|`launchAdmin`|Status|Scheduled chip beside heading|Live state in heading|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-37|`launchAdmin`|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-38|`launchAdmin`|Outcome control|Top-right Record outcome|Lower Launch Sunday section with date and role gating|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-39|`launchAdmin`|Readiness position|Beside 382px countdown|Shorter aligned panels|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-40|`launchAdmin`|Readiness graphics|Two circular tracks|Linear totals when plan exists, otherwise guidance|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-41|`launchAdmin`|Milestones|Left column only|Full-width section when available|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-42|`launchAdmin`|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-43|`launchAdmin`|Attestation shortcuts|Right card with two signals|No side card, authorized Attestations page signals for managers|drift|T-1041|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-44|`launchAdmin`|Run sheet|Open run sheet|No run-sheet object in launch plan|not built yet|Deferred|`shots/launchAdmin-light-pair.png`|
+|publish-26|publish|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/publish-dark-pair.png`|
+|publish-27|publish|Scrim alpha|32%|28%|drift|T-1037|`shots/publish-light-pair.png`|
+|publish-28|publish|Backdrop blur|3px|2px|drift|T-1037|`shots/publish-light-pair.png`|
+|publish-29|publish|Change review|Per-section list|Short confirmation bullet|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-30|publish|Audience warning|Separate Who sees it area|Brief visibility statement|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-31|publish|Acknowledgment|Checkbox before publish|No checkbox|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-32|publish|Close|Top-right X|Footer cancel|drift|T-1041|`shots/publish-light-pair.png`|
 |schedule-01|schedule|Main nav x|345|320|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-02|schedule|Main nav width|490|587|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-03|schedule|Main nav gap|2px|normal|drift|T-1038|`shots/schedule-light-pair.png`|
@@ -3132,162 +3082,26 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |schedule-33|schedule|Subtitle width|541|760|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-34|schedule|Subtitle height|22|44|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-35|schedule|Heading|Launch|Launch plan|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-36|schedule|Status|Scheduled chip beside heading|Live state in heading|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-37|schedule|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-38|schedule|Outcome control|Top-right Record outcome|Lower Launch Sunday section with date and role gating|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-39|schedule|Readiness position|Beside 382px countdown|Shorter aligned panels|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-40|schedule|Readiness graphics|Two circular tracks|Linear totals when plan exists, otherwise guidance|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-41|schedule|Milestones|Left column only|Full-width section when available|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-42|schedule|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-43|schedule|Attestation shortcuts|Right card with two signals|No side card, authorized Attestations page signals for managers|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-44|schedule|Run sheet|Open run sheet|No run-sheet object in launch plan|not built yet|Deferred|`shots/schedule-light-pair.png`|
-|schedule-45|schedule|Next up|Three inset task summaries|No strip, plan.milestones task lists supply state and title|wiring-only|T-1041|`shots/schedule-light-pair.png`|
-|schedule-46|schedule|Milestone filters|All, Open, Done|Absent, `LaunchScreen` has plan.milestones and completion status|wiring-only|T-1041|`shots/schedule-light-pair.png`|
-|schedule-47|schedule|Move date|136px at `y148`|134px at `y170`|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-48|schedule|Postpone|Not in header|Extra text action|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-49|schedule|Countdown value|158 days, Sundays beside it|104 days, smaller suffix|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-50|schedule|Countdown content|On pace text|Launch window guidance|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-51|schedule|Sundays|Additional Sunday count|Absent, derive from plan.today and launch.`targetDate`|wiring-only|T-1041|`shots/schedule-light-pair.png`|
-|schedule-52|schedule|Category progress|Colored striped bars|Neutral thin tracks|drift|T-1041|`shots/schedule-light-pair.png`|
-|schedule-53|schedule|Milestone controls|Section header at `y620`|Header starts below team card|drift|T-1041|`shots/schedule-light-pair.png`|
-|launch-01|launch|Main nav x|345|322|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-02|launch|Main nav width|490|587|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-03|launch|Main nav gap|2px|normal|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-04|launch|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-05|launch|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-06|launch|Middle rail y|325|345|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-07|launch|Middle rail height|222|170|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-08|launch|Utility group x|969|1019|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-09|launch|Utility group width|228|178|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-10|launch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-11|launch|Overview nav x|353|330|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-12|launch|Overview nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-13|launch|People nav x|445|422|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-14|launch|People nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-15|launch|Meetings nav x|520|497|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-16|launch|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-17|launch|Tasks nav x|611|685|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-18|launch|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-19|launch|Ministries nav x|677|750|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-20|launch|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-21|launch|Wiki nav x|772|845|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-22|launch|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-23|launch|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-24|launch|Launch nav y|387|355|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-25|launch|Plant Intelligence nav y|335|407|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-26|launch|Documents nav y|491|459|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-27|launch|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-28|launch|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-29|launch|Page title width|163|1074|drift|T-1037|`shots/launch-light-pair.png`|
-|launch-30|launch|Page title weight|500|400|drift|T-1037|`shots/launch-light-pair.png`|
-|launch-31|launch|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/launch-dark-pair.png`|
-|launch-32|launch|Subtitle width|541|760|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-33|launch|Subtitle height|22|44|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-34|launch|Heading|Launch|Launch plan|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-35|launch|Status|Scheduled chip beside heading|Live state in heading|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-36|launch|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-37|launch|Outcome control|Top-right Record outcome|Lower Launch Sunday section with date and role gating|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-38|launch|Readiness position|Beside 382px countdown|Shorter aligned panels|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-39|launch|Readiness graphics|Two circular tracks|Linear totals when plan exists, otherwise guidance|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-40|launch|Milestones|Left column only|Full-width section when available|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-41|launch|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-42|launch|Attestation shortcuts|Right card with two signals|No side card, authorized Attestations page signals for managers|drift|T-1041|`shots/launch-light-pair.png`|
-|launch-43|launch|Run sheet|Open run sheet|No run-sheet object in launch plan|not built yet|Deferred|`shots/launch-light-pair.png`|
-|mlaunch-01|mlaunch|Main nav x|345|378|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-02|mlaunch|Main nav gap|2px|normal|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-03|mlaunch|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-04|mlaunch|Middle rail y|325|364|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-05|mlaunch|Middle rail height|222|118|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-06|mlaunch|Utility group x|969|1036|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-07|mlaunch|Utility group width|228|178|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-08|mlaunch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-09|mlaunch|Overview nav x|353|386|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-10|mlaunch|Overview nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-11|mlaunch|People nav x|445|479|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-12|mlaunch|People nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-13|mlaunch|Meetings nav x|520|554|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-14|mlaunch|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-15|mlaunch|Tasks nav x|611|645|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-16|mlaunch|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-17|mlaunch|Ministries nav x|677|711|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-18|mlaunch|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-19|mlaunch|Wiki nav x|772|806|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-20|mlaunch|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-21|mlaunch|Notifications nav x|1027|1044|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-22|mlaunch|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-23|mlaunch|Launch nav y|387|374|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-24|mlaunch|Documents nav y|491|426|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-25|mlaunch|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-26|mlaunch|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-27|mlaunch|Member notice|No banner|Blue access notice above heading|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-28|mlaunch|Page title y|108|170|drift|T-1037|`shots/mlaunch-light-pair.png`|
-|mlaunch-29|mlaunch|Page title width|163|1293|drift|T-1037|`shots/mlaunch-light-pair.png`|
-|mlaunch-30|mlaunch|Page title weight|500|400|drift|T-1037|`shots/mlaunch-light-pair.png`|
-|mlaunch-31|mlaunch|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/mlaunch-dark-pair.png`|
-|mlaunch-32|mlaunch|Subtitle x|106|150|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-33|mlaunch|Subtitle y|171|120|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-34|mlaunch|Subtitle width|541|1233|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-35|mlaunch|Subtitle height|22|20|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-36|mlaunch|Subtitle size|15px|14px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-37|mlaunch|Subtitle line height|21.75px|20.3px|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-38|mlaunch|Subtitle color|`rgb(77, 83, 97)`|`rgb(52, 56, 67)`|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-39|mlaunch|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(205, 210, 218)`|drift|T-1037|`shots/mlaunch-dark-pair.png`|
-|mlaunch-40|mlaunch|Heading|Launch|Launch plan|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-41|mlaunch|Status|Scheduled chip beside heading|Live state in heading|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-42|mlaunch|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-43|mlaunch|Outcome control|Top-right Record outcome|Lower Launch Sunday section with date and role gating|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-44|mlaunch|Readiness position|Beside 382px countdown|Shorter aligned panels|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-45|mlaunch|Readiness graphics|Two circular tracks|Linear totals when plan exists, otherwise guidance|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-46|mlaunch|Milestones|Left column only|Full-width section when available|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-47|mlaunch|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-48|mlaunch|Attestation shortcuts|Right card with two signals|No side card, authorized Attestations page signals for managers|drift|T-1041|`shots/mlaunch-light-pair.png`|
-|mlaunch-49|mlaunch|Run sheet|Open run sheet|No run-sheet object in launch plan|not built yet|Deferred|`shots/mlaunch-light-pair.png`|
-|team-01|team|Main nav x|345|334|drift|T-1038|`shots/team-light-pair.png`|
-|team-02|team|Main nav width|490|587|drift|T-1038|`shots/team-light-pair.png`|
-|team-03|team|Main nav gap|2px|normal|drift|T-1038|`shots/team-light-pair.png`|
-|team-04|team|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/team-light-pair.png`|
-|team-05|team|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/team-light-pair.png`|
-|team-06|team|Middle rail y|325|345|drift|T-1038|`shots/team-light-pair.png`|
-|team-07|team|Middle rail height|222|170|drift|T-1038|`shots/team-light-pair.png`|
-|team-08|team|Utility group x|969|1044|drift|T-1038|`shots/team-light-pair.png`|
-|team-09|team|Utility group width|228|178|drift|T-1038|`shots/team-light-pair.png`|
-|team-10|team|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/team-light-pair.png`|
-|team-11|team|Overview nav x|353|342|drift|T-1038|`shots/team-light-pair.png`|
-|team-12|team|Overview nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
-|team-13|team|People nav x|445|434|drift|T-1038|`shots/team-light-pair.png`|
-|team-14|team|People nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
-|team-15|team|Meetings nav x|520|509|drift|T-1038|`shots/team-light-pair.png`|
-|team-16|team|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
-|team-17|team|Tasks nav x|611|697|drift|T-1038|`shots/team-light-pair.png`|
-|team-18|team|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
-|team-19|team|Ministries nav x|677|763|drift|T-1038|`shots/team-light-pair.png`|
-|team-20|team|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
-|team-21|team|Wiki nav x|772|857|drift|T-1038|`shots/team-light-pair.png`|
-|team-22|team|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
-|team-23|team|Notifications nav x|1027|1052|drift|T-1038|`shots/team-light-pair.png`|
-|team-24|team|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/team-light-pair.png`|
-|team-25|team|Launch nav y|387|355|drift|T-1038|`shots/team-light-pair.png`|
-|team-26|team|Plant Intelligence nav y|335|407|drift|T-1038|`shots/team-light-pair.png`|
-|team-27|team|Documents nav y|491|459|drift|T-1038|`shots/team-light-pair.png`|
-|team-28|team|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/team-light-pair.png`|
-|team-29|team|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/team-light-pair.png`|
-|team-30|team|Page title width|163|1074|drift|T-1037|`shots/team-light-pair.png`|
-|team-31|team|Page title weight|500|400|drift|T-1037|`shots/team-light-pair.png`|
-|team-32|team|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/team-dark-pair.png`|
-|team-33|team|Subtitle width|541|760|drift|T-1038|`shots/team-light-pair.png`|
-|team-34|team|Subtitle height|22|44|drift|T-1038|`shots/team-light-pair.png`|
-|team-35|team|Heading|Launch|Launch plan|drift|T-1041|`shots/team-light-pair.png`|
-|team-36|team|Status|Scheduled chip beside heading|Live state in heading|drift|T-1041|`shots/team-light-pair.png`|
-|team-37|team|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/team-light-pair.png`|
-|team-38|team|Outcome control|Top-right Record outcome|Lower Launch Sunday section with date and role gating|drift|T-1041|`shots/team-light-pair.png`|
-|team-39|team|Readiness position|Beside 382px countdown|Shorter aligned panels|drift|T-1041|`shots/team-light-pair.png`|
-|team-40|team|Readiness graphics|Two circular tracks|Linear totals when plan exists, otherwise guidance|drift|T-1041|`shots/team-light-pair.png`|
-|team-41|team|Milestones|Left column only|Full-width section when available|drift|T-1041|`shots/team-light-pair.png`|
-|team-42|team|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/team-light-pair.png`|
-|team-43|team|Attestation shortcuts|Right card with two signals|No side card, authorized Attestations page signals for managers|drift|T-1041|`shots/team-light-pair.png`|
-|team-44|team|Run sheet|Open run sheet|No run-sheet object in launch plan|not built yet|Deferred|`shots/team-light-pair.png`|
-|team-45|team|Next up|Three inset task summaries|No strip, plan.milestones task lists supply state and title|wiring-only|T-1041|`shots/team-light-pair.png`|
-|team-46|team|Milestone filters|All, Open, Done|Absent, `LaunchScreen` has plan.milestones and completion status|wiring-only|T-1041|`shots/team-light-pair.png`|
+|schedule-36|schedule|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-37|schedule|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-38|schedule|Readiness panel y|218px|240px|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-39|schedule|Readiness panel height|382px|300px|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-40|schedule|Readiness graphics|Two circular tracks|Linear totals|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-41|schedule|Milestones|Left column only|Full-width section|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-42|schedule|Scheduled badge x|281px|388px|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-43|schedule|Scheduled badge line height|18.85px|18.5714px|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-44|schedule|Outcome control|Top-right Record outcome|Lower Launch Sunday section with date and role gating|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-45|schedule|Attestation shortcuts|Right card with two signals|No side card, authorized Attestations page signals for managers|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-46|schedule|Run sheet|Open run sheet|No run-sheet object in launch plan|not built yet|Deferred|`shots/schedule-light-pair.png`|
+|schedule-47|schedule|Next up|Three inset task summaries|No strip, plan.milestones task lists supply state and title|wiring-only|T-1041|`shots/schedule-light-pair.png`|
+|schedule-48|schedule|Milestone filters|All, Open, Done|Absent, `LaunchScreen` has plan.milestones and completion status|wiring-only|T-1041|`shots/schedule-light-pair.png`|
+|schedule-49|schedule|Move date|136px at `y148`|134px at `y170`|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-50|schedule|Postpone|Not in header|Extra text action|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-51|schedule|Countdown value|158 days, Sundays beside it|104 days, smaller suffix|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-52|schedule|Countdown content|On pace text|Launch window guidance|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-53|schedule|Sundays|Additional Sunday count|Absent, derive from plan.today and launch.`targetDate`|wiring-only|T-1041|`shots/schedule-light-pair.png`|
+|schedule-54|schedule|Category progress|Colored striped bars|Neutral thin tracks|drift|T-1041|`shots/schedule-light-pair.png`|
+|schedule-55|schedule|Milestone controls|Section header at `y620`|Header starts below team card|drift|T-1041|`shots/schedule-light-pair.png`|
 |current-01|current|Main nav x|345|329|drift|T-1038|`shots/current-light-pair.png`|
 |current-02|current|Main nav width|490|587|drift|T-1038|`shots/current-light-pair.png`|
 |current-03|current|Main nav gap|2px|normal|drift|T-1038|`shots/current-light-pair.png`|
@@ -3379,30 +3193,22 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`currentFactors`-26|`currentFactors`|Documents nav y|491|459|drift|T-1038|`shots/currentFactors-light-pair.png`|
 |`currentFactors`-27|`currentFactors`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/currentFactors-light-pair.png`|
 |`currentFactors`-28|`currentFactors`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-29|`currentFactors`|Subtitle x|476|906|drift|T-1038|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-30|`currentFactors`|Subtitle y|176|102|drift|T-1038|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-31|`currentFactors`|Subtitle width|725|479|drift|T-1038|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-32|`currentFactors`|Subtitle height|20|32|drift|T-1038|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-33|`currentFactors`|Subtitle size|14px|12px|drift|T-1038|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-34|`currentFactors`|Subtitle line height|20.3px|16px|drift|T-1038|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-35|`currentFactors`|Subtitle color|`rgb(77, 83, 97)`|`rgb(102, 108, 120)`|drift|T-1038|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-36|`currentFactors`|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(138, 145, 158)`|drift|T-1037|`shots/currentFactors-dark-pair.png`|
-|`currentFactors`-37|`currentFactors`|Strengths|No separate panel above grid|Full-width card at `y281`|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-38|`currentFactors`|Changes|No separate panel above grid|Full-width card at `y444`|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-39|`currentFactors`|Factor heading size|26px|18px|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-40|`currentFactors`|Factor heading line height|37.7px|26.1px|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-41|`currentFactors`|Legend|Four standing chips above grid|Right-aligned sentence|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-42|`currentFactors`|Grid y|36|629|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-43|`currentFactors`|Column gap|20px|16px|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-44|`currentFactors`|Vision width|312px|315px|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-45|`currentFactors`|Vision height|176px|228px|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-46|`currentFactors`|Vision label x|169|125|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-47|`currentFactors`|Vision label placement|Beside icon|Below icon|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-48|`currentFactors`|Factor content|Narrative with benchmark|Fact labels with bold values|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-49|`currentFactors`|Scale|Four short bars|No segmented scale|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-50|`currentFactors`|Evidence footer|Measured with icon|Plain label and point count|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-51|`currentFactors`|Suggested steps|Three action rows under grid|No equivalent below factors, see `currentEnd`|drift|T-1041|`shots/currentFactors-light-pair.png`|
-|`currentFactors`-52|`currentFactors`|Reading guide|Companion card beside steps|Inline guidance above factors|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-29|`currentFactors`|Strengths|No separate panel above grid|Full-width card at `y281`|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-30|`currentFactors`|Changes|No separate panel above grid|Full-width card at `y444`|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-31|`currentFactors`|Factor heading size|26px at `y695` in `shots/Dintel-light.png`, above visible area here|18px at `y589`|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-32|`currentFactors`|Factor heading line height|37.7px in `shots/Dintel-light.png`|26.1px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-33|`currentFactors`|Legend|Four standing chips visible in `shots/Dintel-light.png`, scrolled out here|Right-aligned sentence|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-34|`currentFactors`|Grid y|36, first row partly behind fixed header|629|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-35|`currentFactors`|Column gap|20px|16px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-36|`currentFactors`|Vision width|312px|315px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-37|`currentFactors`|Vision height|176px|228px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-38|`currentFactors`|Vision label x|169, partly obscured by header, see `shots/Dintel-light.png`|125|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-39|`currentFactors`|Vision label placement|Beside icon|Below icon|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-40|`currentFactors`|Factor content|Narrative with benchmark|Fact labels with bold values|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-41|`currentFactors`|Scale|Four short bars|No segmented scale|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-42|`currentFactors`|Evidence footer|Measured with icon|Plain label and point count|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-43|`currentFactors`|Suggested steps|Three action rows under grid|No equivalent below factors, see `currentEnd`|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-44|`currentFactors`|Reading guide|Companion card beside steps|Inline guidance above factors|drift|T-1041|`shots/currentFactors-light-pair.png`|
 |changes-01|changes|Main nav x|352|329|drift|T-1038|`shots/changes-light-pair.png`|
 |changes-02|changes|Main nav width|490|587|drift|T-1038|`shots/changes-light-pair.png`|
 |changes-03|changes|Main nav gap|2px|normal|drift|T-1038|`shots/changes-light-pair.png`|
@@ -3431,21 +3237,15 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |changes-26|changes|Documents nav y|491|459|drift|T-1038|`shots/changes-light-pair.png`|
 |changes-27|changes|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/changes-light-pair.png`|
 |changes-28|changes|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/changes-light-pair.png`|
-|changes-29|changes|Subtitle x|476|906|drift|T-1038|`shots/changes-light-pair.png`|
-|changes-30|changes|Subtitle y|176|146|drift|T-1038|`shots/changes-light-pair.png`|
-|changes-31|changes|Subtitle width|725|479|drift|T-1038|`shots/changes-light-pair.png`|
-|changes-32|changes|Subtitle height|20|22|drift|T-1038|`shots/changes-light-pair.png`|
-|changes-33|changes|Subtitle color|`rgb(77, 83, 97)`|`rgb(24, 29, 25)`|drift|T-1038|`shots/changes-light-pair.png`|
-|changes-34|changes|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(236, 238, 242)`|drift|T-1037|`shots/changes-dark-pair.png`|
-|changes-35|changes|Factor grid|Two rows in view|Starts below viewport|drift|T-1041|`shots/changes-light-pair.png`|
-|changes-36|changes|Supporting concerns|No list above factors|Two rated concerns at upper right|drift|T-1041|`shots/changes-light-pair.png`|
-|changes-37|changes|Strength|No separate panel|Full-width panel at `y394`|drift|T-1041|`shots/changes-light-pair.png`|
-|changes-38|changes|Positive evidence|No citation under strengths|Inline measured fact button|drift|T-1041|`shots/changes-light-pair.png`|
-|changes-39|changes|Positive rating|No controls|Thumbs before change panel|drift|T-1041|`shots/changes-light-pair.png`|
-|changes-40|changes|Change table|No separate change table|Full-width panel at `y687`|drift|T-1041|`shots/changes-light-pair.png`|
-|changes-41|changes|Previous value|No comparison column|Dated column before current value|drift|T-1041|`shots/changes-light-pair.png`|
-|changes-42|changes|Suggested actions|Three rows in lower left|No adjacent actions|drift|T-1041|`shots/changes-light-pair.png`|
-|changes-43|changes|Reading guide|Lower right companion panel|No guide alongside change table|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-29|changes|Factor grid|First row partially obscured and second row fully visible|Cards below viewport|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-30|changes|Supporting concerns|No list above factors|Two rated concerns at upper right|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-31|changes|Strength|No separate panel|Full-width panel at `y394`|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-32|changes|Positive evidence|No citation under strengths|Inline measured fact button|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-33|changes|Positive rating|No controls|Thumbs before change panel|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-34|changes|Change table|No separate change table|Full-width panel at `y687`|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-35|changes|Previous value|No comparison column|Dated column before current value|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-36|changes|Suggested actions|Three rows in lower left|No adjacent actions|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-37|changes|Reading guide|Lower right companion panel|No guide alongside change table|drift|T-1041|`shots/changes-light-pair.png`|
 |retracted-01|retracted|Main nav x|345|322|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-02|retracted|Main nav width|490|587|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-03|retracted|Main nav gap|2px|normal|drift|T-1038|`shots/retracted-light-pair.png`|
@@ -3676,44 +3476,43 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |yes-35|yes|Dialog width|620|560|drift|T-1037|`shots/yes-light-pair.png`|
 |yes-36|yes|Dialog height|595|541|drift|T-1037|`shots/yes-light-pair.png`|
 |yes-37|yes|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/yes-light-pair.png`|
-|yes-38|yes|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/yes-light-pair.png`|
-|yes-39|yes|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/yes-dark-pair.png`|
-|yes-40|yes|Scrim alpha|32%|28%|drift|T-1037|`shots/yes-light-pair.png`|
-|yes-41|yes|Backdrop blur|3px|2px|drift|T-1037|`shots/yes-light-pair.png`|
-|yes-42|yes|Yes x|433|461|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-43|yes|Yes y|310|299|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-44|yes|Not yet x|622|717|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-45|yes|Not yet y|310|299|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-46|yes|Save answer x|879|841|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-47|yes|Save answer y|689|650|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-48|yes|Cancel x|800|746|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-49|yes|Cancel y|689|650|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-50|yes|Detail y|406|384|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-51|yes|Detail width|246|218|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-52|yes|Detail height|22|44|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-53|yes|Detail padding|1px 2px|0px|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-54|yes|Reference y|487|468|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-55|yes|Reference width|504|476|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-56|yes|Reference height|22|44|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-57|yes|Reference padding|1px 2px|0px|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-58|yes|Distance between choice centers|189px|256px|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-59|yes|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-60|yes|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-61|yes|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/yes-light-pair.png`|
-|yes-62|yes|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-63|yes|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-64|yes|History|Uppercase caption|Title case|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-65|yes|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-66|yes|Choice width Yes|181px|248px|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-67|yes|Choice width Not yet|181px|248px|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-68|yes|Choice padding|12px|0px|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-69|yes|Answer caption|All caps|Sentence case|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-70|yes|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-71|yes|Date format|Month name|Numeric date|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-72|yes|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-73|yes|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-74|yes|Cancel width|69px|85px|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-75|yes|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-38|yes|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/yes-dark-pair.png`|
+|yes-39|yes|Scrim alpha|32%|28%|drift|T-1037|`shots/yes-light-pair.png`|
+|yes-40|yes|Backdrop blur|3px|2px|drift|T-1037|`shots/yes-light-pair.png`|
+|yes-41|yes|Yes x|433|461|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-42|yes|Yes y|310|299|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-43|yes|Not yet x|622|717|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-44|yes|Not yet y|310|299|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-45|yes|Save answer x|879|841|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-46|yes|Save answer y|689|650|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-47|yes|Cancel x|800|746|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-48|yes|Cancel y|689|650|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-49|yes|Detail y|406|384|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-50|yes|Detail width|246|218|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-51|yes|Detail height|22|44|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-52|yes|Detail padding|1px 2px|0px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-53|yes|Reference y|487|468|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-54|yes|Reference width|504|476|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-55|yes|Reference height|22|44|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-56|yes|Reference padding|1px 2px|0px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-57|yes|Distance between choice centers|189px|256px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-58|yes|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-59|yes|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-60|yes|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/yes-light-pair.png`|
+|yes-61|yes|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-62|yes|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-63|yes|History|Uppercase caption|Title case|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-64|yes|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-65|yes|Choice width Yes|181px|248px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-66|yes|Choice width Not yet|181px|248px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-67|yes|Choice padding|12px|0px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-68|yes|Answer caption|All caps|Sentence case|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-69|yes|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-70|yes|Date format|Month name|Numeric date|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-71|yes|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-72|yes|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-73|yes|Cancel width|69px|85px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-74|yes|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/yes-light-pair.png`|
 |`historySelected`-01|`historySelected`|Main nav x|345|329|drift|T-1038|`shots/historySelected-light-pair.png`|
 |`historySelected`-02|`historySelected`|Main nav width|490|587|drift|T-1038|`shots/historySelected-light-pair.png`|
 |`historySelected`-03|`historySelected`|Main nav gap|2px|normal|drift|T-1038|`shots/historySelected-light-pair.png`|
@@ -3752,48 +3551,47 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`historySelected`-36|`historySelected`|Dialog width|620|560|drift|T-1037|`shots/historySelected-light-pair.png`|
 |`historySelected`-37|`historySelected`|Dialog height|595|750|drift|T-1037|`shots/historySelected-light-pair.png`|
 |`historySelected`-38|`historySelected`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/historySelected-light-pair.png`|
-|`historySelected`-39|`historySelected`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/historySelected-light-pair.png`|
-|`historySelected`-40|`historySelected`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/historySelected-dark-pair.png`|
-|`historySelected`-41|`historySelected`|Scrim alpha|32%|28%|drift|T-1037|`shots/historySelected-light-pair.png`|
-|`historySelected`-42|`historySelected`|Backdrop blur|3px|2px|drift|T-1037|`shots/historySelected-light-pair.png`|
-|`historySelected`-43|`historySelected`|Yes x|433|468|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-44|`historySelected`|Yes y|310|194|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-45|`historySelected`|Not yet x|622|724|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-46|`historySelected`|Not yet y|310|194|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-47|`historySelected`|Save answer x|879|848|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-48|`historySelected`|Save answer y|689|755|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-49|`historySelected`|Cancel x|800|753|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-50|`historySelected`|Cancel y|689|755|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-51|`historySelected`|Detail x|733|740|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-52|`historySelected`|Detail y|406|279|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-53|`historySelected`|Detail width|246|218|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-54|`historySelected`|Detail height|22|44|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-55|`historySelected`|Detail padding|1px 2px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-56|`historySelected`|Reference x|475|482|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-57|`historySelected`|Reference y|487|363|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-58|`historySelected`|Reference width|504|476|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-59|`historySelected`|Reference height|22|44|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-60|`historySelected`|Reference padding|1px 2px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-61|`historySelected`|Distance between choice centers|189px|256px|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-62|`historySelected`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-63|`historySelected`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-64|`historySelected`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/historySelected-light-pair.png`|
-|`historySelected`-65|`historySelected`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-66|`historySelected`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-67|`historySelected`|History|Uppercase caption|Title case|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-68|`historySelected`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-69|`historySelected`|Choice width Yes|181px|248px|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-70|`historySelected`|Choice width Not yet|181px|248px|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-71|`historySelected`|Choice padding|12px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-72|`historySelected`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-73|`historySelected`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-74|`historySelected`|Date format|Month name|Numeric date|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-75|`historySelected`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-76|`historySelected`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-77|`historySelected`|Cancel width|69px|85px|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-78|`historySelected`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-79|`historySelected`|Current marker|Green|Ink|drift|T-1041|`shots/historySelected-light-pair.png`|
-|`historySelected`-80|`historySelected`|Past marker|No earlier entry in sample|Hollow marker for replaced record|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-39|`historySelected`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/historySelected-dark-pair.png`|
+|`historySelected`-40|`historySelected`|Scrim alpha|32%|28%|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-41|`historySelected`|Backdrop blur|3px|2px|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-42|`historySelected`|Yes x|433|468|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-43|`historySelected`|Yes y|310|194|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-44|`historySelected`|Not yet x|622|724|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-45|`historySelected`|Not yet y|310|194|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-46|`historySelected`|Save answer x|879|848|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-47|`historySelected`|Save answer y|689|755|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-48|`historySelected`|Cancel x|800|753|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-49|`historySelected`|Cancel y|689|755|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-50|`historySelected`|Detail x|733|740|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-51|`historySelected`|Detail y|406|279|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-52|`historySelected`|Detail width|246|218|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-53|`historySelected`|Detail height|22|44|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-54|`historySelected`|Detail padding|1px 2px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-55|`historySelected`|Reference x|475|482|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-56|`historySelected`|Reference y|487|363|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-57|`historySelected`|Reference width|504|476|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-58|`historySelected`|Reference height|22|44|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-59|`historySelected`|Reference padding|1px 2px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-60|`historySelected`|Distance between choice centers|189px|256px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-61|`historySelected`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-62|`historySelected`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-63|`historySelected`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/historySelected-light-pair.png`|
+|`historySelected`-64|`historySelected`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-65|`historySelected`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-66|`historySelected`|History|Uppercase caption|Title case|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-67|`historySelected`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-68|`historySelected`|Choice width Yes|181px|248px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-69|`historySelected`|Choice width Not yet|181px|248px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-70|`historySelected`|Choice padding|12px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-71|`historySelected`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-72|`historySelected`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-73|`historySelected`|Date format|Month name|Numeric date|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-74|`historySelected`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-75|`historySelected`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-76|`historySelected`|Cancel width|69px|85px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-77|`historySelected`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-78|`historySelected`|Current marker|Green|Ink|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-79|`historySelected`|Past marker|No earlier entry in sample|Hollow marker for replaced record|drift|T-1041|`shots/historySelected-light-pair.png`|
 |renew-01|renew|Main nav x|345|322|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-02|renew|Main nav width|490|587|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-03|renew|Main nav gap|2px|normal|drift|T-1038|`shots/renew-light-pair.png`|
@@ -3831,13 +3629,12 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |renew-35|renew|Dialog width|620|440|drift|T-1037|`shots/renew-light-pair.png`|
 |renew-36|renew|Dialog height|433|599|drift|T-1037|`shots/renew-light-pair.png`|
 |renew-37|renew|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/renew-light-pair.png`|
-|renew-38|renew|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/renew-light-pair.png`|
-|renew-39|renew|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/renew-dark-pair.png`|
-|renew-40|renew|Scrim alpha|32%|28%|drift|T-1037|`shots/renew-light-pair.png`|
-|renew-41|renew|Backdrop blur|3px|2px|drift|T-1037|`shots/renew-light-pair.png`|
-|renew-42|renew|Rows|Wide horizontal buttons|Compact segmented choices|drift|T-1041|`shots/renew-light-pair.png`|
-|renew-43|renew|Third response|Not sure per row|No third `signalValue`|not built yet|Deferred|`shots/renew-light-pair.png`|
-|renew-44|renew|Footer|Single horizontal row|Wrapped action group|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-38|renew|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/renew-dark-pair.png`|
+|renew-39|renew|Scrim alpha|32%|28%|drift|T-1037|`shots/renew-light-pair.png`|
+|renew-40|renew|Backdrop blur|3px|2px|drift|T-1037|`shots/renew-light-pair.png`|
+|renew-41|renew|Rows|Wide horizontal buttons|Compact segmented choices|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-42|renew|Third response|Not sure per row|No third `signalValue`|not built yet|Deferred|`shots/renew-light-pair.png`|
+|renew-43|renew|Footer|Single horizontal row|Wrapped action group|drift|T-1041|`shots/renew-light-pair.png`|
 |ni-01|ni|Main nav x|345|442|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-02|ni|Main nav width|490|353|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-03|ni|Main nav gap|2px|normal|drift|T-1038|`shots/ni-light-pair.png`|
@@ -4055,9 +3852,15 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |plant-35|plant|Category row y|566|649|drift|T-1041|`shots/plant-light-pair.png`|
 |plant-36|plant|Category gap|20px|16px|drift|T-1041|`shots/plant-light-pair.png`|
 |plant-37|plant|Sharing|Six categories|Five primary sections|drift|T-1041|`shots/plant-light-pair.png`|
-|plant-38|plant|People metric|Committed adults|Total people|drift|T-1041|`shots/plant-light-pair.png`|
-|plant-39|plant|Stage key|Single line and growth annotation|Multirow stage legend|drift|T-1041|`shots/plant-light-pair.png`|
-|plant-40|plant|Team status|Green shared tag|Compact status with dot|drift|T-1041|`shots/plant-light-pair.png`|
+|plant-38|plant|Committed adults|46 committed adults|No age-qualified commitment count in the oversight contract (`peopleCounts`)|not built yet|Deferred|`shots/plant-light-pair.png`|
+|plant-39|plant|Committed adult growth|+5 in 28 days|No history for this measure in `oversight.getPlant`|not built yet|Deferred|`shots/plant-light-pair.png`|
+|plant-40|plant|People card width|418px|420px|drift|T-1041|`shots/plant-light-pair.png`|
+|plant-41|plant|People card height|223px|254px|drift|T-1041|`shots/plant-light-pair.png`|
+|plant-42|plant|People card horizontal padding|28px|22px|drift|T-1041|`shots/plant-light-pair.png`|
+|plant-43|plant|People card vertical padding|26px|20px|drift|T-1041|`shots/plant-light-pair.png`|
+|plant-44|plant|People total placement|Caption below stage bar|Headline above stage bar|drift|T-1041|`shots/plant-light-pair.png`|
+|plant-45|plant|Stage key|Single line with stage count|Multirow stage legend|drift|T-1041|`shots/plant-light-pair.png`|
+|plant-46|plant|Team status|Green shared tag|Compact status with dot|drift|T-1041|`shots/plant-light-pair.png`|
 |`senderPlant`-01|`senderPlant`|Main nav x|345|432|drift|T-1038|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-02|`senderPlant`|Main nav width|490|353|drift|T-1038|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-03|`senderPlant`|Main nav gap|2px|normal|drift|T-1038|`shots/senderPlant-light-pair.png`|
@@ -4096,9 +3899,15 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`senderPlant`-36|`senderPlant`|Category row y|566|649|drift|T-1041|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-37|`senderPlant`|Category gap|20px|16px|drift|T-1041|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-38|`senderPlant`|Sharing|Six categories|Five primary sections|drift|T-1041|`shots/senderPlant-light-pair.png`|
-|`senderPlant`-39|`senderPlant`|People metric|Committed adults|Total people|drift|T-1041|`shots/senderPlant-light-pair.png`|
-|`senderPlant`-40|`senderPlant`|Stage key|Single line and growth annotation|Multirow stage legend|drift|T-1041|`shots/senderPlant-light-pair.png`|
-|`senderPlant`-41|`senderPlant`|Team status|Green shared tag|Compact status with dot|drift|T-1041|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-39|`senderPlant`|Committed adults|46 committed adults|No age-qualified commitment count in the oversight contract (`peopleCounts`)|not built yet|Deferred|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-40|`senderPlant`|Committed adult growth|+5 in 28 days|No history for this measure in `oversight.getPlant`|not built yet|Deferred|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-41|`senderPlant`|People card width|418px|420px|drift|T-1041|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-42|`senderPlant`|People card height|223px|254px|drift|T-1041|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-43|`senderPlant`|People card horizontal padding|28px|22px|drift|T-1041|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-44|`senderPlant`|People card vertical padding|26px|20px|drift|T-1041|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-45|`senderPlant`|People total placement|Caption below stage bar|Headline above stage bar|drift|T-1041|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-46|`senderPlant`|Stage key|Single line with stage count|Multirow stage legend|drift|T-1041|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-47|`senderPlant`|Team status|Green shared tag|Compact status with dot|drift|T-1041|`shots/senderPlant-light-pair.png`|
 |`plantIndirect`-01|`plantIndirect`|Main nav x|345|441|drift|T-1038|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-02|`plantIndirect`|Main nav width|490|353|drift|T-1038|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-03|`plantIndirect`|Main nav gap|2px|normal|drift|T-1038|`shots/plantIndirect-light-pair.png`|
@@ -4136,9 +3945,15 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantIndirect`-35|`plantIndirect`|Category row y|566|649|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-36|`plantIndirect`|Category gap|20px|16px|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-37|`plantIndirect`|Sharing|Six categories|Five primary sections|drift|T-1041|`shots/plantIndirect-light-pair.png`|
-|`plantIndirect`-38|`plantIndirect`|People metric|Committed adults|Total people|drift|T-1041|`shots/plantIndirect-light-pair.png`|
-|`plantIndirect`-39|`plantIndirect`|Stage key|Single line and growth annotation|Multirow stage legend|drift|T-1041|`shots/plantIndirect-light-pair.png`|
-|`plantIndirect`-40|`plantIndirect`|Team status|Green shared tag|Compact status with dot|drift|T-1041|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-38|`plantIndirect`|Committed adults|46 committed adults|No age-qualified commitment count in the oversight contract (`peopleCounts`)|not built yet|Deferred|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-39|`plantIndirect`|Committed adult growth|+5 in 28 days|No history for this measure in `oversight.getPlant`|not built yet|Deferred|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-40|`plantIndirect`|People card width|418px|420px|drift|T-1041|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-41|`plantIndirect`|People card height|223px|254px|drift|T-1041|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-42|`plantIndirect`|People card horizontal padding|28px|22px|drift|T-1041|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-43|`plantIndirect`|People card vertical padding|26px|20px|drift|T-1041|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-44|`plantIndirect`|People total placement|Caption below stage bar|Headline above stage bar|drift|T-1041|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-45|`plantIndirect`|Stage key|Single line with stage count|Multirow stage legend|drift|T-1041|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-46|`plantIndirect`|Team status|Green shared tag|Compact status with dot|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |patterns-01|patterns|Main nav x|345|450|drift|T-1038|`shots/patterns-light-pair.png`|
 |patterns-02|patterns|Main nav width|490|353|drift|T-1038|`shots/patterns-light-pair.png`|
 |patterns-03|patterns|Main nav gap|2px|normal|drift|T-1038|`shots/patterns-light-pair.png`|
@@ -4415,23 +4230,15 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`patternRows`-14|`patternRows`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/patternRows-light-pair.png`|
 |`patternRows`-15|`patternRows`|Send feedback nav y|700|752|drift|T-1038|`shots/patternRows-light-pair.png`|
 |`patternRows`-16|`patternRows`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-17|`patternRows`|Subtitle x|928|156|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-18|`patternRows`|Subtitle y|101|114|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-19|`patternRows`|Subtitle width|457|1208|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-20|`patternRows`|Subtitle height|17|28|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-21|`patternRows`|Subtitle size|12px|13px|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-22|`patternRows`|Subtitle weight|400|600|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-23|`patternRows`|Subtitle line height|17.4px|18.5714px|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-24|`patternRows`|Subtitle color|`rgb(102, 108, 120)`|`rgb(154, 74, 12)`|drift|T-1038|`shots/patternRows-light-pair.png`|
-|`patternRows`-25|`patternRows`|Subtitle dark ink|`rgb(138, 145, 158)`|`rgb(255, 198, 143)`|drift|T-1037|`shots/patternRows-dark-pair.png`|
-|`patternRows`-26|`patternRows`|Lens grid|Four columns|Single column of plants|drift|T-1041|`shots/patternRows-light-pair.png`|
-|`patternRows`-27|`patternRows`|Lens cards|Seven standalone tiles|Status chips within plant rows|drift|T-1041|`shots/patternRows-light-pair.png`|
-|`patternRows`-28|`patternRows`|Scale|Four-segment bars|Text and dots|drift|T-1041|`shots/patternRows-light-pair.png`|
-|`patternRows`-29|`patternRows`|Expand control|Corner arrow in gray box|Chevron on plant row|drift|T-1041|`shots/patternRows-light-pair.png`|
-|`patternRows`-30|`patternRows`|Phase pipeline|Bar chart at `y626`|No chart, oversight.`listPlants` supplies phase|wiring-only|T-1041|`shots/patternRows-light-pair.png`|
-|`patternRows`-31|`patternRows`|Calendar|Month cells beside pipeline|No calendar, oversight.`listPlants` path.date supplies scheduled dates|wiring-only|T-1041|`shots/patternRows-light-pair.png`|
-|`patternRows`-32|`patternRows`|Evry explanation|Ask Evry why|No pattern explanation action|not built yet|Deferred|`shots/patternRows-light-pair.png`|
-|`patternRows`-33|`patternRows`|History|No run list|Earlier runs after plants|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-17|`patternRows`|Lens grid|Four columns|Single column of plants|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-18|`patternRows`|Lens cards|Seven standalone tiles|Status chips within plant rows|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-19|`patternRows`|Scale|Four-segment bars|Text and dots|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-20|`patternRows`|Expand control|Corner arrow in gray box|Chevron on plant row|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-21|`patternRows`|Phase pipeline|Bar chart at `y626`|No chart, oversight.`listPlants` supplies phase|wiring-only|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-22|`patternRows`|Calendar|Month cells beside pipeline|No calendar, oversight.`listPlants` path.date supplies scheduled dates|wiring-only|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-23|`patternRows`|Evry explanation|Ask Evry why|No pattern explanation action|not built yet|Deferred|`shots/patternRows-light-pair.png`|
+|`patternRows`-24|`patternRows`|History|No run list|Earlier runs heading enters at `y887` after plants|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-25|`patternRows`|Shared finding|Lower edge of gradient card with action buttons|Inset concern panel at `y95` with plant links and rating controls|drift|T-1041|`shots/patternRows-light-pair.png`|
 |`feedbackOpen`-01|`feedbackOpen`|Main nav x|345|322|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-02|`feedbackOpen`|Main nav width|490|587|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-03|`feedbackOpen`|Main nav gap|2px|normal|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
@@ -4467,36 +4274,35 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackOpen`-33|`feedbackOpen`|Dialog y|174|181|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-34|`feedbackOpen`|Dialog height|552|538|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-35|`feedbackOpen`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-36|`feedbackOpen`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-37|`feedbackOpen`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackOpen-dark-pair.png`|
-|`feedbackOpen`-38|`feedbackOpen`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-39|`feedbackOpen`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-40|`feedbackOpen`|Something broke x|433|431|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-41|`feedbackOpen`|Something broke y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-42|`feedbackOpen`|Something broke width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-43|`feedbackOpen`|Something broke line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-44|`feedbackOpen`|Idea x|575|574|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-45|`feedbackOpen`|Idea y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-46|`feedbackOpen`|Idea width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-47|`feedbackOpen`|Idea line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-48|`feedbackOpen`|Question y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-49|`feedbackOpen`|Question width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-50|`feedbackOpen`|Question line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-51|`feedbackOpen`|Other x|859|860|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-52|`feedbackOpen`|Other y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-53|`feedbackOpen`|Other width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-54|`feedbackOpen`|Other line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-55|`feedbackOpen`|Send x|905|897|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-56|`feedbackOpen`|Send y|668|649|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-57|`feedbackOpen`|Describe it in your own words. x|433|431|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-58|`feedbackOpen`|Describe it in your own words. y|411|402|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-59|`feedbackOpen`|Describe it in your own words. width|560|564|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-60|`feedbackOpen`|Heading|26px serif|22px serif|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-61|`feedbackOpen`|Input label|Sentence case above textarea|Compact label with different vertical rhythm|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-62|`feedbackOpen`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-63|`feedbackOpen`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-64|`feedbackOpen`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-65|`feedbackOpen`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-36|`feedbackOpen`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackOpen-dark-pair.png`|
+|`feedbackOpen`-37|`feedbackOpen`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-38|`feedbackOpen`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-39|`feedbackOpen`|Something broke x|433|431|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-40|`feedbackOpen`|Something broke y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-41|`feedbackOpen`|Something broke width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-42|`feedbackOpen`|Something broke line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-43|`feedbackOpen`|Idea x|575|574|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-44|`feedbackOpen`|Idea y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-45|`feedbackOpen`|Idea width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-46|`feedbackOpen`|Idea line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-47|`feedbackOpen`|Question y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-48|`feedbackOpen`|Question width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-49|`feedbackOpen`|Question line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-50|`feedbackOpen`|Other x|859|860|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-51|`feedbackOpen`|Other y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-52|`feedbackOpen`|Other width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-53|`feedbackOpen`|Other line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-54|`feedbackOpen`|Send x|905|897|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-55|`feedbackOpen`|Send y|668|649|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-56|`feedbackOpen`|Describe it in your own words. x|433|431|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-57|`feedbackOpen`|Describe it in your own words. y|411|402|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-58|`feedbackOpen`|Describe it in your own words. width|560|564|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-59|`feedbackOpen`|Heading|26px serif|22px serif|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-60|`feedbackOpen`|Input label|Sentence case above textarea|Compact label with different vertical rhythm|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-61|`feedbackOpen`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-62|`feedbackOpen`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-63|`feedbackOpen`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-64|`feedbackOpen`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
 |`composeDocs`-01|`composeDocs`|Main nav x|345|322|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-02|`composeDocs`|Main nav width|490|587|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-03|`composeDocs`|Main nav gap|2px|normal|drift|T-1038|`shots/composeDocs-light-pair.png`|
@@ -4532,36 +4338,35 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`composeDocs`-33|`composeDocs`|Dialog y|174|181|drift|T-1037|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-34|`composeDocs`|Dialog height|552|538|drift|T-1037|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-35|`composeDocs`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-36|`composeDocs`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-37|`composeDocs`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/composeDocs-dark-pair.png`|
-|`composeDocs`-38|`composeDocs`|Scrim alpha|32%|28%|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-39|`composeDocs`|Backdrop blur|3px|2px|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-40|`composeDocs`|Something broke x|433|431|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-41|`composeDocs`|Something broke y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-42|`composeDocs`|Something broke width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-43|`composeDocs`|Something broke line height|18.85px|18.5714px|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-44|`composeDocs`|Idea x|575|574|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-45|`composeDocs`|Idea y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-46|`composeDocs`|Idea width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-47|`composeDocs`|Idea line height|18.85px|18.5714px|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-48|`composeDocs`|Question y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-49|`composeDocs`|Question width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-50|`composeDocs`|Question line height|18.85px|18.5714px|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-51|`composeDocs`|Other x|859|860|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-52|`composeDocs`|Other y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-53|`composeDocs`|Other width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-54|`composeDocs`|Other line height|18.85px|18.5714px|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-55|`composeDocs`|Send x|905|897|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-56|`composeDocs`|Send y|668|649|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-57|`composeDocs`|Describe it in your own words. x|433|431|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-58|`composeDocs`|Describe it in your own words. y|411|402|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-59|`composeDocs`|Describe it in your own words. width|560|564|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-60|`composeDocs`|Heading|26px serif|22px serif|drift|T-1041|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-61|`composeDocs`|Input label|Sentence case above textarea|Compact label with different vertical rhythm|drift|T-1041|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-62|`composeDocs`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-63|`composeDocs`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-64|`composeDocs`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-65|`composeDocs`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-36|`composeDocs`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/composeDocs-dark-pair.png`|
+|`composeDocs`-37|`composeDocs`|Scrim alpha|32%|28%|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-38|`composeDocs`|Backdrop blur|3px|2px|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-39|`composeDocs`|Something broke x|433|431|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-40|`composeDocs`|Something broke y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-41|`composeDocs`|Something broke width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-42|`composeDocs`|Something broke line height|18.85px|18.5714px|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-43|`composeDocs`|Idea x|575|574|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-44|`composeDocs`|Idea y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-45|`composeDocs`|Idea width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-46|`composeDocs`|Idea line height|18.85px|18.5714px|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-47|`composeDocs`|Question y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-48|`composeDocs`|Question width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-49|`composeDocs`|Question line height|18.85px|18.5714px|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-50|`composeDocs`|Other x|859|860|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-51|`composeDocs`|Other y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-52|`composeDocs`|Other width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-53|`composeDocs`|Other line height|18.85px|18.5714px|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-54|`composeDocs`|Send x|905|897|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-55|`composeDocs`|Send y|668|649|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-56|`composeDocs`|Describe it in your own words. x|433|431|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-57|`composeDocs`|Describe it in your own words. y|411|402|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-58|`composeDocs`|Describe it in your own words. width|560|564|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-59|`composeDocs`|Heading|26px serif|22px serif|drift|T-1041|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-60|`composeDocs`|Input label|Sentence case above textarea|Compact label with different vertical rhythm|drift|T-1041|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-61|`composeDocs`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-62|`composeDocs`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-63|`composeDocs`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-64|`composeDocs`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/composeDocs-light-pair.png`|
 |`feedbackType`-01|`feedbackType`|Main nav x|345|322|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-02|`feedbackType`|Main nav width|490|587|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-03|`feedbackType`|Main nav gap|2px|normal|drift|T-1038|`shots/feedbackType-light-pair.png`|
@@ -4597,35 +4402,34 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackType`-33|`feedbackType`|Dialog y|174|181|drift|T-1037|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-34|`feedbackType`|Dialog height|552|538|drift|T-1037|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-35|`feedbackType`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-36|`feedbackType`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-37|`feedbackType`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackType-dark-pair.png`|
-|`feedbackType`-38|`feedbackType`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-39|`feedbackType`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-40|`feedbackType`|Something broke x|433|431|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-41|`feedbackType`|Something broke y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-42|`feedbackType`|Something broke width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-43|`feedbackType`|Something broke line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-44|`feedbackType`|Idea x|575|574|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-45|`feedbackType`|Idea y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-46|`feedbackType`|Idea width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-47|`feedbackType`|Idea line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-48|`feedbackType`|Question y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-49|`feedbackType`|Question width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-50|`feedbackType`|Question line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-51|`feedbackType`|Other x|859|860|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-52|`feedbackType`|Other y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-53|`feedbackType`|Other width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-54|`feedbackType`|Other line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-55|`feedbackType`|Send x|905|897|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-56|`feedbackType`|Send y|668|649|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-57|`feedbackType`|Describe it in your own words. x|433|431|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-58|`feedbackType`|Describe it in your own words. y|411|402|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-59|`feedbackType`|Describe it in your own words. width|560|564|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-60|`feedbackType`|Heading|26px serif|22px serif|drift|T-1041|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-61|`feedbackType`|Input label|Sentence case above textarea|Compact label with different vertical rhythm|drift|T-1041|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-62|`feedbackType`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-63|`feedbackType`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-64|`feedbackType`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-36|`feedbackType`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackType-dark-pair.png`|
+|`feedbackType`-37|`feedbackType`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-38|`feedbackType`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-39|`feedbackType`|Something broke x|433|431|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-40|`feedbackType`|Something broke y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-41|`feedbackType`|Something broke width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-42|`feedbackType`|Something broke line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-43|`feedbackType`|Idea x|575|574|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-44|`feedbackType`|Idea y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-45|`feedbackType`|Idea width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-46|`feedbackType`|Idea line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-47|`feedbackType`|Question y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-48|`feedbackType`|Question width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-49|`feedbackType`|Question line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-50|`feedbackType`|Other x|859|860|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-51|`feedbackType`|Other y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-52|`feedbackType`|Other width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-53|`feedbackType`|Other line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-54|`feedbackType`|Send x|905|897|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-55|`feedbackType`|Send y|668|649|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-56|`feedbackType`|Describe it in your own words. x|433|431|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-57|`feedbackType`|Describe it in your own words. y|411|402|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-58|`feedbackType`|Describe it in your own words. width|560|564|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-59|`feedbackType`|Heading|26px serif|22px serif|drift|T-1041|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-60|`feedbackType`|Input label|Sentence case above textarea|Compact label with different vertical rhythm|drift|T-1041|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-61|`feedbackType`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-62|`feedbackType`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-63|`feedbackType`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackType-light-pair.png`|
 |`feedbackDetails`-01|`feedbackDetails`|Main nav x|345|322|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-02|`feedbackDetails`|Main nav width|490|587|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-03|`feedbackDetails`|Main nav gap|2px|normal|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
@@ -4661,37 +4465,36 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackDetails`-33|`feedbackDetails`|Dialog y|54|63|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-34|`feedbackDetails`|Dialog height|792|775|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-35|`feedbackDetails`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-36|`feedbackDetails`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-37|`feedbackDetails`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackDetails-dark-pair.png`|
-|`feedbackDetails`-38|`feedbackDetails`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-39|`feedbackDetails`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-40|`feedbackDetails`|Something broke x|433|431|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-41|`feedbackDetails`|Something broke y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-42|`feedbackDetails`|Something broke width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-43|`feedbackDetails`|Something broke line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-44|`feedbackDetails`|Idea x|575|574|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-45|`feedbackDetails`|Idea y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-46|`feedbackDetails`|Idea width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-47|`feedbackDetails`|Idea line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-48|`feedbackDetails`|Question y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-49|`feedbackDetails`|Question width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-50|`feedbackDetails`|Question line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-51|`feedbackDetails`|Other x|859|860|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-52|`feedbackDetails`|Other y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-53|`feedbackDetails`|Other width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-54|`feedbackDetails`|Other line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-55|`feedbackDetails`|Send x|905|897|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-56|`feedbackDetails`|Send y|788|767|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-57|`feedbackDetails`|Describe it in your own words. x|433|431|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-58|`feedbackDetails`|Describe it in your own words. y|291|284|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-59|`feedbackDetails`|Describe it in your own words. width|560|564|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-60|`feedbackDetails`|Heading|26px serif|22px serif|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-61|`feedbackDetails`|Input label|Sentence case above textarea|Compact label with different vertical rhythm|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-62|`feedbackDetails`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-63|`feedbackDetails`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-64|`feedbackDetails`|Metadata|Two-column sample with long browser detail|Live context values and shorter stack|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-65|`feedbackDetails`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-66|`feedbackDetails`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-36|`feedbackDetails`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackDetails-dark-pair.png`|
+|`feedbackDetails`-37|`feedbackDetails`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-38|`feedbackDetails`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-39|`feedbackDetails`|Something broke x|433|431|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-40|`feedbackDetails`|Something broke y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-41|`feedbackDetails`|Something broke width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-42|`feedbackDetails`|Something broke line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-43|`feedbackDetails`|Idea x|575|574|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-44|`feedbackDetails`|Idea y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-45|`feedbackDetails`|Idea width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-46|`feedbackDetails`|Idea line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-47|`feedbackDetails`|Question y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-48|`feedbackDetails`|Question width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-49|`feedbackDetails`|Question line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-50|`feedbackDetails`|Other x|859|860|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-51|`feedbackDetails`|Other y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-52|`feedbackDetails`|Other width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-53|`feedbackDetails`|Other line height|18.85px|18.5714px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-54|`feedbackDetails`|Send x|905|897|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-55|`feedbackDetails`|Send y|788|767|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-56|`feedbackDetails`|Describe it in your own words. x|433|431|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-57|`feedbackDetails`|Describe it in your own words. y|291|284|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-58|`feedbackDetails`|Describe it in your own words. width|560|564|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-59|`feedbackDetails`|Heading|26px serif|22px serif|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-60|`feedbackDetails`|Input label|Sentence case above textarea|Compact label with different vertical rhythm|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-61|`feedbackDetails`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-62|`feedbackDetails`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-63|`feedbackDetails`|Metadata|Two-column sample with long browser detail|Live context values and shorter stack|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-64|`feedbackDetails`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-65|`feedbackDetails`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
 |`docsBelow`-01|`docsBelow`|Main nav x|345|322|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-02|`docsBelow`|Main nav width|490|587|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-03|`docsBelow`|Main nav gap|2px|normal|drift|T-1038|`shots/docsBelow-light-pair.png`|
@@ -4754,17 +4557,13 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`writtenBelow`-26|`writtenBelow`|Documents nav y|491|459|drift|T-1038|`shots/writtenBelow-light-pair.png`|
 |`writtenBelow`-27|`writtenBelow`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/writtenBelow-light-pair.png`|
 |`writtenBelow`-28|`writtenBelow`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-29|`writtenBelow`|Subtitle x|468|345|drift|T-1038|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-30|`writtenBelow`|Subtitle y|169|111|drift|T-1038|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-31|`writtenBelow`|Subtitle width|725|106|drift|T-1038|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-32|`writtenBelow`|Subtitle height|20|19|drift|T-1038|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-33|`writtenBelow`|Subtitle size|14px|13px|drift|T-1038|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-34|`writtenBelow`|Subtitle line height|20.3px|18.5714px|drift|T-1038|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-35|`writtenBelow`|Template protection|Locked text blocks|Native written document has no protected template section contract|not built yet|Deferred|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-36|`writtenBelow`|Sticky sidebar|List and filters remain visible|Absent|drift|T-1041|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-37|`writtenBelow`|Toolbar|Pinned within canvas|Above document on frame|drift|T-1041|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-38|`writtenBelow`|Paper|Inset at `x525`|Centered further left|drift|T-1041|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-39|`writtenBelow`|Heading|Large title on paper|Title above viewport|drift|T-1041|`shots/writtenBelow-light-pair.png`|
+|`writtenBelow`-29|`writtenBelow`|Template protection|Locked text blocks|Native written document has no protected template section contract|not built yet|Deferred|`shots/writtenBelow-light-pair.png`|
+|`writtenBelow`-30|`writtenBelow`|Sticky sidebar|List and filters remain visible|Absent|drift|T-1041|`shots/writtenBelow-light-pair.png`|
+|`writtenBelow`-31|`writtenBelow`|Toolbar|Pinned within canvas|Above document on frame|drift|T-1041|`shots/writtenBelow-light-pair.png`|
+|`writtenBelow`-32|`writtenBelow`|Paper x|525px|345px|drift|T-1041|`shots/writtenBelow-light-pair.png`|
+|`writtenBelow`-33|`writtenBelow`|Paper y|139px|219px|drift|T-1041|`shots/writtenBelow-light-pair.png`|
+|`writtenBelow`-34|`writtenBelow`|Save status|Outside visible area|Saved · Revision 2 above toolbar at `y111`|drift|T-1041|`shots/writtenBelow-light-pair.png`|
+|`writtenBelow`-35|`writtenBelow`|Heading|Large title on paper|Title above viewport|drift|T-1041|`shots/writtenBelow-light-pair.png`|
 |`scheduleBelow`-01|`scheduleBelow`|Main nav x|345|320|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
 |`scheduleBelow`-02|`scheduleBelow`|Main nav width|490|587|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
 |`scheduleBelow`-03|`scheduleBelow`|Main nav gap|2px|normal|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
@@ -4849,18 +4648,20 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantBelow`-14|`plantBelow`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/plantBelow-light-pair.png`|
 |`plantBelow`-15|`plantBelow`|Send feedback nav y|700|752|drift|T-1038|`shots/plantBelow-light-pair.png`|
 |`plantBelow`-16|`plantBelow`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-17|`plantBelow`|Subtitle x|468|129|drift|T-1038|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-18|`plantBelow`|Subtitle y|176|177|drift|T-1038|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-19|`plantBelow`|Subtitle width|725|374|drift|T-1038|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-20|`plantBelow`|Subtitle height|20|32|drift|T-1038|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-21|`plantBelow`|Subtitle color|`rgb(77, 83, 97)`|`rgb(24, 29, 25)`|drift|T-1038|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-22|`plantBelow`|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(236, 238, 242)`|drift|T-1037|`shots/plantBelow-dark-pair.png`|
-|`plantBelow`-23|`plantBelow`|Activity|Activity updates category|No activity section in `plantSections`|not built yet|Deferred|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-24|`plantBelow`|Help panel|Offer help and Later|No scoped outreach workflow|not built yet|Deferred|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-25|`plantBelow`|Findings|Two-column ratings grid|Conditional on released assessment|drift|T-1041|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-26|`plantBelow`|Guided steps|Absent from card group|Additional full-width section|drift|T-1041|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-27|`plantBelow`|Privacy|Outside comparison area|Callout below cards|drift|T-1041|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-28|`plantBelow`|Wiki|Empty example card|Completion number and in-progress line|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-17|`plantBelow`|Committed adults|46 committed adults|No age-qualified commitment count in the oversight contract (`peopleCounts`)|not built yet|Deferred|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-18|`plantBelow`|Committed adult growth|+5 in 28 days|No history for this measure in `oversight.getPlant`|not built yet|Deferred|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-19|`plantBelow`|People card width|418px|420px|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-20|`plantBelow`|People card height|223px|254px|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-21|`plantBelow`|People card horizontal padding|28px|22px|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-22|`plantBelow`|People card vertical padding|26px|20px|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-23|`plantBelow`|People total placement|Caption below stage bar|Headline above stage bar|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-24|`plantBelow`|Stage key|Single line with stage count|Multirow stage legend|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-25|`plantBelow`|Activity|Activity updates category|No activity section in `plantSections`|not built yet|Deferred|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-26|`plantBelow`|Help panel|Offer help and Later|No scoped outreach workflow|not built yet|Deferred|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-27|`plantBelow`|Findings|Two-column ratings grid|Conditional on released assessment|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-28|`plantBelow`|Guided steps|Absent from card group|Additional full-width section|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-29|`plantBelow`|Privacy|Outside comparison area|Callout below cards|drift|T-1041|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-30|`plantBelow`|Wiki|Empty example card|Completion number and in-progress line|drift|T-1041|`shots/plantBelow-light-pair.png`|
 |`editBelow`-01|`editBelow`|Main nav x|345|407|drift|T-1038|`shots/editBelow-light-pair.png`|
 |`editBelow`-02|`editBelow`|Main nav width|490|353|drift|T-1038|`shots/editBelow-light-pair.png`|
 |`editBelow`-03|`editBelow`|Main nav gap|2px|normal|drift|T-1038|`shots/editBelow-light-pair.png`|
@@ -4877,17 +4678,171 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`editBelow`-14|`editBelow`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/editBelow-light-pair.png`|
 |`editBelow`-15|`editBelow`|Send feedback nav y|700|752|drift|T-1038|`shots/editBelow-light-pair.png`|
 |`editBelow`-16|`editBelow`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/editBelow-light-pair.png`|
-|`editBelow`-17|`editBelow`|Subtitle x|1102|106|drift|T-1038|`shots/editBelow-light-pair.png`|
-|`editBelow`-18|`editBelow`|Subtitle y|148|96|drift|T-1038|`shots/editBelow-light-pair.png`|
-|`editBelow`-19|`editBelow`|Subtitle width|274|250|drift|T-1038|`shots/editBelow-light-pair.png`|
-|`editBelow`-20|`editBelow`|Subtitle height|35|19|drift|T-1038|`shots/editBelow-light-pair.png`|
-|`editBelow`-21|`editBelow`|Subtitle size|12px|13px|drift|T-1038|`shots/editBelow-light-pair.png`|
-|`editBelow`-22|`editBelow`|Subtitle line height|17.4px|18.5714px|drift|T-1038|`shots/editBelow-light-pair.png`|
-|`editBelow`-23|`editBelow`|Subtitle padding|0px|0px 10px|drift|T-1038|`shots/editBelow-light-pair.png`|
-|`editBelow`-24|`editBelow`|Toolbar scroll|Formatting pinned|Per-block controls|drift|T-1041|`shots/editBelow-light-pair.png`|
-|`editBelow`-25|`editBelow`|Version history|Timeline and dots|Not alongside text|drift|T-1041|`shots/editBelow-light-pair.png`|
-|`editBelow`-26|`editBelow`|Hide|Card below history|Eligibility-dependent footer action|drift|T-1041|`shots/editBelow-light-pair.png`|
-|`editBelow`-27|`editBelow`|Callout|Plus and slash prompt|Block selector and Add paragraph|drift|T-1041|`shots/editBelow-light-pair.png`|
+|`editBelow`-17|`editBelow`|Article navigation|No left index beside editor|250px left index headed Frameworks at `y96`|drift|T-1041|`shots/editBelow-light-pair.png`|
+|`editBelow`-18|`editBelow`|Reader scope|Who reads this at `x1102`|No right sidebar|drift|T-1041|`shots/editBelow-light-pair.png`|
+|`editBelow`-19|`editBelow`|Toolbar scroll|Formatting pinned|Per-block controls|drift|T-1041|`shots/editBelow-light-pair.png`|
+|`editBelow`-20|`editBelow`|Version history|Timeline and dots|Not alongside text|drift|T-1041|`shots/editBelow-light-pair.png`|
+|`editBelow`-21|`editBelow`|Hide|Card below history|Eligibility-dependent footer action|drift|T-1041|`shots/editBelow-light-pair.png`|
+|`editBelow`-22|`editBelow`|Callout|Plus and slash prompt|Block selector and Add paragraph|drift|T-1041|`shots/editBelow-light-pair.png`|
+|launch-01|launch|Main nav x|345|322|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-02|launch|Main nav width|490|587|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-03|launch|Main nav gap|2px|normal|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-04|launch|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-05|launch|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-06|launch|Middle rail y|325|345|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-07|launch|Middle rail height|222|170|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-08|launch|Utility group x|969|1019|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-09|launch|Utility group width|228|178|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-10|launch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-11|launch|Overview nav x|353|330|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-12|launch|Overview nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-13|launch|People nav x|445|422|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-14|launch|People nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-15|launch|Meetings nav x|520|497|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-16|launch|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-17|launch|Tasks nav x|611|685|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-18|launch|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-19|launch|Ministries nav x|677|750|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-20|launch|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-21|launch|Wiki nav x|772|845|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-22|launch|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-23|launch|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-24|launch|Launch nav y|387|355|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-25|launch|Plant Intelligence nav y|335|407|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-26|launch|Documents nav y|491|459|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-27|launch|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-28|launch|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-29|launch|Page title width|163|1074|drift|T-1037|`shots/launch-light-pair.png`|
+|launch-30|launch|Page title weight|500|400|drift|T-1037|`shots/launch-light-pair.png`|
+|launch-31|launch|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/launch-dark-pair.png`|
+|launch-32|launch|Subtitle width|541|760|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-33|launch|Subtitle height|22|44|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-34|launch|Heading|Launch|Launch plan|drift|T-1041|`shots/launch-light-pair.png`|
+|launch-35|launch|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/launch-light-pair.png`|
+|launch-36|launch|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/launch-light-pair.png`|
+|launch-37|launch|Readiness panel y|218px|240px|drift|T-1041|`shots/launch-light-pair.png`|
+|launch-38|launch|Readiness panel height|382px|300px|drift|T-1041|`shots/launch-light-pair.png`|
+|`launchAdmin`-01|`launchAdmin`|Main nav x|345|332|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-02|`launchAdmin`|Main nav width|490|587|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-03|`launchAdmin`|Main nav gap|2px|normal|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-04|`launchAdmin`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-05|`launchAdmin`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-06|`launchAdmin`|Middle rail y|325|345|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-07|`launchAdmin`|Middle rail height|222|170|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-08|`launchAdmin`|Utility group x|969|1040|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-09|`launchAdmin`|Utility group width|228|178|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-10|`launchAdmin`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-11|`launchAdmin`|Overview nav x|353|340|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-12|`launchAdmin`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-13|`launchAdmin`|People nav x|445|432|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-14|`launchAdmin`|People nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-15|`launchAdmin`|Meetings nav x|520|507|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-16|`launchAdmin`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-17|`launchAdmin`|Tasks nav x|611|695|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-18|`launchAdmin`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-19|`launchAdmin`|Ministries nav x|677|761|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-20|`launchAdmin`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-21|`launchAdmin`|Wiki nav x|772|856|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-22|`launchAdmin`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-23|`launchAdmin`|Notifications nav x|1027|1048|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-24|`launchAdmin`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-25|`launchAdmin`|Launch nav y|387|355|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-26|`launchAdmin`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-27|`launchAdmin`|Documents nav y|491|459|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-28|`launchAdmin`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-29|`launchAdmin`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-30|`launchAdmin`|Page title width|163|1074|drift|T-1037|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-31|`launchAdmin`|Page title weight|500|400|drift|T-1037|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-32|`launchAdmin`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/launchAdmin-dark-pair.png`|
+|`launchAdmin`-33|`launchAdmin`|Subtitle width|541|760|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-34|`launchAdmin`|Subtitle height|22|44|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-35|`launchAdmin`|Heading|Launch|Launch plan|drift|T-1041|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-36|`launchAdmin`|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-37|`launchAdmin`|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-38|`launchAdmin`|Readiness panel y|218px|240px|drift|T-1041|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-39|`launchAdmin`|Readiness panel height|382px|300px|drift|T-1041|`shots/launchAdmin-light-pair.png`|
+|mlaunch-01|mlaunch|Main nav x|345|378|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-02|mlaunch|Main nav gap|2px|normal|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-03|mlaunch|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-04|mlaunch|Middle rail y|325|364|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-05|mlaunch|Middle rail height|222|118|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-06|mlaunch|Utility group x|969|1036|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-07|mlaunch|Utility group width|228|178|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-08|mlaunch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-09|mlaunch|Overview nav x|353|386|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-10|mlaunch|Overview nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-11|mlaunch|People nav x|445|479|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-12|mlaunch|People nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-13|mlaunch|Meetings nav x|520|554|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-14|mlaunch|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-15|mlaunch|Tasks nav x|611|645|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-16|mlaunch|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-17|mlaunch|Ministries nav x|677|711|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-18|mlaunch|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-19|mlaunch|Wiki nav x|772|806|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-20|mlaunch|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-21|mlaunch|Notifications nav x|1027|1044|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-22|mlaunch|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-23|mlaunch|Launch nav y|387|374|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-24|mlaunch|Documents nav y|491|426|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-25|mlaunch|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-26|mlaunch|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-27|mlaunch|Member notice|No banner|Blue access notice above heading|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-28|mlaunch|Page title y|108|170|drift|T-1037|`shots/mlaunch-light-pair.png`|
+|mlaunch-29|mlaunch|Page title width|163|1293|drift|T-1037|`shots/mlaunch-light-pair.png`|
+|mlaunch-30|mlaunch|Page title weight|500|400|drift|T-1037|`shots/mlaunch-light-pair.png`|
+|mlaunch-31|mlaunch|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/mlaunch-dark-pair.png`|
+|mlaunch-32|mlaunch|Subtitle y|171|233|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-33|mlaunch|Subtitle width|541|760|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-34|mlaunch|Subtitle height|22|44|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-35|mlaunch|Heading|Launch|Launch plan|drift|T-1041|`shots/mlaunch-light-pair.png`|
+|mlaunch-36|mlaunch|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/mlaunch-light-pair.png`|
+|mlaunch-37|mlaunch|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/mlaunch-light-pair.png`|
+|mlaunch-38|mlaunch|Readiness panel y|218px|302px after member notice|drift|T-1041|`shots/mlaunch-light-pair.png`|
+|mlaunch-39|mlaunch|Readiness panel height|382px|300px|drift|T-1041|`shots/mlaunch-light-pair.png`|
+|team-01|team|Main nav x|345|334|drift|T-1038|`shots/team-light-pair.png`|
+|team-02|team|Main nav width|490|587|drift|T-1038|`shots/team-light-pair.png`|
+|team-03|team|Main nav gap|2px|normal|drift|T-1038|`shots/team-light-pair.png`|
+|team-04|team|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/team-light-pair.png`|
+|team-05|team|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/team-light-pair.png`|
+|team-06|team|Middle rail y|325|345|drift|T-1038|`shots/team-light-pair.png`|
+|team-07|team|Middle rail height|222|170|drift|T-1038|`shots/team-light-pair.png`|
+|team-08|team|Utility group x|969|1044|drift|T-1038|`shots/team-light-pair.png`|
+|team-09|team|Utility group width|228|178|drift|T-1038|`shots/team-light-pair.png`|
+|team-10|team|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/team-light-pair.png`|
+|team-11|team|Overview nav x|353|342|drift|T-1038|`shots/team-light-pair.png`|
+|team-12|team|Overview nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
+|team-13|team|People nav x|445|434|drift|T-1038|`shots/team-light-pair.png`|
+|team-14|team|People nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
+|team-15|team|Meetings nav x|520|509|drift|T-1038|`shots/team-light-pair.png`|
+|team-16|team|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
+|team-17|team|Tasks nav x|611|697|drift|T-1038|`shots/team-light-pair.png`|
+|team-18|team|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
+|team-19|team|Ministries nav x|677|763|drift|T-1038|`shots/team-light-pair.png`|
+|team-20|team|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
+|team-21|team|Wiki nav x|772|857|drift|T-1038|`shots/team-light-pair.png`|
+|team-22|team|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
+|team-23|team|Notifications nav x|1027|1052|drift|T-1038|`shots/team-light-pair.png`|
+|team-24|team|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/team-light-pair.png`|
+|team-25|team|Launch nav y|387|355|drift|T-1038|`shots/team-light-pair.png`|
+|team-26|team|Plant Intelligence nav y|335|407|drift|T-1038|`shots/team-light-pair.png`|
+|team-27|team|Documents nav y|491|459|drift|T-1038|`shots/team-light-pair.png`|
+|team-28|team|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/team-light-pair.png`|
+|team-29|team|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/team-light-pair.png`|
+|team-30|team|Page title width|163|1074|drift|T-1037|`shots/team-light-pair.png`|
+|team-31|team|Page title weight|500|400|drift|T-1037|`shots/team-light-pair.png`|
+|team-32|team|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/team-dark-pair.png`|
+|team-33|team|Subtitle width|541|760|drift|T-1038|`shots/team-light-pair.png`|
+|team-34|team|Subtitle height|22|44|drift|T-1038|`shots/team-light-pair.png`|
+|team-35|team|Heading|Launch|Launch plan|drift|T-1041|`shots/team-light-pair.png`|
+|team-36|team|Subtitle|One line|Phase prefix and expanded explanation where space permits|drift|T-1041|`shots/team-light-pair.png`|
+|team-37|team|Launch team|No separate panel in this slot|Full-width intervening panel|drift|T-1041|`shots/team-light-pair.png`|
+|team-38|team|Readiness panel y|218px|240px|drift|T-1041|`shots/team-light-pair.png`|
+|team-39|team|Readiness panel height|382px|300px|drift|T-1041|`shots/team-light-pair.png`|
+|team-40|team|Readiness graphics|Two circular tracks|Linear totals|drift|T-1041|`shots/team-light-pair.png`|
+|team-41|team|Milestones|Left column only|Full-width section|drift|T-1041|`shots/team-light-pair.png`|
+|team-42|team|Next up|Three inset task summaries|No strip, plan.milestones task lists supply state and title|wiring-only|T-1041|`shots/team-light-pair.png`|
+|team-43|team|Milestone filters|All, Open, Done|Absent, `LaunchScreen` has plan.milestones and completion status|wiring-only|T-1041|`shots/team-light-pair.png`|
 |intel-01|intel|Main nav x|345|322|drift|T-1038|`shots/intel-light-pair.png`|
 |intel-02|intel|Main nav width|490|587|drift|T-1038|`shots/intel-light-pair.png`|
 |intel-03|intel|Main nav gap|2px|normal|drift|T-1038|`shots/intel-light-pair.png`|
@@ -5021,44 +4976,43 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |answer-35|answer|Dialog width|620|560|drift|T-1037|`shots/answer-light-pair.png`|
 |answer-36|answer|Dialog height|595|541|drift|T-1037|`shots/answer-light-pair.png`|
 |answer-37|answer|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-38|answer|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-39|answer|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/answer-dark-pair.png`|
-|answer-40|answer|Scrim alpha|32%|28%|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-41|answer|Backdrop blur|3px|2px|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-42|answer|Yes x|433|461|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-43|answer|Yes y|310|299|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-44|answer|Not yet x|622|717|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-45|answer|Not yet y|310|299|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-46|answer|Save answer x|879|841|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-47|answer|Save answer y|689|650|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-48|answer|Cancel x|800|746|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-49|answer|Cancel y|689|650|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-50|answer|Detail y|406|384|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-51|answer|Detail width|246|218|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-52|answer|Detail height|22|44|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-53|answer|Detail padding|1px 2px|0px|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-54|answer|Reference y|487|468|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-55|answer|Reference width|504|476|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-56|answer|Reference height|22|44|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-57|answer|Reference padding|1px 2px|0px|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-58|answer|Distance between choice centers|189px|256px|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-59|answer|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-60|answer|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-61|answer|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/answer-light-pair.png`|
-|answer-62|answer|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-63|answer|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-64|answer|History|Uppercase caption|Title case|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-65|answer|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-66|answer|Choice width Yes|181px|248px|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-67|answer|Choice width Not yet|181px|248px|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-68|answer|Choice padding|12px|0px|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-69|answer|Answer caption|All caps|Sentence case|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-70|answer|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-71|answer|Date format|Month name|Numeric date|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-72|answer|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-73|answer|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-74|answer|Cancel width|69px|85px|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-75|answer|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-38|answer|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/answer-dark-pair.png`|
+|answer-39|answer|Scrim alpha|32%|28%|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-40|answer|Backdrop blur|3px|2px|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-41|answer|Yes x|433|461|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-42|answer|Yes y|310|299|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-43|answer|Not yet x|622|717|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-44|answer|Not yet y|310|299|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-45|answer|Save answer x|879|841|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-46|answer|Save answer y|689|650|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-47|answer|Cancel x|800|746|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-48|answer|Cancel y|689|650|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-49|answer|Detail y|406|384|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-50|answer|Detail width|246|218|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-51|answer|Detail height|22|44|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-52|answer|Detail padding|1px 2px|0px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-53|answer|Reference y|487|468|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-54|answer|Reference width|504|476|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-55|answer|Reference height|22|44|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-56|answer|Reference padding|1px 2px|0px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-57|answer|Distance between choice centers|189px|256px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-58|answer|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-59|answer|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-60|answer|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/answer-light-pair.png`|
+|answer-61|answer|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-62|answer|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-63|answer|History|Uppercase caption|Title case|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-64|answer|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-65|answer|Choice width Yes|181px|248px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-66|answer|Choice width Not yet|181px|248px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-67|answer|Choice padding|12px|0px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-68|answer|Answer caption|All caps|Sentence case|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-69|answer|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-70|answer|Date format|Month name|Numeric date|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-71|answer|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-72|answer|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-73|answer|Cancel width|69px|85px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-74|answer|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/answer-light-pair.png`|
 |update-01|update|Main nav x|345|322|drift|T-1038|`shots/update-light-pair.png`|
 |update-02|update|Main nav width|490|587|drift|T-1038|`shots/update-light-pair.png`|
 |update-03|update|Main nav gap|2px|normal|drift|T-1038|`shots/update-light-pair.png`|
@@ -5096,47 +5050,46 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |update-35|update|Dialog width|620|560|drift|T-1037|`shots/update-light-pair.png`|
 |update-36|update|Dialog height|595|605|drift|T-1037|`shots/update-light-pair.png`|
 |update-37|update|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/update-light-pair.png`|
-|update-38|update|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/update-light-pair.png`|
-|update-39|update|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/update-dark-pair.png`|
-|update-40|update|Scrim alpha|32%|28%|drift|T-1037|`shots/update-light-pair.png`|
-|update-41|update|Backdrop blur|3px|2px|drift|T-1037|`shots/update-light-pair.png`|
-|update-42|update|Yes x|433|461|drift|T-1041|`shots/update-light-pair.png`|
-|update-43|update|Yes y|310|267|drift|T-1041|`shots/update-light-pair.png`|
-|update-44|update|Not yet x|622|717|drift|T-1041|`shots/update-light-pair.png`|
-|update-45|update|Not yet y|310|267|drift|T-1041|`shots/update-light-pair.png`|
-|update-46|update|Save answer x|879|841|drift|T-1041|`shots/update-light-pair.png`|
-|update-47|update|Save answer y|689|682|drift|T-1041|`shots/update-light-pair.png`|
-|update-48|update|Cancel x|800|746|drift|T-1041|`shots/update-light-pair.png`|
-|update-49|update|Cancel y|689|682|drift|T-1041|`shots/update-light-pair.png`|
-|update-50|update|Detail y|406|378|drift|T-1041|`shots/update-light-pair.png`|
-|update-51|update|Detail width|246|218|drift|T-1041|`shots/update-light-pair.png`|
-|update-52|update|Detail height|22|44|drift|T-1041|`shots/update-light-pair.png`|
-|update-53|update|Detail padding|1px 2px|0px|drift|T-1041|`shots/update-light-pair.png`|
-|update-54|update|Reference y|487|462|drift|T-1041|`shots/update-light-pair.png`|
-|update-55|update|Reference width|504|476|drift|T-1041|`shots/update-light-pair.png`|
-|update-56|update|Reference height|22|44|drift|T-1041|`shots/update-light-pair.png`|
-|update-57|update|Reference padding|1px 2px|0px|drift|T-1041|`shots/update-light-pair.png`|
-|update-58|update|Distance between choice centers|189px|256px|drift|T-1041|`shots/update-light-pair.png`|
-|update-59|update|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/update-light-pair.png`|
-|update-60|update|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/update-light-pair.png`|
-|update-61|update|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/update-light-pair.png`|
-|update-62|update|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/update-light-pair.png`|
-|update-63|update|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/update-light-pair.png`|
-|update-64|update|History|Uppercase caption|Title case|drift|T-1041|`shots/update-light-pair.png`|
-|update-65|update|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/update-light-pair.png`|
-|update-66|update|Retraction|Absent in footer|Retract answer at left|drift|T-1041|`shots/update-light-pair.png`|
-|update-67|update|Choice width Yes|181px|248px|drift|T-1041|`shots/update-light-pair.png`|
-|update-68|update|Choice width Not yet|181px|248px|drift|T-1041|`shots/update-light-pair.png`|
-|update-69|update|Choice padding|12px|0px|drift|T-1041|`shots/update-light-pair.png`|
-|update-70|update|Answer caption|All caps|Sentence case|drift|T-1041|`shots/update-light-pair.png`|
-|update-71|update|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/update-light-pair.png`|
-|update-72|update|Date format|Month name|Numeric date|drift|T-1041|`shots/update-light-pair.png`|
-|update-73|update|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/update-light-pair.png`|
-|update-74|update|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/update-light-pair.png`|
-|update-75|update|Cancel width|69px|85px|drift|T-1041|`shots/update-light-pair.png`|
-|update-76|update|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/update-light-pair.png`|
-|update-77|update|Correction guidance|None below choices|Current answer explanation|drift|T-1041|`shots/update-light-pair.png`|
-|update-78|update|History marker|Green|Ink|drift|T-1041|`shots/update-light-pair.png`|
+|update-38|update|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/update-dark-pair.png`|
+|update-39|update|Scrim alpha|32%|28%|drift|T-1037|`shots/update-light-pair.png`|
+|update-40|update|Backdrop blur|3px|2px|drift|T-1037|`shots/update-light-pair.png`|
+|update-41|update|Yes x|433|461|drift|T-1041|`shots/update-light-pair.png`|
+|update-42|update|Yes y|310|267|drift|T-1041|`shots/update-light-pair.png`|
+|update-43|update|Not yet x|622|717|drift|T-1041|`shots/update-light-pair.png`|
+|update-44|update|Not yet y|310|267|drift|T-1041|`shots/update-light-pair.png`|
+|update-45|update|Save answer x|879|841|drift|T-1041|`shots/update-light-pair.png`|
+|update-46|update|Save answer y|689|682|drift|T-1041|`shots/update-light-pair.png`|
+|update-47|update|Cancel x|800|746|drift|T-1041|`shots/update-light-pair.png`|
+|update-48|update|Cancel y|689|682|drift|T-1041|`shots/update-light-pair.png`|
+|update-49|update|Detail y|406|378|drift|T-1041|`shots/update-light-pair.png`|
+|update-50|update|Detail width|246|218|drift|T-1041|`shots/update-light-pair.png`|
+|update-51|update|Detail height|22|44|drift|T-1041|`shots/update-light-pair.png`|
+|update-52|update|Detail padding|1px 2px|0px|drift|T-1041|`shots/update-light-pair.png`|
+|update-53|update|Reference y|487|462|drift|T-1041|`shots/update-light-pair.png`|
+|update-54|update|Reference width|504|476|drift|T-1041|`shots/update-light-pair.png`|
+|update-55|update|Reference height|22|44|drift|T-1041|`shots/update-light-pair.png`|
+|update-56|update|Reference padding|1px 2px|0px|drift|T-1041|`shots/update-light-pair.png`|
+|update-57|update|Distance between choice centers|189px|256px|drift|T-1041|`shots/update-light-pair.png`|
+|update-58|update|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/update-light-pair.png`|
+|update-59|update|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/update-light-pair.png`|
+|update-60|update|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/update-light-pair.png`|
+|update-61|update|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/update-light-pair.png`|
+|update-62|update|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/update-light-pair.png`|
+|update-63|update|History|Uppercase caption|Title case|drift|T-1041|`shots/update-light-pair.png`|
+|update-64|update|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/update-light-pair.png`|
+|update-65|update|Retraction|Absent in footer|Retract answer at left|drift|T-1041|`shots/update-light-pair.png`|
+|update-66|update|Choice width Yes|181px|248px|drift|T-1041|`shots/update-light-pair.png`|
+|update-67|update|Choice width Not yet|181px|248px|drift|T-1041|`shots/update-light-pair.png`|
+|update-68|update|Choice padding|12px|0px|drift|T-1041|`shots/update-light-pair.png`|
+|update-69|update|Answer caption|All caps|Sentence case|drift|T-1041|`shots/update-light-pair.png`|
+|update-70|update|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/update-light-pair.png`|
+|update-71|update|Date format|Month name|Numeric date|drift|T-1041|`shots/update-light-pair.png`|
+|update-72|update|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/update-light-pair.png`|
+|update-73|update|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/update-light-pair.png`|
+|update-74|update|Cancel width|69px|85px|drift|T-1041|`shots/update-light-pair.png`|
+|update-75|update|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/update-light-pair.png`|
+|update-76|update|Correction guidance|None below choices|Current answer explanation|drift|T-1041|`shots/update-light-pair.png`|
+|update-77|update|History marker|Green|Ink|drift|T-1041|`shots/update-light-pair.png`|
 |`signalHistory`-01|`signalHistory`|Main nav x|345|322|drift|T-1038|`shots/signalHistory-light-pair.png`|
 |`signalHistory`-02|`signalHistory`|Main nav width|490|587|drift|T-1038|`shots/signalHistory-light-pair.png`|
 |`signalHistory`-03|`signalHistory`|Main nav gap|2px|normal|drift|T-1038|`shots/signalHistory-light-pair.png`|
@@ -5174,46 +5127,45 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`signalHistory`-35|`signalHistory`|Dialog width|620|560|drift|T-1037|`shots/signalHistory-light-pair.png`|
 |`signalHistory`-36|`signalHistory`|Dialog height|595|636|drift|T-1037|`shots/signalHistory-light-pair.png`|
 |`signalHistory`-37|`signalHistory`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-38|`signalHistory`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-39|`signalHistory`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/signalHistory-dark-pair.png`|
-|`signalHistory`-40|`signalHistory`|Scrim alpha|32%|28%|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-41|`signalHistory`|Backdrop blur|3px|2px|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-42|`signalHistory`|Yes x|433|461|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-43|`signalHistory`|Yes y|310|251|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-44|`signalHistory`|Not yet x|622|717|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-45|`signalHistory`|Not yet y|310|251|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-46|`signalHistory`|Save answer x|879|841|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-47|`signalHistory`|Save answer y|689|698|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-48|`signalHistory`|Cancel x|800|746|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-49|`signalHistory`|Cancel y|689|698|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-50|`signalHistory`|Detail y|406|336|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-51|`signalHistory`|Detail width|246|218|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-52|`signalHistory`|Detail height|22|44|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-53|`signalHistory`|Detail padding|1px 2px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-54|`signalHistory`|Reference y|487|421|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-55|`signalHistory`|Reference width|504|476|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-56|`signalHistory`|Reference height|22|44|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-57|`signalHistory`|Reference padding|1px 2px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-58|`signalHistory`|Distance between choice centers|189px|256px|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-59|`signalHistory`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-60|`signalHistory`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-61|`signalHistory`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-62|`signalHistory`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-63|`signalHistory`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-64|`signalHistory`|History|Uppercase caption|Title case|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-65|`signalHistory`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-66|`signalHistory`|Choice width Yes|181px|248px|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-67|`signalHistory`|Choice width Not yet|181px|248px|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-68|`signalHistory`|Choice padding|12px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-69|`signalHistory`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-70|`signalHistory`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-71|`signalHistory`|Date format|Month name|Numeric date|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-72|`signalHistory`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-73|`signalHistory`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-74|`signalHistory`|Cancel width|69px|85px|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-75|`signalHistory`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-76|`signalHistory`|Current marker|Green|Ink|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-77|`signalHistory`|Past marker|No earlier entry in sample|Hollow marker for replaced record|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-38|`signalHistory`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/signalHistory-dark-pair.png`|
+|`signalHistory`-39|`signalHistory`|Scrim alpha|32%|28%|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-40|`signalHistory`|Backdrop blur|3px|2px|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-41|`signalHistory`|Yes x|433|461|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-42|`signalHistory`|Yes y|310|251|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-43|`signalHistory`|Not yet x|622|717|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-44|`signalHistory`|Not yet y|310|251|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-45|`signalHistory`|Save answer x|879|841|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-46|`signalHistory`|Save answer y|689|698|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-47|`signalHistory`|Cancel x|800|746|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-48|`signalHistory`|Cancel y|689|698|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-49|`signalHistory`|Detail y|406|336|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-50|`signalHistory`|Detail width|246|218|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-51|`signalHistory`|Detail height|22|44|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-52|`signalHistory`|Detail padding|1px 2px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-53|`signalHistory`|Reference y|487|421|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-54|`signalHistory`|Reference width|504|476|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-55|`signalHistory`|Reference height|22|44|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-56|`signalHistory`|Reference padding|1px 2px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-57|`signalHistory`|Distance between choice centers|189px|256px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-58|`signalHistory`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-59|`signalHistory`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-60|`signalHistory`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-61|`signalHistory`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-62|`signalHistory`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-63|`signalHistory`|History|Uppercase caption|Title case|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-64|`signalHistory`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-65|`signalHistory`|Choice width Yes|181px|248px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-66|`signalHistory`|Choice width Not yet|181px|248px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-67|`signalHistory`|Choice padding|12px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-68|`signalHistory`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-69|`signalHistory`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-70|`signalHistory`|Date format|Month name|Numeric date|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-71|`signalHistory`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-72|`signalHistory`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-73|`signalHistory`|Cancel width|69px|85px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-74|`signalHistory`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-75|`signalHistory`|Current marker|Green|Ink|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-76|`signalHistory`|Past marker|No earlier entry in sample|Hollow marker for replaced record|drift|T-1041|`shots/signalHistory-light-pair.png`|
 |`answerEdit`-01|`answerEdit`|Main nav x|345|329|drift|T-1038|`shots/answerEdit-light-pair.png`|
 |`answerEdit`-02|`answerEdit`|Main nav width|490|587|drift|T-1038|`shots/answerEdit-light-pair.png`|
 |`answerEdit`-03|`answerEdit`|Main nav gap|2px|normal|drift|T-1038|`shots/answerEdit-light-pair.png`|
@@ -5252,49 +5204,48 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`answerEdit`-36|`answerEdit`|Dialog width|620|560|drift|T-1037|`shots/answerEdit-light-pair.png`|
 |`answerEdit`-37|`answerEdit`|Dialog height|595|605|drift|T-1037|`shots/answerEdit-light-pair.png`|
 |`answerEdit`-38|`answerEdit`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-39|`answerEdit`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-40|`answerEdit`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/answerEdit-dark-pair.png`|
-|`answerEdit`-41|`answerEdit`|Scrim alpha|32%|28%|drift|T-1037|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-42|`answerEdit`|Backdrop blur|3px|2px|drift|T-1037|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-43|`answerEdit`|Yes x|433|468|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-44|`answerEdit`|Yes y|310|267|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-45|`answerEdit`|Not yet x|622|724|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-46|`answerEdit`|Not yet y|310|267|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-47|`answerEdit`|Save answer x|879|848|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-48|`answerEdit`|Save answer y|689|682|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-49|`answerEdit`|Cancel x|800|753|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-50|`answerEdit`|Cancel y|689|682|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-51|`answerEdit`|Detail x|733|740|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-52|`answerEdit`|Detail y|406|378|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-53|`answerEdit`|Detail width|246|218|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-54|`answerEdit`|Detail height|22|44|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-55|`answerEdit`|Detail padding|1px 2px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-56|`answerEdit`|Reference x|475|482|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-57|`answerEdit`|Reference y|487|462|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-58|`answerEdit`|Reference width|504|476|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-59|`answerEdit`|Reference height|22|44|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-60|`answerEdit`|Reference padding|1px 2px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-61|`answerEdit`|Distance between choice centers|189px|256px|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-62|`answerEdit`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-63|`answerEdit`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-64|`answerEdit`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-65|`answerEdit`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-66|`answerEdit`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-67|`answerEdit`|History|Uppercase caption|Title case|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-68|`answerEdit`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-69|`answerEdit`|Choice width Yes|181px|248px|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-70|`answerEdit`|Choice width Not yet|181px|248px|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-71|`answerEdit`|Choice padding|12px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-72|`answerEdit`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-73|`answerEdit`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-74|`answerEdit`|Date format|Month name|Numeric date|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-75|`answerEdit`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-76|`answerEdit`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-77|`answerEdit`|Cancel width|69px|85px|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-78|`answerEdit`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-79|`answerEdit`|Correction guidance|None below choices|Current answer explanation|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-80|`answerEdit`|History marker|Green|Ink|drift|T-1041|`shots/answerEdit-light-pair.png`|
-|`answerEdit`-81|`answerEdit`|Retraction|Absent in footer|Retract answer at left|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-39|`answerEdit`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/answerEdit-dark-pair.png`|
+|`answerEdit`-40|`answerEdit`|Scrim alpha|32%|28%|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-41|`answerEdit`|Backdrop blur|3px|2px|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-42|`answerEdit`|Yes x|433|468|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-43|`answerEdit`|Yes y|310|267|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-44|`answerEdit`|Not yet x|622|724|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-45|`answerEdit`|Not yet y|310|267|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-46|`answerEdit`|Save answer x|879|848|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-47|`answerEdit`|Save answer y|689|682|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-48|`answerEdit`|Cancel x|800|753|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-49|`answerEdit`|Cancel y|689|682|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-50|`answerEdit`|Detail x|733|740|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-51|`answerEdit`|Detail y|406|378|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-52|`answerEdit`|Detail width|246|218|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-53|`answerEdit`|Detail height|22|44|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-54|`answerEdit`|Detail padding|1px 2px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-55|`answerEdit`|Reference x|475|482|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-56|`answerEdit`|Reference y|487|462|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-57|`answerEdit`|Reference width|504|476|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-58|`answerEdit`|Reference height|22|44|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-59|`answerEdit`|Reference padding|1px 2px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-60|`answerEdit`|Distance between choice centers|189px|256px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-61|`answerEdit`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-62|`answerEdit`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-63|`answerEdit`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-64|`answerEdit`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-65|`answerEdit`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-66|`answerEdit`|History|Uppercase caption|Title case|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-67|`answerEdit`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-68|`answerEdit`|Choice width Yes|181px|248px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-69|`answerEdit`|Choice width Not yet|181px|248px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-70|`answerEdit`|Choice padding|12px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-71|`answerEdit`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-72|`answerEdit`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-73|`answerEdit`|Date format|Month name|Numeric date|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-74|`answerEdit`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-75|`answerEdit`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-76|`answerEdit`|Cancel width|69px|85px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-77|`answerEdit`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-78|`answerEdit`|Correction guidance|None below choices|Current answer explanation|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-79|`answerEdit`|History marker|Green|Ink|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-80|`answerEdit`|Retraction|Absent in footer|Retract answer at left|drift|T-1041|`shots/answerEdit-light-pair.png`|
 |active-01|active|Main nav x|345|442|drift|T-1038|`shots/active-light-pair.png`|
 |active-02|active|Main nav width|490|353|drift|T-1038|`shots/active-light-pair.png`|
 |active-03|active|Main nav gap|2px|normal|drift|T-1038|`shots/active-light-pair.png`|
