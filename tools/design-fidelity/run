@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+tool=design-fidelity
+. bin/lib/node24.sh
+exec bin/dev browser run -- "$node_bin" tools/design-fidelity/main.mjs "$@"
