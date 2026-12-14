@@ -32,6 +32,7 @@ const LETTER = { width: 612, height: 792 };
 const FORMATS = ["pdf", "docx"] as const;
 
 export function OwnDocument({
+	heading,
 	saved,
 	canEdit,
 	unsaved,
@@ -39,6 +40,7 @@ export function OwnDocument({
 	onView,
 	children,
 }: {
+	heading: ReactNode;
 	saved: { id: string; title: string; revision: string } | null;
 	canEdit: boolean;
 	unsaved: boolean;
@@ -49,40 +51,43 @@ export function OwnDocument({
 	const shown = saved ? view : "text";
 	return (
 		<>
-			{saved ? (
-				<div className="flex w-full max-w-[816px] flex-col gap-3 self-center">
-					<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-						<Menu>
-							<MenuTrigger asChild>
-								<Button
-									variant="secondary"
-									size="sm"
-									icon={shown === "preview" ? ViewIcon : canEdit ? Edit02Icon : File02Icon}
-								>
-									Document view
-								</Button>
-							</MenuTrigger>
-							<MenuContent align="start">
-								<MenuItem icon={Clock01Icon} onSelect={() => onView("history")}>
-									Version history
-								</MenuItem>
-								<MenuItem icon={ViewIcon} onSelect={() => onView("preview")}>
-									Preview
-								</MenuItem>
-								<MenuItem icon={canEdit ? Edit02Icon : File02Icon} onSelect={() => onView("text")}>
-									{canEdit ? "Edit" : "Read"}
-								</MenuItem>
-							</MenuContent>
-						</Menu>
-						{shown === "history" ? null : <OwnDownloads documentId={saved.id} version={null} />}
-					</div>
-					{unsaved ? (
-						<p role="status" className="text-sm text-text-2 text-pretty">
-							Preview, downloads and version history use your last saved version. Your unsaved edits are not in them.
-						</p>
-					) : null}
-				</div>
-			) : null}
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				{heading}
+				{saved ? (
+					<>
+						<div className="flex flex-wrap items-center gap-2">
+							<Menu>
+								<MenuTrigger asChild>
+									<Button
+										variant="secondary"
+										size="sm"
+										icon={shown === "preview" ? ViewIcon : canEdit ? Edit02Icon : File02Icon}
+									>
+										Document view
+									</Button>
+								</MenuTrigger>
+								<MenuContent align="start">
+									<MenuItem icon={Clock01Icon} onSelect={() => onView("history")}>
+										Version history
+									</MenuItem>
+									<MenuItem icon={ViewIcon} onSelect={() => onView("preview")}>
+										Preview
+									</MenuItem>
+									<MenuItem icon={canEdit ? Edit02Icon : File02Icon} onSelect={() => onView("text")}>
+										{canEdit ? "Edit" : "Read"}
+									</MenuItem>
+								</MenuContent>
+							</Menu>
+							{shown === "history" ? null : <OwnDownloads documentId={saved.id} version={null} />}
+						</div>
+						{unsaved ? (
+							<p role="status" className="text-sm text-text-2 text-pretty">
+								Preview, downloads and version history use your last saved version. Your unsaved edits are not in them.
+							</p>
+						) : null}
+					</>
+				) : null}
+			</div>
 			{saved && shown === "preview" ? (
 				<section aria-label="Preview" className="w-full max-w-[816px] self-center">
 					<ChurchPdf

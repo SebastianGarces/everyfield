@@ -47,32 +47,30 @@ export function WrittenScreen({
 					{canEdit && !doc?.archived ? (
 						<NativeEditor key={doc?.id} doc={doc} scope={scope} canStore={canStore} />
 					) : doc ? (
-						<>
-							<h2 className="font-title text-title-md text-ink">{doc.title}</h2>
-							<OwnDocument
-								saved={scope === "account" ? { id: doc.id, title: doc.title, revision: doc.revision } : null}
-								canEdit={false}
-								unsaved={false}
-								view={view}
-								onView={setView}
-							>
-								<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
-									{doc.kind === "core_values" || doc.archived ? (
-										<div className="flex flex-wrap gap-1.5">
-											{doc.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
-											{doc.archived ? <Tag>Archived</Tag> : null}
-										</div>
-									) : null}
-									{doc.copied ? <CopiedNote /> : null}
-									<p className="text-sm text-text-2">
-										{doc.archived
-											? "This document is archived. Its text stays here to read."
-											: "You can read this document. Only an Owner or an Admin can change it."}
-									</p>
-								</div>
-								<NativeProse body={doc.body} label={doc.title} />
-							</OwnDocument>
-						</>
+						<OwnDocument
+							heading={<h2 className="font-title text-title-md text-ink wrap-anywhere">{doc.title}</h2>}
+							saved={scope === "account" ? { id: doc.id, title: doc.title, revision: doc.revision } : null}
+							canEdit={false}
+							unsaved={false}
+							view={view}
+							onView={setView}
+						>
+							<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
+								{doc.kind === "core_values" || doc.archived ? (
+									<div className="flex flex-wrap gap-1.5">
+										{doc.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
+										{doc.archived ? <Tag>Archived</Tag> : null}
+									</div>
+								) : null}
+								{doc.copied ? <CopiedNote /> : null}
+								<p className="text-sm text-text-2">
+									{doc.archived
+										? "This document is archived. Its text stays here to read."
+										: "You can read this document. Only an Owner or an Admin can change it."}
+								</p>
+							</div>
+							<NativeProse body={doc.body} label={doc.title} />
+						</OwnDocument>
 					) : null}
 				</div>
 			</div>

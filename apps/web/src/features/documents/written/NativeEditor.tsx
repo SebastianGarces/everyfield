@@ -178,11 +178,13 @@ export default function NativeEditor({
 	return (
 		<EditorContext.Provider value={editorContext}>
 			<div className="flex flex-col gap-4" {...leaveHoldMark(changed)}>
-				<h2 className="font-display text-title-lg leading-[1.15] text-ink wrap-anywhere">
-					{title.trim() || (saved.id ? saved.title : "New document")}{" "}
-					{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
-				</h2>
 				<OwnDocument
+					heading={
+						<h2 className="font-display text-title-lg leading-[1.15] text-ink wrap-anywhere">
+							{title.trim() || (saved.id ? saved.title : "New document")}{" "}
+							{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
+						</h2>
+					}
 					saved={
 						scope === "account" && saved.id ? { id: saved.id, title: saved.title, revision: saved.revision } : null
 					}
@@ -357,11 +359,12 @@ export default function NativeEditor({
 				onOpenChange={setArchiveOpen}
 				tone="danger"
 				title="Archive this document?"
-				description="It leaves the list of documents and stops counting as core values."
-				consequences={[
-					"Every saved version stays stored.",
-					...(changed ? ["Edits you have not saved are discarded."] : []),
-				]}
+				description={
+					<>
+						<strong>{saved.title}</strong> It leaves the list of documents and stops counting as core values. Every
+						saved version stays stored.{changed ? " Edits you have not saved are discarded." : null}
+					</>
+				}
 				confirmLabel="Archive document"
 				onConfirm={archive}
 			/>

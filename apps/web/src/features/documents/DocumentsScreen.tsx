@@ -707,10 +707,10 @@ function TemplatePanel({
 	onCreate: () => void;
 }) {
 	return (
-		<div className="flex flex-col gap-4">
+		<div className={cn("flex flex-col gap-4", format === "pdf" && canPreview && "lg:min-h-[546px]")}>
 			<div className="flex items-start justify-between gap-2">
 				<div>
-					<h2 className="font-title text-title-sm leading-[1.2] tracking-[-0.02em] text-ink text-balance">
+					<h2 className="font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance">
 						{template.name}
 					</h2>
 					<p className="mt-1 text-sm text-text-3">
@@ -725,7 +725,7 @@ function TemplatePanel({
 			{format === "pdf" && template.pageSize ? (
 				<div className="flex flex-col gap-2">
 					{preview.kind === "pdf" ? (
-						<div className="mt-2.5 grid min-h-[180px] place-items-center bg-surface-2 py-3">
+						<div className="mt-1.5 grid min-h-[180px] place-items-center bg-surface-2 py-3">
 							<div
 								className={cn(
 									"w-full",
@@ -807,7 +807,7 @@ function TemplatePanel({
 			{canPreview && make === "save" ? (
 				<Button
 					className="self-start"
-					variant="secondary"
+					variant="outline"
 					loading={saving}
 					disabled={!ready || !canStore}
 					onClick={onSave}
@@ -815,7 +815,7 @@ function TemplatePanel({
 					Save for your church
 				</Button>
 			) : null}
-			<div className="flex flex-wrap justify-between gap-2 pt-3">
+			<div className="mt-auto flex flex-wrap justify-between gap-2 pt-3">
 				<Button size="sm" variant="secondary" loading={busy} disabled={!ready} onClick={onPreview}>
 					{preview.kind === "pdf" ? "Update preview" : "Preview"}
 				</Button>
