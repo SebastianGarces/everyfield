@@ -23,7 +23,7 @@ import { Await, createRead, useLocalRead, useRead } from "../../components/read.
 import { copyToChurch } from "./actions.ts";
 import type { DocumentOutcome } from "./outcome.ts";
 import { loadCopySources, loadMyDocuments, loadWrittenDocuments } from "./fetch.ts";
-import { documentProblem, type CopySource, type OwnedView } from "./model.ts";
+import { documentProblem, writtenRows, type CopySource, type OwnedView, type SavedRow } from "./model.ts";
 import { ONLY_YOU, SECTION } from "./written/notes.tsx";
 import { loadProblem } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -64,25 +64,17 @@ export function WrittenLink({ written }: { written: Scope }) {
 	);
 }
 
-export function WrittenSidebar({
-	scope,
-	active,
-	canCreate,
-}: {
-	scope: Scope;
-	active: string | undefined;
-	canCreate: boolean;
-}) {
+export function WrittenSidebar({ scope, saved, canCreate }: { scope: Scope; saved: SavedRow; canCreate: boolean }) {
 	const listed = useLocalRead(neighbors, { failed: () => lost }, scope);
 	const [query, setQuery] = useState("");
 	const result = listed.value;
 	const docs = result?.status === "ok" ? result.value : undefined;
-	const filtered = docs?.filter((d) => d.title.toLowerCase().includes(query.trim().toLowerCase()));
+	const filtered = docs && writtenRows(docs, saved, query);
 	return (
-		<aside className="min-w-0 lg:sticky lg:top-24 lg:mt-14 lg:self-start">
+		<aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
 			<Card
 				size="sm"
-				className="gap-3 px-3.5 pt-[18px] lg:h-[calc(100dvh-114px)] lg:overflow-y-auto lg:[scrollbar-gutter:stable]"
+				className="gap-3 px-3.5 pt-[18px] lg:max-h-[calc(100dvh-114px)] lg:overflow-y-auto lg:[scrollbar-gutter:stable]"
 			>
 				<div className="flex flex-wrap items-center justify-between gap-2 px-1">
 					<h2 className="font-title text-title-sm text-ink">Documents</h2>
@@ -97,17 +89,17 @@ export function WrittenSidebar({
 				</div>
 				<SearchInput
 					aria-label="Documents"
-					boxClassName="lg:h-[22px]"
+					boxClassName="lg:h-10"
 					placeholder="Title"
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}
 				/>
 				{filtered ? (
-					<div className="flex max-h-48 flex-col gap-3 overflow-auto p-1 lg:gap-[46px] lg:-mx-1 lg:py-0 lg:max-h-none lg:shrink-0 lg:overflow-visible">
-						<p className="bg-surface-2 px-3 py-3 text-xs lg:min-h-[42px] font-medium text-text-3" role="status">
+					<div className="flex max-h-48 flex-col gap-1 overflow-auto p-1 lg:-mx-1 lg:py-0 lg:max-h-none lg:shrink-0 lg:overflow-visible">
+						<p className="mt-3 px-3 text-xs font-semibold text-text-3" role="status">
 							{SECTION[scope]} · {filtered.length}
 						</p>
-						<DocumentRows documents={filtered} active={active} sidebar />
+						<DocumentRows documents={filtered} active={saved.id ?? undefined} sidebar />
 					</div>
 				) : result ? (
 					<Button variant="secondary" onClick={listed.retry}>
@@ -139,8 +131,7 @@ function DocumentRows({ documents, active, sidebar }: { documents: OwnedView[]; 
 							aria-current={active === document.id ? "page" : undefined}
 							className={cn(
 								ROW,
-								sidebar &&
-									"min-h-16 bg-transparent px-3 py-2.5 shadow-none lg:min-h-20 lg:text-[15px] lg:leading-[1.3]",
+								sidebar && "bg-transparent px-3 py-2.5 shadow-none lg:text-[15px] lg:leading-[1.3]",
 								active === document.id && "bg-surface-raised ring-1 ring-inset ring-line-2 shadow-raised",
 							)}
 						>

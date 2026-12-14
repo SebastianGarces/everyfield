@@ -47,6 +47,7 @@ import { BlockShortcuts, LeaveDialog, SaveStatusText, type SaveStatus } from "..
 import { EditorToolbar } from "../church/editor/Toolbar.tsx";
 import { importWritten } from "../fetch.ts";
 import { documentProblem, type WrittenView } from "../model.ts";
+import { WrittenSidebar } from "../native.tsx";
 import { OwnDocument } from "./OwnDocument.tsx";
 import { CopiedNote, TextRevisionNote } from "./notes.tsx";
 import {
@@ -71,10 +72,12 @@ const PORTS = {
 export default function NativeEditor({
 	doc,
 	scope,
+	canCreate,
 	canStore,
 }: {
 	doc: WrittenView | null;
 	scope: "church" | "account";
+	canCreate: boolean;
 	canStore: boolean;
 }) {
 	const router = useRouter();
@@ -177,13 +180,14 @@ export default function NativeEditor({
 	const conflict = phase.kind === "failed" && phase.conflict;
 	return (
 		<EditorContext.Provider value={editorContext}>
-			<div className="flex flex-col gap-4 lg:gap-[18px]" {...leaveHoldMark(changed)}>
+			<WrittenSidebar scope={scope} saved={saved} canCreate={canCreate} />
+			<div className="flex min-w-0 flex-col gap-3 max-lg:row-start-1" {...leaveHoldMark(changed)}>
 				<OwnDocument
 					heading={
-						<h2 className="flex min-h-[34px] flex-wrap items-center gap-2 font-display text-title-lg leading-[1.15] text-ink wrap-anywhere">
-							{title.trim() || (saved.id ? saved.title : "New document")}{" "}
+						<>
+							<h2 className="sr-only">{title.trim() || (saved.id ? saved.title : "New document")}</h2>
 							{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
-						</h2>
+						</>
 					}
 					saved={
 						scope === "account" && saved.id ? { id: saved.id, title: saved.title, revision: saved.revision } : null
@@ -199,7 +203,7 @@ export default function NativeEditor({
 							{saved.textRevision ? <TextRevisionNote /> : null}
 						</div>
 					) : null}
-					<div className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
+					<div className="flex min-h-10 w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
 						{conflict ? (
 							<p
 								role="status"
