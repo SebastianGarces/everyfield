@@ -1,6 +1,9 @@
 "use client";
 
-import { createContext, use } from "react";
+import { DASHBOARD_HOME, ORGANIZATION_HOME } from "@everyfield/contracts/identity";
+import { useRouter } from "next/navigation";
+import { leavePage } from "../../components/save/leave.ts";
+import { createContext, use, type ReactNode } from "react";
 import { LazySettingsDialog } from "./LazySettingsDialog";
 import type { DialogSection } from "./model";
 import type { SectionKey, SectionSeed, SettingsViewer } from "./port";
@@ -25,6 +28,42 @@ export function ProductSettingsDialog({ seed }: { seed: SectionSeed | null }) {
 	return (
 		<SettingsProvider key={`${viewer.accountId}-${viewer.context}`} store={storeFor(seed)} viewer={viewer}>
 			<LazySettingsDialog section={section} onNavigate={navigate} {...dialog} />
+		</SettingsProvider>
+	);
+}
+
+export function SeatsDialog({ children, description }: { children: ReactNode; description: string | null }) {
+	const parts = use(SettingsDialogContext);
+	if (!parts) return children;
+	return (
+		<SeatsPanel parts={parts} description={description}>
+			{children}
+		</SeatsPanel>
+	);
+}
+
+function SeatsPanel({
+	parts,
+	children,
+	description,
+}: {
+	parts: SettingsDialogParts;
+	children: ReactNode;
+	description: string | null;
+}) {
+	const router = useRouter();
+	const { viewer, storeFor, dialog } = parts;
+	const home = viewer.context === "organization" ? ORGANIZATION_HOME : DASHBOARD_HOME;
+	return (
+		<SettingsProvider store={storeFor(null)} viewer={viewer}>
+			<LazySettingsDialog
+				{...dialog}
+				section="seats"
+				seatsDescription={description}
+				slots={{ seats: children, sharing: null }}
+				pages={undefined}
+				onNavigate={(key) => leavePage(() => router.push(key ? dialog.hrefFor(key) : home))}
+			/>
 		</SettingsProvider>
 	);
 }

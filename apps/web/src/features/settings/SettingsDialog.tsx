@@ -50,6 +50,7 @@ const DESCRIPTION: Record<SectionKey, string> = {
 
 export type SettingsDialogProps = {
 	section: SectionKey | null;
+	seatsDescription?: string | null;
 	onNavigate: (section: SectionKey | null) => void;
 	hrefFor: (section: SectionKey) => string;
 	slots?: Partial<Record<SectionKey, ReactNode>>;
@@ -63,6 +64,7 @@ export function SettingsDialog({
 	onNavigate,
 	hrefFor,
 	slots = {},
+	seatsDescription,
 	pages,
 	onDeletionRequested,
 	headerActions,
@@ -93,14 +95,15 @@ export function SettingsDialog({
 	const frame = useMemo(
 		() => ({
 			requestClose: () => {
-				if (hasDirty) setConfirming(true);
+				if (shown === "seats" && seatsDescription !== undefined) onNavigate(null);
+				else if (hasDirty) setConfirming(true);
 				else {
 					setShown(null);
 					onNavigate(null);
 				}
 			},
 		}),
-		[hasDirty, onNavigate],
+		[hasDirty, onNavigate, shown, seatsDescription],
 	);
 	const { requestClose } = frame;
 	const discarded = useRef(false);
@@ -213,7 +216,13 @@ export function SettingsDialog({
 							<div className="shrink-0 app-sm:px-0.5">
 								<DialogHeader
 									title={current ? SECTION_LABEL[current] : "Settings"}
-									description={allowed && current ? DESCRIPTION[current] : undefined}
+									description={
+										current === "seats" && seatsDescription !== undefined
+											? (seatsDescription ?? undefined)
+											: allowed && current
+												? DESCRIPTION[current]
+												: undefined
+									}
 									actions={headerActions}
 								/>
 							</div>

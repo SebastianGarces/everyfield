@@ -31,13 +31,14 @@ import {
 	Field,
 	InlineAlert,
 	Input,
-	PageHeader,
 	Select,
 } from "@everyfield/ui/controls";
 import { avatarRoute } from "@everyfield/contracts/settings";
 import { Avatar, StatusBadge, Tag } from "@everyfield/ui/display";
-import { Icon, useEveryMinute } from "@everyfield/ui/foundations";
+import { cn, Icon, useEveryMinute } from "@everyfield/ui/foundations";
 import { useCallback, useRef, useState, type FormEvent } from "react";
+import { SeatsDialog } from "../../settings/SettingsDialogSlot";
+import { SectionBody } from "../../settings/SectionParts";
 import { NotAvailable } from "../../access/AccessStates";
 import { Refusal, useIntent } from "../../../components/intent.ts";
 import { armLeaveHold, leaveHoldMark, useLeaveRequest } from "../../../components/save/leave.ts";
@@ -52,6 +53,7 @@ import {
 	awaitingDelivery,
 	emailProblem,
 	formatMoment,
+	freshInvite,
 	invitationText,
 	joinedText,
 	offersFirstTask,
@@ -89,9 +91,12 @@ async function sendInvitation(op: "invite" | "resend", command: unknown) {
 	return { ...invitationSentResult.parse(value), mailDelayed };
 }
 
-const sending = (invitation: z.infer<typeof invitationSentResult>["invitation"]): PendingInvitation => ({
+const sending = (
+	invitation: z.infer<typeof invitationSentResult>["invitation"],
+	delayed = false,
+): PendingInvitation => ({
 	...invitation,
-	delivery: invitationDelivery.parse({ state: "sending", since: new Date().toISOString() }),
+	delivery: invitationDelivery.parse({ state: delayed ? "delayed" : "sending", since: new Date().toISOString() }),
 });
 
 class SeatRefusal extends Refusal {
@@ -141,7 +146,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 
 	if ("gone" in state)
 		return (
-			<Shell title="Seats and invitations" subtitle={null}>
+			<Shell subtitle={null}>
 				<FormMessage tone="success">{status}</FormMessage>
 				<Card>
 					<NotAvailable scope="section" headingLevel="h2" />
@@ -170,7 +175,6 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 	};
 	return (
 		<Shell
-			title="Seats and invitations"
 			subtitle={
 				data.canManage
 					? `People who can sign in to ${data.workspaceName}. People in your directory do not need a seat.`
@@ -212,12 +216,11 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 	);
 }
 
-function Shell({ title, subtitle, children }: { title: string; subtitle: string | null; children: React.ReactNode }) {
+function Shell({ subtitle, children }: { subtitle: string | null; children: React.ReactNode }) {
 	return (
-		<div className="mx-auto flex max-w-[880px] flex-col gap-6">
-			<PageHeader title={title} subtitle={subtitle ?? undefined} />
-			{children}
-		</div>
+		<SeatsDialog description={subtitle}>
+			<SectionBody className="app-sm:scroll-pt-28">{children}</SectionBody>
+		</SeatsDialog>
 	);
 }
 
@@ -250,6 +253,11 @@ function inviteRefused(code: string | null, retryAt: string | null, zone: string
 	}
 }
 
+function inviteMessage(email: string, mailDelayed?: boolean) {
+	return mailDelayed
+		? `The invitation to ${email} is saved, but its email is delayed. You can share its code or link instead.`
+		: `Invitation created for ${email}. Its email is on its way, and you can also share the code or link.`;
+}
 function InviteCard({
 	data,
 	refreshing,
@@ -314,29 +322,36 @@ function InviteCard({
 					: null,
 			);
 			onApply(
-				(d) => withInvitation(d, sending(invitation)),
-				mailDelayed
-					? `The invitation to ${invitation.recipientEmail} is saved, but its email is delayed. You can share its code or link instead.`
-					: `Invitation created for ${invitation.recipientEmail}. Its email is on its way, and you can also share the code or link.`,
+				(d) => withInvitation(d, sending(invitation, mailDelayed)),
+				inviteMessage(invitation.recipientEmail, mailDelayed),
 			);
 		} else if (stale) onStale();
 	}
 
 	return (
-		<Card as="section" aria-labelledby="invite-title">
-			<CardTitle id="invite-title" size="sm">
-				Invite someone
-			</CardTitle>
-			<CardDescription>They get an email with a code and a link that work once, for 30 days.</CardDescription>
+		<section
+			aria-labelledby="invite-title"
+			className={cn(
+				"rounded-lg bg-surface-2 px-5 py-[18px]",
+				!after && !problem && !intent.problem && "top-0 z-10 app-sm:[@media(min-height:800px)]:sticky",
+			)}
+		>
+			<div className="sr-only">
+				<CardTitle id="invite-title" size="sm">
+					Invite someone
+				</CardTitle>
+				<CardDescription>They get an email with a code and a link that work once, for 30 days.</CardDescription>
+			</div>
 			<form
 				noValidate
 				onSubmit={submit}
 				{...leaveHoldMark(email.trim() !== "")}
-				className="mt-4 flex items-start gap-3 max-app-sm:flex-col max-app-sm:items-stretch"
+				className="flex items-start gap-3 max-app-sm:flex-col max-app-sm:items-stretch"
 			>
-				<Field label="Email address" error={problem} className="min-w-0 flex-1">
+				<Field label="Email address" error={problem} className="min-w-0 flex-1 [&>label]:sr-only">
 					<Input
 						ref={emailRef}
+						placeholder="Email address"
 						name="email"
 						type="email"
 						icon={Mail01Icon}
@@ -352,7 +367,7 @@ function InviteCard({
 						}}
 					/>
 				</Field>
-				<Field label="Role" className="w-[150px] max-app-sm:w-full">
+				<Field label="Role" className="w-[150px] max-app-sm:w-full [&>label]:sr-only">
 					<Select
 						options={ROLE_OPTIONS}
 						value={role}
@@ -370,7 +385,7 @@ function InviteCard({
 				<Button
 					type="submit"
 					variant="primary"
-					className="mt-[22px] max-app-sm:mt-0"
+
 					loading={intent.pending !== null}
 					disabled={refreshing && !intent.held}
 				>
@@ -415,7 +430,7 @@ function InviteCard({
 				</div>
 			) : null}
 			<LeaveQuestion />
-		</Card>
+		</section>
 	);
 }
 
@@ -503,14 +518,14 @@ function RosterCard({
 
 	const roleProblem = roleIntent.problem;
 	return (
-		<Card as="section" aria-labelledby="roster-title" aria-busy={refreshing}>
-			<div className="flex items-baseline justify-between gap-3">
+		<section className="mt-4" aria-labelledby="roster-title" aria-busy={refreshing}>
+			<div className="sr-only">
 				<CardTitle id="roster-title" size="sm">
 					Seats
 				</CardTitle>
 				<span className="text-sm text-text-3">{counted(active.length, "seat")}</span>
 			</div>
-			<ul className="mt-3 flex flex-col">
+			<ul className="flex flex-col">
 				{active.map((seat) => {
 					const canRole = seat.allowedActions.includes("appoint_admin") || seat.allowedActions.includes("demote");
 					const canRemove = seat.allowedActions.includes("remove");
@@ -519,7 +534,7 @@ function RosterCard({
 					return (
 						<li
 							key={seat.seatId}
-							className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-3.5 first:border-t-0"
+							className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-line py-4 first:border-t-0"
 						>
 							<Avatar
 								name={seat.displayName}
@@ -529,11 +544,11 @@ function RosterCard({
 								decorative
 							/>
 							<div className="min-w-0 flex-1 basis-48">
-								<p className="font-semibold text-ink">
+								<p className="text-[15px] font-medium text-ink">
 									{seat.displayName}
 									{seat.isSelf ? <span className="ml-1 text-sm font-normal text-text-3">(you)</span> : null}
 								</p>
-								<p className="text-sm text-text-3">{joinedText(seat, data.zone)}</p>
+								<p className="mt-0.5 text-text-2">{joinedText(seat, data.zone)}</p>
 							</div>
 							<div className="flex items-center gap-2 max-app-sm:w-full max-app-sm:pl-11">
 								{canRole ? (
@@ -546,7 +561,7 @@ function RosterCard({
 											onValueChange={(v) => {
 												if (v !== seat.role) void changeRole(seat, v === "admin" ? "admin" : "member");
 											}}
-											className="h-[34px]"
+											className="h-[34px] w-[130px]"
 										/>
 										{roleIntent.held === seat.seatId ? (
 											<Button
@@ -631,12 +646,12 @@ function RosterCard({
 					</ul>
 				</details>
 			) : null}
-		</Card>
+		</section>
 	);
 }
 
 type InvitationCommand = ReturnType<typeof resendInvitationRequest.parse>;
-type Action = "resend" | "revoke";
+type Action = "invite" | "resend" | "revoke";
 
 function resendRefused(code: string | null, retryAt: string | null, zone: string): string {
 	if (code === "invitation_rate_limited")
@@ -662,6 +677,7 @@ function PendingCard({
 	refreshing: boolean;
 	place: string;
 } & Changes) {
+	const invite = useIntent<InviteCommand>("seat-invite");
 	const resend = useIntent<InvitationCommand>("seat-resend");
 	const revoke = useIntent<InvitationCommand>("seat-revoke");
 	const [last, setLast] = useState<Action>("resend");
@@ -671,13 +687,36 @@ function PendingCard({
 	const items = invitations.items;
 	const waiting = items.filter((i) => i.status === "pending").length;
 	const next = invitations.next;
-	const intent = last === "resend" ? resend : revoke;
-	const busy = resend.pending ?? revoke.pending;
-	const held = resend.held ?? revoke.held;
+	const intent = last === "invite" ? invite : last === "resend" ? resend : revoke;
+	const busy = invite.pending ?? resend.pending ?? revoke.pending;
+	const held = invite.held ?? resend.held ?? revoke.held;
 
 	async function act(action: Action, invitation: PendingInvitation) {
 		setLast(action);
 		setSent(null);
+		if (action === "invite") {
+			const make = freshInvite(data, invitation);
+			if (!make) return;
+			const result = await invite.run(
+				invitation.invitationId,
+				make,
+				async (command) => {
+					try {
+						return await sendInvitation("invite", command);
+					} catch (e) {
+						setRetryAt(e instanceof SeatRefusal ? e.retryAt : null);
+						throw e;
+					}
+				},
+				() => true,
+			);
+			if (result.ok) {
+				const { invitation: fresh, mailDelayed } = result.reply;
+				onApply((d) => withInvitation(d, sending(fresh, mailDelayed)), null);
+				setSent(inviteMessage(fresh.recipientEmail, mailDelayed));
+			}
+			return;
+		}
 		const make = (requestKey: string) =>
 			(action === "resend" ? resendInvitationRequest : revokeInvitationRequest).parse({
 				requestKey,
@@ -749,11 +788,11 @@ function PendingCard({
 	}
 
 	return (
-		<Card as="section" aria-labelledby="pending-title" aria-busy={refreshing}>
-			<div className="flex items-baseline justify-between gap-3">
-				<CardTitle id="pending-title" size="sm">
+		<section aria-labelledby="pending-title" aria-busy={refreshing}>
+			<div className="flex items-baseline justify-between gap-2.5 pt-[18px] pr-1 pb-2 text-sm font-semibold text-text-2">
+				<h3 className="font-sans text-sm font-semibold" id="pending-title">
 					Waiting for an answer
-				</CardTitle>
+				</h3>
 				<span className="text-sm text-text-3">{waiting}</span>
 			</div>
 			{items.length === 0 ? (
@@ -761,47 +800,61 @@ function PendingCard({
 					No invitations are waiting. Invitations you send appear here until they are accepted or expire.
 				</p>
 			) : (
-				<ul className="mt-3 flex flex-col">
+				<ul className="flex flex-col">
 					{items.map((invitation) => {
 						const slot = invitation.invitationId;
 						const lockedTo: Action | null =
-							resend.held === slot || resend.pending === slot
-								? "resend"
-								: revoke.held === slot || revoke.pending === slot
-									? "revoke"
-									: null;
+							invite.held === slot || invite.pending === slot
+								? "invite"
+								: resend.held === slot || resend.pending === slot
+									? "resend"
+									: revoke.held === slot || revoke.pending === slot
+										? "revoke"
+										: null;
 						const elsewhere =
 							((held !== null || busy !== null) && lockedTo === null) || (refreshing && lockedTo === null);
 						return (
 							<li
 								key={slot}
-								className="flex flex-wrap items-start gap-x-3 gap-y-2 border-t border-line py-3.5 first:border-t-0"
+								className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-line py-4 first:border-t-0"
 							>
 								<span
 									aria-hidden="true"
-									className="grid size-8 flex-none place-items-center rounded-full border-[1.5px] border-dashed border-line-2 text-text-3"
+									className="mt-1.5 grid size-8 flex-none self-start place-items-center rounded-full border-[1.5px] border-dashed border-line-2 text-text-3"
 								>
-									<Icon icon={Mail01Icon} size={16} />
+									<Icon icon={Mail01Icon} size={14} />
 								</span>
 								<div className="min-w-0 flex-1 basis-48">
-									<p className="font-semibold break-all text-ink">{invitation.recipientEmail}</p>
-									<p className="text-sm text-text-3">{invitationText(invitation, data.zone)}</p>
+									<p className="text-[15px] font-medium break-all text-ink">{invitation.recipientEmail}</p>
+									<p className={invitation.status === "expired" ? "mt-0.5 text-magenta-600" : "mt-0.5 text-text-2"}>
+										{invitationText(invitation, data.zone)}
+									</p>
 									{invitation.status === "pending" && <DeliveryLine delivery={invitation.delivery} zone={data.zone} />}
-									{invitation.code ? (
+									{invitation.status === "pending" && invitation.code ? (
 										<ShareCode
-											className="mt-2.5"
+											className="mt-2.5 bg-transparent p-0"
 											code={invitation.code}
 											link={joinLink(data.origin, invitation.code)}
 										/>
 									) : null}
 								</div>
 								{invitation.status === "expired" ? (
-									<div className="flex flex-col items-end gap-1 max-app-sm:w-full max-app-sm:items-start max-app-sm:pl-11">
+									freshInvite(data, invitation) ? (
+										<Button
+											variant="secondary"
+											size="sm"
+											loading={invite.pending === slot}
+											disabled={elsewhere}
+											aria-label={`${invite.held === slot ? "Try again" : "Send again"} to ${invitation.recipientEmail}`}
+											onClick={() => void act("invite", invitation)}
+										>
+											{invite.held === slot ? "Try again" : "Send again"}
+										</Button>
+									) : (
 										<Tag tone="amber">Expired</Tag>
-										<p className="text-sm text-text-3">Invite them again above to send a new link.</p>
-									</div>
+									)
 								) : (
-									<div className="flex gap-2 max-app-sm:w-full max-app-sm:pl-11">
+									<div className="flex gap-2 self-start max-app-sm:w-full max-app-sm:pl-11">
 										<Button
 											variant="secondary"
 											size="sm"
@@ -836,10 +889,14 @@ function PendingCard({
 				</ul>
 			)}
 			<FormMessage tone="success">{sent}</FormMessage>
-			{last === "resend" ? (
+			{last !== "revoke" ? (
 				<ProblemLine
 					problem={intent.problem}
-					refused={resendRefused(intent.code, retryAt, data.zone)}
+					refused={
+						last === "invite"
+							? inviteRefused(intent.code, retryAt, data.zone, place)
+							: resendRefused(intent.code, retryAt, data.zone)
+					}
 					action={
 						<Button
 							size="sm"
@@ -864,7 +921,7 @@ function PendingCard({
 					</InlineAlert>
 				</div>
 			) : null}
-		</Card>
+		</section>
 	);
 }
 
@@ -885,25 +942,25 @@ function DeliveryLine({ delivery, zone }: { delivery: PendingInvitation["deliver
 
 function UsedCard({ used, zone }: { used: UsedInvitation[]; zone: string }) {
 	return (
-		<Card as="section" aria-labelledby="used-title">
-			<div className="flex items-baseline justify-between gap-3">
-				<CardTitle id="used-title" size="sm">
+		<section aria-labelledby="used-title">
+			<div className="flex items-baseline justify-between gap-2.5 pt-[18px] pr-1 pb-2 text-sm font-semibold text-text-2">
+				<h3 className="font-sans text-sm font-semibold" id="used-title">
 					Joined with an invitation
-				</CardTitle>
+				</h3>
 				<span className="text-sm text-text-3">{used.length}</span>
 			</div>
 			<CardDescription>Invitations used in the last 30 days, and who joined with each.</CardDescription>
-			<ul className="mt-3 flex flex-col">
+			<ul className="flex flex-col">
 				{used.map((u) => (
 					<li key={u.invitationId} className="flex items-center gap-3 border-t border-line py-3.5 first:border-t-0">
 						<span
 							aria-hidden="true"
 							className="grid size-8 flex-none place-items-center rounded-full bg-surface-2 text-text-2"
 						>
-							<Icon icon={UserCheck01Icon} size={16} />
+							<Icon icon={UserCheck01Icon} size={14} />
 						</span>
 						<div className="min-w-0 flex-1">
-							<p className="font-semibold break-all text-ink">
+							<p className="text-[15px] font-medium break-all text-ink">
 								{u.joined.displayName ?? u.joined.email ?? "Removed account"}
 							</p>
 							{u.joined.displayName && u.joined.email ? (
@@ -917,6 +974,6 @@ function UsedCard({ used, zone }: { used: UsedInvitation[]; zone: string }) {
 					</li>
 				))}
 			</ul>
-		</Card>
+		</section>
 	);
 }

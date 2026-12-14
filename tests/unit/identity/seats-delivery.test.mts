@@ -5,6 +5,8 @@ import { invitationListResult } from "../../../packages/contracts/src/identity/i
 import { deliveryView } from "../../../apps/web/src/features/identity/seats/delivery.ts";
 import {
 	awaitingDelivery,
+	freshInvite,
+	withInvitation,
 	invitationText,
 	withDeliveries,
 	type SeatsData,
@@ -94,4 +96,30 @@ test("a pending or expired row gives its expiry in church-local time with the zo
 		invitationText({ ...pending!, status: "expired" } as never, zone),
 		"Member · expired Jan 3, 2027, 11:00 PM CT",
 	);
+});
+
+test("INV-seats: only managers can replace an expired seat with a fresh invitation for the same recipient and role", () => {
+	const delivery = { state: "sent", at: "2026-12-05T05:08:00.000Z" };
+	const invitations = list({
+		...item("1", "3", delivery),
+		status: "expired",
+		subject: { purpose: "seat", workspace: plant, role: "admin" },
+	});
+	const current = { ...data(invitations), workspace: invitations.workspace, canManage: true, revision: "12" };
+	const [row] = invitations.items;
+	assert.ok(row);
+	const requestKey = "seat-invite-00000000-0000-4000-8000-000000000002";
+	assert.deepEqual(freshInvite(current, row)?.(requestKey), {
+		requestKey,
+		expectedRevision: "12",
+		input: { workspace: plant, recipientEmail: "person1@example.test", role: "admin" },
+	});
+	assert.equal(freshInvite({ ...current, canManage: false }, row), null);
+	assert.equal(freshInvite(current, { ...row, status: "pending" }), null);
+	const fresh = {
+		...row,
+		status: "pending" as const,
+		invitationId: list(item("2", "1", delivery)).items[0]!.invitationId,
+	};
+	assert.deepEqual(withInvitation(current, fresh).invitations?.items, [fresh]);
 });
