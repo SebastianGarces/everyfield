@@ -59,7 +59,7 @@ type Group = Pipeline["groups"][number];
 type CardData = Group["cards"][number] & { detail?: Board["details"][number] };
 type Moves = Map<string, CardData & { original: StageValue }>;
 
-export function usePipelineMoves(data: PeopleData) {
+export function usePipelineMoves(data: PeopleData, onSaved?: () => void) {
 	const pipeline = data.kind === "pipeline" ? data.pipeline : null;
 	const [state, setState] = useState<{ pipeline: Pipeline | null; moved: Moves }>(() => ({
 		pipeline,
@@ -76,13 +76,13 @@ export function usePipelineMoves(data: PeopleData) {
 		});
 	}
 	const summary = data.kind === "failed" ? null : data.summary;
-	if (!summary || !moved.size) return { summary, moved, place };
+	if (!summary || !moved.size) return { summary, moved, place, onSaved };
 	const stages = { ...summary.stages };
 	for (const { original, person } of moved.values()) {
 		stages[original] = (stages[original] ?? 0) - 1;
 		stages[person.stage] = (stages[person.stage] ?? 0) + 1;
 	}
-	return { summary: { ...summary, stages }, moved, place };
+	return { summary: { ...summary, stages }, moved, place, onSaved };
 }
 type PlantPerson = z.infer<typeof people.plantPerson>;
 
@@ -173,6 +173,7 @@ export function PipelineBoard({
 					store={moving.store}
 					target={moving.target}
 					from={columnOf(moving.card.person.stage)}
+					onDone={moves.onSaved}
 					onStage={(person, columns) => {
 						moves.place(moving.card, person);
 						for (const column of columns ?? []) answered(column.column, column);

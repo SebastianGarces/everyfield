@@ -14,6 +14,7 @@ type Views = {
 
 export type PeopleViewsState = Views & {
 	actions: {
+		invalidateRows: () => void;
 		want: (base: PeopleView, next: ViewValue) => PeopleView | null;
 		arrived: (base: PeopleView, next: ViewValue, got: PeopleView) => void;
 	};
@@ -34,6 +35,7 @@ export function createPeopleViewsStore(base: PeopleView): StoreApi<PeopleViewsSt
 	return createStore<PeopleViewsState>()((set, get) => ({
 		...viewsFor(base),
 		actions: {
+			invalidateRows: () => set((s) => ({ loaded: { pipeline: s.loaded.pipeline } })),
 			want: (from, next) => {
 				const s = viewsOf(get(), from);
 				const have = s.loaded[kindOf(next)] ?? null;

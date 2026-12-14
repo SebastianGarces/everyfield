@@ -100,7 +100,7 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 	const [chosen, setChosen] = useOptimistic(view);
 	const current = shownOf(views);
 	const shown = current ?? loaded;
-	const moves = usePipelineMoves(shown.data);
+	const moves = usePipelineMoves(shown.data, store.getState().actions.invalidateRows);
 	const { summary } = moves;
 	const query: PeopleQuery = current ? { ...current.query, view } : loaded.query;
 
@@ -110,7 +110,7 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 	const switchView = (next: ViewValue) => {
 		const { want, arrived } = store.getState().actions;
 		const have = want(loaded, next);
-		const target = { ...(have?.query ?? query), view: next };
+		const target = { ...(have?.query ?? loaded.query), view: next };
 		address(target);
 		if (have) return;
 		const base = loaded;

@@ -2,27 +2,60 @@ import "../runs-in/render-module-mocks.mjs";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
-import { mount } from "../evry/fake-dom.mts";
+import { mount, propsOf } from "../evry/fake-dom.mts";
 
 const noAction = async () => assert.fail("no action runs while rendering");
 mock.module(new URL("../../../apps/web/src/features/people/actions.ts", import.meta.url).href, {
 	exports: { reorderPipeline: noAction, changeStatus: noAction },
 });
 
-const { createElement: h } = createRequire(new URL("../../../apps/web/package.json", import.meta.url))("react");
+const web = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
+const { createElement: h } = web("react");
 const feature = (file: string) => new URL("../../../apps/web/src/features/people/" + file, import.meta.url).href;
+mock.module(web.resolve("next/navigation"), {
+	exports: { useSearchParams: () => new URLSearchParams(), usePathname: () => "/people", useRouter: () => ({}) },
+});
 mock.module(feature("import-export/ExportDialog.tsx"), { exports: { ExportDialog: () => null } });
 mock.module(feature("AddPersonDialog.tsx"), { exports: { AddPersonDialog: () => null } });
 let more: unknown;
+let view: (search: string) => unknown;
+type DialogProps = Parameters<typeof import("../../../apps/web/src/features/people/StageDialog.tsx").StageDialog>[0];
+mock.module(feature("StageDialog.tsx"), {
+	exports: {
+		StageDialog: ({
+			onStage,
+			onDone,
+			onOpenChange,
+			store,
+			target,
+		}: Pick<DialogProps, "store" | "target" | "onOpenChange" | "onStage"> & { onDone?: () => void }) => {
+			const person = { ...store.getState().saved, stage: target! };
+			const finish = (saved: boolean) => {
+				onStage?.(saved ? person : null);
+				onOpenChange(false);
+				if (saved) onDone?.();
+			};
+			return h(
+				"div",
+				null,
+				h("button", { onClick: () => onStage?.(person) }, "Submit"),
+				h("button", { onClick: () => finish(false) }, "Refuse"),
+				h("button", { onClick: () => finish(true) }, "Save"),
+			);
+		},
+	},
+});
 mock.module(new URL("../../../apps/web/src/components/get-reads.ts", import.meta.url).href, {
 	exports: {
-		readsFrom: () => (name: string) => {
+		readsFrom: () => (name: string, input: { search: string }) => {
+			if (name === "warnings") return Promise.resolve({ status: "refused" });
+			if (name === "view") return Promise.resolve(view(input.search));
 			assert.equal(name, "column");
 			return Promise.resolve({ status: "ok", value: more });
 		},
 	},
 });
-const { DirectorySummary } = await import("../../../apps/web/src/features/people/PeopleScreen.tsx");
+const { PeopleScreen, DirectorySummary } = await import("../../../apps/web/src/features/people/PeopleScreen.tsx");
 const { PipelineBoard, usePipelineMoves } = await import("../../../apps/web/src/features/people/PipelineBoard.tsx");
 const { parseQuery } = await import("../../../apps/web/src/features/people/model.ts");
 
@@ -153,5 +186,65 @@ test("AC:TARGET-PPL-007 Show more renders contact and ministry on the 25th prosp
 	const text = page.byTag("ARTICLE")[24]!.textContent;
 	assert.match(text, /Lee.*Nov.*Welcome/);
 	assert.doesNotMatch(text, /Added/);
+	await page.unmount();
+});
+
+test("BUG-51d3a4a: List and Cards follow a saved Pipeline move and roll back a refusal", async () => {
+	Object.assign(document, { body: document.createElement("body"), documentElement: document.createElement("html") });
+	Object.assign(Object.getPrototypeOf(document.body), {
+		getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0 }),
+	});
+	const data = board("1", ["Ana"]);
+	const original = {
+		...data.pipeline.groups[2]!.cards[0]!.person,
+		lifecycle: { state: "live" },
+		commitment: { state: "unknown" },
+	};
+	data.summary.stages.prospect = 21;
+	let saved = false;
+	const rows = (search = "?page=2&q=Ana") => ({
+		query: parseQuery(new URLSearchParams(search)),
+		data: {
+			kind: "list",
+			summary: saved
+				? { ...data.summary, stages: { ...data.summary.stages, following_up: 0, core_group: 2 } }
+				: data.summary,
+			page: {
+				items: [saved ? { ...original, stage: "core_group", revision: "2" } : original],
+				photos: [],
+				total: 25,
+				next: null,
+			},
+			details: [{ id: original.id, teamNames: [], tags: [], vision: 0, lastContactedAt: null }],
+		},
+	});
+	view = (search) =>
+		search.includes("pipeline") ? { query: parseQuery(new URLSearchParams(search)), data } : rows(search);
+	const page = await mount(PeopleScreen, { loaded: rows(), canWrite: true });
+	const check = (following: number, core: number) => {
+		assert.match(page.byTag("DL")[0]!.textContent, new RegExp(`Core group${core}Following up${following}`));
+		assert.match(page.byTag("UL")[0]!.textContent, new RegExp(`Following up${following}.*Core group${core}`));
+	};
+	for (const accept of [false, true]) {
+		await page.click("List");
+		await page.click("Pipeline");
+		const card = page.all().filter((n) => propsOf(n).onDragStart)[2]!;
+		await page.run(() => propsOf(card).onDragStart!({ dataTransfer: { setData() {} } }));
+		const column = page
+			.all()
+			.filter((n) => propsOf(n).onDrop)
+			.at(-1)!;
+		await page.run(() => propsOf(column).onDrop!({ preventDefault() {} }));
+		await page.click("Submit");
+		check(0, 2);
+		saved = accept;
+		await page.click(accept ? "Save" : "Refuse");
+		for (const label of ["List", "Cards"]) {
+			await page.click(label);
+			assert.match(page.text(), /Showing 25 of 25/);
+			check(accept ? 0 : 1, accept ? 2 : 1);
+			assert.match(page.text(), accept ? /Ana.*Core group/ : /Ana.*Following up/);
+		}
+	}
 	await page.unmount();
 });
