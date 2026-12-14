@@ -32,6 +32,18 @@ test("INV-fidelity: remove both agreements and differences inside overlapping un
 	assert.throws(() => score(3, 1, images, [area(3)], false), /No comparable/);
 });
 
+function assertNoiseScore(fixed, noisy, expected) {
+	for (const [app, design] of [
+		[fixed, noisy],
+		[noisy, fixed],
+	]) {
+		const images = { app, design, appLayout: app, designLayout: design };
+		const { result } = score(100, 100, images, [], false);
+		assert.ok(Math.abs(result.structural - expected) <= 0.5, String(result.structural));
+		assert.equal(result.raw, result.structural);
+	}
+}
+
 test("BUG-09b44df89: gradient noise on either side preserves existing mismatches", () => {
 	const gradient = Buffer.alloc(100 * 100 * 3);
 	const noisy = Buffer.alloc(gradient.length);
@@ -42,17 +54,8 @@ test("BUG-09b44df89: gradient noise on either side preserves existing mismatches
 	const sparseGreen = Buffer.from(gradient);
 	for (let i = 1; i < sparseGreen.length; i += 7 * 3) sparseGreen[i]++;
 	gradient.fill(210, 0, 3000);
-	for (const [app, design] of [
-		[gradient, noisy],
-		[noisy, gradient],
-		[gradient, sparseGreen],
-		[sparseGreen, gradient],
-	]) {
-		const images = { app, design, appLayout: app, designLayout: design };
-		const { result } = score(100, 100, images, [], false);
-		assert.ok(Math.abs(result.structural - 90) <= 0.5, String(result.structural));
-		assert.equal(result.raw, result.structural);
-	}
+	assertNoiseScore(gradient, noisy, 90);
+	assertNoiseScore(gradient, sparseGreen, 90);
 	const solid = Buffer.alloc(gradient.length, 254);
 	const white = Buffer.alloc(gradient.length, 255);
 	const images = { app: solid, design: white, appLayout: solid, designLayout: white };
@@ -81,17 +84,7 @@ for (const step of [4, 8, 16]) {
 			}
 		}
 		const gap = Buffer.from(gradient).fill(255, 0, 3000);
-		for (const fixed of [gradient, gap]) {
-			for (const [app, design] of [
-				[fixed, banded],
-				[banded, fixed],
-			]) {
-				const images = { app, design, appLayout: app, designLayout: design };
-				const { result } = score(100, 100, images, [], false);
-				const expected = fixed === gradient ? 100 : 90;
-				assert.ok(Math.abs(result.structural - expected) <= 0.5, String(result.structural));
-				assert.equal(result.raw, result.structural);
-			}
-		}
+		assertNoiseScore(gradient, banded, 100);
+		assertNoiseScore(gap, banded, 90);
 	});
 }
