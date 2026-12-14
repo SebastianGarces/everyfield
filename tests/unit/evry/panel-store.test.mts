@@ -12,9 +12,22 @@ const conversation = (id: string) => ({
 	id,
 	title: id,
 	context: "plant" as const,
+	discovery: false,
 	lastSequence: 0,
 	activeTurnId: null,
 	updatedAt: "2026-11-22T00:00:00Z",
+});
+const read: EvryPort["readConversation"] = async (id) => ({
+	status: "ok",
+	value: {
+		conversation: conversation(id),
+		run: null,
+		events: [],
+		reviews: {},
+		invitationShares: {},
+		signupCodes: {},
+		more: false,
+	},
 });
 const refused = (code: ProjectedError["code"]) =>
 	({
@@ -23,16 +36,10 @@ const refused = (code: ProjectedError["code"]) =>
 		error: { code, correlationId: "x", retry: "never", outcome: "refused" },
 	}) as const;
 
-function panelWith(readOther: () => Promise<Awaited<ReturnType<EvryPort["readConversation"]>>>) {
+function panelWith(readOther: EvryPort["readConversation"] = read) {
 	const port = {
-		openLatest: async () => ({
-			status: "ok",
-			value: { conversation: conversation(CURRENT), run: null, events: [], reviews: {}, more: false },
-		}),
-		readConversation: async (id: string) =>
-			id === OTHER
-				? readOther()
-				: { status: "ok", value: { conversation: conversation(id), run: null, events: [], reviews: {}, more: false } },
+		openLatest: () => read(CURRENT),
+		readConversation: (id: string) => (id === OTHER ? readOther(id) : read(id)),
 		heldDraft: () => null,
 		holdDraft: () => {},
 		reloadPage: () => {},
@@ -47,6 +54,18 @@ async function select(store: ReturnType<typeof createEvryPanelStore>, id: string
 	await new Promise((resolve) => setImmediate(resolve));
 	return store.getState();
 }
+
+test("BUG-907d790: reopening Evry from History returns to the selected chat with its draft", async () => {
+	const store = panelWith();
+	const { actions } = await select(store, OTHER);
+	actions.write("Who's leading worship?");
+	actions.setView("history");
+	assert.equal(store.getState().view, "history");
+	actions.show(false);
+	actions.show(true);
+	const { open, view, chat, draft } = store.getState();
+	assert.deepEqual([open, view, chat.conversation?.id, draft], [true, "chat", OTHER, "Who's leading worship?"]);
+});
 
 test("opening a conversation from History that the server refuses says access is gone, not the connection", async () => {
 	for (const code of ["not_found", "access_denied"] as const) {

@@ -365,7 +365,7 @@ const handlers: Record<string, (world: World, args: Args) => Promise<Outcome>> =
 	},
 	async Expire(world, { invitation }) {
 		await fx.admin.execute(
-			sql`UPDATE invitation SET created_at=created_at-interval '30 days', resent_at=resent_at-interval '30 days'
+			sql`UPDATE invitation SET created_at=now()-interval '30 days'
 			WHERE id=${world.invitations.get(invitation)}::uuid`,
 		);
 		return "allowed";
