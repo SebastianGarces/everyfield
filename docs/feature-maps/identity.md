@@ -653,7 +653,7 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Send invitation\")"
 
 - **mail-delayed**: text containing "but its email is delayed.". Not scripted: as owner, send or resend an invitation on /settings/seats with outbound-mail off (bin/flag on the app's database; turn it back on after).
 - **resent**: text containing "Sent again to"; text containing "· sent". Not scripted: as owner, press Resend on an invitation over a minute old.
-- **expired-invitation**: text containing "Invite them again above". Not scripted: as owner, set a pending invitation's created_at 31 days back.
+- **expired-invitation**: text containing "Send again". Not scripted: as owner, set a pending seat invitation's created_at 31 days back.
 - **delivery-not-sent**: text containing "Not sent"; button containing "Resend". Not scripted: as owner, invite an address on /settings/seats, then make its mail fail (refusal, bounce or block) and run the mail job.
 
 #### identity.seats#invite
