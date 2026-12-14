@@ -21,6 +21,8 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 		structural = 0,
 		masked = 0;
 	const equal = (a, b, i) => a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2];
+	const matches = (a, b, i) =>
+		Math.abs(a[i] - b[i]) <= 3 && Math.abs(a[i + 1] - b[i + 1]) <= 3 && Math.abs(a[i + 2] - b[i + 2]) <= 3;
 	for (let p = 0; p < total; p++) {
 		const i = p * 3;
 		if (ignored[p]) {
@@ -28,13 +30,13 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			continue;
 		}
 		eligible++;
-		const exact = equal(app, design, i);
-		const layout = equal(appLayout, designLayout, i);
+		const original = matches(app, design, i);
+		const layout = matches(appLayout, designLayout, i);
 		const text = !equal(app, appLayout, i) || !equal(design, designLayout, i);
-		if (exact) raw++;
+		if (original) raw++;
 		if (layout) structural++;
 		if (text) masked++;
-		const mismatch = comparable ? !exact : !layout;
+		const mismatch = comparable ? !original : !layout;
 		diff.writeUIntBE(mismatch ? (text ? 0xff9200 : 0xe02046) : text ? 0x28bddd : 0xf2f2f2, i, 3);
 	}
 	if (!eligible) throw Error("No comparable pixels.");
@@ -55,7 +57,7 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			? "Caller confirmed matching content. Include glyphs."
 			: "QA records and prototype examples differ. Compare surfaces beneath text.",
 		calculation:
-			"100 * equal RGB triples / eligible pixels, tolerance 0. Exclude union of unbuilt rectangles. Structural uses layout PNGs. Mask is union of pixels changed by suppressing glyphs on either side.",
+			"100 * matching RGB triples / eligible pixels, tolerance 3 per channel. Exclude union of unbuilt rectangles. Structural uses layout PNGs. Mask is union of pixels changed by suppressing glyphs on either side.",
 		exclusions,
 	};
 	return { result, diff };

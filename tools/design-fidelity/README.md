@@ -23,11 +23,25 @@ With the seeded app running, `node --test tools/design-fidelity/*.test.mjs` chec
 
 Each run prints its own directory under `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/fidelity/<screen>/`. Inspect `pair.png` (app left), then `diff.png`. Red marks a goal mismatch, gray a match. Orange and cyan mark those same outcomes where glyphs were masked for the structural comparison. Purple pixels are excluded. The originals are `app.png` and `design.png`.
 
-Both scores are 100 × exact RGB matches divided by eligible pixels. No tolerance, alignment or resizing. Use **structural** for independent QA records and prototype examples. It compares `appLayout.png` with `designLayout.png` after suppressing glyph paint, including names and counts. Pixels underneath still count. Use **raw** with `--comparable` when the content matches and typography should count. Choose before looking at the numbers. Use the unrounded goal in `score.json`, which records inputs, counts, mask CSS and exclusions.
+Both scores are 100 × matching pixels divided by eligible pixels, with no alignment or resizing. Both scores use the same noise rule. Use **structural** for independent QA records and prototype examples. It compares `appLayout.png` with `designLayout.png` after suppressing glyph paint, including names and counts. Pixels underneath still count. Use **raw** with `--comparable` when the content matches and typography should count. Choose before looking at the numbers. Use the unrounded goal in `score.json`, which records inputs, counts, mask CSS and exclusions.
 
 Exclude only functionality with no backing feature. Reviewed exclusions in `reference.mjs` cover People bulk selection and batch interview planning, and Overview search. Remove each when built. For other unbuilt areas pass `--exclude /absolute/path/areas.json` containing an array like `[{"feature":"Example","reason":"No scheduling workflow","rect":[10,20,80,40]}]`. Rectangles are x, y, width, height in viewport pixels. Their union leaves both numerator and denominator. Zero eligible pixels fails. Verify exclusions by eye and list them. Keep wiring gaps such as stage counts (people.readPipelineMetrics), Overview metrics (dashboardReader.readMetrics) and existing Wiki links in scope.
 
 The tool cannot infer feature availability or whether two routes mean the same thing. Text reflow, photos, chart shapes, scrollbars, live data, font and browser differences still count. Structural comparison misses text styling. Large identical surfaces can obscure small problems. Check the pair yourself and record every finding even above 90%.
+
+## Why the dark Overview score changed
+
+On the reported Owner pair the app PNGs and original design PNG stayed identical. In `designLayout.png`, 178,698 gradient pixels changed by at most three levels per RGB channel. Exact equality flipped enough matches to move structural from 82.61% to 96.05%. Raw stayed at 91.31%. The old capture checked the original before and after hiding text but sampled the hidden view only once.
+
+Chrome now runs with GPU rasterization disabled to reduce redraw variation. On each side the tool requires three identical PNGs in a row, sampled 300 ms apart, first with text visible and then with the mask held in place. Each view gets up to nine samples. After removing the mask the original must match again or the tool retries the pair (up to six attempts). Persistent changes stop the run with the affected side and no score. These checks cannot rule out a change after sampling.
+
+### What counts as a match
+
+Raw and structural compare each eligible pixel independently. A pixel matches when red, green and blue each differ by at most three levels on the 0–255 scale. Four levels in any one channel count as a mismatch. This covers the observed gradient noise regardless of its pattern. A deliberate shift within that tolerance also matches, even across an entire surface. Frame settlement and glyph mask diagnostics still use exact equality.
+
+The limit applies to the final app and design colors. If a channel already differs by two levels, a repaint adding another two can cross the cutoff. Check the pair and source colors when small differences matter.
+
+Replaying the two archived captures gives 97.2354% and 97.2402% structural and 92.9577% raw for both.
 
 ## Design fix loop
 
