@@ -721,17 +721,19 @@ function TemplatePanel({
 }) {
 	return (
 		<div className={cn("flex flex-col gap-4", format === "pdf" && canPreview && "lg:min-h-[545px]")}>
-			<div className="grid min-h-[54px] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
-				<h2 className="col-span-2 font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink wrap-anywhere">
-					{template.name}
-				</h2>
-				<p className="mt-1 text-sm text-text-3">
-					{[categoryLabel(template.category), phaseText(template.phase)].filter(Boolean).join(" · ")}
-				</p>
-				<div className="flex items-center gap-1 mt-1">
+			<div className="flex min-h-[54px] flex-col justify-between gap-1">
+				<div className="flex items-start justify-between gap-2">
+					<h2 className="min-w-0 font-title text-title-sm leading-[1.2] tracking-[-0.02em] text-ink wrap-anywhere">
+						{template.name}
+					</h2>
 					<Tag className={FORMAT_TAG} tone={format === "pdf" ? "magenta" : "blue"}>
 						{FORMAT_LABEL[format]}
 					</Tag>
+				</div>
+				<div className="flex flex-wrap items-center justify-between gap-1">
+					<p className="text-sm text-text-3">
+						{[categoryLabel(template.category), phaseText(template.phase)].filter(Boolean).join(" · ")}
+					</p>
 					{template.fillable ? (
 						<Tag className={FORMAT_TAG} tone="green">
 							Fillable

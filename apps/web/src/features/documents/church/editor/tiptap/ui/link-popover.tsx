@@ -148,24 +148,16 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 
 		const handleOnOpenChange = React.useCallback(
 			(nextIsOpen: boolean) => {
+				if (nextIsOpen && labelled) editor?.commands.scrollIntoView();
 				setIsOpen(nextIsOpen);
 				onOpenChange?.(nextIsOpen);
 			},
-			[onOpenChange],
+			[editor, labelled, onOpenChange],
 		);
 
 		const handleSetLink = React.useCallback(() => {
 			if (setLink()) setIsOpen(false);
 		}, [setLink]);
-
-		const handleClick = React.useCallback(
-			(event: React.MouseEvent<HTMLButtonElement>) => {
-				onClick?.(event);
-				if (event.defaultPrevented) return;
-				setIsOpen(!isOpen);
-			},
-			[onClick, isOpen],
-		);
 
 		if (!isVisible) {
 			return null;
@@ -181,7 +173,7 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 						data-disabled={!canSet || undefined}
 						aria-label={label}
 						aria-pressed={isActive}
-						onClick={handleClick}
+						onClick={onClick}
 						{...buttonProps}
 						ref={ref}
 					>
