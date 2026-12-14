@@ -61,6 +61,8 @@ async function checkRoute(page, target) {
 	if (url.href !== target.href) throw Error("App redirected. Check the route and sign-in for this persona.");
 	const locked = await page.locator('[data-tone="lock"]:visible').evaluateAll((panels) =>
 		panels.some((panel) => {
+			const section = panel.closest('[role="dialog"] [role="region"][aria-label="Section content"]');
+			if (section) return section.innerText.trim() === panel.innerText.trim();
 			if (panel.querySelector("h1")) return true;
 			const main = panel.closest("main");
 			const heading = panel.querySelector("h2");
