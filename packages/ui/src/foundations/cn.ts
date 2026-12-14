@@ -40,7 +40,6 @@ const merge = extendTailwindMerge({
 				"badge",
 				"brand",
 				"card-inset",
-				"edge",
 				"edge-inset",
 				(value: string) => value.startsWith("mk-"),
 			],
