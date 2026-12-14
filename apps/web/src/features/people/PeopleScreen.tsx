@@ -74,7 +74,7 @@ import {
 import { CardLink, PersonLink, When, ministryTag } from "./parts.tsx";
 import { createPeopleViewsStore, shownOf, viewsOf } from "./PeopleScreen.store.ts";
 import { tagLook } from "./fields/model.ts";
-import { PipelineBoard } from "./PipelineBoard.tsx";
+import { PipelineBoard, usePipelineMoves } from "./PipelineBoard.tsx";
 import type { PeopleData, PeopleView } from "./server.ts";
 
 type PlantPerson = z.infer<typeof people.plantPerson>;
@@ -100,7 +100,8 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 	const [chosen, setChosen] = useOptimistic(view);
 	const current = shownOf(views);
 	const shown = current ?? loaded;
-	const summary = shown.data.kind === "failed" ? null : shown.data.summary;
+	const moves = usePipelineMoves(shown.data);
+	const { summary } = moves;
 	const query: PeopleQuery = current ? { ...current.query, view } : loaded.query;
 
 	const go = (next: PeopleQuery, replace = false) =>
@@ -193,7 +194,7 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 							canWrite={canWrite}
 						/>
 						<div aria-busy={navigating || undefined} className="transition-opacity duration-150 aria-busy:opacity-60">
-							<Results query={query} data={shown.data} go={go} canWrite={canWrite} />
+							<Results moves={moves} query={query} data={shown.data} go={go} canWrite={canWrite} />
 						</div>
 					</Card>
 				</div>
@@ -244,7 +245,7 @@ function SearchBox({ go }: { go: (q: PeopleQuery, replace?: boolean) => void }) 
 	);
 }
 
-function DirectorySummary({ summary }: { summary: Summary }) {
+export function DirectorySummary({ summary }: { summary: Summary }) {
 	const { stages, additions, overdue, noContact, recentDays } = summary;
 	const total = STAGES.reduce((n, s) => n + (stages[s] ?? 0), 0);
 	const metrics = [
@@ -454,6 +455,7 @@ function Toolbar({
 }
 
 function Results({
+	moves,
 	query,
 	data,
 	go,
@@ -461,6 +463,7 @@ function Results({
 }: {
 	query: PeopleQuery;
 	data: PeopleData;
+	moves: ReturnType<typeof usePipelineMoves>;
 	go: (q: PeopleQuery) => void;
 	canWrite: boolean;
 }) {
@@ -478,7 +481,7 @@ function Results({
 				This is a loading problem, not an empty list. Your people are safe. Try again in a moment.
 			</StatePanel>
 		);
-	if (data.kind === "pipeline") return <PipelineBoard query={query} data={data} canWrite={canWrite} />;
+	if (data.kind === "pipeline") return <PipelineBoard moves={moves} query={query} data={data} canWrite={canWrite} />;
 	const page = data.page;
 	const photos = new Map(page.photos.map((p) => [p.personId, listPhotoRoute(p.photo)]));
 	const details = new Map(data.details.map((d) => [d.id, d]));
@@ -697,7 +700,8 @@ const COLUMNS: Column<ListRow>[] = [
 		cell: (p) => (
 			<PersonLink
 				href={`/people/${p.id}`}
-				aria-label={p.displayName}
+				aria-hidden="true"
+				tabIndex={-1}
 				className="grid size-7 place-items-center text-text-3"
 			>
 				<Icon icon={ArrowRight01Icon} size={16} />

@@ -1,19 +1,41 @@
 import "../runs-in/render-module-mocks.mjs";
+import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { mount } from "../evry/fake-dom.mts";
 
 const noAction = async () => assert.fail("no action runs while rendering");
 mock.module(new URL("../../../apps/web/src/features/people/actions.ts", import.meta.url).href, {
-	namedExports: { reorderPipeline: noAction, changeStatus: noAction },
+	exports: { reorderPipeline: noAction, changeStatus: noAction },
 });
-const { PipelineBoard } = await import("../../../apps/web/src/features/people/PipelineBoard.tsx");
+
+const { createElement: h } = createRequire(new URL("../../../apps/web/package.json", import.meta.url))("react");
+const feature = (file: string) => new URL("../../../apps/web/src/features/people/" + file, import.meta.url).href;
+mock.module(feature("import-export/ExportDialog.tsx"), { exports: { ExportDialog: () => null } });
+mock.module(feature("AddPersonDialog.tsx"), { exports: { AddPersonDialog: () => null } });
+let more: unknown;
+mock.module(new URL("../../../apps/web/src/components/get-reads.ts", import.meta.url).href, {
+	exports: {
+		readsFrom: () => (name: string) => {
+			assert.equal(name, "column");
+			return Promise.resolve({ status: "ok", value: more });
+		},
+	},
+});
+const { DirectorySummary } = await import("../../../apps/web/src/features/people/PeopleScreen.tsx");
+const { PipelineBoard, usePipelineMoves } = await import("../../../apps/web/src/features/people/PipelineBoard.tsx");
 const { parseQuery } = await import("../../../apps/web/src/features/people/model.ts");
 
 const COLUMNS = ["prospect", "attendee", "following_up", "interviewed", "core_group"] as const;
 const board = (revision: string, names: readonly string[]) => ({
 	details: [],
-	committed: { core_group: names.length, launch_team: 0, leader: 0 },
+	kind: "pipeline",
+	summary: {
+		stages: Object.fromEntries(COLUMNS.map((c) => [c, names.length])),
+		additions: 0,
+		overdue: 0,
+		noContact: null,
+	},
 	pipeline: {
 		inactivity: { warningDays: 7, alertDays: 14 },
 		groups: COLUMNS.map((column) => ({
@@ -35,22 +57,26 @@ const board = (revision: string, names: readonly string[]) => ({
 		})),
 	},
 });
-const lanes = [...COLUMNS, "launch_team", "leader"];
+let moves: ReturnType<typeof usePipelineMoves>;
+function Directory(props: Parameters<typeof PipelineBoard>[0]) {
+	moves = usePipelineMoves(props.data);
+	return h("div", null, h(DirectorySummary, { summary: moves.summary }), h(PipelineBoard, { ...props, moves }));
+}
 
 test("INV-pipeline-columns: a refreshed pipeline keeps every column's element, so focus and the last reorder message stay", async () => {
 	const props = { query: parseQuery(new URLSearchParams()), canWrite: false };
-	const page = await mount(PipelineBoard, { ...props, data: board("1", ["Ana Lee"]) });
+	const page = await mount(Directory, { ...props, data: board("1", ["Ana Lee"]) });
 	const columns = () => page.all().filter((n) => n.getAttribute("data-revision") !== null);
 	const messages = () => page.all().filter((n) => n.tagName === "P" && n.getAttribute("role") === "status");
 	const before = { columns: columns(), messages: messages() };
-	assert.equal(before.columns.length, lanes.length);
-	assert.equal(before.messages.length, lanes.length);
+	assert.equal(before.columns.length, COLUMNS.length);
+	assert.equal(before.messages.length, COLUMNS.length);
 
 	await page.update({ ...props, data: board("2", ["Ana Lee", "Ben Cho"]) });
 	assert.ok(page.text().includes("Ben Cho"), "the refreshed cards are shown");
 	assert.deepEqual(
 		columns().map((n) => n.getAttribute("data-revision")),
-		lanes.map(() => "2"),
+		COLUMNS.map(() => "2"),
 	);
 	assert.ok(
 		columns().every((n, i) => n === before.columns[i]),
@@ -60,5 +86,68 @@ test("INV-pipeline-columns: a refreshed pipeline keeps every column's element, s
 		messages().every((n, i) => n === before.messages[i]),
 		"each column keeps its reorder message",
 	);
+	await page.unmount();
+});
+
+test("AC:TARGET-PPL-007 mixed milestones retain their saved order and badges in Core group", async () => {
+	const data = board("1", ["Ana", "Ben", "Cam"]);
+	const core = data.pipeline.groups.at(-1)!;
+	Object.assign(core.cards[0]!.person, { stage: "leader" });
+	Object.assign(core.cards[2]!.person, { stage: "launch_team" });
+	const page = await mount(Directory, { query: parseQuery(new URLSearchParams()), data, canWrite: false });
+	assert.match(page.byTag("UL").at(-1)!.textContent, /Ana.*Leader.*Ben.*Cam.*Launch team/);
+	await page.unmount();
+});
+
+test("AC:TARGET-PPL-007 filtered moves update global headlines and legend, restore on refusal and retain on success", async () => {
+	const data = board("1", ["Ana"]);
+	const card = data.pipeline.groups[2]!.cards[0]!;
+	const page = await mount(Directory, {
+		query: { ...parseQuery(new URLSearchParams()), stages: ["following_up"] },
+		data,
+		canWrite: false,
+	});
+	const check = (following: number, core: number) => {
+		assert.match(
+			page.byTag("DL")[0]!.textContent,
+			new RegExp(`All people5.*Core group${core}Following up${following}`),
+		);
+		assert.match(page.byTag("UL")[0]!.textContent, new RegExp(`Following up${following}.*Core group${core}`));
+		assert.equal(page.byTag("ARTICLE").length, following);
+	};
+	const move = (revision: string | null) =>
+		page.run(() => moves.place(card, revision ? { ...card.person, stage: "core_group", revision } : null));
+	check(1, 1);
+	await move("1");
+	check(0, 2);
+	await move(null);
+	check(1, 1);
+	await move("1");
+	await move("2");
+	check(0, 2);
+	await page.unmount();
+});
+
+test("AC:TARGET-PPL-007 Show more renders contact and ministry on the 25th prospect", async () => {
+	const data = board(
+		"1",
+		Array.from({ length: 24 }, (_, i) => "Person " + i),
+	);
+	for (const group of data.pipeline.groups.slice(1)) {
+		group.cards = [];
+		group.total = 0;
+	}
+	Object.assign(data.pipeline.groups[0], { next: 2, total: 25 });
+	const card = board("1", ["Lee"]).pipeline.groups[0]!.cards[0]!;
+	more = {
+		cards: [card],
+		details: [{ id: card.person.id, lastContactedAt: "2026-11-09T12:00:00Z", teamNames: ["Welcome"] }],
+		next: null,
+	};
+	const page = await mount(Directory, { query: parseQuery(new URLSearchParams()), data, canWrite: false });
+	await page.click("Show more");
+	const text = page.byTag("ARTICLE")[24]!.textContent;
+	assert.match(text, /Lee.*Nov.*Welcome/);
+	assert.doesNotMatch(text, /Added/);
 	await page.unmount();
 });

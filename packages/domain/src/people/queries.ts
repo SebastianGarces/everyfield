@@ -521,18 +521,11 @@ async function pipeline(tx: Tx, ctx: Context, raw: unknown, directory = false) {
 		.parse(saved.rows)
 		.filter((r) => r.column !== null);
 	const column = sql<string>`CASE WHEN ${tables.person.stage} = ANY(${committedStagesSql()}) THEN 'core_group' ELSE ${tables.person.stage} END`;
-	const stageCount = (stage: z.infer<typeof c.stage>) =>
-		sql<number>`(count(*) FILTER (WHERE ${tables.person.stage}=${stage}) OVER ())::int`.as(stage);
 	const window = tx
 		.select({
 			...personColumns,
 			evidence: evidenceJson(ctx.selected.id, sql`person.id`, adminRead(ctx)).as("evidence"),
 			details: (directory ? rowSql(ctx) : sql`null`).as("details"),
-			...(directory && {
-				core_group: stageCount("core_group"),
-				launch_team: stageCount("launch_team"),
-				leader: stageCount("leader"),
-			}),
 			pipeline_column: column.as("pipeline_column"),
 			rank: sql<number>`(row_number() OVER (PARTITION BY ${column} ORDER BY ${tables.person.pipeline_position}, ${tables.person.created_at}, ${tables.person.id}))::int`.as(
 				"rank",
@@ -644,11 +637,9 @@ async function pipeline(tx: Tx, ctx: Context, raw: unknown, directory = false) {
 		inactivity: { warningDays: thresholds.warning_days, alertDays: thresholds.alert_days },
 		completeness: groups.some((g) => g.next) ? "partial" : "complete",
 	});
-	const first = rows[0];
 	return {
 		value,
 		summary: saved.rows[0].summary,
-		committed: { core_group: first?.core_group ?? 0, launch_team: first?.launch_team ?? 0, leader: first?.leader ?? 0 },
 		details: directory ? visible.map((r) => ({ id: r.id, ...directoryRow.parse(r.details) })) : [],
 	};
 }
@@ -660,7 +651,6 @@ export function readDirectory(tx: Tx, ctx: Context, input: z.infer<typeof c.list
 			return {
 				kind: "pipeline" as const,
 				pipeline: result.value,
-				committed: result.committed,
 				details: result.details,
 				summary: directorySummary(result.summary),
 			};
