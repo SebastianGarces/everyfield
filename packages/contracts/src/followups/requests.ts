@@ -70,6 +70,7 @@ export const createFollowUpRequest = z.strictObject({
 });
 export const assignFollowUpRequest = commandEnvelope(z.strictObject({ taskId: recordId, assigneeIds }));
 export const followUpCoverageRequest = z.strictObject({
+	guestGaps: z.boolean().optional(),
 	personId: personId.optional(),
 	coverage: z.enum(["owned", "needs_owner", "uncovered", "any"]).default("any"),
 	asOf: instant.optional(),
