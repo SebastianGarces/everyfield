@@ -17,19 +17,21 @@ function matches(a, b, i, width, height, ignored) {
 	const delta = rgb(a, i) - rgb(b, i);
 	let variedDelta = false;
 	const pairs = new Set();
+	let matchingNeighbors = 0;
 
-	for (let row = Math.max(0, y - 2); row <= Math.min(height - 1, y + 2); row++) {
-		for (let col = Math.max(0, x - 2); col <= Math.min(width - 1, x + 2); col++) {
+	for (let row = Math.max(0, y - 4); row <= Math.min(height - 1, y + 4); row++) {
+		for (let col = Math.max(0, x - 4); col <= Math.min(width - 1, x + 4); col++) {
 			const j = (row * width + col) * 3;
 			if (ignored[j / 3] || !near(a, j, b, j) || !near(a, i, a, j, 2 * noise) || !near(b, i, b, j, 2 * noise)) continue;
 			const appColor = rgb(a, j),
 				designColor = rgb(b, j);
+			if (appColor === designColor && Math.abs(row - y) + Math.abs(col - x) === 1) matchingNeighbors++;
 			variedDelta ||= delta !== appColor - designColor;
 			pairs.add(appColor * 0x1000000 + designColor);
-			if (variedDelta && pairs.size >= 4) return true;
+			if (variedDelta && pairs.size >= 6) return true;
 		}
 	}
-	return false;
+	return matchingNeighbors >= 3;
 }
 
 export function score(width, height, { app, design, appLayout, designLayout }, exclusions, comparable) {

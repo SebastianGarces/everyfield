@@ -39,10 +39,14 @@ test("BUG-09b44df89: gradient noise on either side preserves existing mismatches
 		gradient[i] = 40 + Math.floor(i / 3000);
 		noisy[i] = gradient[i] + (i % 7) - 3;
 	}
+	const sparseGreen = Buffer.from(gradient);
+	for (let i = 1; i < sparseGreen.length; i += 7 * 3) sparseGreen[i]++;
 	gradient.fill(210, 0, 3000);
 	for (const [app, design] of [
 		[gradient, noisy],
 		[noisy, gradient],
+		[gradient, sparseGreen],
+		[sparseGreen, gradient],
 	]) {
 		const images = { app, design, appLayout: app, designLayout: design };
 		const { result } = score(100, 100, images, [], false);
@@ -62,4 +66,25 @@ test("INV-fidelity: a consistent one-level color shift across a gradient counts"
 	const { result } = score(10, 10, images, [], false);
 	assert.equal(result.raw, 0);
 	assert.equal(result.structural, 0);
+});
+
+test("BUG-34b9ddd2d: one-level green bands on either side barely move a matching gradient", () => {
+	const gradient = Buffer.alloc(100 * 100 * 3);
+	const banded = Buffer.alloc(gradient.length);
+	for (let y = 0; y < 100; y++) {
+		for (let x = 0; x < 100; x++) {
+			const i = (y * 100 + x) * 3;
+			banded[i] = gradient[i] = 180 + Math.floor(x / 4);
+			banded[i + 1] = gradient[i + 1] = 200 + Math.floor(y / 4);
+			if (x % 10 >= 2 && x % 10 <= 7) banded[i + 1]++;
+		}
+	}
+	for (const [app, design] of [
+		[gradient, banded],
+		[banded, gradient],
+	]) {
+		const { result } = score(100, 100, { app, design, appLayout: app, designLayout: design }, [], false);
+		assert.ok(result.structural >= 99.5, String(result.structural));
+		assert.equal(result.raw, result.structural);
+	}
 });

@@ -35,9 +35,11 @@ On the reported Owner pair the app PNGs and original design PNG stayed identical
 
 Chrome now runs with GPU rasterization disabled to reduce redraw variation. On each side the tool requires three identical PNGs in a row, sampled 300 ms apart, first with text visible and then with the mask held in place. Each view gets up to nine samples. After removing the mask the original must match again or the tool retries the pair (up to three attempts). Persistent changes stop the run with the affected side and no score. These checks cannot rule out a change after sampling.
 
-Between settled captures, equal RGB values always match. A difference of up to three levels in every channel also matches when the surrounding 5 × 5 pixels show local variation. Count only eligible positions where the two sides are within three levels and each side is within six levels of its own center pixel (the span from −3 to +3). Require at least four distinct app/design color pairs with more than one RGB difference vector. This keeps simple edges and uniform shifts, even a one-level surface change, visible. A small deliberate variation in a textured region can still look like noise. Inspect the pair alongside the diff.
+Between settled captures, equal RGB values always match. A difference of up to three levels in every channel also matches when the surrounding 9 × 9 pixels show local variation. Count only eligible positions where the two sides are within three levels and each side is within six levels of its own center pixel (the span from −3 to +3). The window reaches four pixels in each direction because a smaller window can sit entirely inside a band of one-level noise. Require six distinct app/design color pairs with more than one RGB difference vector. The higher pair count limits false matches around edges in the larger window.
 
-Replaying the two archived pairs now gives 95.98% and 96.24% structural. The local rule applies only to scoring. Frame stability and the glyph mask diagnostic still use exact equality.
+On nearly flat bands, isolated speckles can produce just two color pairs. They also match if at least three of the four immediate neighbors (up, down, left, right) pass the same eligibility checks and agree exactly across captures. Uniform shifts, even a one-level surface change, still count. A small deliberate variation in a textured region can still look like noise. Inspect the pair alongside the diff.
+
+Replaying the two archived pairs now gives 96.15% and 96.23% structural. The local rule applies only to scoring. Frame stability and the glyph mask diagnostic still use exact equality.
 
 ## Design fix loop
 
