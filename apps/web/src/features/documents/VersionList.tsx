@@ -43,13 +43,27 @@ export function VersionList({
 								className={cn(
 									"flex w-full flex-col items-start gap-0.5 rounded-card px-3 py-2.5 text-left outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)]",
 									drawer
-										? "px-2 rounded-sm hover:bg-surface-2 aria-[current=true]:bg-surface-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+										? "relative min-h-15 rounded-sm pr-2 pl-7 hover:bg-surface-2 aria-[current=true]:bg-surface-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
 										: on
 											? "bg-surface-raised shadow-[0_0_0_1.5px_var(--ef-ink)]"
 											: "shadow-[0_0_0_1px_var(--ef-line)] hover:bg-surface-raised",
 								)}
 							>
-								<span className="flex w-full items-center justify-between gap-2 text-sm font-semibold text-ink">
+								{drawer ? (
+									<span
+										aria-hidden="true"
+										className={cn(
+											"absolute top-4 left-2 size-2 rounded-full",
+											r.number === current ? "bg-green-500" : "bg-text-3",
+										)}
+									/>
+								) : null}
+								<span
+									className={cn(
+										"flex w-full items-center justify-between gap-2 text-sm text-ink",
+										drawer ? "font-medium" : "font-semibold",
+									)}
+								>
 									<span className="tabular-nums">
 										{noun} {r.number}
 									</span>
@@ -57,7 +71,7 @@ export function VersionList({
 										<span className="rounded-pill bg-green-100 px-2 py-0.5 text-xs font-medium text-ink">Current</span>
 									) : null}
 								</span>
-								<span className="text-sm text-text-2 tabular-nums">
+								<span className={cn("tabular-nums", drawer ? "text-xs text-text-3" : "text-sm text-text-2")}>
 									<time dateTime={r.recordedAt}>{churchTime(r.recordedAt, zone, thisYear)}</time>
 								</span>
 								{r.detail ? <span className="text-sm text-text-2">{r.detail}</span> : null}
