@@ -35,18 +35,13 @@ On the reported Owner pair the app PNGs and original design PNG stayed identical
 
 Chrome now runs with GPU rasterization disabled to reduce redraw variation. On each side the tool requires three identical PNGs in a row, sampled 300 ms apart, first with text visible and then with the mask held in place. Each view gets up to nine samples. After removing the mask the original must match again or the tool retries the pair (up to six attempts). Persistent changes stop the run with the affected side and no score. These checks cannot rule out a change after sampling.
 
-### Distinguishing a repaint from a color shift
+### What counts as a match
 
-A gradient can vary even when the entire surface is one level too bright. A local average can also lose that evidence if a single contrasting divider disqualifies every window touching it. Instead, the scorer fits a constant signed RGB difference to each region of the image.
+Raw and structural compare each eligible pixel independently. A pixel matches when red, green and blue each differ by at most three levels on the 0–255 scale. Four levels in any one channel count as a mismatch. This covers the observed gradient noise regardless of its pattern. A deliberate shift within that tolerance also matches, even across an entire surface. Frame settlement and glyph mask diagnostics still use exact equality.
 
-1. Start with the whole image. Estimate the mean app-minus-design offset in each channel using eligible pairs within four levels per channel. That covers a one-level shift plus three levels of noise. Larger differences still count as mismatches and have no vote in the fit. A divider therefore cannot veto the surrounding evidence.
-2. Try every horizontal and vertical cut. Take the cut that most reduces the sum of squared RGB errors around the means and repeat in each half. To avoid fitting individual bands, require a reduction greater than the square root of the image area. That is the cost of a one-level error along one side of an equal-area square.
-3. Count changes in the signed RGB difference from the left and upper neighbors among the sampled pairs. A rectangular patch alone can produce two crossings per row and column. Unless the count exceeds twice the region's width plus twice its height, compare RGB exactly.
-4. In a region with repeated variation, require every channel's mean offset to be less than 0.7 levels in magnitude. This allows one-level bands covering 60% of a gradient and rejects a uniform one-level offset. In a shifted region even individual chance agreements count as mismatches. Otherwise pixels match within three levels per channel.
+The limit applies to the final app and design colors. If a channel already differs by two levels, a repaint adding another two can cross the cutoff. Check the pair and source colors when small differences matter.
 
-The archived pairs now score 96.26% and 96.05% structural. Adding a one-level offset across a 500 × 300 patch of the same design, with or without a contrasting divider, scores 88.41% against either render. Frame settlement and glyph mask diagnostics still use exact equality.
-
-The fit is an estimate. A small change can be absorbed into a larger noisy region. In particular, the pixels alone cannot distinguish a gradient with +1 green noise on six columns out of ten from a deliberate +1 green shift with −1 noise on the other four. The clean comparisons score 100% and 0% respectively. Both repaints give identical bytes and score 100% against the original gradient. Inspect the pair and check source colors when the distinction matters.
+Replaying the two archived captures gives 97.2354% and 97.2402% structural and 92.9577% raw for both.
 
 ## Design fix loop
 
