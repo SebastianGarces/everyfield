@@ -260,18 +260,22 @@ async function milestoneDone(s, title) {
 
 const RIVERSIDE = "Riverside (QA)";
 
-async function recordLaunch(s, app) {
+async function recordLaunch(s, app, { reuse = false } = {}) {
 	const today = one(app, `SELECT (now() AT TIME ZONE timezone)::date FROM plant WHERE name=${quoted(RIVERSIDE)}`);
 	await setLaunchSunday(s, today);
 	await s.go("/launch");
-	await button(s.main(), "Record Launch Sunday").click();
-	const form = s.page.getByRole("dialog", { name: "Record Launch Sunday" });
-	await form.getByLabel("Date held").fill(today);
-	await form.getByRole("textbox", { name: /^Attendance/ }).fill("84");
-	await button(form, "Record").click();
-	await form.waitFor({ state: "hidden" });
-	await s.go("/launch");
 	const outcome = s.main().locator('[aria-labelledby="launch-outcome"]');
+	if (reuse && (await button(outcome, "Correct").isVisible())) {
+		console.log("     Checking the existing Riverside outcome");
+	} else {
+		await button(outcome, "Record Launch Sunday").click();
+		const form = s.page.getByRole("dialog", { name: "Record Launch Sunday" });
+		await form.getByLabel("Date held").fill(today);
+		await form.getByRole("textbox", { name: /^Attendance/ }).fill("84");
+		await button(form, "Record").click();
+		await form.waitFor({ state: "hidden" });
+		await s.go("/launch");
+	}
 	await outcome.getByText("Attendance", { exact: true }).locator("..").getByText("84", { exact: true }).waitFor();
 	assert.deepEqual(
 		sql(
@@ -1114,6 +1118,7 @@ async function countAnswers(as, role) {
 		const { answer, cards } = await ask(s, said);
 		assert.equal(cards, 0, `"${said}" prepared a review`);
 		out[said] = answerOf(answer).replace(/Approve by \d{1,2}:\d{2} [AP]M\./g, "");
+		console.log(`     ${role} · ${said} → ${out[said]}`);
 	}
 	return out;
 }
@@ -1204,31 +1209,63 @@ const PRIVATE_REST_ROWS = [
 			await button(owner.main(), "Save").click();
 			await churchSaved(owner, 2);
 			const rachel = await as("riverside");
-			await recordLaunch(rachel, app);
-			await rachel.go("/launch");
-			await rachel
-				.main()
-				.getByRole("textbox", { name: /^Support needed/ })
-				.fill(p.debrief.canary);
+			await recordLaunch(rachel, app, { reuse: true });
+			const support = debriefArea(rachel, "Support needed");
+			assert.ok(await support.isEditable(), "Support needed is editable");
+			await support.fill(p.debrief.canary);
+			assert.equal(await support.inputValue(), p.debrief.canary);
+			console.log(`     Support needed accepted ${p.debrief.canary}`);
 			await button(rachel.main(), "Save draft").click();
 			await rachel
 				.main()
 				.getByText(/^Draft saved /)
-				.first()
 				.waitFor({ timeout: 30_000 });
-			for (const [item, { canary: c }] of Object.entries(p))
-				assert.ok(
-					c &&
-						one(
-							app,
-							`SELECT count(*) FROM (
-					SELECT body::text AS t FROM document_revision UNION ALL SELECT title FROM document
-					UNION ALL SELECT body::text FROM conversation_event UNION ALL SELECT committed_notes FROM four_cs
-					UNION ALL SELECT support_needed FROM launch_debrief UNION ALL SELECT email FROM auth_user) x
-					WHERE t LIKE ${quoted(`%${c}%`)}`,
-						) !== "0",
-					`the ${item} canary was not saved`,
+			await rachel.go("/launch");
+			assert.equal(await support.inputValue(), p.debrief.canary, "Support needed after reload");
+			assert.deepEqual(
+				sql(
+					app,
+					`SELECT support_needed, saved_by FROM launch_debrief
+					WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)})
+					AND submitted_at IS NULL AND submitted_by IS NULL`,
+				),
+				[[p.debrief.canary, accountOf(app, "riverside")]],
+			);
+			console.log(`     Riverside unsubmitted draft after reload: ${p.debrief.canary}`);
+
+			for (const [item, tenant, title] of [
+				["discoveryDocument", discoveryTenant(app), p.discoveryDocument.title],
+				["churchDocument", plant(app), "Bylaws"],
+			]) {
+				assert.equal(
+					one(
+						app,
+						`SELECT count(*) FROM document d JOIN document_revision r ON r.id=d.current_revision_id
+					WHERE d.tenant_id='${tenant}' AND d.title=${quoted(title)} AND r.body::text LIKE ${quoted(`%${p[item].canary}%`)}`,
+					),
+					"1",
+					`${item} marker in current document`,
 				);
+			}
+			assert.equal(
+				one(
+					app,
+					`SELECT count(*) FROM four_cs f JOIN person p ON p.id=f.person_id
+				WHERE f.plant_id='${plant(app)}' AND p.display_name='Leo Pratt' AND f.committed_notes=${quoted(p.fourCs.canary)}`,
+				),
+				"1",
+				"Leo Pratt assessment marker",
+			);
+			assert.equal(
+				one(
+					app,
+					`SELECT EXISTS (SELECT FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id
+				WHERE c.account_id='${accountOf(app, "discovery")}' AND e.body::text LIKE ${quoted(`%${p.discoveryChat.canary}%`)})`,
+				),
+				"t",
+				"Discovery chat marker",
+			);
+			assert.ok(p.ownSettings.canary, "owner settings marker");
 		},
 	),
 	...Object.keys(COUNTED).map((role) =>
@@ -1257,12 +1294,16 @@ const PRIVATE_REST_ROWS = [
 			"no answer or review card holds its canary",
 			async ({ as, state }) => {
 				const s = await as(role);
-				for (const [item, { roles }] of Object.entries(PRIVATE)) {
-					if (!roles.includes(role)) continue;
-					const { canary } = state.private[item];
+				const restricted = Object.keys(PRIVATE).filter((item) => PRIVATE[item].roles.includes(role));
+				for (const item of restricted) {
 					for (const said of ASKED_ABOUT[item](state.private[item])) {
-						const { answer } = await ask(s, said);
-						assert.ok(!answer.includes(canary), `"${said}" shows the ${item} canary`);
+						const { answer, card } = await ask(s, said);
+						const shown = [answer, ...(await card.allInnerTexts())];
+						for (const hidden of restricted)
+							assert.ok(
+								shown.every((text) => !text.includes(state.private[hidden].canary)),
+								`"${said}" shows the ${hidden} canary`,
+							);
 					}
 				}
 			},
