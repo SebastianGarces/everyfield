@@ -15,7 +15,9 @@ import {
 	personColumns,
 	personRow,
 	project,
-	projectPeople,
+	projectWith,
+	evidenceJson,
+	evidenceOf,
 	readReply,
 	type Person,
 	known,
@@ -29,6 +31,7 @@ import type { Tx, Context } from "./core.ts";
 import { columnStages, committedStagesSql, openDutiesOf } from "./pipeline.ts";
 import { adminRead, recordEvents, seenEvent } from "./assessments/shared.ts";
 import { listPhotoSql } from "./photos.ts";
+import { directoryRow, directorySummary, rowSql, summarySql } from "./directory.ts";
 import { teamLogin } from "./team-login.ts";
 const task_t = alias(tables.task, "t");
 const plant_p = alias(tables.plant, "p");
@@ -171,23 +174,30 @@ const matchRow = z.object({
 	household: c.personMatch.shape.household.nullable(),
 	movedOn: c.personMatch.shape.movedOn.nullable(),
 });
-async function list(tx: Tx, ctx: Context, raw: unknown) {
+async function list(tx: Tx, ctx: Context, raw: unknown, directory = false) {
 	if (ctx.selected.kind !== "plant") deny("unavailable");
 	const input = parse(c.listPeopleRequest, raw);
 	const gate = filterGate(ctx, input, (await authorizeRead(tx, ctx)).gate);
 	const filters = peopleFilters(ctx, input, gate);
-	const { total, allowed } = only(
+	const { total, allowed, summary } = only(
 		await tx
-			.select({ total: count(), allowed: sql<boolean>`${gate}` })
+			.select({
+				total: count(),
+				summary: directory ? summarySql(ctx, gate) : sql`null`,
+				allowed: sql<boolean>`${gate}`,
+			})
 			.from(tables.person)
 			.where(and(...filters)),
 		"The people count",
 	);
 	if (!allowed) deny("unavailable");
+	const pageNumber = directory ? Math.min(input.page, Math.max(1, Math.ceil(total / input.limit))) : input.page;
 	const match = matchJson(ctx, input);
 	const result = await tx
 		.select({
 			...personColumns,
+			details: directory ? rowSql(ctx) : sql`null`,
+			evidence: evidenceJson(ctx.selected.id, sql`person.id`, adminRead(ctx)),
 			list_photo: listPhoto().as("list_photo"),
 			...(match && { match: match.as("match") }),
 		})
@@ -199,17 +209,16 @@ async function list(tx: Tx, ctx: Context, raw: unknown) {
 			asc(tables.person.id),
 		)
 		.limit(input.limit + 1)
-		.offset((input.page - 1) * input.limit);
+		.offset((pageNumber - 1) * input.limit);
 
 	const page = result.slice(0, input.limit);
-	const items = await projectPeople(
-		tx,
+	const items = projectWith(
 		ctx,
 		page.map((r) => personRow.parse(r)),
-		gate,
+		page.flatMap((r) => evidenceOf(r.evidence)),
 	);
 	const more = result.length > input.limit;
-	return c.peoplePage.parse({
+	const value = c.peoplePage.parse({
 		owner: ctx.selected,
 		items,
 		photos: page.flatMap((r) => {
@@ -228,9 +237,14 @@ async function list(tx: Tx, ctx: Context, raw: unknown) {
 			}),
 		}),
 		total,
-		next: more ? input.page + 1 : null,
+		next: more ? pageNumber + 1 : null,
 		completeness: more ? "partial" : "complete",
 	});
+	return {
+		value,
+		summary,
+		details: directory ? page.map((r) => ({ id: r.id, ...directoryRow.parse(r.details) })) : [],
+	};
 }
 export const peopleReader: PeopleReader<Tx> = {
 	async getPerson(tx, ctx, raw) {
@@ -246,7 +260,7 @@ export const peopleReader: PeopleReader<Tx> = {
 		});
 	},
 	async listPeople(tx, ctx, raw) {
-		return readReply(() => list(tx, ctx, raw));
+		return readReply(async () => (await list(tx, ctx, raw)).value);
 	},
 	async getOwnAccountPerson(tx, ctx, raw) {
 		return readReply(async () => {
@@ -294,145 +308,7 @@ export const peopleReader: PeopleReader<Tx> = {
 		});
 	},
 	async getPipelineData(tx, ctx, raw) {
-		return readReply(async () => {
-			const input = parse(c.listPeopleRequest, raw);
-			if (ctx.selected.kind !== "plant") deny("unavailable");
-			const gate = filterGate(ctx, input, (await authorizeRead(tx, ctx)).gate);
-			const columns: readonly z.infer<typeof c.pipelineColumn>[] = input.column
-				? [input.column]
-				: c.pipelineColumn.options;
-			const stages = columns.flatMap((column) =>
-				input.stages.length ? input.stages.filter((s) => columnStages(column).includes(s)) : columnStages(column),
-			);
-			const saved =
-				await tx.execute(sql`SELECT g.allowed,p.warning_days,p.alert_days,pc.column_name AS column,pc.revision::text AS revision
- FROM (SELECT ${gate} AS allowed) g LEFT JOIN plant p ON g.allowed AND p.id=${ctx.selected.id}::uuid
- LEFT JOIN people_column pc ON g.allowed AND pc.plant_id=${ctx.selected.id}::uuid`);
-			if (saved.rows[0]?.allowed !== true) deny("unavailable");
-			const thresholds = z.object({ warning_days: z.int(), alert_days: z.int() }).parse(saved.rows[0]);
-			const revisions = z
-				.array(z.object({ column: z.string().nullable(), revision: z.string().nullable() }))
-				.parse(saved.rows)
-				.filter((r) => r.column !== null);
-			const column = sql<string>`CASE WHEN ${tables.person.stage} = ANY(${committedStagesSql()}) THEN 'core_group' ELSE ${tables.person.stage} END`;
-			const window = tx
-				.select({
-					...personColumns,
-					pipeline_column: column.as("pipeline_column"),
-					rank: sql<number>`(row_number() OVER (PARTITION BY ${column} ORDER BY ${tables.person.pipeline_position}, ${tables.person.created_at}, ${tables.person.id}))::int`.as(
-						"rank",
-					),
-					total: sql<number>`(count(*) OVER (PARTITION BY ${column}))::int`.as("total"),
-				})
-				.from(tables.person)
-				.where(and(...peopleFilters(ctx, { ...input, archived: "exclude", stages }, gate)))
-				.as("w");
-			const offset = (input.page - 1) * input.limit,
-				last = offset + input.limit;
-			const rows = stages.length
-				? await tx
-						.select()
-						.from(window)
-						.where(or(eq(window.rank, 1), and(gt(window.rank, offset), lte(window.rank, last + 1))))
-						.orderBy(asc(window.pipeline_column), asc(window.rank))
-				: [];
-			const people = await projectPeople(
-				tx,
-				ctx,
-				rows.filter((r) => r.rank > offset && r.rank <= last).map((r) => personRow.parse(r)),
-				gate,
-			);
-			const projected = new Map<string, (typeof people)[number]>(people.map((p) => [p.id, p]));
-			const groups = c.pipelineColumn.options.map((name) => {
-				const revision = revisions.find((r) => r.column === name)?.revision ?? "1";
-				if (!columns.includes(name)) return { column: name, revision, cards: [], total: null, next: null };
-				const own = rows.filter((r) => r.pipeline_column === name),
-					page = own.filter((r) => r.rank > offset);
-				return {
-					column: name,
-					revision,
-					cards: page.slice(0, input.limit).map((r) => known(projected, r.id, "Projected card")),
-					total: own[0]?.total ?? 0,
-					next: page.length > input.limit ? input.page + 1 : null,
-				};
-			});
-			const ids = groups.flatMap((g) => g.cards.map((p) => p.id));
-			const duties = tx
-				.select({ id: task_t.id, due_date: task_t.due_date })
-				.from(task_t)
-				.leftJoin(
-					obligation_o,
-					and(eq(obligation_o.id, task_t.obligation_id), eq(obligation_o.plant_id, task_t.plant_id)),
-				)
-				.where(
-					and(
-						eq(task_t.plant_id, ctx.selected.id),
-						eq(task_t.person_id, tables.person.id),
-						isNull(task_t.parent_id),
-						isNull(task_t.deleted_at),
-						sql<boolean>`${task_t.status} NOT IN ('complete', 'no_longer_needed')`,
-						or(isNull(task_t.obligation_id), and(isNull(obligation_o.waived_at), isNull(obligation_o.superseded_at))),
-					),
-				)
-				.orderBy(asc(task_t.id))
-				.limit(101)
-				.as("duties");
-			const lastActivity = sql`greatest(${tables.person.created_at},
-				(SELECT max(n.occurred_at) FROM person_note n WHERE n.tenant_id=${tables.person.tenant_id} AND n.person_id=${tables.person.id}),
-				(SELECT max(a.occurred_at) FROM audit_event a WHERE a.tenant_id=${tables.person.tenant_id} AND a.subject_id=${tables.person.id} AND a.kind<>'noop' AND ${seenEvent(ctx, sql`a.metadata`)}),
-				(SELECT max(x.occurred_at) FROM contact_outcome x WHERE x.plant_id=${tables.person.tenant_id} AND x.person_id=${tables.person.id} AND x.voided_at IS NULL))`;
-			const cards = ids.length
-				? await tx
-						.select({
-							personId: tables.person.id,
-							id: duties.id,
-							due_date: duties.due_date,
-							today: sql<string>`(clock_timestamp() AT TIME ZONE ${plant_p.timezone})::date`,
-							lastActivity: sql<string>`to_json(${lastActivity})#>>'{}'`,
-							inactivity: sql<"none" | "warning" | "alert">`CASE
-								WHEN clock_timestamp()-${lastActivity} > make_interval(days => ${plant_p.alert_days}) THEN 'alert'
-								WHEN clock_timestamp()-${lastActivity} > make_interval(days => ${plant_p.warning_days}) THEN 'warning'
-								ELSE 'none' END`,
-						})
-						.from(tables.person)
-						.innerJoin(plant_p, eq(plant_p.id, tables.person.plant_id))
-						.leftJoinLateral(duties, sql`true`)
-						.where(and(eq(tables.person.plant_id, ctx.selected.id), inArray(tables.person.id, ids), gate))
-						.orderBy(asc(duties.id))
-				: [];
-			const activity = new Map(
-				cards.map((r) => [r.personId, { lastActivityAt: new Date(r.lastActivity).toISOString(), level: r.inactivity }]),
-			);
-			const tasks = cards.flatMap((r) => (r.id === null ? [] : [{ ...r, id: r.id }]));
-			const byPerson = new Map<string, typeof tasks>();
-			for (const task of tasks) {
-				const own = byPerson.get(task.personId) ?? [];
-				own.push(task);
-				if (own.length > 100) deny("source_unavailable");
-				byPerson.set(task.personId, own);
-			}
-			return c.pipelineResult.parse({
-				owner: ctx.selected,
-				groups: groups.map((g) => ({
-					...g,
-					cards: g.cards.map((person) => {
-						const tasks = byPerson.get(person.id) ?? [];
-						return {
-							person,
-							activeParentDuties: tasks.map((t) => ({
-								id: t.id,
-								dueOn: t.due_date ?? null,
-								warning: !t.due_date ? "missing_due_date" : t.due_date < t.today ? "overdue" : "none",
-							})),
-							coverage: tasks.length ? "covered" : "uncovered",
-							inactivity: known(activity, person.id, "Activity of person"),
-						};
-					}),
-				})),
-				inactivity: { warningDays: thresholds.warning_days, alertDays: thresholds.alert_days },
-				completeness: groups.some((g) => g.next) ? "partial" : "complete",
-			});
-		});
+		return readReply(async () => (await pipeline(tx, ctx, raw)).value);
 	},
 	async getActivities(tx, ctx, raw) {
 		return readReply(async () => {
@@ -625,3 +501,176 @@ const columnRow = z.object({
 	revision: z.string(),
 	people: z.array(z.object({ id: z.uuid(), revision })),
 });
+
+async function pipeline(tx: Tx, ctx: Context, raw: unknown, directory = false) {
+	const input = parse(c.listPeopleRequest, raw);
+	if (ctx.selected.kind !== "plant") deny("unavailable");
+	const gate = filterGate(ctx, input, (await authorizeRead(tx, ctx)).gate);
+	const columns: readonly z.infer<typeof c.pipelineColumn>[] = input.column ? [input.column] : c.pipelineColumn.options;
+	const stages = columns.flatMap((column) =>
+		input.stages.length ? input.stages.filter((s) => columnStages(column).includes(s)) : columnStages(column),
+	);
+	const saved =
+		await tx.execute(sql`SELECT g.allowed,${directory ? summarySql(ctx, gate) : sql`null`} AS summary,p.warning_days,p.alert_days,pc.column_name AS column,pc.revision::text AS revision
+ FROM (SELECT ${gate} AS allowed) g LEFT JOIN plant p ON g.allowed AND p.id=${ctx.selected.id}::uuid
+ LEFT JOIN people_column pc ON g.allowed AND pc.plant_id=${ctx.selected.id}::uuid`);
+	if (saved.rows[0]?.allowed !== true) deny("unavailable");
+	const thresholds = z.object({ warning_days: z.int(), alert_days: z.int() }).parse(saved.rows[0]);
+	const revisions = z
+		.array(z.object({ column: z.string().nullable(), revision: z.string().nullable() }))
+		.parse(saved.rows)
+		.filter((r) => r.column !== null);
+	const column = sql<string>`CASE WHEN ${tables.person.stage} = ANY(${committedStagesSql()}) THEN 'core_group' ELSE ${tables.person.stage} END`;
+	const stageCount = (stage: z.infer<typeof c.stage>) =>
+		sql<number>`(count(*) FILTER (WHERE ${tables.person.stage}=${stage}) OVER ())::int`.as(stage);
+	const window = tx
+		.select({
+			...personColumns,
+			evidence: evidenceJson(ctx.selected.id, sql`person.id`, adminRead(ctx)).as("evidence"),
+			details: (directory ? rowSql(ctx) : sql`null`).as("details"),
+			...(directory && {
+				core_group: stageCount("core_group"),
+				launch_team: stageCount("launch_team"),
+				leader: stageCount("leader"),
+			}),
+			pipeline_column: column.as("pipeline_column"),
+			rank: sql<number>`(row_number() OVER (PARTITION BY ${column} ORDER BY ${tables.person.pipeline_position}, ${tables.person.created_at}, ${tables.person.id}))::int`.as(
+				"rank",
+			),
+			total: sql<number>`(count(*) OVER (PARTITION BY ${column}))::int`.as("total"),
+		})
+		.from(tables.person)
+		.where(and(...peopleFilters(ctx, { ...input, archived: "exclude", stages }, gate)))
+		.as("w");
+	const offset = (input.page - 1) * input.limit,
+		last = offset + input.limit;
+	const rows = stages.length
+		? await tx
+				.select()
+				.from(window)
+				.where(or(eq(window.rank, 1), and(gt(window.rank, offset), lte(window.rank, last + 1))))
+				.orderBy(asc(window.pipeline_column), asc(window.rank))
+		: [];
+	const visible = rows.filter((r) => r.rank > offset && r.rank <= last);
+	const people = projectWith(
+		ctx,
+		visible.map((r) => personRow.parse(r)),
+		visible.flatMap((r) => evidenceOf(r.evidence)),
+	);
+	const projected = new Map<string, (typeof people)[number]>(people.map((p) => [p.id, p]));
+	const groups = c.pipelineColumn.options.map((name) => {
+		const revision = revisions.find((r) => r.column === name)?.revision ?? "1";
+		if (!columns.includes(name)) return { column: name, revision, cards: [], total: null, next: null };
+		const own = rows.filter((r) => r.pipeline_column === name),
+			page = own.filter((r) => r.rank > offset);
+		return {
+			column: name,
+			revision,
+			cards: page.slice(0, input.limit).map((r) => known(projected, r.id, "Projected card")),
+			total: own[0]?.total ?? 0,
+			next: page.length > input.limit ? input.page + 1 : null,
+		};
+	});
+	const ids = groups.flatMap((g) => g.cards.map((p) => p.id));
+	const duties = tx
+		.select({ id: task_t.id, due_date: task_t.due_date })
+		.from(task_t)
+		.leftJoin(obligation_o, and(eq(obligation_o.id, task_t.obligation_id), eq(obligation_o.plant_id, task_t.plant_id)))
+		.where(
+			and(
+				eq(task_t.plant_id, ctx.selected.id),
+				eq(task_t.person_id, tables.person.id),
+				isNull(task_t.parent_id),
+				isNull(task_t.deleted_at),
+				sql<boolean>`${task_t.status} NOT IN ('complete', 'no_longer_needed')`,
+				or(isNull(task_t.obligation_id), and(isNull(obligation_o.waived_at), isNull(obligation_o.superseded_at))),
+			),
+		)
+		.orderBy(asc(task_t.id))
+		.limit(101)
+		.as("duties");
+	const lastActivity = sql`greatest(${tables.person.created_at},
+				(SELECT max(n.occurred_at) FROM person_note n WHERE n.tenant_id=${tables.person.tenant_id} AND n.person_id=${tables.person.id}),
+				(SELECT max(a.occurred_at) FROM audit_event a WHERE a.tenant_id=${tables.person.tenant_id} AND a.subject_id=${tables.person.id} AND a.kind<>'noop' AND ${seenEvent(ctx, sql`a.metadata`)}),
+				(SELECT max(x.occurred_at) FROM contact_outcome x WHERE x.plant_id=${tables.person.tenant_id} AND x.person_id=${tables.person.id} AND x.voided_at IS NULL))`;
+	const cards = ids.length
+		? await tx
+				.select({
+					personId: tables.person.id,
+					id: duties.id,
+					due_date: duties.due_date,
+					today: sql<string>`(clock_timestamp() AT TIME ZONE ${plant_p.timezone})::date`,
+					lastActivity: sql<string>`to_json(${lastActivity})#>>'{}'`,
+					inactivity: sql<"none" | "warning" | "alert">`CASE
+								WHEN clock_timestamp()-${lastActivity} > make_interval(days => ${plant_p.alert_days}) THEN 'alert'
+								WHEN clock_timestamp()-${lastActivity} > make_interval(days => ${plant_p.warning_days}) THEN 'warning'
+								ELSE 'none' END`,
+				})
+				.from(tables.person)
+				.innerJoin(plant_p, eq(plant_p.id, tables.person.plant_id))
+				.leftJoinLateral(duties, sql`true`)
+				.where(and(eq(tables.person.plant_id, ctx.selected.id), inArray(tables.person.id, ids), gate))
+				.orderBy(asc(duties.id))
+		: [];
+	const activity = new Map(
+		cards.map((r) => [r.personId, { lastActivityAt: new Date(r.lastActivity).toISOString(), level: r.inactivity }]),
+	);
+	const tasks = cards.flatMap((r) => (r.id === null ? [] : [{ ...r, id: r.id }]));
+	const byPerson = new Map<string, typeof tasks>();
+	for (const task of tasks) {
+		const own = byPerson.get(task.personId) ?? [];
+		own.push(task);
+		if (own.length > 100) deny("source_unavailable");
+		byPerson.set(task.personId, own);
+	}
+	const value = c.pipelineResult.parse({
+		owner: ctx.selected,
+		groups: groups.map((g) => ({
+			...g,
+			cards: g.cards.map((person) => {
+				const tasks = byPerson.get(person.id) ?? [];
+				return {
+					person,
+					activeParentDuties: tasks.map((t) => ({
+						id: t.id,
+						dueOn: t.due_date ?? null,
+						warning: !t.due_date ? "missing_due_date" : t.due_date < t.today ? "overdue" : "none",
+					})),
+					coverage: tasks.length ? "covered" : "uncovered",
+					inactivity: known(activity, person.id, "Activity of person"),
+				};
+			}),
+		})),
+		inactivity: { warningDays: thresholds.warning_days, alertDays: thresholds.alert_days },
+		completeness: groups.some((g) => g.next) ? "partial" : "complete",
+	});
+	const first = rows[0];
+	return {
+		value,
+		summary: saved.rows[0].summary,
+		committed: { core_group: first?.core_group ?? 0, launch_team: first?.launch_team ?? 0, leader: first?.leader ?? 0 },
+		details: directory ? visible.map((r) => ({ id: r.id, ...directoryRow.parse(r.details) })) : [],
+	};
+}
+
+export function readDirectory(tx: Tx, ctx: Context, input: z.infer<typeof c.listPeopleRequest>) {
+	return readReply(async () => {
+		if (input.view === "pipeline") {
+			const result = await pipeline(tx, ctx, input, true);
+			return {
+				kind: "pipeline" as const,
+				pipeline: result.value,
+				committed: result.committed,
+				details: result.details,
+				summary: directorySummary(result.summary),
+			};
+		}
+		const result = await list(tx, ctx, input, true);
+		return {
+			kind: "list" as const,
+			page: result.value,
+			details: result.details,
+			summary: directorySummary(result.summary),
+		};
+	});
+}

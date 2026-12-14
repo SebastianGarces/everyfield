@@ -17,7 +17,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@everyfield/ui/controls";
-import { PersonCard, PipelineColumn, StageChip, StatusBadge } from "@everyfield/ui/display";
+import { Avatar, PipelineColumn, StatusBadge, Tag } from "@everyfield/ui/display";
 import { useViewerNow } from "@everyfield/ui/foundations";
 import { useMemo, useState, type DragEvent } from "react";
 import type { z } from "zod";
@@ -41,7 +41,7 @@ import {
 import { useLocalStore } from "../../components/store.ts";
 import { createPersonStore, runSave, withServer, type PersonStore } from "./person.store.ts";
 import {
-	CardLink,
+	PersonLink,
 	FormProblem,
 	fresh,
 	prefetchWarnings,
@@ -52,20 +52,16 @@ import {
 } from "./parts.tsx";
 import { StageDialog, type PersonDraft } from "./StageDialog.tsx";
 
+import type { PeopleData } from "./page-data.ts";
+type Board = Extract<PeopleData, { kind: "pipeline" }>;
 type Pipeline = z.infer<typeof people.pipelineResult>;
 type Group = Pipeline["groups"][number];
 type CardData = Group["cards"][number];
 type PlantPerson = z.infer<typeof people.plantPerson>;
 
-export function PipelineBoard({
-	query,
-	pipeline,
-	canWrite,
-}: {
-	query: PeopleQuery;
-	pipeline: Pipeline;
-	canWrite: boolean;
-}) {
+export function PipelineBoard({ query, data, canWrite }: { query: PeopleQuery; data: Board; canWrite: boolean }) {
+	const { pipeline } = data;
+	const details = new Map(data.details.map((d) => [d.id, d]));
 	const router = useRouter();
 	const [moving, setMoving] = useState<{
 		store: PersonStore<PlantPerson, PersonDraft>;
@@ -84,7 +80,7 @@ export function PipelineBoard({
 	const place = (card: CardData) => change((s) => void s.moved.set(card.person.id, card));
 	const answered = (column: ColumnValue, answer: Answer) => change((s) => void s.columns.set(column, answer));
 	const [dragged, setDragged] = useState<CardData | null>(null);
-	const [over, setOver] = useState<ColumnValue | null>(null);
+	const [over, setOver] = useState<StageValue | null>(null);
 	const move = (card: CardData, target?: StageValue) => {
 		prefetchWarnings(card.person.id);
 		setMoving({ store: createPersonStore<PlantPerson, PersonDraft>(card.person), card, target });
@@ -92,36 +88,35 @@ export function PipelineBoard({
 
 	return (
 		<>
-			<div className="mb-2 flex justify-end">
-				<WarningsHelp thresholds={pipeline.inactivity} />
-			</div>
 			<div
 				role="region"
 				aria-label="Pipeline"
 				tabIndex={0}
 				className="-mx-1 overflow-x-auto px-1 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-[var(--ef-focus)]"
 			>
-				<div className="grid min-w-[1180px] grid-cols-5 gap-3.5">
+				<div className="grid min-w-[1166px] grid-cols-7 gap-2.5">
 					{pipeline.groups.map((g) => (
 						<Column
 							key={g.column}
 							group={g}
+							committed={data.committed}
+							details={details}
 							moved={now.moved}
 							answer={now.columns.get(g.column)}
 							onAnswer={(a) => answered(g.column, a)}
 							query={query}
 							canWrite={canWrite}
-							dropTarget={over === g.column && dragged !== null && !inColumn(dragged, g.column)}
-							onDragOver={(e) => {
-								if (!dragged || inColumn(dragged, g.column)) return;
+							over={over}
+							onDragOver={(e, stage) => {
+								if (!dragged || dragged.person.stage === stage) return;
 								e.preventDefault();
-								setOver(g.column);
+								setOver(stage);
 							}}
-							onDragLeave={() => setOver((o) => (o === g.column ? null : o))}
-							onDrop={(e) => {
+							onDragLeave={() => setOver(null)}
+							onDrop={(e, stage) => {
 								e.preventDefault();
 								setOver(null);
-								if (dragged && !inColumn(dragged, g.column)) move(dragged, g.column);
+								if (dragged && dragged.person.stage !== stage) move(dragged, stage);
 								setDragged(null);
 							}}
 							onDragStart={setDragged}
@@ -134,6 +129,9 @@ export function PipelineBoard({
 						/>
 					))}
 				</div>
+			</div>
+			<div className="flex justify-end">
+				<WarningsHelp thresholds={pipeline.inactivity} />
 			</div>
 			{moving ? (
 				<StageDialog
@@ -157,8 +155,6 @@ export function PipelineBoard({
 type Answer = ColumnAnswer<PlantPerson["revision"]>;
 type Since = { from: Pipeline; moved: Map<string, CardData>; columns: Map<ColumnValue, Answer> };
 const nothingSince = (pipeline: Pipeline): Since => ({ from: pipeline, moved: new Map(), columns: new Map() });
-const inColumn = (card: CardData, column: ColumnValue) => columnOf(card.person.stage) === column;
-
 function Column({
 	group,
 	moved,
@@ -166,7 +162,9 @@ function Column({
 	onAnswer,
 	query,
 	canWrite,
-	dropTarget,
+	over,
+	committed,
+	details,
 	dragging,
 	onDragOver,
 	onDragLeave,
@@ -181,11 +179,13 @@ function Column({
 	onAnswer: (answer: Answer) => void;
 	query: PeopleQuery;
 	canWrite: boolean;
-	dropTarget: boolean;
+	over: StageValue | null;
+	committed: Board["committed"];
+	details: ReadonlyMap<string, Board["details"][number]>;
 	dragging: string | null;
-	onDragOver: (e: DragEvent) => void;
+	onDragOver: (e: DragEvent, stage: StageValue) => void;
 	onDragLeave: () => void;
-	onDrop: (e: DragEvent) => void;
+	onDrop: (e: DragEvent, stage: StageValue) => void;
 	onDragStart: (card: CardData) => void;
 	onDragEnd: () => void;
 	onMove: (card: CardData, target?: StageValue) => void;
@@ -200,7 +200,7 @@ function Column({
 	const [pending, setPending] = useState<{ from: Group; ids: string[] } | null>(null);
 	const loaded = [...group.cards, ...more_.cards];
 	const cards = columnCards(group.column, loaded, moved, answer, pending?.from === group ? pending.ids : undefined);
-	const count = (group.total ?? loaded.length) + cards.length - loaded.length;
+	const lanes = STAGES.filter((s) => columnOf(s) === group.column);
 	const router = useRouter();
 	const own = useLocalStore(() => createPersonStore<{ revision: string }, null>({ revision: group.revision }));
 	const columnRevision = answer?.revision ?? group.revision;
@@ -210,11 +210,17 @@ function Column({
 	const filtered = isFiltered(query);
 	const complete = !filtered && !more_.next && cards.length <= 100;
 	async function reorder(card: CardData, direction: "up" | "down") {
-		const ids = moveInOrder(
-			cards.map((c) => c.person.id),
+		const lane = cards.filter((c) => c.person.stage === card.person.stage);
+		const ordered = moveInOrder(
+			lane.map((c) => c.person.id),
 			card.person.id,
 			direction,
 		);
+		const ids = cards.filter((c) => c.person.id !== card.person.id).map((c) => c.person.id);
+		const target = ordered.indexOf(card.person.id);
+		const neighbor = ordered[direction === "up" ? target + 1 : target - 1];
+		if (!neighbor) return;
+		ids.splice(ids.findIndex((id) => id === neighbor) + (direction === "down" ? 1 : 0), 0, card.person.id);
 		const at = ids.indexOf(card.person.id);
 		const input = { column: group.column, personId: card.person.id, afterId: ids[at - 1] ?? null };
 		const rev = order.saved.revision;
@@ -249,86 +255,125 @@ function Column({
 	}
 
 	return (
-		<div
-			data-revision={order.saved.revision}
-			onDragOver={canWrite ? onDragOver : undefined}
-			onDragLeave={canWrite ? onDragLeave : undefined}
-			onDrop={canWrite ? onDrop : undefined}
-		>
-			<PipelineColumn stage={STAGE_KEY[group.column]} count={count} dropTarget={dropTarget}>
-				{cards.length ? (
-					<ul className="flex flex-col gap-2.5" aria-label={`${STAGE_LABEL[group.column]} people`}>
-						{cards.map((card) => (
-							<li
-								key={card.person.id}
-								draggable={canWrite}
-								onDragStart={(e) => {
-									e.dataTransfer.effectAllowed = "move";
-									e.dataTransfer.setData("text/plain", card.person.displayName);
-									onDragStart(card);
-								}}
-								onDragEnd={onDragEnd}
-								className={canWrite ? "relative cursor-grab active:cursor-grabbing" : undefined}
-							>
-								<PersonCard
-									name={card.person.displayName}
-									href={`/people/${card.person.id}`}
-									linkAs={CardLink}
-									dragging={dragging === card.person.id}
-									meta={
-										<>
-											Added <When at={card.person.createdAt} />
-										</>
-									}
-									footer={<CardBadges card={card} />}
-									className={canWrite ? "pr-12" : undefined}
-								/>
-								{canWrite ? (
-									<MoveMenu
-										card={card}
-										onMove={onMove}
-										onReorder={complete && order.pending === null ? (d) => reorder(card, d) : null}
-										why={filtered ? "Clear filters to reorder" : "Show the whole column to reorder"}
-										first={card === cards[0]}
-										last={card === cards.at(-1)}
-									/>
-								) : null}
-							</li>
-						))}
-					</ul>
-				) : null}
-				{more_.next ? (
-					<Button variant="ghost" size="sm" onClick={more} loading={loading} className="self-center">
-						Show more
-					</Button>
-				) : null}
-				<FormProblem code={more_.problem} />
-				<InlineAlert>
-					{order.errors.order
-						? order.errors.order === "conflict"
-							? "The order changed somewhere else. The column now shows the latest order; try the move again."
-							: problemText(order.errors.order)
-						: null}
-				</InlineAlert>
-				<p role="status" className="sr-only">
-					{said}
-				</p>
-			</PipelineColumn>
-		</div>
+		<>
+			{lanes.map((stage) => {
+				const lane = cards.filter((c) => c.person.stage === stage);
+				const count =
+					(stage === "core_group" || stage === "launch_team" || stage === "leader"
+						? committed[stage]
+						: (group.total ?? 0)) +
+					lane.length -
+					loaded.filter((c) => c.person.stage === stage).length;
+				return (
+					<div
+						key={stage}
+						data-revision={order.saved.revision}
+						onDragOver={canWrite ? (e) => onDragOver(e, stage) : undefined}
+						onDragLeave={canWrite ? onDragLeave : undefined}
+						onDrop={canWrite ? (e) => onDrop(e, stage) : undefined}
+					>
+						<PipelineColumn className="min-w-0" stage={STAGE_KEY[stage]} count={count} dropTarget={over === stage}>
+							{lane.length ? (
+								<ul className="flex flex-col gap-2.5" aria-label={`${STAGE_LABEL[stage]} people`}>
+									{lane.map((card) => {
+										const detail = details.get(card.person.id);
+										return (
+											<li
+												key={card.person.id}
+												draggable={canWrite}
+												onDragStart={(e) => {
+													e.dataTransfer.effectAllowed = "move";
+													e.dataTransfer.setData("text/plain", card.person.displayName);
+													onDragStart(card);
+												}}
+												onDragEnd={onDragEnd}
+												className={canWrite ? "relative cursor-grab active:cursor-grabbing" : undefined}
+											>
+												<article
+													aria-label={card.person.displayName}
+													data-dragging={dragging === card.person.id}
+													className="relative flex flex-col gap-2.5 rounded-card bg-surface-raised p-3 shadow-raised data-[dragging=true]:rotate-2 motion-reduce:rotate-0"
+												>
+													<div className="flex items-center gap-2.5">
+														<Avatar size="sm" name={card.person.displayName} decorative />
+														<div className="min-w-0 wrap-anywhere">
+															<PersonLink
+																href={`/people/${card.person.id}`}
+																className="block leading-[1.2] font-semibold after:absolute after:inset-0 hover:underline"
+															>
+																{card.person.displayName}
+															</PersonLink>
+															<div className="text-xs text-text-3">
+																{detail?.lastContactedAt ? (
+																	<When at={detail.lastContactedAt} />
+																) : (
+																	<>
+																		Added <When at={card.person.createdAt} />
+																	</>
+																)}
+															</div>
+														</div>
+													</div>
+													<div className="flex flex-wrap items-center justify-between gap-1.5">
+														{detail?.teamNames.map((name) => (
+															<Tag
+																key={name}
+																tone="green"
+																className="h-auto min-h-[26px] max-w-full px-2.5 wrap-anywhere whitespace-normal"
+															>
+																{name}
+															</Tag>
+														))}
+														<CardBadges card={card} />
+														{canWrite ? (
+															<MoveMenu
+																card={card}
+																onMove={onMove}
+																onReorder={complete && order.pending === null ? (d) => reorder(card, d) : null}
+																why={filtered ? "Clear filters to reorder" : "Show the whole column to reorder"}
+																first={card === lane[0]}
+																last={card === lane.at(-1)}
+															/>
+														) : null}
+													</div>
+												</article>
+											</li>
+										);
+									})}
+								</ul>
+							) : null}
+							{more_.next && lane.length < count ? (
+								<Button variant="ghost" size="sm" onClick={more} loading={loading} className="self-center">
+									Show more
+								</Button>
+							) : null}
+							<FormProblem code={more_.problem} />
+							<InlineAlert>
+								{order.errors.order
+									? order.errors.order === "conflict"
+										? "The order changed somewhere else. The column now shows the latest order; try the move again."
+										: problemText(order.errors.order)
+									: null}
+							</InlineAlert>
+							<p role="status" className="sr-only">
+								{said}
+							</p>
+						</PipelineColumn>
+					</div>
+				);
+			})}
+		</>
 	);
 }
 
 function CardBadges({ card }: { card: CardData }) {
 	const overdue = card.activeParentDuties.filter((d) => d.warning === "overdue").length;
 	const undated = card.activeParentDuties.filter((d) => d.warning === "missing_due_date").length;
-	const stage = card.person.stage;
+
 	const quiet = card.inactivity.level;
-	if (!overdue && !undated && quiet === "none" && stage !== "launch_team" && stage !== "leader") return null;
+	if (!overdue && !undated && quiet === "none") return null;
 	return (
-		<span className="flex flex-wrap items-center gap-1.5">
-			{stage === "launch_team" || stage === "leader" ? (
-				<StageChip stage={STAGE_KEY[stage]}>{STAGE_LABEL[stage]}</StageChip>
-			) : null}
+		<span className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
 			{overdue ? (
 				<StatusBadge status="risk" size="sm">
 					{overdue} overdue
@@ -340,7 +385,11 @@ function CardBadges({ card }: { card: CardData }) {
 				</StatusBadge>
 			) : null}
 			{quiet !== "none" ? (
-				<StatusBadge status={quiet === "alert" ? "risk" : "attention"} size="sm">
+				<StatusBadge
+					status={quiet === "alert" ? "risk" : "attention"}
+					size="sm"
+					className="h-auto min-h-[22px] max-w-full whitespace-normal"
+				>
 					<NoActivityFor since={card.inactivity.lastActivityAt} />
 				</StatusBadge>
 			) : null}
@@ -422,7 +471,7 @@ function MoveMenu({
 	last: boolean;
 }) {
 	return (
-		<span className="absolute top-2 right-2 z-10">
+		<span className="relative z-10 -my-1 ml-auto">
 			<Menu>
 				<MenuTrigger asChild>
 					<IconButton icon={MoreHorizontalIcon} label={`Move ${card.person.displayName}`} size="sm" />

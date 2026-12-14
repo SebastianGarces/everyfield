@@ -46,6 +46,12 @@ const person = (n: number, displayName: string, stage: string) => ({
 
 const LONG_EMAIL = "delivered+qa-hope-mark.thompson-household@resend.dev";
 
+const items = [
+	person(1, "Ana Lee", "prospect"),
+	person(2, "Ben Cho", "core_group"),
+	person(3, "Cara Diaz", "launch_team"),
+	{ ...person(4, "Mark Thompson", "prospect"), email: LONG_EMAIL },
+];
 const html = () =>
 	renderToStaticMarkup(
 		createElement(PeopleScreen, {
@@ -56,14 +62,18 @@ const html = () =>
 				review: null,
 				data: {
 					kind: "list",
+					summary: {
+						stages: { prospect: 2, core_group: 1, launch_team: 1 },
+						tags: [],
+						overdue: 0,
+						additions: 0,
+						noContact: null,
+						recentDays: 14,
+					},
+					details: items.map((p) => ({ id: p.id, vision: 0, teamNames: [], tags: [], lastContactedAt: null })),
 					page: {
 						owner,
-						items: [
-							person(1, "Ana Lee", "prospect"),
-							person(2, "Ben Cho", "core_group"),
-							person(3, "Cara Diaz", "launch_team"),
-							{ ...person(4, "Mark Thompson", "prospect"), email: LONG_EMAIL },
-						],
+						items,
 						photos: [],
 						next: null,
 						completeness: "complete",
@@ -91,9 +101,10 @@ test("People table below app-sm shows only the Person column, whose cell carries
 		[
 			["Person", false],
 			["Stage", true],
-			["Adult or child", true],
-			["Source", true],
-			["Added", true],
+			["Vision meetings", true],
+			["Ministry", true],
+			["Tags", true],
+			["Person", true],
 		],
 	);
 	const shownCells = cells(markup, "td").filter((c) => !c.hidden);
@@ -106,7 +117,7 @@ test("People table keeps its desktop minimum width only from app-sm up, so it ne
 	const table = /<table\b([^>]*)>/.exec(html())?.[1] ?? "";
 	assert.doesNotMatch(table, /style="[^"]*(?:^|;|\s)min-width:/, "no unconditional min-width");
 	assert.match(table, /\bapp-sm:min-w-\(--table-min-width\)/);
-	assert.match(table, /--table-min-width:\s*720px/);
+	assert.match(table, /--table-min-width:\s*1080px/);
 });
 
 test("A long email in the People table wraps below app-sm instead of setting the row's minimum width", () => {
