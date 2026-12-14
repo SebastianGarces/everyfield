@@ -78,7 +78,6 @@ export function useProductSettings(viewer: SettingsViewer | null, seedFits: bool
 	const router = useRouter();
 	const section = sectionAt(path, viewer);
 	const [underneath, setUnderneath] = useState<string | null>(null);
-	// Seats owns a routed dialog. Its page cannot be restored with a history-only write.
 	const page = path === "/settings/seats" ? null : path;
 	if (!section && pathOf(underneath) !== page) setUnderneath(page);
 
