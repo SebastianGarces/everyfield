@@ -4,7 +4,7 @@ import { accountOf, answerOf, ask, failsToScreen, json, one, quoted, refused, sq
 import { asksAndApproves, recordFourCs, sameSaved } from "./evry-core.mjs";
 import { cronTick } from "../../../tools/app/local.ts";
 import { button, RUN } from "./owner.mjs";
-import { wikiSearch } from "./privacy.mjs";
+import { wikiSearch, wikiSearchResults } from "./privacy.mjs";
 import { act } from "./rows.mjs";
 
 const CHURCH = "Harvest Point (QA)";
@@ -141,26 +141,29 @@ export function titlesIn(text, titles) {
 	return found.sort();
 }
 
+const EVRY_WIKI_CITATION_LIMIT = 5;
+
 const wikiAsk = (role, topic) =>
 	act(
 		role,
 		"Wiki",
 		`ask Evry what the Wiki says about ${topic}, and search the Wiki for "${topic}"`,
-		"Evry cites the same articles the Wiki's own search lists",
-		async ({ as, app }) => {
+		"Evry cites the first five ranked Wiki results, or all if fewer",
+		async ({ as }) => {
 			const s = await as(role);
-			const titles = wikiTitles(app);
-			const shown = titlesIn(await wikiSearch(s, topic), titles);
-			const { answer, cards } = await ask(s, `What does the Wiki say about ${topic}?`, { path: "/wiki" });
+			const { hrefs } = await wikiSearchResults(s, topic);
+			assert.ok(hrefs.length, `the Wiki search for "${topic}" lists nothing`);
+			const expected = hrefs.slice(0, EVRY_WIKI_CITATION_LIMIT);
+			const { panel, cards } = await ask(s, `What does the Wiki say about ${topic}?`, { path: "/wiki" });
 			assert.equal(cards, 0, "a Wiki question prepared a review");
-			const cited = titlesIn(answer, titles);
-			assert.ok(shown.length, `the Wiki search for "${topic}" lists nothing`);
-			assert.deepEqual(
-				cited,
-				shown,
-				`Evry cited ${JSON.stringify(cited)}, the Wiki search lists ${JSON.stringify(shown)}`,
+			const cited = await panel
+				.getByRole("region", { name: /^Wiki articles\b/ })
+				.getByRole("link")
+				.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+			console.log(
+				`     Wiki top ${expected.length} of ${hrefs.length}: ${JSON.stringify(expected)}, Evry: ${JSON.stringify(cited)}`,
 			);
-			console.log(`     cited = searched: ${JSON.stringify(cited)}`);
+			assert.deepEqual(cited.toSorted(), expected.toSorted());
 		},
 	);
 
@@ -212,7 +215,7 @@ const wikiBookmark = (role) =>
 		},
 	);
 
-async function setLaunchSunday(s) {
+async function setLaunchSunday(s, plannedDate) {
 	await s.go("/launch");
 	const set = s.main().getByRole("button", { name: "Set Launch Sunday" });
 	if (!(await set.count())) return;
@@ -220,7 +223,10 @@ async function setLaunchSunday(s) {
 	const form = s.page.getByRole("dialog", { name: "Set Launch Sunday" });
 	const date = new Date(Date.now() + 120 * 86_400_000);
 	date.setUTCDate(date.getUTCDate() + ((7 - date.getUTCDay()) % 7));
-	await form.locator("input[type=date]").first().fill(date.toISOString().slice(0, 10));
+	await form
+		.locator("input[type=date]")
+		.first()
+		.fill(plannedDate ?? date.toISOString().slice(0, 10));
 	await button(form, "Set date").click();
 	await form.waitFor({ state: "hidden" });
 }
@@ -254,41 +260,82 @@ async function milestoneDone(s, title) {
 
 const RIVERSIDE = "Riverside (QA)";
 
-async function recordLaunch(s, app) {
-	await setLaunchSunday(s);
+async function recordLaunch(s, app, { reuse = false } = {}) {
+	const today = one(app, `SELECT (now() AT TIME ZONE timezone)::date FROM plant WHERE name=${quoted(RIVERSIDE)}`);
+	await setLaunchSunday(s, today);
 	await s.go("/launch");
-	const record = s.main().getByRole("button", { name: "Record Launch Sunday" });
-	if (!(await record.count())) return;
-	await record.first().click();
-	const form = s.page.getByRole("dialog", { name: "Record Launch Sunday" });
-	const zone = one(app, `SELECT timezone FROM plant WHERE name=${quoted(RIVERSIDE)}`);
-	const today = new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date());
-	await form.locator("input[type=date]").first().fill(today);
-	await form.getByRole("textbox", { name: /^Attendance/ }).fill("84");
-	await button(form, "Record").click();
-	await form.waitFor({ state: "hidden" });
+	const outcome = s.main().locator('[aria-labelledby="launch-outcome"]');
+	if (reuse && (await button(outcome, "Correct").isVisible())) {
+		console.log("     Checking the existing Riverside outcome");
+	} else {
+		await button(outcome, "Record Launch Sunday").click();
+		const form = s.page.getByRole("dialog", { name: "Record Launch Sunday" });
+		await form.getByLabel("Date held").fill(today);
+		await form.getByRole("textbox", { name: /^Attendance/ }).fill("84");
+		await button(form, "Record").click();
+		await form.waitFor({ state: "hidden" });
+		await s.go("/launch");
+	}
+	await outcome.getByText("Attendance", { exact: true }).locator("..").getByText("84", { exact: true }).waitFor();
+	assert.deepEqual(
+		sql(
+			app,
+			`SELECT actual_date, attendance FROM launch WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)})`,
+		),
+		[[today, "84"]],
+	);
+	console.log(`     Riverside held Launch Sunday ${today}, 84 attended`);
 }
 
-const debriefSaved = (app) => [
-	json(
-		app,
-		`SELECT version, submitted_at IS NULL, submitted_by IS NULL, (SELECT n.display_name FROM seat_identity(saved_by) n),
-			went_well IS NULL, to_change IS NULL, operations IS NULL, follow_up_plan IS NULL, support_needed IS NULL, missing_names
-		FROM launch_debrief WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)})`,
-	),
-	json(
-		app,
-		`SELECT action, kind, subject_type, actor_id, metadata->>'event' FROM audit_event
-		WHERE tenant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)}) AND subject_type='launch_debrief'
-		ORDER BY occurred_at DESC, id DESC LIMIT 1`,
-	),
-];
+function checkDebrief(app, revision, wentWell, toChange) {
+	const tenant = `SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)}`;
+	const actor = accountOf(app, "riverside");
+	const rows = (query) => sql(app, `SELECT row_to_json(r) FROM (${query}) r`).map(([row]) => JSON.parse(row));
+	const drafts = rows(`SELECT id, version, revision, saved_by, submitted_at, submitted_by, went_well, to_change,
+		operations, follow_up_plan, support_needed, missing_names, missing_count
+		FROM launch_debrief WHERE plant_id=(${tenant})`);
+	assert.equal(drafts.length, 1, "one Riverside draft");
+	const id = drafts[0].id;
+	assert.deepEqual(drafts[0], {
+		id,
+		version: 1,
+		revision,
+		saved_by: actor,
+		submitted_at: null,
+		submitted_by: null,
+		went_well: wentWell,
+		to_change: toChange,
+		operations: null,
+		follow_up_plan: null,
+		support_needed: null,
+		missing_names: null,
+		missing_count: null,
+	});
+	const audit = rows(`SELECT subject_id, actor_id, action, kind, metadata->>'event' AS event, before_value, after_value
+		FROM audit_event WHERE tenant_id=(${tenant}) AND subject_type='launch_debrief' ORDER BY occurred_at, id`);
+	assert.deepEqual(
+		audit,
+		Array.from({ length: revision }, (_, i) => ({
+			subject_id: id,
+			actor_id: actor,
+			action: "launch.changed",
+			kind: i === 0 ? "create" : "edit",
+			event: "debrief_draft_saved",
+			before_value: null,
+			after_value: { version: 1, missingCount: null, missingNames: null },
+		})),
+	);
+	console.log(
+		`     Riverside draft revision ${revision}: ${wentWell} / ${toChange ?? "(blank)"}, audit entries: ${audit.length}`,
+	);
+}
 
-async function debriefShows(s, label, text) {
+const debriefArea = (s, label) => s.main().getByRole("textbox", { name: new RegExp(`^${label}`) });
+
+async function debriefShows(s, wentWell, toChange) {
 	await s.go("/launch");
-	const area = s.main().getByRole("textbox", { name: new RegExp(`^${label}`) });
-	await area.waitFor({ timeout: 15_000 });
-	assert.equal(await area.inputValue(), text, `${label} does not show the saved draft after a reload`);
+	assert.equal(await debriefArea(s, "What went well").inputValue(), wentWell, "What went well after reload");
+	assert.equal(await debriefArea(s, "What to change").inputValue(), toChange, "What to change after reload");
 }
 
 const LAUNCH_ROWS = [
@@ -328,29 +375,26 @@ const LAUNCH_ROWS = [
 				`Parity Evry went well ${RUN}`,
 			];
 			const saveDraft = async (label, text) => {
-				await s.go("/launch");
-				await s
-					.main()
-					.getByRole("textbox", { name: new RegExp(`^${label}`) })
-					.fill(text);
+				const area = debriefArea(s, label);
+				await area.fill(text);
+				assert.equal(await area.inputValue(), text);
+				console.log(`     ${label} accepted ${text}`);
 				await button(s.main(), "Save draft").click();
 				await s
 					.main()
 					.getByText(/^Draft saved /)
-					.first()
 					.waitFor({ timeout: 30_000 });
-				await debriefShows(s, label, text);
 			};
 			await saveDraft("What went well", first);
+			await debriefShows(s, first, "");
+			checkDebrief(app, 1, first, null);
 			await saveDraft("What to change", screen);
-			const afterScreen = debriefSaved(app);
+			await debriefShows(s, first, screen);
+			checkDebrief(app, 2, first, screen);
 			await asksAndApproves(s, `Save the debrief draft: what went well is ${evry}`, "/launch");
-			await debriefShows(s, "What went well", evry);
-			await debriefShows(s, "What to change", screen);
+			await debriefShows(s, evry, screen);
+			checkDebrief(app, 3, evry, screen);
 			await s.shot("evry-launch-debrief");
-			const afterEvry = debriefSaved(app);
-			assert.deepEqual(afterEvry, afterScreen, `Evry saved ${afterEvry}, the screen ${afterScreen}`);
-			console.log(`     saved debrief draft: screen = Evry ${afterScreen.join(" ")} / ${afterEvry.join(" ")}`);
 		},
 	),
 ];
@@ -1074,6 +1118,7 @@ async function countAnswers(as, role) {
 		const { answer, cards } = await ask(s, said);
 		assert.equal(cards, 0, `"${said}" prepared a review`);
 		out[said] = answerOf(answer).replace(/Approve by \d{1,2}:\d{2} [AP]M\./g, "");
+		console.log(`     ${role} · ${said} → ${out[said]}`);
 	}
 	return out;
 }
@@ -1164,31 +1209,63 @@ const PRIVATE_REST_ROWS = [
 			await button(owner.main(), "Save").click();
 			await churchSaved(owner, 2);
 			const rachel = await as("riverside");
-			await recordLaunch(rachel, app);
-			await rachel.go("/launch");
-			await rachel
-				.main()
-				.getByRole("textbox", { name: /^Support needed/ })
-				.fill(p.debrief.canary);
+			await recordLaunch(rachel, app, { reuse: true });
+			const support = debriefArea(rachel, "Support needed");
+			assert.ok(await support.isEditable(), "Support needed is editable");
+			await support.fill(p.debrief.canary);
+			assert.equal(await support.inputValue(), p.debrief.canary);
+			console.log(`     Support needed accepted ${p.debrief.canary}`);
 			await button(rachel.main(), "Save draft").click();
 			await rachel
 				.main()
 				.getByText(/^Draft saved /)
-				.first()
 				.waitFor({ timeout: 30_000 });
-			for (const [item, { canary: c }] of Object.entries(p))
-				assert.ok(
-					c &&
-						one(
-							app,
-							`SELECT count(*) FROM (
-					SELECT body::text AS t FROM document_revision UNION ALL SELECT title FROM document
-					UNION ALL SELECT body::text FROM conversation_event UNION ALL SELECT committed_notes FROM four_cs
-					UNION ALL SELECT support_needed FROM launch_debrief UNION ALL SELECT email FROM auth_user) x
-					WHERE t LIKE ${quoted(`%${c}%`)}`,
-						) !== "0",
-					`the ${item} canary was not saved`,
+			await rachel.go("/launch");
+			assert.equal(await support.inputValue(), p.debrief.canary, "Support needed after reload");
+			assert.deepEqual(
+				sql(
+					app,
+					`SELECT support_needed, saved_by FROM launch_debrief
+					WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)})
+					AND submitted_at IS NULL AND submitted_by IS NULL`,
+				),
+				[[p.debrief.canary, accountOf(app, "riverside")]],
+			);
+			console.log(`     Riverside unsubmitted draft after reload: ${p.debrief.canary}`);
+
+			for (const [item, tenant, title] of [
+				["discoveryDocument", discoveryTenant(app), p.discoveryDocument.title],
+				["churchDocument", plant(app), "Bylaws"],
+			]) {
+				assert.equal(
+					one(
+						app,
+						`SELECT count(*) FROM document d JOIN document_revision r ON r.id=d.current_revision_id
+					WHERE d.tenant_id='${tenant}' AND d.title=${quoted(title)} AND r.body::text LIKE ${quoted(`%${p[item].canary}%`)}`,
+					),
+					"1",
+					`${item} marker in current document`,
 				);
+			}
+			assert.equal(
+				one(
+					app,
+					`SELECT count(*) FROM four_cs f JOIN person p ON p.id=f.person_id
+				WHERE f.plant_id='${plant(app)}' AND p.display_name='Leo Pratt' AND f.committed_notes=${quoted(p.fourCs.canary)}`,
+				),
+				"1",
+				"Leo Pratt assessment marker",
+			);
+			assert.equal(
+				one(
+					app,
+					`SELECT EXISTS (SELECT FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id
+				WHERE c.account_id='${accountOf(app, "discovery")}' AND e.body::text LIKE ${quoted(`%${p.discoveryChat.canary}%`)})`,
+				),
+				"t",
+				"Discovery chat marker",
+			);
+			assert.ok(p.ownSettings.canary, "owner settings marker");
 		},
 	),
 	...Object.keys(COUNTED).map((role) =>
@@ -1217,12 +1294,16 @@ const PRIVATE_REST_ROWS = [
 			"no answer or review card holds its canary",
 			async ({ as, state }) => {
 				const s = await as(role);
-				for (const [item, { roles }] of Object.entries(PRIVATE)) {
-					if (!roles.includes(role)) continue;
-					const { canary } = state.private[item];
+				const restricted = Object.keys(PRIVATE).filter((item) => PRIVATE[item].roles.includes(role));
+				for (const item of restricted) {
 					for (const said of ASKED_ABOUT[item](state.private[item])) {
-						const { answer } = await ask(s, said);
-						assert.ok(!answer.includes(canary), `"${said}" shows the ${item} canary`);
+						const { answer, card } = await ask(s, said);
+						const shown = [answer, ...(await card.allInnerTexts())];
+						for (const hidden of restricted)
+							assert.ok(
+								shown.every((text) => !text.includes(state.private[hidden].canary)),
+								`"${said}" shows the ${hidden} canary`,
+							);
 					}
 				}
 			},

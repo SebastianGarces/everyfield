@@ -604,24 +604,10 @@ const CHURCH_DOC_ROWS = [
 ];
 
 async function storageLinkFrom(s, scope, click) {
-	const popups = [];
-	const opened = (page) => popups.push(page);
-	s.page.context().on("page", opened);
-	await click();
+	const file = await download(s, click);
 	const anchor = scope.getByRole("link", { name: "Open the download" });
 	await anchor.waitFor({ timeout: 30_000 });
-	const link = await anchor.getAttribute("href");
-	const [file] = await Promise.all([s.page.waitForEvent("download", { timeout: 30_000 }), anchor.click()]);
-	s.page.context().off("page", opened);
-	for (const page of [
-		...popups,
-		...s.page
-			.context()
-			.pages()
-			.filter((p) => p !== s.page),
-	])
-		await page.close().catch(() => {});
-	return { link, name: file.suggestedFilename() };
+	return { ...file, link: await anchor.getAttribute("href") };
 }
 
 async function fetchPlain(url) {
@@ -677,6 +663,7 @@ const SAVED_FILE_ROWS = [
 					candidate.getByRole("button", { name: /^Download Prayer Letter/ }).click(),
 				);
 				const bytes = await fetchPlain(tried.link);
+				assert.equal(sha256(tried.bytes), sha256(bytes.body), "the Prayer Letter download and storage link differ");
 				if (sha256(bytes.body) === sha256(followed.body)) [entry, opened, stored] = [candidate, tried, bytes];
 			}
 			assert.ok(opened, "no Prayer Letter in Saved for your church gives the bytes of the app link");

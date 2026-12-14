@@ -875,7 +875,13 @@ export function compileContext(input: {
 		input.state?.attachments.some((a) => PHOTO_NAME.test(a.name))
 			? "To make a photo attached here (a .jpg, .jpeg, .png or .webp file in the list of attached files) someone's People photo, find the person, then propose people.setPersonPhoto with that photo's attachmentId as uploadId. Use only a photo listed as available; for any other, ask the user to attach it here. An \"Attached photo\" reference is only for the user's own account photo (account.finalizeAvatar)."
 			: "",
-		...taskRules(input.catalog, input.actor.role),
+		...(input.actor.guestCoverage
+			? [
+					ops.has("tasks.followUpCoverage")
+						? "Read tasks.followUpCoverage with {}. This turn it lists only recorded meeting guests in Assignments with no eligible owner on any open follow-up. Follow next through all pages. The cards list each guest once. Summarize the count and distinguish needs_owner (open but nobody eligible assigned) from uncovered (no open follow-up, not urgent by itself). Only a complete result with total 0 means no guests lack coverage. If unavailable or incomplete say so. Never suggest owners or assignments."
+						: "Only an Owner or Admin can check guest follow-up coverage. Say this without naming anyone.",
+				]
+			: taskRules(input.catalog, input.actor.role)),
 		recordedJudgments(input.catalog),
 		input.actor.contextKind === "plant" && input.catalog.domains.some((d) => d.domain === "wiki") ? WIKI_RULE : "",
 		input.actor.owner.kind === "organization" && ops.has("wiki.search") ? ORGANIZATION_WIKI : "",

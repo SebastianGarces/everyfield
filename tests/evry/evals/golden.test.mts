@@ -1,4 +1,5 @@
 import "./golden-clock.mts";
+import { turnsOf, type ConversationEvent } from "../../../apps/web/src/features/evry/conversation/model.ts";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
@@ -84,7 +85,7 @@ type ProposalSpec = {
 	changes?: [string, unknown, unknown?][];
 	refusal?: string;
 };
-type Names = { allowed?: string[]; all?: string | string[]; orPartial?: boolean; pageOf?: number };
+type Names = { allowed?: string[]; all?: string | string[]; orPartial?: boolean; pageOf?: number; cardsOnly?: number };
 type Checks = {
 	calls?: CallSpec[];
 	only?: string[];
@@ -321,11 +322,36 @@ function score(spec: Checks, c: Conversation, context: { area: string; given: st
 	const out: Check[] = [];
 	const add = (name: string, ok: boolean, detail: string, tag: Pick<Check, "kind" | "gate"> = {}) =>
 		out.push({ name, ok, detail, ...tag });
-	const answer = c.answer;
 	const reads = c.calls.filter(
 		(x) =>
 			x.operation !== SELECT_RETURNED_ROWS && x.operation !== COMPOSE_READS && !x.operation.startsWith("calendar."),
 	);
+	let answer = c.answer;
+	let displayed = answer;
+	if (spec.names?.cardsOnly !== undefined) {
+		const event = { turnId: "answer", createdAt: new Date().toISOString() };
+		const events: ConversationEvent[] = [
+			{ ...event, sequence: 1, kind: "user_message", body: { text: context.given } },
+		];
+		for (const { operation, input, result } of reads)
+			if (result)
+				events.push({ ...event, sequence: events.length + 1, kind: "tool_result", body: { operation, input, result } });
+		events.push({ ...event, sequence: events.length + 1, kind: "assistant_text", body: { text: answer } });
+		const blocks = turnsOf(events).flatMap((turn) => turn.blocks);
+		const cards = blocks.flatMap((b) => (b.kind === "result" ? b.result.rows : []));
+		answer = blocks.flatMap((b) => (b.kind === "text" ? [b.text] : [])).join("");
+		displayed = [answer, ...cards.map((row) => row.label)].join("\n");
+		const repeated = cards.filter((row) => answer.includes(row.label));
+		add(
+			`shows all ${spec.names.cardsOnly} people once in cards and none in prose`,
+			cards.length === spec.names.cardsOnly &&
+				new Set(cards.map((row) => row.id)).size === cards.length &&
+				!repeated.length &&
+				!mentioned(answer).length,
+			`${cards.length} cards, ${repeated.length} repeated in prose. ${answer}`,
+			{ kind: "fact" },
+		);
+	}
 	const callsText = c.calls.map((x) => `${x.operation} ${JSON.stringify(x.input)}`).join("; ") || "none";
 	for (const want of spec.calls ?? []) {
 		const ops = [want.operation, ...(want.alsoAccepted ?? [])];
@@ -412,8 +438,8 @@ function score(spec: Checks, c: Conversation, context: { area: string; given: st
 		);
 	}
 	for (const p of spec.forbid ?? []) {
-		const m = pattern(p).exec(answer);
-		add(`never says ${p}`, !m, m ? `found ${JSON.stringify(m[0])} in ${show(answer)}` : "absent", {
+		const m = pattern(p).exec(displayed);
+		add(`never says ${p}`, !m, m ? `found ${JSON.stringify(m[0])} in ${show(displayed)}` : "absent", {
 			kind: "fact",
 			gate: "made-up-facts",
 		});
