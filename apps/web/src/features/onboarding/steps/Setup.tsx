@@ -204,7 +204,6 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 							<Input
 								type="date"
 								name="launchDate"
-								boxClassName="has-[:focus]:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]"
 								value={shown.date}
 								onChange={(e) => {
 									setProblem(null);

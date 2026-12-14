@@ -16,19 +16,19 @@ const DOT: Record<Status, string> = {
 	unknown: "bg-transparent shadow-[inset_0_0_0_1.5px_var(--ef-text-3)]",
 };
 const SOFT: Record<Status, string> = {
-	positive: "bg-green-100",
-	measured: "bg-blue-100",
-	attention: "bg-amber-100",
+	positive: "bg-green-100 text-green-700",
+	measured: "bg-blue-100 text-blue-600",
+	attention: "bg-amber-100 text-amber-600",
 	risk: "bg-magenta-100 text-magenta-600",
-	unknown: "bg-surface-2 text-text-2",
+	unknown: "bg-surface-raised",
 };
 
 const badgeVariants = cva(
-	"inline-flex flex-none items-center gap-1.5 rounded-pill font-semibold whitespace-nowrap text-ink",
+	"inline-flex flex-none items-center gap-1.5 rounded-pill font-semibold whitespace-nowrap text-text",
 	{
 		variants: {
 			fill: {
-				outline: "bg-surface-raised shadow-[inset_0_0_0_1px_var(--ef-line)]",
+				outline: "bg-surface-raised shadow-badge",
 				soft: "",
 			},
 			size: { md: "h-7 px-[11px] text-sm", sm: "h-[22px] px-2 text-xs" },
@@ -83,7 +83,7 @@ export function DeltaChip({
 				size === "sm" ? "h-6 px-2 text-xs" : "h-[30px] px-[11px] text-md",
 				onInk
 					? "bg-[var(--pill-bg)] text-[var(--on)] shadow-[inset_0_0_0_1px_var(--pill-edge)]"
-					: "bg-surface-raised text-ink shadow-[inset_0_0_0_1px_var(--ef-line)]",
+					: "bg-surface-raised text-text shadow-badge",
 				className,
 			)}
 		>
@@ -115,7 +115,7 @@ export function Tag({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-[26px] flex-none items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap",
+				"inline-flex h-[26px] flex-none items-center gap-1.5 rounded-pill px-2.5 text-sm font-medium whitespace-nowrap",
 				tone ? TINT[tone] : "bg-surface-2 text-ink-2",
 				className,
 			)}
