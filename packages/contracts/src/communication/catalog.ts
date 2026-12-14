@@ -36,14 +36,14 @@ export const systemTemplates: readonly SystemTemplate[] = [
 	},
 	{
 		sourceKey: "vision-meeting-reminder",
-		name: "Vision meeting reminder",
-		description: "Reminds an invited guest of the vision meeting a day or two before it.",
+		name: "Vision Meeting reminder",
+		description: "Reminds an invited guest of the Vision Meeting a day or two before it.",
 		category: "meeting_reminder",
 		meetingType: null,
-		subject: "Reminder: our vision meeting is coming up",
+		subject: "Reminder: our Vision Meeting is coming up",
 		bodyHtml:
 			"<p>Hello {{name}},</p>" +
-			"<p>This is a friendly reminder about our vision meeting. We are glad you plan to come.</p>" +
+			"<p>This is a friendly reminder about our Vision Meeting. We are glad you plan to come.</p>" +
 			"<p><strong>When:</strong> [Day, date], [Start time]<br /><strong>Where:</strong> [Address or meeting link]</p>" +
 			"<p>{{rsvp_link}}</p>" +
 			"<p>What to expect: a short talk about the vision, time for your questions, and a chance to meet the team. Please arrive a few minutes early so we can start on time. If you have any questions, reply to this email.</p>" +
@@ -52,14 +52,14 @@ export const systemTemplates: readonly SystemTemplate[] = [
 	},
 	{
 		sourceKey: "vision-meeting-follow-up-attended",
-		name: "Vision meeting follow-up",
-		description: "Thanks a guest who came to the vision meeting and asks them to reply with their next step.",
+		name: "Vision Meeting follow-up",
+		description: "Thanks a guest who came to the Vision Meeting and asks them to reply with their next step.",
 		category: "follow_up",
 		meetingType: null,
-		subject: "Thank you for coming to our vision meeting",
+		subject: "Thank you for coming to our Vision Meeting",
 		bodyHtml:
 			"<p>Hello {{name}},</p>" +
-			"<p>Thank you for coming to our vision meeting. It meant a lot to us that you gave us your time.</p>" +
+			"<p>Thank you for coming to our Vision Meeting. It meant a lot to us that you gave us your time.</p>" +
 			"<p>We would like to hear what you thought. Did anything stand out to you? Do you have questions we did not answer?</p>" +
 			"<p>If you would like to be part of this church, the next step is to reply to this email. Tell us how you would like to help, and we will share the next steps with you.</p>" +
 			"<p>Thank you again. We are grateful for you.</p>" +
@@ -67,14 +67,14 @@ export const systemTemplates: readonly SystemTemplate[] = [
 	},
 	{
 		sourceKey: "vision-meeting-follow-up-no-show",
-		name: "Vision meeting follow-up for a missed guest",
-		description: "Writes to a guest who could not come to the vision meeting and offers a way to catch up.",
+		name: "Vision Meeting follow-up for a missed guest",
+		description: "Writes to a guest who could not come to the Vision Meeting and offers a way to catch up.",
 		category: "follow_up",
 		meetingType: null,
-		subject: "We missed you at our vision meeting",
+		subject: "We missed you at our Vision Meeting",
 		bodyHtml:
 			"<p>Hello {{name}},</p>" +
-			"<p>We missed you at our vision meeting. We know that plans change, and we hope all is well with you.</p>" +
+			"<p>We missed you at our Vision Meeting. We know that plans change, and we hope all is well with you.</p>" +
 			"<p>We would still love to share the vision with you. If you would like to catch up, reply to this email. We can send you a summary, set up a short call, or tell you about our next meeting.</p>" +
 			"<p>There is no pressure. We are here when you are ready.</p>" +
 			"<p>Warmly,<br />[Your name]</p>",

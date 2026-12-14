@@ -251,7 +251,7 @@
 				"**Your first assessment hasn't been prepared yet.** Everyfield prepares one in the background when your records change, and at least once a week.",
 				"1. [Track follow-ups after meetings](/tasks/follow-ups): Follow-ups are measured once one is due and recorded."
 			],
-			"absent": ["Phase 1", "criterion", "Record commitments", "Vision meetings"]
+			"absent": ["Phase 1", "criterion", "Record commitments", "Vision Meetings"]
 		},
 		{
 			"id": "INT-21",

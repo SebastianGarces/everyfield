@@ -189,7 +189,7 @@ export type ReleaseReply = Reply<ReleaseReceipt, z.infer<typeof releaseError>>;
 export const TREND_FACTS = [
 	{ key: "committedAdults.known", label: "Committed adults known" },
 	{ key: "growth.current", label: "New adults in the last 28 days" },
-	{ key: "vision.daysSince", label: "Days since the last Vision meeting" },
+	{ key: "vision.daysSince", label: "Days since the last Vision Meeting" },
 	{ key: "followUps.onTime", label: "Follow-ups done within 48 hours" },
 	{ key: "coverage.filled", label: "Ministry responsibilities filled (of 8)" },
 	{ key: "training.complete", label: "Required training completed" },
@@ -220,7 +220,7 @@ export const ALERT_EVIDENCE: Record<AlertFamily, readonly string[]> = {
 };
 export const ALERT_LABEL: Record<AlertFamily, Record<"high" | "medium", string>> = {
 	critical_mass: { high: "Growth has stalled", medium: "Growth has slowed" },
-	vision: { high: "Vision meetings have lapsed", medium: "A Vision meeting is overdue" },
+	vision: { high: "Vision Meetings have lapsed", medium: "A Vision Meeting is overdue" },
 	ownership: { high: "Follow-ups are running late", medium: "Follow-ups are running late" },
 	cohesion: { high: "Committed people have stopped attending", medium: "Committed people have stopped attending" },
 	leadership: {

@@ -383,7 +383,7 @@ function Form<E extends { problem?: string }>({
 						optional
 						hint={
 							(editing ? meeting.type : draft.type) === "vision_meeting"
-								? "Leave it empty to use the Vision meeting number."
+								? "Leave it empty to use the Vision Meeting number."
 								: "Leave it empty to use the kind of meeting."
 						}
 					>

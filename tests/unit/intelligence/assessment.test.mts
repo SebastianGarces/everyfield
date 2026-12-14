@@ -411,7 +411,7 @@ test("the scripted drafter at Phase 1 still measures the committed adults agains
 	assert.deepEqual(checkDraft(d, input1), []);
 	assert.deepEqual(d.focus, {
 		title: "Keep growing the committed core",
-		body: "Your records show 12 committed adults, and the committed-adult target is 30. You might look at who has been coming to Vision meetings and is close to committing.",
+		body: "Your records show 12 committed adults, and the committed-adult target is 30. You might look at who has been coming to Vision Meetings and is close to committing.",
 		urgency: "watch",
 		citations: ["committedAdults.count", "committedAdults.target", "committedAdults.status"],
 	});

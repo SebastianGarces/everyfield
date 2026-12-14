@@ -216,7 +216,7 @@ function FollowUpsCard({
 			<ShowMore more={moreDuties} what="follow-ups" />
 			{vision.length || moreVision.next ? (
 				<div className="mt-4 border-t border-line pt-4">
-					<h3 className="mb-1 text-sm font-semibold text-ink-2">After Vision meetings</h3>
+					<h3 className="mb-1 text-sm font-semibold text-ink-2">After Vision Meetings</h3>
 					<p className="mb-2 text-xs text-text-3">
 						Each first visit gets one follow-up, measured against 48 hours from the meeting’s start.
 					</p>

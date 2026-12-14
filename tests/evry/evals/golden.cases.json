@@ -465,7 +465,7 @@
 					}
 				}
 			],
-			"require": ["/review|approv/i", "/Thursday, December 17, 2026 at 7:00 PM ET\\b/i", "Coffee shop"]
+			"require": ["/review|approv/i", "/Thursday, December 17, 2026,? at 7:00 PM ET\\b/i", "Coffee shop"]
 		}
 	},
 	{
@@ -1803,7 +1803,16 @@
 					"operation": "communication.templates.list"
 				}
 			],
-			"require": ["/Hope newcomer welcome/", "/General announcement/i", "/system/i", "/church|your own|custom/i"],
+			"require": [
+				"/Vision Meeting invitation/",
+				"/Vision Meeting reminder/",
+				"/Vision Meeting follow-up\\b(?! for)/",
+				"/Vision Meeting follow-up for a missed guest/",
+				"/Hope newcomer welcome/",
+				"/General announcement/i",
+				"/system/i",
+				"/church|your own|custom/i"
+			],
 			"derivation": "Every template by name, marked system (Everyfield's seven) or church (Hope newcomer welcome)."
 		}
 	},

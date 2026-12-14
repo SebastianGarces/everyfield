@@ -786,6 +786,9 @@ export function compileContext(input: {
 	const visionNight = /\bvision nights?\b/i;
 	const currentAlias = visionNight.test(input.text);
 	const previousAlias = !currentAlias && turns.some((turn) => visionNight.test(String(turn.content)));
+	const visionMeeting = /\bvision (?:meetings?|kit)\b/i.test(input.text);
+	const visionCopy =
+		currentAlias || previousAlias || (visionMeeting && /\b(?:templates?|letters?|emails?)\b/i.test(input.text));
 	const householdList = ops.has("people.listPeople") && /\bhouseholds?\b/i.test(input.text);
 	const guidance =
 		input.settingsGuidance === false
@@ -832,8 +835,11 @@ export function compileContext(input: {
 			? `${goal === null ? "No church records a launch-team goal. Asked how the launch team compares with a goal, give the launch-team count and say plainly that no launch-team goal is recorded." : `This church records its own launch-team goal on its Launch plan: ${counted(goal, "person", "people")}. Asked how the launch team compares with a goal, give the launch-team count and this goal.`} Never put another number in its place: Plant Intelligence's 30 committed adults is a phase criterion, and a network's sending goal is not the church's. A team the user names, such as the core team, is a ministry in teams.list, never a People stage.`
 			: "",
 		`${NOT_TRACKED} When asked about something Everyfield does not track, say plainly that Everyfield doesn't track it, and call no tool for it.`,
-		currentAlias || previousAlias
+		visionCopy
 			? 'The user may call a Vision Meeting a "vision night". In your own replies, suggestions and new content always say "Vision Meeting" (plural "Vision Meetings"). Use this term in attendance trends, new invitation subjects and bodies, and name a new invitation template "Vision Meeting invitation". Preserve exact church titles, quotes and existing drafts, including the original subject and body when making a template from a draft.'
+			: "",
+		visionMeeting && !visionCopy
+			? 'Capitalize the event type as "Vision Meeting" or "Vision Meetings" in your own wording. Keep quotes and saved titles exact. The event type alone is not a supplied title.'
 			: "",
 		/\bvision nights\b/i.test(input.text)
 			? 'For a trend across several meetings say "Vision Meetings" in the summary. For a single result say "Vision Meeting".'

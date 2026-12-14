@@ -83,7 +83,7 @@ export function MessageEditor({
 					value={subject}
 					maxLength={TEMPLATE_LIMIT.subject}
 					disabled={disabled}
-					placeholder="Vision meeting this Thursday"
+					placeholder="Vision Meeting this Thursday"
 					onChange={(event) => onSubject(event.target.value)}
 				/>
 			</Field>

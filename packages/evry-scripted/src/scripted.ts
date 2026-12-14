@@ -974,7 +974,7 @@ function meetingsStep(
 			const m = rowsOf(last, "meeting")[0];
 			return m
 				? read("meetings.listKit", { meetingId: m.id, only: "unchecked" })
-				: say("No Vision meeting is coming up.");
+				: say("No Vision Meeting is coming up.");
 		}
 		const items = rowsOf(last, "item");
 		return say(
@@ -1019,7 +1019,7 @@ function meetingsStep(
 					Math.abs(Date.parse(String(a.fields.date)) - Date.parse(target)) -
 					Math.abs(Date.parse(String(b.fields.date)) - Date.parse(target)),
 			)[0];
-			return m ? read("meetings.listAttendance", { meetingId: m.id }) : say("I can't find last week's Vision meeting.");
+			return m ? read("meetings.listAttendance", { meetingId: m.id }) : say("I can't find last week's Vision Meeting.");
 		}
 		const [head, ...people] = rowsOf(last);
 		const chosen = people.filter((p) => names.some((n) => p.label.toLowerCase().startsWith(n.toLowerCase())));
@@ -1037,7 +1037,7 @@ function meetingsStep(
 	if (scored) {
 		if (!outputs.length) return read("meetings.list", { window: "past", types: ["vision_meeting"], limit: 1 });
 		const m = rowsOf(last, "meeting")[0];
-		if (!m) return say("I can't find last night's Vision meeting.");
+		if (!m) return say("I can't find last night's Vision Meeting.");
 		return propose("meetings.recordEvaluation", {
 			meetingId: m.id,
 			scores: Object.fromEntries(FACTORS.map((f, i) => [f, scores[i]])),
