@@ -18,42 +18,59 @@ Read the page.tsx exports in apps/web/src/app/(product), the frame layout, `Prod
 |---|---|---|---|
 |/home|identity `HomePage`, after sign-in outside frame|`landingFor` accepts a safe nonrecursive return, routes completed plants to Overview, organization to network, Discovery to my-discovery, triage to feedback/triage, incomplete or pending setup to onboarding and invited to invitation/offer subject to before-setup links|No Home drawing. Score resulting A destinations only|
 |/overview|overview `OverviewPage`, logo or Overview|Owner/Admin first week, setup gaps, Up next and phase metrics, Member welcome|overview, First week and Live|
-|/overview/catch-up|overview `CatchUpPage`, Up next earlier phases link when offered or direct|church manager, empty for tested phases, back to Overview. `CatchUp.tsx` also handles outstanding steps and undo|no design screen|
-|/people|people `PeoplePage`, Main, URL filters and pages|church seats, edits restricted. List, Cards, Pipeline and empty directory|people, no Cards drawing|
-|/people/import|import-export `ImportPage`, Import CSV|managers, upload, invalid header, review, server progress and completion|people/import shows Review only|
+|/overview/catch-up|overview `CatchUpPage`, Up next earlier phases link when offered or direct|church manager, empty or grouped by skipped phase, select one or a phase, complete, decline, undo or add to Tasks|no design screen|
+|/people|people `PeoplePage`, Main, URL filters including removable tag, pages|church seats, edits restricted. List, Cards, Pipeline and empty directory|people, no Cards drawing|
+|/people/import|import-export `ImportPage`, Import CSV|managers, upload, invalid header, duplicate choices, invalid row review, server progress and completion|people/import shows Review only|
 |/people/duplicates|corrections `DuplicatesPage`, count link when pairs exist or direct, Review on queue|managers, pending, dismissed, compare, reverse survivor, confirmation and dismissal|people/duplicates shows comparison|
 |`/people/[personId]`|people `PersonPage`, person name or card|Profile and Communication when allowed. Member capture has no tab strip. Ask Evry opens context|people/maria-santos, one composite profile|
 |/meetings|meetings `MeetingsPage`, Main|church seats, list, date, type, status, places and planning|meetings|
 |`/meetings/[meetingId]`|meetings `MeetingPage`, Next or meeting row|Guests and Results, RSVP filters, actions for managers|meetings/vision-12|
-|`/meetings/[meetingId]/check-in`|meetings `CheckInPage`, Start check-in outside frame|meeting staff, name search, attendance, walk-in, finish preview|mobile contains a phone illustration only|
+|`/meetings/[meetingId]/check-in`|meetings `CheckInPage`, Start check-in outside frame|meeting staff, name search, Here, undo, walk-in, finish preview and final roster|mobile contains a phone illustration only|
 |/me/check-in|intelligence `CheckInPage`, account menu weekly link|personal record, week, corrections and older history|me/check-in|
 |/communication|communication `CommunicationPage`, Messages|managers, Messages, Templates, Your address, compose and delivery, Member boundary|communication|
-|/notifications|notifications `NotificationsPage`, bell then See all|own feed, All, Unread, categories and preferences link|notifications, separate from popover|
+|/notifications|notifications `NotificationsPage`, bell then See all|own feed, All, Unread, categories, read one, shown or all, preferences|notifications, separate from popover|
 |/tasks|tasks `TasksPage`, Main|Mine, All for managers, filters, detail, steps, selection, checklists|tasks|
 |/tasks/follow-ups|followups `FollowUpsPage`, Tasks then Follow-ups|coverage queue, ownership, handoff|no design screen|
-|`/follow-ups/[taskId]`|followups `FollowUpCallPage`, open assigned contact from queue|authorized task viewer, four outcomes with different completion controls|mobile contains a phone illustration only|
+|`/follow-ups/[taskId]`|followups `FollowUpCallPage`, open assigned contact from queue|authorized task viewer, phone and email actions, four outcomes, save and closed history|mobile contains a phone illustration only|
 |/ministries|teams `TeamsPage`, Main|teams or organization chart, manager templates and creation|ministries, chart button only|
-|`/ministries/[teamId]`|teams `TeamPage`, Worship tile|Roles, Responsibilities, People, Training, History and manager actions|ministries/worship, Roles composition only|
+|`/ministries/[teamId]`|teams `TeamPage`, Worship tile|Roles, Responsibilities, People, Training, History, staffing, edit, remove and retire actions|ministries/worship, Roles composition only|
 
 ## Reading the interaction captures
 
-- **Shell variants.** Owner and admin have seven main links and three middle rail links. Member loses Messages and Plant Intelligence, keeps Launch and Documents and gets an advisory banner. Admin-menu retains seats and the private check-in link. Member-menu drops both. The two organization types expose Church plants, Pipeline and Sent for review. Compare network, sending, network-member and network-director. Discovery starts with Home, Wiki and Documents. Resident adds My residency. These are role-specific menus, not proposed additions to the Owner drawing.
+- **Shell variants.** Owner and admin have seven main links and three middle rail links. Member loses Messages and Plant Intelligence, keeps Launch and Documents and gets an advisory banner. Admin-menu retains seats and the private check-in link. Member-menu drops both. The HTML switcher assumes two workspaces. A single-workspace account cannot establish a missing switcher. The two organization types expose Church plants, Pipeline and Sent for review. Compare network, sending, network-member and network-director. Discovery starts with Home, Wiki and Documents. Resident adds My residency. These are role-specific menus, not proposed additions to the Owner drawing.
 - **Overview.** Home-return lands on People, invite is the Member return to Tasks, and home-recursive falls back to Overview. Home-invite is the ended-resident persona returning to Discovery. Home-empty has zero people and a shorter Next steps list. Hope-overview shows phase two without the first-week panel. Steps opens the suggested-work Evry context. Catch-up, catch-later and catch-empty show the empty response at three phases.
 - **People.** Search matches two records for Kim. Zero uses an unmatched string. Filtered keeps the Stage menu open with Prospect selected and two results. More-people and page-two show the 24-item pager on 85 records. Pipeline-menu and move open card controls. Mapping is the rejected CSV header. Review-send is import progress, then import-done reports two added. Other-pairs shows the populated queue. Pair-confirm stops at the merge prompt. Pair-reverse keeps the other person. Dismissed-hope shows Restore. Profile uses Mia, maria uses the same name as the design. Communication is the second Person tab, separate from Messages. Person-evry shows “Using the person on this page”.
 - **Meetings.** The orientation has three pending guests. Yes and No are empty. Results exposes finalization. Door is outside the product frame, door-search isolates James, walk-in opens the extra guest form and finish shows the zero-attendance confirmation. The phone board does not define desktop geometry. Personal check-in is a private four-question form with a correction inset and paged history, not a guest list.
-- **Messages and notifications.** Compose starts at Who. Groups opens recipients. Draft opens Write. Phone switches the preview and send-review reaches review without sending. Sent shows delivery and follow-up controls. Sunday is a subject search for Welcome (Launch Sunday is a placeholder). Category opens the feed filter. Unread shows the caught-up state. The QA bell and notification list had zero unread across the tested seats. Do not infer that populated rows, read actions or dots are unimplemented.
+- **Messages and notifications.** Compose starts at Who. Groups opens recipients. Draft opens Write. Phone switches the preview and send-review reaches review without sending. Sent shows delivery and follow-up controls. Sunday is a subject search for Welcome (Launch Sunday is a placeholder). Category opens the feed filter. Unread shows the caught-up state. The initial QA feed was empty. The supplemental run below exercises reads.
 - **Tasks.** Selected opens the bulk bar, bulk-date opens rescheduling. Task-detail expands status, steps, dependencies and repeat controls. Follow-ups is a distinct ownership queue. Needs, without and owned change the cohort. Call-contact, call-tried, call-done and call-close expose the four outcomes, with separate completion controls where applicable.
-- **Ministries.** Org exposes SVG and PDF export. Template opens team setup. The seeded Worship team has no leader or roles. Role opens the blank/template chooser. Training opens program and service recording actions. History shows the creation event. Team-meeting starts planning in context. Team-archive stops at confirmation.
+- **Ministries.** Org exposes SVG and PDF export. Template opens team setup. The initial Worship team has no leader or roles. Role opens the blank/template chooser. Training opens program and service recording actions. History shows the creation event. Team-meeting starts planning in context. Team-archive stops at confirmation.
+
+### Populated fixtures and observed transitions
+
+The second pass ran this branch at 9f7d45091 on a new local QA seed. Only the report differed from the first build. All new records were disposable. The status of the data matters when reading these comparisons.
+
+- **Shell and feed.** Bell-full and member-bell-full each show four reminders. Bell-read keeps the rows after Mark all read and drops their dots. Feed-full and member-feed-full start with eight reminders divided among Today, Yesterday and Earlier. Feed-unread selects Unread. Opening a meeting and returning leaves seven unread in read-one. Shown filters to six Tasks due. Shown-read clears those six. Mixed still has one unread meeting. All-read clears it. The disabled zero-count action in the original captures is expected.
+- **Catch-up.** Riverside with a skipped phase history exposes grouped steps in flow-pending. Partial selects one, whole selects all in Discovery. Catch-already records Already done for the group. Catch-not declines one. Restore-already and restore-not use the respective Undo actions. Catch-add adds a step and shows View. The second run starts one step shorter because the first addition persists.
+- **People.** Tagged opens a real Sunday tag through the tag query parameter. The chip says Selected and tag-cleared removes it. Applying a tag from a chooser is a separate gap. Csv-check uses three existing contacts, one incomplete email and one new contact. Csv-bulk opens Choose for all. Csv-later applies Add, review later to the group. Csv-new changes the first to Add new. Csv-invalid isolates the email problem and csv-all shows all five. Add, review later routes duplicates to later review. It cannot merge within the upload.
+- **Attendance.** Pending shows the RSVP filter for QA vision meeting. Here marks James at QA orientation, undone taps again, finish-here previews one arrival and finalized locks that roster with a correction link back to the meeting. The scratch fixture was reset between finalizations.
+- **Tasks.** Phone-call and phone-result use a phone and email. No message or call was sent. The original email-only record explains why only Email appeared. Flow-saved records Contacted, Just now and Mark the follow-up done. Closed reopens the completed record. These last two states use James in light and Leo in dark to avoid completing the same record twice. D-4129 leaves the phone illustrations unscored.
+- **Ministries.** Team-full and member-team-full have a leader and seven of eight assignments filled. Both grids have two columns. Add member replaces Add role in the manager header when a vacancy exists. Member-add and role-fill show the two routes to staffing. Fill-search and fill-chosen find and select Tom. Role-actions, edit-sound and retire-sound cover the vacancy. Filled-actions and remove-singer show Maria’s occupied role. Staff-people, staff-responsibilities, staff-training and staff-history show the remaining tabs. No appointment, removal or retirement was submitted.
 
 ## Capture and scoring
 
-Evidence paths are relative to `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/audit-a/`. In each inventory row the state is the file stem. Append `-light-app.png` or `-dark-app.png` under shots/. A match also has html, pair and diff in place of app. Single captures and diffs are 1440 × 900. Pairs are 2880 × 900. The corresponding JSON files record measured boxes, computed styles and visible text. `plan.json` records actions and roles. @people, @meetings, @ministries and @follow resolve to Mia Hall, QA orientation, Worship and James Okafor. Maria and vision-detail are closer seed matches. Hope supplies 85 people, a second page, duplicate pairs and a later phase. CSV review uses two synthetic rows. Dismissals leave one pair then none. No outbound sends. Counts, dates, avatar animation and fixtures differ.
+Evidence paths are relative to `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/audit-a/`. In each inventory row the state is the file stem. Append `-light-app.png` or `-dark-app.png` under shots/. A match also has html, pair and diff in place of app. Single captures and diffs are 1440 × 900. Pairs are 2880 × 900. The corresponding JSON files record measured boxes, computed styles and visible text. `plan.json` records actions and roles. @people, @meetings, @ministries and @follow resolve to Mia Hall, QA orientation, Worship and James Okafor. Maria and vision-detail are closer seed matches. Hope supplies 85 people, a second page, duplicate pairs and a later phase. Clean CSV review uses two synthetic rows. Dismissals leave one pair then none. No outbound sends. Counts, dates, avatar animation and fixtures differ.
 
-Used bin/app up with the local QA seed and bin/dev browser run with scripted headed Chrome at device scale 1. Opened file URLs through the HTML hash router and used its preview buttons, segmented controls and `setTheme`. Weekly check-in required opening Overview before changing the hash because a direct file load accesses CI_WEEKS before initialization. Both windows return to scroll zero. Used the better-interface suite for hierarchy, target edges, type, spacing and labels. No installed Impeccable skill was found. The file settled the visual questions without Mobbin. I reviewed the paired contact sheets side by side in both themes, checked the resulting states and cross-checked the measurements. Phone illustrations are supplied beside desktop evidence without a score.
+Used bin/app up with the local QA seed and bin/dev browser run with scripted headed Chrome at device scale 1. Opened file URLs through the HTML hash router and used its preview buttons, segmented controls and `setTheme`. Weekly check-in required opening Overview before changing the hash because a direct file load accesses CI_WEEKS before initialization. Matched screen pairs start at scroll zero except for the separate bulk detail below. Used the better-interface suite for hierarchy, target edges, type, spacing and labels. No installed Impeccable skill was found. The file settled the visual questions without Mobbin. I reviewed the paired contact sheets side by side in both themes, checked the resulting states and cross-checked the measurements. Phone illustrations are supplied beside desktop evidence without a score.
 
-**Structural pixel score.** Run `python3 score.py` in the evidence directory with Pillow and `NumPy`. Absolute RGB differences multiplied by six and clipped at 255 form the unmasked diff. Split the originals into 10 × 10 tiles from the top left. Compare mean RGB (largest channel difference ≤3) and contrast (difference in maximum within-channel range ≤24). A tile must pass both. Score = 100 × passing / included tiles, rounded to two decimals. Small tiles keep thin lines and misplaced controls visible while reducing sensitivity to individual glyphs. Names, long rows, seed density and empty feeds still affect the result. A five-level fill change can fail an entire flat panel, especially Evry history. This is a strict structural baseline, not a percentage of features finished.
+**Structural pixel score.** Run `python3 score.py` in the evidence directory with Pillow and `NumPy`. Absolute RGB differences multiplied by six and clipped at 255 form the unmasked diff. Split the originals into 10 × 10 tiles from the top left. Compare mean RGB (largest channel difference ≤3) and contrast (difference in maximum within-channel range ≤24). A tile must pass both. Score = 100 × passing / included tiles, rounded to two decimals. Small tiles keep thin lines and misplaced controls visible while reducing sensitivity to individual glyphs. Names, long rows and seed density still affect the result. A five-level fill change can fail an entire flat panel, especially Evry history. This is a strict structural baseline, not a percentage of features finished.
 
-Tile centers determine inclusion. Exclude the scrollbar from x = 1425. Page scores omit the prototype dock at [265, 825, 1160, 890]. Shell scores use the first 100px across the top and left plus the tip extension to x = 170 at y = 315–460. Overlay scores isolate the open control and its immediate edges. See score.py and scores.json for each rectangle, numerator and denominator. Deferred areas include the interview recommendation, bulk selectors, pace badge, clearance status, period and coach share, member access request, onboarding preview, assigned-by-me scope, causal claim and column mapping. Existing data gaps remain in scope. N/A means no corresponding desktop drawing for the interaction, role or destination. A static label without a corresponding view is insufficient. Owner and Member are the only HTML roles. For the empty plant, First week is the HTML's shared empty view. A sampled state is a visible workflow or layout, independent of arbitrary field contents. No simulated backend failures or permissions. No populated notifications or pending catch-up items appeared in these fixtures, so read transitions and the pending-step flow remain unverified.
+Tile centers determine inclusion. Exclude the scrollbar from x = 1425. Page scores omit the prototype dock at [265, 825, 1160, 890]. Shell scores use the first 100px across the top and left plus the tip extension to x = 170 at y = 315–460. Overlay scores isolate the open control and its immediate edges. See score.py and scores.json for each rectangle, numerator and denominator. Deferred areas include the interview recommendation, bulk selectors, pace badge, clearance status, period and coach share, member access request, onboarding preview, assigned-by-me scope, causal claim and column mapping. Existing data gaps remain in scope. N/A means no corresponding desktop drawing for the interaction, role or destination. A static label without a corresponding view is insufficient. Owner and Member are the only HTML roles. For the empty plant, First week is the HTML's shared empty view. A sampled state is a visible workflow or layout, independent of arbitrary field contents. No simulated backend failures or permissions. An empty fixture beside a populated drawing is context only. The state index points to its populated replacement.
+
+**Comparison boundaries.** Each image pair places HTML on the left. Contact sheets `pairs0` through `pairs8` were inspected in both themes. Nonmatching empty states retain their original pairs for context, with only comparable controls measured. Reminder and assignment numbers are visual slots in reading order. Compare their geometry and styling, not the particular person, reminder category or time. A 50% radius and a computed `3.35544e+07px` both yield circles on the square avatars and dots, so these are equivalent. The title, button and tip measurements include fractional pixels. A change to an icon’s box is independent of its parent. The tag mask retains the applied chip. The role masks omit the unimplemented offer badge and suffix. The CSV masks omit the unsupported mapping step and inline Merge buttons. Existing training results and the missing summary data still count.
+
+**Task selection detail.** Selected is the page at the top. The prototype bar starts at document y 1090.6. Bulk-visible is a separate component comparison. The HTML scrolls to its maximum 358 while the shorter app stays at zero. Both bars start at x 125 and span 796 px. See `aligned-light.png` and `aligned-dark.png` for the crops, HTML above app. Shift app pixels down 236 px to align y 496.2 with 732.6, then compare tile centers inside [125,730,921,790) excluding Reassign at [765,740,867,775). The full diff keeps the raw viewports. Inset rows use each bar’s own origin. The unavailable bulk operation is distinct from an individual task edit.
+
+**Fix ownership.** T-1037 covers shared surfaces and controls, T-1038 the frame and navigation, T-1040 daily screens and Evry. The implementation loop in the covering tasks is “Reach at least 90% pixel fidelity to the matching design/everyfield-ui.html screen at 1440 wide for functionality that already exists; keep iterating (fix, screenshot, diff, look) until met or until the remaining gap is only 'not built yet' design elements.” D-4122 keeps this report a baseline.
 
 ## History and attribution
 
@@ -67,12 +84,13 @@ Tile centers determine inclusion. Exclude the scrollbar from x = 1425. Page scor
 |2026-10-31 606afd00e #406, Nov 2 f513defde #432, Nov 3 ca78760c0 #450|Evry conversations and runs, then personal signals and correction history. A fresh session starts without the illustrated chat. The extra history controls serve corrections. Exact panel inset origin unknown.|
 |2026-11-14 ba4c98ea4, Dec 1 07fc89018, Dec 2 8012a16bf, PR numbers unknown|WP-048 made Overview the landing page with four numbers, launch and recent changes. D112 and the December commits put real suggested steps and catch-up ahead of metrics.|
 |2026-11-15 85a2f32b3 #823 and 6ad28e74d #835, Nov 18 97d40001c #952, Nov 19 d2c4ee3cd PR unknown|#823 changed theme scoping, #835 moved state and added scroll margins, #952 changed the narrow menu. Sonner and Vaul replaced toast and phone sheet plumbing. This supports interaction changes. The People layout and Messages placement predate these changes. The evidence does not establish a November-wide removal of surfaces.|
+|2026-10-21 a8b59f329 #198, Oct 23 fe8677e5b #276, Oct 24 fbc39837d #278|The CSV review, notification controls and team roster shipped in separate feature builds. These commits establish the workflow origins. They do not document a reason for each fractional inset. 3b1cabf2a on Dec 10 explicitly added ministry document links, PR unknown.|
 
 Dates and PR numbers come from git log, blame and the merged commit subjects and bodies. Unknown means no reliable PR number or design rationale in the inspected history.
 
 ## State and score index
 
-Headed Chrome captured 212 states in both themes. 58 matched desktop states were visually compared. 0 of 116 scores reached 90%. The remaining states have no equivalent desktop drawing. The table records 2549 drift rows, 136 wiring gaps and 39 deferred rows across repeated states. No app changes.
+Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 5,070 drift rows, 163 wiring gaps and 50 deferred rows across repeated states.
 
 |State / file stem|Route|QA seat|Control or destination|HTML and region|Light|Dark|
 |---|---|---|---|---|---:|---:|
@@ -80,7 +98,7 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | hover | /people | owner | Hover Launch | #/people · shell | 82.44% below | 82.7% below |
 | active | /launch | owner | Open | #/launch · shell | 81.92% below | 82.4% below |
 | menu | /people | owner | Daniel Reyes account menu | #/people · overlay | 27.43% below | 38.14% below |
-| bell | /people | owner | Notifications | #/people · overlay | 34.19% below | 40.17% below |
+| bell | /people | owner | Notifications | #/people · fixture differs, see bell-full | N/A | N/A |
 | evry | /people | owner | Ask Evry | #/people · overlay | 18.04% below | 22.71% below |
 | guide | /people | owner | Guide | #/people · overlay | 7.27% below | 10.49% below |
 | feedback | /people | owner | Send feedback | #/people · overlay | 21.59% below | 29.55% below |
@@ -137,7 +155,7 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | plan | /meetings | owner | Plan a meeting | no design screen · state absent | N/A | N/A |
 | meeting | `/meetings/[meetingId]` | owner | Open | #/meetings/vision-12 · page | 51.08% below | 50.72% below |
 | results | `/meetings/[meetingId]` | owner | Results | no design screen · state absent | N/A | N/A |
-| pending | `/meetings/[meetingId]` | owner | Pending | no design screen · state absent | N/A | N/A |
+| pending | `/meetings/[meetingId]` | owner | QA vision meeting → Pending | no design screen · state absent | N/A | N/A |
 | yes | `/meetings/[meetingId]` | owner | Yes | no design screen · state absent | N/A | N/A |
 | no | `/meetings/[meetingId]` | owner | No | no design screen · state absent | N/A | N/A |
 | guest | `/meetings/[meetingId]` | owner | Actions for James | no design screen · state absent | N/A | N/A |
@@ -157,7 +175,7 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | draft | /communication | owner | Welcome to Harvest | no design screen · state absent | N/A | N/A |
 | channel | /communication | owner | Any recorded channel | no design screen · state absent | N/A | N/A |
 | mail-status | /communication | owner | Any status | no design screen · state absent | N/A | N/A |
-| notifications | /notifications | owner | Open | #/notifications · page | 54.69% below | 54.45% below |
+| notifications | /notifications | owner | Open | #/notifications · fixture differs, see feed-full | N/A | N/A |
 | unread | /notifications | owner | Unread | no design screen · state absent | N/A | N/A |
 | category | /notifications | owner | Category | no design screen · state absent | N/A | N/A |
 | tasks | /tasks | owner | Open | #/tasks · page | 39.7% below | 39.16% below |
@@ -179,7 +197,7 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | org | /ministries | owner | Organization view | no design screen · state absent | N/A | N/A |
 | template | /ministries | owner | Set up from templates | no design screen · state absent | N/A | N/A |
 | new-team | /ministries | owner | New ministry | no design screen · state absent | N/A | N/A |
-| team | `/ministries/[teamId]` | owner | Open | #/ministries/worship · page | 58.12% below | 54.21% below |
+| team | `/ministries/[teamId]` | owner | Open | #/ministries/worship · fixture differs, see team-full | N/A | N/A |
 | responsibilities | `/ministries/[teamId]` | owner | Responsibilities | no design screen · state absent | N/A | N/A |
 | members | `/ministries/[teamId]` | owner | People | no design screen · state absent | N/A | N/A |
 | training | `/ministries/[teamId]` | owner | Training | no design screen · state absent | N/A | N/A |
@@ -188,7 +206,7 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | role | `/ministries/[teamId]` | owner | Add role | no design screen · state absent | N/A | N/A |
 | team-menu | `/ministries/[teamId]` | owner | More actions | no design screen · state absent | N/A | N/A |
 | team-meeting | `/ministries/[teamId]` | owner | Plan team meeting | no design screen · state absent | N/A | N/A |
-| review | /people/import | owner | Choose CSV | #/people/import · page | 78.57% below | 79.17% below |
+| review | /people/import | owner | Choose CSV | #/people/import · fixture differs, see csv-check | N/A | N/A |
 | filtered | /people | owner | Stage → Prospect | no design screen · state absent | N/A | N/A |
 | source | /people | owner | Source | no design screen · state absent | N/A | N/A |
 | age | /people | owner | Adult or child | no design screen · state absent | N/A | N/A |
@@ -218,7 +236,7 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | warn | /people | owner | Pipeline → How warnings work | no design screen · state absent | N/A | N/A |
 | pipeline-menu | /people | owner | Pipeline → Move LP | no design screen · state absent | N/A | N/A |
 | review-fix | /people/import | owner | Choose CSV → Need a fix | no design screen · state absent | N/A | N/A |
-| review-dup | /people/import | owner | Choose CSV → Duplicates | #/people/import · page | 74.5% below | 75.07% below |
+| review-dup | /people/import | owner | Choose CSV → Duplicates | #/people/import · fixture differs, see csv-check | N/A | N/A |
 | task-search | /tasks | owner | input → zzzz | no design screen · state absent | N/A | N/A |
 | task-status | /tasks | owner | Status | no design screen · state absent | N/A | N/A |
 | task-category | /tasks | owner | Category | no design screen · state absent | N/A | N/A |
@@ -238,13 +256,13 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | network-member | /home | `graceStaff` | Open → /network | no design screen · role or destination | N/A | N/A |
 | network-director | /home | `graceDirector` | Open → /network | no design screen · role or destination | N/A | N/A |
 | catch-later | /overview/catch-up | `hopeOwner` | Open | no design screen · no desktop route | N/A | N/A |
-| saved | /overview | owner | Open | #/overview · page · first week | 47.65% below | 47.91% below |
+| saved | /overview | owner | Open | #/overview · page · first week | 47.57% below | 47.82% below |
 | call-done | `/follow-ups/[taskId]` | owner | Done without contact | no design screen · no desktop route | N/A | N/A |
 | move | /people | owner | Pipeline → Move Mia | no design screen · state absent | N/A | N/A |
 | pair-confirm | /people/duplicates | `hopeOwner` | Review → Merge | no design screen · state absent | N/A | N/A |
 | pair-dismiss | /people/duplicates | `hopeOwner` | Review → Not a duplicate | no design screen · state absent | N/A | N/A |
 | pair-reverse | /people/duplicates | `hopeOwner` | Review → Keep Casey Brooks instead | #/people/duplicates · page | 54.16% below | 54.04% below |
-| notices-member | /notifications | member | Open | #/notifications · page | 50.28% below | 49.83% below |
+| notices-member | /notifications | member | Open | #/notifications · fixture differs, see member-feed-full | N/A | N/A |
 | notices-admin | /notifications | admin | Open | no design screen · role or destination | N/A | N/A |
 | notices-`hopeOwner` | /notifications | `hopeOwner` | Open | no design screen · state absent | N/A | N/A |
 | notices-`hopeAdmin` | /notifications | `hopeAdmin` | Open | no design screen · role or destination | N/A | N/A |
@@ -262,7 +280,7 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | checklist | /tasks | owner | Phase checklists → Vision Meeting Preparation | no design screen · state absent | N/A | N/A |
 | place-add | /meetings | owner | Places → Add | no design screen · state absent | N/A | N/A |
 | denied | /communication | member | Open | no design screen · state absent | N/A | N/A |
-| member-team | `/ministries/[teamId]` | member | Open | #/ministries/worship · page | 55.01% below | 51.69% below |
+| member-team | `/ministries/[teamId]` | member | Open | #/ministries/worship · fixture differs, see member-team-full | N/A | N/A |
 | member-meeting | `/meetings/[meetingId]` | member | Open | #/meetings/vision-12 · page | 52.64% below | 50.8% below |
 | owner-notices | /notifications | riverside | Open | no design screen · role or destination | N/A | N/A |
 | home-invite | /home | `endedResident` | Open → /my-discovery | no design screen · role or destination | N/A | N/A |
@@ -275,8 +293,8 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | catch-empty | /overview/catch-up | `hopeEmpty` | Open | no design screen · no desktop route | N/A | N/A |
 | dismissed-hope | /people/duplicates | `hopeOwner` | Dismissed | no design screen · state absent | N/A | N/A |
 | admin-bell | /people | admin | Notifications | no design screen · role or destination | N/A | N/A |
-| member-bell | /people | member | Notifications | #/people · overlay | 36.69% below | 40.48% below |
-| member-notifications | /notifications | member | Open | #/notifications · page | 50.28% below | 49.83% below |
+| member-bell | /people | member | Notifications | #/people · fixture differs, see member-bell-full | N/A | N/A |
+| member-notifications | /notifications | member | Open | #/notifications · fixture differs, see member-feed-full | N/A | N/A |
 | toast-next | /overview | owner | Later: | no design screen · state absent | N/A | N/A |
 | invite | `/home?returnTo=/tasks` | member | Open → /tasks | #/tasks · page | 58.06% below | 56.72% below |
 | home-recursive | `/home?returnTo=/home` | owner | Open → /overview | #/overview · page · first week | 47.87% below | 48.03% below |
@@ -288,6 +306,57 @@ Headed Chrome captured 212 states in both themes. 58 matched desktop states were
 | review-send | /people/import | `hopeEmpty` | Choose CSV → Import 2 people | no design screen · state absent | N/A | N/A |
 | import-done | /people/import | `hopeEmpty` | Choose CSV → Import 2 people | no design screen · state absent | N/A | N/A |
 | page-two | /people | `hopeOwner` | Pager 2 | #/people · page | 66.41% below | 66.16% below |
+| feed-full | /notifications | owner | All with reminders | #/notifications · page | 69.95% below | 70.17% below |
+| bell-full | /people | owner | Notifications with reminders | #/people · overlay | 31.07% below | 37.36% below |
+| member-bell-full | /people | member | Notifications with reminders | #/people · overlay | 34.68% below | 38.58% below |
+| member-feed-full | /notifications | member | All with reminders | #/notifications · page | 62.22% below | 62.13% below |
+| member-team-full | `/ministries/[teamId]` | member | Worship with seven assignments | #/ministries/worship · page | 53.42% below | 54.93% below |
+| team-full | `/ministries/[teamId]` | owner | Worship with seven assignments | #/ministries/worship · page | 52.08% below | 54.6% below |
+| member-add | `/ministries/[teamId]` | owner | Add member | no design screen · state absent | N/A | N/A |
+| role-fill | `/ministries/[teamId]` | owner | Fill Sound | no design screen · state absent | N/A | N/A |
+| role-actions | `/ministries/[teamId]` | owner | More for Sound | no design screen · state absent | N/A | N/A |
+| tagged | /people | owner | URL tag Sunday | #/people · page | 45.86% below | 45.55% below |
+| csv-check | /people/import | owner | Review matching contacts | #/people/import · page | 83.34% below | 84.04% below |
+| tag-cleared | /people | owner | Remove tag filter | no design screen · state absent | N/A | N/A |
+| partial | /overview/catch-up | riverside | Select first step | no design screen · state absent | N/A | N/A |
+| csv-bulk | /people/import | owner | Choose for all | no design screen · state absent | N/A | N/A |
+| csv-later | /people/import | owner | Choose for all → Add, review later | no design screen · state absent | N/A | N/A |
+| csv-new | /people/import | owner | Add new on first row | no design screen · state absent | N/A | N/A |
+| csv-invalid | /people/import | owner | Need a fix | no design screen · state absent | N/A | N/A |
+| phone-call | `/follow-ups/[taskId]` | owner | James with phone and email | mobile · phone only | N/A | N/A |
+| here | `/meetings/[meetingId]/check-in` | owner | James arrives | no design screen · state absent | N/A | N/A |
+| bulk-visible | /tasks | owner | Select Confirm · bar detail | #/tasks · bulk | 50.34% below | 50.78% below |
+| phone-result | `/follow-ups/[taskId]` | owner | Contacted with phone | no design screen · state absent | N/A | N/A |
+| undone | `/meetings/[meetingId]/check-in` | owner | Undo James | no design screen · state absent | N/A | N/A |
+| finish-here | `/meetings/[meetingId]/check-in` | owner | Finish with one guest | no design screen · state absent | N/A | N/A |
+| finalized | `/meetings/[meetingId]/check-in` | owner | Finalized orientation | no design screen · state absent | N/A | N/A |
+| closed | `/follow-ups/[taskId]` | owner | Reopen completed record | no design screen · state absent | N/A | N/A |
+| feed-unread | /notifications | owner | Unread with reminders | no design screen · state absent | N/A | N/A |
+| read-one | /notifications | owner | Open one meeting reminder and return | no design screen · state absent | N/A | N/A |
+| shown | /notifications | owner | Category → Tasks due | no design screen · state absent | N/A | N/A |
+| csv-all | /people/import | owner | All rows | no design screen · state absent | N/A | N/A |
+| shown-read | /notifications | owner | Mark shown as read | no design screen · state absent | N/A | N/A |
+| mixed | /notifications | owner | Return to All after marking Tasks due | no design screen · state absent | N/A | N/A |
+| all-read | /notifications | owner | Mark all read | no design screen · state absent | N/A | N/A |
+| whole | /overview/catch-up | riverside | Select all in Discovery | no design screen · state absent | N/A | N/A |
+| edit-sound | `/ministries/[teamId]` | owner | Edit role | no design screen · state absent | N/A | N/A |
+| catch-already | /overview/catch-up | riverside | Already done | no design screen · state absent | N/A | N/A |
+| restore-already | /overview/catch-up | riverside | Undo Already done | no design screen · state absent | N/A | N/A |
+| retire-sound | `/ministries/[teamId]` | owner | Retire role | no design screen · state absent | N/A | N/A |
+| catch-not | /overview/catch-up | riverside | Not for us | no design screen · state absent | N/A | N/A |
+| filled-actions | `/ministries/[teamId]` | owner | More for Vocalist | no design screen · state absent | N/A | N/A |
+| restore-not | /overview/catch-up | riverside | Undo Not for us | no design screen · state absent | N/A | N/A |
+| staff-people | `/ministries/[teamId]` | owner | People | no design screen · state absent | N/A | N/A |
+| catch-add | /overview/catch-up | riverside | Add to tasks | no design screen · state absent | N/A | N/A |
+| staff-responsibilities | `/ministries/[teamId]` | owner | Responsibilities | no design screen · state absent | N/A | N/A |
+| staff-training | `/ministries/[teamId]` | owner | Training | no design screen · state absent | N/A | N/A |
+| staff-history | `/ministries/[teamId]` | owner | History | no design screen · state absent | N/A | N/A |
+| remove-singer | `/ministries/[teamId]` | owner | Remove Maria Santos confirmation | no design screen · state absent | N/A | N/A |
+| fill-search | `/ministries/[teamId]` | owner | Fill → search Tom | no design screen · state absent | N/A | N/A |
+| fill-chosen | `/ministries/[teamId]` | owner | Choose Tom Baker | no design screen · state absent | N/A | N/A |
+| flow-saved | `/follow-ups/[taskId]` | owner | Save Contacted and mark done | no design screen · state absent | N/A | N/A |
+| flow-pending | /overview/catch-up | riverside | Open skipped phases | no design screen · state absent | N/A | N/A |
+| bell-read | /people | owner | Bell after Mark all read | no design screen · state absent | N/A | N/A |
 
 ## Findings
 
@@ -320,6 +389,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | rail | Notifications control · padding | 1px 6px | 0px | shots/rail-light-pair.png | drift | T-1038 |
 | rail | Guide control · padding | 1px 6px | 0px | shots/rail-light-pair.png | drift | T-1038 |
 | rail | Send feedback control · padding | 1px 6px | 0px | shots/rail-light-pair.png | drift | T-1038 |
+| rail | Launch control icon · y | 398 | 365.5 | shots/rail-light-pair.png | drift | T-1038 |
+| rail | Plant Intelligence control icon · y | 346 | 417.5 | shots/rail-light-pair.png | drift | T-1038 |
+| rail | Documents control icon · y | 502 | 469.5 | shots/rail-light-pair.png | drift | T-1038 |
+| rail | Light mode control · padding | 1px 6px | 0px | shots/rail-light-pair.png | drift | T-1038 |
+| rail | Dark mode control · padding | 1px 6px | 0px | shots/rail-light-pair.png | drift | T-1038 |
+| rail | Search control · padding | 1px 6px | 0px | shots/rail-light-pair.png | drift | T-1038 |
 | hover | Messages position | Communication · third rail slot | Fourth Main link | shots/hover-light-pair.png | drift | T-1038 |
 | hover | Rail order | Intelligence before Launch | Launch before Intelligence | shots/hover-light-pair.png | drift | T-1038 |
 | hover | Launch tooltip | Second slot | First slot | shots/hover-light-pair.png | drift | T-1038 |
@@ -349,6 +424,15 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | hover | Tip · y | 394.6 | 362.2 | shots/hover-light-pair.png | drift | T-1038 |
 | hover | Tip · height | 30.8 | 30.6 | shots/hover-light-pair.png | drift | T-1038 |
 | hover | Tip · line height | 18.85px | 18.5714px | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Launch control icon · y | 398 | 365.5 | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Plant Intelligence control icon · y | 346 | 417.5 | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Documents control icon · y | 502 | 469.5 | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Light mode control · padding | 1px 6px | 0px | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Dark mode control · padding | 1px 6px | 0px | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Search control · padding | 1px 6px | 0px | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Launch tip · y | 394.6 | 362.2 | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Launch tip · height | 30.8 | 30.6 | shots/hover-light-pair.png | drift | T-1038 |
+| hover | Launch tip · line height | 18.85px | 18.5714px | shots/hover-light-pair.png | drift | T-1038 |
 | active | Messages position | Communication · third rail slot | Fourth Main link | shots/active-light-pair.png | drift | T-1038 |
 | active | Rail order | Intelligence before Launch | Launch before Intelligence | shots/active-light-pair.png | drift | T-1038 |
 | active | Launch current marker | Second position | First position | shots/active-light-pair.png | drift | T-1038 |
@@ -375,8 +459,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | active | Notifications control · padding | 1px 6px | 0px | shots/active-light-pair.png | drift | T-1038 |
 | active | Guide control · padding | 1px 6px | 0px | shots/active-light-pair.png | drift | T-1038 |
 | active | Send feedback control · padding | 1px 6px | 0px | shots/active-light-pair.png | drift | T-1038 |
+| active | Launch control icon · y | 398 | 365.5 | shots/active-light-pair.png | drift | T-1038 |
+| active | Plant Intelligence control icon · y | 346 | 417.5 | shots/active-light-pair.png | drift | T-1038 |
+| active | Documents control icon · y | 502 | 469.5 | shots/active-light-pair.png | drift | T-1038 |
+| active | Light mode control · padding | 1px 6px | 0px | shots/active-light-pair.png | drift | T-1038 |
+| active | Dark mode control · padding | 1px 6px | 0px | shots/active-light-pair.png | drift | T-1038 |
 | menu | Menu identity | Avatar and address | Name and seat | shots/menu-light-pair.png | drift | T-1038 |
-| menu | Switcher | Church and network choices | Settings list in single-workspace seed | shots/menu-light-pair.png | drift | T-1038 |
 | menu | Account | Weekly check-in above account | Account first | shots/menu-light-pair.png | drift | T-1038 |
 | menu | Feedback | No sent item | Sent feedback | shots/menu-light-pair.png | drift | T-1038 |
 | menu | Settings | Church settings row | Individual setting destinations | shots/menu-light-pair.png | drift | T-1038 |
@@ -388,15 +476,53 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | menu | Overlay · width | 280 | 260 | shots/menu-light-pair.png | drift | T-1038 |
 | menu | Overlay · height | 408.4 | 361.3 | shots/menu-light-pair.png | drift | T-1038 |
 | menu | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/menu-dark-pair.png | drift | T-1038 |
-| bell | Unread | Four notification rows and dots | Empty icon with explanation | shots/bell-light-pair.png | drift | T-1038 |
-| bell | Mark all | Enabled | Disabled with empty seed | shots/bell-light-pair.png | drift | T-1038 |
-| bell | See all | Footer below divided rows | Below empty illustration | shots/bell-light-pair.png | drift | T-1038 |
+| menu | My weekly check-in · x | 1120 | 1147 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | My weekly check-in · y | 291.4 | 356.3 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | My weekly check-in · width | 268 | 248 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | My weekly check-in icon · x | 1130 | 1157 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | My weekly check-in icon · y | 301.9 | 366.3 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | My weekly check-in icon · width | 17 | 18 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | My weekly check-in icon · height | 17 | 18 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Sign out · x | 1120 | 1147 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Sign out · y | 456.4 | 407.3 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Sign out · width | 268 | 248 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Sign out icon · x | 1130 | 1157 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Sign out icon · y | 466.9 | 417.3 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Sign out icon · width | 17 | 18 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Sign out icon · height | 17 | 18 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Your account · x | 1120 | 1147 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Your account · y | 329.4 | 191.3 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Your account · width | 268 | 248 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Your account icon · x | 1130 | 1157 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Your account icon · y | 339.9 | 201.3 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Your account icon · width | 17 | 18 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | Your account icon · height | 17 | 18 | shots/menu-light-pair.png | drift | T-1038 |
+| menu | My weekly check-in · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/menu-dark-pair.png | drift | T-1038 |
+| menu | Your account · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/menu-dark-pair.png | drift | T-1038 |
 | bell | Overlay · x | 703.7 | 691 | shots/bell-light-pair.png | drift | T-1038 |
 | bell | Overlay · y | 84 | 82 | shots/bell-light-pair.png | drift | T-1038 |
 | bell | Overlay · width | 360 | 380 | shots/bell-light-pair.png | drift | T-1038 |
 | bell | Overlay · height | 363.5 | 338.2 | shots/bell-light-pair.png | drift | T-1038 |
 | bell | Overlay · padding | 6px | 8px | shots/bell-light-pair.png | drift | T-1038 |
 | bell | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-dark-pair.png | drift | T-1038 |
+| bell | Bell header · x | 709.7 | 699 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell header · width | 348 | 364 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell header · height | 52 | 42 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell header · padding | 10px 10px 8px | 4px 4px 4px 10px | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell header · gap | normal | 12px | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell title · x | 719.7 | 709 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell title · y | 106.8 | 100.8 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell title · width | 86.3 | 83 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell title · tracking | normal | -0.28px | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Mark all read · x | 945.5 | 956.8 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Mark all read · y | 100 | 94 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Mark all read · line height | 18.85px | 18.5714px | shots/bell-light-pair.png | drift | T-1038 |
+| bell | See all notifications · x | 709.7 | 699 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | See all notifications · y | 407.5 | 378.2 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | See all notifications · width | 348 | 364 | shots/bell-light-pair.png | drift | T-1038 |
+| bell | See all notifications · line height | 18.85px | 18.5714px | shots/bell-light-pair.png | drift | T-1038 |
+| bell | Bell header · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-dark-pair.png | drift | T-1038 |
+| bell | Bell title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-dark-pair.png | drift | T-1038 |
 | evry | Scrim | Gray over background | Background stays bright | shots/evry-light-pair.png | drift | T-1040 |
 | evry | Header bot | Larger character | Smaller animated mark | shots/evry-light-pair.png | drift | T-1040 |
 | evry | Context | Meeting and people pills at top | One page toggle by composer | shots/evry-light-pair.png | drift | T-1040 |
@@ -413,6 +539,11 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | evry | Overlay · fill | rgb(22, 26, 31) | rgb(28, 32, 38) | shots/evry-dark-pair.png | drift | T-1040 |
 | evry | Overlay · shadow | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px | shots/evry-dark-pair.png | drift | T-1040 |
 | evry | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/evry-dark-pair.png | drift | T-1040 |
+| evry | Dismiss · x | 1353 | 1355 | shots/evry-light-pair.png | drift | T-1040 |
+| evry | Dismiss · y | 43.5 | 32 | shots/evry-light-pair.png | drift | T-1040 |
+| evry | Dismiss · padding | 1px 6px | 0px | shots/evry-light-pair.png | drift | T-1040 |
+| evry | Dismiss icon · x | 1362 | 1364 | shots/evry-light-pair.png | drift | T-1040 |
+| evry | Dismiss icon · y | 52.5 | 41 | shots/evry-light-pair.png | drift | T-1040 |
 | guide | Scrim | Dim canvas | Undimmed | shots/guide-light-pair.png | drift | T-1040 |
 | guide | Heading | Book tile and expand icon | Text heading with close | shots/guide-light-pair.png | drift | T-1040 |
 | guide | Body | Designed steps and callout | Wiki article and table | shots/guide-light-pair.png | drift | T-1040 |
@@ -426,6 +557,11 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | guide | Overlay · fill | rgb(22, 26, 31) | rgb(28, 32, 38) | shots/guide-dark-pair.png | drift | T-1040 |
 | guide | Overlay · shadow | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px | shots/guide-dark-pair.png | drift | T-1040 |
 | guide | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/guide-dark-pair.png | drift | T-1040 |
+| guide | Dismiss · x | 1353 | 1355 | shots/guide-light-pair.png | drift | T-1040 |
+| guide | Dismiss · y | 43.5 | 32 | shots/guide-light-pair.png | drift | T-1040 |
+| guide | Dismiss · padding | 1px 6px | 0px | shots/guide-light-pair.png | drift | T-1040 |
+| guide | Dismiss icon · x | 1362 | 1364 | shots/guide-light-pair.png | drift | T-1040 |
+| guide | Dismiss icon · y | 52.5 | 41 | shots/guide-light-pair.png | drift | T-1040 |
 | feedback | Category | Idea selected | No selected category | shots/feedback-light-pair.png | drift | T-1040 |
 | feedback | Textarea | Lower start | Autofocused inset field | shots/feedback-light-pair.png | drift | T-1037 |
 | feedback | Disclosure | Attached context | Context plus screenshot notice | shots/feedback-light-pair.png | drift | T-1040 |
@@ -436,12 +572,76 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | feedback | Overlay · fill | rgb(22, 26, 31) | rgb(28, 32, 38) | shots/feedback-dark-pair.png | drift | T-1040 |
 | feedback | Overlay · shadow | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px | shots/feedback-dark-pair.png | drift | T-1040 |
 | feedback | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feedback-dark-pair.png | drift | T-1040 |
+| feedback | Dismiss · x | 958.5 | 960.5 | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Dismiss · y | 199.9 | 207.2 | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Dismiss · padding | 1px 6px | 0px | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Dismiss icon · x | 967.5 | 969.5 | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Dismiss icon · y | 208.9 | 216.2 | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Send feedback · x | 432.5 | 430.5 | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Send feedback · y | 199.9 | 207.2 | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Send feedback · height | 37.7 | 26.4 | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Send feedback · family | "DM Serif Display" | "DM Serif Text" | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Send feedback · size | 26px | 22px | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Send feedback · line height | 37.7px | 26.4px | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Send feedback · tracking | -0.52px | -0.44px | shots/feedback-light-pair.png | drift | T-1040 |
+| feedback | Something broke · x | 432.5 | 430.5 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Something broke · y | 302.2 | 294.1 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Something broke · width | 134 | 135 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Something broke · height | 67.8 | 67.6 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Something broke · line height | 18.85px | 18.5714px | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Something broke icon · x | 444.5 | 442.5 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Something broke icon · y | 314.2 | 306.1 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea · x | 574.5 | 573.5 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea · y | 302.2 | 294.1 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea · width | 134 | 135 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea · height | 67.8 | 67.6 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea · shadow | rgb(24, 29, 25) 0px 0px 0px 1.5px inset, rgba(24, 29, 25, 0.06) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 4px 12px -4px | none | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea · ink | rgb(24, 29, 25) | rgb(52, 56, 67) | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea · line height | 18.85px | 18.5714px | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea icon · x | 586.5 | 585.5 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea icon · y | 314.2 | 306.1 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Idea icon · ink | rgb(24, 29, 25) | rgb(77, 83, 97) | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Question · y | 302.2 | 294.1 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Question · width | 134 | 135 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Question · height | 67.8 | 67.6 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Question · line height | 18.85px | 18.5714px | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Question icon · y | 314.2 | 306.1 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Other · x | 858.5 | 859.5 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Other · y | 302.2 | 294.1 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Other · width | 134 | 135 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Other · height | 67.8 | 67.6 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Other · line height | 18.85px | 18.5714px | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Other icon · x | 870.5 | 871.5 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Other icon · y | 314.2 | 306.1 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Cancel · x | 825.7 | 817.7 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Cancel · y | 668.1 | 648.8 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Send · x | 904.7 | 896.7 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Send · y | 668.1 | 648.8 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Send icon · x | 922.7 | 914.7 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Send icon · y | 681.1 | 661.8 | shots/feedback-light-pair.png | drift | T-1037 |
+| feedback | Send feedback · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feedback-dark-pair.png | drift | T-1040 |
+| feedback | Idea · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/feedback-dark-pair.png | drift | T-1037 |
+| feedback | Idea · shadow | rgb(238, 240, 244) 0px 0px 0px 1.5px inset, rgba(0, 0, 0, 0.4) 0px 1px 2px 0px, rgba(0, 0, 0, 0.45) 0px 4px 12px -4px | none | shots/feedback-dark-pair.png | drift | T-1037 |
+| feedback | Idea · ink | rgb(238, 240, 244) | rgb(205, 210, 218) | shots/feedback-dark-pair.png | drift | T-1037 |
+| feedback | Idea icon · ink | rgb(238, 240, 244) | rgb(177, 183, 194) | shots/feedback-dark-pair.png | drift | T-1037 |
 | settings | Sidebar | Five destinations | Additional brand and Wiki entries | shots/settings-light-pair.png | drift | T-1040 |
 | settings | Header | Close only | Extra icon beside close | shots/settings-light-pair.png | drift | T-1040 |
 | settings | Church fields | Location and timezone | Lead planter and expanded address | shots/settings-light-pair.png | drift | T-1040 |
 | settings | Overlay · shadow | rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset | rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px | shots/settings-light-pair.png | drift | T-1040 |
 | settings | Overlay · shadow | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px | shots/settings-dark-pair.png | drift | T-1040 |
 | settings | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/settings-dark-pair.png | drift | T-1040 |
+| settings | Dismiss · x | 1166.5 | 1170.5 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Dismiss · padding | 1px 6px | 0px | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Dismiss icon · x | 1175.5 | 1179.5 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Seats and invitations · y | 207.9 | 251.9 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Seats and invitations icon · y | 219.9 | 263.9 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Notifications · y | 251.9 | 295.9 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Notifications icon · y | 263.9 | 307.9 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Sharing and privacy · y | 295.9 | 339.9 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Sharing and privacy icon · y | 307.9 | 351.9 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Your account · y | 339.9 | 427.9 | shots/settings-light-pair.png | drift | T-1040 |
+| settings | Your account icon · y | 351.9 | 439.9 | shots/settings-light-pair.png | drift | T-1040 |
 | member | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-light-pair.png | drift | T-1038 |
 | member | Access request | Ask for access button | Absent | shots/member-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member | Summary card | Four statistics across 848.7px | Absent above filters | shots/member-light-pair.png | drift | T-1037 |
@@ -456,7 +656,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member | Stage legend | Colored dots and totals | Absent | shots/member-light-pair.png | wiring-only | T-1040 · `listPeople` filtered totals |
 | member | Ready to talk | Green recommendation with avatars and Plan interviews | No equivalent | shots/member-light-pair.png | not built yet | Deferred · No matching three-visit interview recommendation or batch planner in People |
 | member | Directory surface | Second row under summary | First card below title | shots/member-light-pair.png | drift | T-1037 |
-| member | Tag filter | Removable Hyde Park chip | No tag chooser at rest | shots/member-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
+| member | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/member-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | member | Additional filters | Single plus Filter | Individual controls | shots/member-light-pair.png | drift | T-1038 |
 | member | Age filter | No dedicated button | Adult or child visible | shots/member-light-pair.png | drift | T-1038 |
 | member | View switch | Two choices | Cards between List and Pipeline | shots/member-light-pair.png | drift | T-1038 |
@@ -516,6 +716,23 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member | Directory card · y | 602 | 280.6 | shots/member-light-pair.png | drift | T-1037 |
 | member | Directory card · gap | normal | 24px | shots/member-light-pair.png | drift | T-1037 |
 | member | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1038 |
+| member | Launch control icon · y | 398 | 385 | shots/member-light-pair.png | drift | T-1038 |
+| member | Documents control icon · y | 502 | 437 | shots/member-light-pair.png | drift | T-1038 |
+| member | Light mode control · padding | 1px 6px | 0px | shots/member-light-pair.png | drift | T-1038 |
+| member | Dark mode control · padding | 1px 6px | 0px | shots/member-light-pair.png | drift | T-1038 |
+| member | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-light-pair.png | drift | T-1038 |
+| member | Search control · x | 976.7 | 994.1 | shots/member-light-pair.png | drift | T-1038 |
+| member | Search control · padding | 1px 6px | 0px | shots/member-light-pair.png | drift | T-1038 |
+| member | Search control icon · x | 986.7 | 1004.1 | shots/member-light-pair.png | drift | T-1038 |
+| member | Account · x | 1206.2 | 1223.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | Account · width | 194.8 | 177.4 | shots/member-light-pair.png | drift | T-1038 |
+| member | Account avatar · x | 1216.2 | 1233.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | Page title · width | 332.9 | 1269 | shots/member-light-pair.png | drift | T-1038 |
+| member | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-light-pair.png | drift | T-1037 |
+| member | List icon · x | 1146.5 | 1111.4 | shots/member-light-pair.png | drift | T-1037 |
+| member | List icon · y | 643 | 321.6 | shots/member-light-pair.png | drift | T-1037 |
+| member | Pipeline icon · x | 1222.1 | 1278.1 | shots/member-light-pair.png | drift | T-1037 |
+| member | Pipeline icon · y | 643 | 321.6 | shots/member-light-pair.png | drift | T-1037 |
 | overview | Messages position | Communication · third rail slot | Fourth Main link | shots/overview-light-pair.png | drift | T-1038 |
 | overview | Rail order | Intelligence before Launch | Launch before Intelligence | shots/overview-light-pair.png | drift | T-1038 |
 | overview | Title | Personal greeting | Overview | shots/overview-light-pair.png | drift | T-1038 |
@@ -563,6 +780,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | overview | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/overview-dark-pair.png | drift | T-1038 |
 | overview | First content surface · fill | rgb(26, 241, 151) | rgb(22, 26, 31) | shots/overview-dark-pair.png | drift | T-1037 |
 | overview | First content surface · shadow | rgba(0, 0, 0, 0.6) 0px 18px 36px -24px | rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px | shots/overview-dark-pair.png | drift | T-1037 |
+| overview | Launch control icon · y | 398 | 365.5 | shots/overview-light-pair.png | drift | T-1038 |
+| overview | Plant Intelligence control icon · y | 346 | 417.5 | shots/overview-light-pair.png | drift | T-1038 |
+| overview | Documents control icon · y | 502 | 469.5 | shots/overview-light-pair.png | drift | T-1038 |
+| overview | Light mode control · padding | 1px 6px | 0px | shots/overview-light-pair.png | drift | T-1038 |
+| overview | Dark mode control · padding | 1px 6px | 0px | shots/overview-light-pair.png | drift | T-1038 |
+| overview | Page title · width | 585 | 1293 | shots/overview-light-pair.png | drift | T-1038 |
 | home | Messages position | Communication · third rail slot | Fourth Main link | shots/home-light-pair.png | drift | T-1038 |
 | home | Rail order | Intelligence before Launch | Launch before Intelligence | shots/home-light-pair.png | drift | T-1038 |
 | home | Title | Personal greeting | Overview | shots/home-light-pair.png | drift | T-1038 |
@@ -610,6 +833,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-dark-pair.png | drift | T-1038 |
 | home | First content surface · fill | rgb(26, 241, 151) | rgb(22, 26, 31) | shots/home-dark-pair.png | drift | T-1037 |
 | home | First content surface · shadow | rgba(0, 0, 0, 0.6) 0px 18px 36px -24px | rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px | shots/home-dark-pair.png | drift | T-1037 |
+| home | Launch control icon · y | 398 | 365.5 | shots/home-light-pair.png | drift | T-1038 |
+| home | Plant Intelligence control icon · y | 346 | 417.5 | shots/home-light-pair.png | drift | T-1038 |
+| home | Documents control icon · y | 502 | 469.5 | shots/home-light-pair.png | drift | T-1038 |
+| home | Light mode control · padding | 1px 6px | 0px | shots/home-light-pair.png | drift | T-1038 |
+| home | Dark mode control · padding | 1px 6px | 0px | shots/home-light-pair.png | drift | T-1038 |
+| home | Page title · width | 585 | 1293 | shots/home-light-pair.png | drift | T-1038 |
 | home-return | Messages position | Communication · third rail slot | Fourth Main link | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Rail order | Intelligence before Launch | Launch before Intelligence | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Summary card | Four statistics across 848.7px | Absent above filters | shots/home-return-light-pair.png | drift | T-1037 |
@@ -624,7 +853,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-return | Stage legend | Colored dots and totals | Absent | shots/home-return-light-pair.png | wiring-only | T-1040 · `listPeople` filtered totals |
 | home-return | Ready to talk | Green recommendation with avatars and Plan interviews | No equivalent | shots/home-return-light-pair.png | not built yet | Deferred · No matching three-visit interview recommendation or batch planner in People |
 | home-return | Directory surface | Second row under summary | First card below title | shots/home-return-light-pair.png | drift | T-1037 |
-| home-return | Tag filter | Removable Hyde Park chip | No tag chooser at rest | shots/home-return-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
+| home-return | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/home-return-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | home-return | Additional filters | Single plus Filter | Individual controls | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Age filter | No dedicated button | Adult or child visible | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Commitment filter | No dedicated button | Visible to manager | shots/home-return-light-pair.png | drift | T-1038 |
@@ -642,7 +871,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-return | Added column | No dedicated column | Visible | shots/home-return-light-pair.png | drift | T-1040 |
 | home-return | Retired filter | Behind extra filters | Dedicated button | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Adult or child column | Absent | Between Commitment and Source | shots/home-return-light-pair.png | drift | T-1040 |
-| home-return | Duplicate entry | Persistent count in sample | Conditional on `pairsToReview`, absent for zero | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Additional column | No commitment column | Commitment between Stage and age | shots/home-return-light-pair.png | drift | T-1040 |
 | home-return | Main · x | 344.8 | 296.5 | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Main · width | 490.3 | 586.8 | shots/home-return-light-pair.png | drift | T-1038 |
@@ -689,6 +917,18 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-return | Directory card · y | 526 | 218.3 | shots/home-return-light-pair.png | drift | T-1037 |
 | home-return | Directory card · gap | normal | 24px | shots/home-return-light-pair.png | drift | T-1037 |
 | home-return | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1038 |
+| home-return | Launch control icon · y | 398 | 365.5 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Plant Intelligence control icon · y | 346 | 417.5 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Documents control icon · y | 502 | 469.5 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Light mode control · padding | 1px 6px | 0px | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Dark mode control · padding | 1px 6px | 0px | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Search control · padding | 1px 6px | 0px | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Page title · width | 332.9 | 819.8 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | List icon · x | 1146.5 | 153 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | List icon · y | 567 | 314.3 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Pipeline icon · x | 1222.1 | 319.7 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | Pipeline icon · y | 567 | 314.3 | shots/home-return-light-pair.png | drift | T-1037 |
 | member-overview | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-overview-light-pair.png | drift | T-1038 |
 | member-overview | Access request | Ask for access button | Absent | shots/member-overview-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-overview | Title | Personal greeting | Overview | shots/member-overview-light-pair.png | drift | T-1038 |
@@ -738,6 +978,15 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-overview | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-overview-dark-pair.png | drift | T-1038 |
 | member-overview | First content surface · fill | rgb(26, 241, 151) | rgb(22, 26, 31) | shots/member-overview-dark-pair.png | drift | T-1037 |
 | member-overview | First content surface · shadow | rgba(0, 0, 0, 0.6) 0px 18px 36px -24px | rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px | shots/member-overview-dark-pair.png | drift | T-1037 |
+| member-overview | Launch control icon · y | 398 | 385 | shots/member-overview-light-pair.png | drift | T-1038 |
+| member-overview | Documents control icon · y | 502 | 437 | shots/member-overview-light-pair.png | drift | T-1038 |
+| member-overview | Light mode control · padding | 1px 6px | 0px | shots/member-overview-light-pair.png | drift | T-1038 |
+| member-overview | Dark mode control · padding | 1px 6px | 0px | shots/member-overview-light-pair.png | drift | T-1038 |
+| member-overview | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-overview-light-pair.png | drift | T-1038 |
+| member-overview | Account · x | 1206.2 | 1223.6 | shots/member-overview-light-pair.png | drift | T-1038 |
+| member-overview | Account · width | 194.8 | 177.4 | shots/member-overview-light-pair.png | drift | T-1038 |
+| member-overview | Account avatar · x | 1216.2 | 1233.6 | shots/member-overview-light-pair.png | drift | T-1038 |
+| member-overview | Page title · width | 585 | 1293 | shots/member-overview-light-pair.png | drift | T-1038 |
 | list | Messages position | Communication · third rail slot | Fourth Main link | shots/list-light-pair.png | drift | T-1038 |
 | list | Rail order | Intelligence before Launch | Launch before Intelligence | shots/list-light-pair.png | drift | T-1038 |
 | list | Summary card | Four statistics across 848.7px | Absent above filters | shots/list-light-pair.png | drift | T-1037 |
@@ -752,7 +1001,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | list | Stage legend | Colored dots and totals | Absent | shots/list-light-pair.png | wiring-only | T-1040 · `listPeople` filtered totals |
 | list | Ready to talk | Green recommendation with avatars and Plan interviews | No equivalent | shots/list-light-pair.png | not built yet | Deferred · No matching three-visit interview recommendation or batch planner in People |
 | list | Directory surface | Second row under summary | First card below title | shots/list-light-pair.png | drift | T-1037 |
-| list | Tag filter | Removable Hyde Park chip | No tag chooser at rest | shots/list-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
+| list | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/list-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | list | Additional filters | Single plus Filter | Individual controls | shots/list-light-pair.png | drift | T-1038 |
 | list | Age filter | No dedicated button | Adult or child visible | shots/list-light-pair.png | drift | T-1038 |
 | list | Commitment filter | No dedicated button | Visible to manager | shots/list-light-pair.png | drift | T-1038 |
@@ -770,7 +1019,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | list | Added column | No dedicated column | Visible | shots/list-light-pair.png | drift | T-1040 |
 | list | Retired filter | Behind extra filters | Dedicated button | shots/list-light-pair.png | drift | T-1038 |
 | list | Adult or child column | Absent | Between Commitment and Source | shots/list-light-pair.png | drift | T-1040 |
-| list | Duplicate entry | Persistent count in sample | Conditional on `pairsToReview`, absent for zero | shots/list-light-pair.png | drift | T-1038 |
 | list | Additional column | No commitment column | Commitment between Stage and age | shots/list-light-pair.png | drift | T-1040 |
 | list | Main · x | 344.8 | 296.5 | shots/list-light-pair.png | drift | T-1038 |
 | list | Main · width | 490.3 | 586.8 | shots/list-light-pair.png | drift | T-1038 |
@@ -817,6 +1065,18 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | list | Directory card · y | 526 | 218.3 | shots/list-light-pair.png | drift | T-1037 |
 | list | Directory card · gap | normal | 24px | shots/list-light-pair.png | drift | T-1037 |
 | list | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1038 |
+| list | Launch control icon · y | 398 | 365.5 | shots/list-light-pair.png | drift | T-1038 |
+| list | Plant Intelligence control icon · y | 346 | 417.5 | shots/list-light-pair.png | drift | T-1038 |
+| list | Documents control icon · y | 502 | 469.5 | shots/list-light-pair.png | drift | T-1038 |
+| list | Light mode control · padding | 1px 6px | 0px | shots/list-light-pair.png | drift | T-1038 |
+| list | Dark mode control · padding | 1px 6px | 0px | shots/list-light-pair.png | drift | T-1038 |
+| list | Search control · padding | 1px 6px | 0px | shots/list-light-pair.png | drift | T-1038 |
+| list | Page title · width | 332.9 | 819.8 | shots/list-light-pair.png | drift | T-1038 |
+| list | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/list-light-pair.png | drift | T-1037 |
+| list | List icon · x | 1146.5 | 153 | shots/list-light-pair.png | drift | T-1037 |
+| list | List icon · y | 567 | 314.3 | shots/list-light-pair.png | drift | T-1037 |
+| list | Pipeline icon · x | 1222.1 | 319.7 | shots/list-light-pair.png | drift | T-1037 |
+| list | Pipeline icon · y | 567 | 314.3 | shots/list-light-pair.png | drift | T-1037 |
 | pipeline | Messages position | Communication · third rail slot | Fourth Main link | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Rail order | Intelligence before Launch | Launch before Intelligence | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Summary card | Four statistics across 848.7px | Absent above filters | shots/pipeline-light-pair.png | drift | T-1037 |
@@ -831,7 +1091,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | pipeline | Stage legend | Colored dots and totals | Absent | shots/pipeline-light-pair.png | wiring-only | T-1040 · `listPeople` filtered totals |
 | pipeline | Ready to talk | Green recommendation with avatars and Plan interviews | No equivalent | shots/pipeline-light-pair.png | not built yet | Deferred · No matching three-visit interview recommendation or batch planner in People |
 | pipeline | Directory surface | Second row under summary | First card below title | shots/pipeline-light-pair.png | drift | T-1037 |
-| pipeline | Tag filter | Removable Hyde Park chip | No tag chooser at rest | shots/pipeline-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
+| pipeline | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/pipeline-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | pipeline | Additional filters | Single plus Filter | Individual controls | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Age filter | No dedicated button | Adult or child visible | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Commitment filter | No dedicated button | Visible to manager | shots/pipeline-light-pair.png | drift | T-1038 |
@@ -844,7 +1104,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | pipeline | Card movement | Compact card | Explicit ellipsis menu | shots/pipeline-light-pair.png | drift | T-1040 |
 | pipeline | Lane surface | Stage-specific accents | Uniform gray wells | shots/pipeline-light-pair.png | drift | T-1037 |
 | pipeline | Warnings help | Absent | How warnings work above board | shots/pipeline-light-pair.png | drift | T-1040 |
-| pipeline | Duplicate entry | Persistent count in sample | Conditional on `pairsToReview`, absent for zero | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Main · x | 344.8 | 296.5 | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Main · width | 490.3 | 586.8 | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Main · gap | 2px | normal | shots/pipeline-light-pair.png | drift | T-1038 |
@@ -880,6 +1139,33 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | pipeline | Directory card · y | 526 | 218.3 | shots/pipeline-light-pair.png | drift | T-1037 |
 | pipeline | Directory card · gap | normal | 24px | shots/pipeline-light-pair.png | drift | T-1037 |
 | pipeline | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1038 |
+| pipeline | Launch control icon · y | 398 | 365.5 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Plant Intelligence control icon · y | 346 | 417.5 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Documents control icon · y | 502 | 469.5 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Light mode control · padding | 1px 6px | 0px | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Dark mode control · padding | 1px 6px | 0px | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Search control · padding | 1px 6px | 0px | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Page title · width | 332.9 | 819.8 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Stage · y | 555 | 247.3 | shots/pipeline-light-pair.png | drift | T-1040 |
+| pipeline | Stage · fill | rgb(255, 255, 255) | rgba(0, 0, 0, 0) | shots/pipeline-light-pair.png | drift | T-1040 |
+| pipeline | Stage · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/pipeline-light-pair.png | drift | T-1040 |
+| pipeline | Stage icon · y | 567 | 259.3 | shots/pipeline-light-pair.png | drift | T-1040 |
+| pipeline | Source · x | 758.9 | 601.4 | shots/pipeline-light-pair.png | drift | T-1040 |
+| pipeline | Source · y | 555 | 247.3 | shots/pipeline-light-pair.png | drift | T-1040 |
+| pipeline | Source · fill | rgb(255, 255, 255) | rgba(0, 0, 0, 0) | shots/pipeline-light-pair.png | drift | T-1040 |
+| pipeline | Source · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/pipeline-light-pair.png | drift | T-1040 |
+| pipeline | List icon · x | 1146.5 | 1111.4 | shots/pipeline-light-pair.png | drift | T-1037 |
+| pipeline | List icon · y | 567 | 259.3 | shots/pipeline-light-pair.png | drift | T-1037 |
+| pipeline | Pipeline · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/pipeline-light-pair.png | drift | T-1037 |
+| pipeline | Pipeline icon · x | 1222.1 | 1278.1 | shots/pipeline-light-pair.png | drift | T-1037 |
+| pipeline | Pipeline icon · y | 567 | 259.3 | shots/pipeline-light-pair.png | drift | T-1037 |
+| pipeline | Stage · fill | rgb(28, 32, 38) | rgba(0, 0, 0, 0) | shots/pipeline-dark-pair.png | drift | T-1040 |
+| pipeline | Stage · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/pipeline-dark-pair.png | drift | T-1040 |
+| pipeline | Stage · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1040 |
+| pipeline | Stage icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1040 |
+| pipeline | Source · fill | rgb(28, 32, 38) | rgba(0, 0, 0, 0) | shots/pipeline-dark-pair.png | drift | T-1040 |
+| pipeline | Source · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/pipeline-dark-pair.png | drift | T-1040 |
+| pipeline | Source · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1040 |
 | profile | Messages position | Communication · third rail slot | Fourth Main link | shots/profile-light-pair.png | drift | T-1038 |
 | profile | Rail order | Intelligence before Launch | Launch before Intelligence | shots/profile-light-pair.png | drift | T-1038 |
 | profile | Avatar | Colored ring | Neutral circle with photo affordance for managers | shots/profile-light-pair.png | drift | T-1037 |
@@ -931,6 +1217,30 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | profile | Breadcrumb chevron · width | 14 | 16 | shots/profile-light-pair.png | drift | T-1037 |
 | profile | Breadcrumb chevron · height | 14 | 16 | shots/profile-light-pair.png | drift | T-1037 |
 | profile | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/profile-dark-pair.png | drift | T-1038 |
+| profile | Launch control icon · y | 398 | 365.5 | shots/profile-light-pair.png | drift | T-1038 |
+| profile | Plant Intelligence control icon · y | 346 | 417.5 | shots/profile-light-pair.png | drift | T-1038 |
+| profile | Documents control icon · y | 502 | 469.5 | shots/profile-light-pair.png | drift | T-1038 |
+| profile | Light mode control · padding | 1px 6px | 0px | shots/profile-light-pair.png | drift | T-1038 |
+| profile | Dark mode control · padding | 1px 6px | 0px | shots/profile-light-pair.png | drift | T-1038 |
+| profile | Interview · y | 527.4 | 351 | shots/profile-light-pair.png | drift | T-1040 |
+| profile | Interview · width | 202.9 | 73.3 | shots/profile-light-pair.png | drift | T-1040 |
+| profile | Interview · height | 26.4 | 21.6 | shots/profile-light-pair.png | drift | T-1040 |
+| profile | Interview · size | 22px | 18px | shots/profile-light-pair.png | drift | T-1040 |
+| profile | Interview · line height | 26.4px | 21.6px | shots/profile-light-pair.png | drift | T-1040 |
+| profile | Interview · tracking | -0.44px | -0.36px | shots/profile-light-pair.png | drift | T-1040 |
+| profile | Record commitment · x | 984 | 135 | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Record commitment · y | 449.3 | 701.9 | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Record commitment · fill | rgb(24, 29, 25) | rgb(237, 240, 244) | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Record commitment · shadow | rgba(24, 29, 25, 0.6) 0px 8px 18px -10px | none | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Record commitment · ink | rgb(246, 240, 233) | rgb(24, 29, 25) | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Record commitment · line height | 18.85px | 18.5714px | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Record commitment icon · x | 1130.5 | 147 | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Record commitment icon · y | 458.3 | 710.9 | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Record commitment icon · ink | rgb(246, 240, 233) | rgb(24, 29, 25) | shots/profile-light-pair.png | drift | T-1037 |
+| profile | Interview · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/profile-dark-pair.png | drift | T-1040 |
+| profile | Record commitment · fill | rgb(24, 29, 25) | rgb(33, 38, 45) | shots/profile-dark-pair.png | drift | T-1037 |
+| profile | Record commitment · ink | rgb(246, 240, 233) | rgb(238, 240, 244) | shots/profile-dark-pair.png | drift | T-1037 |
+| profile | Record commitment icon · ink | rgb(246, 240, 233) | rgb(238, 240, 244) | shots/profile-dark-pair.png | drift | T-1037 |
 | person-evry | Scrim | Gray over background | Background stays bright | shots/person-evry-light-pair.png | drift | T-1040 |
 | person-evry | Header bot | Larger character | Smaller animated mark | shots/person-evry-light-pair.png | drift | T-1040 |
 | person-evry | Context | Meeting and people pills at top | One page toggle by composer | shots/person-evry-light-pair.png | drift | T-1040 |
@@ -948,6 +1258,11 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | person-evry | Overlay · fill | rgb(22, 26, 31) | rgb(28, 32, 38) | shots/person-evry-dark-pair.png | drift | T-1040 |
 | person-evry | Overlay · shadow | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px | shots/person-evry-dark-pair.png | drift | T-1040 |
 | person-evry | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/person-evry-dark-pair.png | drift | T-1040 |
+| person-evry | Dismiss · x | 1353 | 1355 | shots/person-evry-light-pair.png | drift | T-1040 |
+| person-evry | Dismiss · y | 43.5 | 32 | shots/person-evry-light-pair.png | drift | T-1040 |
+| person-evry | Dismiss · padding | 1px 6px | 0px | shots/person-evry-light-pair.png | drift | T-1040 |
+| person-evry | Dismiss icon · x | 1362 | 1364 | shots/person-evry-light-pair.png | drift | T-1040 |
+| person-evry | Dismiss icon · y | 52.5 | 41 | shots/person-evry-light-pair.png | drift | T-1040 |
 | meetings | Messages position | Communication · third rail slot | Fourth Main link | shots/meetings-light-pair.png | drift | T-1038 |
 | meetings | Rail order | Intelligence before Launch | Launch before Intelligence | shots/meetings-light-pair.png | drift | T-1038 |
 | meetings | Next meeting | Right third with avatar stack | Full-width first card | shots/meetings-light-pair.png | drift | T-1040 |
@@ -1036,6 +1351,31 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | meetings | First content surface · gap | normal | 16px 32px | shots/meetings-light-pair.png | drift | T-1037 |
 | meetings | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/meetings-dark-pair.png | drift | T-1038 |
 | meetings | Upcoming · ink | rgb(238, 240, 244) | rgb(177, 183, 194) | shots/meetings-dark-pair.png | drift | T-1037 |
+| meetings | Launch control icon · y | 398 | 365.5 | shots/meetings-light-pair.png | drift | T-1038 |
+| meetings | Plant Intelligence control icon · y | 346 | 417.5 | shots/meetings-light-pair.png | drift | T-1038 |
+| meetings | Documents control icon · y | 502 | 469.5 | shots/meetings-light-pair.png | drift | T-1038 |
+| meetings | Light mode control · padding | 1px 6px | 0px | shots/meetings-light-pair.png | drift | T-1038 |
+| meetings | Dark mode control · padding | 1px 6px | 0px | shots/meetings-light-pair.png | drift | T-1038 |
+| meetings | Page title · width | 317.8 | 985.6 | shots/meetings-light-pair.png | drift | T-1038 |
+| meetings | All meetings · y | 460.6 | 784.6 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | All meetings · width | 730.5 | 461.1 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | All types · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/meetings-light-pair.png | drift | T-1037 |
+| meetings | Meeting · y | 522.6 | 844.6 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Meeting · width | 321.8 | 269.2 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Meeting · height | 31.8 | 31.6 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Meeting · line height | 18.85px | 18.5714px | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · x | 1114.3 | 1266.5 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · y | 522.6 | 784.6 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · width | 195.2 | 103.5 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · height | 31.8 | 40 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · ink | rgb(102, 108, 120) | rgb(24, 29, 25) | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · size | 13px | 14px | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · weight | 400 | 500 | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · line height | 18.85px | 20.3px | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · padding | 0px 14px 12px | 0px 14px | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | Status · gap | normal | 8px | shots/meetings-light-pair.png | drift | T-1040 |
+| meetings | All meetings · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/meetings-dark-pair.png | drift | T-1040 |
+| meetings | Status · ink | rgb(138, 145, 158) | rgb(238, 240, 244) | shots/meetings-dark-pair.png | drift | T-1040 |
 | upcoming | Messages position | Communication · third rail slot | Fourth Main link | shots/upcoming-light-pair.png | drift | T-1038 |
 | upcoming | Rail order | Intelligence before Launch | Launch before Intelligence | shots/upcoming-light-pair.png | drift | T-1038 |
 | upcoming | Next meeting | Right third with avatar stack | Full-width first card | shots/upcoming-light-pair.png | drift | T-1040 |
@@ -1122,6 +1462,32 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | upcoming | First content surface · height | 195.2 | 138.2 | shots/upcoming-light-pair.png | drift | T-1037 |
 | upcoming | First content surface · gap | normal | 16px 32px | shots/upcoming-light-pair.png | drift | T-1037 |
 | upcoming | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/upcoming-dark-pair.png | drift | T-1038 |
+| upcoming | Launch control icon · y | 398 | 365.5 | shots/upcoming-light-pair.png | drift | T-1038 |
+| upcoming | Plant Intelligence control icon · y | 346 | 417.5 | shots/upcoming-light-pair.png | drift | T-1038 |
+| upcoming | Documents control icon · y | 502 | 469.5 | shots/upcoming-light-pair.png | drift | T-1038 |
+| upcoming | Light mode control · padding | 1px 6px | 0px | shots/upcoming-light-pair.png | drift | T-1038 |
+| upcoming | Dark mode control · padding | 1px 6px | 0px | shots/upcoming-light-pair.png | drift | T-1038 |
+| upcoming | Page title · width | 317.8 | 985.6 | shots/upcoming-light-pair.png | drift | T-1038 |
+| upcoming | All meetings · y | 460.6 | 784.6 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | All meetings · width | 730.5 | 461.1 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Upcoming · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/upcoming-light-pair.png | drift | T-1037 |
+| upcoming | All types · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/upcoming-light-pair.png | drift | T-1037 |
+| upcoming | Meeting · y | 522.6 | 844.6 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Meeting · width | 321.8 | 269.2 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Meeting · height | 31.8 | 31.6 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Meeting · line height | 18.85px | 18.5714px | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · x | 1114.3 | 1266.5 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · y | 522.6 | 784.6 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · width | 195.2 | 103.5 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · height | 31.8 | 40 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · ink | rgb(102, 108, 120) | rgb(24, 29, 25) | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · size | 13px | 14px | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · weight | 400 | 500 | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · line height | 18.85px | 20.3px | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · padding | 0px 14px 12px | 0px 14px | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | Status · gap | normal | 8px | shots/upcoming-light-pair.png | drift | T-1040 |
+| upcoming | All meetings · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/upcoming-dark-pair.png | drift | T-1040 |
+| upcoming | Status · ink | rgb(138, 145, 158) | rgb(238, 240, 244) | shots/upcoming-dark-pair.png | drift | T-1040 |
 | vision | Messages position | Communication · third rail slot | Fourth Main link | shots/vision-light-pair.png | drift | T-1038 |
 | vision | Rail order | Intelligence before Launch | Launch before Intelligence | shots/vision-light-pair.png | drift | T-1038 |
 | vision | Next meeting | Right third with avatar stack | Full-width first card | shots/vision-light-pair.png | drift | T-1040 |
@@ -1210,6 +1576,31 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | vision | First content surface · gap | normal | 16px 32px | shots/vision-light-pair.png | drift | T-1037 |
 | vision | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/vision-dark-pair.png | drift | T-1038 |
 | vision | Upcoming · ink | rgb(238, 240, 244) | rgb(177, 183, 194) | shots/vision-dark-pair.png | drift | T-1037 |
+| vision | Launch control icon · y | 398 | 365.5 | shots/vision-light-pair.png | drift | T-1038 |
+| vision | Plant Intelligence control icon · y | 346 | 417.5 | shots/vision-light-pair.png | drift | T-1038 |
+| vision | Documents control icon · y | 502 | 469.5 | shots/vision-light-pair.png | drift | T-1038 |
+| vision | Light mode control · padding | 1px 6px | 0px | shots/vision-light-pair.png | drift | T-1038 |
+| vision | Dark mode control · padding | 1px 6px | 0px | shots/vision-light-pair.png | drift | T-1038 |
+| vision | Page title · width | 317.8 | 985.6 | shots/vision-light-pair.png | drift | T-1038 |
+| vision | All meetings · y | 460.6 | 784.6 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | All meetings · width | 730.5 | 461.1 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Vision · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/vision-light-pair.png | drift | T-1037 |
+| vision | Meeting · y | 522.6 | 844.6 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Meeting · width | 321.8 | 269.2 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Meeting · height | 31.8 | 31.6 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Meeting · line height | 18.85px | 18.5714px | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · x | 1114.3 | 1266.5 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · y | 522.6 | 784.6 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · width | 195.2 | 103.5 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · height | 31.8 | 40 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · ink | rgb(102, 108, 120) | rgb(24, 29, 25) | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · size | 13px | 14px | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · weight | 400 | 500 | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · line height | 18.85px | 20.3px | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · padding | 0px 14px 12px | 0px 14px | shots/vision-light-pair.png | drift | T-1040 |
+| vision | Status · gap | normal | 8px | shots/vision-light-pair.png | drift | T-1040 |
+| vision | All meetings · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/vision-dark-pair.png | drift | T-1040 |
+| vision | Status · ink | rgb(138, 145, 158) | rgb(238, 240, 244) | shots/vision-dark-pair.png | drift | T-1040 |
 | meeting | Messages position | Communication · third rail slot | Fourth Main link | shots/meeting-light-pair.png | drift | T-1038 |
 | meeting | Rail order | Intelligence before Launch | Launch before Intelligence | shots/meeting-light-pair.png | drift | T-1038 |
 | meeting | Heading actions | Primary Start check-in | Send invites emphasized for manager | shots/meeting-light-pair.png | drift | T-1040 |
@@ -1293,13 +1684,51 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | meeting | Start check-in · fill | rgb(238, 240, 244) | rgb(33, 38, 45) | shots/meeting-dark-pair.png | drift | T-1037 |
 | meeting | Start check-in · shadow | rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px | none | shots/meeting-dark-pair.png | drift | T-1037 |
 | meeting | Start check-in · ink | rgb(17, 19, 24) | rgb(238, 240, 244) | shots/meeting-dark-pair.png | drift | T-1037 |
+| meeting | Launch control icon · y | 398 | 365.5 | shots/meeting-light-pair.png | drift | T-1038 |
+| meeting | Plant Intelligence control icon · y | 346 | 417.5 | shots/meeting-light-pair.png | drift | T-1038 |
+| meeting | Documents control icon · y | 502 | 469.5 | shots/meeting-light-pair.png | drift | T-1038 |
+| meeting | Light mode control · padding | 1px 6px | 0px | shots/meeting-light-pair.png | drift | T-1038 |
+| meeting | Dark mode control · padding | 1px 6px | 0px | shots/meeting-light-pair.png | drift | T-1038 |
+| meeting | Page title · width | 408.8 | 662.8 | shots/meeting-light-pair.png | drift | T-1038 |
+| meeting | RSVPs · y | 275.6 | 325 | shots/meeting-light-pair.png | drift | T-1040 |
+| meeting | RSVPs · width | 346.2 | 895 | shots/meeting-light-pair.png | drift | T-1040 |
+| meeting | Agenda · x | 135 | 1108 | shots/meeting-light-pair.png | drift | T-1040 |
+| meeting | Agenda · y | 626.3 | 325 | shots/meeting-light-pair.png | drift | T-1040 |
+| meeting | Agenda · width | 381.6 | 212 | shots/meeting-light-pair.png | drift | T-1040 |
+| meeting | Guest list · x | 644.6 | 135 | shots/meeting-light-pair.png | drift | T-1040 |
+| meeting | Guest list · y | 626.3 | 572.3 | shots/meeting-light-pair.png | drift | T-1040 |
+| meeting | Guest list · width | 337.2 | 563.4 | shots/meeting-light-pair.png | drift | T-1040 |
+| meeting | All · x | 1001.8 | 718.4 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | All · y | 630.3 | 576.3 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | All · width | 65.2 | 65.1 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | All · height | 34 | 30 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | All · size | 14px | 13px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | All · line height | 20.3px | 18.5714px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | All · padding | 0px 14px | 0px 12px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Yes · x | 1069.1 | 785.5 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Yes · y | 630.3 | 576.3 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Yes · width | 70.9 | 70.6 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Yes · height | 34 | 30 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Yes · size | 14px | 13px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Yes · line height | 20.3px | 18.5714px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Yes · padding | 0px 14px | 0px 12px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Pending · x | 1142 | 858.1 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Pending · y | 630.3 | 576.3 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Pending · width | 102 | 99.2 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Pending · height | 34 | 30 | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Pending · size | 14px | 13px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Pending · line height | 20.3px | 18.5714px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | Pending · padding | 0px 14px | 0px 12px | shots/meeting-light-pair.png | drift | T-1037 |
+| meeting | RSVPs · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/meeting-dark-pair.png | drift | T-1040 |
+| meeting | Agenda · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/meeting-dark-pair.png | drift | T-1040 |
+| meeting | Guest list · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/meeting-dark-pair.png | drift | T-1040 |
 | personal | Messages position | Communication · third rail slot | Fourth Main link | shots/personal-light-pair.png | drift | T-1038 |
 | personal | Rail order | Intelligence before Launch | Launch before Intelligence | shots/personal-light-pair.png | drift | T-1038 |
 | personal | Badge | Only you inline | Smaller privacy indicator | shots/personal-light-pair.png | drift | T-1037 |
 | personal | History | Immediately under privacy | Additional alert-state panel | shots/personal-light-pair.png | drift | T-1040 |
 | personal | History matrix | Colored runs beside dates | Narrower, lower matrix | shots/personal-light-pair.png | drift | T-1040 |
 | personal | Correction | Pencil at row end | Named correction controls | shots/personal-light-pair.png | drift | T-1040 |
-| personal | Note | Filled example with character count | Empty textarea and counter | shots/personal-light-pair.png | drift | T-1040 |
 | personal | Footer | Save inside shorter form | Lower action after note | shots/personal-light-pair.png | drift | T-1040 |
 | personal | History paging | Single twelve-week group | Older weeks and Newer weeks buttons | shots/personal-light-pair.png | drift | T-1040 |
 | personal | Main · x | 344.8 | 317.3 | shots/personal-light-pair.png | drift | T-1038 |
@@ -1365,13 +1794,21 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | personal | Strained 4 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/personal-dark-pair.png | drift | T-1037 |
 | personal | Strained 4 · shadow | rgb(238, 240, 244) 0px 0px 0px 1.5px inset, rgba(0, 0, 0, 0.4) 0px 1px 2px 0px, rgba(0, 0, 0, 0.45) 0px 4px 12px -4px | none | shots/personal-dark-pair.png | drift | T-1037 |
 | personal | Strained 4 · ink | rgb(238, 240, 244) | rgb(205, 210, 218) | shots/personal-dark-pair.png | drift | T-1037 |
+| personal | Launch control icon · y | 398 | 365.5 | shots/personal-light-pair.png | drift | T-1038 |
+| personal | Plant Intelligence control icon · y | 346 | 417.5 | shots/personal-light-pair.png | drift | T-1038 |
+| personal | Documents control icon · y | 502 | 469.5 | shots/personal-light-pair.png | drift | T-1038 |
+| personal | Light mode control · padding | 1px 6px | 0px | shots/personal-light-pair.png | drift | T-1038 |
+| personal | Dark mode control · padding | 1px 6px | 0px | shots/personal-light-pair.png | drift | T-1038 |
+| personal | Notifications control icon · x | 1036.7 | 1028.3 | shots/personal-light-pair.png | drift | T-1038 |
+| personal | Page title · width | 461.9 | 1293 | shots/personal-light-pair.png | drift | T-1038 |
+| personal | This week · width | 531.8 | 673.3 | shots/personal-light-pair.png | drift | T-1040 |
+| personal | This week · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/personal-dark-pair.png | drift | T-1040 |
 | correct | Messages position | Communication · third rail slot | Fourth Main link | shots/correct-light-pair.png | drift | T-1038 |
 | correct | Rail order | Intelligence before Launch | Launch before Intelligence | shots/correct-light-pair.png | drift | T-1038 |
 | correct | Badge | Only you inline | Smaller privacy indicator | shots/correct-light-pair.png | drift | T-1037 |
 | correct | History | Immediately under privacy | Additional alert-state panel | shots/correct-light-pair.png | drift | T-1040 |
 | correct | History matrix | Colored runs beside dates | Narrower, lower matrix | shots/correct-light-pair.png | drift | T-1040 |
 | correct | Correction | Pencil at row end | Named correction controls | shots/correct-light-pair.png | drift | T-1040 |
-| correct | Note | Filled example with character count | Empty textarea and counter | shots/correct-light-pair.png | drift | T-1040 |
 | correct | Footer | Save inside shorter form | Lower action after note | shots/correct-light-pair.png | drift | T-1040 |
 | correct | History paging | Single twelve-week group | Older weeks and Newer weeks buttons | shots/correct-light-pair.png | drift | T-1040 |
 | correct | Correction strip | Single-line inset | Return action below explanation | shots/correct-light-pair.png | drift | T-1040 |
@@ -1450,13 +1887,22 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | correct | Strained 4 · fill | rgb(33, 38, 45) | rgb(28, 32, 38) | shots/correct-dark-pair.png | drift | T-1037 |
 | correct | Strained 4 · shadow | none | rgb(238, 240, 244) 0px 0px 0px 1.5px inset, rgba(0, 0, 0, 0.4) 0px 1px 2px 0px, rgba(0, 0, 0, 0.45) 0px 4px 12px -4px | shots/correct-dark-pair.png | drift | T-1037 |
 | correct | Strained 4 · ink | rgb(205, 210, 218) | rgb(238, 240, 244) | shots/correct-dark-pair.png | drift | T-1037 |
+| correct | Launch control icon · y | 398 | 365.5 | shots/correct-light-pair.png | drift | T-1038 |
+| correct | Plant Intelligence control icon · y | 346 | 417.5 | shots/correct-light-pair.png | drift | T-1038 |
+| correct | Documents control icon · y | 502 | 469.5 | shots/correct-light-pair.png | drift | T-1038 |
+| correct | Light mode control · padding | 1px 6px | 0px | shots/correct-light-pair.png | drift | T-1038 |
+| correct | Dark mode control · padding | 1px 6px | 0px | shots/correct-light-pair.png | drift | T-1038 |
+| correct | Notifications control icon · x | 1036.7 | 1028.3 | shots/correct-light-pair.png | drift | T-1038 |
+| correct | Page title · width | 461.9 | 1293 | shots/correct-light-pair.png | drift | T-1038 |
+| correct | Back to this week · x | 656.9 | 173 | shots/correct-light-pair.png | drift | T-1037 |
+| correct | Back to this week · y | 293.6 | 314.2 | shots/correct-light-pair.png | drift | T-1037 |
+| correct | Back to this week · line height | 18.85px | 18.5714px | shots/correct-light-pair.png | drift | T-1037 |
 | steady | Messages position | Communication · third rail slot | Fourth Main link | shots/steady-light-pair.png | drift | T-1038 |
 | steady | Rail order | Intelligence before Launch | Launch before Intelligence | shots/steady-light-pair.png | drift | T-1038 |
 | steady | Badge | Only you inline | Smaller privacy indicator | shots/steady-light-pair.png | drift | T-1037 |
 | steady | History | Immediately under privacy | Additional alert-state panel | shots/steady-light-pair.png | drift | T-1040 |
 | steady | History matrix | Colored runs beside dates | Narrower, lower matrix | shots/steady-light-pair.png | drift | T-1040 |
 | steady | Correction | Pencil at row end | Named correction controls | shots/steady-light-pair.png | drift | T-1040 |
-| steady | Note | Filled example with character count | Empty textarea and counter | shots/steady-light-pair.png | drift | T-1040 |
 | steady | Footer | Save inside shorter form | Lower action after note | shots/steady-light-pair.png | drift | T-1040 |
 | steady | History paging | Single twelve-week group | Older weeks and Newer weeks buttons | shots/steady-light-pair.png | drift | T-1040 |
 | steady | Main · x | 344.8 | 317.3 | shots/steady-light-pair.png | drift | T-1038 |
@@ -1516,6 +1962,15 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | steady | Strained 4 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/steady-dark-pair.png | drift | T-1037 |
 | steady | Strained 4 · shadow | rgb(238, 240, 244) 0px 0px 0px 1.5px inset, rgba(0, 0, 0, 0.4) 0px 1px 2px 0px, rgba(0, 0, 0, 0.45) 0px 4px 12px -4px | none | shots/steady-dark-pair.png | drift | T-1037 |
 | steady | Strained 4 · ink | rgb(238, 240, 244) | rgb(205, 210, 218) | shots/steady-dark-pair.png | drift | T-1037 |
+| steady | Launch control icon · y | 398 | 365.5 | shots/steady-light-pair.png | drift | T-1038 |
+| steady | Plant Intelligence control icon · y | 346 | 417.5 | shots/steady-light-pair.png | drift | T-1038 |
+| steady | Documents control icon · y | 502 | 469.5 | shots/steady-light-pair.png | drift | T-1038 |
+| steady | Light mode control · padding | 1px 6px | 0px | shots/steady-light-pair.png | drift | T-1038 |
+| steady | Dark mode control · padding | 1px 6px | 0px | shots/steady-light-pair.png | drift | T-1038 |
+| steady | Notifications control icon · x | 1036.7 | 1028.3 | shots/steady-light-pair.png | drift | T-1038 |
+| steady | Page title · width | 461.9 | 1293 | shots/steady-light-pair.png | drift | T-1038 |
+| steady | This week · width | 531.8 | 673.3 | shots/steady-light-pair.png | drift | T-1040 |
+| steady | This week · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/steady-dark-pair.png | drift | T-1040 |
 | messages | Messages position | Communication · third rail slot | Fourth Main link | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Rail order | Intelligence before Launch | Launch before Intelligence | shots/messages-light-pair.png | drift | T-1038 |
 | messages | Title | Communication | Messages | shots/messages-light-pair.png | drift | T-1038 |
@@ -1570,14 +2025,17 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | messages | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/messages-dark-pair.png | drift | T-1038 |
 | messages | Templates · fill | rgb(33, 38, 45) | rgba(0, 0, 0, 0) | shots/messages-dark-pair.png | drift | T-1037 |
 | messages | Templates · ink | rgb(238, 240, 244) | rgb(177, 183, 194) | shots/messages-dark-pair.png | drift | T-1037 |
+| messages | Launch control icon · y | 398 | 365.5 | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Plant Intelligence control icon · y | 346 | 417.5 | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Documents control icon · y | 502 | 469.5 | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Light mode control · padding | 1px 6px | 0px | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Dark mode control · padding | 1px 6px | 0px | shots/messages-light-pair.png | drift | T-1038 |
+| messages | Page title · width | 531.3 | 1109.6 | shots/messages-light-pair.png | drift | T-1038 |
 | notifications | Messages position | Communication · third rail slot | Fourth Main link | shots/notifications-light-pair.png | drift | T-1038 |
 | notifications | Rail order | Intelligence before Launch | Launch before Intelligence | shots/notifications-light-pair.png | drift | T-1038 |
 | notifications | By area | Right summary panel | Unused right column | shots/notifications-light-pair.png | wiring-only | T-1040 · `readFirstPage` category and unread filters with `readMore` |
-| notifications | Pause callout | Email pause and settings link | Absent in empty feed | shots/notifications-light-pair.png | wiring-only | T-1040 · address delivery state shown in Communication, Your address |
 | notifications | Refresh | Updated just now | No timestamp | shots/notifications-light-pair.png | drift | T-1040 |
 | notifications | Filter | All and Unread | Category added | shots/notifications-light-pair.png | drift | T-1038 |
-| notifications | Feed | Time groups, colored icons and dots | Centered empty state in tested accounts | shots/notifications-light-pair.png | drift | T-1040 |
-| notifications | Mark all | Dark action | Disabled at zero unread | shots/notifications-light-pair.png | drift | T-1037 |
 | notifications | Filter caption | No category at rest | All categories shown | shots/notifications-light-pair.png | drift | T-1038 |
 | notifications | Main · x | 344.8 | 321.5 | shots/notifications-light-pair.png | drift | T-1038 |
 | notifications | Main · width | 490.3 | 586.8 | shots/notifications-light-pair.png | drift | T-1038 |
@@ -1604,10 +2062,19 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | notifications | Send feedback control · padding | 1px 6px | 0px | shots/notifications-light-pair.png | drift | T-1038 |
 | notifications | Page title · weight | 500 | 400 | shots/notifications-light-pair.png | drift | T-1038 |
 | notifications | First content surface · width | 973 | 880 | shots/notifications-light-pair.png | drift | T-1037 |
-| notifications | First content surface · height | 690.4 | 352.2 | shots/notifications-light-pair.png | drift | T-1037 |
 | notifications | First content surface · padding | 20px 18px | 26px 18px | shots/notifications-light-pair.png | drift | T-1037 |
 | notifications | First content surface · gap | normal | 8px | shots/notifications-light-pair.png | drift | T-1037 |
 | notifications | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/notifications-dark-pair.png | drift | T-1038 |
+| notifications | Launch control icon · y | 398 | 365.5 | shots/notifications-light-pair.png | drift | T-1038 |
+| notifications | Plant Intelligence control icon · y | 346 | 417.5 | shots/notifications-light-pair.png | drift | T-1038 |
+| notifications | Documents control icon · y | 502 | 469.5 | shots/notifications-light-pair.png | drift | T-1038 |
+| notifications | Light mode control · padding | 1px 6px | 0px | shots/notifications-light-pair.png | drift | T-1038 |
+| notifications | Dark mode control · padding | 1px 6px | 0px | shots/notifications-light-pair.png | drift | T-1038 |
+| notifications | Page title · width | 448.7 | 960.3 | shots/notifications-light-pair.png | drift | T-1038 |
+| notifications | All · y | 243.3 | 250.3 | shots/notifications-light-pair.png | drift | T-1037 |
+| notifications | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/notifications-light-pair.png | drift | T-1037 |
+| notifications | Unread · y | 243.3 | 250.3 | shots/notifications-light-pair.png | drift | T-1037 |
+| notifications | Unread · width | 89.8 | 101.2 | shots/notifications-light-pair.png | drift | T-1037 |
 | tasks | Messages position | Communication · third rail slot | Fourth Main link | shots/tasks-light-pair.png | drift | T-1038 |
 | tasks | Rail order | Intelligence before Launch | Launch before Intelligence | shots/tasks-light-pair.png | drift | T-1038 |
 | tasks | Scope count | Mine badge | Count outside tab | shots/tasks-light-pair.png | wiring-only | T-1040 · task `topLevelTotal` |
@@ -1616,7 +2083,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tasks | Priority | No visible picker | Separate filter | shots/tasks-light-pair.png | drift | T-1038 |
 | tasks | Status | No visible chip | Highlighted removable status | shots/tasks-light-pair.png | drift | T-1038 |
 | tasks | Sort | Due date | Explicit sort control | shots/tasks-light-pair.png | drift | T-1040 |
-| tasks | Rows | Due buckets with initials at right | Upcoming group or empty result | shots/tasks-light-pair.png | drift | T-1040 |
 | tasks | Follow-up alert | Warm gradient and handoff | Separate Follow-ups entry | shots/tasks-light-pair.png | wiring-only | T-1040 · follow-up queue and task `byDue.overdue` |
 | tasks | Return comparison | Late calls halve returns | No causal statement | shots/tasks-light-pair.png | not built yet | Deferred · No validated attribution model for this claim |
 | tasks | Weekly progress | Ring by work type | Counts by status | shots/tasks-light-pair.png | wiring-only | T-1040 · task category, due date and completion state |
@@ -1652,6 +2118,16 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tasks | First content surface · padding | 20px 18px | 26px 18px | shots/tasks-light-pair.png | drift | T-1037 |
 | tasks | First content surface · gap | normal | 8px | shots/tasks-light-pair.png | drift | T-1037 |
 | tasks | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/tasks-dark-pair.png | drift | T-1038 |
+| tasks | Launch control icon · y | 398 | 365.5 | shots/tasks-light-pair.png | drift | T-1038 |
+| tasks | Plant Intelligence control icon · y | 346 | 417.5 | shots/tasks-light-pair.png | drift | T-1038 |
+| tasks | Documents control icon · y | 502 | 469.5 | shots/tasks-light-pair.png | drift | T-1038 |
+| tasks | Light mode control · padding | 1px 6px | 0px | shots/tasks-light-pair.png | drift | T-1038 |
+| tasks | Dark mode control · padding | 1px 6px | 0px | shots/tasks-light-pair.png | drift | T-1038 |
+| tasks | Page title · width | 306 | 704.5 | shots/tasks-light-pair.png | drift | T-1038 |
+| tasks | Mine · x | 999.1 | 838.5 | shots/tasks-light-pair.png | drift | T-1037 |
+| tasks | Mine · width | 78.5 | 59.8 | shots/tasks-light-pair.png | drift | T-1037 |
+| tasks | Mine · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/tasks-light-pair.png | drift | T-1037 |
+| tasks | All · x | 1214.4 | 900.3 | shots/tasks-light-pair.png | drift | T-1037 |
 | selected | Messages position | Communication · third rail slot | Fourth Main link | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Rail order | Intelligence before Launch | Launch before Intelligence | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Scope count | Mine badge | Count outside tab | shots/selected-light-pair.png | wiring-only | T-1040 · task `topLevelTotal` |
@@ -1660,7 +2136,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | selected | Priority | No visible picker | Separate filter | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Status | No visible chip | Highlighted removable status | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Sort | Due date | Explicit sort control | shots/selected-light-pair.png | drift | T-1040 |
-| selected | Rows | Due buckets with initials at right | Upcoming group or empty result | shots/selected-light-pair.png | drift | T-1040 |
 | selected | Follow-up alert | Warm gradient and handoff | Separate Follow-ups entry | shots/selected-light-pair.png | wiring-only | T-1040 · follow-up queue and task `byDue.overdue` |
 | selected | Return comparison | Late calls halve returns | No causal statement | shots/selected-light-pair.png | not built yet | Deferred · No validated attribution model for this claim |
 | selected | Weekly progress | Ring by work type | Counts by status | shots/selected-light-pair.png | wiring-only | T-1040 · task category, due date and completion state |
@@ -1668,7 +2143,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | selected | Phase checklist | Preview and add panel | Header opens checklist chooser | shots/selected-light-pair.png | drift | T-1040 |
 | selected | Linked filter | No standalone picker | Linked to before Team | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Team filter | No standalone picker | Dedicated Team picker | shots/selected-light-pair.png | drift | T-1038 |
-| selected | Selection controls | Reassign beside Complete and Reschedule | Only Complete and Reschedule | shots/selected-light-pair.png | drift | T-1040 |
 | selected | Main · x | 344.8 | 321.5 | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Main · width | 490.3 | 586.8 | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Main · gap | 2px | normal | shots/selected-light-pair.png | drift | T-1038 |
@@ -1697,6 +2171,16 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | selected | First content surface · padding | 20px 18px | 26px 18px | shots/selected-light-pair.png | drift | T-1037 |
 | selected | First content surface · gap | normal | 8px | shots/selected-light-pair.png | drift | T-1037 |
 | selected | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/selected-dark-pair.png | drift | T-1038 |
+| selected | Launch control icon · y | 398 | 365.5 | shots/selected-light-pair.png | drift | T-1038 |
+| selected | Plant Intelligence control icon · y | 346 | 417.5 | shots/selected-light-pair.png | drift | T-1038 |
+| selected | Documents control icon · y | 502 | 469.5 | shots/selected-light-pair.png | drift | T-1038 |
+| selected | Light mode control · padding | 1px 6px | 0px | shots/selected-light-pair.png | drift | T-1038 |
+| selected | Dark mode control · padding | 1px 6px | 0px | shots/selected-light-pair.png | drift | T-1038 |
+| selected | Page title · width | 306 | 704.5 | shots/selected-light-pair.png | drift | T-1038 |
+| selected | Mine · x | 999.1 | 838.5 | shots/selected-light-pair.png | drift | T-1037 |
+| selected | Mine · width | 78.5 | 59.8 | shots/selected-light-pair.png | drift | T-1037 |
+| selected | Mine · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/selected-light-pair.png | drift | T-1037 |
+| selected | All · x | 1214.4 | 900.3 | shots/selected-light-pair.png | drift | T-1037 |
 | ministries | Messages position | Communication · third rail slot | Fourth Main link | shots/ministries-light-pair.png | drift | T-1038 |
 | ministries | Rail order | Intelligence before Launch | Launch before Intelligence | shots/ministries-light-pair.png | drift | T-1038 |
 | ministries | Mode | Teams and Org chart | Ministries and Organization view | shots/ministries-light-pair.png | drift | T-1038 |
@@ -1735,6 +2219,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | ministries | First content surface · width | 404.2 | 397.8 | shots/ministries-light-pair.png | drift | T-1037 |
 | ministries | First content surface · height | 281.6 | 160.9 | shots/ministries-light-pair.png | drift | T-1037 |
 | ministries | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/ministries-dark-pair.png | drift | T-1038 |
+| ministries | Launch control icon · y | 398 | 365.5 | shots/ministries-light-pair.png | drift | T-1038 |
+| ministries | Plant Intelligence control icon · y | 346 | 417.5 | shots/ministries-light-pair.png | drift | T-1038 |
+| ministries | Documents control icon · y | 502 | 469.5 | shots/ministries-light-pair.png | drift | T-1038 |
+| ministries | Light mode control · padding | 1px 6px | 0px | shots/ministries-light-pair.png | drift | T-1038 |
+| ministries | Dark mode control · padding | 1px 6px | 0px | shots/ministries-light-pair.png | drift | T-1038 |
+| ministries | Page title · width | 394.2 | 584 | shots/ministries-light-pair.png | drift | T-1038 |
 | team | Messages position | Communication · third rail slot | Fourth Main link | shots/team-light-pair.png | drift | T-1038 |
 | team | Rail order | Intelligence before Launch | Launch before Intelligence | shots/team-light-pair.png | drift | T-1038 |
 | team | Identity | Large tinted music icon | Smaller neutral mark | shots/team-light-pair.png | drift | T-1037 |
@@ -1743,13 +2233,11 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | team | Chart | Tab | Organization card | shots/team-light-pair.png | drift | T-1040 |
 | team | People | Integrated role assignments | Separate tab | shots/team-light-pair.png | drift | T-1040 |
 | team | History | No tab | Separate tab | shots/team-light-pair.png | drift | T-1040 |
-| team | Roles | Two-column assignment tiles | Empty roles prompt | shots/team-light-pair.png | drift | T-1040 |
 | team | Training | Matrix below roles | Separate Training tab | shots/team-light-pair.png | drift | T-1040 |
 | team | Team health | Rings in sidebar | Leader and Meetings panels | shots/team-light-pair.png | drift | T-1040 |
 | team | Responsibilities | Sidebar list | Separate tab | shots/team-light-pair.png | drift | T-1040 |
 | team | Documents | No upper sidebar link | Dedicated panel | shots/team-light-pair.png | drift | T-1040 |
 | team | Ministry glyph | 28px | 20px | shots/team-light-pair.png | drift | T-1037 |
-| team | Create affordance | Add member | Appoint leader and Add role | shots/team-light-pair.png | drift | T-1040 |
 | team | Main · x | 344.8 | 321.5 | shots/team-light-pair.png | drift | T-1038 |
 | team | Main · width | 490.3 | 586.8 | shots/team-light-pair.png | drift | T-1038 |
 | team | Main · gap | 2px | normal | shots/team-light-pair.png | drift | T-1038 |
@@ -1783,8 +2271,41 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | team | Training · y | 236 | 242.3 | shots/team-light-pair.png | drift | T-1037 |
 | team | Training · height | 33.8 | 34 | shots/team-light-pair.png | drift | T-1037 |
 | team | First content surface · y | 292.8 | 300.3 | shots/team-light-pair.png | drift | T-1037 |
-| team | First content surface · height | 409.3 | 400.2 | shots/team-light-pair.png | drift | T-1037 |
 | team | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-dark-pair.png | drift | T-1038 |
+| team | Launch control icon · y | 398 | 365.5 | shots/team-light-pair.png | drift | T-1038 |
+| team | Plant Intelligence control icon · y | 346 | 417.5 | shots/team-light-pair.png | drift | T-1038 |
+| team | Documents control icon · y | 502 | 469.5 | shots/team-light-pair.png | drift | T-1038 |
+| team | Light mode control · padding | 1px 6px | 0px | shots/team-light-pair.png | drift | T-1038 |
+| team | Dark mode control · padding | 1px 6px | 0px | shots/team-light-pair.png | drift | T-1038 |
+| team | Page title · width | 140.6 | 916.4 | shots/team-light-pair.png | drift | T-1038 |
+| team | Plan team meeting · x | 1040.8 | 1098.4 | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting · y | 152.2 | 711.8 | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting · width | 193.7 | 162.3 | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting · height | 44 | 34 | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting · size | 15px | 13px | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting · line height | 21.75px | 18.5714px | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting · padding | 0px 18px | 0px 12px | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting icon · x | 1058.8 | 1110.4 | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting icon · y | 165.2 | 720.8 | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting icon · width | 18 | 16 | shots/team-light-pair.png | drift | T-1037 |
+| team | Plan team meeting icon · height | 18 | 16 | shots/team-light-pair.png | drift | T-1037 |
+| team | Responsibilities · x | 198.9 | 197.3 | shots/team-light-pair.png | drift | T-1037 |
+| team | Responsibilities · y | 236 | 242.3 | shots/team-light-pair.png | drift | T-1037 |
+| team | Responsibilities · width | 140 | 110.5 | shots/team-light-pair.png | drift | T-1037 |
+| team | Responsibilities · height | 33.8 | 34 | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · x | 446.5 | 989 | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · y | 236 | 452 | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · width | 64.8 | 381 | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · height | 33.8 | 21.6 | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · ink | rgb(102, 108, 120) | rgb(24, 29, 25) | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · family | "DM Sans" | "DM Serif Text" | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · size | 15px | 18px | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · weight | 500 | 400 | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · line height | 21.75px | 21.6px | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · tracking | normal | -0.36px | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · padding | 0px 0px 12px | 0px | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · gap | 8px | normal | shots/team-light-pair.png | drift | T-1037 |
+| team | Meetings · ink | rgb(138, 145, 158) | rgb(238, 240, 244) | shots/team-dark-pair.png | drift | T-1037 |
 | review | Messages position | Communication · third rail slot | Fourth Main link | shots/review-light-pair.png | drift | T-1038 |
 | review | Rail order | Intelligence before Launch | Launch before Intelligence | shots/review-light-pair.png | drift | T-1038 |
 | review | File | Name and count | Name and short count line | shots/review-light-pair.png | drift | T-1040 |
@@ -1793,9 +2314,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | review | Review index | Step three | Step two | shots/review-light-pair.png | drift | T-1040 |
 | review | Fourth tile | Empty rows | Rows in file | shots/review-light-pair.png | drift | T-1040 |
 | review | Invalid rows | Errors segment | Need a fix | shots/review-light-pair.png | drift | T-1040 |
-| review | Default selection | Duplicates highlighted | All when sample clean | shots/review-light-pair.png | drift | T-1040 |
-| review | Matching record | Avatar and reason | No match for sample | shots/review-light-pair.png | drift | T-1040 |
-| review | Row actions | Merge, Add new, Skip | Add new and Skip | shots/review-light-pair.png | drift | T-1040 |
 | review | Step marker corners | Round number markers | Rectangular steps with active fill | shots/review-light-pair.png | drift | T-1037 |
 | review | Main · x | 344.8 | 321.5 | shots/review-light-pair.png | drift | T-1038 |
 | review | Main · width | 490.3 | 586.8 | shots/review-light-pair.png | drift | T-1038 |
@@ -1828,7 +2346,36 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | review | First content surface · width | 308.3 | 311.3 | shots/review-light-pair.png | drift | T-1037 |
 | review | First content surface · height | 139.1 | 138.9 | shots/review-light-pair.png | drift | T-1037 |
 | review | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/review-dark-pair.png | drift | T-1038 |
-| history-evry | History | Dated conversations and status | Empty message | shots/history-evry-light-pair.png | drift | T-1040 |
+| review | Launch control icon · y | 398 | 365.5 | shots/review-light-pair.png | drift | T-1038 |
+| review | Plant Intelligence control icon · y | 346 | 417.5 | shots/review-light-pair.png | drift | T-1038 |
+| review | Documents control icon · y | 502 | 469.5 | shots/review-light-pair.png | drift | T-1038 |
+| review | Light mode control · padding | 1px 6px | 0px | shots/review-light-pair.png | drift | T-1038 |
+| review | Dark mode control · padding | 1px 6px | 0px | shots/review-light-pair.png | drift | T-1038 |
+| review | Page title · width | 314.5 | 952.4 | shots/review-light-pair.png | drift | T-1038 |
+| review | Rows to check · y | 502.8 | 504.5 | shots/review-light-pair.png | drift | T-1040 |
+| review | Rows to check · width | 951.5 | 916.5 | shots/review-light-pair.png | drift | T-1040 |
+| review | Rows to check · height | 26.4 | 31.9 | shots/review-light-pair.png | drift | T-1040 |
+| review | Rows to check · line height | 26.4px | 31.9px | shots/review-light-pair.png | drift | T-1040 |
+| review | Duplicates · x | 1106.5 | 1071.5 | shots/review-light-pair.png | drift | T-1037 |
+| review | Duplicates · y | 506.8 | 508.5 | shots/review-light-pair.png | drift | T-1037 |
+| review | Duplicates · width | 110.6 | 115 | shots/review-light-pair.png | drift | T-1037 |
+| review | Duplicates · height | 34 | 30 | shots/review-light-pair.png | drift | T-1037 |
+| review | Duplicates · ink | rgb(24, 29, 25) | rgb(77, 83, 97) | shots/review-light-pair.png | drift | T-1037 |
+| review | Duplicates · size | 14px | 13px | shots/review-light-pair.png | drift | T-1037 |
+| review | Duplicates · line height | 20.3px | 18.5714px | shots/review-light-pair.png | drift | T-1037 |
+| review | Duplicates · padding | 0px 14px | 0px 12px | shots/review-light-pair.png | drift | T-1037 |
+| review | All · x | 1300.8 | 1300.9 | shots/review-light-pair.png | drift | T-1037 |
+| review | All · y | 506.8 | 508.5 | shots/review-light-pair.png | drift | T-1037 |
+| review | All · width | 65.2 | 65.1 | shots/review-light-pair.png | drift | T-1037 |
+| review | All · height | 34 | 30 | shots/review-light-pair.png | drift | T-1037 |
+| review | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/review-light-pair.png | drift | T-1037 |
+| review | All · ink | rgb(77, 83, 97) | rgb(24, 29, 25) | shots/review-light-pair.png | drift | T-1037 |
+| review | All · size | 14px | 13px | shots/review-light-pair.png | drift | T-1037 |
+| review | All · line height | 20.3px | 18.5714px | shots/review-light-pair.png | drift | T-1037 |
+| review | All · padding | 0px 14px | 0px 12px | shots/review-light-pair.png | drift | T-1037 |
+| review | Rows to check · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/review-dark-pair.png | drift | T-1040 |
+| review | Duplicates · ink | rgb(238, 240, 244) | rgb(177, 183, 194) | shots/review-dark-pair.png | drift | T-1037 |
+| review | All · ink | rgb(177, 183, 194) | rgb(238, 240, 244) | shots/review-dark-pair.png | drift | T-1037 |
 | history-evry | Search | No field | Conversation search | shots/history-evry-light-pair.png | drift | T-1040 |
 | history-evry | Header inset | 20px from top | 12px from top | shots/history-evry-light-pair.png | drift | T-1040 |
 | history-evry | Overlay · x | 845 | 853 | shots/history-evry-light-pair.png | drift | T-1040 |
@@ -1839,6 +2386,16 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | history-evry | Overlay · fill | rgb(22, 26, 31) | rgb(28, 32, 38) | shots/history-evry-dark-pair.png | drift | T-1040 |
 | history-evry | Overlay · shadow | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset | rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px | shots/history-evry-dark-pair.png | drift | T-1040 |
 | history-evry | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/history-evry-dark-pair.png | drift | T-1040 |
+| history-evry | Dismiss · x | 1353 | 1355 | shots/history-evry-light-pair.png | drift | T-1040 |
+| history-evry | Dismiss · y | 43.5 | 32 | shots/history-evry-light-pair.png | drift | T-1040 |
+| history-evry | Dismiss · padding | 1px 6px | 0px | shots/history-evry-light-pair.png | drift | T-1040 |
+| history-evry | Dismiss icon · x | 1362 | 1364 | shots/history-evry-light-pair.png | drift | T-1040 |
+| history-evry | Dismiss icon · y | 52.5 | 41 | shots/history-evry-light-pair.png | drift | T-1040 |
+| history-evry | New chat · x | 1281.3 | 1283.3 | shots/history-evry-light-pair.png | drift | T-1037 |
+| history-evry | New chat · y | 111.9 | 121.6 | shots/history-evry-light-pair.png | drift | T-1037 |
+| history-evry | New chat · line height | 18.85px | 18.5714px | shots/history-evry-light-pair.png | drift | T-1037 |
+| history-evry | New chat icon · x | 1293.3 | 1295.3 | shots/history-evry-light-pair.png | drift | T-1037 |
+| history-evry | New chat icon · y | 120.9 | 130.6 | shots/history-evry-light-pair.png | drift | T-1037 |
 | first | Messages position | Communication · third rail slot | Fourth Main link | shots/first-light-pair.png | drift | T-1038 |
 | first | Rail order | Intelligence before Launch | Launch before Intelligence | shots/first-light-pair.png | drift | T-1038 |
 | first | Empty illustration | Small gray tile | Larger icon with reduced top space | shots/first-light-pair.png | drift | T-1040 |
@@ -1872,6 +2429,31 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | first | Page title · weight | 500 | 400 | shots/first-light-pair.png | drift | T-1038 |
 | first | First content surface · height | 458.7 | 376.5 | shots/first-light-pair.png | drift | T-1037 |
 | first | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/first-dark-pair.png | drift | T-1038 |
+| first | Launch control icon · y | 398 | 365.5 | shots/first-light-pair.png | drift | T-1038 |
+| first | Plant Intelligence control icon · y | 346 | 417.5 | shots/first-light-pair.png | drift | T-1038 |
+| first | Documents control icon · y | 502 | 469.5 | shots/first-light-pair.png | drift | T-1038 |
+| first | Light mode control · padding | 1px 6px | 0px | shots/first-light-pair.png | drift | T-1038 |
+| first | Dark mode control · padding | 1px 6px | 0px | shots/first-light-pair.png | drift | T-1038 |
+| first | Notifications control icon · x | 1036.7 | 1033.2 | shots/first-light-pair.png | drift | T-1038 |
+| first | Search control · x | 976.7 | 973.2 | shots/first-light-pair.png | drift | T-1038 |
+| first | Search control · padding | 1px 6px | 0px | shots/first-light-pair.png | drift | T-1038 |
+| first | Search control icon · x | 986.7 | 983.2 | shots/first-light-pair.png | drift | T-1038 |
+| first | Account · x | 1206.2 | 1202.8 | shots/first-light-pair.png | drift | T-1038 |
+| first | Account · width | 194.8 | 198.3 | shots/first-light-pair.png | drift | T-1038 |
+| first | Account avatar · x | 1216.2 | 1212.8 | shots/first-light-pair.png | drift | T-1038 |
+| first | Page title · width | 332.9 | 971.9 | shots/first-light-pair.png | drift | T-1038 |
+| first | No people yet · x | 690 | 701.4 | shots/first-light-pair.png | drift | T-1040 |
+| first | No people yet · y | 389.3 | 373.3 | shots/first-light-pair.png | drift | T-1040 |
+| first | No people yet · width | 125 | 102.3 | shots/first-light-pair.png | drift | T-1040 |
+| first | No people yet · height | 26.4 | 21.6 | shots/first-light-pair.png | drift | T-1040 |
+| first | No people yet · size | 22px | 18px | shots/first-light-pair.png | drift | T-1040 |
+| first | No people yet · line height | 26.4px | 21.6px | shots/first-light-pair.png | drift | T-1040 |
+| first | No people yet · tracking | -0.44px | -0.36px | shots/first-light-pair.png | drift | T-1040 |
+| first | Import a spreadsheet · y | 508.6 | 483.8 | shots/first-light-pair.png | drift | T-1040 |
+| first | Import a spreadsheet icon · y | 521.6 | 496.8 | shots/first-light-pair.png | drift | T-1040 |
+| first | Add a person · y | 508.6 | 483.8 | shots/first-light-pair.png | drift | T-1037 |
+| first | Add a person icon · y | 521.6 | 496.8 | shots/first-light-pair.png | drift | T-1037 |
+| first | No people yet · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/first-dark-pair.png | drift | T-1040 |
 | maria | Messages position | Communication · third rail slot | Fourth Main link | shots/maria-light-pair.png | drift | T-1038 |
 | maria | Rail order | Intelligence before Launch | Launch before Intelligence | shots/maria-light-pair.png | drift | T-1038 |
 | maria | Avatar | Colored ring | Neutral circle with photo affordance for managers | shots/maria-light-pair.png | drift | T-1037 |
@@ -1923,6 +2505,30 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | maria | Breadcrumb chevron · width | 14 | 16 | shots/maria-light-pair.png | drift | T-1037 |
 | maria | Breadcrumb chevron · height | 14 | 16 | shots/maria-light-pair.png | drift | T-1037 |
 | maria | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/maria-dark-pair.png | drift | T-1038 |
+| maria | Launch control icon · y | 398 | 365.5 | shots/maria-light-pair.png | drift | T-1038 |
+| maria | Plant Intelligence control icon · y | 346 | 417.5 | shots/maria-light-pair.png | drift | T-1038 |
+| maria | Documents control icon · y | 502 | 469.5 | shots/maria-light-pair.png | drift | T-1038 |
+| maria | Light mode control · padding | 1px 6px | 0px | shots/maria-light-pair.png | drift | T-1038 |
+| maria | Dark mode control · padding | 1px 6px | 0px | shots/maria-light-pair.png | drift | T-1038 |
+| maria | Interview · y | 527.4 | 351 | shots/maria-light-pair.png | drift | T-1040 |
+| maria | Interview · width | 202.9 | 73.3 | shots/maria-light-pair.png | drift | T-1040 |
+| maria | Interview · height | 26.4 | 21.6 | shots/maria-light-pair.png | drift | T-1040 |
+| maria | Interview · size | 22px | 18px | shots/maria-light-pair.png | drift | T-1040 |
+| maria | Interview · line height | 26.4px | 21.6px | shots/maria-light-pair.png | drift | T-1040 |
+| maria | Interview · tracking | -0.44px | -0.36px | shots/maria-light-pair.png | drift | T-1040 |
+| maria | Record commitment · x | 984 | 135 | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Record commitment · y | 449.3 | 701.9 | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Record commitment · fill | rgb(24, 29, 25) | rgb(237, 240, 244) | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Record commitment · shadow | rgba(24, 29, 25, 0.6) 0px 8px 18px -10px | none | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Record commitment · ink | rgb(246, 240, 233) | rgb(24, 29, 25) | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Record commitment · line height | 18.85px | 18.5714px | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Record commitment icon · x | 1130.5 | 147 | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Record commitment icon · y | 458.3 | 710.9 | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Record commitment icon · ink | rgb(246, 240, 233) | rgb(24, 29, 25) | shots/maria-light-pair.png | drift | T-1037 |
+| maria | Interview · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/maria-dark-pair.png | drift | T-1040 |
+| maria | Record commitment · fill | rgb(24, 29, 25) | rgb(33, 38, 45) | shots/maria-dark-pair.png | drift | T-1037 |
+| maria | Record commitment · ink | rgb(246, 240, 233) | rgb(238, 240, 244) | shots/maria-dark-pair.png | drift | T-1037 |
+| maria | Record commitment icon · ink | rgb(246, 240, 233) | rgb(238, 240, 244) | shots/maria-dark-pair.png | drift | T-1037 |
 | vision-detail | Messages position | Communication · third rail slot | Fourth Main link | shots/vision-detail-light-pair.png | drift | T-1038 |
 | vision-detail | Rail order | Intelligence before Launch | Launch before Intelligence | shots/vision-detail-light-pair.png | drift | T-1038 |
 | vision-detail | Heading actions | Primary Start check-in | Send invites emphasized for manager | shots/vision-detail-light-pair.png | drift | T-1040 |
@@ -2007,6 +2613,45 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | vision-detail | Start check-in · fill | rgb(238, 240, 244) | rgb(33, 38, 45) | shots/vision-detail-dark-pair.png | drift | T-1037 |
 | vision-detail | Start check-in · shadow | rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px | none | shots/vision-detail-dark-pair.png | drift | T-1037 |
 | vision-detail | Start check-in · ink | rgb(17, 19, 24) | rgb(238, 240, 244) | shots/vision-detail-dark-pair.png | drift | T-1037 |
+| vision-detail | Launch control icon · y | 398 | 365.5 | shots/vision-detail-light-pair.png | drift | T-1038 |
+| vision-detail | Plant Intelligence control icon · y | 346 | 417.5 | shots/vision-detail-light-pair.png | drift | T-1038 |
+| vision-detail | Documents control icon · y | 502 | 469.5 | shots/vision-detail-light-pair.png | drift | T-1038 |
+| vision-detail | Light mode control · padding | 1px 6px | 0px | shots/vision-detail-light-pair.png | drift | T-1038 |
+| vision-detail | Dark mode control · padding | 1px 6px | 0px | shots/vision-detail-light-pair.png | drift | T-1038 |
+| vision-detail | Page title · width | 408.8 | 662.8 | shots/vision-detail-light-pair.png | drift | T-1038 |
+| vision-detail | RSVPs · y | 275.6 | 352.8 | shots/vision-detail-light-pair.png | drift | T-1040 |
+| vision-detail | RSVPs · width | 346.2 | 895 | shots/vision-detail-light-pair.png | drift | T-1040 |
+| vision-detail | Agenda · x | 135 | 1108 | shots/vision-detail-light-pair.png | drift | T-1040 |
+| vision-detail | Agenda · y | 626.3 | 352.8 | shots/vision-detail-light-pair.png | drift | T-1040 |
+| vision-detail | Agenda · width | 381.6 | 212 | shots/vision-detail-light-pair.png | drift | T-1040 |
+| vision-detail | Guest list · x | 644.6 | 135 | shots/vision-detail-light-pair.png | drift | T-1040 |
+| vision-detail | Guest list · y | 626.3 | 600 | shots/vision-detail-light-pair.png | drift | T-1040 |
+| vision-detail | Guest list · width | 337.2 | 563.4 | shots/vision-detail-light-pair.png | drift | T-1040 |
+| vision-detail | All · x | 1001.8 | 718.4 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | All · y | 630.3 | 604 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | All · width | 65.2 | 65.1 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | All · height | 34 | 30 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | All · size | 14px | 13px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | All · line height | 20.3px | 18.5714px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | All · padding | 0px 14px | 0px 12px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Yes · x | 1069.1 | 785.5 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Yes · y | 630.3 | 604 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Yes · width | 70.9 | 70.6 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Yes · height | 34 | 30 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Yes · size | 14px | 13px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Yes · line height | 20.3px | 18.5714px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Yes · padding | 0px 14px | 0px 12px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Pending · x | 1142 | 858.1 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Pending · y | 630.3 | 604 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Pending · width | 102 | 99.2 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Pending · height | 34 | 30 | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Pending · size | 14px | 13px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Pending · line height | 20.3px | 18.5714px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | Pending · padding | 0px 14px | 0px 12px | shots/vision-detail-light-pair.png | drift | T-1037 |
+| vision-detail | RSVPs · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/vision-detail-dark-pair.png | drift | T-1040 |
+| vision-detail | Agenda · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/vision-detail-dark-pair.png | drift | T-1040 |
+| vision-detail | Guest list · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/vision-detail-dark-pair.png | drift | T-1040 |
 | launch-hover | Messages position | Communication · third rail slot | Fourth Main link | shots/launch-hover-light-pair.png | drift | T-1038 |
 | launch-hover | Rail order | Intelligence before Launch | Launch before Intelligence | shots/launch-hover-light-pair.png | drift | T-1038 |
 | launch-hover | Meetings hover | Third of six | Third of seven | shots/launch-hover-light-pair.png | drift | T-1038 |
@@ -2033,6 +2678,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | launch-hover | Notifications control · padding | 1px 6px | 0px | shots/launch-hover-light-pair.png | drift | T-1038 |
 | launch-hover | Guide control · padding | 1px 6px | 0px | shots/launch-hover-light-pair.png | drift | T-1038 |
 | launch-hover | Send feedback control · padding | 1px 6px | 0px | shots/launch-hover-light-pair.png | drift | T-1038 |
+| launch-hover | Launch control icon · y | 398 | 365.5 | shots/launch-hover-light-pair.png | drift | T-1038 |
+| launch-hover | Plant Intelligence control icon · y | 346 | 417.5 | shots/launch-hover-light-pair.png | drift | T-1038 |
+| launch-hover | Documents control icon · y | 502 | 469.5 | shots/launch-hover-light-pair.png | drift | T-1038 |
+| launch-hover | Light mode control · padding | 1px 6px | 0px | shots/launch-hover-light-pair.png | drift | T-1038 |
+| launch-hover | Dark mode control · padding | 1px 6px | 0px | shots/launch-hover-light-pair.png | drift | T-1038 |
+| launch-hover | Search control · padding | 1px 6px | 0px | shots/launch-hover-light-pair.png | drift | T-1038 |
 | pair | Messages position | Communication · third rail slot | Fourth Main link | shots/pair-light-pair.png | drift | T-1038 |
 | pair | Rail order | Intelligence before Launch | Launch before Intelligence | shots/pair-light-pair.png | drift | T-1038 |
 | pair | Pair navigation | Position and arrows | Back to queue | shots/pair-light-pair.png | drift | T-1040 |
@@ -2082,6 +2733,16 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | pair | First content surface · y | 248.6 | 236 | shots/pair-light-pair.png | drift | T-1037 |
 | pair | First content surface · height | 560.5 | 651.7 | shots/pair-light-pair.png | drift | T-1037 |
 | pair | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pair-dark-pair.png | drift | T-1038 |
+| pair | Launch control icon · y | 398 | 365.5 | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Plant Intelligence control icon · y | 346 | 417.5 | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Documents control icon · y | 502 | 469.5 | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Light mode control · padding | 1px 6px | 0px | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Dark mode control · padding | 1px 6px | 0px | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Notifications control icon · x | 1036.7 | 1061.5 | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Account · x | 1206.2 | 1231 | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Account · width | 194.8 | 170 | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Account avatar · x | 1216.2 | 1241 | shots/pair-light-pair.png | drift | T-1038 |
+| pair | Page title · width | 481.8 | 1293 | shots/pair-light-pair.png | drift | T-1038 |
 | review-dup | Messages position | Communication · third rail slot | Fourth Main link | shots/review-dup-light-pair.png | drift | T-1038 |
 | review-dup | Rail order | Intelligence before Launch | Launch before Intelligence | shots/review-dup-light-pair.png | drift | T-1038 |
 | review-dup | File | Name and count | Name and short count line | shots/review-dup-light-pair.png | drift | T-1040 |
@@ -2090,7 +2751,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | review-dup | Review index | Step three | Step two | shots/review-dup-light-pair.png | drift | T-1040 |
 | review-dup | Fourth tile | Empty rows | Rows in file | shots/review-dup-light-pair.png | drift | T-1040 |
 | review-dup | Invalid rows | Errors segment | Need a fix | shots/review-dup-light-pair.png | drift | T-1040 |
-| review-dup | Duplicate review body | Matching candidates with choices | Empty subset with no candidate rows | shots/review-dup-light-pair.png | drift | T-1040 |
 | review-dup | Step marker corners | Round number markers | Rectangular steps with active fill | shots/review-dup-light-pair.png | drift | T-1037 |
 | review-dup | Main · x | 344.8 | 321.5 | shots/review-dup-light-pair.png | drift | T-1038 |
 | review-dup | Main · width | 490.3 | 586.8 | shots/review-dup-light-pair.png | drift | T-1038 |
@@ -2123,6 +2783,32 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | review-dup | First content surface · width | 308.3 | 311.3 | shots/review-dup-light-pair.png | drift | T-1037 |
 | review-dup | First content surface · height | 139.1 | 138.9 | shots/review-dup-light-pair.png | drift | T-1037 |
 | review-dup | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/review-dup-dark-pair.png | drift | T-1038 |
+| review-dup | Launch control icon · y | 398 | 365.5 | shots/review-dup-light-pair.png | drift | T-1038 |
+| review-dup | Plant Intelligence control icon · y | 346 | 417.5 | shots/review-dup-light-pair.png | drift | T-1038 |
+| review-dup | Documents control icon · y | 502 | 469.5 | shots/review-dup-light-pair.png | drift | T-1038 |
+| review-dup | Light mode control · padding | 1px 6px | 0px | shots/review-dup-light-pair.png | drift | T-1038 |
+| review-dup | Dark mode control · padding | 1px 6px | 0px | shots/review-dup-light-pair.png | drift | T-1038 |
+| review-dup | Page title · width | 314.5 | 952.4 | shots/review-dup-light-pair.png | drift | T-1038 |
+| review-dup | Rows to check · y | 502.8 | 504.5 | shots/review-dup-light-pair.png | drift | T-1040 |
+| review-dup | Rows to check · width | 951.5 | 916.5 | shots/review-dup-light-pair.png | drift | T-1040 |
+| review-dup | Rows to check · height | 26.4 | 31.9 | shots/review-dup-light-pair.png | drift | T-1040 |
+| review-dup | Rows to check · line height | 26.4px | 31.9px | shots/review-dup-light-pair.png | drift | T-1040 |
+| review-dup | Duplicates · x | 1106.5 | 1071.5 | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | Duplicates · y | 506.8 | 508.5 | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | Duplicates · width | 110.6 | 115 | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | Duplicates · height | 34 | 30 | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | Duplicates · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | Duplicates · size | 14px | 13px | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | Duplicates · line height | 20.3px | 18.5714px | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | Duplicates · padding | 0px 14px | 0px 12px | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | All · x | 1300.8 | 1300.9 | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | All · y | 506.8 | 508.5 | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | All · width | 65.2 | 65.1 | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | All · height | 34 | 30 | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | All · size | 14px | 13px | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | All · line height | 20.3px | 18.5714px | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | All · padding | 0px 14px | 0px 12px | shots/review-dup-light-pair.png | drift | T-1037 |
+| review-dup | Rows to check · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/review-dup-dark-pair.png | drift | T-1040 |
 | member-tasks | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-tasks-light-pair.png | drift | T-1038 |
 | member-tasks | Access request | Ask for access button | Absent | shots/member-tasks-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-tasks | Scope count | Mine badge | Count outside tab | shots/member-tasks-light-pair.png | wiring-only | T-1040 · task `topLevelTotal` |
@@ -2131,7 +2817,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-tasks | Priority | No visible picker | Separate filter | shots/member-tasks-light-pair.png | drift | T-1038 |
 | member-tasks | Status | No visible chip | Highlighted removable status | shots/member-tasks-light-pair.png | drift | T-1038 |
 | member-tasks | Sort | Due date | Explicit sort control | shots/member-tasks-light-pair.png | drift | T-1040 |
-| member-tasks | Rows | Due buckets with initials at right | Upcoming group or empty result | shots/member-tasks-light-pair.png | drift | T-1040 |
 | member-tasks | Follow-up alert | Warm gradient and handoff | Separate Follow-ups entry | shots/member-tasks-light-pair.png | wiring-only | T-1040 · follow-up queue and task `byDue.overdue` |
 | member-tasks | Return comparison | Late calls halve returns | No causal statement | shots/member-tasks-light-pair.png | not built yet | Deferred · No validated attribution model for this claim |
 | member-tasks | Weekly progress | Ring by work type | Counts by status | shots/member-tasks-light-pair.png | wiring-only | T-1040 · task category, due date and completion state |
@@ -2166,6 +2851,21 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-tasks | First content surface · padding | 20px 18px | 26px 18px | shots/member-tasks-light-pair.png | drift | T-1037 |
 | member-tasks | First content surface · gap | normal | 8px | shots/member-tasks-light-pair.png | drift | T-1037 |
 | member-tasks | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-tasks-dark-pair.png | drift | T-1038 |
+| member-tasks | Launch control icon · y | 398 | 385 | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Documents control icon · y | 502 | 437 | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Light mode control · padding | 1px 6px | 0px | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Dark mode control · padding | 1px 6px | 0px | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Account · x | 1206.2 | 1223.6 | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Account · width | 194.8 | 177.4 | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Account avatar · x | 1216.2 | 1233.6 | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Page title · width | 306 | 1030.5 | shots/member-tasks-light-pair.png | drift | T-1038 |
+| member-tasks | Mine · x | 1274.7 | 1164.5 | shots/member-tasks-light-pair.png | drift | T-1037 |
+| member-tasks | Mine · y | 230.3 | 215.6 | shots/member-tasks-light-pair.png | drift | T-1037 |
+| member-tasks | Mine · width | 74.1 | 59.8 | shots/member-tasks-light-pair.png | drift | T-1037 |
+| member-tasks | Mine · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-tasks-light-pair.png | drift | T-1037 |
+| member-tasks | All · x | 1350.9 | 1226.3 | shots/member-tasks-light-pair.png | drift | T-1037 |
+| member-tasks | All · y | 230.3 | 215.6 | shots/member-tasks-light-pair.png | drift | T-1037 |
 | member-person | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-person-light-pair.png | drift | T-1038 |
 | member-person | Access request | Ask for access button | Absent | shots/member-person-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-person | Stage | Large chip beside name | Compact status | shots/member-person-light-pair.png | drift | T-1037 |
@@ -2206,6 +2906,15 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-person | Page title · y | 224.4 | 216.7 | shots/member-person-light-pair.png | drift | T-1038 |
 | member-person | Page title · weight | 500 | 400 | shots/member-person-light-pair.png | drift | T-1038 |
 | member-person | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-person-dark-pair.png | drift | T-1038 |
+| member-person | Launch control icon · y | 398 | 385 | shots/member-person-light-pair.png | drift | T-1038 |
+| member-person | Documents control icon · y | 502 | 437 | shots/member-person-light-pair.png | drift | T-1038 |
+| member-person | Light mode control · padding | 1px 6px | 0px | shots/member-person-light-pair.png | drift | T-1038 |
+| member-person | Dark mode control · padding | 1px 6px | 0px | shots/member-person-light-pair.png | drift | T-1038 |
+| member-person | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-person-light-pair.png | drift | T-1038 |
+| member-person | Account · x | 1206.2 | 1223.6 | shots/member-person-light-pair.png | drift | T-1038 |
+| member-person | Account · width | 194.8 | 177.4 | shots/member-person-light-pair.png | drift | T-1038 |
+| member-person | Account avatar · x | 1216.2 | 1233.6 | shots/member-person-light-pair.png | drift | T-1038 |
+| member-person | People · y | 184 | 170.3 | shots/member-person-light-pair.png | drift | T-1040 |
 | member-meetings | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-meetings-light-pair.png | drift | T-1038 |
 | member-meetings | Access request | Ask for access button | Absent | shots/member-meetings-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-meetings | Next meeting | Right third with avatar stack | Full-width first card | shots/member-meetings-light-pair.png | drift | T-1040 |
@@ -2291,6 +3000,30 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-meetings | Where · line height | 18.85px | 18.5714px | shots/member-meetings-light-pair.png | drift | T-1037 |
 | member-meetings | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-meetings-dark-pair.png | drift | T-1038 |
 | member-meetings | Upcoming · ink | rgb(238, 240, 244) | rgb(177, 183, 194) | shots/member-meetings-dark-pair.png | drift | T-1037 |
+| member-meetings | Launch control icon · y | 398 | 385 | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Documents control icon · y | 502 | 437 | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Light mode control · padding | 1px 6px | 0px | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Dark mode control · padding | 1px 6px | 0px | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Account · x | 1206.2 | 1223.6 | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Account · width | 194.8 | 177.4 | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Account avatar · x | 1216.2 | 1233.6 | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Page title · width | 317.8 | 1161.1 | shots/member-meetings-light-pair.png | drift | T-1038 |
+| member-meetings | Places icon · x | 1133.6 | 1309.1 | shots/member-meetings-light-pair.png | drift | T-1037 |
+| member-meetings | Places icon · y | 237.3 | 223.6 | shots/member-meetings-light-pair.png | drift | T-1037 |
+| member-meetings | All meetings · y | 536.6 | 465.8 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | All meetings · width | 730.5 | 461.1 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | All types · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-meetings-light-pair.png | drift | T-1037 |
+| member-meetings | Meeting · y | 598.6 | 525.8 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | Meeting · width | 321.8 | 269.2 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | Meeting · height | 31.8 | 31.6 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | Meeting · line height | 18.85px | 18.5714px | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | RSVPs · x | 874.9 | 931.2 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | RSVPs · y | 598.6 | 525.8 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | RSVPs · width | 239.4 | 159.5 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | RSVPs · height | 31.8 | 31.6 | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | RSVPs · line height | 18.85px | 18.5714px | shots/member-meetings-light-pair.png | drift | T-1040 |
+| member-meetings | All meetings · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-meetings-dark-pair.png | drift | T-1040 |
 | member-teams | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-teams-light-pair.png | drift | T-1038 |
 | member-teams | Access request | Ask for access button | Absent | shots/member-teams-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-teams | Mode | Teams and Org chart | Ministries and Organization view | shots/member-teams-light-pair.png | drift | T-1038 |
@@ -2332,6 +3065,15 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-teams | First content surface · width | 404.2 | 397.8 | shots/member-teams-light-pair.png | drift | T-1037 |
 | member-teams | First content surface · height | 281.6 | 160.9 | shots/member-teams-light-pair.png | drift | T-1037 |
 | member-teams | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-teams-dark-pair.png | drift | T-1038 |
+| member-teams | Launch control icon · y | 398 | 385 | shots/member-teams-light-pair.png | drift | T-1038 |
+| member-teams | Documents control icon · y | 502 | 437 | shots/member-teams-light-pair.png | drift | T-1038 |
+| member-teams | Light mode control · padding | 1px 6px | 0px | shots/member-teams-light-pair.png | drift | T-1038 |
+| member-teams | Dark mode control · padding | 1px 6px | 0px | shots/member-teams-light-pair.png | drift | T-1038 |
+| member-teams | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-teams-light-pair.png | drift | T-1038 |
+| member-teams | Account · x | 1206.2 | 1223.6 | shots/member-teams-light-pair.png | drift | T-1038 |
+| member-teams | Account · width | 194.8 | 177.4 | shots/member-teams-light-pair.png | drift | T-1038 |
+| member-teams | Account avatar · x | 1216.2 | 1233.6 | shots/member-teams-light-pair.png | drift | T-1038 |
+| member-teams | Page title · width | 394.2 | 978.2 | shots/member-teams-light-pair.png | drift | T-1038 |
 | hope-overview | Messages position | Communication · third rail slot | Fourth Main link | shots/hope-overview-light-pair.png | drift | T-1038 |
 | hope-overview | Rail order | Intelligence before Launch | Launch before Intelligence | shots/hope-overview-light-pair.png | drift | T-1038 |
 | hope-overview | Title | Greeting with name | Overview | shots/hope-overview-light-pair.png | drift | T-1038 |
@@ -2370,6 +3112,16 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | hope-overview | Send feedback control · padding | 1px 6px | 0px | shots/hope-overview-light-pair.png | drift | T-1038 |
 | hope-overview | Page title · weight | 500 | 400 | shots/hope-overview-light-pair.png | drift | T-1038 |
 | hope-overview | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/hope-overview-dark-pair.png | drift | T-1038 |
+| hope-overview | Launch control icon · y | 398 | 365.5 | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Plant Intelligence control icon · y | 346 | 417.5 | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Documents control icon · y | 502 | 469.5 | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Light mode control · padding | 1px 6px | 0px | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Dark mode control · padding | 1px 6px | 0px | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Notifications control icon · x | 1036.7 | 1061.5 | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Account · x | 1206.2 | 1231 | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Account · width | 194.8 | 170 | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Account avatar · x | 1216.2 | 1241 | shots/hope-overview-light-pair.png | drift | T-1038 |
+| hope-overview | Page title · width | 585 | 1293 | shots/hope-overview-light-pair.png | drift | T-1038 |
 | saved | Messages position | Communication · third rail slot | Fourth Main link | shots/saved-light-pair.png | drift | T-1038 |
 | saved | Rail order | Intelligence before Launch | Launch before Intelligence | shots/saved-light-pair.png | drift | T-1038 |
 | saved | Title | Personal greeting | Overview | shots/saved-light-pair.png | drift | T-1038 |
@@ -2417,6 +3169,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | saved | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/saved-dark-pair.png | drift | T-1038 |
 | saved | First content surface · fill | rgb(26, 241, 151) | rgb(22, 26, 31) | shots/saved-dark-pair.png | drift | T-1037 |
 | saved | First content surface · shadow | rgba(0, 0, 0, 0.6) 0px 18px 36px -24px | rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px | shots/saved-dark-pair.png | drift | T-1037 |
+| saved | Launch control icon · y | 398 | 365.5 | shots/saved-light-pair.png | drift | T-1038 |
+| saved | Plant Intelligence control icon · y | 346 | 417.5 | shots/saved-light-pair.png | drift | T-1038 |
+| saved | Documents control icon · y | 502 | 469.5 | shots/saved-light-pair.png | drift | T-1038 |
+| saved | Light mode control · padding | 1px 6px | 0px | shots/saved-light-pair.png | drift | T-1038 |
+| saved | Dark mode control · padding | 1px 6px | 0px | shots/saved-light-pair.png | drift | T-1038 |
+| saved | Page title · width | 585 | 1293 | shots/saved-light-pair.png | drift | T-1038 |
 | pair-reverse | Messages position | Communication · third rail slot | Fourth Main link | shots/pair-reverse-light-pair.png | drift | T-1038 |
 | pair-reverse | Rail order | Intelligence before Launch | Launch before Intelligence | shots/pair-reverse-light-pair.png | drift | T-1038 |
 | pair-reverse | Pair navigation | Position and arrows | Back to queue | shots/pair-reverse-light-pair.png | drift | T-1040 |
@@ -2466,14 +3224,21 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | pair-reverse | First content surface · y | 248.6 | 236 | shots/pair-reverse-light-pair.png | drift | T-1037 |
 | pair-reverse | First content surface · height | 560.5 | 651.7 | shots/pair-reverse-light-pair.png | drift | T-1037 |
 | pair-reverse | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pair-reverse-dark-pair.png | drift | T-1038 |
+| pair-reverse | Launch control icon · y | 398 | 365.5 | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Plant Intelligence control icon · y | 346 | 417.5 | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Documents control icon · y | 502 | 469.5 | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Light mode control · padding | 1px 6px | 0px | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Dark mode control · padding | 1px 6px | 0px | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Notifications control icon · x | 1036.7 | 1061.5 | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Account · x | 1206.2 | 1231 | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Account · width | 194.8 | 170 | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Account avatar · x | 1216.2 | 1241 | shots/pair-reverse-light-pair.png | drift | T-1038 |
+| pair-reverse | Page title · width | 481.8 | 1293 | shots/pair-reverse-light-pair.png | drift | T-1038 |
 | notices-member | Rail order | Intelligence before Launch | Launch without Intelligence | shots/notices-member-light-pair.png | drift | T-1038 |
 | notices-member | Access request | Ask for access button | Absent | shots/notices-member-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | notices-member | By area | Right summary panel | Unused right column | shots/notices-member-light-pair.png | wiring-only | T-1040 · `readFirstPage` category and unread filters with `readMore` |
-| notices-member | Pause callout | Email pause and settings link | Absent in empty feed | shots/notices-member-light-pair.png | wiring-only | T-1040 · address delivery state shown in Communication, Your address |
 | notices-member | Refresh | Updated just now | No timestamp | shots/notices-member-light-pair.png | drift | T-1040 |
 | notices-member | Filter | All and Unread | Category added | shots/notices-member-light-pair.png | drift | T-1038 |
-| notices-member | Feed | Time groups, colored icons and dots | Centered empty state in tested accounts | shots/notices-member-light-pair.png | drift | T-1040 |
-| notices-member | Mark all | Dark action | Disabled at zero unread | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | Rail mail icon | Third middle slot | Omitted for Member | shots/notices-member-light-pair.png | drift | T-1038 |
 | notices-member | Filter caption | No category at rest | All categories shown | shots/notices-member-light-pair.png | drift | T-1038 |
 | notices-member | Main · x | 344.8 | 378.5 | shots/notices-member-light-pair.png | drift | T-1038 |
@@ -2505,10 +3270,24 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | notices-member | Mark all read · y | 224.3 | 210.6 | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | First content surface · y | 294.3 | 280.6 | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | First content surface · width | 973 | 880 | shots/notices-member-light-pair.png | drift | T-1037 |
-| notices-member | First content surface · height | 690.4 | 352.2 | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | First content surface · padding | 20px 18px | 26px 18px | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | First content surface · gap | normal | 8px | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/notices-member-dark-pair.png | drift | T-1038 |
+| notices-member | Launch control icon · y | 398 | 385 | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Documents control icon · y | 502 | 437 | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Light mode control · padding | 1px 6px | 0px | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Dark mode control · padding | 1px 6px | 0px | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Notifications control icon · x | 1036.7 | 1054.1 | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Account · x | 1206.2 | 1223.6 | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Account · width | 194.8 | 177.4 | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Account avatar · x | 1216.2 | 1233.6 | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Page title · width | 448.7 | 960.3 | shots/notices-member-light-pair.png | drift | T-1038 |
+| notices-member | Preferences icon · y | 237.3 | 223.6 | shots/notices-member-light-pair.png | drift | T-1040 |
+| notices-member | Mark all read icon · y | 237.3 | 223.6 | shots/notices-member-light-pair.png | drift | T-1037 |
+| notices-member | All · y | 319.3 | 312.6 | shots/notices-member-light-pair.png | drift | T-1037 |
+| notices-member | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/notices-member-light-pair.png | drift | T-1037 |
+| notices-member | Unread · y | 319.3 | 312.6 | shots/notices-member-light-pair.png | drift | T-1037 |
+| notices-member | Unread · width | 89.8 | 101.2 | shots/notices-member-light-pair.png | drift | T-1037 |
 | member-team | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-team-light-pair.png | drift | T-1038 |
 | member-team | Access request | Ask for access button | Absent | shots/member-team-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-team | Identity | Large tinted music icon | Smaller neutral mark | shots/member-team-light-pair.png | drift | T-1037 |
@@ -2516,7 +3295,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-team | Chart | Tab | Organization card | shots/member-team-light-pair.png | drift | T-1040 |
 | member-team | People | Integrated role assignments | Separate tab | shots/member-team-light-pair.png | drift | T-1040 |
 | member-team | History | No tab | Separate tab | shots/member-team-light-pair.png | drift | T-1040 |
-| member-team | Roles | Two-column assignment tiles | Empty roles prompt | shots/member-team-light-pair.png | drift | T-1040 |
 | member-team | Training | Matrix below roles | Separate Training tab | shots/member-team-light-pair.png | drift | T-1040 |
 | member-team | Team health | Rings in sidebar | Leader and Meetings panels | shots/member-team-light-pair.png | drift | T-1040 |
 | member-team | Responsibilities | Sidebar list | Separate tab | shots/member-team-light-pair.png | drift | T-1040 |
@@ -2555,8 +3333,34 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-team | Training · y | 312 | 304.6 | shots/member-team-light-pair.png | drift | T-1037 |
 | member-team | Training · height | 33.8 | 34 | shots/member-team-light-pair.png | drift | T-1037 |
 | member-team | First content surface · y | 368.8 | 362.6 | shots/member-team-light-pair.png | drift | T-1037 |
-| member-team | First content surface · height | 409.3 | 320.3 | shots/member-team-light-pair.png | drift | T-1037 |
 | member-team | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-dark-pair.png | drift | T-1038 |
+| member-team | Launch control icon · y | 398 | 385 | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Documents control icon · y | 502 | 437 | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Light mode control · padding | 1px 6px | 0px | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Dark mode control · padding | 1px 6px | 0px | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Account · x | 1206.2 | 1223.6 | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Account · width | 194.8 | 177.4 | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Account avatar · x | 1216.2 | 1233.6 | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Ministries · y | 184 | 170.3 | shots/member-team-light-pair.png | drift | T-1040 |
+| member-team | Page title · width | 140.6 | 200.6 | shots/member-team-light-pair.png | drift | T-1038 |
+| member-team | Responsibilities · x | 198.9 | 197.3 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Responsibilities · y | 312 | 304.6 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Responsibilities · width | 140 | 110.5 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Responsibilities · height | 33.8 | 34 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · x | 446.5 | 989 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · y | 312 | 514.3 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · width | 64.8 | 381 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · height | 33.8 | 21.6 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · ink | rgb(102, 108, 120) | rgb(24, 29, 25) | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · family | "DM Sans" | "DM Serif Text" | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · size | 15px | 18px | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · weight | 500 | 400 | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · line height | 21.75px | 21.6px | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · tracking | normal | -0.36px | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · padding | 0px 0px 12px | 0px | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · gap | 8px | normal | shots/member-team-light-pair.png | drift | T-1037 |
+| member-team | Meetings · ink | rgb(138, 145, 158) | rgb(238, 240, 244) | shots/member-team-dark-pair.png | drift | T-1037 |
 | member-meeting | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-meeting-light-pair.png | drift | T-1038 |
 | member-meeting | Access request | Ask for access button | Absent | shots/member-meeting-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-meeting | Guest/results switch | No tabs | Guests and Results | shots/member-meeting-light-pair.png | drift | T-1040 |
@@ -2619,8 +3423,50 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-meeting | First content surface · width | 404.2 | 953 | shots/member-meeting-light-pair.png | drift | T-1037 |
 | member-meeting | First content surface · height | 330.7 | 227.3 | shots/member-meeting-light-pair.png | drift | T-1037 |
 | member-meeting | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-meeting-dark-pair.png | drift | T-1038 |
+| member-meeting | Launch control icon · y | 398 | 385 | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | Documents control icon · y | 502 | 437 | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | Light mode control · padding | 1px 6px | 0px | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | Dark mode control · padding | 1px 6px | 0px | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | Account · x | 1206.2 | 1223.6 | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | Account · width | 194.8 | 177.4 | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | Account avatar · x | 1216.2 | 1233.6 | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | Meetings · y | 184 | 170.3 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | Page title · width | 408.8 | 1269 | shots/member-meeting-light-pair.png | drift | T-1038 |
+| member-meeting | RSVPs · y | 351.6 | 387.3 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | RSVPs · width | 346.2 | 895 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | Agenda · x | 135 | 1108 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | Agenda · y | 702.3 | 387.3 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | Agenda · width | 381.6 | 262 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | Guest list · x | 644.6 | 135 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | Guest list · y | 702.3 | 634.6 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | Guest list · width | 337.2 | 563.4 | shots/member-meeting-light-pair.png | drift | T-1040 |
+| member-meeting | All · x | 1001.8 | 718.4 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | All · y | 706.3 | 638.6 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | All · width | 65.2 | 65.1 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | All · height | 34 | 30 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | All · size | 14px | 13px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | All · line height | 20.3px | 18.5714px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | All · padding | 0px 14px | 0px 12px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Yes · x | 1069.1 | 785.5 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Yes · y | 706.3 | 638.6 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Yes · width | 70.9 | 70.6 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Yes · height | 34 | 30 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Yes · size | 14px | 13px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Yes · line height | 20.3px | 18.5714px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Yes · padding | 0px 14px | 0px 12px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Pending · x | 1142 | 858.1 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Pending · y | 706.3 | 638.6 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Pending · width | 102 | 99.2 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Pending · height | 34 | 30 | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Pending · size | 14px | 13px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Pending · line height | 20.3px | 18.5714px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | Pending · padding | 0px 14px | 0px 12px | shots/member-meeting-light-pair.png | drift | T-1037 |
+| member-meeting | RSVPs · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-meeting-dark-pair.png | drift | T-1040 |
+| member-meeting | Agenda · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-meeting-dark-pair.png | drift | T-1040 |
+| member-meeting | Guest list · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-meeting-dark-pair.png | drift | T-1040 |
 | member-menu | Menu identity | Avatar and address | Name and seat | shots/member-menu-light-pair.png | drift | T-1038 |
-| member-menu | Switcher | Church and network choices | Settings list in single-workspace seed | shots/member-menu-light-pair.png | drift | T-1038 |
 | member-menu | Feedback | No sent item | Sent feedback | shots/member-menu-light-pair.png | drift | T-1038 |
 | member-menu | Settings | Church settings row | Individual setting destinations | shots/member-menu-light-pair.png | drift | T-1038 |
 | member-menu | Onboarding preview | Menu entry | Absent | shots/member-menu-light-pair.png | not built yet | Deferred · Prototype-only replay action |
@@ -2631,6 +3477,21 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-menu | Overlay · width | 280 | 260 | shots/member-menu-light-pair.png | drift | T-1038 |
 | member-menu | Overlay · height | 408.4 | 272.3 | shots/member-menu-light-pair.png | drift | T-1038 |
 | member-menu | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-menu-dark-pair.png | drift | T-1038 |
+| member-menu | Sign out · x | 1120 | 1147 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Sign out · y | 456.4 | 318.3 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Sign out · width | 268 | 248 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Sign out icon · x | 1130 | 1157 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Sign out icon · y | 466.9 | 328.3 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Sign out icon · width | 17 | 18 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Sign out icon · height | 17 | 18 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Your account · x | 1120 | 1147 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Your account · y | 329.4 | 191.3 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Your account · width | 268 | 248 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Your account icon · x | 1130 | 1157 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Your account icon · y | 339.9 | 201.3 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Your account icon · width | 17 | 18 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Your account icon · height | 17 | 18 | shots/member-menu-light-pair.png | drift | T-1038 |
+| member-menu | Your account · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-menu-dark-pair.png | drift | T-1038 |
 | member-rail | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-rail-light-pair.png | drift | T-1038 |
 | member-rail | Launch tooltip | Second slot | First slot | shots/member-rail-light-pair.png | drift | T-1038 |
 | member-rail | Main · x | 344.8 | 353.5 | shots/member-rail-light-pair.png | drift | T-1038 |
@@ -2656,9 +3517,20 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-rail | Ask Evry control · x | 1076.7 | 1094.1 | shots/member-rail-light-pair.png | drift | T-1038 |
 | member-rail | Guide control · padding | 1px 6px | 0px | shots/member-rail-light-pair.png | drift | T-1038 |
 | member-rail | Send feedback control · padding | 1px 6px | 0px | shots/member-rail-light-pair.png | drift | T-1038 |
-| member-rail | Tip · y | 394.6 | 381.7 | shots/member-rail-light-pair.png | drift | T-1038 |
-| member-rail | Tip · height | 30.8 | 30.6 | shots/member-rail-light-pair.png | drift | T-1038 |
-| member-rail | Tip · line height | 18.85px | 18.5714px | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Launch control icon · y | 398 | 385 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Documents control icon · y | 502 | 437 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Light mode control · padding | 1px 6px | 0px | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Dark mode control · padding | 1px 6px | 0px | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Search control · x | 976.7 | 994.1 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Search control · padding | 1px 6px | 0px | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Search control icon · x | 986.7 | 1004.1 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Account · x | 1206.2 | 1223.6 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Account · width | 194.8 | 177.4 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Account avatar · x | 1216.2 | 1233.6 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Launch tip · y | 394.6 | 381.7 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Launch tip · height | 30.8 | 30.6 | shots/member-rail-light-pair.png | drift | T-1038 |
+| member-rail | Launch tip · line height | 18.85px | 18.5714px | shots/member-rail-light-pair.png | drift | T-1038 |
 | home-empty | Messages position | Communication · third rail slot | Fourth Main link | shots/home-empty-light-pair.png | drift | T-1038 |
 | home-empty | Rail order | Intelligence before Launch | Launch before Intelligence | shots/home-empty-light-pair.png | drift | T-1038 |
 | home-empty | Title | Personal greeting | Overview | shots/home-empty-light-pair.png | drift | T-1038 |
@@ -2707,23 +3579,53 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-empty | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-empty-dark-pair.png | drift | T-1038 |
 | home-empty | First content surface · fill | rgb(26, 241, 151) | rgb(22, 26, 31) | shots/home-empty-dark-pair.png | drift | T-1037 |
 | home-empty | First content surface · shadow | rgba(0, 0, 0, 0.6) 0px 18px 36px -24px | rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px | shots/home-empty-dark-pair.png | drift | T-1037 |
-| member-bell | Unread | Four notification rows and dots | Empty icon with explanation | shots/member-bell-light-pair.png | drift | T-1038 |
-| member-bell | Mark all | Enabled | Disabled with empty seed | shots/member-bell-light-pair.png | drift | T-1038 |
-| member-bell | See all | Footer below divided rows | Below empty illustration | shots/member-bell-light-pair.png | drift | T-1038 |
+| home-empty | Launch control icon · y | 398 | 365.5 | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Plant Intelligence control icon · y | 346 | 417.5 | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Documents control icon · y | 502 | 469.5 | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Light mode control · padding | 1px 6px | 0px | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Dark mode control · padding | 1px 6px | 0px | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Notifications control icon · x | 1036.7 | 1033.2 | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Account · x | 1206.2 | 1202.8 | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Account · width | 194.8 | 198.3 | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Account avatar · x | 1216.2 | 1212.8 | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Page title · width | 585 | 1293 | shots/home-empty-light-pair.png | drift | T-1038 |
+| home-empty | Import · x | 670.6 | 1262.7 | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Import · y | 589.9 | 357 | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Import · fill | rgb(24, 29, 25) | rgb(237, 240, 244) | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Import · shadow | rgba(24, 29, 25, 0.08) 0px 1px 1px 0px, rgba(24, 29, 25, 0.45) 0px 6px 14px -6px | none | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Import · ink | rgb(255, 255, 255) | rgb(24, 29, 25) | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Import · line height | 18.85px | 18.5714px | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Invite · x | 678.2 | 1270.3 | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Invite · y | 730.2 | 434.1 | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Invite · line height | 18.85px | 18.5714px | shots/home-empty-light-pair.png | drift | T-1040 |
+| home-empty | Import · fill | rgb(24, 29, 25) | rgb(33, 38, 45) | shots/home-empty-dark-pair.png | drift | T-1040 |
+| home-empty | Import · shadow | rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px | none | shots/home-empty-dark-pair.png | drift | T-1040 |
+| home-empty | Import · ink | rgb(255, 255, 255) | rgb(238, 240, 244) | shots/home-empty-dark-pair.png | drift | T-1040 |
+| home-empty | Invite · fill | rgb(237, 240, 244) | rgb(33, 38, 45) | shots/home-empty-dark-pair.png | drift | T-1040 |
+| home-empty | Invite · ink | rgb(24, 29, 25) | rgb(238, 240, 244) | shots/home-empty-dark-pair.png | drift | T-1040 |
 | member-bell | Overlay · x | 703.7 | 708 | shots/member-bell-light-pair.png | drift | T-1038 |
 | member-bell | Overlay · y | 84 | 82 | shots/member-bell-light-pair.png | drift | T-1038 |
 | member-bell | Overlay · width | 360 | 380 | shots/member-bell-light-pair.png | drift | T-1038 |
 | member-bell | Overlay · height | 363.5 | 338.2 | shots/member-bell-light-pair.png | drift | T-1038 |
 | member-bell | Overlay · padding | 6px | 8px | shots/member-bell-light-pair.png | drift | T-1038 |
 | member-bell | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-dark-pair.png | drift | T-1038 |
+| member-bell | Bell title · x | 719.7 | 726 | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | Bell title · y | 106.8 | 100.8 | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | Bell title · width | 86.3 | 83 | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | Bell title · tracking | normal | -0.28px | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | Mark all read · x | 945.5 | 973.8 | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | Mark all read · y | 100 | 94 | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | Mark all read · line height | 18.85px | 18.5714px | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | See all notifications · x | 709.7 | 716 | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | See all notifications · y | 407.5 | 378.2 | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | See all notifications · width | 348 | 364 | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | See all notifications · line height | 18.85px | 18.5714px | shots/member-bell-light-pair.png | drift | T-1038 |
+| member-bell | Bell title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-dark-pair.png | drift | T-1038 |
 | member-notifications | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-notifications-light-pair.png | drift | T-1038 |
 | member-notifications | Access request | Ask for access button | Absent | shots/member-notifications-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | member-notifications | By area | Right summary panel | Unused right column | shots/member-notifications-light-pair.png | wiring-only | T-1040 · `readFirstPage` category and unread filters with `readMore` |
-| member-notifications | Pause callout | Email pause and settings link | Absent in empty feed | shots/member-notifications-light-pair.png | wiring-only | T-1040 · address delivery state shown in Communication, Your address |
 | member-notifications | Refresh | Updated just now | No timestamp | shots/member-notifications-light-pair.png | drift | T-1040 |
 | member-notifications | Filter | All and Unread | Category added | shots/member-notifications-light-pair.png | drift | T-1038 |
-| member-notifications | Feed | Time groups, colored icons and dots | Centered empty state in tested accounts | shots/member-notifications-light-pair.png | drift | T-1040 |
-| member-notifications | Mark all | Dark action | Disabled at zero unread | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | Rail mail icon | Third middle slot | Omitted for Member | shots/member-notifications-light-pair.png | drift | T-1038 |
 | member-notifications | Filter caption | No category at rest | All categories shown | shots/member-notifications-light-pair.png | drift | T-1038 |
 | member-notifications | Main · x | 344.8 | 378.5 | shots/member-notifications-light-pair.png | drift | T-1038 |
@@ -2755,10 +3657,24 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-notifications | Mark all read · y | 224.3 | 210.6 | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | First content surface · y | 294.3 | 280.6 | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | First content surface · width | 973 | 880 | shots/member-notifications-light-pair.png | drift | T-1037 |
-| member-notifications | First content surface · height | 690.4 | 352.2 | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | First content surface · padding | 20px 18px | 26px 18px | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | First content surface · gap | normal | 8px | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-notifications-dark-pair.png | drift | T-1038 |
+| member-notifications | Launch control icon · y | 398 | 385 | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Documents control icon · y | 502 | 437 | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Light mode control · padding | 1px 6px | 0px | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Dark mode control · padding | 1px 6px | 0px | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Account · x | 1206.2 | 1223.6 | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Account · width | 194.8 | 177.4 | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Account avatar · x | 1216.2 | 1233.6 | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Page title · width | 448.7 | 960.3 | shots/member-notifications-light-pair.png | drift | T-1038 |
+| member-notifications | Preferences icon · y | 237.3 | 223.6 | shots/member-notifications-light-pair.png | drift | T-1040 |
+| member-notifications | Mark all read icon · y | 237.3 | 223.6 | shots/member-notifications-light-pair.png | drift | T-1037 |
+| member-notifications | All · y | 319.3 | 312.6 | shots/member-notifications-light-pair.png | drift | T-1037 |
+| member-notifications | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-notifications-light-pair.png | drift | T-1037 |
+| member-notifications | Unread · y | 319.3 | 312.6 | shots/member-notifications-light-pair.png | drift | T-1037 |
+| member-notifications | Unread · width | 89.8 | 101.2 | shots/member-notifications-light-pair.png | drift | T-1037 |
 | invite | Rail order | Intelligence before Launch | Launch without Intelligence | shots/invite-light-pair.png | drift | T-1038 |
 | invite | Access request | Ask for access button | Absent | shots/invite-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
 | invite | Scope count | Mine badge | Count outside tab | shots/invite-light-pair.png | wiring-only | T-1040 · task `topLevelTotal` |
@@ -2767,7 +3683,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | invite | Priority | No visible picker | Separate filter | shots/invite-light-pair.png | drift | T-1038 |
 | invite | Status | No visible chip | Highlighted removable status | shots/invite-light-pair.png | drift | T-1038 |
 | invite | Sort | Due date | Explicit sort control | shots/invite-light-pair.png | drift | T-1040 |
-| invite | Rows | Due buckets with initials at right | Upcoming group or empty result | shots/invite-light-pair.png | drift | T-1040 |
 | invite | Follow-up alert | Warm gradient and handoff | Separate Follow-ups entry | shots/invite-light-pair.png | wiring-only | T-1040 · follow-up queue and task `byDue.overdue` |
 | invite | Return comparison | Late calls halve returns | No causal statement | shots/invite-light-pair.png | not built yet | Deferred · No validated attribution model for this claim |
 | invite | Weekly progress | Ring by work type | Counts by status | shots/invite-light-pair.png | wiring-only | T-1040 · task category, due date and completion state |
@@ -2802,6 +3717,21 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | invite | First content surface · padding | 20px 18px | 26px 18px | shots/invite-light-pair.png | drift | T-1037 |
 | invite | First content surface · gap | normal | 8px | shots/invite-light-pair.png | drift | T-1037 |
 | invite | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/invite-dark-pair.png | drift | T-1038 |
+| invite | Launch control icon · y | 398 | 385 | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Documents control icon · y | 502 | 437 | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Light mode control · padding | 1px 6px | 0px | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Dark mode control · padding | 1px 6px | 0px | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Notifications control icon · x | 1036.7 | 1054.1 | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Account · x | 1206.2 | 1223.6 | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Account · width | 194.8 | 177.4 | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Account avatar · x | 1216.2 | 1233.6 | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Page title · width | 306 | 1030.5 | shots/invite-light-pair.png | drift | T-1038 |
+| invite | Mine · x | 1274.7 | 1164.5 | shots/invite-light-pair.png | drift | T-1037 |
+| invite | Mine · y | 230.3 | 215.6 | shots/invite-light-pair.png | drift | T-1037 |
+| invite | Mine · width | 74.1 | 59.8 | shots/invite-light-pair.png | drift | T-1037 |
+| invite | Mine · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/invite-light-pair.png | drift | T-1037 |
+| invite | All · x | 1350.9 | 1226.3 | shots/invite-light-pair.png | drift | T-1037 |
+| invite | All · y | 230.3 | 215.6 | shots/invite-light-pair.png | drift | T-1037 |
 | home-recursive | Messages position | Communication · third rail slot | Fourth Main link | shots/home-recursive-light-pair.png | drift | T-1038 |
 | home-recursive | Rail order | Intelligence before Launch | Launch before Intelligence | shots/home-recursive-light-pair.png | drift | T-1038 |
 | home-recursive | Title | Personal greeting | Overview | shots/home-recursive-light-pair.png | drift | T-1038 |
@@ -2849,6 +3779,12 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-recursive | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-recursive-dark-pair.png | drift | T-1038 |
 | home-recursive | First content surface · fill | rgb(26, 241, 151) | rgb(22, 26, 31) | shots/home-recursive-dark-pair.png | drift | T-1037 |
 | home-recursive | First content surface · shadow | rgba(0, 0, 0, 0.6) 0px 18px 36px -24px | rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px | shots/home-recursive-dark-pair.png | drift | T-1037 |
+| home-recursive | Launch control icon · y | 398 | 365.5 | shots/home-recursive-light-pair.png | drift | T-1038 |
+| home-recursive | Plant Intelligence control icon · y | 346 | 417.5 | shots/home-recursive-light-pair.png | drift | T-1038 |
+| home-recursive | Documents control icon · y | 502 | 469.5 | shots/home-recursive-light-pair.png | drift | T-1038 |
+| home-recursive | Light mode control · padding | 1px 6px | 0px | shots/home-recursive-light-pair.png | drift | T-1038 |
+| home-recursive | Dark mode control · padding | 1px 6px | 0px | shots/home-recursive-light-pair.png | drift | T-1038 |
+| home-recursive | Page title · width | 585 | 1293 | shots/home-recursive-light-pair.png | drift | T-1038 |
 | more-people | Messages position | Communication · third rail slot | Fourth Main link | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Rail order | Intelligence before Launch | Launch before Intelligence | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Summary card | Four statistics across 848.7px | Absent above filters | shots/more-people-light-pair.png | drift | T-1037 |
@@ -2863,7 +3799,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | more-people | Stage legend | Colored dots and totals | Absent | shots/more-people-light-pair.png | wiring-only | T-1040 · `listPeople` filtered totals |
 | more-people | Ready to talk | Green recommendation with avatars and Plan interviews | No equivalent | shots/more-people-light-pair.png | not built yet | Deferred · No matching three-visit interview recommendation or batch planner in People |
 | more-people | Directory surface | Second row under summary | First card below title | shots/more-people-light-pair.png | drift | T-1037 |
-| more-people | Tag filter | Removable Hyde Park chip | No tag chooser at rest | shots/more-people-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
+| more-people | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/more-people-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | more-people | Additional filters | Single plus Filter | Individual controls | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Age filter | No dedicated button | Adult or child visible | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Commitment filter | No dedicated button | Visible to manager | shots/more-people-light-pair.png | drift | T-1038 |
@@ -2882,7 +3818,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | more-people | Retired filter | Behind extra filters | Dedicated button | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Adult or child column | Absent | Between Commitment and Source | shots/more-people-light-pair.png | drift | T-1040 |
 | more-people | Pagination | Footer below six rows | Sticky range and pages over list bottom | shots/more-people-light-pair.png | drift | T-1040 |
-| more-people | Duplicate entry | Persistent count in sample | Conditional on `pairsToReview`, absent for zero | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Additional column | No commitment column | Commitment between Stage and age | shots/more-people-light-pair.png | drift | T-1040 |
 | more-people | Main · x | 344.8 | 308.9 | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Main · width | 490.3 | 586.8 | shots/more-people-light-pair.png | drift | T-1038 |
@@ -2931,11 +3866,28 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | more-people | Directory card · y | 526 | 218.3 | shots/more-people-light-pair.png | drift | T-1037 |
 | more-people | Directory card · gap | normal | 24px | shots/more-people-light-pair.png | drift | T-1037 |
 | more-people | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1038 |
+| more-people | Launch control icon · y | 398 | 365.5 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Plant Intelligence control icon · y | 346 | 417.5 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Documents control icon · y | 502 | 469.5 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Light mode control · padding | 1px 6px | 0px | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Dark mode control · padding | 1px 6px | 0px | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Notifications control icon · x | 1036.7 | 1061.5 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Search control · x | 976.7 | 1001.5 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Search control · padding | 1px 6px | 0px | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Search control icon · x | 986.7 | 1011.5 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Account · x | 1206.2 | 1231 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Account · width | 194.8 | 170 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Account avatar · x | 1216.2 | 1241 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Page title · width | 332.9 | 819.8 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | List icon · x | 1146.5 | 153 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | List icon · y | 567 | 314.3 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Pipeline icon · x | 1222.1 | 319.7 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | Pipeline icon · y | 567 | 314.3 | shots/more-people-light-pair.png | drift | T-1037 |
 | door-board | Roster | Expected and Here segments | Single list with attendance state | shots/door-board-light-pair.png | drift | T-1040 |
 | door-board | Guest marks | Initials and check badges | Leading circles | shots/door-board-light-pair.png | drift | T-1040 |
 | door-board | Action bar | Single walk-in action | Walk-in and Finish | shots/door-board-light-pair.png | drift | T-1040 |
 | call-board | Header | Countdown on phone | Breadcrumb and assignment | shots/call-board-light-pair.png | drift | T-1040 |
-| call-board | Actions | Call and Text | Email for seeded contact | shots/call-board-light-pair.png | drift | T-1040 |
 | call-board | Outcomes | Stacked phone choices | Wide radio list | shots/call-board-light-pair.png | drift | T-1040 |
 | page-two | Messages position | Communication · third rail slot | Fourth Main link | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Rail order | Intelligence before Launch | Launch before Intelligence | shots/page-two-light-pair.png | drift | T-1038 |
@@ -2951,7 +3903,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | page-two | Stage legend | Colored dots and totals | Absent | shots/page-two-light-pair.png | wiring-only | T-1040 · `listPeople` filtered totals |
 | page-two | Ready to talk | Green recommendation with avatars and Plan interviews | No equivalent | shots/page-two-light-pair.png | not built yet | Deferred · No matching three-visit interview recommendation or batch planner in People |
 | page-two | Directory surface | Second row under summary | First card below title | shots/page-two-light-pair.png | drift | T-1037 |
-| page-two | Tag filter | Removable Hyde Park chip | No tag chooser at rest | shots/page-two-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
+| page-two | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/page-two-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | page-two | Additional filters | Single plus Filter | Individual controls | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Age filter | No dedicated button | Adult or child visible | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Commitment filter | No dedicated button | Visible to manager | shots/page-two-light-pair.png | drift | T-1038 |
@@ -2970,7 +3922,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | page-two | Retired filter | Behind extra filters | Dedicated button | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Adult or child column | Absent | Between Commitment and Source | shots/page-two-light-pair.png | drift | T-1040 |
 | page-two | Pagination | Footer below six rows | Sticky range and pages over list bottom | shots/page-two-light-pair.png | drift | T-1040 |
-| page-two | Duplicate entry | Persistent count in sample | Conditional on `pairsToReview`, absent for zero | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Additional column | No commitment column | Commitment between Stage and age | shots/page-two-light-pair.png | drift | T-1040 |
 | page-two | Main · x | 344.8 | 308.9 | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Main · width | 490.3 | 586.8 | shots/page-two-light-pair.png | drift | T-1038 |
@@ -3019,3 +3970,1680 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | page-two | Directory card · y | 526 | 218.3 | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | Directory card · gap | normal | 24px | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1038 |
+| page-two | Launch control icon · y | 398 | 365.5 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Plant Intelligence control icon · y | 346 | 417.5 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Documents control icon · y | 502 | 469.5 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Light mode control · padding | 1px 6px | 0px | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Dark mode control · padding | 1px 6px | 0px | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Notifications control icon · x | 1036.7 | 1061.5 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Search control · x | 976.7 | 1001.5 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Search control · padding | 1px 6px | 0px | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Search control icon · x | 986.7 | 1011.5 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Account · x | 1206.2 | 1231 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Account · width | 194.8 | 170 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Account avatar · x | 1216.2 | 1241 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Page title · width | 332.9 | 819.8 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | List icon · x | 1146.5 | 153 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | List icon · y | 567 | 314.3 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Pipeline icon · x | 1222.1 | 319.7 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | Pipeline icon · y | 567 | 314.3 | shots/page-two-light-pair.png | drift | T-1037 |
+| feed-full | Messages position | Communication · third rail slot | Fourth Main link | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Rail order | Intelligence before Launch | Launch before Intelligence | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | By area | Right summary panel | Unused right column | shots/feed-full-light-pair.png | wiring-only | T-1040 · `readFirstPage` category and unread filters with `readMore` |
+| feed-full | Refresh | Updated just now | No timestamp | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Filter | All and Unread | Category added | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Filter caption | No category at rest | All categories shown | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Main · x | 344.8 | 321.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Main · width | 490.3 | 586.8 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Main · gap | 2px | normal | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Rail container · y | 325 | 344.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Rail container · height | 222 | 170 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Page title · weight | 500 | 400 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | First content surface · width | 973 | 880 | shots/feed-full-light-pair.png | drift | T-1037 |
+| feed-full | First content surface · padding | 20px 18px | 26px 18px | shots/feed-full-light-pair.png | drift | T-1037 |
+| feed-full | First content surface · gap | normal | 8px | shots/feed-full-light-pair.png | drift | T-1037 |
+| feed-full | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1038 |
+| feed-full | Overview control · x | 352.8 | 329.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Overview control · line height | 21.75px | 18px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | People control · x | 445.1 | 421.9 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | People control · line height | 21.75px | 18px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Meetings control · x | 520.1 | 496.8 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Meetings control · line height | 21.75px | 18px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Tasks control · x | 611.5 | 684.7 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Tasks control · line height | 21.75px | 18px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Ministries control · x | 677.1 | 750.4 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Ministries control · line height | 21.75px | 18px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Wiki control · x | 771.8 | 845 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Wiki control · line height | 21.75px | 18px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Launch control · y | 387 | 354.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Launch control icon · y | 398 | 365.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Plant Intelligence control · y | 335 | 406.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Plant Intelligence control icon · y | 346 | 417.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Documents control · y | 491 | 458.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Documents control icon · y | 502 | 469.5 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Send feedback control · padding | 1px 6px | 0px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Guide control · padding | 1px 6px | 0px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Light mode control · padding | 1px 6px | 0px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Dark mode control · padding | 1px 6px | 0px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Notifications control · padding | 1px 6px | 0px | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | Reminder 1 · y | 332.2 | 333.9 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 · height | 60 | 58.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon · x | 144.5 | 145 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon · y | 351.7 | 353.9 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon · width | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon · height | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon · ink | rgb(176, 42, 74) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon tile · y | 342.2 | 343.9 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon tile · fill | rgb(255, 229, 233) | rgb(255, 235, 214) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon tile · ink | rgb(176, 42, 74) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 headline · y | 342.2 | 343.9 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 headline · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 headline · weight | 400 | 600 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 metadata · y | 364.8 | 366.5 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 metadata · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 metadata · height | 17.4 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 metadata · line height | 17.4px | 16px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 metadata · gap | normal | normal 6px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 dot · x | 1042 | 949 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 dot · y | 348.2 | 349.9 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 · y | 392.2 | 392.5 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 · height | 60 | 58.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon · x | 144.5 | 145 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon · y | 411.7 | 412.5 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon · width | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon · height | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon tile · y | 402.2 | 402.5 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon tile · fill | rgb(202, 251, 220) | rgb(255, 235, 214) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon tile · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 headline · y | 402.2 | 402.5 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 headline · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 headline · weight | 400 | 600 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 metadata · y | 424.8 | 425.1 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 metadata · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 metadata · height | 17.4 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 metadata · line height | 17.4px | 16px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 metadata · gap | normal | normal 6px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 dot · x | 1042 | 949 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 dot · y | 408.2 | 408.5 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 · y | 452.2 | 493.7 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 · height | 60 | 58.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 icon · x | 144.5 | 145 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 icon · y | 471.7 | 513.7 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 icon · width | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 icon · height | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 icon tile · y | 462.2 | 503.7 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 headline · y | 462.2 | 503.7 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 headline · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 headline · weight | 400 | 600 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 metadata · y | 484.8 | 526.3 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 metadata · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 metadata · height | 17.4 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 metadata · line height | 17.4px | 16px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 metadata · gap | normal | normal 6px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 · y | 557 | 552.3 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 · height | 60 | 58.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon · x | 144.5 | 145 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon · y | 576.5 | 572.3 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon · width | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon · height | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon · ink | rgb(42, 98, 150) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon tile · y | 567 | 562.3 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon tile · fill | rgb(230, 239, 249) | rgb(255, 235, 214) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon tile · ink | rgb(42, 98, 150) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 headline · y | 567 | 562.3 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 headline · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 headline · weight | 400 | 600 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 metadata · y | 589.6 | 584.8 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 metadata · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 metadata · height | 17.4 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 metadata · line height | 17.4px | 16px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 metadata · gap | normal | normal 6px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 dot · x | 1042 | 949 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 dot · y | 573 | 568.3 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 · y | 617 | 653.4 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 · height | 60 | 58.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon · x | 144.5 | 145 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon · y | 636.5 | 673.4 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon · width | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon · height | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon · ink | rgb(130, 93, 87) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon tile · y | 627 | 663.4 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon tile · fill | rgb(249, 228, 225) | rgb(255, 235, 214) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon tile · ink | rgb(130, 93, 87) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 headline · y | 627 | 663.4 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 headline · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 headline · weight | 400 | 600 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 metadata · y | 649.6 | 686 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 metadata · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 metadata · height | 17.4 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 metadata · line height | 17.4px | 16px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 metadata · gap | normal | normal 6px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 · y | 721.8 | 712 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 · height | 60 | 58.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon · x | 144.5 | 145 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon · y | 741.3 | 732 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon · width | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon · height | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon · ink | rgb(52, 56, 67) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon tile · y | 731.8 | 722 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon tile · fill | rgb(237, 240, 244) | rgb(255, 235, 214) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon tile · ink | rgb(52, 56, 67) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 headline · y | 731.8 | 722 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 headline · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 headline · weight | 400 | 600 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 metadata · y | 754.4 | 744.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 metadata · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 metadata · height | 17.4 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 metadata · line height | 17.4px | 16px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 metadata · gap | normal | normal 6px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 · y | 781.8 | 770.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 · height | 60 | 58.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon · x | 144.5 | 145 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon · y | 801.3 | 790.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon · width | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon · height | 17 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon tile · y | 791.8 | 780.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon tile · fill | rgb(202, 251, 220) | rgb(255, 235, 214) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon tile · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 headline · y | 791.8 | 780.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 headline · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 headline · weight | 400 | 600 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 metadata · y | 814.4 | 803.2 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 metadata · width | 847 | 754 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 metadata · height | 17.4 | 16 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 metadata · line height | 17.4px | 16px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 metadata · gap | normal | normal 6px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Feed surface · width | 973 | 880 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Feed surface · height | 690.4 | 696.4 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Feed surface · padding | 20px 18px | 26px 18px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Feed surface · gap | normal | 8px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Page title · width | 448.7 | 960.3 | shots/feed-full-light-pair.png | drift | T-1038 |
+| feed-full | All · y | 243.3 | 250.3 | shots/feed-full-light-pair.png | drift | T-1037 |
+| feed-full | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/feed-full-light-pair.png | drift | T-1037 |
+| feed-full | Unread · y | 243.3 | 250.3 | shots/feed-full-light-pair.png | drift | T-1037 |
+| feed-full | Unread · width | 89.8 | 101.2 | shots/feed-full-light-pair.png | drift | T-1037 |
+| feed-full | Today · y | 287.3 | 307.3 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Today · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Today · height | 44.8 | 26.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Today · line height | 18.85px | 18.5714px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Today · padding | 18px 4px 8px | 0px 4px 8px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Yesterday · y | 512.1 | 467.1 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Yesterday · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Yesterday · height | 44.8 | 26.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Yesterday · line height | 18.85px | 18.5714px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Yesterday · padding | 18px 4px 8px | 0px 4px 8px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Earlier · y | 677 | 626.8 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Earlier · width | 935 | 842 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Earlier · height | 44.8 | 26.6 | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Earlier · line height | 18.85px | 18.5714px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Earlier · padding | 18px 4px 8px | 0px 4px 8px | shots/feed-full-light-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon · ink | rgb(255, 169, 182) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon tile · fill | rgb(58, 29, 36) | rgb(54, 36, 26) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 icon tile · ink | rgb(255, 169, 182) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 1 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon tile · fill | rgb(17, 49, 32) | rgb(54, 36, 26) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 icon tile · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 2 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 3 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon · ink | rgb(179, 207, 237) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon tile · fill | rgb(27, 41, 55) | rgb(54, 36, 26) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 icon tile · ink | rgb(179, 207, 237) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 4 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon · ink | rgb(234, 198, 192) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon tile · fill | rgb(54, 35, 32) | rgb(54, 36, 26) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 icon tile · ink | rgb(234, 198, 192) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 5 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon tile · fill | rgb(33, 38, 45) | rgb(54, 36, 26) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 icon tile · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 6 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon tile · fill | rgb(17, 49, 32) | rgb(54, 36, 26) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 icon tile · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Reminder 7 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/feed-full-dark-pair.png | drift | T-1040 |
+| feed-full | Pause callout | Email status with settings link | Preferences action only | shots/feed-full-light-pair.png | wiring-only | T-1040 · Communication → Your address delivery state |
+| feed-full | Headline emphasis | Bold subject within sentence | Entire unread title semibold | shots/feed-full-light-pair.png | drift | T-1040 |
+| bell-full | Overlay · x | 703.7 | 691 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Overlay · y | 84 | 82 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Overlay · width | 360 | 380 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Overlay · height | 363.5 | 332.4 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Overlay · padding | 6px | 8px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell header · x | 709.7 | 699 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell header · width | 348 | 364 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell header · height | 52 | 42 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell header · padding | 10px 10px 8px | 4px 4px 4px 10px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell header · gap | normal | 12px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell title · x | 719.7 | 709 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell title · y | 106.8 | 100.8 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell title · width | 86.3 | 83 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Bell title · tracking | normal | -0.28px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Mark all read · x | 945.5 | 956.8 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Mark all read · y | 100 | 94 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Mark all read · line height | 18.85px | 18.5714px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | See all notifications · x | 709.7 | 699 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | See all notifications · y | 407.5 | 372.4 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | See all notifications · width | 348 | 364 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | See all notifications · line height | 18.85px | 18.5714px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 · x | 709.7 | 699 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 · y | 142 | 132 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 · width | 348 | 364 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 · height | 60 | 58.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon · x | 729.2 | 719 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon · y | 161.5 | 152 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon · width | 17 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon · height | 17 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon · ink | rgb(176, 42, 74) | rgb(154, 74, 12) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon tile · x | 719.7 | 709 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon tile · y | 152 | 142 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon tile · fill | rgb(255, 229, 233) | rgb(255, 235, 214) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon tile · ink | rgb(176, 42, 74) | rgb(154, 74, 12) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 headline · x | 767.7 | 757 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 headline · y | 152 | 142 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 headline · width | 260 | 276 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 headline · weight | 400 | 600 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 metadata · x | 767.7 | 757 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 metadata · y | 174.6 | 164.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 metadata · width | 260 | 276 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 metadata · height | 17.4 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 metadata · line height | 17.4px | 16px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 metadata · gap | normal | normal 6px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 dot · x | 1039.7 | 1045 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 dot · y | 158 | 148 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 · x | 709.7 | 699 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 · y | 202 | 190.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 · width | 348 | 364 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 · height | 60 | 58.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon · x | 729.2 | 719 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon · y | 221.5 | 210.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon · width | 17 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon · height | 17 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon tile · x | 719.7 | 709 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon tile · y | 212 | 200.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon tile · fill | rgb(202, 251, 220) | rgb(255, 235, 214) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon tile · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 headline · x | 767.7 | 757 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 headline · y | 212 | 200.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 headline · width | 260 | 276 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 headline · weight | 400 | 600 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 metadata · x | 767.7 | 757 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 metadata · y | 234.6 | 223.2 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 metadata · width | 260 | 276 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 metadata · height | 17.4 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 metadata · line height | 17.4px | 16px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 metadata · gap | normal | normal 6px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 dot · x | 1039.7 | 1045 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 dot · y | 218 | 206.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 · x | 709.7 | 699 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 · y | 262 | 249.2 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 · width | 348 | 364 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 · height | 60 | 58.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon · x | 729.2 | 719 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon · y | 281.5 | 269.2 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon · width | 17 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon · height | 17 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon · ink | rgb(42, 98, 150) | rgb(154, 74, 12) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon tile · x | 719.7 | 709 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon tile · y | 272 | 259.2 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon tile · fill | rgb(230, 239, 249) | rgb(255, 235, 214) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon tile · ink | rgb(42, 98, 150) | rgb(154, 74, 12) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 headline · x | 767.7 | 757 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 headline · y | 272 | 259.2 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 headline · width | 260 | 276 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 headline · weight | 400 | 600 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 metadata · x | 767.7 | 757 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 metadata · y | 294.6 | 281.8 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 metadata · width | 260 | 276 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 metadata · height | 17.4 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 metadata · line height | 17.4px | 16px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 metadata · gap | normal | normal 6px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 dot · x | 1039.7 | 1045 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 dot · y | 278 | 265.2 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 · x | 709.7 | 699 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 · y | 322 | 307.8 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 · width | 348 | 364 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 · height | 79.6 | 58.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon · x | 729.2 | 719 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon · y | 341.5 | 327.8 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon · width | 17 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon · height | 17 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon · ink | rgb(52, 56, 67) | rgb(154, 74, 12) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon tile · x | 719.7 | 709 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon tile · y | 332 | 317.8 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon tile · fill | rgb(237, 240, 244) | rgb(255, 235, 214) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon tile · ink | rgb(52, 56, 67) | rgb(154, 74, 12) | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 headline · x | 767.7 | 757 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 headline · y | 332 | 317.8 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 headline · width | 260 | 276 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 headline · height | 39.2 | 19.6 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 headline · weight | 400 | 600 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 metadata · x | 767.7 | 757 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 metadata · y | 374.1 | 340.4 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 metadata · width | 260 | 276 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 metadata · height | 17.4 | 16 | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 metadata · line height | 17.4px | 16px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 metadata · gap | normal | normal 6px | shots/bell-full-light-pair.png | drift | T-1038 |
+| bell-full | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell header · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Bell title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon · ink | rgb(255, 169, 182) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon tile · fill | rgb(58, 29, 36) | rgb(54, 36, 26) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 icon tile · ink | rgb(255, 169, 182) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 1 dot · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon tile · fill | rgb(17, 49, 32) | rgb(54, 36, 26) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 icon tile · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 2 dot · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon · ink | rgb(179, 207, 237) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon tile · fill | rgb(27, 41, 55) | rgb(54, 36, 26) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 icon tile · ink | rgb(179, 207, 237) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 3 dot · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon tile · fill | rgb(33, 38, 45) | rgb(54, 36, 26) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 icon tile · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Reminder 4 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/bell-full-dark-pair.png | drift | T-1038 |
+| bell-full | Headline emphasis | Bold words within longer summary | Entire unread title semibold | shots/bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Overlay · x | 703.7 | 708 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Overlay · y | 84 | 82 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Overlay · width | 360 | 380 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Overlay · height | 363.5 | 332.4 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Overlay · padding | 6px | 8px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell title · x | 719.7 | 726 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell title · y | 106.8 | 100.8 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell title · width | 86.3 | 83 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Bell title · tracking | normal | -0.28px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Mark all read · x | 945.5 | 973.8 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Mark all read · y | 100 | 94 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Mark all read · line height | 18.85px | 18.5714px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | See all notifications · x | 709.7 | 716 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | See all notifications · y | 407.5 | 372.4 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | See all notifications · width | 348 | 364 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | See all notifications · line height | 18.85px | 18.5714px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 · x | 709.7 | 716 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 · y | 142 | 132 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 · width | 348 | 364 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 · height | 60 | 58.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon · x | 729.2 | 736 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon · y | 161.5 | 152 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon · width | 17 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon · height | 17 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon · ink | rgb(176, 42, 74) | rgb(154, 74, 12) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon tile · x | 719.7 | 726 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon tile · y | 152 | 142 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon tile · fill | rgb(255, 229, 233) | rgb(255, 235, 214) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon tile · ink | rgb(176, 42, 74) | rgb(154, 74, 12) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 headline · x | 767.7 | 774 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 headline · y | 152 | 142 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 headline · width | 260 | 276 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 headline · weight | 400 | 600 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 metadata · x | 767.7 | 774 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 metadata · y | 174.6 | 164.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 metadata · width | 260 | 276 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 metadata · height | 17.4 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 metadata · line height | 17.4px | 16px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 metadata · gap | normal | normal 6px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 dot · x | 1039.7 | 1062 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 dot · y | 158 | 148 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 · x | 709.7 | 716 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 · y | 202 | 190.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 · width | 348 | 364 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 · height | 60 | 58.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon · x | 729.2 | 736 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon · y | 221.5 | 210.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon · width | 17 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon · height | 17 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon tile · x | 719.7 | 726 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon tile · y | 212 | 200.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon tile · fill | rgb(202, 251, 220) | rgb(255, 235, 214) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon tile · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 headline · x | 767.7 | 774 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 headline · y | 212 | 200.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 headline · width | 260 | 276 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 headline · weight | 400 | 600 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 metadata · x | 767.7 | 774 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 metadata · y | 234.6 | 223.2 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 metadata · width | 260 | 276 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 metadata · height | 17.4 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 metadata · line height | 17.4px | 16px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 metadata · gap | normal | normal 6px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 dot · x | 1039.7 | 1062 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 dot · y | 218 | 206.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 · x | 709.7 | 716 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 · y | 262 | 249.2 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 · width | 348 | 364 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 · height | 60 | 58.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon · x | 729.2 | 736 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon · y | 281.5 | 269.2 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon · width | 17 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon · height | 17 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon · ink | rgb(42, 98, 150) | rgb(154, 74, 12) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon tile · x | 719.7 | 726 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon tile · y | 272 | 259.2 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon tile · fill | rgb(230, 239, 249) | rgb(255, 235, 214) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon tile · ink | rgb(42, 98, 150) | rgb(154, 74, 12) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 headline · x | 767.7 | 774 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 headline · y | 272 | 259.2 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 headline · width | 260 | 276 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 headline · weight | 400 | 600 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 metadata · x | 767.7 | 774 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 metadata · y | 294.6 | 281.8 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 metadata · width | 260 | 276 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 metadata · height | 17.4 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 metadata · line height | 17.4px | 16px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 metadata · gap | normal | normal 6px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 dot · x | 1039.7 | 1062 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 dot · y | 278 | 265.2 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 · x | 709.7 | 716 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 · y | 322 | 307.8 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 · width | 348 | 364 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 · height | 79.6 | 58.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon · x | 729.2 | 736 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon · y | 341.5 | 327.8 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon · width | 17 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon · height | 17 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon · ink | rgb(52, 56, 67) | rgb(154, 74, 12) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon tile · x | 719.7 | 726 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon tile · y | 332 | 317.8 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon tile · fill | rgb(237, 240, 244) | rgb(255, 235, 214) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon tile · ink | rgb(52, 56, 67) | rgb(154, 74, 12) | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 headline · x | 767.7 | 774 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 headline · y | 332 | 317.8 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 headline · width | 260 | 276 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 headline · height | 39.2 | 19.6 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 headline · weight | 400 | 600 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 metadata · x | 767.7 | 774 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 metadata · y | 374.1 | 340.4 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 metadata · width | 260 | 276 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 metadata · height | 17.4 | 16 | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 metadata · line height | 17.4px | 16px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 metadata · gap | normal | normal 6px | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-bell-full | Overlay · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Bell title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon · ink | rgb(255, 169, 182) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon tile · fill | rgb(58, 29, 36) | rgb(54, 36, 26) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 icon tile · ink | rgb(255, 169, 182) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 1 dot · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon tile · fill | rgb(17, 49, 32) | rgb(54, 36, 26) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 icon tile · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 2 dot · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon · ink | rgb(179, 207, 237) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon tile · fill | rgb(27, 41, 55) | rgb(54, 36, 26) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 icon tile · ink | rgb(179, 207, 237) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 3 dot · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon tile · fill | rgb(33, 38, 45) | rgb(54, 36, 26) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 icon tile · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Reminder 4 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-bell-full-dark-pair.png | drift | T-1038 |
+| member-bell-full | Headline emphasis | Bold words within longer summary | Entire unread title semibold | shots/member-bell-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Access request | Ask for access button | Absent | shots/member-feed-full-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
+| member-feed-full | By area | Right summary panel | Unused right column | shots/member-feed-full-light-pair.png | wiring-only | T-1040 · `readFirstPage` category and unread filters with `readMore` |
+| member-feed-full | Refresh | Updated just now | No timestamp | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Filter | All and Unread | Category added | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Rail mail icon | Third middle slot | Omitted for Member | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Filter caption | No category at rest | All categories shown | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Main · x | 344.8 | 378.5 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Main · gap | 2px | normal | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Rail container · y | 325 | 364 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Rail container · height | 222 | 118 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Page title · y | 184 | 170.3 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Page title · weight | 500 | 400 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | First content surface · y | 294.3 | 280.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | First content surface · width | 973 | 880 | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | First content surface · padding | 20px 18px | 26px 18px | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | First content surface · gap | normal | 8px | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1038 |
+| member-feed-full | Overview control · x | 352.8 | 386.5 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Overview control · line height | 21.75px | 18px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | People control · x | 445.1 | 478.8 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | People control · line height | 21.75px | 18px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Meetings control · x | 520.1 | 553.8 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Meetings control · line height | 21.75px | 18px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Tasks control · x | 611.5 | 645.2 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Tasks control · line height | 21.75px | 18px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Ministries control · x | 677.1 | 710.8 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Ministries control · line height | 21.75px | 18px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Wiki control · x | 771.8 | 805.5 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Wiki control · line height | 21.75px | 18px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Launch control · y | 387 | 374 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Launch control icon · y | 398 | 385 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Documents control · y | 491 | 426 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Documents control icon · y | 502 | 437 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Send feedback control · padding | 1px 6px | 0px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Guide control · padding | 1px 6px | 0px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Light mode control · padding | 1px 6px | 0px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Dark mode control · padding | 1px 6px | 0px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Notifications control · x | 1026.7 | 1044.1 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Notifications control · padding | 1px 6px | 0px | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Ask Evry control · x | 1076.7 | 1094.1 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Account · x | 1206.2 | 1223.6 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Account · width | 194.8 | 177.4 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Account avatar · x | 1216.2 | 1233.6 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Reminder 1 · y | 408.2 | 396.2 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 · height | 60 | 58.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon · x | 144.5 | 145 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon · y | 427.7 | 416.2 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon · width | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon · height | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon · ink | rgb(176, 42, 74) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon tile · y | 418.2 | 406.2 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon tile · fill | rgb(255, 229, 233) | rgb(255, 235, 214) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon tile · ink | rgb(176, 42, 74) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 headline · y | 418.2 | 406.2 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 headline · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 headline · weight | 400 | 600 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 metadata · y | 440.8 | 428.8 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 metadata · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 metadata · height | 17.4 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 metadata · line height | 17.4px | 16px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 metadata · gap | normal | normal 6px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 dot · x | 1042 | 949 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 dot · y | 424.2 | 412.2 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 · y | 468.2 | 454.8 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 · height | 60 | 58.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon · x | 144.5 | 145 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon · y | 487.7 | 474.8 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon · width | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon · height | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon tile · y | 478.2 | 464.8 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon tile · fill | rgb(202, 251, 220) | rgb(255, 235, 214) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon tile · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 headline · y | 478.2 | 464.8 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 headline · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 headline · weight | 400 | 600 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 metadata · y | 500.8 | 487.4 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 metadata · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 metadata · height | 17.4 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 metadata · line height | 17.4px | 16px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 metadata · gap | normal | normal 6px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 dot · x | 1042 | 949 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 dot · y | 484.2 | 470.8 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 · y | 528.2 | 556 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 · height | 60 | 58.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 icon · x | 144.5 | 145 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 icon · y | 547.7 | 576 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 icon · width | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 icon · height | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 icon tile · y | 538.2 | 566 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 headline · y | 538.2 | 566 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 headline · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 headline · weight | 400 | 600 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 metadata · y | 560.8 | 588.5 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 metadata · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 metadata · height | 17.4 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 metadata · line height | 17.4px | 16px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 metadata · gap | normal | normal 6px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 · y | 633 | 614.5 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 · height | 60 | 58.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon · x | 144.5 | 145 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon · y | 652.5 | 634.5 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon · width | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon · height | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon · ink | rgb(42, 98, 150) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon tile · y | 643 | 624.5 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon tile · fill | rgb(230, 239, 249) | rgb(255, 235, 214) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon tile · ink | rgb(42, 98, 150) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 headline · y | 643 | 624.5 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 headline · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 headline · weight | 400 | 600 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 metadata · y | 665.6 | 647.1 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 metadata · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 metadata · height | 17.4 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 metadata · line height | 17.4px | 16px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 metadata · gap | normal | normal 6px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 dot · x | 1042 | 949 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 dot · y | 649 | 630.5 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 · y | 693 | 715.7 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 · height | 60 | 58.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon · x | 144.5 | 145 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon · y | 712.5 | 735.7 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon · width | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon · height | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon · ink | rgb(130, 93, 87) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon tile · y | 703 | 725.7 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon tile · fill | rgb(249, 228, 225) | rgb(255, 235, 214) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon tile · ink | rgb(130, 93, 87) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 headline · y | 703 | 725.7 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 headline · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 headline · weight | 400 | 600 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 metadata · y | 725.6 | 748.3 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 metadata · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 metadata · height | 17.4 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 metadata · line height | 17.4px | 16px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 metadata · gap | normal | normal 6px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 · y | 797.8 | 774.3 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 · height | 60 | 58.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon · x | 144.5 | 145 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon · y | 817.3 | 794.3 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon · width | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon · height | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon · ink | rgb(52, 56, 67) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon tile · y | 807.8 | 784.3 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon tile · fill | rgb(237, 240, 244) | rgb(255, 235, 214) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon tile · ink | rgb(52, 56, 67) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 headline · y | 807.8 | 784.3 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 headline · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 headline · weight | 400 | 600 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 metadata · y | 830.4 | 806.9 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 metadata · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 metadata · height | 17.4 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 metadata · line height | 17.4px | 16px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 metadata · gap | normal | normal 6px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 · y | 857.8 | 832.9 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 · height | 60 | 58.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon · x | 144.5 | 145 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon · y | 877.3 | 852.9 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon · width | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon · height | 17 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon tile · y | 867.8 | 842.9 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon tile · fill | rgb(202, 251, 220) | rgb(255, 235, 214) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon tile · ink | rgb(11, 92, 56) | rgb(154, 74, 12) | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 headline · y | 867.8 | 842.9 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 headline · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 headline · weight | 400 | 600 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 metadata · y | 890.4 | 865.5 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 metadata · width | 847 | 754 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 metadata · height | 17.4 | 16 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 metadata · line height | 17.4px | 16px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 metadata · gap | normal | normal 6px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Feed surface · y | 294.3 | 280.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Feed surface · width | 973 | 880 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Feed surface · height | 690.4 | 696.4 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Feed surface · padding | 20px 18px | 26px 18px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Feed surface · gap | normal | 8px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Page title · width | 448.7 | 960.3 | shots/member-feed-full-light-pair.png | drift | T-1038 |
+| member-feed-full | Preferences · y | 224.3 | 210.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Preferences icon · y | 237.3 | 223.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Mark all read · y | 224.3 | 210.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | Mark all read icon · y | 237.3 | 223.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | All · y | 319.3 | 312.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | Unread · y | 319.3 | 312.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | Unread · width | 89.8 | 101.2 | shots/member-feed-full-light-pair.png | drift | T-1037 |
+| member-feed-full | Today · y | 363.3 | 369.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Today · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Today · height | 44.8 | 26.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Today · line height | 18.85px | 18.5714px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Today · padding | 18px 4px 8px | 0px 4px 8px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Yesterday · y | 588.1 | 529.4 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Yesterday · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Yesterday · height | 44.8 | 26.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Yesterday · line height | 18.85px | 18.5714px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Yesterday · padding | 18px 4px 8px | 0px 4px 8px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Earlier · y | 753 | 689.1 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Earlier · width | 935 | 842 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Earlier · height | 44.8 | 26.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Earlier · line height | 18.85px | 18.5714px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Earlier · padding | 18px 4px 8px | 0px 4px 8px | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon · ink | rgb(255, 169, 182) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon tile · fill | rgb(58, 29, 36) | rgb(54, 36, 26) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 icon tile · ink | rgb(255, 169, 182) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 1 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon tile · fill | rgb(17, 49, 32) | rgb(54, 36, 26) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 icon tile · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 2 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 3 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon · ink | rgb(179, 207, 237) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon tile · fill | rgb(27, 41, 55) | rgb(54, 36, 26) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 icon tile · ink | rgb(179, 207, 237) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 4 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon · ink | rgb(234, 198, 192) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon tile · fill | rgb(54, 35, 32) | rgb(54, 36, 26) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 icon tile · ink | rgb(234, 198, 192) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 5 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon tile · fill | rgb(33, 38, 45) | rgb(54, 36, 26) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 icon tile · ink | rgb(205, 210, 218) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 6 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon tile · fill | rgb(17, 49, 32) | rgb(54, 36, 26) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 icon tile · ink | rgb(178, 247, 205) | rgb(255, 198, 143) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Reminder 7 headline · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-feed-full-dark-pair.png | drift | T-1040 |
+| member-feed-full | Pause callout | Email status with settings link | Preferences action only | shots/member-feed-full-light-pair.png | wiring-only | T-1040 · Communication → Your address delivery state |
+| member-feed-full | Headline emphasis | Bold subject within sentence | Entire unread title semibold | shots/member-feed-full-light-pair.png | drift | T-1040 |
+| member-team-full | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Access request | Ask for access button | Absent | shots/member-team-full-light-pair.png | not built yet | Deferred · No in-frame seat elevation request action |
+| member-team-full | Identity | Large tinted music icon | Smaller neutral mark | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Tabs | Meetings | Right meeting card | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Chart | Tab | Organization card | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | People | Integrated role assignments | Separate tab | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | History | No tab | Separate tab | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Training | Matrix below roles | Separate Training tab | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Team health | Rings in sidebar | Leader and Meetings panels | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Responsibilities | Sidebar list | Separate tab | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Documents | No upper sidebar link | Dedicated panel | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Ministry glyph | 28px | 20px | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Rail mail icon | Third middle slot | Omitted for Member | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Manager actions | Present in Member preview | Suppressed for Member, retain role gate | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Main · x | 344.8 | 378.5 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Main · gap | 2px | normal | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Rail container · y | 325 | 364 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Rail container · height | 222 | 118 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Page title · x | 186 | 106 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Page title · y | 214.3 | 200.6 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Page title · height | 42 | 44 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Page title · weight | 500 | 400 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | First content surface · y | 368.8 | 362.6 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1038 |
+| member-team-full | Overview control · x | 352.8 | 386.5 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Overview control · line height | 21.75px | 18px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | People control · x | 445.1 | 478.8 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | People control · line height | 21.75px | 18px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Meetings control · x | 520.1 | 553.8 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Meetings control · line height | 21.75px | 18px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Tasks control · x | 611.5 | 645.2 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Tasks control · line height | 21.75px | 18px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Ministries control · x | 677.1 | 710.8 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Ministries control · line height | 21.75px | 18px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Wiki control · x | 771.8 | 805.5 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Wiki control · line height | 21.75px | 18px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Launch control · y | 387 | 374 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Launch control icon · y | 398 | 385 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Documents control · y | 491 | 426 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Documents control icon · y | 502 | 437 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Send feedback control · padding | 1px 6px | 0px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Guide control · padding | 1px 6px | 0px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Light mode control · padding | 1px 6px | 0px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Dark mode control · padding | 1px 6px | 0px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Notifications control · x | 1026.7 | 1044.1 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Notifications control · padding | 1px 6px | 0px | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Notifications control icon · x | 1036.7 | 1054.1 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Ask Evry control · x | 1076.7 | 1094.1 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Account · x | 1206.2 | 1223.6 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Account · width | 194.8 | 177.4 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Account avatar · x | 1216.2 | 1233.6 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Roles surface · y | 368.8 | 362.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Roles surface · height | 409.3 | 426.7 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 · y | 466.5 | 460.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 · height | 63.1 | 68 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 · padding | 12px | 12px 14px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 avatar · x | 147 | 149 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 avatar · y | 482 | 478.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 avatar · fill | rgb(249, 228, 225) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 avatar · ink | rgb(130, 93, 87) | rgb(52, 56, 67) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 avatar · line height | 17.4px | 16px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 title · x | 191 | 193 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 title · y | 478.5 | 474.8 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 title · width | 230.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 title · gap | 8px | 6px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 title icon · y | 481.6 | 477 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 title icon · width | 14 | 16 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 title icon · height | 14 | 16 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 detail · x | 191 | 193 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 detail · y | 498.8 | 495.1 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 detail · width | 230.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 detail · height | 18.8 | 18.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 1 detail · line height | 18.85px | 18.5714px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 · y | 466.5 | 460.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 · height | 63.1 | 68 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 · padding | 12px | 12px 14px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 avatar · x | 540 | 542 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 avatar · y | 482 | 478.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 avatar · fill | rgb(230, 239, 249) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 avatar · ink | rgb(42, 98, 150) | rgb(52, 56, 67) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 avatar · line height | 17.4px | 16px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 title · x | 584 | 586 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 title · y | 478.5 | 474.8 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 title · width | 229.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 title · gap | normal | 6px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 detail · x | 584 | 586 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 detail · y | 498.8 | 495.1 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 detail · width | 229.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 detail · height | 18.8 | 18.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 2 detail · line height | 18.85px | 18.5714px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 · y | 539.6 | 538.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 · height | 63.1 | 68 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 · padding | 12px | 12px 14px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 avatar · x | 147 | 149 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 avatar · y | 555.2 | 556.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 avatar · fill | rgb(202, 251, 220) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 avatar · ink | rgb(11, 92, 56) | rgb(52, 56, 67) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 avatar · line height | 17.4px | 16px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 title · x | 191 | 193 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 title · y | 551.6 | 552.8 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 title · width | 230.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 title · gap | normal | 6px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 detail · x | 191 | 193 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 detail · y | 571.9 | 573.1 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 detail · width | 230.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 detail · height | 18.8 | 18.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 3 detail · line height | 18.85px | 18.5714px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 · y | 539.6 | 538.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 · height | 63.1 | 68 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 · padding | 12px | 12px 14px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 avatar · x | 540 | 542 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 avatar · y | 555.2 | 556.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 avatar · fill | rgb(255, 235, 214) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 avatar · ink | rgb(154, 74, 12) | rgb(52, 56, 67) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 avatar · line height | 17.4px | 16px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 title · x | 584 | 586 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 title · y | 551.6 | 552.8 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 title · width | 245 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 title · gap | normal | 6px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 detail · x | 584 | 586 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 detail · y | 571.9 | 573.1 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 detail · width | 245 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 detail · height | 18.8 | 18.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 4 detail · line height | 18.85px | 18.5714px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 · y | 612.8 | 616.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 · height | 63.1 | 68 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 · padding | 12px | 12px 14px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 avatar · x | 147 | 149 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 avatar · y | 628.3 | 634.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 avatar · fill | rgb(223, 240, 247) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 avatar · ink | rgb(76, 111, 124) | rgb(52, 56, 67) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 avatar · line height | 17.4px | 16px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 title · x | 191 | 193 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 title · y | 624.8 | 630.8 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 title · width | 230.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 title · gap | normal | 6px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 detail · x | 191 | 193 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 detail · y | 645.1 | 651.1 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 detail · width | 230.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 detail · height | 18.8 | 18.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 5 detail · line height | 18.85px | 18.5714px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 · y | 612.8 | 616.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 · height | 63.1 | 68 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 · padding | 12px | 12px 14px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 avatar · x | 540 | 542 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 avatar · y | 628.3 | 634.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 avatar · fill | rgb(255, 229, 233) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 avatar · ink | rgb(176, 42, 74) | rgb(52, 56, 67) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 avatar · line height | 17.4px | 16px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 title · x | 584 | 586 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 title · y | 624.8 | 630.8 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 title · width | 245 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 title · gap | normal | 6px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 detail · x | 584 | 586 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 detail · y | 645.1 | 651.1 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 detail · width | 245 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 detail · height | 18.8 | 18.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 6 detail · line height | 18.85px | 18.5714px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 · y | 685.9 | 694.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 · height | 65.1 | 68 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 · padding | 12px | 12px 14px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 avatar · x | 147 | 149 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 avatar · y | 702.5 | 712.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 avatar · line height | 17.4px | 16px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 title · x | 191 | 193 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 title · y | 698.9 | 708.8 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 title · width | 230.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 title · gap | normal | 6px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 detail · x | 191 | 193 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 detail · y | 719.2 | 729.1 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 detail · width | 230.4 | 311 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 detail · height | 18.8 | 18.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 7 detail · line height | 18.85px | 18.5714px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 · y | 685.9 | 694.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 · height | 65.1 | 68 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 · padding | 12px | 12px 14px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar · x | 541 | 543 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar · y | 702.5 | 712.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar · fill | rgba(0, 0, 0, 0) | rgb(237, 240, 244) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar · border | 1px dashed rgba(22, 30, 46, 0.13) | 0px solid rgb(52, 56, 67) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar · ink | rgb(102, 108, 120) | rgb(52, 56, 67) | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar icon · x | 550 | 551 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar icon · y | 711.5 | 720.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar icon · width | 14 | 16 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar icon · height | 14 | 16 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 title · x | 585 | 587 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 title · y | 698.9 | 708.8 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 title · width | 260.5 | 309 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 title · gap | normal | 6px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 detail · x | 585 | 587 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 detail · y | 719.2 | 729.1 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 detail · width | 260.5 | 309 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 detail · height | 18.8 | 18.6 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Role 8 detail · line height | 18.85px | 18.5714px | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Ministries · y | 184 | 170.3 | shots/member-team-full-light-pair.png | drift | T-1040 |
+| member-team-full | Page title · width | 140.6 | 418 | shots/member-team-full-light-pair.png | drift | T-1038 |
+| member-team-full | Responsibilities · x | 198.9 | 197.3 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Responsibilities · y | 312 | 304.6 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Responsibilities · width | 140 | 110.5 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Responsibilities · height | 33.8 | 34 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · x | 446.5 | 989 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · y | 312 | 493.5 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · width | 64.8 | 381 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · height | 33.8 | 21.6 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · ink | rgb(102, 108, 120) | rgb(24, 29, 25) | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · family | "DM Sans" | "DM Serif Text" | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · size | 15px | 18px | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · weight | 500 | 400 | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · line height | 21.75px | 21.6px | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · tracking | normal | -0.36px | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · padding | 0px 0px 12px | 0px | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Meetings · gap | 8px | normal | shots/member-team-full-light-pair.png | drift | T-1037 |
+| member-team-full | Role 1 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 1 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 1 avatar · fill | rgb(54, 35, 32) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 1 avatar · ink | rgb(234, 198, 192) | rgb(205, 210, 218) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 1 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 2 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 2 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 2 avatar · fill | rgb(27, 41, 55) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 2 avatar · ink | rgb(179, 207, 237) | rgb(205, 210, 218) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 2 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 3 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 3 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 3 avatar · fill | rgb(17, 49, 32) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 3 avatar · ink | rgb(178, 247, 205) | rgb(205, 210, 218) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 3 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 4 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 4 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 4 avatar · fill | rgb(54, 36, 26) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 4 avatar · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 4 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 5 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 5 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 5 avatar · fill | rgb(24, 44, 51) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 5 avatar · ink | rgb(178, 210, 222) | rgb(205, 210, 218) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 5 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 6 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 6 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 6 avatar · fill | rgb(58, 29, 36) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 6 avatar · ink | rgb(255, 169, 182) | rgb(205, 210, 218) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 6 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 7 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 7 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 7 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar · fill | rgba(0, 0, 0, 0) | rgb(33, 38, 45) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar · border | 1px dashed rgba(255, 255, 255, 0.13) | 0px solid rgb(205, 210, 218) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 8 avatar · ink | rgb(138, 145, 158) | rgb(205, 210, 218) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Role 8 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1040 |
+| member-team-full | Meetings · ink | rgb(138, 145, 158) | rgb(238, 240, 244) | shots/member-team-full-dark-pair.png | drift | T-1037 |
+| member-team-full | Offered badge | Offered after vocalist | No pending assignment status | shots/member-team-full-light-pair.png | not built yet | Deferred · Team tenure records start and end dates, no pending role offer |
+| member-team-full | Offer detail | Offered suffix after name | Occupant name only | shots/member-team-full-light-pair.png | not built yet | Deferred · No pending role offer on team tenure |
+| member-team-full | Role 1 training badge | Trained | No training result in role slot | shots/member-team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| member-team-full | Role 3 training badge | Trained | No training result in role slot | shots/member-team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| member-team-full | Role 4 training badge | 1 of 2 | No training result in role slot | shots/member-team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| member-team-full | Role 5 training badge | Trained | No training result in role slot | shots/member-team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| member-team-full | Role 6 training badge | 1 of 2 | No training result in role slot | shots/member-team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| member-team-full | Role 7 training badge | Trained | No training result in role slot | shots/member-team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| member-team-full | Open slot action | Fill at end of Sound tech | No edit affordance for Member, retain access rules | shots/member-team-full-light-pair.png | drift | T-1040 |
+| team-full | Messages position | Communication · third rail slot | Fourth Main link | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Rail order | Intelligence before Launch | Launch before Intelligence | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Identity | Large tinted music icon | Smaller neutral mark | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Leader | Inline below title | Separate right panel | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Tabs | Meetings | Right meeting card | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Chart | Tab | Organization card | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | People | Integrated role assignments | Separate tab | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | History | No tab | Separate tab | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Training | Matrix below roles | Separate Training tab | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Team health | Rings in sidebar | Leader and Meetings panels | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Responsibilities | Sidebar list | Separate tab | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Documents | No upper sidebar link | Dedicated panel | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Ministry glyph | 28px | 20px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Main · x | 344.8 | 321.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Main · width | 490.3 | 586.8 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Main · gap | 2px | normal | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Rail container · y | 325 | 344.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Rail container · height | 222 | 170 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Page title · x | 186 | 106 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Page title · height | 42 | 44 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Page title · weight | 500 | 400 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Breadcrumb chevron · y | 111.1 | 110.1 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Breadcrumb chevron · width | 14 | 16 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Breadcrumb chevron · height | 14 | 16 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | First content surface · y | 292.8 | 300.3 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1038 |
+| team-full | Overview control · x | 352.8 | 329.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Overview control · line height | 21.75px | 18px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | People control · x | 445.1 | 421.9 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | People control · line height | 21.75px | 18px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Meetings control · x | 520.1 | 496.8 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Meetings control · line height | 21.75px | 18px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Tasks control · x | 611.5 | 684.7 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Tasks control · line height | 21.75px | 18px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Ministries control · x | 677.1 | 750.4 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Ministries control · line height | 21.75px | 18px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Wiki control · x | 771.8 | 845 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Wiki control · line height | 21.75px | 18px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Launch control · y | 387 | 354.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Launch control icon · y | 398 | 365.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Plant Intelligence control · y | 335 | 406.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Plant Intelligence control icon · y | 346 | 417.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Documents control · y | 491 | 458.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Documents control icon · y | 502 | 469.5 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Send feedback control · padding | 1px 6px | 0px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Guide control · padding | 1px 6px | 0px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Light mode control · padding | 1px 6px | 0px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Dark mode control · padding | 1px 6px | 0px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Notifications control · padding | 1px 6px | 0px | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Roles surface · y | 292.8 | 300.3 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Roles surface · height | 409.3 | 426.7 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 · y | 390.5 | 398 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 · height | 63.1 | 68 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 · padding | 12px | 12px 14px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 avatar · x | 147 | 149 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 avatar · y | 406 | 416 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 avatar · fill | rgb(249, 228, 225) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 avatar · ink | rgb(130, 93, 87) | rgb(52, 56, 67) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 avatar · line height | 17.4px | 16px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 title · x | 191 | 193 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 title · y | 402.5 | 412.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 title · width | 230.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 title · gap | 8px | 6px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 title icon · y | 405.6 | 414.7 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 title icon · width | 14 | 16 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 title icon · height | 14 | 16 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 detail · x | 191 | 193 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 detail · y | 422.8 | 432.8 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 detail · width | 230.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 detail · height | 18.8 | 18.6 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 1 detail · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 · y | 390.5 | 398 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 · height | 63.1 | 68 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 · padding | 12px | 12px 14px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 avatar · x | 540 | 542 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 avatar · y | 406 | 416 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 avatar · fill | rgb(230, 239, 249) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 avatar · ink | rgb(42, 98, 150) | rgb(52, 56, 67) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 avatar · line height | 17.4px | 16px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 title · x | 584 | 586 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 title · y | 402.5 | 412.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 title · width | 229.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 title · gap | normal | 6px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 detail · x | 584 | 586 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 detail · y | 422.8 | 432.8 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 detail · width | 229.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 detail · height | 18.8 | 18.6 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 detail · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 · y | 463.6 | 476 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 · height | 63.1 | 68 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 · padding | 12px | 12px 14px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 avatar · x | 147 | 149 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 avatar · y | 479.2 | 494 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 avatar · fill | rgb(202, 251, 220) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 avatar · ink | rgb(11, 92, 56) | rgb(52, 56, 67) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 avatar · line height | 17.4px | 16px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 title · x | 191 | 193 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 title · y | 475.6 | 490.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 title · width | 230.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 title · gap | normal | 6px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 detail · x | 191 | 193 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 detail · y | 495.9 | 510.8 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 detail · width | 230.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 detail · height | 18.8 | 18.6 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 detail · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 · y | 463.6 | 476 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 · height | 63.1 | 68 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 · padding | 12px | 12px 14px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 avatar · x | 540 | 542 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 avatar · y | 479.2 | 494 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 avatar · fill | rgb(255, 235, 214) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 avatar · ink | rgb(154, 74, 12) | rgb(52, 56, 67) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 avatar · line height | 17.4px | 16px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 title · x | 584 | 586 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 title · y | 475.6 | 490.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 title · width | 245 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 title · gap | normal | 6px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 detail · x | 584 | 586 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 detail · y | 495.9 | 510.8 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 detail · width | 245 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 detail · height | 18.8 | 18.6 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 detail · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 · y | 536.8 | 554 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 · height | 63.1 | 68 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 · padding | 12px | 12px 14px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 avatar · x | 147 | 149 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 avatar · y | 552.3 | 572 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 avatar · fill | rgb(223, 240, 247) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 avatar · ink | rgb(76, 111, 124) | rgb(52, 56, 67) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 avatar · line height | 17.4px | 16px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 title · x | 191 | 193 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 title · y | 548.8 | 568.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 title · width | 230.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 title · gap | normal | 6px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 detail · x | 191 | 193 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 detail · y | 569.1 | 588.8 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 detail · width | 230.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 detail · height | 18.8 | 18.6 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 detail · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 · y | 536.8 | 554 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 · height | 63.1 | 68 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 · padding | 12px | 12px 14px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 avatar · x | 540 | 542 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 avatar · y | 552.3 | 572 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 avatar · fill | rgb(255, 229, 233) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 avatar · ink | rgb(176, 42, 74) | rgb(52, 56, 67) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 avatar · line height | 17.4px | 16px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 title · x | 584 | 586 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 title · y | 548.8 | 568.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 title · width | 245 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 title · gap | normal | 6px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 detail · x | 584 | 586 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 detail · y | 569.1 | 588.8 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 detail · width | 245 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 detail · height | 18.8 | 18.6 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 detail · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 · y | 609.9 | 632 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 · height | 65.1 | 68 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 · fill | rgb(255, 255, 255) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 · padding | 12px | 12px 14px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 avatar · x | 147 | 149 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 avatar · y | 626.5 | 650 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 avatar · line height | 17.4px | 16px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 title · x | 191 | 193 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 title · y | 622.9 | 646.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 title · width | 230.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 title · gap | normal | 6px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 detail · x | 191 | 193 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 detail · y | 643.2 | 666.8 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 detail · width | 230.4 | 265 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 detail · height | 18.8 | 18.6 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 detail · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 · y | 609.9 | 632 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 · height | 65.1 | 68 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 · padding | 12px | 12px 14px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar · x | 541 | 543 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar · y | 626.5 | 650 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar · fill | rgba(0, 0, 0, 0) | rgb(237, 240, 244) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar · border | 1px dashed rgba(22, 30, 46, 0.13) | 0px solid rgb(52, 56, 67) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar · ink | rgb(102, 108, 120) | rgb(52, 56, 67) | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar icon · x | 550 | 551 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar icon · y | 635.5 | 658 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar icon · width | 14 | 16 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar icon · height | 14 | 16 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 title · x | 585 | 587 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 title · y | 622.9 | 646.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 title · width | 260.5 | 210.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 title · gap | normal | 6px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 detail · x | 585 | 587 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 detail · y | 643.2 | 666.8 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 detail · width | 260.5 | 210.5 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 detail · height | 18.8 | 18.6 | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 detail · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Page title · width | 140.6 | 886.3 | shots/team-full-light-pair.png | drift | T-1038 |
+| team-full | Plan team meeting · x | 1040.8 | 1098.4 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting · y | 152.2 | 691 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting · width | 193.7 | 162.3 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting · height | 44 | 34 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting · size | 15px | 13px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting · line height | 21.75px | 18.5714px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting · padding | 0px 18px | 0px 12px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting icon · x | 1058.8 | 1110.4 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting icon · y | 165.2 | 700 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting icon · width | 18 | 16 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Plan team meeting icon · height | 18 | 16 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Add member · x | 1244.5 | 1190.5 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Add member · y | 152.2 | 168.3 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Add member icon · x | 1262.5 | 1208.5 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Add member icon · y | 165.2 | 181.3 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Responsibilities · x | 198.9 | 197.3 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Responsibilities · y | 236 | 242.3 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Responsibilities · width | 140 | 110.5 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Responsibilities · height | 33.8 | 34 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · x | 446.5 | 989 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · y | 236 | 431.2 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · width | 64.8 | 381 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · height | 33.8 | 21.6 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · ink | rgb(102, 108, 120) | rgb(24, 29, 25) | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · family | "DM Sans" | "DM Serif Text" | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · size | 15px | 18px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · weight | 500 | 400 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · line height | 21.75px | 21.6px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · tracking | normal | -0.36px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · padding | 0px 0px 12px | 0px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Meetings · gap | 8px | normal | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Role · y | 319.8 | 327.3 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Role · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Role icon · y | 328.8 | 336.3 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Role 1 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 1 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 1 avatar · fill | rgb(54, 35, 32) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 1 avatar · ink | rgb(234, 198, 192) | rgb(205, 210, 218) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 1 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 2 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 2 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 2 avatar · fill | rgb(27, 41, 55) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 2 avatar · ink | rgb(179, 207, 237) | rgb(205, 210, 218) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 2 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 3 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 3 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 3 avatar · fill | rgb(17, 49, 32) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 3 avatar · ink | rgb(178, 247, 205) | rgb(205, 210, 218) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 3 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 4 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 4 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 4 avatar · fill | rgb(54, 36, 26) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 4 avatar · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 4 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 5 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 5 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 5 avatar · fill | rgb(24, 44, 51) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 5 avatar · ink | rgb(178, 210, 222) | rgb(205, 210, 218) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 5 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 6 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 6 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 6 avatar · fill | rgb(58, 29, 36) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 6 avatar · ink | rgb(255, 169, 182) | rgb(205, 210, 218) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 6 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 7 · fill | rgb(28, 32, 38) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 7 · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 7 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar · fill | rgba(0, 0, 0, 0) | rgb(33, 38, 45) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar · border | 1px dashed rgba(255, 255, 255, 0.13) | 0px solid rgb(205, 210, 218) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 8 avatar · ink | rgb(138, 145, 158) | rgb(205, 210, 218) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Role 8 title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1040 |
+| team-full | Meetings · ink | rgb(138, 145, 158) | rgb(238, 240, 244) | shots/team-full-dark-pair.png | drift | T-1037 |
+| team-full | Offered badge | Offered after vocalist | No pending assignment status | shots/team-full-light-pair.png | not built yet | Deferred · Team tenure records start and end dates, no pending role offer |
+| team-full | Offer detail | Offered suffix after name | Occupant name only | shots/team-full-light-pair.png | not built yet | Deferred · No pending role offer on team tenure |
+| team-full | Role 1 training badge | Trained | No training result in role slot | shots/team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| team-full | Role 3 training badge | Trained | No training result in role slot | shots/team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| team-full | Role 4 training badge | 1 of 2 | No training result in role slot | shots/team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| team-full | Role 5 training badge | Trained | No training result in role slot | shots/team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| team-full | Role 6 training badge | 1 of 2 | No training result in role slot | shots/team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| team-full | Role 7 training badge | Trained | No training result in role slot | shots/team-full-light-pair.png | wiring-only | T-1040 · `loadTraining(teamId)` programs and completions by person |
+| team-full | Role 1 menu | No trailing ellipsis | 34 × 34 More button | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 2 menu | No trailing ellipsis | 34 × 34 More button | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 3 menu | No trailing ellipsis | 34 × 34 More button | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 4 menu | No trailing ellipsis | 34 × 34 More button | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 5 menu | No trailing ellipsis | 34 × 34 More button | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 6 menu | No trailing ellipsis | 34 × 34 More button | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 7 menu | No trailing ellipsis | 34 × 34 More button | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Role 8 menu | No trailing ellipsis | 34 × 34 More button | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Change leader | No direct header action | Left of Add member | shots/team-full-light-pair.png | drift | T-1040 |
+| team-full | Fill · x | 857.5 | 809.5 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Fill · y | 625.5 | 649 | shots/team-full-light-pair.png | drift | T-1037 |
+| team-full | Fill · line height | 18.85px | 18.5714px | shots/team-full-light-pair.png | drift | T-1037 |
+| tagged | Messages position | Communication · third rail slot | Fourth Main link | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Rail order | Intelligence before Launch | Launch before Intelligence | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Summary card | Four statistics across 848.7px | Absent above filters | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | All people | Large total at top left | Only pager shows total | shots/tagged-light-pair.png | wiring-only | T-1040 · `peopleReader.listPeople` total |
+| tagged | Monthly additions | Green change chip | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · `plantPerson` `createdAt` in `listPeople` pages |
+| tagged | Core group | Green headline count | Only in pipeline or filtered list | shots/tagged-light-pair.png | wiring-only | T-1040 · `listPeople` stages=core_group total |
+| tagged | Benchmark | Progress against 50 | No benchmark here | shots/tagged-light-pair.png | wiring-only | T-1040 · `committedAdults.target` (ADULT_TARGET) and committed adult facts |
+| tagged | Following up | Stage total | Only in board | shots/tagged-light-pair.png | wiring-only | T-1040 · `getPipelineData` groups[].total |
+| tagged | Overdue count | Red submetric | Only individual warnings | shots/tagged-light-pair.png | wiring-only | T-1040 · `pipelineCard.activeParentDuties` warning |
+| tagged | No contact | 14-day count | No total | shots/tagged-light-pair.png | wiring-only | T-1040 · `plantFacts.contact` people[].`lastContactedAt` and `recentDays` |
+| tagged | Stage strip | Seven proportional colored runs | Absent | shots/tagged-light-pair.png | wiring-only | T-1040 · `listPeopleRequest.stages` and `peoplePage.total` for each stage |
+| tagged | Stage legend | Colored dots and totals | Absent | shots/tagged-light-pair.png | wiring-only | T-1040 · `listPeople` filtered totals |
+| tagged | Ready to talk | Green recommendation with avatars and Plan interviews | No equivalent | shots/tagged-light-pair.png | not built yet | Deferred · No matching three-visit interview recommendation or batch planner in People |
+| tagged | Directory surface | Second row under summary | First card below title | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Additional filters | Single plus Filter | Individual controls | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Age filter | No dedicated button | Adult or child visible | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Commitment filter | No dedicated button | Visible to manager | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | View switch | Two choices | Cards between List and Pipeline | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Download | Icon on toolbar right | Export CSV in header for managers | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Selection | Checkbox column | No row selectors | shots/tagged-light-pair.png | not built yet | Deferred · No People bulk selection workflow |
+| tagged | Person secondary line | Household, invitation or first visit | Contact detail or fallback | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Last contact column | Date or absent-contact status | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · `plantFacts.contact.people`[].`lastContactedAt` |
+| tagged | Vision meetings column | Count plus green dots | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · meeting attendance records by person and meeting type |
+| tagged | Ministry column | Team names | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · teams `personTeamCounts` and `teamNames` |
+| tagged | Tags column | Colored chips | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · `personTagsResult.tags` |
+| tagged | Row affordance | Right chevron | Name link only | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Stage badge | Stage-specific filled chips | Smaller inline chip with dot | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Source column | No dedicated column | Visible | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Added column | No dedicated column | Visible | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Retired filter | Behind extra filters | Dedicated button | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Adult or child column | Absent | Between Commitment and Source | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Additional column | No commitment column | Commitment between Stage and age | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Main · x | 344.8 | 296.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Main · width | 490.3 | 586.8 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Main · gap | 2px | normal | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Rail container · y | 325 | 344.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Rail container · height | 222 | 170 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Page title · weight | 500 | 400 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Overview control · x | 352.8 | 304.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Overview control · line height | 21.75px | 18px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | People control · x | 445.1 | 396.9 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | People control · line height | 21.75px | 18px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Meetings control · x | 520.1 | 471.8 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Meetings control · line height | 21.75px | 18px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tasks control · x | 611.5 | 659.7 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tasks control · line height | 21.75px | 18px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Ministries control · x | 677.1 | 725.4 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Ministries control · line height | 21.75px | 18px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Wiki control · x | 771.8 | 820 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Wiki control · line height | 21.75px | 18px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Launch control · y | 387 | 354.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Launch control icon · y | 398 | 365.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Plant Intelligence control · y | 335 | 406.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Plant Intelligence control icon · y | 346 | 417.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Documents control · y | 491 | 458.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Documents control icon · y | 502 | 469.5 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Send feedback control · padding | 1px 6px | 0px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Guide control · padding | 1px 6px | 0px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Light mode control · padding | 1px 6px | 0px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Dark mode control · padding | 1px 6px | 0px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Notifications control · padding | 1px 6px | 0px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Search control · padding | 1px 6px | 0px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip · x | 601.4 | 1184 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip · y | 555 | 247.3 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip · width | 145.5 | 149.7 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip · shadow | rgba(255, 165, 82, 0.35) 0px 0px 0px 1px inset | color(srgb 1 0.647059 0.321569 / 0.35) 0px 0px 0px 1px inset | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip · padding | 0px 14px | 0px 6px 0px 14px | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip icon · x | 718.9 | 1302.7 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip icon · y | 568 | 259.3 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip icon · width | 14 | 16 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip icon · height | 14 | 16 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag chip icon · ink | rgb(154, 74, 12) | rgb(52, 56, 67) | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag value · x | 646.1 | 1228.8 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag value · y | 564.9 | 257.2 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Tag value · width | 64.8 | 57 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Page title · width | 332.9 | 819.8 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | List · x | 1132.5 | 139 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | List · y | 558 | 305.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | List icon · x | 1146.5 | 153 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | List icon · y | 567 | 314.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Pipeline · x | 1208.1 | 305.7 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Pipeline · y | 558 | 305.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Pipeline icon · x | 1222.1 | 319.7 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Pipeline icon · y | 567 | 314.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Person · x | 183 | 135 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Person · y | 621 | 367.3 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Person · width | 271.9 | 414.4 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Person · height | 38.8 | 31.6 | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Person · line height | 18.85px | 18.5714px | shots/tagged-light-pair.png | drift | T-1040 |
+| tagged | Tag chip icon · ink | rgb(255, 198, 143) | rgb(205, 210, 218) | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Applied tag identity | Tag followed by name | Tag followed by literal Selected | shots/tagged-light-pair.png | wiring-only | T-1040 · personFields.listTags returns names for query.tags IDs |
+| tagged | View switch | Right of chips on first line | Wraps to left of second line | shots/tagged-light-pair.png | drift | T-1038 |
+| csv-check | Messages position | Communication · third rail slot | Fourth Main link | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Rail order | Intelligence before Launch | Launch before Intelligence | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | File | Name and count | Name and short count line | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Header exit | Cancel | Choose another file | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Stepper | Match columns | Fixed header schema | shots/csv-check-light-pair.png | not built yet | Deferred · No arbitrary column mapping |
+| csv-check | Review index | Step three | Step two | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Fourth tile | Empty rows | Rows in file | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Invalid rows | Errors segment | Need a fix | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Step marker corners | Round number markers | Rectangular steps with active fill | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Main · x | 344.8 | 321.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Main · width | 490.3 | 586.8 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Main · gap | 2px | normal | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Rail container · y | 325 | 344.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Rail container · height | 222 | 170 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Page title · weight | 500 | 400 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Breadcrumb chevron · y | 111.1 | 110.1 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Breadcrumb chevron · width | 14 | 16 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Breadcrumb chevron · height | 14 | 16 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | First content surface · y | 316.6 | 318.6 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | First content surface · width | 308.3 | 311.3 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | First content surface · height | 139.1 | 138.9 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Page title · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1038 |
+| csv-check | Overview control · x | 352.8 | 329.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Overview control · line height | 21.75px | 18px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | People control · x | 445.1 | 421.9 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | People control · line height | 21.75px | 18px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Meetings control · x | 520.1 | 496.8 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Meetings control · line height | 21.75px | 18px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Tasks control · x | 611.5 | 684.7 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Tasks control · line height | 21.75px | 18px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Ministries control · x | 677.1 | 750.4 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Ministries control · line height | 21.75px | 18px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Wiki control · x | 771.8 | 845 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Wiki control · line height | 21.75px | 18px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Launch control · y | 387 | 354.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Launch control icon · y | 398 | 365.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Plant Intelligence control · y | 335 | 406.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Plant Intelligence control icon · y | 346 | 417.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Documents control · y | 491 | 458.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Documents control icon · y | 502 | 469.5 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Send feedback control · padding | 1px 6px | 0px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Guide control · padding | 1px 6px | 0px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Light mode control · padding | 1px 6px | 0px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Dark mode control · padding | 1px 6px | 0px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Notifications control · padding | 1px 6px | 0px | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Duplicate 1 · y | 605.3 | 686.3 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 · height | 71 | 67.9 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 · padding | 0px | 14px 4px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 · gap | normal | 16px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 file name · x | 242.8 | 211 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 file name · y | 619.7 | 700.3 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 file name · width | 410.2 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 contact · x | 242.8 | 211 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 contact · y | 642 | 720.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 contact · width | 410.2 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 contact · height | 18.8 | 18.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 contact · ink | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 contact · line height | 18.85px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 match · x | 725 | 655.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 match · y | 619.7 | 700.3 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 match · width | 154.9 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 reason · x | 725 | 655.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 reason · y | 642 | 720.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 reason · width | 154.9 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 reason · height | 18.8 | 18.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 reason · ink | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 reason · line height | 18.85px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 choices · x | 1084 | 1100.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 choices · y | 619.3 | 700.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 choices · width | 222.6 | 265.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 choices · height | 42 | 38 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Add new · x | 1159.1 | 1104.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Add new · y | 623.3 | 704.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Add new · width | 85.5 | 77.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Add new · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Add new · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Add new · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Add new · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · x | 1246.6 | 1312 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · y | 623.3 | 704.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · width | 56 | 50 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · ink | rgb(77, 83, 97) | rgb(24, 29, 25) | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 · y | 676.3 | 754.1 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 · height | 71 | 67.9 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 · padding | 0px | 14px 4px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 · gap | normal | 16px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 file name · x | 242.8 | 211 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 file name · y | 690.7 | 768.1 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 file name · width | 410.2 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 contact · x | 242.8 | 211 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 contact · y | 713 | 788.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 contact · width | 410.2 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 contact · height | 18.8 | 18.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 contact · ink | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 contact · line height | 18.85px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 match · x | 725 | 655.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 match · y | 690.7 | 768.1 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 match · width | 138.8 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 reason · x | 725 | 655.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 reason · y | 713 | 788.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 reason · width | 138.8 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 reason · height | 18.8 | 18.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 reason · ink | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 reason · line height | 18.85px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 choices · x | 1084 | 1100.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 choices · y | 690.3 | 768.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 choices · width | 222.6 | 265.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 choices · height | 42 | 38 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Add new · x | 1159.1 | 1104.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Add new · y | 694.3 | 772.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Add new · width | 85.5 | 77.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Add new · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Add new · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Add new · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Add new · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Skip · x | 1246.6 | 1312 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Skip · y | 694.3 | 772.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Skip · width | 56 | 50 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Skip · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Skip · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Skip · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Skip · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 Skip · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 · y | 747.3 | 822 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 · height | 71 | 66.9 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 · padding | 0px | 14px 4px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 · gap | normal | 16px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 file name · x | 242.8 | 211 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 file name · y | 761.7 | 836 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 file name · width | 410.2 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 contact · x | 242.8 | 211 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 contact · y | 784 | 856.3 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 contact · width | 410.2 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 contact · height | 18.8 | 18.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 contact · ink | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 contact · line height | 18.85px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 match · x | 725 | 655.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 match · y | 761.7 | 836 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 match · width | 120.1 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 reason · x | 725 | 655.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 reason · y | 784 | 856.3 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 reason · width | 120.1 | 428.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 reason · height | 18.8 | 18.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 reason · ink | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 reason · line height | 18.85px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 choices · x | 1084 | 1100.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 choices · y | 761.3 | 836.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 choices · width | 222.6 | 265.6 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 choices · height | 42 | 38 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Add new · x | 1159.1 | 1104.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Add new · y | 765.3 | 840.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Add new · width | 85.5 | 77.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Add new · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Add new · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Add new · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Add new · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · x | 1246.6 | 1312 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · y | 765.3 | 840.4 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · width | 56 | 50 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · ink | rgb(77, 83, 97) | rgb(24, 29, 25) | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Page title · width | 314.5 | 955.8 | shots/csv-check-light-pair.png | drift | T-1038 |
+| csv-check | Rows to check · y | 502.8 | 504.5 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Rows to check · width | 951.5 | 918 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Rows to check · height | 26.4 | 31.9 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Rows to check · line height | 26.4px | 31.9px | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicates · x | 1106.5 | 1073 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Duplicates · y | 506.8 | 508.5 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Duplicates · width | 110.6 | 115.3 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Duplicates · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Duplicates · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Duplicates · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Duplicates · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Duplicates · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | All · x | 1300.8 | 1300.9 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | All · y | 506.8 | 508.5 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | All · width | 65.2 | 65.1 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | All · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | All · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | All · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | All · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1037 |
+| csv-check | Duplicate 1 file name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 contact · ink | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 match · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 reason · ink | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 Skip · ink | rgb(177, 183, 194) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 file name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 contact · ink | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 match · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 reason · ink | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 file name · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 contact · ink | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 match · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 reason · ink | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 Skip · ink | rgb(177, 183, 194) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Rows to check · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/csv-check-dark-pair.png | drift | T-1040 |
+| csv-check | Inline Merge | First choice in duplicate row | Separate duplicates queue after import | shots/csv-check-light-pair.png | not built yet | Deferred · `importChoice` supports skip, create and create_and_review only |
+| csv-check | Deferred review control | No separate option | Add, review later between Add new and Skip | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Batch menu | No control above header row | Choose for all 3 above row headings | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Review hint | One short line | Includes instruction to fix in the file | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Column labels | Table header y 573.5 | List header y 654.7 | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 matched avatar | Initials tile | Text only | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 1 reason format | Match type and stage | Same email or phone without stage | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 matched avatar | Initials tile | Text only | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 2 reason format | Match type and stage | Same email or phone without stage | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 matched avatar | Initials tile | Text only | shots/csv-check-light-pair.png | drift | T-1040 |
+| csv-check | Duplicate 3 reason format | Match type and stage | Same email or phone without stage | shots/csv-check-light-pair.png | drift | T-1040 |
+| phone-call | Header | Countdown on phone | Breadcrumb and assignment | shots/phone-call-light-pair.png | drift | T-1040 |
+| phone-call | Outcomes | Stacked phone choices | Wide radio list | shots/phone-call-light-pair.png | drift | T-1040 |
+| phone-call | Phone actions | Two adjacent actions | Call and Text with Email across the next row | shots/phone-call-light-pair.png | drift | T-1040 |
+| bulk-visible | Selection bar · height | 50 | 52 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Selection bar · padding | 8px 8px 8px 18px | 8px 8px 8px 12px | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Selection bar · gap | 12px | 8px | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Select all · x | 143 | 149 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Select all · top inset | 15.0 | 16.0 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Clear selection · top inset | 8.0 | 9.0 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Clear selection · padding | 1px 6px | 0px | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Clear selection icon · top inset | 17.0 | 18.0 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Selection count · x | 175 | 189 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Selection count · top inset | 14.9 | 15.8 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Selection count · width | 326.8 | 438.8 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Selection count · weight | 500 | 400 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Complete · x | 513.8 | 635.8 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Complete · top inset | 8.0 | 9.0 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Complete · line height | 18.85px | 18.5714px | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Complete icon · x | 525.8 | 647.8 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Complete icon · top inset | 17.0 | 18.0 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Reschedule · x | 634.1 | 752.1 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Reschedule · top inset | 8.0 | 9.0 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Reschedule · line height | 18.85px | 18.5714px | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Reschedule icon · x | 646.1 | 764.1 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Reschedule icon · top inset | 17.0 | 18.0 | shots/bulk-visible-light-pair.png | drift | T-1040 |
+| bulk-visible | Reassign | Third bulk action | No bulk Reassign | shots/bulk-visible-light-pair.png | not built yet | Deferred · Task requests support `bulkCompleteRequest` and `bulkRescheduleRequest` only |
