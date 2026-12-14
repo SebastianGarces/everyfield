@@ -2,7 +2,7 @@
 
 Audited a448cef921650fe8d58ef44a0ff26e45384383a4 against the same revision of `design/everyfield-ui.html`. All paths starting with `shots/` resolve under `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/audit-c/`. This is a baseline. D-4126 assigns the 90% iteration loop to the fix tasks.
 
-1301 app and email captures, 65 HTML captures and 151 side-by-side comparisons with an equal number of diffs. All single views and diffs are 1440 × 900. Pairs are 2880 × 900. Across 78 scored states, no theme results were at or above 90%. 9330 finding rows include 9235 drift, 24 wiring-only and 71 deferred observations. Counts include repeated theme and role findings.
+1381 app and email captures, 81 HTML captures and 183 side-by-side comparisons with an equal number of diffs. All single views and diffs are 1440 × 900. Pairs are 2880 × 900. Across 94 scored states, no theme results were at or above 90%. 15318 finding rows include 15179 drift, 24 wiring-only and 115 deferred observations. Counts include repeated theme and role findings.
 
 ## What Sebastian should look at first
 
@@ -28,6 +28,10 @@ Each match contributes its group mean. Each additional actionable observation in
 
 **Revision checks.** The additional local captures ran against b705e2840. The diff from a448cef92 is empty for apps, packages and design. The new comparison sheets and original pairs were reviewed as contact sheets, including both themes. For the edited Church and Account matches the footer contains Unsaved changes, Closing asks before discarding, Cancel and an enabled Save on both sides. Clean views compare only the shared body and shell. The disabled Save and lack of a warning before editing carry no penalty. Owner and admin bottom views align the inactive and digest rows by scrolling the app panel. The reference fits without scrolling. Viewport displacement remains in the geometry diagnostic. Deletion is visible in shots/bottom-church.png and its dark equivalent. Supplementary shots of the same component state are indexed once per distinct comparison.
 
+**Second review.** The additional captures used the same seeded build procedure at 19967e0ed. Only this audit document differs from a448cef92. Scripts `retry2`, `pause2`, `dialog2`, `types2` and `fail2` ran in headed local Chrome through the same browser wrapper. Recovery and verification use local API responses and an expired link fixture. Delivery uses the suppression read and restore result shapes, including a lost reply and both successful restore counts. Feedback success used the scratch app after an interrupted request. Access and send refusals used local fixtures. The HTML Feedback dialog opened over Overview. Both sides use the same 34-character message for the enabled Send view. The bot can change shape during animation. The version, role, page title, time format and reference line are visible in the expanded or success views. No real mailbox was changed.
+
+The lower Notifications comparisons align the final rows and callout by scrolling the app pane to the end. The reference fits without scrolling. The healthy view compares the lower matrix. The paused series compares the callout, including the additional restoration controls. The HTML button has no separate result screen. Checking, read failure, restored and already-clear outcomes have app evidence only. Rows clipped by the sticky header or footer are assessed where visible. For RSVP, the center phone is the reference. `RsvpPreview` in `RsvpScreen`.tsx holds only a local answer and uses placeholders. It can reset and present the choices again. Only the token view supplies the meeting fields needed for a calendar event.
+
 **Evidence limits.** The scripts use genuine rendered components. `batch`, `dark`, `more`, `extra`, `forms`, `controls` and `sweep` cover navigation and interaction. `fixtures` uses shipped scenario pages. `public`, `inv`, `results`, `restore`, `att` and `finalstates` use synthetic link states or mocked replies for unavailable, successful and failed outcomes. Some fixture props replace serialized React input on a local page. `mount`, `loading.py`, `errors` and `naming` isolate actual component exports or extracted route JSX within the local layout. The frame retains the host tab during these simulations. These captures show rendering, not server delivery, authorization, error propagation or destructive operation tests. Only the indicated foreground is comparable. The occurrence appendix identifies the rendered branch at its call site. A component fixture establishes its foreground only. It cannot establish the surrounding page layout or permission to open it. Live invitation delivery, real expired records, bounced mail and all possible cross-feature nested dialog combinations have not been verified.
 
 ## Router and entry inventory
@@ -42,8 +46,8 @@ Paths are relative to `apps/web/src/app`. The router appendix lists the file, in
 | /join/[code] | Follow a shared code. Invalid returns to code entry, limited shows retry, early access offers all kinds, organization limits kinds and attaches the organization. Existing account with an organization code is directed to Sharing. A seat uses `InvitationByCode`. | no distinct design screen. join-bad is direct. join-early_access, join-organization and join-rate_limited use `RegisterScreen` fixtures on /register. Seat form uses #/mobile |
 | /invitation | Follow the email fragment or seat code. Missing, expired or unavailable proofs, wrong account, seated, linked and already eligible viewers diverge. Signed-out recipient chooses creation or existing account. Accept, conflict or continue after joining. Residency asks for two sharing permissions, then accept, decline via confirmation or see an existing link. | #/mobile seat creation and #/signin for existing user. invitation, invite-*, flow-*, resident-confirm, resident-accepted, resident-declined, resident-already_linked |
 | /invitation/offer | Sign in with a pending offered seat. Without a session go to sign-in. Without an offer the viewer lands at home. A pending church or Discovery offer has different secondary actions. | no design screen. invitation-offer, owner-invitation-offer-check, fixture-offer-* |
-| /verify-email | Open verification mail. Missing, unreadable, expired with known email, already confirmed, pending, submitting and confirmed are separate outcomes. Resend is offered only with an address. | no design screen. verify-* |
-| /recover-password | Forgot password from sign-in. Enter an email, send, see pending, accepted or delayed with resend. | no design screen. recover-password, recovery-busy, recover-sent, recovery-delayed |
+| /verify-email | Open verification mail. Missing, unreadable, expired with known email, already confirmed, pending, submitting and confirmed are separate outcomes. An expired link without an address offers Sign in (verify-no-address). With an address choose Send the link again (verify-retry). The verify-again-* series shows pending, refusal, delay and success. | no design screen. verify-* |
+| /recover-password | Forgot password from sign-in. Submit a malformed address for field validation, then a valid one for pending, refusal, acceptance or delay. Choose Send another link on the outcome card for a second pending state, failure, delay or success. | no design screen. recover-password, recovery-busy, recover-sent, recovery-delayed, recovery-invalid, recovery-refused, recovery-again-* |
 | /reset-password | Follow recovery mail. Missing proof points back to recovery. Valid proof opens password and confirmation. Submit for pending or success. Under eight characters or over 1,024 marks the first field, unequal values focus confirmation. Server invalid input returns a field error, throttling or a lost reply a form error. Invalid proof replaces the form with a new-link action. | no design screen. reset-password, reset-linked, reset-loading, reset-complete, reset-short, reset-overlong, reset-mismatch, reset-invalid_input, reset-unavailable, reset-rate_limited, reset-lost, reset-invalid_proof |
 | /onboarding | Verified signup enters setup. Unverified and delayed mail gate it. Plant owners can resume at the earliest incomplete step, choose, skip or pause. step=church, journey, launch, team and finish are clamped to progress. Discovery conversion uses start=church. Organization provisioning can request a name. Member, organization, unavailable and held-lead states branch separately. | #/onboarding is only the selected journey. signup-onboarding, step-*, phase-*, selected-phase, paused, fixture-naming-* |
 | /account-deletion | Account → Delete your account if offered. Confirm or keep. Revisit from the restricted page with proof or enter email and password. | no design screen. dialog-personal, account-deletion, owner-account-deletion, account-* |
@@ -55,7 +59,7 @@ Paths are relative to `apps/web/src/app`. The router appendix lists the file, in
 | /email-preferences/church/[token] | Church message footer. Inspect one church permission. Stop delivery, undo within the window or arrive after it. | #/mobile Email preferences is the closest structural match. email-preferences-church-bad, church-* |
 | /unsubscribe/[token] | Church unsubscribe footer. Confirm the stop. Already stopped, undoable, restored, too late, unavailable and invalid use the same view with a different heading. | no separate design screen. unsubscribe-* |
 | /rsvp/[token] | Meeting email. Bad or withdrawn link, pending invitation, expired, closed or previously answered. Answered may be confirmed, declined or cleared. Press either choice. Drop both write and reread replies to see Saving then Check again. Retry against pending for the choose-again alert, withdrawn for a link error or answered for confirmation. | #/mobile Public RSVP and RSVP confirmed. rsvp-bad, response-*, reply-yes-*, reply-no-*, reply-refused, reply-recovered |
-| /rsvp/preview | Preview a meeting invitation. Yes and Can't make it change local state. Show invitation again resets without sending. | #/mobile pending and confirmed. rsvp-preview, rsvp-preview-yes, rsvp-preview-no |
+| /rsvp/preview | Preview a meeting invitation. Yes and Can't make it change local state. Show the question again resets without sending. | #/mobile pending and confirmed. rsvp-preview, rsvp-preview-yes, rsvp-preview-no |
 | /missing and unmatched URLs | Follow a stale signed-in route or an unknown top-level path. Try bad person, ministry and meeting IDs or a nonexistent settings section. | no design screen. owner-missing, 404, owner-people-bad, owner-ministries-bad, owner-meetings-bad, owner-settings-bad |
 | Error and loading boundaries | Root error, global document error, frame exception and People, Ministries, Meetings or Documents segment errors render retry views. Use People and Overview state switcher in the HTML for loading, denied and error. | #/people and #/overview only. fixture-root, fixture-global, fixture-frame, fixture-people, fixture-ministries, fixture-meetings, fixture-documents, fixture-pload, fixture-oload, fixture-plock, fixture-olock |
 
@@ -69,7 +73,7 @@ Read the frame's `settings/page.tsx`, `settings/[section]/page.tsx`, `@settings/
 | /settings/church | Owner or admin. Edit name, change zone, scroll for warnings, digest and deletion. Save, cancel, close with unsaved changes or encounter load and save errors. | #/settings/church | owner-settings-church, admin-church, entry-church, church-dirty, church-discard, bottom-church, open-zone, preview-loading, preview-failure, dirty-*, save-*, dialog-plant |
 | /settings/brand | Plant admin. Pick a logo, inspect previews or scroll to contact fields. Empty, saved, low contrast and file rejection. | no design screen | owner-settings-brand, entry-brand, bottom-brand, preview-saved, preview-pale, brand-file-error |
 | /settings/organization | Network or sending church. Edit profile. Owner may request deletion. | no design screen | network-settings-organization, entry-organization, dialog-org |
-| /settings/notifications | Toggle an in-app or email channel. Roles determine rows. Personal settings and reminders may precede categories. | #/settings/notifications | owner-settings-notifications, entry-notifications, network-settings-notifications, resident-settings-notifications, member-settings, preference-focus, bottom-notifications |
+| /settings/notifications | Toggle an in-app or email channel. Roles determine rows. Scroll below the categories to Church email to you. A bounce or opt-out exposes Reason. Submit blank, enter a reason and retry after a failure. | #/settings/notifications | owner-settings-notifications, entry-notifications, network-settings-notifications, resident-settings-notifications, member-settings, preference-focus, bottom-notifications, delivery-* |
 | /settings/wiki | Plant admin. Change source precedence, including empty and ordered groups. | no design screen | owner-settings-wiki, entry-wiki, wiki-reorder, preview-empty, preview-ordered |
 | /settings/account | Choose Your account or enter directly. Profile, avatar, email change, password dialog, zone, session controls, preferred Wiki and eligible deletion. | #/settings/account | owner-settings-account, entry-account, bottom-account, open-password, open-change, dialog-sessions, dialog-personal, admin-account, network-settings-account, resident-settings-account, signup-settings-account |
 | /settings/seats | Dedicated page via settings list or direct. Admin invites by email, chooses role and opens removal with duty reassignment. Member encounters a lock panel. | #/settings/seats | owner-settings-seats, admin-seats, network-settings-seats, bottom-seats, seat-invalid, open-remove, member-settings-seats |
@@ -87,6 +91,8 @@ The HTML Foundations page covers brand, color, type, shape, elevation and width.
 | Text, email, telephone, password | Start sign-in or registration. In Controls → Inputs use Full name, Email or Phone. The nickname example is disabled. | signin-*, register-invalid, reset-linked, app-inputs, focus-email |
 | Search and choice | People search for an absent string. Open Stage. Try the controls gallery Stage and Search fields. | owner-people, search-none, open-filter, selected-select, focus-search |
 | Date and time | Plan a meeting or open a prayer answer in Intelligence → Attestations. Choose Yes. The HTML answer modal has a calendar glyph. | open-meeting, date-open, validation-meeting, attest, attest-yes, renew |
+| Send feedback | Overview → rail → Send feedback. Compare initial unselected form with the prototype default, then select each category, expand details, type and Send. Send more returns to Idea after an Idea submission. Done dismisses to Overview. | HTML Overview → Send feedback. open-feedback, feedback-idea, feedback-bug, feedback-question, feedback-other, feedback-details, feedback-ready, feedback-thanks, feedback-more. The separate app-feedback specimen is Controls → Feedback. |
+| Feedback validation | Submit without a type, enter 5,001 characters, interrupt a send, or return an invalid input, service or access refusal. | No corresponding HTML error or pending state. feedback-required, feedback-limit, feedback-sending, feedback-lost, feedback-invalid_input, feedback-unavailable, feedback-signed_out, feedback-access_denied, feedback-email_unconfirmed |
 | Textarea | Meeting notes, New task or Send feedback. The design uses a tall note box and live counter. | focus-note, open-task, open-feedback |
 | Checkbox, radio, toggle | Controls → Selection shows checked, mixed, disabled, segmented and on/off examples. Account kind and notification preferences show product uses. | app-selection, register-network, preference-focus, owner-settings-sharing |
 | File | Settings → Brand, account photo or People → Import. Select an unsupported file. File pickers have no generic visible HTML file example. | owner-settings-brand, owner-settings-account, import-file-error, brand-file-error, visit-owner-documents-church-1 |
@@ -127,6 +133,8 @@ Checked the HTML page registry, settings links, both rows of #/mobile and all si
 
 ## How the differences arose
 
+* **Resends, delivery and feedback.** Recovery was present in 408437345 (Oct 18, #113). The separate RSVP preview answer reset appears in 7f4b46608 (Dec 4). c501e8f58 (Dec 5) introduced the paused address form with a required reason, so the restore action moves outside the callout. 3c990cd37 (Dec 10) added the feedback reference line, increasing the space needed above the actions. These are implementation dates from patch searches. They do not establish an intentional visual redesign.
+
 Dates and PR numbers below come from file history, patch searches and blame at the audited commit. A commit without a PR number in its subject is identified by hash. Dates mark evidence of the implementation or a change in requirements, not proof of intent.
 
 * **Background, corners and controls.** 6bef438c4 (Oct 7) put the light gray frame in the HTML. 37733bc59 (Oct 18, #83) introduced `AppShell` foundations. a8bc6f622 (Oct 18, #99) added shared controls and overlays. Blame still attributes controls.css line 176 to it. e7fa0046c (Oct 20, #171) set zero corner tokens in the HTML. The current white raised fills, faint edges and square corners are consistent with that reference. The captured build does not establish what made earlier QA frames appear white.
@@ -147,16 +155,16 @@ Dates and PR numbers below come from file history, patch searches and blame at t
 | owner-settings-church | ref-church | 52.02 | 51.73 | 51.88 | below | 529396 / 316703 |
 | open-entry | ref-church | 53.0 | 52.7 | 52.85 | below | 593120 / 310689 |
 | owner-settings-account | ref-account | 60.32 | 59.93 | 60.12 | below | 526885 / 316195 |
-| owner-settings-notifications | ref-notifications | 57.77 | 57.4 | 57.59 | below | 538766 / 331367 |
+| owner-settings-notifications | ref-notifications | 57.96 | 57.37 | 57.66 | below | 538766 / 331367 |
 | owner-settings-seats | ref-seats | 46.21 | 46.12 | 46.16 | below | 677328 / 570074 |
 | owner-settings-sharing | ref-sharing | 42.9 | 42.71 | 42.8 | below | 633996 / 547734 |
-| open-feedback | ref-feedback | 64.14 | 63.95 | 64.05 | below | 970228 / 484318 |
+| open-feedback | ref-feedback | 55.44 | 55.26 | 55.35 | below | 970228 / 484318 |
 | empty-people | ref-empty-people | 67.54 | 67.11 | 67.33 | below | 125649 / 204404 |
 | empty-overview | ref-empty-overview | 50.26 | 49.91 | 50.08 | below | 579096 / 610996 |
 | fixture-people | ref-people-error | 59.75 | 59.51 | 59.63 | below | 134025 / 224822 |
-| response-pending | ref-mobile | 50.58 | 50.35 | 50.47 | below | 615691 / 561000 |
-| rsvp-preview | ref-mobile | 44.85 | 44.61 | 44.73 | below | 627550 / 557786 |
-| response-confirmed | `ref-mobile2` | 28.0 | 28.0 | 28.0 | below | 555340 / 490865 |
+| response-pending | ref-mobile | 45.52 | 45.31 | 45.42 | below | 615691 / 561000 |
+| rsvp-preview | ref-mobile | 40.13 | 39.91 | 40.02 | below | 627550 / 557786 |
+| response-confirmed | `ref-mobile2` | 17.72 | 17.72 | 17.72 | below | 555340 / 490865 |
 | invite-signed_out | `ref-mobile2` | 39.82 | 39.63 | 39.73 | below | 874280 / 874270 |
 | church-open | `ref-mobile2` | 41.37 | 41.37 | 41.37 | below | 548522 / 467631 |
 | design-foundations | ref-foundations | 71.88 | 70.83 | 71.35 | below | 79917 / 83693 |
@@ -183,21 +191,21 @@ Dates and PR numbers below come from file history, patch searches and blame at t
 | admin-sharing | ref-sharing | 42.9 | 42.71 | 42.8 | below | 633999 / 551428 |
 | entry-account | ref-account | 62.76 | 62.35 | 62.55 | below | 590753 / 310312 |
 | entry-church | ref-church | 53.0 | 52.7 | 52.85 | below | 593183 / 310714 |
-| entry-notifications | ref-notifications | 59.94 | 59.56 | 59.75 | below | 603035 / 325884 |
-| member-settings | ref-notifications | 66.54 | 66.38 | 66.46 | below | 534946 / 344054 |
+| entry-notifications | ref-notifications | 59.88 | 59.28 | 59.58 | below | 603035 / 325884 |
+| member-settings | ref-notifications | 58.71 | 57.54 | 58.12 | below | 534946 / 344054 |
 | member-settings-sharing | ref-sharing | 45.83 | 45.51 | 45.67 | below | 625695 / 585007 |
 | network-settings-account | ref-account | 65.92 | 65.3 | 65.61 | below | 525226 / 318961 |
-| network-settings-notifications | ref-notifications | 66.95 | 66.57 | 66.76 | below | 515254 / 317337 |
+| network-settings-notifications | ref-notifications | 56.24 | 55.22 | 55.73 | below | 515254 / 317337 |
 | network-settings-seats | ref-seats | 51.15 | 50.89 | 51.02 | below | 684065 / 651392 |
-| resident-settings | ref-notifications | 64.85 | 64.68 | 64.77 | below | 521214 / 322937 |
+| resident-settings | ref-notifications | 56.75 | 56.6 | 56.67 | below | 521214 / 322937 |
 | resident-settings-account | ref-account | 64.37 | 63.72 | 64.05 | below | 530843 / 324787 |
-| resident-settings-notifications | ref-notifications | 65.08 | 64.68 | 64.88 | below | 521252 / 322923 |
+| resident-settings-notifications | ref-notifications | 56.94 | 56.6 | 56.77 | below | 521252 / 322923 |
 | signup-settings | ref-account | 63.11 | 62.62 | 62.86 | below | 497491 / 314950 |
 | signup-settings-account | ref-account | 63.11 | 62.62 | 62.86 | below | 497578 / 314954 |
 | control-more | ref-overlays | 74.49 | 72.59 | 73.54 | below | 643897 / 607474 |
 | control-command | ref-overlays | 75.75 | 74.09 | 74.92 | below | 1071060 / 637962 |
 | control-success | ref-overlays | 61.61 | 61.61 | 61.61 | below | 626253 / 607260 |
-| rsvp-preview-yes | `ref-mobile2` | 33.59 | 33.59 | 33.59 | below | 567788 / 499523 |
+| rsvp-preview-yes | `ref-mobile2` | 13.55 | 13.55 | 13.55 | below | 567788 / 499523 |
 | focus-email | ref-inputs | 80.26 | 80.26 | 80.26 | below | 348327 / 610769 |
 | renew | ref-renew | 53.48 | 52.96 | 53.22 | below | 1013948 / 348584 |
 | attest | ref-attest | 52.0 | 51.6 | 51.8 | below | 934023 / 288309 |
@@ -219,6 +227,22 @@ Dates and PR numbers below come from file history, patch searches and blame at t
 | confirm-original-214 | ref-publish | 37.08 | 36.04 | 36.56 | below | 955533 / 399367 |
 | confirm-editor-437 | ref-hide | 37.74 | 36.96 | 37.35 | below | 859878 / 402118 |
 | control-hide | ref-hide | 43.04 | 42.26 | 42.65 | below | 930284 / 429544 |
+| feedback-idea | ref-idea | 59.2 | 59.01 | 59.11 | below | 959955 / 465407 |
+| feedback-details | ref-details | 60.0 | 59.85 | 59.92 | below | 832422 / 428957 |
+| feedback-ready | ref-ready | 58.24 | 58.04 | 58.14 | below | 969949 / 474744 |
+| feedback-thanks | ref-thanks | 62.12 | 61.9 | 62.01 | below | 1029307 / 514271 |
+| feedback-more | ref-more | 58.24 | 58.04 | 58.14 | below | 969365 / 474229 |
+| feedback-bug | ref-fb-bug | 59.2 | 59.01 | 59.11 | below | 960829 / 466455 |
+| feedback-question | ref-fb-question | 59.2 | 59.01 | 59.11 | below | 959861 / 465331 |
+| feedback-other | ref-fb-other | 59.2 | 59.01 | 59.11 | below | 959643 / 465073 |
+| delivery-paused | ref-notifications | 36.96 | 36.86 | 36.91 | below | 559829 / 347937 |
+| delivery-opt | ref-notifications | 36.99 | 36.89 | 36.94 | below | 562930 / 351595 |
+| delivery-both | ref-notifications | 36.99 | 36.89 | 36.94 | below | 564195 / 352846 |
+| delivery-filled | ref-notifications | 36.5 | 36.4 | 36.45 | below | 561880 / 350012 |
+| delivery-invalid | ref-notifications | 36.96 | 36.86 | 36.91 | below | 562839 / 351986 |
+| delivery-pending | ref-notifications | 36.02 | 35.91 | 35.97 | below | 561336 / 348835 |
+| delivery-failed | ref-notifications | 37.43 | 37.32 | 37.38 | below | 561324 / 350036 |
+| bottom-notifications | ref-notifications | 44.78 | 44.47 | 44.62 | below | 536129 / 333068 |
 
 ## Findings
 
@@ -1212,6 +1236,23 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `owner-settings-notifications` | mail switch · x | `1106.5` | `1089.5` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
 | `owner-settings-notifications` | mail switch · y | `250.75` | `375.39` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
 | `owner-settings-notifications` | mail switch · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder row · y | `299.47` | `551.69` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder row · h | `64.14` | `63.86` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder row · border top | `none` | `1px solid rgba(22, 30, 46, 0.075)` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder label · x | `472.5` | `464.5` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder label · y | `311.97` | `564.19` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder label · w | `485` | `473` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder hint · x | `472.5` | `464.5` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder hint · y | `332.27` | `584.48` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder hint · w | `485` | `473` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder hint · h | `18.84` | `18.56` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder hint · line height | `18.85px` | `18.5714px` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder in app · x | `996.5` | `969.5` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder in app · y | `314.89` | `566.97` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder email · x | `1106.5` | `1089.5` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder email · y | `314.89` | `566.97` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
 | `owner-settings-notifications` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/owner-settings-notifications-pair.png` | drift | T-1038 |
 | `owner-settings-notifications` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/owner-settings-notifications-pair.png` | drift | T-1038 |
 | `owner-settings-notifications` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/owner-settings-notifications-pair.png` | drift | T-1038 |
@@ -1230,8 +1271,11 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `owner-settings-notifications` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/owner-settings-notifications-pair.png` | not built yet | deferred |
 | `owner-settings-notifications` | Digest | absent | cadence selector within matrix | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
 | `owner-settings-notifications` | Connections | absent | additional switch pair | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
-| `owner-settings-notifications` | Milestones | one launch row | phase and launch rows | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
 | `owner-settings-notifications` | Footer | Cancel and Save | switch changes individually | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | Due label | Follow-ups due and overdue | Tasks due | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
+| `owner-settings-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/owner-settings-notifications-pair.png` | not built yet | deferred |
 | `dark-owner-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-owner-settings-notifications` | logo · gap | `12px` | `0px` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | tabs · x | `344.75` | `321.47` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1038 |
@@ -1324,6 +1368,27 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-owner-settings-notifications` | mail switch · y | `250.75` | `375.39` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | mail switch · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | mail switch · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder row · y | `299.47` | `551.69` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder row · h | `64.14` | `63.86` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder row · border top | `none` | `1px solid rgba(255, 255, 255, 0.07)` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder row · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder label · x | `472.5` | `464.5` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder label · y | `311.97` | `564.19` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder label · w | `485` | `473` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder label · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder hint · x | `472.5` | `464.5` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder hint · y | `332.27` | `584.48` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder hint · w | `485` | `473` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder hint · h | `18.84` | `18.56` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder hint · line height | `18.85px` | `18.5714px` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder in app · x | `996.5` | `969.5` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder in app · y | `314.89` | `566.97` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder in app · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder email · x | `1106.5` | `1089.5` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder email · y | `314.89` | `566.97` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | reminder email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1038 |
 | `dark-owner-settings-notifications` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1038 |
 | `dark-owner-settings-notifications` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1038 |
@@ -1342,8 +1407,11 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-owner-settings-notifications` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/dark-owner-settings-notifications-pair.png` | not built yet | deferred |
 | `dark-owner-settings-notifications` | Digest | absent | cadence selector within matrix | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | Connections | absent | additional switch pair | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
-| `dark-owner-settings-notifications` | Milestones | one launch row | phase and launch rows | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | Footer | Cancel and Save | switch changes individually | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | Due label | Follow-ups due and overdue | Tasks due | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-owner-settings-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/dark-owner-settings-notifications-pair.png` | not built yet | deferred |
 | `owner-settings-seats` | canvas · h | `1739.17` | `1020.59` | `shots/owner-settings-seats-pair.png` | drift | T-1037 |
 | `owner-settings-seats` | logo · gap | `12px` | `0px` | `shots/owner-settings-seats-pair.png` | drift | T-1042 |
 | `owner-settings-seats` | tabs · x | `344.75` | `321.5` | `shots/owner-settings-seats-pair.png` | drift | T-1038 |
@@ -1820,6 +1888,76 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `open-feedback` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/open-feedback-pair.png` | drift | T-1042 |
 | `open-feedback` | plane · font size | `18px` | `15px` | `shots/open-feedback-pair.png` | drift | T-1042 |
 | `open-feedback` | plane · line height | `18px` | `21.75px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | scrim · padding | `40px` | `0px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | heading · x | `432.5` | `402.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | heading · y | `199.89` | `181.16` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | heading · w | `560` | `620` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | heading · h | `86.28` | `112.98` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | heading · padding | `0px` | `26px 28px 16px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | heading · gap | `12px` | `16px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | close · x | `958.5` | `960.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | close · y | `199.89` | `207.16` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | close · padding | `1px 6px` | `0px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | cross · x | `967.5` | `969.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | cross · y | `208.89` | `216.16` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | cross · font size | `16px` | `14px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | cross · line height | `16px` | `20.3px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | bug icon · x | `444.5` | `442.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | bug icon · y | `314.17` | `306.15` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | bug icon · font size | `18px` | `13px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | bug icon · line height | `18px` | `18.5714px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | idea icon · x | `586.5` | `585.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | idea icon · y | `314.17` | `306.15` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | idea icon · font size | `18px` | `13px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | idea icon · line height | `18px` | `18.5714px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | idea icon · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | question icon · y | `314.17` | `306.15` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | question icon · font size | `18px` | `13px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | question icon · line height | `18px` | `18.5714px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | other icon · x | `870.5` | `871.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | other icon · y | `314.17` | `306.15` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | other icon · font size | `18px` | `13px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | other icon · line height | `18px` | `18.5714px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | counter row · x | `432.5` | `430.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | counter row · y | `546.86` | `538.27` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | counter row · w | `560` | `564` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | counter row · h | `17.39` | `16` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | counter row · gap | `0px` | `12px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | counter row · font size | `14px` | `12px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | counter row · line height | `20.3px` | `16px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | counter row · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | details · x | `432.5` | `430.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | details · y | `580.25` | `570.27` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | details · w | `560` | `564` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | details · h | `50.84` | `50.56` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | details · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | info · x | `448.5` | `446.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | info · y | `596.67` | `586.55` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | info · font size | `18px` | `13px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | info · line height | `18px` | `18.5714px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | context · x | `476.5` | `474.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | context · y | `596.25` | `586.27` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | context · w | `407.66` | `331.89` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | context · h | `18.84` | `18.56` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | context · line height | `18.85px` | `18.5714px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | page · x | `632.2` | `630.2` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | page · y | `596.25` | `586.27` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | page · w | `134.36` | `58.59` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | page · line height | `18.85px` | `18.5714px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | arrow · x | `958.5` | `962.5` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | arrow · y | `596.67` | `587.55` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | arrow · w | `18` | `16` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | arrow · h | `18` | `16` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | arrow · font size | `18px` | `13px` | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | arrow · line height | `18px` | `18.5714px` | `shots/open-feedback-pair.png` | drift | T-1042 |
 | `open-feedback` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/open-feedback-pair.png` | drift | T-1038 |
 | `open-feedback` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/open-feedback-pair.png` | drift | T-1038 |
 | `open-feedback` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/open-feedback-pair.png` | drift | T-1038 |
@@ -1830,6 +1968,17 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `open-feedback` | Counter | 5000 ungrouped | 5,000 grouped | `shots/open-feedback-pair.png` | drift | T-1042 |
 | `open-feedback` | Context | Good morning title | Overview | `shots/open-feedback-pair.png` | drift | T-1042 |
 | `open-feedback` | Field outline | blue focus | darker field outline | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Close glyph | font cancel | SVG cancel | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Issue glyph | font bug | SVG bug | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Idea glyph | font bulb | SVG bulb | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Question glyph | font help | SVG help | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Other glyph | font comment | SVG comment | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Details icon | font information circle | SVG information circle | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Details disclosure | font chevron | SVG chevron | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Send glyph | font plane | SVG plane | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Prompt | What would make this better? | What would you like to tell us? | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Missing category | Idea preselected | requires a selection on submit, see feedback-required | `shots/open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | canvas · h | `1739.17` | `2751.02` | `shots/dark-open-feedback-pair.png` | drift | T-1037 |
 | `dark-open-feedback` | logo · gap | `12px` | `0px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | tabs · x | `344.75` | `321.5` | `shots/dark-open-feedback-pair.png` | drift | T-1038 |
@@ -1937,6 +2086,77 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-open-feedback` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | plane · font size | `18px` | `15px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | plane · line height | `18px` | `21.75px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | scrim · padding | `40px` | `0px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | heading · x | `432.5` | `402.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | heading · y | `199.89` | `181.16` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | heading · w | `560` | `620` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | heading · h | `86.28` | `112.98` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | heading · padding | `0px` | `26px 28px 16px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | heading · gap | `12px` | `16px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | close · x | `958.5` | `960.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | close · y | `199.89` | `207.16` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | close · padding | `1px 6px` | `0px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | cross · x | `967.5` | `969.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | cross · y | `208.89` | `216.16` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | cross · font size | `16px` | `14px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | cross · line height | `16px` | `20.3px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | bug icon · x | `444.5` | `442.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | bug icon · y | `314.17` | `306.15` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | bug icon · font size | `18px` | `13px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | bug icon · line height | `18px` | `18.5714px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | idea icon · x | `586.5` | `585.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | idea icon · y | `314.17` | `306.15` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | idea icon · font size | `18px` | `13px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | idea icon · line height | `18px` | `18.5714px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | idea icon · color | `rgb(238, 240, 244)` | `rgb(177, 183, 194)` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | question icon · y | `314.17` | `306.15` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | question icon · font size | `18px` | `13px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | question icon · line height | `18px` | `18.5714px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | other icon · x | `870.5` | `871.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | other icon · y | `314.17` | `306.15` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | other icon · font size | `18px` | `13px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | other icon · line height | `18px` | `18.5714px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | counter row · x | `432.5` | `430.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | counter row · y | `546.86` | `538.27` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | counter row · w | `560` | `564` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | counter row · h | `17.39` | `16` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | counter row · gap | `0px` | `12px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | counter row · font size | `14px` | `12px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | counter row · line height | `20.3px` | `16px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | counter row · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | details · x | `432.5` | `430.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | details · y | `580.25` | `570.27` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | details · w | `560` | `564` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | details · h | `50.84` | `50.56` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | details · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | info · x | `448.5` | `446.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | info · y | `596.67` | `586.55` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | info · font size | `18px` | `13px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | info · line height | `18px` | `18.5714px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | context · x | `476.5` | `474.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | context · y | `596.25` | `586.27` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | context · w | `407.66` | `331.89` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | context · h | `18.84` | `18.56` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | context · line height | `18.85px` | `18.5714px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | page · x | `632.2` | `630.2` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | page · y | `596.25` | `586.27` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | page · w | `134.36` | `58.59` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | page · line height | `18.85px` | `18.5714px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | arrow · x | `958.5` | `962.5` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | arrow · y | `596.67` | `587.55` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | arrow · w | `18` | `16` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | arrow · h | `18` | `16` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | arrow · font size | `18px` | `13px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | arrow · line height | `18px` | `18.5714px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-open-feedback-pair.png` | drift | T-1038 |
 | `dark-open-feedback` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-open-feedback-pair.png` | drift | T-1038 |
 | `dark-open-feedback` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-open-feedback-pair.png` | drift | T-1038 |
@@ -1947,6 +2167,17 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-open-feedback` | Counter | 5000 ungrouped | 5,000 grouped | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | Context | Good morning title | Overview | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | Field outline | blue focus | darker field outline | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Close glyph | font cancel | SVG cancel | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Issue glyph | font bug | SVG bug | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Idea glyph | font bulb | SVG bulb | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Question glyph | font help | SVG help | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Other glyph | font comment | SVG comment | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Details icon | font information circle | SVG information circle | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Details disclosure | font chevron | SVG chevron | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Send glyph | font plane | SVG plane | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Prompt | What would make this better? | What would you like to tell us? | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Missing category | Idea preselected | requires a selection on submit, see feedback-required | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `empty-people` | tabs · x | `344.75` | `294.78` | `shots/empty-people-pair.png` | drift | T-1038 |
 | `empty-people` | tabs · w | `490.3` | `586.8` | `shots/empty-people-pair.png` | drift | T-1038 |
 | `empty-people` | tabs · gap | `2px` | `0px` | `shots/empty-people-pair.png` | drift | T-1038 |
@@ -2350,6 +2581,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `response-pending` | Negative action | half row | full width | `shots/response-pending-pair.png` | drift | T-1042 |
 | `response-pending` | Map caption | Map | address itself is the link | `shots/response-pending-pair.png` | drift | T-1042 |
 | `response-pending` | Expiry | explicit date | privacy guidance only, no expiry in token view | `shots/response-pending-pair.png` | not built yet | deferred |
+| `response-pending` | Schedule glyph | calendar font | SVG calendar | `shots/response-pending-pair.png` | drift | T-1042 |
+| `response-pending` | Venue glyph | location font | SVG pin | `shots/response-pending-pair.png` | drift | T-1042 |
 | `dark-response-pending` | hero · w | `306` | `440` | `shots/dark-response-pending-pair.png` | drift | T-1042 |
 | `dark-response-pending` | hero · h | `229.33` | `165.89` | `shots/dark-response-pending-pair.png` | drift | T-1042 |
 | `dark-response-pending` | hero · padding | `66px 22px 26px` | `56px 24px 28px` | `shots/dark-response-pending-pair.png` | drift | T-1042 |
@@ -2419,6 +2652,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-response-pending` | Negative action | half row | full width | `shots/dark-response-pending-pair.png` | drift | T-1042 |
 | `dark-response-pending` | Map caption | Map | address itself is the link | `shots/dark-response-pending-pair.png` | drift | T-1042 |
 | `dark-response-pending` | Expiry | explicit date | privacy guidance only, no expiry in token view | `shots/dark-response-pending-pair.png` | not built yet | deferred |
+| `dark-response-pending` | Schedule glyph | calendar font | SVG calendar | `shots/dark-response-pending-pair.png` | drift | T-1042 |
+| `dark-response-pending` | Venue glyph | location font | SVG pin | `shots/dark-response-pending-pair.png` | drift | T-1042 |
 | `rsvp-preview` | hero · w | `306` | `440` | `shots/rsvp-preview-pair.png` | drift | T-1042 |
 | `rsvp-preview` | hero · h | `229.33` | `149.89` | `shots/rsvp-preview-pair.png` | drift | T-1042 |
 | `rsvp-preview` | hero · padding | `66px 22px 26px` | `40px 24px 28px` | `shots/rsvp-preview-pair.png` | drift | T-1042 |
@@ -2470,13 +2705,18 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `rsvp-preview` | no · y | `470.52` | `371.78` | `shots/rsvp-preview-pair.png` | drift | T-1042 |
 | `rsvp-preview` | no · w | `131` | `392` | `shots/rsvp-preview-pair.png` | drift | T-1042 |
 | `rsvp-preview` | Meeting identity | church name below title | title alone | `shots/rsvp-preview-pair.png` | drift | T-1042 |
-| `rsvp-preview` | Schedule | date and time at opposite ends | single line | `shots/rsvp-preview-pair.png` | drift | T-1042 |
-| `rsvp-preview` | Location | name left and Map right | stacked details | `shots/rsvp-preview-pair.png` | drift | T-1042 |
-| `rsvp-preview` | Childcare | Provided row | no field in `rsvpTokenView`.meeting | `shots/rsvp-preview-pair.png` | not built yet | deferred |
-| `rsvp-preview` | Tentative reply | Maybe | `rsvpAnswer` only confirmed or declined | `shots/rsvp-preview-pair.png` | not built yet | deferred |
 | `rsvp-preview` | Negative action | half row | full width | `shots/rsvp-preview-pair.png` | drift | T-1042 |
 | `rsvp-preview` | Preview banner | absent | amber instruction strip | `shots/rsvp-preview-pair.png` | drift | T-1042 |
 | `rsvp-preview` | Privacy note | after answers | no personal token in preview | `shots/rsvp-preview-pair.png` | drift | T-1042 |
+| `rsvp-preview` | Schedule | date and time at opposite ends | single placeholder for both | `shots/rsvp-preview-pair.png` | drift | T-1042 |
+| `rsvp-preview` | Location | venue on left | place placeholder only | `shots/rsvp-preview-pair.png` | drift | T-1042 |
+| `rsvp-preview` | Map action | right-aligned Map | no venue or address in preview | `shots/rsvp-preview-pair.png` | not built yet | deferred |
+| `rsvp-preview` | Childcare | Provided row | no preview childcare state | `shots/rsvp-preview-pair.png` | not built yet | deferred |
+| `rsvp-preview` | Tentative reply | Maybe | preview Answer supports only confirmed and declined | `shots/rsvp-preview-pair.png` | not built yet | deferred |
+| `rsvp-preview` | Personal greeting | guest name in question | no guest data in preview | `shots/rsvp-preview-pair.png` | not built yet | deferred |
+| `rsvp-preview` | Expiry | expiry date | no token lifetime for preview | `shots/rsvp-preview-pair.png` | not built yet | deferred |
+| `rsvp-preview` | Schedule glyph | calendar font | SVG calendar | `shots/rsvp-preview-pair.png` | drift | T-1042 |
+| `rsvp-preview` | Venue glyph | location font | SVG pin | `shots/rsvp-preview-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview` | hero · w | `306` | `440` | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview` | hero · h | `229.33` | `149.89` | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview` | hero · padding | `66px 22px 26px` | `40px 24px 28px` | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
@@ -2529,13 +2769,18 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-rsvp-preview` | no · y | `470.52` | `371.78` | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview` | no · w | `131` | `392` | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview` | Meeting identity | church name below title | title alone | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
-| `dark-rsvp-preview` | Schedule | date and time at opposite ends | single line | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
-| `dark-rsvp-preview` | Location | name left and Map right | stacked details | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
-| `dark-rsvp-preview` | Childcare | Provided row | no field in `rsvpTokenView`.meeting | `shots/dark-rsvp-preview-pair.png` | not built yet | deferred |
-| `dark-rsvp-preview` | Tentative reply | Maybe | `rsvpAnswer` only confirmed or declined | `shots/dark-rsvp-preview-pair.png` | not built yet | deferred |
 | `dark-rsvp-preview` | Negative action | half row | full width | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview` | Preview banner | absent | amber instruction strip | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview` | Privacy note | after answers | no personal token in preview | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview` | Schedule | date and time at opposite ends | single placeholder for both | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview` | Location | venue on left | place placeholder only | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview` | Map action | right-aligned Map | no venue or address in preview | `shots/dark-rsvp-preview-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview` | Childcare | Provided row | no preview childcare state | `shots/dark-rsvp-preview-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview` | Tentative reply | Maybe | preview Answer supports only confirmed and declined | `shots/dark-rsvp-preview-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview` | Personal greeting | guest name in question | no guest data in preview | `shots/dark-rsvp-preview-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview` | Expiry | expiry date | no token lifetime for preview | `shots/dark-rsvp-preview-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview` | Schedule glyph | calendar font | SVG calendar | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview` | Venue glyph | location font | SVG pin | `shots/dark-rsvp-preview-pair.png` | drift | T-1042 |
 | `response-confirmed` | screen · w | `306` | `440` | `shots/response-confirmed-pair.png` | drift | T-1042 |
 | `response-confirmed` | screen · h | `656` | `524.03` | `shots/response-confirmed-pair.png` | drift | T-1042 |
 | `response-confirmed` | screen · padding | `58px 18px 18px` | `0px` | `shots/response-confirmed-pair.png` | drift | T-1042 |
@@ -2568,15 +2813,41 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `response-confirmed` | glyph · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/response-confirmed-pair.png` | drift | T-1042 |
 | `response-confirmed` | glyph · font size | `26px` | `14px` | `shots/response-confirmed-pair.png` | drift | T-1042 |
 | `response-confirmed` | glyph · line height | `26px` | `20.3px` | `shots/response-confirmed-pair.png` | drift | T-1042 |
-| `response-confirmed` | Brand | church initials and name | Everyfield mark | `shots/response-confirmed-pair.png` | drift | T-1042 |
-| `response-confirmed` | Confirmation hero | light with centered tick | ink header | `shots/response-confirmed-pair.png` | drift | T-1042 |
-| `response-confirmed` | Check placement | before heading | after location | `shots/response-confirmed-pair.png` | drift | T-1042 |
-| `response-confirmed` | When | combined subtitle | separate schedule row | `shots/response-confirmed-pair.png` | drift | T-1042 |
-| `response-confirmed` | Where | not shown | address link | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · x | `18.0` | `24.0` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · y | `58.0` | `56` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · w | `30` | `32` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · h | `30` | `32` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · font size | `12px` | `14px` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · font weight | `700` | `400` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · line height | `17.4px` | `20.3px` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | brand mark · color | `rgb(255, 255, 255)` | `rgb(26, 241, 151)` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | confirmation · x | `18.0` | `24.0` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | confirmation · y | `110.0` | `342.61` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | confirmation · w | `270` | `392` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | confirmation · h | `115.64` | `121.42` | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | confirmation · gap | `0px` | `8px` | `shots/response-confirmed-pair.png` | drift | T-1042 |
 | `response-confirmed` | Adults | stepper | no count in `rsvpTokenView` | `shots/response-confirmed-pair.png` | not built yet | deferred |
 | `response-confirmed` | Children | stepper | no count in `rsvpTokenView` | `shots/response-confirmed-pair.png` | not built yet | deferred |
 | `response-confirmed` | Change answer | segmented control | recorded response closed to editing | `shots/response-confirmed-pair.png` | not built yet | deferred |
 | `response-confirmed` | Calendar | Add to calendar | absent despite meeting.`startsAt`, minutes, `displayTitle` and venue in `rsvpTokenView` | `shots/response-confirmed-pair.png` | wiring-only | T-1042 |
+| `response-confirmed` | Brand symbol | HP initials in square | green Everyfield mark | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Church name | Harvest Point Church beside initials | no organization name | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Confirmation surface | theme page surface behind heading | fixed ink header | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Title alignment | center | left | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Title greeting | See you Sunday | See you there | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Check placement | above heading | below schedule and location | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Schedule layout | inline with meeting subtitle | separate When row | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Calendar glyph | absent in subtitle | leading date icon | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Location row | absent | separate Where row | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Location glyph | absent | leading map pin | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Location divider | none | rule under schedule | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Recorded choice | Coming selected in segmented row | bold answer below tick | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Venue action | no location link | linked street address | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Time range | start alone | start and end with zone | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Change instructions | inline controls | closed link and contact guidance | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Personal link note | absent | privacy line beneath response | `shots/response-confirmed-pair.png` | drift | T-1042 |
+| `response-confirmed` | Maybe action | third response | no tentative `rsvpAnswer` | `shots/response-confirmed-pair.png` | not built yet | deferred |
 | `dark-response-confirmed` | screen · w | `306` | `440` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
 | `dark-response-confirmed` | screen · h | `656` | `524.03` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
 | `dark-response-confirmed` | screen · padding | `58px 18px 18px` | `0px` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
@@ -2609,15 +2880,41 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-response-confirmed` | glyph · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
 | `dark-response-confirmed` | glyph · font size | `26px` | `14px` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
 | `dark-response-confirmed` | glyph · line height | `26px` | `20.3px` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
-| `dark-response-confirmed` | Brand | church initials and name | Everyfield mark | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
-| `dark-response-confirmed` | Confirmation hero | light with centered tick | ink header | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
-| `dark-response-confirmed` | Check placement | before heading | after location | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
-| `dark-response-confirmed` | When | combined subtitle | separate schedule row | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
-| `dark-response-confirmed` | Where | not shown | address link | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · x | `18.0` | `24.0` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · y | `58.0` | `56` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · w | `30` | `32` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · h | `30` | `32` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · font size | `12px` | `14px` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · font weight | `700` | `400` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · line height | `17.4px` | `20.3px` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | brand mark · color | `rgb(17, 19, 24)` | `rgb(26, 241, 151)` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | confirmation · x | `18.0` | `24.0` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | confirmation · y | `110.0` | `342.61` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | confirmation · w | `270` | `392` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | confirmation · h | `115.64` | `121.42` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | confirmation · gap | `0px` | `8px` | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
 | `dark-response-confirmed` | Adults | stepper | no count in `rsvpTokenView` | `shots/dark-response-confirmed-pair.png` | not built yet | deferred |
 | `dark-response-confirmed` | Children | stepper | no count in `rsvpTokenView` | `shots/dark-response-confirmed-pair.png` | not built yet | deferred |
 | `dark-response-confirmed` | Change answer | segmented control | recorded response closed to editing | `shots/dark-response-confirmed-pair.png` | not built yet | deferred |
 | `dark-response-confirmed` | Calendar | Add to calendar | absent despite meeting.`startsAt`, minutes, `displayTitle` and venue in `rsvpTokenView` | `shots/dark-response-confirmed-pair.png` | wiring-only | T-1042 |
+| `dark-response-confirmed` | Brand symbol | HP initials in square | green Everyfield mark | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Church name | Harvest Point Church beside initials | no organization name | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Confirmation surface | theme page surface behind heading | fixed ink header | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Title alignment | center | left | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Title greeting | See you Sunday | See you there | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Check placement | above heading | below schedule and location | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Schedule layout | inline with meeting subtitle | separate When row | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Calendar glyph | absent in subtitle | leading date icon | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Location row | absent | separate Where row | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Location glyph | absent | leading map pin | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Location divider | none | rule under schedule | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Recorded choice | Coming selected in segmented row | bold answer below tick | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Venue action | no location link | linked street address | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Time range | start alone | start and end with zone | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Change instructions | inline controls | closed link and contact guidance | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Personal link note | absent | privacy line beneath response | `shots/dark-response-confirmed-pair.png` | drift | T-1042 |
+| `dark-response-confirmed` | Maybe action | third response | no tentative `rsvpAnswer` | `shots/dark-response-confirmed-pair.png` | not built yet | deferred |
 | `invite-signed_out` | screen · w | `306` | `400` | `shots/invite-signed_out-pair.png` | drift | T-1042 |
 | `invite-signed_out` | screen · h | `656` | `589.62` | `shots/invite-signed_out-pair.png` | drift | T-1042 |
 | `invite-signed_out` | screen · padding | `58px 18px 18px` | `0px` | `shots/invite-signed_out-pair.png` | drift | T-1042 |
@@ -5231,6 +5528,23 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-notifications` | mail switch · x | `1106.5` | `1089.5` | `shots/entry-notifications-pair.png` | drift | T-1042 |
 | `entry-notifications` | mail switch · y | `250.75` | `375.39` | `shots/entry-notifications-pair.png` | drift | T-1042 |
 | `entry-notifications` | mail switch · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder row · y | `299.47` | `551.69` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder row · h | `64.14` | `63.86` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder row · border top | `none` | `1px solid rgba(22, 30, 46, 0.075)` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder label · x | `472.5` | `464.5` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder label · y | `311.97` | `564.19` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder label · w | `485` | `473` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder hint · x | `472.5` | `464.5` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder hint · y | `332.27` | `584.48` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder hint · w | `485` | `473` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder hint · h | `18.84` | `18.56` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder hint · line height | `18.85px` | `18.5714px` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder in app · x | `996.5` | `969.5` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder in app · y | `314.89` | `566.97` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder email · x | `1106.5` | `1089.5` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder email · y | `314.89` | `566.97` | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/entry-notifications-pair.png` | drift | T-1042 |
 | `entry-notifications` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/entry-notifications-pair.png` | drift | T-1038 |
 | `entry-notifications` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/entry-notifications-pair.png` | drift | T-1038 |
 | `entry-notifications` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/entry-notifications-pair.png` | drift | T-1038 |
@@ -5247,8 +5561,11 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-notifications` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/entry-notifications-pair.png` | not built yet | deferred |
 | `entry-notifications` | Digest | absent | cadence selector within matrix | `shots/entry-notifications-pair.png` | drift | T-1042 |
 | `entry-notifications` | Connections | absent | additional switch pair | `shots/entry-notifications-pair.png` | drift | T-1042 |
-| `entry-notifications` | Milestones | one launch row | phase and launch rows | `shots/entry-notifications-pair.png` | drift | T-1042 |
 | `entry-notifications` | Footer | Cancel and Save | switch changes individually | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | Due label | Follow-ups due and overdue | Tasks due | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/entry-notifications-pair.png` | drift | T-1042 |
+| `entry-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/entry-notifications-pair.png` | not built yet | deferred |
 | `dark-entry-notifications` | canvas · h | `1739.17` | `2751.02` | `shots/dark-entry-notifications-pair.png` | drift | T-1037 |
 | `dark-entry-notifications` | logo · gap | `12px` | `0px` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | tabs · x | `344.75` | `321.47` | `shots/dark-entry-notifications-pair.png` | drift | T-1038 |
@@ -5340,6 +5657,27 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-notifications` | mail switch · y | `250.75` | `375.39` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | mail switch · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | mail switch · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder row · y | `299.47` | `551.69` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder row · h | `64.14` | `63.86` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder row · border top | `none` | `1px solid rgba(255, 255, 255, 0.07)` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder row · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder label · x | `472.5` | `464.5` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder label · y | `311.97` | `564.19` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder label · w | `485` | `473` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder label · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder hint · x | `472.5` | `464.5` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder hint · y | `332.27` | `584.48` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder hint · w | `485` | `473` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder hint · h | `18.84` | `18.56` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder hint · line height | `18.85px` | `18.5714px` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder in app · x | `996.5` | `969.5` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder in app · y | `314.89` | `566.97` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder in app · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder email · x | `1106.5` | `1089.5` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder email · y | `314.89` | `566.97` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | reminder email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-entry-notifications-pair.png` | drift | T-1038 |
 | `dark-entry-notifications` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-entry-notifications-pair.png` | drift | T-1038 |
 | `dark-entry-notifications` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-entry-notifications-pair.png` | drift | T-1038 |
@@ -5356,8 +5694,11 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-notifications` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/dark-entry-notifications-pair.png` | not built yet | deferred |
 | `dark-entry-notifications` | Digest | absent | cadence selector within matrix | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | Connections | absent | additional switch pair | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
-| `dark-entry-notifications` | Milestones | one launch row | phase and launch rows | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | Footer | Cancel and Save | switch changes individually | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | Due label | Follow-ups due and overdue | Tasks due | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
+| `dark-entry-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/dark-entry-notifications-pair.png` | not built yet | deferred |
 | `member-settings` | canvas · h | `1739.17` | `900` | `shots/member-settings-pair.png` | drift | T-1037 |
 | `member-settings` | tabs · x | `344.75` | `378.41` | `shots/member-settings-pair.png` | drift | T-1038 |
 | `member-settings` | tabs · w | `490.3` | `490.38` | `shots/member-settings-pair.png` | drift | T-1038 |
@@ -5396,11 +5737,73 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `member-settings` | email · h | `29.34` | `28.56` | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | email · padding | `0px 8px 10px` | `0px 0px 10px` | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | email · line height | `18.85px` | `18.5714px` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due row · y | `235.33` | `239.25` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due row · h | `64.14` | `63.86` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due row · border top | `none` | `1px solid rgba(22, 30, 46, 0.075)` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due label · x | `472.5` | `464.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due label · y | `247.83` | `251.75` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due label · w | `485` | `473` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due hint · x | `472.5` | `464.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due hint · y | `268.12` | `272.05` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due hint · w | `485` | `473` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due hint · h | `18.84` | `18.56` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due hint · line height | `18.85px` | `18.5714px` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due in app · x | `996.5` | `969.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due in app · y | `250.75` | `254.53` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due email · x | `1106.5` | `1089.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due email · y | `250.75` | `254.53` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | due email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder row · y | `299.47` | `430.83` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder row · h | `64.14` | `63.86` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder row · border top | `none` | `1px solid rgba(22, 30, 46, 0.075)` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder label · x | `472.5` | `464.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder label · y | `311.97` | `443.33` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder label · w | `485` | `473` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder hint · x | `472.5` | `464.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder hint · y | `332.27` | `463.62` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder hint · w | `485` | `473` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder hint · h | `18.84` | `18.56` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder hint · line height | `18.85px` | `18.5714px` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder in app · x | `996.5` | `969.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder in app · y | `314.89` | `446.11` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder email · x | `1106.5` | `1089.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder email · y | `314.89` | `446.11` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone row · y | `491.89` | `686.27` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone row · h | `63.64` | `82.42` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone row · border top | `none` | `1px solid rgba(22, 30, 46, 0.075)` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone label · x | `472.5` | `464.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone label · y | `504.39` | `698.77` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone label · w | `485` | `473` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone hint · x | `472.5` | `464.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone hint · y | `524.69` | `719.06` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone hint · w | `485` | `473` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone hint · h | `18.84` | `37.12` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone hint · line height | `18.85px` | `18.5714px` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone in app · x | `996.5` | `969.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone in app · y | `507.31` | `710.83` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone email · x | `1106.5` | `1089.5` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone email · y | `507.31` | `710.83` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | milestone email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | Heading actions | close only | Guide and Close | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | Sidebar | five universal items | restricted section set for viewer | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | Background | populated Overview | direct route shell | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | Categories | five prototype rows | viewer-specific rows | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | Footer actions | batch Save and Cancel | per-channel switches | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Due label | Follow-ups due and overdue | Tasks due | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Sharing changes | absent | additional channel row | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Overdue | combined with due | separate row | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Meeting announcements | absent | additional in-app and email switches | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Connections | absent | separate row with both channels | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Phase milestones | absent | additional category | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/member-settings-pair.png` | not built yet | deferred |
+| `member-settings` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/member-settings-pair.png` | not built yet | deferred |
+| `member-settings` | Launch description | completed or reopened | expanded launch Sunday explanation | `shots/member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | canvas · h | `1739.17` | `900` | `shots/dark-member-settings-pair.png` | drift | T-1037 |
 | `dark-member-settings` | tabs · x | `344.75` | `378.41` | `shots/dark-member-settings-pair.png` | drift | T-1038 |
 | `dark-member-settings` | tabs · w | `490.3` | `490.38` | `shots/dark-member-settings-pair.png` | drift | T-1038 |
@@ -5440,11 +5843,85 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-member-settings` | email · h | `29.34` | `28.56` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | email · padding | `0px 8px 10px` | `0px 0px 10px` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | email · line height | `18.85px` | `18.5714px` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due row · y | `235.33` | `239.25` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due row · h | `64.14` | `63.86` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due row · border top | `none` | `1px solid rgba(255, 255, 255, 0.07)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due row · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due label · x | `472.5` | `464.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due label · y | `247.83` | `251.75` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due label · w | `485` | `473` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due label · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due hint · x | `472.5` | `464.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due hint · y | `268.12` | `272.05` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due hint · w | `485` | `473` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due hint · h | `18.84` | `18.56` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due hint · line height | `18.85px` | `18.5714px` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due in app · x | `996.5` | `969.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due in app · y | `250.75` | `254.53` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due in app · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due email · x | `1106.5` | `1089.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due email · y | `250.75` | `254.53` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | due email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder row · y | `299.47` | `430.83` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder row · h | `64.14` | `63.86` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder row · border top | `none` | `1px solid rgba(255, 255, 255, 0.07)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder row · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder label · x | `472.5` | `464.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder label · y | `311.97` | `443.33` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder label · w | `485` | `473` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder label · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder hint · x | `472.5` | `464.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder hint · y | `332.27` | `463.62` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder hint · w | `485` | `473` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder hint · h | `18.84` | `18.56` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder hint · line height | `18.85px` | `18.5714px` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder in app · x | `996.5` | `969.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder in app · y | `314.89` | `446.11` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder in app · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder email · x | `1106.5` | `1089.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder email · y | `314.89` | `446.11` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | reminder email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone row · y | `491.89` | `686.27` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone row · h | `63.64` | `82.42` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone row · border top | `none` | `1px solid rgba(255, 255, 255, 0.07)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone row · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone label · x | `472.5` | `464.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone label · y | `504.39` | `698.77` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone label · w | `485` | `473` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone label · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone hint · x | `472.5` | `464.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone hint · y | `524.69` | `719.06` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone hint · w | `485` | `473` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone hint · h | `18.84` | `37.12` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone hint · line height | `18.85px` | `18.5714px` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone in app · x | `996.5` | `969.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone in app · y | `507.31` | `710.83` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone in app · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone email · x | `1106.5` | `1089.5` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone email · y | `507.31` | `710.83` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | milestone email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | Heading actions | close only | Guide and Close | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | Background | populated Overview | direct route shell | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | Categories | five prototype rows | viewer-specific rows | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | Footer actions | batch Save and Cancel | per-channel switches | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Due label | Follow-ups due and overdue | Tasks due | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Sharing changes | absent | additional channel row | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Overdue | combined with due | separate row | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Meeting announcements | absent | additional in-app and email switches | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Connections | absent | separate row with both channels | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Phase milestones | absent | additional category | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/dark-member-settings-pair.png` | not built yet | deferred |
+| `dark-member-settings` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/dark-member-settings-pair.png` | not built yet | deferred |
+| `dark-member-settings` | Launch description | completed or reopened | expanded launch Sunday explanation | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `member-settings-sharing` | canvas · h | `1739.17` | `1412.44` | `shots/member-settings-sharing-pair.png` | drift | T-1037 |
 | `member-settings-sharing` | tabs · x | `344.75` | `378.47` | `shots/member-settings-sharing-pair.png` | drift | T-1038 |
 | `member-settings-sharing` | tabs · gap | `2px` | `0px` | `shots/member-settings-sharing-pair.png` | drift | T-1038 |
@@ -5631,11 +6108,56 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `network-settings-notifications` | email · h | `29.34` | `28.56` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | email · padding | `0px 8px 10px` | `0px 0px 10px` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | email · line height | `18.85px` | `18.5714px` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due row · y | `235.33` | `239.25` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due row · h | `64.14` | `63.86` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due row · border top | `none` | `1px solid rgba(22, 30, 46, 0.075)` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due label · x | `472.5` | `464.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due label · y | `247.83` | `251.75` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due label · w | `485` | `473` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due hint · x | `472.5` | `464.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due hint · y | `268.12` | `272.05` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due hint · w | `485` | `473` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due hint · h | `18.84` | `18.56` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due hint · line height | `18.85px` | `18.5714px` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due in app · x | `996.5` | `969.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due in app · y | `250.75` | `254.53` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due email · x | `1106.5` | `1089.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due email · y | `250.75` | `254.53` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | due email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder row · y | `299.47` | `430.83` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder row · h | `64.14` | `63.86` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder row · border top | `none` | `1px solid rgba(22, 30, 46, 0.075)` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder label · x | `472.5` | `464.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder label · y | `311.97` | `443.33` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder label · w | `485` | `473` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder hint · x | `472.5` | `464.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder hint · y | `332.27` | `463.62` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder hint · w | `485` | `473` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder hint · h | `18.84` | `18.56` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder hint · line height | `18.85px` | `18.5714px` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder in app · x | `996.5` | `969.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder in app · y | `314.89` | `446.11` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder email · x | `1106.5` | `1089.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder email · y | `314.89` | `446.11` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | Heading actions | close only | Guide and Close | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | Sidebar | five universal items | restricted section set for viewer | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | Background | populated Overview | direct route shell | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | Categories | five prototype rows | viewer-specific rows | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | Footer actions | batch Save and Cancel | per-channel switches | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Due label | Follow-ups due and overdue | Tasks due | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Sharing changes | absent | additional channel row | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Overdue | combined with due | separate row | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Meeting announcements | absent | additional in-app and email switches | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Connections | absent | separate row with both channels | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Phase milestones | absent | additional category | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | Oversight digest | absent | cadence and channel controls | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/network-settings-notifications-pair.png` | not built yet | deferred |
+| `network-settings-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/network-settings-notifications-pair.png` | not built yet | deferred |
 | `dark-network-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-network-settings-notifications` | tabs · x | `344.75` | `442.22` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1038 |
 | `dark-network-settings-notifications` | tabs · w | `490.3` | `353.25` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1038 |
@@ -5673,11 +6195,64 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-network-settings-notifications` | email · h | `29.34` | `28.56` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | email · padding | `0px 8px 10px` | `0px 0px 10px` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | email · line height | `18.85px` | `18.5714px` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due row · y | `235.33` | `239.25` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due row · h | `64.14` | `63.86` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due row · border top | `none` | `1px solid rgba(255, 255, 255, 0.07)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due row · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due label · x | `472.5` | `464.5` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due label · y | `247.83` | `251.75` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due label · w | `485` | `473` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due label · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due hint · x | `472.5` | `464.5` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due hint · y | `268.12` | `272.05` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due hint · w | `485` | `473` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due hint · h | `18.84` | `18.56` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due hint · line height | `18.85px` | `18.5714px` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due in app · x | `996.5` | `969.5` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due in app · y | `250.75` | `254.53` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due in app · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due email · x | `1106.5` | `1089.5` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due email · y | `250.75` | `254.53` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | due email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder row · y | `299.47` | `430.83` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder row · h | `64.14` | `63.86` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder row · border top | `none` | `1px solid rgba(255, 255, 255, 0.07)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder row · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder label · x | `472.5` | `464.5` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder label · y | `311.97` | `443.33` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder label · w | `485` | `473` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder label · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder hint · x | `472.5` | `464.5` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder hint · y | `332.27` | `463.62` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder hint · w | `485` | `473` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder hint · h | `18.84` | `18.56` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder hint · line height | `18.85px` | `18.5714px` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder in app · x | `996.5` | `969.5` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder in app · y | `314.89` | `446.11` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder in app · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder in app · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder email · x | `1106.5` | `1089.5` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder email · y | `314.89` | `446.11` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | reminder email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | Heading actions | close only | Guide and Close | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | Background | populated Overview | direct route shell | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | Categories | five prototype rows | viewer-specific rows | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | Footer actions | batch Save and Cancel | per-channel switches | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Due label | Follow-ups due and overdue | Tasks due | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Sharing changes | absent | additional channel row | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Overdue | combined with due | separate row | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Meeting announcements | absent | additional in-app and email switches | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Connections | absent | separate row with both channels | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Phase milestones | absent | additional category | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | Oversight digest | absent | cadence and channel controls | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/dark-network-settings-notifications-pair.png` | not built yet | deferred |
+| `dark-network-settings-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/dark-network-settings-notifications-pair.png` | not built yet | deferred |
 | `network-settings-seats` | canvas · h | `1739.17` | `900` | `shots/network-settings-seats-pair.png` | drift | T-1037 |
 | `network-settings-seats` | tabs · x | `344.75` | `442.3` | `shots/network-settings-seats-pair.png` | drift | T-1038 |
 | `network-settings-seats` | tabs · w | `490.3` | `353.11` | `shots/network-settings-seats-pair.png` | drift | T-1038 |
@@ -5807,6 +6382,9 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `resident-settings` | Background | populated Overview | direct route shell | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | Categories | five prototype rows | viewer-specific rows | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | Footer actions | batch Save and Cancel | per-channel switches | `shots/resident-settings-pair.png` | drift | T-1042 |
+| `resident-settings` | Milestone confirmations | absent | first row with two switches | `shots/resident-settings-pair.png` | drift | T-1042 |
+| `resident-settings` | Feedback | absent | second row with two switches | `shots/resident-settings-pair.png` | drift | T-1042 |
+| `resident-settings` | Delivery area | paused callout | heading without callout | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | canvas · h | `1739.17` | `900` | `shots/dark-resident-settings-pair.png` | drift | T-1037 |
 | `dark-resident-settings` | tabs · x | `344.75` | `438.28` | `shots/dark-resident-settings-pair.png` | drift | T-1038 |
 | `dark-resident-settings` | tabs · w | `490.3` | `369.91` | `shots/dark-resident-settings-pair.png` | drift | T-1038 |
@@ -5850,6 +6428,9 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-resident-settings` | Background | populated Overview | direct route shell | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | Categories | five prototype rows | viewer-specific rows | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | Footer actions | batch Save and Cancel | per-channel switches | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
+| `dark-resident-settings` | Milestone confirmations | absent | first row with two switches | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
+| `dark-resident-settings` | Feedback | absent | second row with two switches | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
+| `dark-resident-settings` | Delivery area | paused callout | heading without callout | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings-account` | canvas · h | `1739.17` | `900` | `shots/resident-settings-account-pair.png` | drift | T-1037 |
 | `resident-settings-account` | tabs · x | `344.75` | `438.28` | `shots/resident-settings-account-pair.png` | drift | T-1038 |
 | `resident-settings-account` | tabs · w | `490.3` | `369.91` | `shots/resident-settings-account-pair.png` | drift | T-1038 |
@@ -5981,6 +6562,9 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `resident-settings-notifications` | Background | populated Overview | direct route shell | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | Categories | five prototype rows | viewer-specific rows | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | Footer actions | batch Save and Cancel | per-channel switches | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
+| `resident-settings-notifications` | Milestone confirmations | absent | first row with two switches | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
+| `resident-settings-notifications` | Feedback | absent | second row with two switches | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
+| `resident-settings-notifications` | Delivery area | paused callout | heading without callout | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-resident-settings-notifications` | tabs · x | `344.75` | `438.28` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1038 |
 | `dark-resident-settings-notifications` | tabs · w | `490.3` | `369.91` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1038 |
@@ -6024,6 +6608,9 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-resident-settings-notifications` | Background | populated Overview | direct route shell | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | Categories | five prototype rows | viewer-specific rows | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | Footer actions | batch Save and Cancel | per-channel switches | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-resident-settings-notifications` | Milestone confirmations | absent | first row with two switches | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-resident-settings-notifications` | Feedback | absent | second row with two switches | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-resident-settings-notifications` | Delivery area | paused callout | heading without callout | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `signup-settings` | canvas · h | `1739.17` | `900` | `shots/signup-settings-pair.png` | drift | T-1037 |
 | `signup-settings` | tabs · x | `344.75` | `578.95` | `shots/signup-settings-pair.png` | drift | T-1038 |
 | `signup-settings` | tabs · w | `490.3` | `71.28` | `shots/signup-settings-pair.png` | drift | T-1038 |
@@ -6297,10 +6884,47 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `rsvp-preview-yes` | glyph · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `rsvp-preview-yes` | glyph · font size | `26px` | `14px` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `rsvp-preview-yes` | glyph · line height | `26px` | `20.3px` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · x | `18.0` | `24.0` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · y | `58.0` | `134.25` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · w | `30` | `32` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · h | `30` | `32` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · font size | `12px` | `14px` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · font weight | `700` | `400` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · line height | `17.4px` | `20.3px` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | brand mark · color | `rgb(255, 255, 255)` | `rgb(26, 241, 151)` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | confirmation · x | `18.0` | `24.0` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | confirmation · y | `110.0` | `377.73` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | confirmation · w | `270` | `392` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | confirmation · h | `115.64` | `144.86` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | confirmation · gap | `0px` | `8px` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Brand symbol | HP initials in square | green Everyfield mark | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Church name | Harvest Point Church beside initials | no organization name | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Confirmation surface | theme page surface behind heading | fixed ink header | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Title alignment | center | left | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Title greeting | See you Sunday | See you there | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Check placement | above heading | below schedule and location | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Schedule layout | inline with meeting subtitle | separate When row | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Calendar glyph | absent in subtitle | leading date icon | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Location row | absent | separate Where row | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Location glyph | absent | leading map pin | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Location divider | none | rule under schedule | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Recorded choice | Coming selected in segmented row | bold answer below tick | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `rsvp-preview-yes` | Preview banner | absent | amber guidance strip | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
-| `rsvp-preview-yes` | Confirmation | tick above title | tick below schedule | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
-| `rsvp-preview-yes` | Restart | absent | show invitation again | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
-| `rsvp-preview-yes` | Headcount | adults and children | no counts in token contract | `shots/rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `rsvp-preview-yes` | Personal greeting | guest first name | no guest in `RsvpPreview` local state | `shots/rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `rsvp-preview-yes` | Meeting title | Vision meeting in subtitle | no meeting object in `RsvpPreview` | `shots/rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `rsvp-preview-yes` | Schedule value | specific date and time | generic date and time placeholder | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Venue value | no location | generic place placeholder | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Adults | count and stepper | no adult count in preview state | `shots/rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `rsvp-preview-yes` | Children | count and stepper | no child count in preview state | `shots/rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `rsvp-preview-yes` | Change answer label | above segmented choices | absent | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Coming action | inline selected choice | reset then choose Yes through local `setAnswer` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Negative action | inline Can't choice | reset then choose Can't make it through local `setAnswer` | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Maybe action | inline tentative choice | local Answer has no tentative value | `shots/rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `rsvp-preview-yes` | Calendar action | Add to calendar | preview has no meeting date, duration or venue data | `shots/rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `rsvp-preview-yes` | Calendar action icon | calendar beside action | no preview calendar event | `shots/rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `rsvp-preview-yes` | Persistence guidance | none | nothing saved note | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `rsvp-preview-yes` | Restart | absent | Show the question again button | `shots/rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview-yes` | screen · w | `306` | `440` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview-yes` | screen · h | `656` | `546.59` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview-yes` | screen · padding | `58px 18px 18px` | `0px` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
@@ -6327,10 +6951,47 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-rsvp-preview-yes` | glyph · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview-yes` | glyph · font size | `26px` | `14px` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview-yes` | glyph · line height | `26px` | `20.3px` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · x | `18.0` | `24.0` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · y | `58.0` | `134.25` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · w | `30` | `32` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · h | `30` | `32` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · font size | `12px` | `14px` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · font weight | `700` | `400` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · line height | `17.4px` | `20.3px` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | brand mark · color | `rgb(17, 19, 24)` | `rgb(26, 241, 151)` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | confirmation · x | `18.0` | `24.0` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | confirmation · y | `110.0` | `377.73` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | confirmation · w | `270` | `392` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | confirmation · h | `115.64` | `144.86` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | confirmation · gap | `0px` | `8px` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Brand symbol | HP initials in square | green Everyfield mark | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Church name | Harvest Point Church beside initials | no organization name | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Confirmation surface | theme page surface behind heading | fixed ink header | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Title alignment | center | left | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Title greeting | See you Sunday | See you there | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Check placement | above heading | below schedule and location | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Schedule layout | inline with meeting subtitle | separate When row | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Calendar glyph | absent in subtitle | leading date icon | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Location row | absent | separate Where row | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Location glyph | absent | leading map pin | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Location divider | none | rule under schedule | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Recorded choice | Coming selected in segmented row | bold answer below tick | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `dark-rsvp-preview-yes` | Preview banner | absent | amber guidance strip | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
-| `dark-rsvp-preview-yes` | Confirmation | tick above title | tick below schedule | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
-| `dark-rsvp-preview-yes` | Restart | absent | show invitation again | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
-| `dark-rsvp-preview-yes` | Headcount | adults and children | no counts in token contract | `shots/dark-rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview-yes` | Personal greeting | guest first name | no guest in `RsvpPreview` local state | `shots/dark-rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview-yes` | Meeting title | Vision meeting in subtitle | no meeting object in `RsvpPreview` | `shots/dark-rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview-yes` | Schedule value | specific date and time | generic date and time placeholder | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Venue value | no location | generic place placeholder | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Adults | count and stepper | no adult count in preview state | `shots/dark-rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview-yes` | Children | count and stepper | no child count in preview state | `shots/dark-rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview-yes` | Change answer label | above segmented choices | absent | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Coming action | inline selected choice | reset then choose Yes through local `setAnswer` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Negative action | inline Can't choice | reset then choose Can't make it through local `setAnswer` | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Maybe action | inline tentative choice | local Answer has no tentative value | `shots/dark-rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview-yes` | Calendar action | Add to calendar | preview has no meeting date, duration or venue data | `shots/dark-rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview-yes` | Calendar action icon | calendar beside action | no preview calendar event | `shots/dark-rsvp-preview-yes-pair.png` | not built yet | deferred |
+| `dark-rsvp-preview-yes` | Persistence guidance | none | nothing saved note | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
+| `dark-rsvp-preview-yes` | Restart | absent | Show the question again button | `shots/dark-rsvp-preview-yes-pair.png` | drift | T-1042 |
 | `focus-email` | card · h | `336.53` | `414.25` | `shots/focus-email-pair.png` | drift | T-1037 |
 | `focus-email` | card · padding | `22px` | `24px` | `shots/focus-email-pair.png` | drift | T-1037 |
 | `focus-email` | card · border top | `1px solid rgb(255, 255, 255)` | `none` | `shots/focus-email-pair.png` | drift | T-1037 |
@@ -9551,6 +10212,5357 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-control-hide` | Impact heading | What happens | untitled list | `shots/dark-control-hide-pair.png` | drift | T-1042 |
 | `dark-control-hide` | Context | article and source | description under question | `shots/dark-control-hide-pair.png` | drift | T-1042 |
 | `dark-control-hide` | Hide icon | eye icon on action | text alone | `shots/dark-control-hide-pair.png` | drift | T-1042 |
+| `feedback-idea` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-idea-pair.png` | drift | T-1037 |
+| `feedback-idea` | logo · gap | `12px` | `0px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | tabs · x | `352.27` | `329.02` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | tabs · w | `490.28` | `586.77` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | tabs · gap | `2px` | `0px` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | overview · x | `360.27` | `337.02` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | overview · line height | `21.75px` | `18px` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | people · x | `452.62` | `429.37` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | people · line height | `21.75px` | `18px` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | meetings · x | `527.58` | `504.33` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | meetings · line height | `21.75px` | `18px` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | tasks · x | `618.95` | `692.2` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | tasks · line height | `21.75px` | `18px` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | ministries · x | `684.61` | `757.85` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | ministries · line height | `21.75px` | `18px` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | wiki · x | `779.28` | `852.52` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | wiki · line height | `21.75px` | `18px` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | utilities · x | `983.7` | `1033.7` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | utilities · w | `227.52` | `177.52` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | sections · y | `325` | `344.5` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | sections · h | `222` | `170` | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | panel · y | `173.89` | `181.15` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | panel · h | `552.22` | `537.7` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | panel · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | title · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | title · y | `199.89` | `207.15` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | title · h | `37.7` | `26.4` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | title · font size | `26px` | `22px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | title · line height | `37.7px` | `26.4px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | help · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | help · y | `245.59` | `237.55` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | help · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | category · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | category · y | `302.18` | `294.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | category · w | `560` | `564` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | category · h | `67.84` | `67.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | category · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | issue · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | issue · y | `302.18` | `294.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | issue · w | `134` | `135` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | issue · h | `67.84` | `67.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | issue · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea · x | `582` | `581` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea · y | `302.18` | `294.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea · w | `134` | `135` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea · h | `67.84` | `67.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | question · y | `302.18` | `294.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | question · w | `134` | `135` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | question · h | `67.84` | `67.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | question · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other · x | `866` | `867` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other · y | `302.18` | `294.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other · w | `134` | `135` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other · h | `67.84` | `67.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | label · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | label · y | `386.02` | `377.71` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | label · w | `560` | `564` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | label · h | `18.84` | `18.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | label · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | textarea · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | textarea · y | `410.87` | `402.28` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | textarea · w | `560` | `564` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | textarea · gap | `10px` | `0px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint · y | `546.87` | `538.28` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint · h | `17.4` | `16` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint · line height | `17.4px` | `16px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter · x | `949.29` | `949.05` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter · y | `546.87` | `538.28` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter · w | `50.71` | `52.95` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter · h | `17.4` | `16` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter · line height | `17.4px` | `16px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | disclosure · x | `456` | `454` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | disclosure · y | `584.27` | `574.28` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | disclosure · w | `528` | `532` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | disclosure · h | `42.84` | `42.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | disclosure · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | footer · y | `653.11` | `624.85` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | footer · h | `73` | `94` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | footer · background color | `rgb(250, 251, 252)` | `rgba(0, 0, 0, 0)` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | footer · border top | `1px solid rgba(22, 30, 46, 0.075)` | `none` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint bottom · x | `442` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint bottom · y | `680.69` | `661.56` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint bottom · w | `381.17` | `377.17` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint bottom · h | `18.84` | `18.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | cancel · x | `833.17` | `825.17` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | cancel · y | `668.11` | `648.85` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | send · x | `912.16` | `904.16` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | send · y | `668.11` | `648.85` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | plane · x | `930.16` | `922.16` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | plane · y | `681.11` | `661.85` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | plane · font size | `18px` | `15px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | plane · line height | `18px` | `21.75px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | scrim · padding | `40px` | `0px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | heading · x | `440` | `410` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | heading · y | `199.89` | `181.15` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | heading · w | `560` | `620` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | heading · h | `86.29` | `112.99` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | heading · padding | `0px` | `26px 28px 16px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | heading · gap | `12px` | `16px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | close · x | `966` | `968` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | close · y | `199.89` | `207.15` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | close · padding | `1px 6px` | `0px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | cross · x | `975` | `977` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | cross · y | `208.89` | `216.15` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | cross · font size | `16px` | `14px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | cross · line height | `16px` | `20.3px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | bug icon · x | `452` | `450` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | bug icon · y | `314.18` | `306.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | bug icon · font size | `18px` | `13px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | bug icon · line height | `18px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea icon · x | `594` | `593` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea icon · y | `314.18` | `306.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea icon · font size | `18px` | `13px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | idea icon · line height | `18px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | question icon · y | `314.18` | `306.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | question icon · font size | `18px` | `13px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | question icon · line height | `18px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other icon · x | `878` | `879` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other icon · y | `314.18` | `306.14` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other icon · font size | `18px` | `13px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | other icon · line height | `18px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter row · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter row · y | `546.87` | `538.28` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter row · w | `560` | `564` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter row · h | `17.4` | `16` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter row · gap | `0px` | `12px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter row · font size | `14px` | `12px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter row · line height | `20.3px` | `16px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | counter row · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | details · x | `440` | `438` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | details · y | `580.27` | `570.28` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | details · w | `560` | `564` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | details · h | `50.84` | `50.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | details · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | info · x | `456` | `454` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | info · y | `596.69` | `586.56` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | info · font size | `18px` | `13px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | info · line height | `18px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | context · x | `484` | `482` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | context · y | `596.27` | `586.28` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | context · w | `407.64` | `331.88` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | context · h | `18.84` | `18.57` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | context · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | page · x | `639.7` | `637.7` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | page · y | `596.77` | `586.78` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | page · w | `134.35` | `58.59` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | page · line height | `18.85px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | arrow · x | `966` | `970` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | arrow · y | `596.69` | `587.56` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | arrow · w | `18` | `16` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | arrow · h | `18` | `16` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | arrow · font size | `18px` | `13px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | arrow · line height | `18px` | `18.5714px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | Profile disclosure | prototype glyph | SVG chevron | `shots/feedback-idea-pair.png` | drift | T-1038 |
+| `feedback-idea` | Backdrop | populated Overview | first week page | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Counter | 5000 ungrouped | 5,000 grouped | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Context | Good morning title | Overview | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Close glyph | font cancel | SVG cancel | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Issue glyph | font bug | SVG bug | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Idea glyph | font bulb | SVG bulb | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Question glyph | font help | SVG help | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Other glyph | font comment | SVG comment | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Details icon | font information circle | SVG information circle | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Details disclosure | font chevron | SVG chevron | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Send glyph | font plane | SVG plane | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-idea-pair.png` | drift | T-1037 |
+| `dark-feedback-idea` | logo · gap | `12px` | `0px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | tabs · w | `490.28` | `586.77` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | tabs · gap | `2px` | `0px` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | overview · x | `360.27` | `337.02` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | overview · line height | `21.75px` | `18px` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | people · x | `452.62` | `429.37` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | people · line height | `21.75px` | `18px` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | meetings · x | `527.58` | `504.33` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | meetings · line height | `21.75px` | `18px` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | tasks · x | `618.95` | `692.2` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | tasks · line height | `21.75px` | `18px` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | ministries · x | `684.61` | `757.85` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | ministries · line height | `21.75px` | `18px` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | wiki · x | `779.28` | `852.52` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | wiki · line height | `21.75px` | `18px` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | utilities · x | `983.7` | `1033.7` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | utilities · w | `227.52` | `177.52` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | sections · y | `325` | `344.5` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | sections · h | `222` | `170` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | panel · y | `173.89` | `181.15` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | panel · h | `552.22` | `537.7` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | panel · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | title · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | title · y | `199.89` | `207.15` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | title · h | `37.7` | `26.4` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | title · font size | `26px` | `22px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | title · line height | `37.7px` | `26.4px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | help · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | help · y | `245.59` | `237.55` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | help · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | category · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | category · y | `302.18` | `294.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | category · w | `560` | `564` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | category · h | `67.84` | `67.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | category · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | issue · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | issue · y | `302.18` | `294.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | issue · w | `134` | `135` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | issue · h | `67.84` | `67.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | issue · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea · x | `582` | `581` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea · y | `302.18` | `294.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea · w | `134` | `135` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea · h | `67.84` | `67.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | question · y | `302.18` | `294.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | question · w | `134` | `135` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | question · h | `67.84` | `67.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | question · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other · x | `866` | `867` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other · y | `302.18` | `294.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other · w | `134` | `135` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other · h | `67.84` | `67.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | label · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | label · y | `386.02` | `377.71` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | label · w | `560` | `564` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | label · h | `18.84` | `18.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | textarea · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | textarea · y | `410.87` | `402.28` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | textarea · w | `560` | `564` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | textarea · gap | `10px` | `0px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint · y | `546.87` | `538.28` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint · h | `17.4` | `16` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint · line height | `17.4px` | `16px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter · x | `949.29` | `949.05` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter · y | `546.87` | `538.28` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter · w | `50.71` | `52.95` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter · h | `17.4` | `16` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter · line height | `17.4px` | `16px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | disclosure · x | `456` | `454` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | disclosure · y | `584.27` | `574.28` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | disclosure · w | `528` | `532` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | disclosure · h | `42.84` | `42.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | disclosure · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | footer · y | `653.11` | `624.85` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | footer · h | `73` | `94` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | footer · background color | `rgb(22, 26, 31)` | `rgba(0, 0, 0, 0)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | footer · border top | `1px solid rgba(255, 255, 255, 0.07)` | `none` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | footer · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint bottom · x | `442` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint bottom · y | `680.69` | `661.56` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint bottom · w | `381.17` | `377.17` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint bottom · h | `18.84` | `18.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | cancel · x | `833.17` | `825.17` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | cancel · y | `668.11` | `648.85` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | send · x | `912.16` | `904.16` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | send · y | `668.11` | `648.85` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | plane · x | `930.16` | `922.16` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | plane · y | `681.11` | `661.85` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | plane · font size | `18px` | `15px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | plane · line height | `18px` | `21.75px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | scrim · padding | `40px` | `0px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | heading · x | `440` | `410` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | heading · y | `199.89` | `181.15` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | heading · w | `560` | `620` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | heading · h | `86.29` | `112.99` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | heading · padding | `0px` | `26px 28px 16px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | heading · gap | `12px` | `16px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | close · x | `966` | `968` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | close · y | `199.89` | `207.15` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | close · padding | `1px 6px` | `0px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | cross · x | `975` | `977` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | cross · y | `208.89` | `216.15` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | cross · font size | `16px` | `14px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | cross · line height | `16px` | `20.3px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | bug icon · x | `452` | `450` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | bug icon · y | `314.18` | `306.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | bug icon · font size | `18px` | `13px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | bug icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea icon · x | `594` | `593` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea icon · y | `314.18` | `306.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea icon · font size | `18px` | `13px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | idea icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | question icon · y | `314.18` | `306.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | question icon · font size | `18px` | `13px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | question icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other icon · x | `878` | `879` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other icon · y | `314.18` | `306.14` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other icon · font size | `18px` | `13px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | other icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter row · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter row · y | `546.87` | `538.28` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter row · w | `560` | `564` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter row · h | `17.4` | `16` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter row · gap | `0px` | `12px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter row · font size | `14px` | `12px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter row · line height | `20.3px` | `16px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | counter row · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | details · x | `440` | `438` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | details · y | `580.27` | `570.28` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | details · w | `560` | `564` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | details · h | `50.84` | `50.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | details · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | info · x | `456` | `454` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | info · y | `596.69` | `586.56` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | info · font size | `18px` | `13px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | info · line height | `18px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | context · x | `484` | `482` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | context · y | `596.27` | `586.28` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | context · w | `407.64` | `331.88` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | context · h | `18.84` | `18.57` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | context · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | page · x | `639.7` | `637.7` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | page · y | `596.77` | `586.78` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | page · w | `134.35` | `58.59` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | page · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | arrow · x | `966` | `970` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | arrow · y | `596.69` | `587.56` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | arrow · w | `18` | `16` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | arrow · h | `18` | `16` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | arrow · font size | `18px` | `13px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | arrow · line height | `18px` | `18.5714px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
+| `dark-feedback-idea` | Backdrop | populated Overview | first week page | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Counter | 5000 ungrouped | 5,000 grouped | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Context | Good morning title | Overview | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Close glyph | font cancel | SVG cancel | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Issue glyph | font bug | SVG bug | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Idea glyph | font bulb | SVG bulb | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Question glyph | font help | SVG help | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Other glyph | font comment | SVG comment | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Details icon | font information circle | SVG information circle | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Send glyph | font plane | SVG plane | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-details` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-details-pair.png` | drift | T-1037 |
+| `feedback-details` | logo · gap | `12px` | `0px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | tabs · x | `352.27` | `329.02` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | tabs · w | `490.28` | `586.77` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | tabs · gap | `2px` | `0px` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | overview · x | `360.27` | `337.02` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | overview · line height | `21.75px` | `18px` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | people · x | `452.62` | `429.37` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | people · line height | `21.75px` | `18px` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | meetings · x | `527.58` | `504.33` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | meetings · line height | `21.75px` | `18px` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | tasks · x | `618.95` | `692.2` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | tasks · line height | `21.75px` | `18px` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | ministries · x | `684.61` | `757.85` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | ministries · line height | `21.75px` | `18px` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | wiki · x | `779.28` | `852.52` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | wiki · line height | `21.75px` | `18px` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | utilities · x | `983.7` | `1033.7` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | utilities · w | `227.52` | `177.52` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | sections · y | `325` | `344.5` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | sections · h | `222` | `170` | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | panel · y | `54.09` | `62.58` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | panel · h | `791.81` | `774.84` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | panel · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | title · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | title · y | `80.09` | `88.58` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | title · h | `37.7` | `26.4` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | title · font size | `26px` | `22px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | title · line height | `37.7px` | `26.4px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | help · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | help · y | `125.79` | `118.98` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | help · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | category · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | category · y | `182.38` | `175.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | category · w | `560` | `564` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | category · h | `67.84` | `67.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | category · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | issue · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | issue · y | `182.38` | `175.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | issue · w | `134` | `135` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | issue · h | `67.84` | `67.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | issue · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea · x | `582` | `581` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea · y | `182.38` | `175.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea · w | `134` | `135` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea · h | `67.84` | `67.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | question · y | `182.38` | `175.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | question · w | `134` | `135` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | question · h | `67.84` | `67.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | question · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other · x | `866` | `867` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other · y | `182.38` | `175.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other · w | `134` | `135` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other · h | `67.84` | `67.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | label · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | label · y | `266.23` | `259.14` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | label · w | `560` | `564` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | textarea · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | textarea · y | `291.07` | `283.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | textarea · w | `560` | `564` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | textarea · gap | `10px` | `0px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint · y | `427.07` | `419.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint · h | `17.4` | `16` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint · line height | `17.4px` | `16px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter · x | `949.29` | `949.05` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter · y | `427.07` | `419.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter · w | `50.71` | `52.95` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter · h | `17.4` | `16` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter · line height | `17.4px` | `16px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | disclosure · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | disclosure · y | `464.47` | `455.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | disclosure · w | `528` | `532` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | disclosure · h | `42.84` | `42.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | disclosure · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | footer · y | `772.91` | `743.42` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | footer · h | `73` | `94` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | footer · background color | `rgb(250, 251, 252)` | `rgba(0, 0, 0, 0)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | footer · border top | `1px solid rgba(22, 30, 46, 0.075)` | `none` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint bottom · x | `442` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint bottom · y | `800.48` | `780.13` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint bottom · w | `381.17` | `377.17` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint bottom · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | cancel · x | `833.17` | `825.17` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | cancel · y | `787.91` | `767.42` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | send · x | `912.16` | `904.16` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | send · y | `787.91` | `767.42` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | plane · x | `930.16` | `922.16` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | plane · y | `800.91` | `780.42` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | plane · font size | `18px` | `15px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | plane · line height | `18px` | `21.75px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | scrim · padding | `40px` | `0px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | heading · x | `440` | `410` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | heading · y | `80.09` | `62.58` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | heading · w | `560` | `620` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | heading · h | `86.29` | `112.99` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | heading · padding | `0px` | `26px 28px 16px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | heading · gap | `12px` | `16px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | close · x | `966` | `968` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | close · y | `80.09` | `88.58` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | close · padding | `1px 6px` | `0px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | cross · x | `975` | `977` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | cross · y | `89.09` | `97.58` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | cross · font size | `16px` | `14px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | cross · line height | `16px` | `20.3px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | bug icon · x | `452` | `450` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | bug icon · y | `194.38` | `187.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | bug icon · font size | `18px` | `13px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | bug icon · line height | `18px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea icon · x | `594` | `593` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea icon · y | `194.38` | `187.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea icon · font size | `18px` | `13px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | idea icon · line height | `18px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | question icon · y | `194.38` | `187.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | question icon · font size | `18px` | `13px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | question icon · line height | `18px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other icon · x | `878` | `879` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other icon · y | `194.38` | `187.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other icon · font size | `18px` | `13px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | other icon · line height | `18px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter row · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter row · y | `427.07` | `419.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter row · w | `560` | `564` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter row · h | `17.4` | `16` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter row · gap | `0px` | `12px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter row · font size | `14px` | `12px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter row · line height | `20.3px` | `16px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | counter row · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | details · x | `440` | `438` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | details · y | `460.47` | `451.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | details · w | `560` | `564` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | details · h | `290.44` | `287.7` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | details · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | info · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | info · y | `476.89` | `468.0` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | info · font size | `18px` | `13px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | info · line height | `18px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | context · x | `484` | `482` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | context · y | `476.47` | `467.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | context · w | `407.64` | `331.88` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | context · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | context · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page · x | `639.7` | `637.7` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page · y | `476.97` | `468.21` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page · w | `134.35` | `58.59` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | arrow · x | `966` | `970` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | arrow · y | `476.89` | `469.0` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | arrow · w | `18` | `16` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | arrow · h | `18` | `16` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | arrow · font size | `18px` | `13px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | arrow · line height | `18px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | grid · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | grid · y | `507.31` | `498.29` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | grid · w | `528` | `532` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | grid · h | `225.59` | `223.13` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page label · y | `507.31` | `498.29` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page value · y | `507.31` | `498.29` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | page value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address label · y | `533.16` | `523.86` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address value · y | `533.16` | `523.86` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address code · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address code · y | `532.16` | `525.86` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address code · w | `81.73` | `67.73` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address code · h | `20.5` | `14.5` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address code · padding | `3px 7px` | `0px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address code · background color | `rgb(237, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address code · line height | `18.125px` | `17.8571px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | address code · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church label · y | `559` | `549.43` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church value · y | `559` | `549.43` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | church value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role label · y | `584.84` | `575.0` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role value · y | `584.84` | `575.0` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | role value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser label · y | `610.69` | `600.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser value · y | `610.69` | `600.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | browser value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen label · y | `636.53` | `626.14` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen value · y | `636.53` | `626.14` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | screen value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme label · y | `662.38` | `651.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme value · y | `662.38` | `651.71` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | theme value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version label · y | `688.22` | `677.28` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version value · y | `688.22` | `677.28` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | version value · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time label · x | `456` | `454` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time label · y | `714.06` | `702.85` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time label · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time label · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time value · x | `600` | `598` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time value · y | `714.06` | `702.85` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time value · w | `384` | `388` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time value · h | `18.84` | `18.57` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | time value · line height | `18.85px` | `18.5714px` | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | Profile disclosure | prototype glyph | SVG chevron | `shots/feedback-details-pair.png` | drift | T-1038 |
+| `feedback-details` | Backdrop | populated Overview | first week page | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Counter | 5000 ungrouped | 5,000 grouped | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Context | Good morning title | Overview | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Close glyph | font cancel | SVG cancel | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Issue glyph | font bug | SVG bug | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Idea glyph | font bulb | SVG bulb | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Question glyph | font help | SVG help | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Other glyph | font comment | SVG comment | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Details icon | font information circle | SVG information circle | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Details disclosure | font chevron | SVG chevron | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Send glyph | font plane | SVG plane | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Page value | page greeting | Overview heading | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Role format | owner and secondary role separated by middle dot | single owner role | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Version value | design preview release | Unknown on local build | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Time format | month and date, comma, local clock | weekday and date, middle dot, church clock | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Time zone | implicit | explicit CT suffix | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-details-pair.png` | drift | T-1037 |
+| `dark-feedback-details` | logo · gap | `12px` | `0px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | tabs · w | `490.28` | `586.77` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | tabs · gap | `2px` | `0px` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | overview · x | `360.27` | `337.02` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | overview · line height | `21.75px` | `18px` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | people · x | `452.62` | `429.37` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | people · line height | `21.75px` | `18px` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | meetings · x | `527.58` | `504.33` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | meetings · line height | `21.75px` | `18px` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | tasks · x | `618.95` | `692.2` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | tasks · line height | `21.75px` | `18px` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | ministries · x | `684.61` | `757.85` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | ministries · line height | `21.75px` | `18px` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | wiki · x | `779.28` | `852.52` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | wiki · line height | `21.75px` | `18px` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | utilities · x | `983.7` | `1033.7` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | utilities · w | `227.52` | `177.52` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | sections · y | `325` | `344.5` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | sections · h | `222` | `170` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | panel · y | `54.09` | `62.58` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | panel · h | `791.81` | `774.84` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | panel · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | title · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | title · y | `80.09` | `88.58` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | title · h | `37.7` | `26.4` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | title · font size | `26px` | `22px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | title · line height | `37.7px` | `26.4px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | help · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | help · y | `125.79` | `118.98` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | help · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | category · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | category · y | `182.38` | `175.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | category · w | `560` | `564` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | category · h | `67.84` | `67.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | category · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | issue · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | issue · y | `182.38` | `175.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | issue · w | `134` | `135` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | issue · h | `67.84` | `67.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | issue · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea · x | `582` | `581` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea · y | `182.38` | `175.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea · w | `134` | `135` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea · h | `67.84` | `67.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | question · y | `182.38` | `175.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | question · w | `134` | `135` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | question · h | `67.84` | `67.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | question · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other · x | `866` | `867` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other · y | `182.38` | `175.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other · w | `134` | `135` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other · h | `67.84` | `67.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | label · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | label · y | `266.23` | `259.14` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | label · w | `560` | `564` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | textarea · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | textarea · y | `291.07` | `283.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | textarea · w | `560` | `564` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | textarea · gap | `10px` | `0px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint · y | `427.07` | `419.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint · h | `17.4` | `16` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint · line height | `17.4px` | `16px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter · x | `949.29` | `949.05` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter · y | `427.07` | `419.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter · w | `50.71` | `52.95` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter · h | `17.4` | `16` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter · line height | `17.4px` | `16px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | disclosure · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | disclosure · y | `464.47` | `455.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | disclosure · w | `528` | `532` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | disclosure · h | `42.84` | `42.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | disclosure · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | footer · y | `772.91` | `743.42` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | footer · h | `73` | `94` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | footer · background color | `rgb(22, 26, 31)` | `rgba(0, 0, 0, 0)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | footer · border top | `1px solid rgba(255, 255, 255, 0.07)` | `none` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | footer · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint bottom · x | `442` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint bottom · y | `800.48` | `780.13` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint bottom · w | `381.17` | `377.17` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint bottom · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | cancel · x | `833.17` | `825.17` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | cancel · y | `787.91` | `767.42` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | send · x | `912.16` | `904.16` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | send · y | `787.91` | `767.42` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | plane · x | `930.16` | `922.16` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | plane · y | `800.91` | `780.42` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | plane · font size | `18px` | `15px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | plane · line height | `18px` | `21.75px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | scrim · padding | `40px` | `0px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | heading · x | `440` | `410` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | heading · y | `80.09` | `62.58` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | heading · w | `560` | `620` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | heading · h | `86.29` | `112.99` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | heading · padding | `0px` | `26px 28px 16px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | heading · gap | `12px` | `16px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | close · x | `966` | `968` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | close · y | `80.09` | `88.58` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | close · padding | `1px 6px` | `0px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | cross · x | `975` | `977` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | cross · y | `89.09` | `97.58` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | cross · font size | `16px` | `14px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | cross · line height | `16px` | `20.3px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | bug icon · x | `452` | `450` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | bug icon · y | `194.38` | `187.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | bug icon · font size | `18px` | `13px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | bug icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea icon · x | `594` | `593` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea icon · y | `194.38` | `187.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea icon · font size | `18px` | `13px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | idea icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | question icon · y | `194.38` | `187.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | question icon · font size | `18px` | `13px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | question icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other icon · x | `878` | `879` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other icon · y | `194.38` | `187.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other icon · font size | `18px` | `13px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | other icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter row · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter row · y | `427.07` | `419.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter row · w | `560` | `564` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter row · h | `17.4` | `16` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter row · gap | `0px` | `12px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter row · font size | `14px` | `12px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter row · line height | `20.3px` | `16px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | counter row · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | details · x | `440` | `438` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | details · y | `460.47` | `451.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | details · w | `560` | `564` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | details · h | `290.44` | `287.7` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | details · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | info · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | info · y | `476.89` | `468.0` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | info · font size | `18px` | `13px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | info · line height | `18px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | context · x | `484` | `482` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | context · y | `476.47` | `467.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | context · w | `407.64` | `331.88` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | context · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | context · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page · x | `639.7` | `637.7` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page · y | `476.97` | `468.21` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page · w | `134.35` | `58.59` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | arrow · x | `966` | `970` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | arrow · y | `476.89` | `469.0` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | arrow · w | `18` | `16` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | arrow · h | `18` | `16` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | arrow · font size | `18px` | `13px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | arrow · line height | `18px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | grid · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | grid · y | `507.31` | `498.29` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | grid · w | `528` | `532` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | grid · h | `225.59` | `223.13` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page label · y | `507.31` | `498.29` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page value · y | `507.31` | `498.29` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | page value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address label · y | `533.16` | `523.86` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address value · y | `533.16` | `523.86` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address code · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address code · y | `532.16` | `525.86` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address code · w | `81.73` | `67.73` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address code · h | `20.5` | `14.5` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address code · padding | `3px 7px` | `0px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address code · background color | `rgb(33, 38, 45)` | `rgba(0, 0, 0, 0)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address code · line height | `18.125px` | `17.8571px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | address code · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church label · y | `559` | `549.43` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church value · y | `559` | `549.43` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | church value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role label · y | `584.84` | `575.0` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role value · y | `584.84` | `575.0` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | role value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser label · y | `610.69` | `600.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser value · y | `610.69` | `600.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | browser value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen label · y | `636.53` | `626.14` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen value · y | `636.53` | `626.14` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | screen value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme label · y | `662.38` | `651.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme value · y | `662.38` | `651.71` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | theme value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version label · y | `688.22` | `677.28` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version value · y | `688.22` | `677.28` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | version value · color | `rgb(238, 240, 244)` | `rgb(138, 145, 158)` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time label · x | `456` | `454` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time label · y | `714.06` | `702.85` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time label · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time value · x | `600` | `598` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time value · y | `714.06` | `702.85` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time value · w | `384` | `388` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time value · h | `18.84` | `18.57` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | time value · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
+| `dark-feedback-details` | Backdrop | populated Overview | first week page | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Counter | 5000 ungrouped | 5,000 grouped | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Context | Good morning title | Overview | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Close glyph | font cancel | SVG cancel | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Issue glyph | font bug | SVG bug | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Idea glyph | font bulb | SVG bulb | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Question glyph | font help | SVG help | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Other glyph | font comment | SVG comment | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Details icon | font information circle | SVG information circle | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Send glyph | font plane | SVG plane | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Page value | page greeting | Overview heading | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Role format | owner and secondary role separated by middle dot | single owner role | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Version value | design preview release | Unknown on local build | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Time format | month and date, comma, local clock | weekday and date, middle dot, church clock | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Time zone | implicit | explicit CT suffix | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `feedback-ready` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-ready-pair.png` | drift | T-1037 |
+| `feedback-ready` | logo · gap | `12px` | `0px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | tabs · x | `352.27` | `329.02` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | tabs · w | `490.28` | `586.77` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | tabs · gap | `2px` | `0px` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | overview · x | `360.27` | `337.02` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | overview · line height | `21.75px` | `18px` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | people · x | `452.62` | `429.37` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | people · line height | `21.75px` | `18px` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | meetings · x | `527.58` | `504.33` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | meetings · line height | `21.75px` | `18px` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | tasks · x | `618.95` | `692.2` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | tasks · line height | `21.75px` | `18px` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | ministries · x | `684.61` | `757.85` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | ministries · line height | `21.75px` | `18px` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | wiki · x | `779.28` | `852.52` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | wiki · line height | `21.75px` | `18px` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | utilities · x | `983.7` | `1033.7` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | utilities · w | `227.52` | `177.52` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | sections · y | `325` | `344.5` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | sections · h | `222` | `170` | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | panel · y | `173.89` | `181.15` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | panel · h | `552.22` | `537.7` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | panel · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | title · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | title · y | `199.89` | `207.15` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | title · h | `37.7` | `26.4` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | title · font size | `26px` | `22px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | title · line height | `37.7px` | `26.4px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | help · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | help · y | `245.59` | `237.55` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | help · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | category · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | category · y | `302.18` | `294.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | category · w | `560` | `564` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | category · h | `67.84` | `67.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | category · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | issue · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | issue · y | `302.18` | `294.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | issue · w | `134` | `135` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | issue · h | `67.84` | `67.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | issue · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea · x | `582` | `581` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea · y | `302.18` | `294.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea · w | `134` | `135` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea · h | `67.84` | `67.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | question · y | `302.18` | `294.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | question · w | `134` | `135` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | question · h | `67.84` | `67.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | question · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other · x | `866` | `867` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other · y | `302.18` | `294.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other · w | `134` | `135` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other · h | `67.84` | `67.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | label · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | label · y | `386.02` | `377.71` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | label · w | `560` | `564` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | label · h | `18.84` | `18.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | label · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | textarea · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | textarea · y | `410.87` | `402.28` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | textarea · w | `560` | `564` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | textarea · gap | `10px` | `0px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | textarea · box shadow | `rgb(28, 91, 181) 0px 0px 0px 1.5px, rgba(106, 174, 255, 0.25) 0px 0px 0px 5px` | `rgb(24, 29, 25) 0px 0px 0px 1px, color(srgb 0.109804 0.356863 0.709804 / 0.28) 0px 0px 0px 4px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint · y | `546.87` | `538.28` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint · h | `17.4` | `16` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint · line height | `17.4px` | `16px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter · x | `942.91` | `942.67` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter · y | `546.87` | `538.28` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter · w | `57.09` | `59.33` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter · h | `17.4` | `16` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter · line height | `17.4px` | `16px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | disclosure · x | `456` | `454` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | disclosure · y | `584.27` | `574.28` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | disclosure · w | `528` | `532` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | disclosure · h | `42.84` | `42.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | disclosure · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | footer · y | `653.11` | `624.85` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | footer · h | `73` | `94` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | footer · background color | `rgb(250, 251, 252)` | `rgba(0, 0, 0, 0)` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | footer · border top | `1px solid rgba(22, 30, 46, 0.075)` | `none` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint bottom · x | `442` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint bottom · y | `680.69` | `661.56` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint bottom · w | `381.17` | `377.17` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint bottom · h | `18.84` | `18.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | cancel · x | `833.17` | `825.17` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | cancel · y | `668.11` | `648.85` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | send · x | `912.16` | `904.16` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | send · y | `668.11` | `648.85` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | plane · x | `930.16` | `922.16` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | plane · y | `681.11` | `661.85` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | plane · font size | `18px` | `15px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | plane · line height | `18px` | `21.75px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | scrim · padding | `40px` | `0px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | heading · x | `440` | `410` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | heading · y | `199.89` | `181.15` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | heading · w | `560` | `620` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | heading · h | `86.29` | `112.99` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | heading · padding | `0px` | `26px 28px 16px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | heading · gap | `12px` | `16px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | close · x | `966` | `968` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | close · y | `199.89` | `207.15` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | close · padding | `1px 6px` | `0px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | cross · x | `975` | `977` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | cross · y | `208.89` | `216.15` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | cross · font size | `16px` | `14px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | cross · line height | `16px` | `20.3px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | bug icon · x | `452` | `450` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | bug icon · y | `314.18` | `306.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | bug icon · font size | `18px` | `13px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | bug icon · line height | `18px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea icon · x | `594` | `593` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea icon · y | `314.18` | `306.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea icon · font size | `18px` | `13px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | idea icon · line height | `18px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | question icon · y | `314.18` | `306.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | question icon · font size | `18px` | `13px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | question icon · line height | `18px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other icon · x | `878` | `879` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other icon · y | `314.18` | `306.14` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other icon · font size | `18px` | `13px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | other icon · line height | `18px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter row · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter row · y | `546.87` | `538.28` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter row · w | `560` | `564` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter row · h | `17.4` | `16` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter row · gap | `0px` | `12px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter row · font size | `14px` | `12px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter row · line height | `20.3px` | `16px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | counter row · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | details · x | `440` | `438` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | details · y | `580.27` | `570.28` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | details · w | `560` | `564` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | details · h | `50.84` | `50.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | details · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | info · x | `456` | `454` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | info · y | `596.69` | `586.56` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | info · font size | `18px` | `13px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | info · line height | `18px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | context · x | `484` | `482` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | context · y | `596.27` | `586.28` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | context · w | `407.64` | `331.88` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | context · h | `18.84` | `18.57` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | context · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | page · x | `639.7` | `637.7` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | page · y | `596.77` | `586.78` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | page · w | `134.35` | `58.59` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | page · line height | `18.85px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | arrow · x | `966` | `970` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | arrow · y | `596.69` | `587.56` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | arrow · w | `18` | `16` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | arrow · h | `18` | `16` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | arrow · font size | `18px` | `13px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | arrow · line height | `18px` | `18.5714px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | Profile disclosure | prototype glyph | SVG chevron | `shots/feedback-ready-pair.png` | drift | T-1038 |
+| `feedback-ready` | Backdrop | populated Overview | first week page | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Counter | 5000 ungrouped | 5,000 grouped | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Context | Good morning title | Overview | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Close glyph | font cancel | SVG cancel | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Issue glyph | font bug | SVG bug | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Idea glyph | font bulb | SVG bulb | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Question glyph | font help | SVG help | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Other glyph | font comment | SVG comment | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Details icon | font information circle | SVG information circle | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Details disclosure | font chevron | SVG chevron | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Send glyph | font plane | SVG plane | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-ready-pair.png` | drift | T-1042 |
+| `feedback-ready` | Focused field | blue inner stroke | ink inner stroke | `shots/feedback-ready-pair.png` | drift | T-1037 |
+| `dark-feedback-ready` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-ready-pair.png` | drift | T-1037 |
+| `dark-feedback-ready` | logo · gap | `12px` | `0px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | tabs · w | `490.28` | `586.77` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | tabs · gap | `2px` | `0px` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | overview · x | `360.27` | `337.02` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | overview · line height | `21.75px` | `18px` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | people · x | `452.62` | `429.37` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | people · line height | `21.75px` | `18px` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | meetings · x | `527.58` | `504.33` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | meetings · line height | `21.75px` | `18px` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | tasks · x | `618.95` | `692.2` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | tasks · line height | `21.75px` | `18px` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | ministries · x | `684.61` | `757.85` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | ministries · line height | `21.75px` | `18px` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | wiki · x | `779.28` | `852.52` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | wiki · line height | `21.75px` | `18px` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | utilities · x | `983.7` | `1033.7` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | utilities · w | `227.52` | `177.52` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | sections · y | `325` | `344.5` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | sections · h | `222` | `170` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | panel · y | `173.89` | `181.15` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | panel · h | `552.22` | `537.7` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | panel · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | title · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | title · y | `199.89` | `207.15` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | title · h | `37.7` | `26.4` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | title · font size | `26px` | `22px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | title · line height | `37.7px` | `26.4px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | help · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | help · y | `245.59` | `237.55` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | help · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | category · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | category · y | `302.18` | `294.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | category · w | `560` | `564` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | category · h | `67.84` | `67.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | category · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | issue · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | issue · y | `302.18` | `294.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | issue · w | `134` | `135` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | issue · h | `67.84` | `67.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | issue · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea · x | `582` | `581` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea · y | `302.18` | `294.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea · w | `134` | `135` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea · h | `67.84` | `67.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | question · y | `302.18` | `294.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | question · w | `134` | `135` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | question · h | `67.84` | `67.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | question · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other · x | `866` | `867` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other · y | `302.18` | `294.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other · w | `134` | `135` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other · h | `67.84` | `67.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | label · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | label · y | `386.02` | `377.71` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | label · w | `560` | `564` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | label · h | `18.84` | `18.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | textarea · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | textarea · y | `410.87` | `402.28` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | textarea · w | `560` | `564` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | textarea · gap | `10px` | `0px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | textarea · box shadow | `rgb(169, 207, 255) 0px 0px 0px 1.5px, rgba(106, 174, 255, 0.25) 0px 0px 0px 5px` | `rgb(238, 240, 244) 0px 0px 0px 1px, color(srgb 0.662745 0.811765 1 / 0.28) 0px 0px 0px 4px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint · y | `546.87` | `538.28` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint · h | `17.4` | `16` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint · line height | `17.4px` | `16px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter · x | `942.91` | `942.67` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter · y | `546.87` | `538.28` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter · w | `57.09` | `59.33` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter · h | `17.4` | `16` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter · line height | `17.4px` | `16px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | disclosure · x | `456` | `454` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | disclosure · y | `584.27` | `574.28` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | disclosure · w | `528` | `532` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | disclosure · h | `42.84` | `42.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | disclosure · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | footer · y | `653.11` | `624.85` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | footer · h | `73` | `94` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | footer · background color | `rgb(22, 26, 31)` | `rgba(0, 0, 0, 0)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | footer · border top | `1px solid rgba(255, 255, 255, 0.07)` | `none` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | footer · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint bottom · x | `442` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint bottom · y | `680.69` | `661.56` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint bottom · w | `381.17` | `377.17` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint bottom · h | `18.84` | `18.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | cancel · x | `833.17` | `825.17` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | cancel · y | `668.11` | `648.85` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | send · x | `912.16` | `904.16` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | send · y | `668.11` | `648.85` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | plane · x | `930.16` | `922.16` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | plane · y | `681.11` | `661.85` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | plane · font size | `18px` | `15px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | plane · line height | `18px` | `21.75px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | scrim · padding | `40px` | `0px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | heading · x | `440` | `410` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | heading · y | `199.89` | `181.15` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | heading · w | `560` | `620` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | heading · h | `86.29` | `112.99` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | heading · padding | `0px` | `26px 28px 16px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | heading · gap | `12px` | `16px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | close · x | `966` | `968` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | close · y | `199.89` | `207.15` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | close · padding | `1px 6px` | `0px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | cross · x | `975` | `977` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | cross · y | `208.89` | `216.15` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | cross · font size | `16px` | `14px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | cross · line height | `16px` | `20.3px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | bug icon · x | `452` | `450` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | bug icon · y | `314.18` | `306.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | bug icon · font size | `18px` | `13px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | bug icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea icon · x | `594` | `593` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea icon · y | `314.18` | `306.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea icon · font size | `18px` | `13px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | idea icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | question icon · y | `314.18` | `306.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | question icon · font size | `18px` | `13px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | question icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other icon · x | `878` | `879` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other icon · y | `314.18` | `306.14` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other icon · font size | `18px` | `13px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | other icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter row · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter row · y | `546.87` | `538.28` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter row · w | `560` | `564` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter row · h | `17.4` | `16` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter row · gap | `0px` | `12px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter row · font size | `14px` | `12px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter row · line height | `20.3px` | `16px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | counter row · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | details · x | `440` | `438` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | details · y | `580.27` | `570.28` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | details · w | `560` | `564` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | details · h | `50.84` | `50.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | details · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | info · x | `456` | `454` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | info · y | `596.69` | `586.56` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | info · font size | `18px` | `13px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | info · line height | `18px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | context · x | `484` | `482` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | context · y | `596.27` | `586.28` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | context · w | `407.64` | `331.88` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | context · h | `18.84` | `18.57` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | context · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | page · x | `639.7` | `637.7` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | page · y | `596.77` | `586.78` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | page · w | `134.35` | `58.59` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | page · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | arrow · x | `966` | `970` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | arrow · y | `596.69` | `587.56` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | arrow · w | `18` | `16` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | arrow · h | `18` | `16` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | arrow · font size | `18px` | `13px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | arrow · line height | `18px` | `18.5714px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
+| `dark-feedback-ready` | Backdrop | populated Overview | first week page | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Counter | 5000 ungrouped | 5,000 grouped | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Context | Good morning title | Overview | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Close glyph | font cancel | SVG cancel | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Issue glyph | font bug | SVG bug | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Idea glyph | font bulb | SVG bulb | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Question glyph | font help | SVG help | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Other glyph | font comment | SVG comment | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Details icon | font information circle | SVG information circle | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Send glyph | font plane | SVG plane | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
+| `dark-feedback-ready` | Focused field | blue inner stroke | ink inner stroke | `shots/dark-feedback-ready-pair.png` | drift | T-1037 |
+| `feedback-thanks` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-thanks-pair.png` | drift | T-1037 |
+| `feedback-thanks` | logo · gap | `12px` | `0px` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | tabs · x | `352.27` | `329.02` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | tabs · w | `490.28` | `586.77` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | tabs · gap | `2px` | `0px` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | overview · x | `360.27` | `337.02` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | overview · line height | `21.75px` | `18px` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | people · x | `452.62` | `429.37` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | people · line height | `21.75px` | `18px` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | meetings · x | `527.58` | `504.33` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | meetings · line height | `21.75px` | `18px` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | tasks · x | `618.95` | `692.2` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | tasks · line height | `21.75px` | `18px` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | ministries · x | `684.61` | `757.85` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | ministries · line height | `21.75px` | `18px` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | wiki · x | `779.28` | `852.52` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | wiki · line height | `21.75px` | `18px` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | utilities · x | `983.7` | `1033.7` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | utilities · w | `227.52` | `177.52` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | sections · y | `325` | `344.5` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | sections · h | `222` | `170` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | scrim · padding | `40px` | `0px` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | panel · y | `273.7` | `254.92` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | panel · h | `352.59` | `390.16` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | panel · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | content · y | `273.7` | `254.92` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | content · h | `352.59` | `390.16` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | bot · y | `298.13` | `279.36` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | bot · w | `93.87` | `93.88` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | bot · h | `99.13` | `99.12` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | bot body · y | `298.13` | `279.36` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | bot body · w | `93.87` | `93.88` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | bot body · h | `99.13` | `99.12` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | face · y | `298.13` | `279.36` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | face · w | `93.87` | `93.88` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | face · h | `99.13` | `99.12` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | title · x | `620.17` | `636.13` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | title · y | `421.7` | `402.92` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | title · w | `199.66` | `167.73` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | title · h | `37.7` | `26.4` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | title · font size | `26px` | `22px` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | title · line height | `37.7px` | `26.4px` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | message text · y | `469.4` | `439.32` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | message text · h | `60.89` | `81.19` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | page · x | `536.28` | `552.02` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | page · y | `490.2` | `460.12` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | page · w | `146.77` | `62.91` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | page · font weight | `700` | `600` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | page · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | actions · y | `552.29` | `571.08` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | more · y | `552.29` | `571.08` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | done · y | `552.29` | `571.08` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | Profile disclosure | prototype glyph | SVG chevron | `shots/feedback-thanks-pair.png` | drift | T-1038 |
+| `feedback-thanks` | Backdrop | populated Overview | first week page | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | Page reference | greeting in bold | Overview in bold | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | Visibility notice | absent | team-only sentence in confirmation | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | Message wrapping | three lines | four lines | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | Reference label | absent | separate small centered line | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | Reference number | absent | monospaced FB identifier below message | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-thanks-pair.png` | drift | T-1037 |
+| `dark-feedback-thanks` | logo · gap | `12px` | `0px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | tabs · w | `490.28` | `586.77` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | tabs · gap | `2px` | `0px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | overview · x | `360.27` | `337.02` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | overview · line height | `21.75px` | `18px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | people · x | `452.62` | `429.37` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | people · line height | `21.75px` | `18px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | meetings · x | `527.58` | `504.33` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | meetings · line height | `21.75px` | `18px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | tasks · x | `618.95` | `692.2` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | tasks · line height | `21.75px` | `18px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | ministries · x | `684.61` | `757.85` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | ministries · line height | `21.75px` | `18px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | wiki · x | `779.28` | `852.52` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | wiki · line height | `21.75px` | `18px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | utilities · x | `983.7` | `1033.7` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | utilities · w | `227.52` | `177.52` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | sections · y | `325` | `344.5` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | sections · h | `222` | `170` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | scrim · padding | `40px` | `0px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | panel · y | `273.7` | `254.92` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | panel · h | `352.59` | `390.16` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | panel · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | content · y | `273.7` | `254.92` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | content · h | `352.59` | `390.16` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | bot · x | `673.07` | `673.05` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | bot · y | `298.12` | `279.4` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | bot · w | `93.87` | `93.9` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | bot · h | `99.13` | `99.1` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | bot body · x | `673.07` | `673.05` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | bot body · y | `298.12` | `279.4` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | bot body · w | `93.87` | `93.9` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | bot body · h | `99.13` | `99.1` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | face · x | `673.07` | `673.05` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | face · y | `298.12` | `279.4` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | face · w | `93.87` | `93.9` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | face · h | `99.13` | `99.1` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · x | `620.17` | `636.13` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · y | `421.7` | `402.92` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · w | `199.66` | `167.73` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · h | `37.7` | `26.4` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · font size | `26px` | `22px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · line height | `37.7px` | `26.4px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | message text · y | `469.4` | `439.32` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | message text · h | `60.89` | `81.19` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | page · x | `536.28` | `552.02` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | page · y | `490.2` | `460.12` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | page · w | `146.77` | `62.91` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | page · font weight | `700` | `600` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | page · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | actions · y | `552.29` | `571.08` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | actions · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | more · y | `552.29` | `571.08` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | done · y | `552.29` | `571.08` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
+| `dark-feedback-thanks` | Backdrop | populated Overview | first week page | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | Page reference | greeting in bold | Overview in bold | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | Visibility notice | absent | team-only sentence in confirmation | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | Message wrapping | three lines | four lines | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | Reference label | absent | separate small centered line | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | Reference number | absent | monospaced FB identifier below message | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-more` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-more-pair.png` | drift | T-1037 |
+| `feedback-more` | logo · gap | `12px` | `0px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | tabs · x | `352.27` | `329.02` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | tabs · w | `490.28` | `586.77` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | tabs · gap | `2px` | `0px` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | overview · x | `360.27` | `337.02` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | overview · line height | `21.75px` | `18px` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | people · x | `452.62` | `429.37` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | people · line height | `21.75px` | `18px` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | meetings · x | `527.58` | `504.33` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | meetings · line height | `21.75px` | `18px` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | tasks · x | `618.95` | `692.2` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | tasks · line height | `21.75px` | `18px` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | ministries · x | `684.61` | `757.85` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | ministries · line height | `21.75px` | `18px` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | wiki · x | `779.28` | `852.52` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | wiki · line height | `21.75px` | `18px` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | utilities · x | `983.7` | `1033.7` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | utilities · w | `227.52` | `177.52` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | sections · y | `325` | `344.5` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | sections · h | `222` | `170` | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | panel · y | `173.89` | `181.15` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | panel · h | `552.22` | `537.7` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | panel · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | title · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | title · y | `199.89` | `207.15` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | title · h | `37.7` | `26.4` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | title · font size | `26px` | `22px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | title · line height | `37.7px` | `26.4px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | help · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | help · y | `245.59` | `237.55` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | help · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | category · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | category · y | `302.18` | `294.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | category · w | `560` | `564` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | category · h | `67.84` | `67.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | category · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | issue · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | issue · y | `302.18` | `294.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | issue · w | `134` | `135` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | issue · h | `67.84` | `67.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | issue · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea · x | `582` | `581` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea · y | `302.18` | `294.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea · w | `134` | `135` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea · h | `67.84` | `67.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | question · y | `302.18` | `294.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | question · w | `134` | `135` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | question · h | `67.84` | `67.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | question · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other · x | `866` | `867` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other · y | `302.18` | `294.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other · w | `134` | `135` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other · h | `67.84` | `67.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | label · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | label · y | `386.02` | `377.71` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | label · w | `560` | `564` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | label · h | `18.84` | `18.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | label · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | textarea · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | textarea · y | `410.87` | `402.28` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | textarea · w | `560` | `564` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | textarea · gap | `10px` | `0px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | textarea · box shadow | `rgb(28, 91, 181) 0px 0px 0px 1.5px, rgba(106, 174, 255, 0.25) 0px 0px 0px 5px` | `rgb(24, 29, 25) 0px 0px 0px 1px, color(srgb 0.109804 0.356863 0.709804 / 0.28) 0px 0px 0px 4px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint · y | `546.87` | `538.28` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint · h | `17.4` | `16` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint · line height | `17.4px` | `16px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter · x | `949.29` | `949.05` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter · y | `546.87` | `538.28` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter · w | `50.71` | `52.95` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter · h | `17.4` | `16` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter · line height | `17.4px` | `16px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | disclosure · x | `456` | `454` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | disclosure · y | `584.27` | `574.28` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | disclosure · w | `528` | `532` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | disclosure · h | `42.84` | `42.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | disclosure · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | footer · y | `653.11` | `624.85` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | footer · h | `73` | `94` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | footer · background color | `rgb(250, 251, 252)` | `rgba(0, 0, 0, 0)` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | footer · border top | `1px solid rgba(22, 30, 46, 0.075)` | `none` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint bottom · x | `442` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint bottom · y | `680.69` | `661.56` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint bottom · w | `381.17` | `377.17` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint bottom · h | `18.84` | `18.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | cancel · x | `833.17` | `825.17` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | cancel · y | `668.11` | `648.85` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | send · x | `912.16` | `904.16` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | send · y | `668.11` | `648.85` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | plane · x | `930.16` | `922.16` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | plane · y | `681.11` | `661.85` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | plane · font size | `18px` | `15px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | plane · line height | `18px` | `21.75px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | scrim · padding | `40px` | `0px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | heading · x | `440` | `410` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | heading · y | `199.89` | `181.15` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | heading · w | `560` | `620` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | heading · h | `86.29` | `112.99` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | heading · padding | `0px` | `26px 28px 16px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | heading · gap | `12px` | `16px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | close · x | `966` | `968` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | close · y | `199.89` | `207.15` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | close · padding | `1px 6px` | `0px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | cross · x | `975` | `977` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | cross · y | `208.89` | `216.15` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | cross · font size | `16px` | `14px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | cross · line height | `16px` | `20.3px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | bug icon · x | `452` | `450` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | bug icon · y | `314.18` | `306.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | bug icon · font size | `18px` | `13px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | bug icon · line height | `18px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea icon · x | `594` | `593` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea icon · y | `314.18` | `306.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea icon · font size | `18px` | `13px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | idea icon · line height | `18px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | question icon · y | `314.18` | `306.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | question icon · font size | `18px` | `13px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | question icon · line height | `18px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other icon · x | `878` | `879` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other icon · y | `314.18` | `306.14` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other icon · font size | `18px` | `13px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | other icon · line height | `18px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter row · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter row · y | `546.87` | `538.28` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter row · w | `560` | `564` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter row · h | `17.4` | `16` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter row · gap | `0px` | `12px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter row · font size | `14px` | `12px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter row · line height | `20.3px` | `16px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | counter row · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | details · x | `440` | `438` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | details · y | `580.27` | `570.28` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | details · w | `560` | `564` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | details · h | `50.84` | `50.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | details · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | info · x | `456` | `454` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | info · y | `596.69` | `586.56` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | info · font size | `18px` | `13px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | info · line height | `18px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | context · x | `484` | `482` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | context · y | `596.27` | `586.28` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | context · w | `407.64` | `331.88` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | context · h | `18.84` | `18.57` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | context · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | page · x | `639.7` | `637.7` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | page · y | `596.77` | `586.78` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | page · w | `134.35` | `58.59` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | page · line height | `18.85px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | arrow · x | `966` | `970` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | arrow · y | `596.69` | `587.56` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | arrow · w | `18` | `16` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | arrow · h | `18` | `16` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | arrow · font size | `18px` | `13px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | arrow · line height | `18px` | `18.5714px` | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | Profile disclosure | prototype glyph | SVG chevron | `shots/feedback-more-pair.png` | drift | T-1038 |
+| `feedback-more` | Backdrop | populated Overview | first week page | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Counter | 5000 ungrouped | 5,000 grouped | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Context | Good morning title | Overview | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Close glyph | font cancel | SVG cancel | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Issue glyph | font bug | SVG bug | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Idea glyph | font bulb | SVG bulb | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Question glyph | font help | SVG help | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Other glyph | font comment | SVG comment | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Details icon | font information circle | SVG information circle | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Details disclosure | font chevron | SVG chevron | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Send glyph | font plane | SVG plane | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-more-pair.png` | drift | T-1042 |
+| `feedback-more` | Focused field | blue inner stroke | ink inner stroke | `shots/feedback-more-pair.png` | drift | T-1037 |
+| `dark-feedback-more` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-more-pair.png` | drift | T-1037 |
+| `dark-feedback-more` | logo · gap | `12px` | `0px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | tabs · w | `490.28` | `586.77` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | tabs · gap | `2px` | `0px` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | overview · x | `360.27` | `337.02` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | overview · line height | `21.75px` | `18px` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | people · x | `452.62` | `429.37` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | people · line height | `21.75px` | `18px` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | meetings · x | `527.58` | `504.33` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | meetings · line height | `21.75px` | `18px` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | tasks · x | `618.95` | `692.2` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | tasks · line height | `21.75px` | `18px` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | ministries · x | `684.61` | `757.85` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | ministries · line height | `21.75px` | `18px` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | wiki · x | `779.28` | `852.52` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | wiki · line height | `21.75px` | `18px` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | utilities · x | `983.7` | `1033.7` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | utilities · w | `227.52` | `177.52` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | sections · y | `325` | `344.5` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | sections · h | `222` | `170` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | panel · y | `173.89` | `181.15` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | panel · h | `552.22` | `537.7` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | panel · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | title · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | title · y | `199.89` | `207.15` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | title · h | `37.7` | `26.4` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | title · font size | `26px` | `22px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | title · line height | `37.7px` | `26.4px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | help · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | help · y | `245.59` | `237.55` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | help · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | category · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | category · y | `302.18` | `294.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | category · w | `560` | `564` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | category · h | `67.84` | `67.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | category · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | issue · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | issue · y | `302.18` | `294.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | issue · w | `134` | `135` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | issue · h | `67.84` | `67.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | issue · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea · x | `582` | `581` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea · y | `302.18` | `294.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea · w | `134` | `135` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea · h | `67.84` | `67.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | question · y | `302.18` | `294.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | question · w | `134` | `135` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | question · h | `67.84` | `67.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | question · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other · x | `866` | `867` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other · y | `302.18` | `294.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other · w | `134` | `135` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other · h | `67.84` | `67.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | label · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | label · y | `386.02` | `377.71` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | label · w | `560` | `564` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | label · h | `18.84` | `18.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | textarea · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | textarea · y | `410.87` | `402.28` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | textarea · w | `560` | `564` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | textarea · gap | `10px` | `0px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | textarea · box shadow | `rgb(169, 207, 255) 0px 0px 0px 1.5px, rgba(106, 174, 255, 0.25) 0px 0px 0px 5px` | `rgb(238, 240, 244) 0px 0px 0px 1px, color(srgb 0.662745 0.811765 1 / 0.28) 0px 0px 0px 4px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint · y | `546.87` | `538.28` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint · h | `17.4` | `16` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint · line height | `17.4px` | `16px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter · x | `949.29` | `949.05` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter · y | `546.87` | `538.28` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter · w | `50.71` | `52.95` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter · h | `17.4` | `16` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter · line height | `17.4px` | `16px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | disclosure · x | `456` | `454` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | disclosure · y | `584.27` | `574.28` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | disclosure · w | `528` | `532` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | disclosure · h | `42.84` | `42.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | disclosure · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | footer · y | `653.11` | `624.85` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | footer · h | `73` | `94` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | footer · background color | `rgb(22, 26, 31)` | `rgba(0, 0, 0, 0)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | footer · border top | `1px solid rgba(255, 255, 255, 0.07)` | `none` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | footer · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint bottom · x | `442` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint bottom · y | `680.69` | `661.56` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint bottom · w | `381.17` | `377.17` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint bottom · h | `18.84` | `18.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | cancel · x | `833.17` | `825.17` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | cancel · y | `668.11` | `648.85` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | send · x | `912.16` | `904.16` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | send · y | `668.11` | `648.85` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | plane · x | `930.16` | `922.16` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | plane · y | `681.11` | `661.85` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | plane · font size | `18px` | `15px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | plane · line height | `18px` | `21.75px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | scrim · padding | `40px` | `0px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | heading · x | `440` | `410` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | heading · y | `199.89` | `181.15` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | heading · w | `560` | `620` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | heading · h | `86.29` | `112.99` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | heading · padding | `0px` | `26px 28px 16px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | heading · gap | `12px` | `16px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | close · x | `966` | `968` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | close · y | `199.89` | `207.15` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | close · padding | `1px 6px` | `0px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | cross · x | `975` | `977` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | cross · y | `208.89` | `216.15` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | cross · font size | `16px` | `14px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | cross · line height | `16px` | `20.3px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | bug icon · x | `452` | `450` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | bug icon · y | `314.18` | `306.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | bug icon · font size | `18px` | `13px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | bug icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea icon · x | `594` | `593` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea icon · y | `314.18` | `306.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea icon · font size | `18px` | `13px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | idea icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | question icon · y | `314.18` | `306.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | question icon · font size | `18px` | `13px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | question icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other icon · x | `878` | `879` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other icon · y | `314.18` | `306.14` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other icon · font size | `18px` | `13px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | other icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter row · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter row · y | `546.87` | `538.28` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter row · w | `560` | `564` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter row · h | `17.4` | `16` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter row · gap | `0px` | `12px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter row · font size | `14px` | `12px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter row · line height | `20.3px` | `16px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | counter row · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | details · x | `440` | `438` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | details · y | `580.27` | `570.28` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | details · w | `560` | `564` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | details · h | `50.84` | `50.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | details · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | info · x | `456` | `454` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | info · y | `596.69` | `586.56` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | info · font size | `18px` | `13px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | info · line height | `18px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | context · x | `484` | `482` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | context · y | `596.27` | `586.28` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | context · w | `407.64` | `331.88` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | context · h | `18.84` | `18.57` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | context · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | page · x | `639.7` | `637.7` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | page · y | `596.77` | `586.78` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | page · w | `134.35` | `58.59` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | page · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | arrow · x | `966` | `970` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | arrow · y | `596.69` | `587.56` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | arrow · w | `18` | `16` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | arrow · h | `18` | `16` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | arrow · font size | `18px` | `13px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | arrow · line height | `18px` | `18.5714px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
+| `dark-feedback-more` | Backdrop | populated Overview | first week page | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Counter | 5000 ungrouped | 5,000 grouped | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Context | Good morning title | Overview | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Close glyph | font cancel | SVG cancel | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Issue glyph | font bug | SVG bug | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Idea glyph | font bulb | SVG bulb | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Question glyph | font help | SVG help | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Other glyph | font comment | SVG comment | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Details icon | font information circle | SVG information circle | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Send glyph | font plane | SVG plane | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
+| `dark-feedback-more` | Focused field | blue inner stroke | ink inner stroke | `shots/dark-feedback-more-pair.png` | drift | T-1037 |
+| `feedback-bug` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-bug-pair.png` | drift | T-1037 |
+| `feedback-bug` | logo · gap | `12px` | `0px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | tabs · x | `352.27` | `329.02` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | tabs · w | `490.28` | `586.77` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | tabs · gap | `2px` | `0px` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | overview · x | `360.27` | `337.02` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | overview · line height | `21.75px` | `18px` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | people · x | `452.62` | `429.37` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | people · line height | `21.75px` | `18px` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | meetings · x | `527.58` | `504.33` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | meetings · line height | `21.75px` | `18px` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | tasks · x | `618.95` | `692.2` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | tasks · line height | `21.75px` | `18px` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | ministries · x | `684.61` | `757.85` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | ministries · line height | `21.75px` | `18px` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | wiki · x | `779.28` | `852.52` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | wiki · line height | `21.75px` | `18px` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | utilities · x | `983.7` | `1033.7` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | utilities · w | `227.52` | `177.52` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | sections · y | `325` | `344.5` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | sections · h | `222` | `170` | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | panel · y | `173.89` | `181.15` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | panel · h | `552.22` | `537.7` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | panel · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | title · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | title · y | `199.89` | `207.15` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | title · h | `37.7` | `26.4` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | title · font size | `26px` | `22px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | title · line height | `37.7px` | `26.4px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | help · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | help · y | `245.59` | `237.55` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | help · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | category · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | category · y | `302.18` | `294.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | category · w | `560` | `564` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | category · h | `67.84` | `67.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | category · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | issue · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | issue · y | `302.18` | `294.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | issue · w | `134` | `135` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | issue · h | `67.84` | `67.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | issue · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea · x | `582` | `581` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea · y | `302.18` | `294.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea · w | `134` | `135` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea · h | `67.84` | `67.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | question · y | `302.18` | `294.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | question · w | `134` | `135` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | question · h | `67.84` | `67.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | question · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other · x | `866` | `867` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other · y | `302.18` | `294.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other · w | `134` | `135` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other · h | `67.84` | `67.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | label · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | label · y | `386.02` | `377.71` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | label · w | `560` | `564` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | label · h | `18.84` | `18.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | label · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | textarea · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | textarea · y | `410.87` | `402.28` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | textarea · w | `560` | `564` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | textarea · gap | `10px` | `0px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint · y | `546.87` | `538.28` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint · h | `17.4` | `16` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint · line height | `17.4px` | `16px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter · x | `949.29` | `949.05` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter · y | `546.87` | `538.28` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter · w | `50.71` | `52.95` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter · h | `17.4` | `16` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter · line height | `17.4px` | `16px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | disclosure · x | `456` | `454` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | disclosure · y | `584.27` | `574.28` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | disclosure · w | `528` | `532` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | disclosure · h | `42.84` | `42.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | disclosure · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | footer · y | `653.11` | `624.85` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | footer · h | `73` | `94` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | footer · background color | `rgb(250, 251, 252)` | `rgba(0, 0, 0, 0)` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | footer · border top | `1px solid rgba(22, 30, 46, 0.075)` | `none` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint bottom · x | `442` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint bottom · y | `680.69` | `661.56` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint bottom · w | `381.17` | `377.17` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint bottom · h | `18.84` | `18.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | cancel · x | `833.17` | `825.17` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | cancel · y | `668.11` | `648.85` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | send · x | `912.16` | `904.16` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | send · y | `668.11` | `648.85` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | plane · x | `930.16` | `922.16` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | plane · y | `681.11` | `661.85` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | plane · font size | `18px` | `15px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | plane · line height | `18px` | `21.75px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | scrim · padding | `40px` | `0px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | heading · x | `440` | `410` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | heading · y | `199.89` | `181.15` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | heading · w | `560` | `620` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | heading · h | `86.29` | `112.99` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | heading · padding | `0px` | `26px 28px 16px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | heading · gap | `12px` | `16px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | close · x | `966` | `968` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | close · y | `199.89` | `207.15` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | close · padding | `1px 6px` | `0px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | cross · x | `975` | `977` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | cross · y | `208.89` | `216.15` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | cross · font size | `16px` | `14px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | cross · line height | `16px` | `20.3px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | bug icon · x | `452` | `450` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | bug icon · y | `314.18` | `306.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | bug icon · font size | `18px` | `13px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | bug icon · line height | `18px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea icon · x | `594` | `593` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea icon · y | `314.18` | `306.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea icon · font size | `18px` | `13px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | idea icon · line height | `18px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | question icon · y | `314.18` | `306.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | question icon · font size | `18px` | `13px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | question icon · line height | `18px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other icon · x | `878` | `879` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other icon · y | `314.18` | `306.14` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other icon · font size | `18px` | `13px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | other icon · line height | `18px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter row · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter row · y | `546.87` | `538.28` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter row · w | `560` | `564` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter row · h | `17.4` | `16` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter row · gap | `0px` | `12px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter row · font size | `14px` | `12px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter row · line height | `20.3px` | `16px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | counter row · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | details · x | `440` | `438` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | details · y | `580.27` | `570.28` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | details · w | `560` | `564` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | details · h | `50.84` | `50.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | details · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | info · x | `456` | `454` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | info · y | `596.69` | `586.56` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | info · font size | `18px` | `13px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | info · line height | `18px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | context · x | `484` | `482` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | context · y | `596.27` | `586.28` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | context · w | `407.64` | `331.88` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | context · h | `18.84` | `18.57` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | context · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | page · x | `639.7` | `637.7` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | page · y | `596.77` | `586.78` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | page · w | `134.35` | `58.59` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | page · line height | `18.85px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | arrow · x | `966` | `970` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | arrow · y | `596.69` | `587.56` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | arrow · w | `18` | `16` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | arrow · h | `18` | `16` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | arrow · font size | `18px` | `13px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | arrow · line height | `18px` | `18.5714px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | Profile disclosure | prototype glyph | SVG chevron | `shots/feedback-bug-pair.png` | drift | T-1038 |
+| `feedback-bug` | Backdrop | populated Overview | first week page | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Counter | 5000 ungrouped | 5,000 grouped | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Context | Good morning title | Overview | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Close glyph | font cancel | SVG cancel | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Issue glyph | font bug | SVG bug | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Idea glyph | font bulb | SVG bulb | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Question glyph | font help | SVG help | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Other glyph | font comment | SVG comment | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Details icon | font information circle | SVG information circle | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Details disclosure | font chevron | SVG chevron | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Send glyph | font plane | SVG plane | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-bug-pair.png` | drift | T-1037 |
+| `dark-feedback-bug` | logo · gap | `12px` | `0px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | tabs · w | `490.28` | `586.77` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | tabs · gap | `2px` | `0px` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | overview · x | `360.27` | `337.02` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | overview · line height | `21.75px` | `18px` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | people · x | `452.62` | `429.37` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | people · line height | `21.75px` | `18px` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | meetings · x | `527.58` | `504.33` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | meetings · line height | `21.75px` | `18px` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | tasks · x | `618.95` | `692.2` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | tasks · line height | `21.75px` | `18px` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | ministries · x | `684.61` | `757.85` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | ministries · line height | `21.75px` | `18px` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | wiki · x | `779.28` | `852.52` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | wiki · line height | `21.75px` | `18px` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | utilities · x | `983.7` | `1033.7` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | utilities · w | `227.52` | `177.52` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | sections · y | `325` | `344.5` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | sections · h | `222` | `170` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | panel · y | `173.89` | `181.15` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | panel · h | `552.22` | `537.7` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | panel · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | title · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | title · y | `199.89` | `207.15` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | title · h | `37.7` | `26.4` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | title · font size | `26px` | `22px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | title · line height | `37.7px` | `26.4px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | help · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | help · y | `245.59` | `237.55` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | help · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | category · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | category · y | `302.18` | `294.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | category · w | `560` | `564` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | category · h | `67.84` | `67.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | category · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | issue · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | issue · y | `302.18` | `294.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | issue · w | `134` | `135` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | issue · h | `67.84` | `67.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | issue · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea · x | `582` | `581` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea · y | `302.18` | `294.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea · w | `134` | `135` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea · h | `67.84` | `67.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | question · y | `302.18` | `294.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | question · w | `134` | `135` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | question · h | `67.84` | `67.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | question · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other · x | `866` | `867` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other · y | `302.18` | `294.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other · w | `134` | `135` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other · h | `67.84` | `67.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | label · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | label · y | `386.02` | `377.71` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | label · w | `560` | `564` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | label · h | `18.84` | `18.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | textarea · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | textarea · y | `410.87` | `402.28` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | textarea · w | `560` | `564` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | textarea · gap | `10px` | `0px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint · y | `546.87` | `538.28` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint · h | `17.4` | `16` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint · line height | `17.4px` | `16px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter · x | `949.29` | `949.05` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter · y | `546.87` | `538.28` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter · w | `50.71` | `52.95` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter · h | `17.4` | `16` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter · line height | `17.4px` | `16px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | disclosure · x | `456` | `454` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | disclosure · y | `584.27` | `574.28` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | disclosure · w | `528` | `532` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | disclosure · h | `42.84` | `42.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | disclosure · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | footer · y | `653.11` | `624.85` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | footer · h | `73` | `94` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | footer · background color | `rgb(22, 26, 31)` | `rgba(0, 0, 0, 0)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | footer · border top | `1px solid rgba(255, 255, 255, 0.07)` | `none` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | footer · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint bottom · x | `442` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint bottom · y | `680.69` | `661.56` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint bottom · w | `381.17` | `377.17` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint bottom · h | `18.84` | `18.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | cancel · x | `833.17` | `825.17` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | cancel · y | `668.11` | `648.85` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | send · x | `912.16` | `904.16` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | send · y | `668.11` | `648.85` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | plane · x | `930.16` | `922.16` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | plane · y | `681.11` | `661.85` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | plane · font size | `18px` | `15px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | plane · line height | `18px` | `21.75px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | scrim · padding | `40px` | `0px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | heading · x | `440` | `410` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | heading · y | `199.89` | `181.15` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | heading · w | `560` | `620` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | heading · h | `86.29` | `112.99` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | heading · padding | `0px` | `26px 28px 16px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | heading · gap | `12px` | `16px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | close · x | `966` | `968` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | close · y | `199.89` | `207.15` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | close · padding | `1px 6px` | `0px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | cross · x | `975` | `977` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | cross · y | `208.89` | `216.15` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | cross · font size | `16px` | `14px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | cross · line height | `16px` | `20.3px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | bug icon · x | `452` | `450` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | bug icon · y | `314.18` | `306.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | bug icon · font size | `18px` | `13px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | bug icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea icon · x | `594` | `593` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea icon · y | `314.18` | `306.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea icon · font size | `18px` | `13px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | idea icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | question icon · y | `314.18` | `306.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | question icon · font size | `18px` | `13px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | question icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other icon · x | `878` | `879` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other icon · y | `314.18` | `306.14` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other icon · font size | `18px` | `13px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | other icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter row · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter row · y | `546.87` | `538.28` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter row · w | `560` | `564` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter row · h | `17.4` | `16` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter row · gap | `0px` | `12px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter row · font size | `14px` | `12px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter row · line height | `20.3px` | `16px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | counter row · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | details · x | `440` | `438` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | details · y | `580.27` | `570.28` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | details · w | `560` | `564` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | details · h | `50.84` | `50.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | details · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | info · x | `456` | `454` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | info · y | `596.69` | `586.56` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | info · font size | `18px` | `13px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | info · line height | `18px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | context · x | `484` | `482` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | context · y | `596.27` | `586.28` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | context · w | `407.64` | `331.88` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | context · h | `18.84` | `18.57` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | context · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | page · x | `639.7` | `637.7` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | page · y | `596.77` | `586.78` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | page · w | `134.35` | `58.59` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | page · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | arrow · x | `966` | `970` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | arrow · y | `596.69` | `587.56` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | arrow · w | `18` | `16` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | arrow · h | `18` | `16` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | arrow · font size | `18px` | `13px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | arrow · line height | `18px` | `18.5714px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
+| `dark-feedback-bug` | Backdrop | populated Overview | first week page | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Counter | 5000 ungrouped | 5,000 grouped | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Context | Good morning title | Overview | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Close glyph | font cancel | SVG cancel | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Issue glyph | font bug | SVG bug | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Idea glyph | font bulb | SVG bulb | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Question glyph | font help | SVG help | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Other glyph | font comment | SVG comment | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Details icon | font information circle | SVG information circle | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Send glyph | font plane | SVG plane | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-question` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-question-pair.png` | drift | T-1037 |
+| `feedback-question` | logo · gap | `12px` | `0px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | tabs · x | `352.27` | `329.02` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | tabs · w | `490.28` | `586.77` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | tabs · gap | `2px` | `0px` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | overview · x | `360.27` | `337.02` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | overview · line height | `21.75px` | `18px` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | people · x | `452.62` | `429.37` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | people · line height | `21.75px` | `18px` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | meetings · x | `527.58` | `504.33` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | meetings · line height | `21.75px` | `18px` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | tasks · x | `618.95` | `692.2` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | tasks · line height | `21.75px` | `18px` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | ministries · x | `684.61` | `757.85` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | ministries · line height | `21.75px` | `18px` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | wiki · x | `779.28` | `852.52` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | wiki · line height | `21.75px` | `18px` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | utilities · x | `983.7` | `1033.7` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | utilities · w | `227.52` | `177.52` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | sections · y | `325` | `344.5` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | sections · h | `222` | `170` | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | panel · y | `173.89` | `181.15` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | panel · h | `552.22` | `537.7` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | panel · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | title · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | title · y | `199.89` | `207.15` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | title · h | `37.7` | `26.4` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | title · font size | `26px` | `22px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | title · line height | `37.7px` | `26.4px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | help · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | help · y | `245.59` | `237.55` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | help · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | category · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | category · y | `302.18` | `294.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | category · w | `560` | `564` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | category · h | `67.84` | `67.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | category · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | issue · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | issue · y | `302.18` | `294.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | issue · w | `134` | `135` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | issue · h | `67.84` | `67.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | issue · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea · x | `582` | `581` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea · y | `302.18` | `294.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea · w | `134` | `135` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea · h | `67.84` | `67.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | question · y | `302.18` | `294.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | question · w | `134` | `135` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | question · h | `67.84` | `67.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | question · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other · x | `866` | `867` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other · y | `302.18` | `294.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other · w | `134` | `135` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other · h | `67.84` | `67.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | label · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | label · y | `386.02` | `377.71` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | label · w | `560` | `564` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | label · h | `18.84` | `18.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | label · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | textarea · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | textarea · y | `410.87` | `402.28` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | textarea · w | `560` | `564` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | textarea · gap | `10px` | `0px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint · y | `546.87` | `538.28` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint · h | `17.4` | `16` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint · line height | `17.4px` | `16px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter · x | `949.29` | `949.05` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter · y | `546.87` | `538.28` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter · w | `50.71` | `52.95` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter · h | `17.4` | `16` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter · line height | `17.4px` | `16px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | disclosure · x | `456` | `454` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | disclosure · y | `584.27` | `574.28` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | disclosure · w | `528` | `532` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | disclosure · h | `42.84` | `42.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | disclosure · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | footer · y | `653.11` | `624.85` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | footer · h | `73` | `94` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | footer · background color | `rgb(250, 251, 252)` | `rgba(0, 0, 0, 0)` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | footer · border top | `1px solid rgba(22, 30, 46, 0.075)` | `none` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint bottom · x | `442` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint bottom · y | `680.69` | `661.56` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint bottom · w | `381.17` | `377.17` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint bottom · h | `18.84` | `18.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | cancel · x | `833.17` | `825.17` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | cancel · y | `668.11` | `648.85` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | send · x | `912.16` | `904.16` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | send · y | `668.11` | `648.85` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | plane · x | `930.16` | `922.16` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | plane · y | `681.11` | `661.85` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | plane · font size | `18px` | `15px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | plane · line height | `18px` | `21.75px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | scrim · padding | `40px` | `0px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | heading · x | `440` | `410` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | heading · y | `199.89` | `181.15` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | heading · w | `560` | `620` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | heading · h | `86.29` | `112.99` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | heading · padding | `0px` | `26px 28px 16px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | heading · gap | `12px` | `16px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | close · x | `966` | `968` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | close · y | `199.89` | `207.15` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | close · padding | `1px 6px` | `0px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | cross · x | `975` | `977` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | cross · y | `208.89` | `216.15` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | cross · font size | `16px` | `14px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | cross · line height | `16px` | `20.3px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | bug icon · x | `452` | `450` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | bug icon · y | `314.18` | `306.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | bug icon · font size | `18px` | `13px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | bug icon · line height | `18px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea icon · x | `594` | `593` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea icon · y | `314.18` | `306.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea icon · font size | `18px` | `13px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | idea icon · line height | `18px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | question icon · y | `314.18` | `306.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | question icon · font size | `18px` | `13px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | question icon · line height | `18px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other icon · x | `878` | `879` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other icon · y | `314.18` | `306.14` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other icon · font size | `18px` | `13px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | other icon · line height | `18px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter row · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter row · y | `546.87` | `538.28` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter row · w | `560` | `564` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter row · h | `17.4` | `16` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter row · gap | `0px` | `12px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter row · font size | `14px` | `12px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter row · line height | `20.3px` | `16px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | counter row · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | details · x | `440` | `438` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | details · y | `580.27` | `570.28` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | details · w | `560` | `564` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | details · h | `50.84` | `50.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | details · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | info · x | `456` | `454` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | info · y | `596.69` | `586.56` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | info · font size | `18px` | `13px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | info · line height | `18px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | context · x | `484` | `482` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | context · y | `596.27` | `586.28` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | context · w | `407.64` | `331.88` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | context · h | `18.84` | `18.57` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | context · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | page · x | `639.7` | `637.7` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | page · y | `596.77` | `586.78` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | page · w | `134.35` | `58.59` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | page · line height | `18.85px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | arrow · x | `966` | `970` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | arrow · y | `596.69` | `587.56` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | arrow · w | `18` | `16` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | arrow · h | `18` | `16` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | arrow · font size | `18px` | `13px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | arrow · line height | `18px` | `18.5714px` | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | Profile disclosure | prototype glyph | SVG chevron | `shots/feedback-question-pair.png` | drift | T-1038 |
+| `feedback-question` | Backdrop | populated Overview | first week page | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Counter | 5000 ungrouped | 5,000 grouped | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Context | Good morning title | Overview | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Close glyph | font cancel | SVG cancel | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Issue glyph | font bug | SVG bug | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Idea glyph | font bulb | SVG bulb | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Question glyph | font help | SVG help | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Other glyph | font comment | SVG comment | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Details icon | font information circle | SVG information circle | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Details disclosure | font chevron | SVG chevron | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Send glyph | font plane | SVG plane | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-question-pair.png` | drift | T-1037 |
+| `dark-feedback-question` | logo · gap | `12px` | `0px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | tabs · w | `490.28` | `586.77` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | tabs · gap | `2px` | `0px` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | overview · x | `360.27` | `337.02` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | overview · line height | `21.75px` | `18px` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | people · x | `452.62` | `429.37` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | people · line height | `21.75px` | `18px` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | meetings · x | `527.58` | `504.33` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | meetings · line height | `21.75px` | `18px` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | tasks · x | `618.95` | `692.2` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | tasks · line height | `21.75px` | `18px` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | ministries · x | `684.61` | `757.85` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | ministries · line height | `21.75px` | `18px` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | wiki · x | `779.28` | `852.52` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | wiki · line height | `21.75px` | `18px` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | utilities · x | `983.7` | `1033.7` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | utilities · w | `227.52` | `177.52` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | sections · y | `325` | `344.5` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | sections · h | `222` | `170` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | panel · y | `173.89` | `181.15` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | panel · h | `552.22` | `537.7` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | panel · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | title · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | title · y | `199.89` | `207.15` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | title · h | `37.7` | `26.4` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | title · font size | `26px` | `22px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | title · line height | `37.7px` | `26.4px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | help · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | help · y | `245.59` | `237.55` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | help · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | category · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | category · y | `302.18` | `294.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | category · w | `560` | `564` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | category · h | `67.84` | `67.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | category · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | issue · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | issue · y | `302.18` | `294.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | issue · w | `134` | `135` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | issue · h | `67.84` | `67.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | issue · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea · x | `582` | `581` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea · y | `302.18` | `294.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea · w | `134` | `135` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea · h | `67.84` | `67.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | question · y | `302.18` | `294.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | question · w | `134` | `135` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | question · h | `67.84` | `67.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | question · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other · x | `866` | `867` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other · y | `302.18` | `294.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other · w | `134` | `135` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other · h | `67.84` | `67.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | label · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | label · y | `386.02` | `377.71` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | label · w | `560` | `564` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | label · h | `18.84` | `18.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | textarea · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | textarea · y | `410.87` | `402.28` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | textarea · w | `560` | `564` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | textarea · gap | `10px` | `0px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint · y | `546.87` | `538.28` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint · h | `17.4` | `16` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint · line height | `17.4px` | `16px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter · x | `949.29` | `949.05` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter · y | `546.87` | `538.28` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter · w | `50.71` | `52.95` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter · h | `17.4` | `16` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter · line height | `17.4px` | `16px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | disclosure · x | `456` | `454` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | disclosure · y | `584.27` | `574.28` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | disclosure · w | `528` | `532` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | disclosure · h | `42.84` | `42.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | disclosure · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | footer · y | `653.11` | `624.85` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | footer · h | `73` | `94` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | footer · background color | `rgb(22, 26, 31)` | `rgba(0, 0, 0, 0)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | footer · border top | `1px solid rgba(255, 255, 255, 0.07)` | `none` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | footer · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint bottom · x | `442` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint bottom · y | `680.69` | `661.56` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint bottom · w | `381.17` | `377.17` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint bottom · h | `18.84` | `18.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | cancel · x | `833.17` | `825.17` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | cancel · y | `668.11` | `648.85` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | send · x | `912.16` | `904.16` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | send · y | `668.11` | `648.85` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | plane · x | `930.16` | `922.16` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | plane · y | `681.11` | `661.85` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | plane · font size | `18px` | `15px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | plane · line height | `18px` | `21.75px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | scrim · padding | `40px` | `0px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | heading · x | `440` | `410` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | heading · y | `199.89` | `181.15` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | heading · w | `560` | `620` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | heading · h | `86.29` | `112.99` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | heading · padding | `0px` | `26px 28px 16px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | heading · gap | `12px` | `16px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | close · x | `966` | `968` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | close · y | `199.89` | `207.15` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | close · padding | `1px 6px` | `0px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | cross · x | `975` | `977` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | cross · y | `208.89` | `216.15` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | cross · font size | `16px` | `14px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | cross · line height | `16px` | `20.3px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | bug icon · x | `452` | `450` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | bug icon · y | `314.18` | `306.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | bug icon · font size | `18px` | `13px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | bug icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea icon · x | `594` | `593` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea icon · y | `314.18` | `306.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea icon · font size | `18px` | `13px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | idea icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | question icon · y | `314.18` | `306.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | question icon · font size | `18px` | `13px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | question icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other icon · x | `878` | `879` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other icon · y | `314.18` | `306.14` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other icon · font size | `18px` | `13px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | other icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter row · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter row · y | `546.87` | `538.28` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter row · w | `560` | `564` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter row · h | `17.4` | `16` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter row · gap | `0px` | `12px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter row · font size | `14px` | `12px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter row · line height | `20.3px` | `16px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | counter row · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | details · x | `440` | `438` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | details · y | `580.27` | `570.28` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | details · w | `560` | `564` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | details · h | `50.84` | `50.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | details · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | info · x | `456` | `454` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | info · y | `596.69` | `586.56` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | info · font size | `18px` | `13px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | info · line height | `18px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | context · x | `484` | `482` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | context · y | `596.27` | `586.28` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | context · w | `407.64` | `331.88` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | context · h | `18.84` | `18.57` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | context · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | page · x | `639.7` | `637.7` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | page · y | `596.77` | `586.78` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | page · w | `134.35` | `58.59` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | page · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | arrow · x | `966` | `970` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | arrow · y | `596.69` | `587.56` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | arrow · w | `18` | `16` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | arrow · h | `18` | `16` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | arrow · font size | `18px` | `13px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | arrow · line height | `18px` | `18.5714px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
+| `dark-feedback-question` | Backdrop | populated Overview | first week page | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Counter | 5000 ungrouped | 5,000 grouped | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Context | Good morning title | Overview | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Close glyph | font cancel | SVG cancel | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Issue glyph | font bug | SVG bug | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Idea glyph | font bulb | SVG bulb | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Question glyph | font help | SVG help | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Other glyph | font comment | SVG comment | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Details icon | font information circle | SVG information circle | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Send glyph | font plane | SVG plane | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `feedback-other` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-other-pair.png` | drift | T-1037 |
+| `feedback-other` | logo · gap | `12px` | `0px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | tabs · x | `352.27` | `329.02` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | tabs · w | `490.28` | `586.77` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | tabs · gap | `2px` | `0px` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | overview · x | `360.27` | `337.02` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | overview · line height | `21.75px` | `18px` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | people · x | `452.62` | `429.37` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | people · line height | `21.75px` | `18px` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | meetings · x | `527.58` | `504.33` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | meetings · line height | `21.75px` | `18px` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | tasks · x | `618.95` | `692.2` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | tasks · line height | `21.75px` | `18px` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | ministries · x | `684.61` | `757.85` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | ministries · line height | `21.75px` | `18px` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | wiki · x | `779.28` | `852.52` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | wiki · line height | `21.75px` | `18px` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | utilities · x | `983.7` | `1033.7` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | utilities · w | `227.52` | `177.52` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | sections · y | `325` | `344.5` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | sections · h | `222` | `170` | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | panel · y | `173.89` | `181.15` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | panel · h | `552.22` | `537.7` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | panel · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | title · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | title · y | `199.89` | `207.15` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | title · h | `37.7` | `26.4` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | title · font size | `26px` | `22px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | title · line height | `37.7px` | `26.4px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | help · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | help · y | `245.59` | `237.55` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | help · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | category · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | category · y | `302.18` | `294.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | category · w | `560` | `564` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | category · h | `67.84` | `67.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | category · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | issue · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | issue · y | `302.18` | `294.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | issue · w | `134` | `135` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | issue · h | `67.84` | `67.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | issue · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea · x | `582` | `581` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea · y | `302.18` | `294.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea · w | `134` | `135` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea · h | `67.84` | `67.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | question · y | `302.18` | `294.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | question · w | `134` | `135` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | question · h | `67.84` | `67.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | question · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other · x | `866` | `867` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other · y | `302.18` | `294.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other · w | `134` | `135` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other · h | `67.84` | `67.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | label · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | label · y | `386.02` | `377.71` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | label · w | `560` | `564` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | label · h | `18.84` | `18.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | label · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | textarea · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | textarea · y | `410.87` | `402.28` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | textarea · w | `560` | `564` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | textarea · gap | `10px` | `0px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint · y | `546.87` | `538.28` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint · h | `17.4` | `16` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint · line height | `17.4px` | `16px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter · x | `949.29` | `949.05` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter · y | `546.87` | `538.28` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter · w | `50.71` | `52.95` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter · h | `17.4` | `16` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter · line height | `17.4px` | `16px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | disclosure · x | `456` | `454` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | disclosure · y | `584.27` | `574.28` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | disclosure · w | `528` | `532` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | disclosure · h | `42.84` | `42.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | disclosure · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | footer · y | `653.11` | `624.85` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | footer · h | `73` | `94` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | footer · background color | `rgb(250, 251, 252)` | `rgba(0, 0, 0, 0)` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | footer · border top | `1px solid rgba(22, 30, 46, 0.075)` | `none` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint bottom · x | `442` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint bottom · y | `680.69` | `661.56` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint bottom · w | `381.17` | `377.17` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint bottom · h | `18.84` | `18.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | cancel · x | `833.17` | `825.17` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | cancel · y | `668.11` | `648.85` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | send · x | `912.16` | `904.16` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | send · y | `668.11` | `648.85` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | plane · x | `930.16` | `922.16` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | plane · y | `681.11` | `661.85` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | plane · font size | `18px` | `15px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | plane · line height | `18px` | `21.75px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | scrim · padding | `40px` | `0px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | heading · x | `440` | `410` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | heading · y | `199.89` | `181.15` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | heading · w | `560` | `620` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | heading · h | `86.29` | `112.99` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | heading · padding | `0px` | `26px 28px 16px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | heading · gap | `12px` | `16px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | close · x | `966` | `968` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | close · y | `199.89` | `207.15` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | close · padding | `1px 6px` | `0px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | cross · x | `975` | `977` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | cross · y | `208.89` | `216.15` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | cross · font size | `16px` | `14px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | cross · line height | `16px` | `20.3px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | bug icon · x | `452` | `450` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | bug icon · y | `314.18` | `306.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | bug icon · font size | `18px` | `13px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | bug icon · line height | `18px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea icon · x | `594` | `593` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea icon · y | `314.18` | `306.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea icon · font size | `18px` | `13px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | idea icon · line height | `18px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | question icon · y | `314.18` | `306.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | question icon · font size | `18px` | `13px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | question icon · line height | `18px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other icon · x | `878` | `879` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other icon · y | `314.18` | `306.14` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other icon · font size | `18px` | `13px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | other icon · line height | `18px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter row · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter row · y | `546.87` | `538.28` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter row · w | `560` | `564` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter row · h | `17.4` | `16` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter row · gap | `0px` | `12px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter row · font size | `14px` | `12px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter row · line height | `20.3px` | `16px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | counter row · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | details · x | `440` | `438` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | details · y | `580.27` | `570.28` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | details · w | `560` | `564` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | details · h | `50.84` | `50.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | details · color | `rgb(24, 29, 25)` | `rgb(77, 83, 97)` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | info · x | `456` | `454` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | info · y | `596.69` | `586.56` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | info · font size | `18px` | `13px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | info · line height | `18px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | context · x | `484` | `482` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | context · y | `596.27` | `586.28` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | context · w | `407.64` | `331.88` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | context · h | `18.84` | `18.57` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | context · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | page · x | `639.7` | `637.7` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | page · y | `596.77` | `586.78` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | page · w | `134.35` | `58.59` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | page · line height | `18.85px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | arrow · x | `966` | `970` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | arrow · y | `596.69` | `587.56` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | arrow · w | `18` | `16` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | arrow · h | `18` | `16` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | arrow · font size | `18px` | `13px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | arrow · line height | `18px` | `18.5714px` | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | Profile disclosure | prototype glyph | SVG chevron | `shots/feedback-other-pair.png` | drift | T-1038 |
+| `feedback-other` | Backdrop | populated Overview | first week page | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Counter | 5000 ungrouped | 5,000 grouped | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Context | Good morning title | Overview | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Close glyph | font cancel | SVG cancel | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Issue glyph | font bug | SVG bug | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Idea glyph | font bulb | SVG bulb | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Question glyph | font help | SVG help | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Other glyph | font comment | SVG comment | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Details icon | font information circle | SVG information circle | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Details disclosure | font chevron | SVG chevron | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Send glyph | font plane | SVG plane | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-other-pair.png` | drift | T-1037 |
+| `dark-feedback-other` | logo · gap | `12px` | `0px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | tabs · w | `490.28` | `586.77` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | tabs · gap | `2px` | `0px` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | overview · x | `360.27` | `337.02` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | overview · line height | `21.75px` | `18px` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | people · x | `452.62` | `429.37` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | people · line height | `21.75px` | `18px` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | meetings · x | `527.58` | `504.33` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | meetings · line height | `21.75px` | `18px` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | tasks · x | `618.95` | `692.2` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | tasks · line height | `21.75px` | `18px` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | ministries · x | `684.61` | `757.85` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | ministries · line height | `21.75px` | `18px` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | wiki · x | `779.28` | `852.52` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | wiki · line height | `21.75px` | `18px` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | utilities · x | `983.7` | `1033.7` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | utilities · w | `227.52` | `177.52` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | sections · y | `325` | `344.5` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | sections · h | `222` | `170` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | panel · y | `173.89` | `181.15` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | panel · h | `552.22` | `537.7` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | panel · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | title · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | title · y | `199.89` | `207.15` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | title · h | `37.7` | `26.4` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | title · font family | `DM Serif Display` | `DM Serif Text` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | title · font size | `26px` | `22px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | title · line height | `37.7px` | `26.4px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | title · letter spacing | `-0.52px` | `-0.44px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | help · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | help · y | `245.59` | `237.55` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | help · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | category · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | category · y | `302.18` | `294.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | category · w | `560` | `564` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | category · h | `67.84` | `67.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | category · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | issue · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | issue · y | `302.18` | `294.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | issue · w | `134` | `135` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | issue · h | `67.84` | `67.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | issue · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea · x | `582` | `581` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea · y | `302.18` | `294.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea · w | `134` | `135` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea · h | `67.84` | `67.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | question · y | `302.18` | `294.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | question · w | `134` | `135` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | question · h | `67.84` | `67.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | question · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other · x | `866` | `867` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other · y | `302.18` | `294.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other · w | `134` | `135` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other · h | `67.84` | `67.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | label · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | label · y | `386.02` | `377.71` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | label · w | `560` | `564` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | label · h | `18.84` | `18.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | label · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | textarea · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | textarea · y | `410.87` | `402.28` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | textarea · w | `560` | `564` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | textarea · gap | `10px` | `0px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint · y | `546.87` | `538.28` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint · h | `17.4` | `16` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint · line height | `17.4px` | `16px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter · x | `949.29` | `949.05` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter · y | `546.87` | `538.28` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter · w | `50.71` | `52.95` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter · h | `17.4` | `16` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter · line height | `17.4px` | `16px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | disclosure · x | `456` | `454` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | disclosure · y | `584.27` | `574.28` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | disclosure · w | `528` | `532` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | disclosure · h | `42.84` | `42.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | disclosure · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | footer · y | `653.11` | `624.85` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | footer · h | `73` | `94` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | footer · padding | `14px 20px 14px 32px` | `24px 28px 26px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | footer · background color | `rgb(22, 26, 31)` | `rgba(0, 0, 0, 0)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | footer · border top | `1px solid rgba(255, 255, 255, 0.07)` | `none` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | footer · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint bottom · x | `442` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint bottom · y | `680.69` | `661.56` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint bottom · w | `381.17` | `377.17` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint bottom · h | `18.84` | `18.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | hint bottom · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | cancel · x | `833.17` | `825.17` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | cancel · y | `668.11` | `648.85` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | send · x | `912.16` | `904.16` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | send · y | `668.11` | `648.85` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | plane · x | `930.16` | `922.16` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | plane · y | `681.11` | `661.85` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | plane · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | plane · font size | `18px` | `15px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | plane · line height | `18px` | `21.75px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | scrim · padding | `40px` | `0px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | heading · x | `440` | `410` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | heading · y | `199.89` | `181.15` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | heading · w | `560` | `620` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | heading · h | `86.29` | `112.99` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | heading · padding | `0px` | `26px 28px 16px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | heading · gap | `12px` | `16px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | close · x | `966` | `968` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | close · y | `199.89` | `207.15` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | close · padding | `1px 6px` | `0px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | cross · x | `975` | `977` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | cross · y | `208.89` | `216.15` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | cross · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | cross · font size | `16px` | `14px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | cross · line height | `16px` | `20.3px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | bug icon · x | `452` | `450` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | bug icon · y | `314.18` | `306.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | bug icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | bug icon · font size | `18px` | `13px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | bug icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea icon · x | `594` | `593` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea icon · y | `314.18` | `306.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea icon · font size | `18px` | `13px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | idea icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | question icon · y | `314.18` | `306.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | question icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | question icon · font size | `18px` | `13px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | question icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other icon · x | `878` | `879` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other icon · y | `314.18` | `306.14` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other icon · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other icon · font size | `18px` | `13px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | other icon · line height | `18px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter row · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter row · y | `546.87` | `538.28` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter row · w | `560` | `564` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter row · h | `17.4` | `16` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter row · gap | `0px` | `12px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter row · font size | `14px` | `12px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter row · line height | `20.3px` | `16px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | counter row · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | details · x | `440` | `438` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | details · y | `580.27` | `570.28` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | details · w | `560` | `564` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | details · h | `50.84` | `50.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | details · color | `rgb(236, 238, 242)` | `rgb(177, 183, 194)` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | info · x | `456` | `454` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | info · y | `596.69` | `586.56` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | info · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | info · font size | `18px` | `13px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | info · line height | `18px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | context · x | `484` | `482` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | context · y | `596.27` | `586.28` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | context · w | `407.64` | `331.88` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | context · h | `18.84` | `18.57` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | context · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | page · x | `639.7` | `637.7` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | page · y | `596.77` | `586.78` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | page · w | `134.35` | `58.59` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | page · line height | `18.85px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | arrow · x | `966` | `970` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | arrow · y | `596.69` | `587.56` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | arrow · w | `18` | `16` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | arrow · h | `18` | `16` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | arrow · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | arrow · font size | `18px` | `13px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | arrow · line height | `18px` | `18.5714px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
+| `dark-feedback-other` | Backdrop | populated Overview | first week page | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Counter | 5000 ungrouped | 5,000 grouped | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Context | Good morning title | Overview | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Close glyph | font cancel | SVG cancel | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Issue glyph | font bug | SVG bug | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Idea glyph | font bulb | SVG bulb | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Question glyph | font help | SVG help | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Other glyph | font comment | SVG comment | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Details icon | font information circle | SVG information circle | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Send glyph | font plane | SVG plane | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `delivery-paused` | canvas · w | `1425` | `1440` | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-paused` | canvas · h | `1739.17` | `900` | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-paused` | top · w | `1425` | `1440` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | logo · gap | `12px` | `0px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | tabs · x | `344.75` | `328.98` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | tabs · w | `490.3` | `586.84` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | tabs · gap | `2px` | `0px` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | overview · x | `352.75` | `336.98` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | overview · w | `90.36` | `90.38` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | overview · line height | `21.75px` | `18px` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | people · x | `445.11` | `429.37` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | people · w | `72.97` | `72.94` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | people · line height | `21.75px` | `18px` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | meetings · x | `520.08` | `504.3` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | meetings · w | `89.38` | `89.39` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | meetings · line height | `21.75px` | `18px` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | tasks · x | `611.45` | `692.17` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | tasks · line height | `21.75px` | `18px` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | ministries · x | `677.11` | `757.83` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | ministries · w | `92.67` | `92.71` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | ministries · line height | `21.75px` | `18px` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | wiki · x | `771.78` | `852.54` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | wiki · w | `55.27` | `55.28` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | wiki · line height | `21.75px` | `18px` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | utilities · x | `968.69` | `1033.7` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | utilities · w | `227.52` | `177.51` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | sections · y | `325` | `344.5` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | sections · h | `222` | `170` | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | scrim · w | `1425` | `1440` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | scrim · padding | `40px` | `0px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | panel · x | `192.5` | `200` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | sidebar · x | `192.5` | `200` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | heading · x | `206.5` | `214` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | heading · h | `49.89` | `49.9` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | church · x | `206.5` | `214` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | church · y | `163.89` | `163.9` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | seats · x | `206.5` | `214` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | seats · y | `207.89` | `251.9` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | notifications · x | `206.5` | `214` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | notifications · y | `251.89` | `295.9` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | sharing · x | `206.5` | `214` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | sharing · y | `295.89` | `339.9` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | account · x | `206.5` | `214` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | account · y | `339.89` | `427.9` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | note · x | `206.5` | `214` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | note · y | `753.22` | `756` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | note · h | `34.78` | `32` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | note · line height | `17.4px` | `16px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | content · x | `432.5` | `440` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | close · x | `1151.5` | `1178` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | close · padding | `1px 6px` | `0px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | title · x | `464.5` | `468` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | title · y | `116` | `113` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | title · w | `721` | `140.74` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | title · h | `37.69` | `35.5` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | title · line height | `37.7px` | `29.9px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | subtitle · x | `464.5` | `468` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | subtitle · y | `161.69` | `149.9` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | subtitle · w | `721` | `644` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | footer · x | `432.5` | `440` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | footer · y | `737` | `758.43` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | footer · h | `73` | `51.57` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | footer · gap | `10px` | `0px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | footer · font size | `14px` | `13px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | footer · line height | `20.3px` | `18.5714px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | footer · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | card · x | `464.5` | `472` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | card · y | `579.53` | `437.91` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | card · w | `721` | `736` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | card · h | `161.5` | `121.5` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | label · x | `485.5` | `493` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | label · y | `598.53` | `456.91` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | label · w | `679` | `694` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | label · line height | `18.85px` | `18.5714px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | label · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | icon tile · x | `485.5` | `493` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | icon tile · y | `598.53` | `456.91` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | icon tile · background color | `rgb(255, 235, 214)` | `rgb(237, 240, 244)` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | mail · x | `492` | `499` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | mail · y | `605.03` | `462.91` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | mail · w | `15` | `16` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | mail · h | `15` | `16` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | mail · font size | `15px` | `13px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | mail · line height | `15px` | `18.5714px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | mail · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | explanation · x | `485.5` | `493` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | explanation · y | `632.53` | `518.66` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | explanation · w | `679` | `694` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | explanation · h | `43.5` | `21.75` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · x | `485.5` | `472` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · y | `688.03` | `681.98` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · w | `139.44` | `222.29` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · h | `34` | `44` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · padding | `0px 12px` | `0px 18px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · background color | `rgb(237, 240, 244)` | `rgb(24, 29, 25)` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · box shadow | `none` | `rgba(24, 29, 25, 0.08) 0px 1px 1px 0px, rgba(24, 29, 25, 0.45) 0px 6px 14px -6px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · font size | `13px` | `15px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · line height | `18.85px` | `21.75px` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | restore · color | `rgb(24, 29, 25)` | `rgb(255, 255, 255)` | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | Profile disclosure | prototype glyph | SVG chevron | `shots/delivery-paused-pair.png` | drift | T-1038 |
+| `delivery-paused` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Secondary header action | none | Guide beside close | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Dismiss icon | font cross | SVG cross | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Wiki review requests hint | absent | Changes waiting for your review | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Wiki review requests email channel | absent | dash instead of a switch | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Up next row | absent | additional category after Launch milestones | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Up next hint | absent | New suggested steps for your church plant | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Up next in-app channel | absent | 48 × 28 switch | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Up next email channel | absent | dash instead of a switch | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Delivery heading | no separate heading | Church email to you | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Cancel action | footer button | none in autosave section | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Save action | primary footer button | none in autosave section | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Footer explanation | discard warning | immediate save notice | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Paused label | Email paused | Email is paused | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Mail glyph | icon font | SVG envelope | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Address | inline with cause | separate first paragraph | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Repair guidance | fix address first | no repair instruction | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Reason label | absent | standalone label under the card | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Reason input | absent | 44 px high text field with 500 character limit | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Reason hint | absent | small instruction below field | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Restore placement | inside card | below Reason outside card | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Restore weight | small secondary | standard primary | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Restore wording | Turn email back on | Turn church email back on | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/delivery-paused-pair.png` | not built yet | deferred |
+| `delivery-paused` | Wiki review requests switch | absent | lower part of switch visible at scroll boundary | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Reason type | no field | 14 px input text | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-paused` | Reason corners | no field | square corners | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-paused` | Reason input inset | no field | 14 px horizontal padding | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-paused` | Reason instruction size | no field | 12 px hint | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-paused` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-paused-pair.png` | drift | T-1042 |
+| `delivery-paused` | Reason edge | no field | 1 px shadow edge | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-paused` | Reason width | no field | 254 px | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | canvas · w | `1425` | `1440` | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | top · w | `1425` | `1440` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | logo · gap | `12px` | `0px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | tabs · x | `344.75` | `328.98` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | tabs · w | `490.3` | `586.84` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | tabs · gap | `2px` | `0px` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | overview · x | `352.75` | `336.98` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | overview · w | `90.36` | `90.38` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | overview · line height | `21.75px` | `18px` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | people · x | `445.11` | `429.37` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | people · w | `72.97` | `72.94` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | people · line height | `21.75px` | `18px` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | meetings · x | `520.08` | `504.3` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | meetings · w | `89.38` | `89.39` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | meetings · line height | `21.75px` | `18px` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | tasks · x | `611.45` | `692.17` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | tasks · line height | `21.75px` | `18px` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | ministries · x | `677.11` | `757.83` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | ministries · w | `92.67` | `92.71` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | ministries · line height | `21.75px` | `18px` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | wiki · x | `771.78` | `852.54` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | wiki · w | `55.27` | `55.28` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | wiki · line height | `21.75px` | `18px` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | utilities · x | `968.69` | `1033.7` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | utilities · w | `227.52` | `177.51` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | sections · y | `325` | `344.5` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | sections · h | `222` | `170` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | scrim · w | `1425` | `1440` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | scrim · padding | `40px` | `0px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | panel · x | `192.5` | `200` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | sidebar · x | `192.5` | `200` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | heading · x | `206.5` | `214` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | heading · h | `49.89` | `49.9` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | church · x | `206.5` | `214` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | church · y | `163.89` | `163.9` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | seats · x | `206.5` | `214` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | seats · y | `207.89` | `251.9` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | notifications · x | `206.5` | `214` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | notifications · y | `251.89` | `295.9` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | sharing · x | `206.5` | `214` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | sharing · y | `295.89` | `339.9` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | account · x | `206.5` | `214` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | account · y | `339.89` | `427.9` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | note · x | `206.5` | `214` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | note · y | `753.22` | `756` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | note · h | `34.78` | `32` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | note · line height | `17.4px` | `16px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | content · x | `432.5` | `440` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | close · x | `1151.5` | `1178` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | close · padding | `1px 6px` | `0px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | title · x | `464.5` | `468` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | title · y | `116` | `113` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | title · w | `721` | `140.74` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | title · h | `37.69` | `35.5` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | title · line height | `37.7px` | `29.9px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | subtitle · x | `464.5` | `468` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | subtitle · y | `161.69` | `149.9` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | subtitle · w | `721` | `644` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | footer · x | `432.5` | `440` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | footer · y | `737` | `758.43` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | footer · h | `73` | `51.57` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | footer · gap | `10px` | `0px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | footer · font size | `14px` | `13px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | footer · line height | `20.3px` | `18.5714px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | footer · color | `rgb(236, 238, 242)` | `rgb(138, 145, 158)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | card · x | `464.5` | `472` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | card · y | `579.53` | `437.91` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | card · w | `721` | `736` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | card · h | `161.5` | `121.5` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | label · x | `485.5` | `493` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | label · y | `598.53` | `456.91` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | label · w | `679` | `694` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | label · line height | `18.85px` | `18.5714px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | label · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | icon tile · x | `485.5` | `493` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | icon tile · y | `598.53` | `456.91` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | icon tile · background color | `rgb(54, 36, 26)` | `rgb(33, 38, 45)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | mail · x | `492` | `499` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | mail · y | `605.03` | `462.91` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | mail · w | `15` | `16` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | mail · h | `15` | `16` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | mail · font size | `15px` | `13px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | mail · line height | `15px` | `18.5714px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | mail · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | explanation · x | `485.5` | `493` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | explanation · y | `632.53` | `518.66` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | explanation · w | `679` | `694` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | explanation · h | `43.5` | `21.75` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · x | `485.5` | `472` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · y | `688.03` | `681.98` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · w | `139.44` | `222.29` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · h | `34` | `44` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · padding | `0px 12px` | `0px 18px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · background color | `rgb(33, 38, 45)` | `rgb(238, 240, 244)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · box shadow | `none` | `rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · font size | `13px` | `15px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · line height | `18.85px` | `21.75px` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | restore · color | `rgb(238, 240, 244)` | `rgb(17, 19, 24)` | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
+| `dark-delivery-paused` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Secondary header action | none | Guide beside close | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Dismiss icon | font cross | SVG cross | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Wiki review requests hint | absent | Changes waiting for your review | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Wiki review requests email channel | absent | dash instead of a switch | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Up next row | absent | additional category after Launch milestones | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Up next hint | absent | New suggested steps for your church plant | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Up next in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Up next email channel | absent | dash instead of a switch | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Delivery heading | no separate heading | Church email to you | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Cancel action | footer button | none in autosave section | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Save action | primary footer button | none in autosave section | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Footer explanation | discard warning | immediate save notice | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Paused label | Email paused | Email is paused | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Mail glyph | icon font | SVG envelope | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Address | inline with cause | separate first paragraph | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Repair guidance | fix address first | no repair instruction | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Reason label | absent | standalone label under the card | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Reason input | absent | 44 px high text field with 500 character limit | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Reason hint | absent | small instruction below field | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Restore placement | inside card | below Reason outside card | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Restore weight | small secondary | standard primary | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Restore wording | Turn email back on | Turn church email back on | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/dark-delivery-paused-pair.png` | not built yet | deferred |
+| `dark-delivery-paused` | Wiki review requests switch | absent | lower part of switch visible at scroll boundary | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Reason type | no field | 14 px input text | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | Reason corners | no field | square corners | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | Reason input inset | no field | 14 px horizontal padding | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | Reason instruction size | no field | 12 px hint | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
+| `dark-delivery-paused` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | Reason width | no field | 254 px | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-opt` | canvas · w | `1425` | `1440` | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-opt` | canvas · h | `1739.17` | `900` | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-opt` | top · w | `1425` | `1440` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | logo · gap | `12px` | `0px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | tabs · x | `344.75` | `328.98` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | tabs · w | `490.3` | `586.84` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | tabs · gap | `2px` | `0px` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | overview · x | `352.75` | `336.98` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | overview · w | `90.36` | `90.38` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | overview · line height | `21.75px` | `18px` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | people · x | `445.11` | `429.37` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | people · w | `72.97` | `72.94` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | people · line height | `21.75px` | `18px` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | meetings · x | `520.08` | `504.3` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | meetings · w | `89.38` | `89.39` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | meetings · line height | `21.75px` | `18px` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | tasks · x | `611.45` | `692.17` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | tasks · line height | `21.75px` | `18px` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | ministries · x | `677.11` | `757.83` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | ministries · w | `92.67` | `92.71` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | ministries · line height | `21.75px` | `18px` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | wiki · x | `771.78` | `852.54` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | wiki · w | `55.27` | `55.28` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | wiki · line height | `21.75px` | `18px` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | utilities · x | `968.69` | `1033.7` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | utilities · w | `227.52` | `177.51` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | sections · y | `325` | `344.5` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | sections · h | `222` | `170` | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | scrim · w | `1425` | `1440` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | scrim · padding | `40px` | `0px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | panel · x | `192.5` | `200` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | sidebar · x | `192.5` | `200` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | heading · x | `206.5` | `214` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | heading · h | `49.89` | `49.9` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | church · x | `206.5` | `214` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | church · y | `163.89` | `163.9` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | seats · x | `206.5` | `214` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | seats · y | `207.89` | `251.9` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | notifications · x | `206.5` | `214` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | notifications · y | `251.89` | `295.9` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | notifications · outline | `none` | `2px solid rgb(28, 91, 181)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | sharing · x | `206.5` | `214` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | sharing · y | `295.89` | `339.9` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | account · x | `206.5` | `214` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | account · y | `339.89` | `427.9` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | note · x | `206.5` | `214` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | note · y | `753.22` | `756` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | note · h | `34.78` | `32` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | note · line height | `17.4px` | `16px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | content · x | `432.5` | `440` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | close · x | `1151.5` | `1178` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | close · padding | `1px 6px` | `0px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | title · x | `464.5` | `468` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | title · y | `116` | `113` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | title · w | `721` | `140.74` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | title · h | `37.69` | `35.5` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | title · line height | `37.7px` | `29.9px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | subtitle · x | `464.5` | `468` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | subtitle · y | `161.69` | `149.9` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | subtitle · w | `721` | `644` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | footer · x | `432.5` | `440` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | footer · y | `737` | `758.43` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | footer · h | `73` | `51.57` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | footer · gap | `10px` | `0px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | footer · font size | `14px` | `13px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | footer · line height | `20.3px` | `18.5714px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | footer · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | card · x | `464.5` | `472` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | card · y | `579.53` | `416.41` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | card · w | `721` | `736` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | card · h | `161.5` | `143.25` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | label · x | `485.5` | `493` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | label · y | `598.53` | `435.41` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | label · w | `679` | `694` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | label · line height | `18.85px` | `18.5714px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | label · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | icon tile · x | `485.5` | `493` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | icon tile · y | `598.53` | `435.41` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | icon tile · background color | `rgb(255, 235, 214)` | `rgb(237, 240, 244)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | mail · x | `492` | `499` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | mail · y | `605.03` | `441.41` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | mail · w | `15` | `16` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | mail · h | `15` | `16` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | mail · font size | `15px` | `13px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | mail · line height | `15px` | `18.5714px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | mail · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | explanation · x | `485.5` | `493` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | explanation · y | `632.53` | `497.16` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | explanation · w | `679` | `694` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · x | `485.5` | `472` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · y | `688.03` | `682.23` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · w | `139.44` | `222.29` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · h | `34` | `44` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · padding | `0px 12px` | `0px 18px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · background color | `rgb(237, 240, 244)` | `rgb(24, 29, 25)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · box shadow | `none` | `rgba(24, 29, 25, 0.08) 0px 1px 1px 0px, rgba(24, 29, 25, 0.45) 0px 6px 14px -6px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · font size | `13px` | `15px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · line height | `18.85px` | `21.75px` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | restore · color | `rgb(24, 29, 25)` | `rgb(255, 255, 255)` | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | Profile disclosure | prototype glyph | SVG chevron | `shots/delivery-opt-pair.png` | drift | T-1038 |
+| `delivery-opt` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Secondary header action | none | Guide beside close | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Dismiss icon | font cross | SVG cross | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Current section outline | raised tab alone | additional keyboard focus stroke | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Up next row | absent | additional category after Launch milestones | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Up next hint | absent | New suggested steps for your church plant | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Up next in-app channel | absent | 48 × 28 switch | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Up next email channel | absent | dash instead of a switch | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Delivery heading | no separate heading | Church email to you | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Cancel action | footer button | none in autosave section | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Save action | primary footer button | none in autosave section | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Footer explanation | discard warning | immediate save notice | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Paused label | Email paused | Email is paused | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Mail glyph | icon font | SVG envelope | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Address | inline with cause | separate first paragraph | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Repair guidance | fix address first | no repair instruction | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Reason label | absent | standalone label under the card | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Reason input | absent | 44 px high text field with 500 character limit | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Reason hint | absent | small instruction below field | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Restore placement | inside card | below Reason outside card | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Restore weight | small secondary | standard primary | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Restore wording | Turn email back on | Turn church email back on | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Pause cause | bounce | dated church opt-out | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Wiki review requests hint | absent | part of review explanation at upper clip | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Reason type | no field | 14 px input text | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-opt` | Reason corners | no field | square corners | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-opt` | Reason input inset | no field | 14 px horizontal padding | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-opt` | Reason instruction size | no field | 12 px hint | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-opt` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-opt-pair.png` | drift | T-1042 |
+| `delivery-opt` | Reason edge | no field | 1 px shadow edge | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-opt` | Reason width | no field | 254 px | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | canvas · w | `1425` | `1440` | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | top · w | `1425` | `1440` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | logo · gap | `12px` | `0px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | tabs · x | `344.75` | `328.98` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | tabs · w | `490.3` | `586.84` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | tabs · gap | `2px` | `0px` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | overview · x | `352.75` | `336.98` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | overview · w | `90.36` | `90.38` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | overview · line height | `21.75px` | `18px` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | people · x | `445.11` | `429.37` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | people · w | `72.97` | `72.94` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | people · line height | `21.75px` | `18px` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | meetings · x | `520.08` | `504.3` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | meetings · w | `89.38` | `89.39` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | meetings · line height | `21.75px` | `18px` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | tasks · x | `611.45` | `692.17` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | tasks · line height | `21.75px` | `18px` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | ministries · x | `677.11` | `757.83` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | ministries · w | `92.67` | `92.71` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | ministries · line height | `21.75px` | `18px` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | wiki · x | `771.78` | `852.54` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | wiki · w | `55.27` | `55.28` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | wiki · line height | `21.75px` | `18px` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | utilities · x | `968.69` | `1033.7` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | utilities · w | `227.52` | `177.51` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | sections · y | `325` | `344.5` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | sections · h | `222` | `170` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | scrim · w | `1425` | `1440` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | scrim · padding | `40px` | `0px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | panel · x | `192.5` | `200` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | sidebar · x | `192.5` | `200` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | heading · x | `206.5` | `214` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | heading · h | `49.89` | `49.9` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | church · x | `206.5` | `214` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | church · y | `163.89` | `163.9` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | seats · x | `206.5` | `214` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | seats · y | `207.89` | `251.9` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | notifications · x | `206.5` | `214` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | notifications · y | `251.89` | `295.9` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | notifications · outline | `none` | `2px solid rgb(169, 207, 255)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | sharing · x | `206.5` | `214` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | sharing · y | `295.89` | `339.9` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | account · x | `206.5` | `214` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | account · y | `339.89` | `427.9` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | note · x | `206.5` | `214` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | note · y | `753.22` | `756` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | note · h | `34.78` | `32` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | note · line height | `17.4px` | `16px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | content · x | `432.5` | `440` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | close · x | `1151.5` | `1178` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | close · padding | `1px 6px` | `0px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | title · x | `464.5` | `468` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | title · y | `116` | `113` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | title · w | `721` | `140.74` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | title · h | `37.69` | `35.5` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | title · line height | `37.7px` | `29.9px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | subtitle · x | `464.5` | `468` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | subtitle · y | `161.69` | `149.9` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | subtitle · w | `721` | `644` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | footer · x | `432.5` | `440` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | footer · y | `737` | `758.43` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | footer · h | `73` | `51.57` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | footer · gap | `10px` | `0px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | footer · font size | `14px` | `13px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | footer · line height | `20.3px` | `18.5714px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | footer · color | `rgb(236, 238, 242)` | `rgb(138, 145, 158)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | card · x | `464.5` | `472` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | card · y | `579.53` | `416.41` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | card · w | `721` | `736` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | card · h | `161.5` | `143.25` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | label · x | `485.5` | `493` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | label · y | `598.53` | `435.41` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | label · w | `679` | `694` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | label · line height | `18.85px` | `18.5714px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | label · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | icon tile · x | `485.5` | `493` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | icon tile · y | `598.53` | `435.41` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | icon tile · background color | `rgb(54, 36, 26)` | `rgb(33, 38, 45)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | mail · x | `492` | `499` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | mail · y | `605.03` | `441.41` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | mail · w | `15` | `16` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | mail · h | `15` | `16` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | mail · font size | `15px` | `13px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | mail · line height | `15px` | `18.5714px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | mail · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | explanation · x | `485.5` | `493` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | explanation · y | `632.53` | `497.16` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | explanation · w | `679` | `694` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · x | `485.5` | `472` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · y | `688.03` | `682.23` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · w | `139.44` | `222.29` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · h | `34` | `44` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · padding | `0px 12px` | `0px 18px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · background color | `rgb(33, 38, 45)` | `rgb(238, 240, 244)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · box shadow | `none` | `rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · font size | `13px` | `15px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · line height | `18.85px` | `21.75px` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | restore · color | `rgb(238, 240, 244)` | `rgb(17, 19, 24)` | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
+| `dark-delivery-opt` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Secondary header action | none | Guide beside close | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Dismiss icon | font cross | SVG cross | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Current section outline | raised tab alone | additional keyboard focus stroke | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Up next row | absent | additional category after Launch milestones | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Up next hint | absent | New suggested steps for your church plant | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Up next in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Up next email channel | absent | dash instead of a switch | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Delivery heading | no separate heading | Church email to you | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Cancel action | footer button | none in autosave section | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Save action | primary footer button | none in autosave section | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Footer explanation | discard warning | immediate save notice | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Paused label | Email paused | Email is paused | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Mail glyph | icon font | SVG envelope | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Address | inline with cause | separate first paragraph | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Repair guidance | fix address first | no repair instruction | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Reason label | absent | standalone label under the card | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Reason input | absent | 44 px high text field with 500 character limit | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Reason hint | absent | small instruction below field | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Restore placement | inside card | below Reason outside card | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Restore weight | small secondary | standard primary | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Restore wording | Turn email back on | Turn church email back on | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Pause cause | bounce | dated church opt-out | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Wiki review requests hint | absent | part of review explanation at upper clip | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Reason type | no field | 14 px input text | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | Reason corners | no field | square corners | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | Reason input inset | no field | 14 px horizontal padding | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | Reason instruction size | no field | 12 px hint | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
+| `dark-delivery-opt` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | Reason width | no field | 254 px | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-both` | canvas · w | `1425` | `1440` | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `delivery-both` | canvas · h | `1739.17` | `900` | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `delivery-both` | top · w | `1425` | `1440` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | logo · gap | `12px` | `0px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | tabs · x | `344.75` | `328.98` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | tabs · w | `490.3` | `586.84` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | tabs · gap | `2px` | `0px` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | overview · x | `352.75` | `336.98` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | overview · w | `90.36` | `90.38` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | overview · line height | `21.75px` | `18px` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | people · x | `445.11` | `429.37` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | people · w | `72.97` | `72.94` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | people · line height | `21.75px` | `18px` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | meetings · x | `520.08` | `504.3` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | meetings · w | `89.38` | `89.39` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | meetings · line height | `21.75px` | `18px` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | tasks · x | `611.45` | `692.17` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | tasks · line height | `21.75px` | `18px` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | ministries · x | `677.11` | `757.83` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | ministries · w | `92.67` | `92.71` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | ministries · line height | `21.75px` | `18px` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | wiki · x | `771.78` | `852.54` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | wiki · w | `55.27` | `55.28` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | wiki · line height | `21.75px` | `18px` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | utilities · x | `968.69` | `1033.7` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | utilities · w | `227.52` | `177.51` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | sections · y | `325` | `344.5` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | sections · h | `222` | `170` | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | scrim · w | `1425` | `1440` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | scrim · padding | `40px` | `0px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | panel · x | `192.5` | `200` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | sidebar · x | `192.5` | `200` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | heading · x | `206.5` | `214` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | heading · h | `49.89` | `49.9` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | church · x | `206.5` | `214` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | church · y | `163.89` | `163.9` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | seats · x | `206.5` | `214` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | seats · y | `207.89` | `251.9` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | notifications · x | `206.5` | `214` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | notifications · y | `251.89` | `295.9` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | notifications · outline | `none` | `2px solid rgb(28, 91, 181)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | sharing · x | `206.5` | `214` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | sharing · y | `295.89` | `339.9` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | account · x | `206.5` | `214` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | account · y | `339.89` | `427.9` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | note · x | `206.5` | `214` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | note · y | `753.22` | `756` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | note · h | `34.78` | `32` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | note · line height | `17.4px` | `16px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | content · x | `432.5` | `440` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | close · x | `1151.5` | `1178` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | close · padding | `1px 6px` | `0px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | title · x | `464.5` | `468` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | title · y | `116` | `113` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | title · w | `721` | `140.74` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | title · h | `37.69` | `35.5` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | title · line height | `37.7px` | `29.9px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | subtitle · x | `464.5` | `468` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | subtitle · y | `161.69` | `149.9` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | subtitle · w | `721` | `644` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | footer · x | `432.5` | `440` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | footer · y | `737` | `758.43` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | footer · h | `73` | `51.57` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | footer · gap | `10px` | `0px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | footer · font size | `14px` | `13px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | footer · line height | `20.3px` | `18.5714px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | footer · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | card · x | `464.5` | `472` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | card · y | `579.53` | `416.41` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | card · w | `721` | `736` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | card · h | `161.5` | `143.25` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | label · x | `485.5` | `493` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | label · y | `598.53` | `435.41` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | label · w | `679` | `694` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | label · line height | `18.85px` | `18.5714px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | label · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | icon tile · x | `485.5` | `493` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | icon tile · y | `598.53` | `435.41` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | icon tile · background color | `rgb(255, 235, 214)` | `rgb(237, 240, 244)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | mail · x | `492` | `499` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | mail · y | `605.03` | `441.41` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | mail · w | `15` | `16` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | mail · h | `15` | `16` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | mail · font size | `15px` | `13px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | mail · line height | `15px` | `18.5714px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | mail · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | explanation · x | `485.5` | `493` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | explanation · y | `632.53` | `497.16` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | explanation · w | `679` | `694` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · x | `485.5` | `472` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · y | `688.03` | `682.23` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · w | `139.44` | `222.29` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · h | `34` | `44` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · padding | `0px 12px` | `0px 18px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · background color | `rgb(237, 240, 244)` | `rgb(24, 29, 25)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · box shadow | `none` | `rgba(24, 29, 25, 0.08) 0px 1px 1px 0px, rgba(24, 29, 25, 0.45) 0px 6px 14px -6px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · font size | `13px` | `15px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · line height | `18.85px` | `21.75px` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | restore · color | `rgb(24, 29, 25)` | `rgb(255, 255, 255)` | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | Profile disclosure | prototype glyph | SVG chevron | `shots/delivery-both-pair.png` | drift | T-1038 |
+| `delivery-both` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Secondary header action | none | Guide beside close | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Dismiss icon | font cross | SVG cross | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Current section outline | raised tab alone | additional keyboard focus stroke | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Up next row | absent | additional category after Launch milestones | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Up next hint | absent | New suggested steps for your church plant | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Up next in-app channel | absent | 48 × 28 switch | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Up next email channel | absent | dash instead of a switch | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Delivery heading | no separate heading | Church email to you | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Cancel action | footer button | none in autosave section | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Save action | primary footer button | none in autosave section | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Footer explanation | discard warning | immediate save notice | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Paused label | Email paused | Email is paused | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Mail glyph | icon font | SVG envelope | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Address | inline with cause | separate first paragraph | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Repair guidance | fix address first | no repair instruction | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Reason label | absent | standalone label under the card | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Reason input | absent | 44 px high text field with 500 character limit | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Reason hint | absent | small instruction below field | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Restore placement | inside card | below Reason outside card | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Restore weight | small secondary | standard primary | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Restore wording | Turn email back on | Turn church email back on | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/delivery-both-pair.png` | not built yet | deferred |
+| `delivery-both` | Additional cause | bounce only | dated opt-out before bounce | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Wiki review requests hint | absent | part of review explanation at upper clip | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Reason type | no field | 14 px input text | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `delivery-both` | Reason corners | no field | square corners | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `delivery-both` | Reason input inset | no field | 14 px horizontal padding | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `delivery-both` | Reason instruction size | no field | 12 px hint | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `delivery-both` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-both-pair.png` | drift | T-1042 |
+| `delivery-both` | Reason edge | no field | 1 px shadow edge | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `delivery-both` | Reason width | no field | 254 px | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | canvas · w | `1425` | `1440` | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | top · w | `1425` | `1440` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | logo · gap | `12px` | `0px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | tabs · x | `344.75` | `328.98` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | tabs · w | `490.3` | `586.84` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | tabs · gap | `2px` | `0px` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | overview · x | `352.75` | `336.98` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | overview · w | `90.36` | `90.38` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | overview · line height | `21.75px` | `18px` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | people · x | `445.11` | `429.37` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | people · w | `72.97` | `72.94` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | people · line height | `21.75px` | `18px` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | meetings · x | `520.08` | `504.3` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | meetings · w | `89.38` | `89.39` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | meetings · line height | `21.75px` | `18px` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | tasks · x | `611.45` | `692.17` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | tasks · line height | `21.75px` | `18px` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | ministries · x | `677.11` | `757.83` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | ministries · w | `92.67` | `92.71` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | ministries · line height | `21.75px` | `18px` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | wiki · x | `771.78` | `852.54` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | wiki · w | `55.27` | `55.28` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | wiki · line height | `21.75px` | `18px` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | utilities · x | `968.69` | `1033.7` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | utilities · w | `227.52` | `177.51` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | sections · y | `325` | `344.5` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | sections · h | `222` | `170` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | scrim · w | `1425` | `1440` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | scrim · padding | `40px` | `0px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | panel · x | `192.5` | `200` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | sidebar · x | `192.5` | `200` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | heading · x | `206.5` | `214` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | heading · h | `49.89` | `49.9` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | church · x | `206.5` | `214` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | church · y | `163.89` | `163.9` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | seats · x | `206.5` | `214` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | seats · y | `207.89` | `251.9` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | notifications · x | `206.5` | `214` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | notifications · y | `251.89` | `295.9` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | notifications · outline | `none` | `2px solid rgb(169, 207, 255)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | sharing · x | `206.5` | `214` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | sharing · y | `295.89` | `339.9` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | account · x | `206.5` | `214` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | account · y | `339.89` | `427.9` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | note · x | `206.5` | `214` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | note · y | `753.22` | `756` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | note · h | `34.78` | `32` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | note · line height | `17.4px` | `16px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | content · x | `432.5` | `440` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | close · x | `1151.5` | `1178` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | close · padding | `1px 6px` | `0px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | title · x | `464.5` | `468` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | title · y | `116` | `113` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | title · w | `721` | `140.74` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | title · h | `37.69` | `35.5` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | title · line height | `37.7px` | `29.9px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | subtitle · x | `464.5` | `468` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | subtitle · y | `161.69` | `149.9` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | subtitle · w | `721` | `644` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | footer · x | `432.5` | `440` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | footer · y | `737` | `758.43` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | footer · h | `73` | `51.57` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | footer · gap | `10px` | `0px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | footer · font size | `14px` | `13px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | footer · line height | `20.3px` | `18.5714px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | footer · color | `rgb(236, 238, 242)` | `rgb(138, 145, 158)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | card · x | `464.5` | `472` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | card · y | `579.53` | `416.41` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | card · w | `721` | `736` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | card · h | `161.5` | `143.25` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | label · x | `485.5` | `493` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | label · y | `598.53` | `435.41` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | label · w | `679` | `694` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | label · line height | `18.85px` | `18.5714px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | label · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | icon tile · x | `485.5` | `493` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | icon tile · y | `598.53` | `435.41` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | icon tile · background color | `rgb(54, 36, 26)` | `rgb(33, 38, 45)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | mail · x | `492` | `499` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | mail · y | `605.03` | `441.41` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | mail · w | `15` | `16` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | mail · h | `15` | `16` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | mail · font size | `15px` | `13px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | mail · line height | `15px` | `18.5714px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | mail · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | explanation · x | `485.5` | `493` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | explanation · y | `632.53` | `497.16` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | explanation · w | `679` | `694` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · x | `485.5` | `472` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · y | `688.03` | `682.23` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · w | `139.44` | `222.29` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · h | `34` | `44` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · padding | `0px 12px` | `0px 18px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · background color | `rgb(33, 38, 45)` | `rgb(238, 240, 244)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · box shadow | `none` | `rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · font size | `13px` | `15px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · line height | `18.85px` | `21.75px` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | restore · color | `rgb(238, 240, 244)` | `rgb(17, 19, 24)` | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
+| `dark-delivery-both` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Secondary header action | none | Guide beside close | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Dismiss icon | font cross | SVG cross | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Current section outline | raised tab alone | additional keyboard focus stroke | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Up next row | absent | additional category after Launch milestones | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Up next hint | absent | New suggested steps for your church plant | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Up next in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Up next email channel | absent | dash instead of a switch | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Delivery heading | no separate heading | Church email to you | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Cancel action | footer button | none in autosave section | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Save action | primary footer button | none in autosave section | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Footer explanation | discard warning | immediate save notice | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Paused label | Email paused | Email is paused | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Mail glyph | icon font | SVG envelope | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Address | inline with cause | separate first paragraph | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Repair guidance | fix address first | no repair instruction | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Reason label | absent | standalone label under the card | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Reason input | absent | 44 px high text field with 500 character limit | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Reason hint | absent | small instruction below field | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Restore placement | inside card | below Reason outside card | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Restore weight | small secondary | standard primary | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Restore wording | Turn email back on | Turn church email back on | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/dark-delivery-both-pair.png` | not built yet | deferred |
+| `dark-delivery-both` | Additional cause | bounce only | dated opt-out before bounce | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Wiki review requests hint | absent | part of review explanation at upper clip | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Reason type | no field | 14 px input text | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | Reason corners | no field | square corners | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | Reason input inset | no field | 14 px horizontal padding | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | Reason instruction size | no field | 12 px hint | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
+| `dark-delivery-both` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | Reason width | no field | 254 px | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `delivery-filled` | canvas · w | `1425` | `1440` | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | canvas · h | `1739.17` | `900` | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | top · w | `1425` | `1440` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | logo · gap | `12px` | `0px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | tabs · x | `344.75` | `328.98` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | tabs · w | `490.3` | `586.84` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | tabs · gap | `2px` | `0px` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | overview · x | `352.75` | `336.98` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | overview · w | `90.36` | `90.38` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | overview · line height | `21.75px` | `18px` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | people · x | `445.11` | `429.37` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | people · w | `72.97` | `72.94` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | people · line height | `21.75px` | `18px` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | meetings · x | `520.08` | `504.3` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | meetings · w | `89.38` | `89.39` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | meetings · line height | `21.75px` | `18px` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | tasks · x | `611.45` | `692.17` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | tasks · line height | `21.75px` | `18px` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | ministries · x | `677.11` | `757.83` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | ministries · w | `92.67` | `92.71` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | ministries · line height | `21.75px` | `18px` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | wiki · x | `771.78` | `852.54` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | wiki · w | `55.27` | `55.28` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | wiki · line height | `21.75px` | `18px` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | utilities · x | `968.69` | `1033.7` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | utilities · w | `227.52` | `177.51` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | sections · y | `325` | `344.5` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | sections · h | `222` | `170` | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | scrim · w | `1425` | `1440` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | scrim · padding | `40px` | `0px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | panel · x | `192.5` | `200` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | sidebar · x | `192.5` | `200` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | heading · x | `206.5` | `214` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | heading · h | `49.89` | `49.9` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | church · x | `206.5` | `214` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | church · y | `163.89` | `163.9` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | seats · x | `206.5` | `214` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | seats · y | `207.89` | `251.9` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | notifications · x | `206.5` | `214` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | notifications · y | `251.89` | `295.9` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | sharing · x | `206.5` | `214` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | sharing · y | `295.89` | `339.9` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | account · x | `206.5` | `214` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | account · y | `339.89` | `427.9` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | note · x | `206.5` | `214` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | note · y | `753.22` | `756` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | note · h | `34.78` | `32` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | note · line height | `17.4px` | `16px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | content · x | `432.5` | `440` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | close · x | `1151.5` | `1178` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | close · padding | `1px 6px` | `0px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | title · x | `464.5` | `468` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | title · y | `116` | `113` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | title · w | `721` | `140.74` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | title · h | `37.69` | `35.5` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | title · line height | `37.7px` | `29.9px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | subtitle · x | `464.5` | `468` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | subtitle · y | `161.69` | `149.9` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | subtitle · w | `721` | `644` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | footer · x | `432.5` | `440` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | footer · y | `737` | `758.43` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | footer · h | `73` | `51.57` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | footer · gap | `10px` | `0px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | footer · font size | `14px` | `13px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | footer · line height | `20.3px` | `18.5714px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | footer · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | card · x | `464.5` | `472` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | card · y | `579.53` | `437.91` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | card · w | `721` | `736` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | card · h | `161.5` | `121.5` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | label · x | `485.5` | `493` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | label · y | `598.53` | `456.91` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | label · w | `679` | `694` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | label · line height | `18.85px` | `18.5714px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | label · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | icon tile · x | `485.5` | `493` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | icon tile · y | `598.53` | `456.91` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | icon tile · background color | `rgb(255, 235, 214)` | `rgb(237, 240, 244)` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | mail · x | `492` | `499` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | mail · y | `605.03` | `462.91` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | mail · w | `15` | `16` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | mail · h | `15` | `16` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | mail · font size | `15px` | `13px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | mail · line height | `15px` | `18.5714px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | mail · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | explanation · x | `485.5` | `493` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | explanation · y | `632.53` | `518.66` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | explanation · w | `679` | `694` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | explanation · h | `43.5` | `21.75` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · x | `485.5` | `472` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · y | `688.03` | `681.98` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · w | `139.44` | `222.29` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · h | `34` | `44` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · padding | `0px 12px` | `0px 18px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · background color | `rgb(237, 240, 244)` | `rgb(24, 29, 25)` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · box shadow | `none` | `rgba(24, 29, 25, 0.08) 0px 1px 1px 0px, rgba(24, 29, 25, 0.45) 0px 6px 14px -6px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · font size | `13px` | `15px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · line height | `18.85px` | `21.75px` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | restore · color | `rgb(24, 29, 25)` | `rgb(255, 255, 255)` | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | Profile disclosure | prototype glyph | SVG chevron | `shots/delivery-filled-pair.png` | drift | T-1038 |
+| `delivery-filled` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Secondary header action | none | Guide beside close | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Dismiss icon | font cross | SVG cross | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Wiki review requests hint | absent | Changes waiting for your review | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Wiki review requests email channel | absent | dash instead of a switch | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Up next row | absent | additional category after Launch milestones | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Up next hint | absent | New suggested steps for your church plant | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Up next in-app channel | absent | 48 × 28 switch | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Up next email channel | absent | dash instead of a switch | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Delivery heading | no separate heading | Church email to you | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Cancel action | footer button | none in autosave section | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Save action | primary footer button | none in autosave section | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Footer explanation | discard warning | immediate save notice | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Paused label | Email paused | Email is paused | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Mail glyph | icon font | SVG envelope | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Address | inline with cause | separate first paragraph | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Repair guidance | fix address first | no repair instruction | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Reason label | absent | standalone label under the card | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Reason input | absent | 44 px high text field with 500 character limit | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Reason hint | absent | small instruction below field | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Restore placement | inside card | below Reason outside card | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Restore weight | small secondary | standard primary | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Restore wording | Turn email back on | Turn church email back on | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/delivery-filled-pair.png` | not built yet | deferred |
+| `delivery-filled` | Reason focus | no field | ink edge with focus halo | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | Wiki review requests switch | absent | lower part of switch visible at scroll boundary | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Reason type | no field | 14 px input text | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | Reason corners | no field | square corners | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | Reason input inset | no field | 14 px horizontal padding | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | Reason instruction size | no field | 12 px hint | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-filled-pair.png` | drift | T-1042 |
+| `delivery-filled` | Reason width | no field | 254 px | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | Reason focus width | no field | 1 px ink plus 4 px halo | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | canvas · w | `1425` | `1440` | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | top · w | `1425` | `1440` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | logo · gap | `12px` | `0px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | tabs · x | `344.75` | `328.98` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | tabs · w | `490.3` | `586.84` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | tabs · gap | `2px` | `0px` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | overview · x | `352.75` | `336.98` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | overview · w | `90.36` | `90.38` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | overview · line height | `21.75px` | `18px` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | people · x | `445.11` | `429.37` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | people · w | `72.97` | `72.94` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | people · line height | `21.75px` | `18px` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | meetings · x | `520.08` | `504.3` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | meetings · w | `89.38` | `89.39` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | meetings · line height | `21.75px` | `18px` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | tasks · x | `611.45` | `692.17` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | tasks · line height | `21.75px` | `18px` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | ministries · x | `677.11` | `757.83` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | ministries · w | `92.67` | `92.71` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | ministries · line height | `21.75px` | `18px` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | wiki · x | `771.78` | `852.54` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | wiki · w | `55.27` | `55.28` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | wiki · line height | `21.75px` | `18px` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | utilities · x | `968.69` | `1033.7` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | utilities · w | `227.52` | `177.51` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | sections · y | `325` | `344.5` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | sections · h | `222` | `170` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | scrim · w | `1425` | `1440` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | scrim · padding | `40px` | `0px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | panel · x | `192.5` | `200` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | sidebar · x | `192.5` | `200` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | heading · x | `206.5` | `214` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | heading · h | `49.89` | `49.9` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | church · x | `206.5` | `214` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | church · y | `163.89` | `163.9` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | seats · x | `206.5` | `214` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | seats · y | `207.89` | `251.9` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | notifications · x | `206.5` | `214` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | notifications · y | `251.89` | `295.9` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | sharing · x | `206.5` | `214` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | sharing · y | `295.89` | `339.9` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | account · x | `206.5` | `214` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | account · y | `339.89` | `427.9` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | note · x | `206.5` | `214` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | note · y | `753.22` | `756` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | note · h | `34.78` | `32` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | note · line height | `17.4px` | `16px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | content · x | `432.5` | `440` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | close · x | `1151.5` | `1178` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | close · padding | `1px 6px` | `0px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | title · x | `464.5` | `468` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | title · y | `116` | `113` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | title · w | `721` | `140.74` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | title · h | `37.69` | `35.5` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | title · line height | `37.7px` | `29.9px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | subtitle · x | `464.5` | `468` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | subtitle · y | `161.69` | `149.9` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | subtitle · w | `721` | `644` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | footer · x | `432.5` | `440` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | footer · y | `737` | `758.43` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | footer · h | `73` | `51.57` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | footer · gap | `10px` | `0px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | footer · font size | `14px` | `13px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | footer · line height | `20.3px` | `18.5714px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | footer · color | `rgb(236, 238, 242)` | `rgb(138, 145, 158)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | card · x | `464.5` | `472` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | card · y | `579.53` | `437.91` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | card · w | `721` | `736` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | card · h | `161.5` | `121.5` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | label · x | `485.5` | `493` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | label · y | `598.53` | `456.91` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | label · w | `679` | `694` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | label · line height | `18.85px` | `18.5714px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | label · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | icon tile · x | `485.5` | `493` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | icon tile · y | `598.53` | `456.91` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | icon tile · background color | `rgb(54, 36, 26)` | `rgb(33, 38, 45)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | mail · x | `492` | `499` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | mail · y | `605.03` | `462.91` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | mail · w | `15` | `16` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | mail · h | `15` | `16` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | mail · font size | `15px` | `13px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | mail · line height | `15px` | `18.5714px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | mail · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | explanation · x | `485.5` | `493` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | explanation · y | `632.53` | `518.66` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | explanation · w | `679` | `694` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | explanation · h | `43.5` | `21.75` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · x | `485.5` | `472` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · y | `688.03` | `681.98` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · w | `139.44` | `222.29` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · h | `34` | `44` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · padding | `0px 12px` | `0px 18px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · background color | `rgb(33, 38, 45)` | `rgb(238, 240, 244)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · box shadow | `none` | `rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · font size | `13px` | `15px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · line height | `18.85px` | `21.75px` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | restore · color | `rgb(238, 240, 244)` | `rgb(17, 19, 24)` | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
+| `dark-delivery-filled` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Secondary header action | none | Guide beside close | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Dismiss icon | font cross | SVG cross | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Wiki review requests hint | absent | Changes waiting for your review | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Wiki review requests email channel | absent | dash instead of a switch | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Up next row | absent | additional category after Launch milestones | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Up next hint | absent | New suggested steps for your church plant | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Up next in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Up next email channel | absent | dash instead of a switch | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Delivery heading | no separate heading | Church email to you | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Cancel action | footer button | none in autosave section | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Save action | primary footer button | none in autosave section | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Footer explanation | discard warning | immediate save notice | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Paused label | Email paused | Email is paused | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Mail glyph | icon font | SVG envelope | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Address | inline with cause | separate first paragraph | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Repair guidance | fix address first | no repair instruction | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Reason label | absent | standalone label under the card | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Reason input | absent | 44 px high text field with 500 character limit | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Reason hint | absent | small instruction below field | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Restore placement | inside card | below Reason outside card | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Restore weight | small secondary | standard primary | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Restore wording | Turn email back on | Turn church email back on | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/dark-delivery-filled-pair.png` | not built yet | deferred |
+| `dark-delivery-filled` | Reason focus | no field | ink edge with focus halo | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | Wiki review requests switch | absent | lower part of switch visible at scroll boundary | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Reason type | no field | 14 px input text | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | Reason corners | no field | square corners | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | Reason input inset | no field | 14 px horizontal padding | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | Reason instruction size | no field | 12 px hint | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
+| `dark-delivery-filled` | Reason width | no field | 254 px | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | Reason focus width | no field | 1 px ink plus 4 px halo | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-invalid` | canvas · w | `1425` | `1440` | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | canvas · h | `1739.17` | `900` | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | top · w | `1425` | `1440` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | logo · gap | `12px` | `0px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | tabs · x | `344.75` | `328.98` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | tabs · w | `490.3` | `586.84` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | tabs · gap | `2px` | `0px` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | overview · x | `352.75` | `336.98` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | overview · w | `90.36` | `90.38` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | overview · line height | `21.75px` | `18px` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | people · x | `445.11` | `429.37` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | people · w | `72.97` | `72.94` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | people · line height | `21.75px` | `18px` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | meetings · x | `520.08` | `504.3` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | meetings · w | `89.38` | `89.39` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | meetings · line height | `21.75px` | `18px` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | tasks · x | `611.45` | `692.17` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | tasks · line height | `21.75px` | `18px` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | ministries · x | `677.11` | `757.83` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | ministries · w | `92.67` | `92.71` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | ministries · line height | `21.75px` | `18px` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | wiki · x | `771.78` | `852.54` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | wiki · w | `55.27` | `55.28` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | wiki · line height | `21.75px` | `18px` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | utilities · x | `968.69` | `1033.7` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | utilities · w | `227.52` | `177.51` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | sections · y | `325` | `344.5` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | sections · h | `222` | `170` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | scrim · w | `1425` | `1440` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | scrim · padding | `40px` | `0px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | panel · x | `192.5` | `200` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | sidebar · x | `192.5` | `200` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | heading · x | `206.5` | `214` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | heading · h | `49.89` | `49.9` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | church · x | `206.5` | `214` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | church · y | `163.89` | `163.9` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | seats · x | `206.5` | `214` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | seats · y | `207.89` | `251.9` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | notifications · x | `206.5` | `214` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | notifications · y | `251.89` | `295.9` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | sharing · x | `206.5` | `214` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | sharing · y | `295.89` | `339.9` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | account · x | `206.5` | `214` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | account · y | `339.89` | `427.9` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | note · x | `206.5` | `214` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | note · y | `753.22` | `756` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | note · h | `34.78` | `32` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | note · line height | `17.4px` | `16px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | content · x | `432.5` | `440` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | close · x | `1151.5` | `1178` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | close · padding | `1px 6px` | `0px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | title · x | `464.5` | `468` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | title · y | `116` | `113` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | title · w | `721` | `140.74` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | title · h | `37.69` | `35.5` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | title · line height | `37.7px` | `29.9px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | subtitle · x | `464.5` | `468` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | subtitle · y | `161.69` | `149.9` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | subtitle · w | `721` | `644` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | footer · x | `432.5` | `440` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | footer · y | `737` | `758.43` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | footer · h | `73` | `51.57` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | footer · gap | `10px` | `0px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | footer · font size | `14px` | `13px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | footer · line height | `20.3px` | `18.5714px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | footer · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | card · x | `464.5` | `472` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | card · y | `579.53` | `415.91` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | card · w | `721` | `736` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | card · h | `161.5` | `121.5` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | label · x | `485.5` | `493` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | label · y | `598.53` | `434.91` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | label · w | `679` | `694` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | label · line height | `18.85px` | `18.5714px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | label · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | icon tile · x | `485.5` | `493` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | icon tile · y | `598.53` | `434.91` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | icon tile · background color | `rgb(255, 235, 214)` | `rgb(237, 240, 244)` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | mail · x | `492` | `499` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | mail · y | `605.03` | `440.91` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | mail · w | `15` | `16` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | mail · h | `15` | `16` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | mail · font size | `15px` | `13px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | mail · line height | `15px` | `18.5714px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | mail · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | explanation · x | `485.5` | `493` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | explanation · y | `632.53` | `496.66` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | explanation · w | `679` | `694` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | explanation · h | `43.5` | `21.75` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · x | `485.5` | `472` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · y | `688.03` | `681.98` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · w | `139.44` | `222.29` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · h | `34` | `44` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · padding | `0px 12px` | `0px 18px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · background color | `rgb(237, 240, 244)` | `rgb(24, 29, 25)` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · box shadow | `none` | `rgba(24, 29, 25, 0.08) 0px 1px 1px 0px, rgba(24, 29, 25, 0.45) 0px 6px 14px -6px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · font size | `13px` | `15px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · line height | `18.85px` | `21.75px` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | restore · color | `rgb(24, 29, 25)` | `rgb(255, 255, 255)` | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | Profile disclosure | prototype glyph | SVG chevron | `shots/delivery-invalid-pair.png` | drift | T-1038 |
+| `delivery-invalid` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Secondary header action | none | Guide beside close | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Dismiss icon | font cross | SVG cross | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Up next row | absent | additional category after Launch milestones | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Up next hint | absent | New suggested steps for your church plant | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Up next in-app channel | absent | 48 × 28 switch | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Up next email channel | absent | dash instead of a switch | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Delivery heading | no separate heading | Church email to you | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Cancel action | footer button | none in autosave section | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Save action | primary footer button | none in autosave section | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Footer explanation | discard warning | immediate save notice | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Paused label | Email paused | Email is paused | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Mail glyph | icon font | SVG envelope | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Address | inline with cause | separate first paragraph | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Repair guidance | fix address first | no repair instruction | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Reason label | absent | standalone label under the card | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Reason input | absent | 44 px high text field with 500 character limit | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Reason hint | absent | small instruction below field | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Restore placement | inside card | below Reason outside card | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Restore weight | small secondary | standard primary | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Restore wording | Turn email back on | Turn church email back on | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/delivery-invalid-pair.png` | not built yet | deferred |
+| `delivery-invalid` | Required feedback | no reason validation | hint repeats as magenta error | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Invalid input edge | no field | error stroke and focus ring | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | Wiki review requests hint | absent | part of review explanation at upper clip | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Reason type | no field | 14 px input text | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | Reason corners | no field | square corners | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | Reason input inset | no field | 14 px horizontal padding | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | Reason instruction size | no field | 12 px hint | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-invalid-pair.png` | drift | T-1042 |
+| `delivery-invalid` | Reason width | no field | 258 px after validation | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | Validation stroke | no field | 1 px pink plus 3 px focus ring | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | canvas · w | `1425` | `1440` | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | top · w | `1425` | `1440` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | logo · gap | `12px` | `0px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | tabs · x | `344.75` | `328.98` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | tabs · w | `490.3` | `586.84` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | tabs · gap | `2px` | `0px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | overview · x | `352.75` | `336.98` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | overview · w | `90.36` | `90.38` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | overview · line height | `21.75px` | `18px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | people · x | `445.11` | `429.37` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | people · w | `72.97` | `72.94` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | people · line height | `21.75px` | `18px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | meetings · x | `520.08` | `504.3` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | meetings · w | `89.38` | `89.39` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | meetings · line height | `21.75px` | `18px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | tasks · x | `611.45` | `692.17` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | tasks · line height | `21.75px` | `18px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | ministries · x | `677.11` | `757.83` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | ministries · w | `92.67` | `92.71` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | ministries · line height | `21.75px` | `18px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | wiki · x | `771.78` | `852.54` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | wiki · w | `55.27` | `55.28` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | wiki · line height | `21.75px` | `18px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | utilities · x | `968.69` | `1033.7` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | utilities · w | `227.52` | `177.51` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | sections · y | `325` | `344.5` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | sections · h | `222` | `170` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | scrim · w | `1425` | `1440` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | scrim · padding | `40px` | `0px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | panel · x | `192.5` | `200` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | sidebar · x | `192.5` | `200` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | heading · x | `206.5` | `214` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | heading · h | `49.89` | `49.9` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | church · x | `206.5` | `214` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | church · y | `163.89` | `163.9` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | seats · x | `206.5` | `214` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | seats · y | `207.89` | `251.9` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | notifications · x | `206.5` | `214` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | notifications · y | `251.89` | `295.9` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | sharing · x | `206.5` | `214` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | sharing · y | `295.89` | `339.9` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | account · x | `206.5` | `214` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | account · y | `339.89` | `427.9` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | note · x | `206.5` | `214` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | note · y | `753.22` | `756` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | note · h | `34.78` | `32` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | note · line height | `17.4px` | `16px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | content · x | `432.5` | `440` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | close · x | `1151.5` | `1178` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | close · padding | `1px 6px` | `0px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | title · x | `464.5` | `468` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | title · y | `116` | `113` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | title · w | `721` | `140.74` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | title · h | `37.69` | `35.5` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | title · line height | `37.7px` | `29.9px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | subtitle · x | `464.5` | `468` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | subtitle · y | `161.69` | `149.9` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | subtitle · w | `721` | `644` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | footer · x | `432.5` | `440` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | footer · y | `737` | `758.43` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | footer · h | `73` | `51.57` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | footer · gap | `10px` | `0px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | footer · font size | `14px` | `13px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | footer · line height | `20.3px` | `18.5714px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | footer · color | `rgb(236, 238, 242)` | `rgb(138, 145, 158)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | card · x | `464.5` | `472` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | card · y | `579.53` | `415.91` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | card · w | `721` | `736` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | card · h | `161.5` | `121.5` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | label · x | `485.5` | `493` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | label · y | `598.53` | `434.91` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | label · w | `679` | `694` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | label · line height | `18.85px` | `18.5714px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | label · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | icon tile · x | `485.5` | `493` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | icon tile · y | `598.53` | `434.91` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | icon tile · background color | `rgb(54, 36, 26)` | `rgb(33, 38, 45)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | mail · x | `492` | `499` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | mail · y | `605.03` | `440.91` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | mail · w | `15` | `16` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | mail · h | `15` | `16` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | mail · font size | `15px` | `13px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | mail · line height | `15px` | `18.5714px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | mail · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | explanation · x | `485.5` | `493` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | explanation · y | `632.53` | `496.66` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | explanation · w | `679` | `694` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | explanation · h | `43.5` | `21.75` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · x | `485.5` | `472` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · y | `688.03` | `681.98` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · w | `139.44` | `222.29` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · h | `34` | `44` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · padding | `0px 12px` | `0px 18px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · background color | `rgb(33, 38, 45)` | `rgb(238, 240, 244)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · box shadow | `none` | `rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · font size | `13px` | `15px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · line height | `18.85px` | `21.75px` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | restore · color | `rgb(238, 240, 244)` | `rgb(17, 19, 24)` | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
+| `dark-delivery-invalid` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Secondary header action | none | Guide beside close | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Dismiss icon | font cross | SVG cross | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Up next row | absent | additional category after Launch milestones | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Up next hint | absent | New suggested steps for your church plant | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Up next in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Up next email channel | absent | dash instead of a switch | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Delivery heading | no separate heading | Church email to you | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Cancel action | footer button | none in autosave section | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Save action | primary footer button | none in autosave section | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Footer explanation | discard warning | immediate save notice | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Paused label | Email paused | Email is paused | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Mail glyph | icon font | SVG envelope | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Address | inline with cause | separate first paragraph | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Repair guidance | fix address first | no repair instruction | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Reason label | absent | standalone label under the card | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Reason input | absent | 44 px high text field with 500 character limit | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Reason hint | absent | small instruction below field | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Restore placement | inside card | below Reason outside card | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Restore weight | small secondary | standard primary | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Restore wording | Turn email back on | Turn church email back on | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/dark-delivery-invalid-pair.png` | not built yet | deferred |
+| `dark-delivery-invalid` | Required feedback | no reason validation | hint repeats as magenta error | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Invalid input edge | no field | error stroke and focus ring | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | Wiki review requests hint | absent | part of review explanation at upper clip | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Reason type | no field | 14 px input text | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | Reason corners | no field | square corners | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | Reason input inset | no field | 14 px horizontal padding | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | Reason instruction size | no field | 12 px hint | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
+| `dark-delivery-invalid` | Reason width | no field | 258 px after validation | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | Validation stroke | no field | 1 px pink plus 3 px focus ring | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-pending` | canvas · w | `1425` | `1440` | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-pending` | canvas · h | `1739.17` | `900` | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-pending` | top · w | `1425` | `1440` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | logo · gap | `12px` | `0px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | tabs · x | `344.75` | `328.98` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | tabs · w | `490.3` | `586.84` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | tabs · gap | `2px` | `0px` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | overview · x | `352.75` | `336.98` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | overview · w | `90.36` | `90.38` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | overview · line height | `21.75px` | `18px` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | people · x | `445.11` | `429.37` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | people · w | `72.97` | `72.94` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | people · line height | `21.75px` | `18px` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | meetings · x | `520.08` | `504.3` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | meetings · w | `89.38` | `89.39` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | meetings · line height | `21.75px` | `18px` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | tasks · x | `611.45` | `692.17` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | tasks · line height | `21.75px` | `18px` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | ministries · x | `677.11` | `757.83` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | ministries · w | `92.67` | `92.71` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | ministries · line height | `21.75px` | `18px` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | wiki · x | `771.78` | `852.54` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | wiki · w | `55.27` | `55.28` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | wiki · line height | `21.75px` | `18px` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | utilities · x | `968.69` | `1033.7` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | utilities · w | `227.52` | `177.51` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | sections · y | `325` | `344.5` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | sections · h | `222` | `170` | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | scrim · w | `1425` | `1440` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | scrim · padding | `40px` | `0px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | panel · x | `192.5` | `200` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | sidebar · x | `192.5` | `200` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | heading · x | `206.5` | `214` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | heading · h | `49.89` | `49.9` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | church · x | `206.5` | `214` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | church · y | `163.89` | `163.9` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | seats · x | `206.5` | `214` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | seats · y | `207.89` | `251.9` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | notifications · x | `206.5` | `214` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | notifications · y | `251.89` | `295.9` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | sharing · x | `206.5` | `214` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | sharing · y | `295.89` | `339.9` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | account · x | `206.5` | `214` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | account · y | `339.89` | `427.9` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | note · x | `206.5` | `214` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | note · y | `753.22` | `756` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | note · h | `34.78` | `32` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | note · line height | `17.4px` | `16px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | content · x | `432.5` | `440` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | close · x | `1151.5` | `1178` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | close · padding | `1px 6px` | `0px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | title · x | `464.5` | `468` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | title · y | `116` | `113` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | title · w | `721` | `140.74` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | title · h | `37.69` | `35.5` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | title · line height | `37.7px` | `29.9px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | subtitle · x | `464.5` | `468` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | subtitle · y | `161.69` | `149.9` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | subtitle · w | `721` | `644` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | footer · x | `432.5` | `440` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | footer · y | `737` | `758.43` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | footer · h | `73` | `51.57` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | footer · gap | `10px` | `0px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | footer · font size | `14px` | `13px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | footer · line height | `20.3px` | `18.5714px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | footer · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | card · x | `464.5` | `472` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | card · y | `579.53` | `437.91` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | card · w | `721` | `736` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | card · h | `161.5` | `121.5` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | label · x | `485.5` | `493` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | label · y | `598.53` | `456.91` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | label · w | `679` | `694` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | label · line height | `18.85px` | `18.5714px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | label · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | icon tile · x | `485.5` | `493` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | icon tile · y | `598.53` | `456.91` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | icon tile · background color | `rgb(255, 235, 214)` | `rgb(237, 240, 244)` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | mail · x | `492` | `499` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | mail · y | `605.03` | `462.91` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | mail · w | `15` | `16` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | mail · h | `15` | `16` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | mail · font size | `15px` | `13px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | mail · line height | `15px` | `18.5714px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | mail · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | explanation · x | `485.5` | `493` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | explanation · y | `632.53` | `518.66` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | explanation · w | `679` | `694` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | explanation · h | `43.5` | `21.75` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · x | `485.5` | `472` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · y | `688.03` | `681.98` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · w | `139.44` | `248.29` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · h | `34` | `44` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · padding | `0px 12px` | `0px 18px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · background color | `rgb(237, 240, 244)` | `rgb(24, 29, 25)` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · box shadow | `none` | `rgba(24, 29, 25, 0.08) 0px 1px 1px 0px, rgba(24, 29, 25, 0.45) 0px 6px 14px -6px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · opacity | `1` | `0.45` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · font size | `13px` | `15px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · line height | `18.85px` | `21.75px` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | restore · color | `rgb(24, 29, 25)` | `rgb(255, 255, 255)` | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | Profile disclosure | prototype glyph | SVG chevron | `shots/delivery-pending-pair.png` | drift | T-1038 |
+| `delivery-pending` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Secondary header action | none | Guide beside close | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Dismiss icon | font cross | SVG cross | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Wiki review requests hint | absent | Changes waiting for your review | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Wiki review requests email channel | absent | dash instead of a switch | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Up next row | absent | additional category after Launch milestones | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Up next hint | absent | New suggested steps for your church plant | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Up next in-app channel | absent | 48 × 28 switch | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Up next email channel | absent | dash instead of a switch | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Delivery heading | no separate heading | Church email to you | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Cancel action | footer button | none in autosave section | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Save action | primary footer button | none in autosave section | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Footer explanation | discard warning | immediate save notice | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Paused label | Email paused | Email is paused | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Mail glyph | icon font | SVG envelope | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Address | inline with cause | separate first paragraph | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Repair guidance | fix address first | no repair instruction | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Reason label | absent | standalone label under the card | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Reason input | absent | 44 px high text field with 500 character limit | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Reason hint | absent | small instruction below field | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Restore placement | inside card | below Reason outside card | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Restore weight | small secondary | standard primary | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Restore wording | Turn email back on | Turn church email back on | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/delivery-pending-pair.png` | not built yet | deferred |
+| `delivery-pending` | Progress indicator | static action | leading spinner | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Restore availability | enabled | temporarily disabled | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Wiki review requests switch | absent | lower part of switch visible at scroll boundary | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Reason type | no field | 14 px input text | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-pending` | Reason corners | no field | square corners | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-pending` | Reason input inset | no field | 14 px horizontal padding | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-pending` | Reason instruction size | no field | 12 px hint | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-pending` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-pending-pair.png` | drift | T-1042 |
+| `delivery-pending` | Reason edge | no field | 1 px shadow edge | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-pending` | Reason width | no field | 254 px | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | canvas · w | `1425` | `1440` | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | top · w | `1425` | `1440` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | logo · gap | `12px` | `0px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | tabs · x | `344.75` | `328.98` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | tabs · w | `490.3` | `586.84` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | tabs · gap | `2px` | `0px` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | overview · x | `352.75` | `336.98` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | overview · w | `90.36` | `90.38` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | overview · line height | `21.75px` | `18px` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | people · x | `445.11` | `429.37` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | people · w | `72.97` | `72.94` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | people · line height | `21.75px` | `18px` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | meetings · x | `520.08` | `504.3` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | meetings · w | `89.38` | `89.39` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | meetings · line height | `21.75px` | `18px` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | tasks · x | `611.45` | `692.17` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | tasks · line height | `21.75px` | `18px` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | ministries · x | `677.11` | `757.83` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | ministries · w | `92.67` | `92.71` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | ministries · line height | `21.75px` | `18px` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | wiki · x | `771.78` | `852.54` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | wiki · w | `55.27` | `55.28` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | wiki · line height | `21.75px` | `18px` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | utilities · x | `968.69` | `1033.7` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | utilities · w | `227.52` | `177.51` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | sections · y | `325` | `344.5` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | sections · h | `222` | `170` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | scrim · w | `1425` | `1440` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | scrim · padding | `40px` | `0px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | panel · x | `192.5` | `200` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | sidebar · x | `192.5` | `200` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | heading · x | `206.5` | `214` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | heading · h | `49.89` | `49.9` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | church · x | `206.5` | `214` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | church · y | `163.89` | `163.9` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | seats · x | `206.5` | `214` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | seats · y | `207.89` | `251.9` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | notifications · x | `206.5` | `214` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | notifications · y | `251.89` | `295.9` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | sharing · x | `206.5` | `214` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | sharing · y | `295.89` | `339.9` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | account · x | `206.5` | `214` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | account · y | `339.89` | `427.9` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | note · x | `206.5` | `214` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | note · y | `753.22` | `756` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | note · h | `34.78` | `32` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | note · line height | `17.4px` | `16px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | content · x | `432.5` | `440` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | close · x | `1151.5` | `1178` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | close · padding | `1px 6px` | `0px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | title · x | `464.5` | `468` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | title · y | `116` | `113` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | title · w | `721` | `140.74` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | title · h | `37.69` | `35.5` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | title · line height | `37.7px` | `29.9px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | subtitle · x | `464.5` | `468` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | subtitle · y | `161.69` | `149.9` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | subtitle · w | `721` | `644` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | footer · x | `432.5` | `440` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | footer · y | `737` | `758.43` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | footer · h | `73` | `51.57` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | footer · gap | `10px` | `0px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | footer · font size | `14px` | `13px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | footer · line height | `20.3px` | `18.5714px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | footer · color | `rgb(236, 238, 242)` | `rgb(138, 145, 158)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | card · x | `464.5` | `472` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | card · y | `579.53` | `437.91` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | card · w | `721` | `736` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | card · h | `161.5` | `121.5` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | label · x | `485.5` | `493` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | label · y | `598.53` | `456.91` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | label · w | `679` | `694` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | label · line height | `18.85px` | `18.5714px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | label · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | icon tile · x | `485.5` | `493` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | icon tile · y | `598.53` | `456.91` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | icon tile · background color | `rgb(54, 36, 26)` | `rgb(33, 38, 45)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | mail · x | `492` | `499` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | mail · y | `605.03` | `462.91` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | mail · w | `15` | `16` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | mail · h | `15` | `16` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | mail · font size | `15px` | `13px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | mail · line height | `15px` | `18.5714px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | mail · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | explanation · x | `485.5` | `493` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | explanation · y | `632.53` | `518.66` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | explanation · w | `679` | `694` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | explanation · h | `43.5` | `21.75` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · x | `485.5` | `472` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · y | `688.03` | `681.98` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · w | `139.44` | `248.29` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · h | `34` | `44` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · padding | `0px 12px` | `0px 18px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · background color | `rgb(33, 38, 45)` | `rgb(238, 240, 244)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · box shadow | `none` | `rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · opacity | `1` | `0.45` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · font size | `13px` | `15px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · line height | `18.85px` | `21.75px` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | restore · color | `rgb(238, 240, 244)` | `rgb(17, 19, 24)` | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
+| `dark-delivery-pending` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Secondary header action | none | Guide beside close | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Dismiss icon | font cross | SVG cross | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Wiki review requests hint | absent | Changes waiting for your review | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Wiki review requests email channel | absent | dash instead of a switch | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Up next row | absent | additional category after Launch milestones | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Up next hint | absent | New suggested steps for your church plant | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Up next in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Up next email channel | absent | dash instead of a switch | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Delivery heading | no separate heading | Church email to you | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Cancel action | footer button | none in autosave section | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Save action | primary footer button | none in autosave section | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Footer explanation | discard warning | immediate save notice | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Paused label | Email paused | Email is paused | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Mail glyph | icon font | SVG envelope | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Address | inline with cause | separate first paragraph | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Repair guidance | fix address first | no repair instruction | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Reason label | absent | standalone label under the card | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Reason input | absent | 44 px high text field with 500 character limit | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Reason hint | absent | small instruction below field | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Restore placement | inside card | below Reason outside card | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Restore weight | small secondary | standard primary | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Restore wording | Turn email back on | Turn church email back on | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/dark-delivery-pending-pair.png` | not built yet | deferred |
+| `dark-delivery-pending` | Progress indicator | static action | leading spinner | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Restore availability | enabled | temporarily disabled | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Wiki review requests switch | absent | lower part of switch visible at scroll boundary | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Reason type | no field | 14 px input text | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | Reason corners | no field | square corners | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | Reason input inset | no field | 14 px horizontal padding | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | Reason instruction size | no field | 12 px hint | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
+| `dark-delivery-pending` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | Reason width | no field | 254 px | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-failed` | canvas · w | `1425` | `1440` | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `delivery-failed` | canvas · h | `1739.17` | `900` | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `delivery-failed` | top · w | `1425` | `1440` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | logo · gap | `12px` | `0px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | tabs · x | `344.75` | `328.98` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | tabs · w | `490.3` | `586.84` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | tabs · gap | `2px` | `0px` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | overview · x | `352.75` | `336.98` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | overview · w | `90.36` | `90.38` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | overview · line height | `21.75px` | `18px` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | people · x | `445.11` | `429.37` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | people · w | `72.97` | `72.94` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | people · line height | `21.75px` | `18px` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | meetings · x | `520.08` | `504.3` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | meetings · w | `89.38` | `89.39` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | meetings · line height | `21.75px` | `18px` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | tasks · x | `611.45` | `692.17` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | tasks · line height | `21.75px` | `18px` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | ministries · x | `677.11` | `757.83` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | ministries · w | `92.67` | `92.71` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | ministries · line height | `21.75px` | `18px` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | wiki · x | `771.78` | `852.54` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | wiki · w | `55.27` | `55.28` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | wiki · line height | `21.75px` | `18px` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | utilities · x | `968.69` | `1033.7` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | utilities · w | `227.52` | `177.51` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | sections · y | `325` | `344.5` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | sections · h | `222` | `170` | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | scrim · w | `1425` | `1440` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | scrim · padding | `40px` | `0px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | panel · x | `192.5` | `200` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | sidebar · x | `192.5` | `200` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | heading · x | `206.5` | `214` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | heading · h | `49.89` | `49.9` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | church · x | `206.5` | `214` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | church · y | `163.89` | `163.9` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | seats · x | `206.5` | `214` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | seats · y | `207.89` | `251.9` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | notifications · x | `206.5` | `214` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | notifications · y | `251.89` | `295.9` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | sharing · x | `206.5` | `214` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | sharing · y | `295.89` | `339.9` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | account · x | `206.5` | `214` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | account · y | `339.89` | `427.9` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | note · x | `206.5` | `214` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | note · y | `753.22` | `756` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | note · h | `34.78` | `32` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | note · line height | `17.4px` | `16px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | content · x | `432.5` | `440` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | close · x | `1151.5` | `1178` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | close · padding | `1px 6px` | `0px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | title · x | `464.5` | `468` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | title · y | `116` | `113` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | title · w | `721` | `140.74` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | title · h | `37.69` | `35.5` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | title · line height | `37.7px` | `29.9px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | subtitle · x | `464.5` | `468` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | subtitle · y | `161.69` | `149.9` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | subtitle · w | `721` | `644` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | footer · x | `432.5` | `440` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | footer · y | `737` | `758.43` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | footer · h | `73` | `51.57` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | footer · gap | `10px` | `0px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | footer · font size | `14px` | `13px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | footer · line height | `20.3px` | `18.5714px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | footer · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | card · x | `464.5` | `472` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | card · y | `579.53` | `403.41` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | card · w | `721` | `736` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | card · h | `161.5` | `121.5` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | label · x | `485.5` | `493` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | label · y | `598.53` | `422.41` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | label · w | `679` | `694` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | label · line height | `18.85px` | `18.5714px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | label · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | icon tile · x | `485.5` | `493` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | icon tile · y | `598.53` | `422.41` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | icon tile · background color | `rgb(255, 235, 214)` | `rgb(237, 240, 244)` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | mail · x | `492` | `499` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | mail · y | `605.03` | `428.41` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | mail · w | `15` | `16` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | mail · h | `15` | `16` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | mail · font size | `15px` | `13px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | mail · line height | `15px` | `18.5714px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | mail · color | `rgb(154, 74, 12)` | `rgb(52, 56, 67)` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | explanation · x | `485.5` | `493` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | explanation · y | `632.53` | `484.16` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | explanation · w | `679` | `694` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | explanation · h | `43.5` | `21.75` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · x | `485.5` | `472` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · y | `688.03` | `682.05` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · w | `139.44` | `222.29` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · h | `34` | `44` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · padding | `0px 12px` | `0px 18px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · background color | `rgb(237, 240, 244)` | `rgb(24, 29, 25)` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · box shadow | `none` | `rgba(24, 29, 25, 0.08) 0px 1px 1px 0px, rgba(24, 29, 25, 0.45) 0px 6px 14px -6px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · font size | `13px` | `15px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · line height | `18.85px` | `21.75px` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | restore · color | `rgb(24, 29, 25)` | `rgb(255, 255, 255)` | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | Profile disclosure | prototype glyph | SVG chevron | `shots/delivery-failed-pair.png` | drift | T-1038 |
+| `delivery-failed` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Secondary header action | none | Guide beside close | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Dismiss icon | font cross | SVG cross | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Up next row | absent | additional category after Launch milestones | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Up next hint | absent | New suggested steps for your church plant | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Up next in-app channel | absent | 48 × 28 switch | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Up next email channel | absent | dash instead of a switch | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Delivery heading | no separate heading | Church email to you | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Cancel action | footer button | none in autosave section | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Save action | primary footer button | none in autosave section | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Footer explanation | discard warning | immediate save notice | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Paused label | Email paused | Email is paused | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Mail glyph | icon font | SVG envelope | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Address | inline with cause | separate first paragraph | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Repair guidance | fix address first | no repair instruction | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Reason label | absent | standalone label under the card | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Reason input | absent | 44 px high text field with 500 character limit | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Reason hint | absent | small instruction below field | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Restore placement | inside card | below Reason outside card | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Restore weight | small secondary | standard primary | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Restore wording | Turn email back on | Turn church email back on | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/delivery-failed-pair.png` | not built yet | deferred |
+| `delivery-failed` | Restore alert | none | magenta connection error before Reason | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Retry value | no input | typed explanation retained | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Reason type | no field | 14 px input text | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `delivery-failed` | Reason corners | no field | square corners | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `delivery-failed` | Reason input inset | no field | 14 px horizontal padding | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `delivery-failed` | Reason instruction size | no field | 12 px hint | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `delivery-failed` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-failed-pair.png` | drift | T-1042 |
+| `delivery-failed` | Reason edge | no field | 1 px shadow edge | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `delivery-failed` | Reason width | no field | 254 px | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | canvas · w | `1425` | `1440` | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | top · w | `1425` | `1440` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | logo · gap | `12px` | `0px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | tabs · x | `344.75` | `328.98` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | tabs · w | `490.3` | `586.84` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | tabs · gap | `2px` | `0px` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | overview · x | `352.75` | `336.98` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | overview · w | `90.36` | `90.38` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | overview · line height | `21.75px` | `18px` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | people · x | `445.11` | `429.37` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | people · w | `72.97` | `72.94` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | people · line height | `21.75px` | `18px` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | meetings · x | `520.08` | `504.3` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | meetings · w | `89.38` | `89.39` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | meetings · line height | `21.75px` | `18px` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | tasks · x | `611.45` | `692.17` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | tasks · line height | `21.75px` | `18px` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | ministries · x | `677.11` | `757.83` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | ministries · w | `92.67` | `92.71` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | ministries · line height | `21.75px` | `18px` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | wiki · x | `771.78` | `852.54` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | wiki · w | `55.27` | `55.28` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | wiki · line height | `21.75px` | `18px` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | utilities · x | `968.69` | `1033.7` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | utilities · w | `227.52` | `177.51` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | sections · y | `325` | `344.5` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | sections · h | `222` | `170` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | scrim · w | `1425` | `1440` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | scrim · padding | `40px` | `0px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | panel · x | `192.5` | `200` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | sidebar · x | `192.5` | `200` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | heading · x | `206.5` | `214` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | heading · h | `49.89` | `49.9` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | church · x | `206.5` | `214` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | church · y | `163.89` | `163.9` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | seats · x | `206.5` | `214` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | seats · y | `207.89` | `251.9` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | notifications · x | `206.5` | `214` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | notifications · y | `251.89` | `295.9` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | sharing · x | `206.5` | `214` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | sharing · y | `295.89` | `339.9` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | account · x | `206.5` | `214` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | account · y | `339.89` | `427.9` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | note · x | `206.5` | `214` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | note · y | `753.22` | `756` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | note · h | `34.78` | `32` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | note · line height | `17.4px` | `16px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | content · x | `432.5` | `440` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | close · x | `1151.5` | `1178` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | close · padding | `1px 6px` | `0px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | title · x | `464.5` | `468` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | title · y | `116` | `113` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | title · w | `721` | `140.74` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | title · h | `37.69` | `35.5` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | title · line height | `37.7px` | `29.9px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | subtitle · x | `464.5` | `468` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | subtitle · y | `161.69` | `149.9` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | subtitle · w | `721` | `644` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | footer · x | `432.5` | `440` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | footer · y | `737` | `758.43` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | footer · h | `73` | `51.57` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | footer · gap | `10px` | `0px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | footer · font size | `14px` | `13px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | footer · line height | `20.3px` | `18.5714px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | footer · color | `rgb(236, 238, 242)` | `rgb(138, 145, 158)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | card · x | `464.5` | `472` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | card · y | `579.53` | `403.41` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | card · w | `721` | `736` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | card · h | `161.5` | `121.5` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | label · x | `485.5` | `493` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | label · y | `598.53` | `422.41` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | label · w | `679` | `694` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | label · line height | `18.85px` | `18.5714px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | label · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | icon tile · x | `485.5` | `493` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | icon tile · y | `598.53` | `422.41` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | icon tile · background color | `rgb(54, 36, 26)` | `rgb(33, 38, 45)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | mail · x | `492` | `499` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | mail · y | `605.03` | `428.41` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | mail · w | `15` | `16` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | mail · h | `15` | `16` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | mail · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | mail · font size | `15px` | `13px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | mail · line height | `15px` | `18.5714px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | mail · color | `rgb(255, 198, 143)` | `rgb(205, 210, 218)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | explanation · x | `485.5` | `493` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | explanation · y | `632.53` | `484.16` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | explanation · w | `679` | `694` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | explanation · h | `43.5` | `21.75` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · x | `485.5` | `472` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · y | `688.03` | `682.05` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · w | `139.44` | `222.29` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · h | `34` | `44` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · padding | `0px 12px` | `0px 18px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · background color | `rgb(33, 38, 45)` | `rgb(238, 240, 244)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · box shadow | `none` | `rgba(0, 0, 0, 0.4) 0px 1px 1px 0px, rgba(0, 0, 0, 0.6) 0px 6px 14px -6px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · font size | `13px` | `15px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · line height | `18.85px` | `21.75px` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | restore · color | `rgb(238, 240, 244)` | `rgb(17, 19, 24)` | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
+| `dark-delivery-failed` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Secondary header action | none | Guide beside close | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Dismiss icon | font cross | SVG cross | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Up next row | absent | additional category after Launch milestones | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Up next hint | absent | New suggested steps for your church plant | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Up next in-app channel | absent | 48 × 28 switch | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Up next email channel | absent | dash instead of a switch | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Delivery heading | no separate heading | Church email to you | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Cancel action | footer button | none in autosave section | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Save action | primary footer button | none in autosave section | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Footer explanation | discard warning | immediate save notice | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Paused label | Email paused | Email is paused | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Mail glyph | icon font | SVG envelope | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Address | inline with cause | separate first paragraph | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Repair guidance | fix address first | no repair instruction | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | In-app reassurance | absent | updates still arrive in Everyfield | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Reason label | absent | standalone label under the card | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Reason input | absent | 44 px high text field with 500 character limit | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Reason hint | absent | small instruction below field | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Restore placement | inside card | below Reason outside card | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Restore weight | small secondary | standard primary | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Restore wording | Turn email back on | Turn church email back on | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Bounce date | Sep 30 inline | suppression report has no bounce timestamp | `shots/dark-delivery-failed-pair.png` | not built yet | deferred |
+| `dark-delivery-failed` | Restore alert | none | magenta connection error before Reason | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Retry value | no input | typed explanation retained | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Reason type | no field | 14 px input text | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | Reason corners | no field | square corners | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | Reason input inset | no field | 14 px horizontal padding | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | Reason instruction size | no field | 12 px hint | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
+| `dark-delivery-failed` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | Reason width | no field | 254 px | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `bottom-notifications` | canvas · h | `1739.17` | `900` | `shots/bottom-notifications-pair.png` | drift | T-1037 |
+| `bottom-notifications` | logo · gap | `12px` | `0px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | tabs · x | `344.75` | `321.47` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | tabs · w | `490.3` | `586.86` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | tabs · gap | `2px` | `0px` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | overview · x | `352.75` | `329.47` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | overview · w | `90.36` | `90.39` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | overview · line height | `21.75px` | `18px` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | people · x | `445.11` | `421.86` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | people · w | `72.97` | `72.94` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | people · line height | `21.75px` | `18px` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | meetings · x | `520.08` | `496.8` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | meetings · w | `89.38` | `89.39` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | meetings · line height | `21.75px` | `18px` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | tasks · x | `611.45` | `684.67` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | tasks · line height | `21.75px` | `18px` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | ministries · x | `677.11` | `750.33` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | ministries · w | `92.67` | `92.72` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | ministries · line height | `21.75px` | `18px` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | wiki · x | `771.78` | `845.05` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | wiki · w | `55.27` | `55.28` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | wiki · line height | `21.75px` | `18px` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | utilities · x | `968.69` | `1018.69` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | utilities · w | `227.52` | `177.52` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | sections · y | `325` | `344.5` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | sections · h | `222` | `170` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | scrim · padding | `40px` | `0px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | panel · box shadow | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px, rgba(255, 255, 255, 0.85) 0px 0px 0px 1px inset` | `rgba(24, 29, 25, 0.06) 0px 2px 6px 0px, rgba(24, 29, 25, 0.28) 0px 24px 48px -16px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | seats · y | `207.89` | `251.89` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | notifications · y | `251.89` | `295.89` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | notifications · outline | `none` | `2px solid rgb(28, 91, 181)` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | sharing · y | `295.89` | `339.89` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | account · y | `339.89` | `427.89` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | note · y | `753.22` | `756` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | note · h | `34.78` | `32` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | note · line height | `17.4px` | `16px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | close · x | `1151.5` | `1170.5` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | close · padding | `1px 6px` | `0px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | title · x | `464.5` | `460.5` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | title · y | `116` | `112` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | title · w | `721` | `140.75` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | title · h | `37.69` | `36` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | title · line height | `37.7px` | `29.9px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | subtitle · x | `464.5` | `460.5` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | subtitle · y | `161.69` | `149.89` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | subtitle · w | `721` | `644` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | footer · y | `737` | `758.44` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | footer · h | `73` | `51.56` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | footer · gap | `10px` | `0px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | footer · font size | `14px` | `13px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | footer · line height | `20.3px` | `18.5714px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | footer · color | `rgb(24, 29, 25)` | `rgb(102, 108, 120)` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | row · y | `491.89` | `326.98` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | row · h | `63.64` | `82.42` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | row · border top | `none` | `1px solid rgba(22, 30, 46, 0.075)` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | launch · x | `472.5` | `464.5` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | launch · y | `504.39` | `339.48` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | launch · w | `485` | `473` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | hint · x | `472.5` | `464.5` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | hint · y | `524.69` | `359.78` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | hint · w | `485` | `473` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | hint · h | `18.84` | `37.12` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | hint · line height | `18.85px` | `18.5714px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | switch · x | `996.5` | `969.5` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | switch · y | `507.31` | `351.55` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | switch · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | mail switch · x | `1106.5` | `1089.5` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | mail switch · y | `507.31` | `351.55` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | mail switch · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | Profile disclosure | prototype glyph | SVG chevron | `shots/bottom-notifications-pair.png` | drift | T-1038 |
+| `bottom-notifications` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Secondary header action | none | Guide beside close | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Dismiss icon | font cross | SVG cross | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Current section outline | raised tab alone | additional keyboard focus stroke | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Wiki review requests row | absent | additional category after Launch milestones | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Wiki review requests hint | absent | Changes waiting for your review | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Wiki review requests in-app channel | absent | 48 × 28 switch | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Wiki review requests email channel | absent | dash instead of a switch | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Up next row | absent | additional category after Launch milestones | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Up next hint | absent | New suggested steps for your church plant | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Up next in-app channel | absent | 48 × 28 switch | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Up next email channel | absent | dash instead of a switch | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Delivery heading | no separate heading | Church email to you | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Cancel action | footer button | none in autosave section | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Save action | primary footer button | none in autosave section | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Footer explanation | discard warning | immediate save notice | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Sharing changes | absent | additional channel row | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Phase milestones | absent | separate row above Launch milestones | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Launch description | completed or reopened | expanded launch Sunday explanation | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Address layout | within example callout | standalone address above delivery status | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Status treatment | raised card | plain paragraphs for enabled delivery | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | canvas · h | `1739.17` | `900` | `shots/dark-bottom-notifications-pair.png` | drift | T-1037 |
+| `dark-bottom-notifications` | logo · gap | `12px` | `0px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | tabs · x | `344.75` | `321.47` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | tabs · w | `490.3` | `586.86` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | tabs · gap | `2px` | `0px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | overview · x | `352.75` | `329.47` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | overview · w | `90.36` | `90.39` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | overview · line height | `21.75px` | `18px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | people · x | `445.11` | `421.86` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | people · w | `72.97` | `72.94` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | people · line height | `21.75px` | `18px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | meetings · x | `520.08` | `496.8` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | meetings · w | `89.38` | `89.39` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | meetings · line height | `21.75px` | `18px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | tasks · x | `611.45` | `684.67` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | tasks · line height | `21.75px` | `18px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | ministries · x | `677.11` | `750.33` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | ministries · w | `92.67` | `92.72` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | ministries · line height | `21.75px` | `18px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | wiki · x | `771.78` | `845.05` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | wiki · w | `55.27` | `55.28` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | wiki · line height | `21.75px` | `18px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | utilities · x | `968.69` | `1018.69` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | utilities · w | `227.52` | `177.52` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | sections · y | `325` | `344.5` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | sections · h | `222` | `170` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | scrim · padding | `40px` | `0px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | panel · box shadow | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset` | `rgba(0, 0, 0, 0.4) 0px 2px 6px 0px, rgba(0, 0, 0, 0.75) 0px 24px 48px -16px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | heading · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | seats · y | `207.89` | `251.89` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | notifications · y | `251.89` | `295.89` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | notifications · outline | `none` | `2px solid rgb(169, 207, 255)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | sharing · y | `295.89` | `339.89` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | account · y | `339.89` | `427.89` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | note · y | `753.22` | `756` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | note · h | `34.78` | `32` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | note · line height | `17.4px` | `16px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | close · x | `1151.5` | `1170.5` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | close · padding | `1px 6px` | `0px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | title · x | `464.5` | `460.5` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | title · y | `116` | `112` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | title · w | `721` | `140.75` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | title · h | `37.69` | `36` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | title · line height | `37.7px` | `29.9px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | subtitle · x | `464.5` | `460.5` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | subtitle · y | `161.69` | `149.89` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | subtitle · w | `721` | `644` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | footer · y | `737` | `758.44` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | footer · h | `73` | `51.56` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | footer · padding | `14px 20px 14px 32px` | `16px 32px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | footer · gap | `10px` | `0px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | footer · font size | `14px` | `13px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | footer · line height | `20.3px` | `18.5714px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | footer · color | `rgb(236, 238, 242)` | `rgb(138, 145, 158)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | row · y | `491.89` | `326.98` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | row · h | `63.64` | `82.42` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | row · border top | `none` | `1px solid rgba(255, 255, 255, 0.07)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | launch · x | `472.5` | `464.5` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | launch · y | `504.39` | `339.48` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | launch · w | `485` | `473` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | launch · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | hint · x | `472.5` | `464.5` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | hint · y | `524.69` | `359.78` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | hint · w | `485` | `473` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | hint · h | `18.84` | `37.12` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | hint · line height | `18.85px` | `18.5714px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | switch · x | `996.5` | `969.5` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | switch · y | `507.31` | `351.55` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | switch · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | switch · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | mail switch · x | `1106.5` | `1089.5` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | mail switch · y | `507.31` | `351.55` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | mail switch · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | mail switch · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
+| `dark-bottom-notifications` | Sidebar slot 2 | Seats | Brand kit inserted | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Secondary header action | none | Guide beside close | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Dismiss icon | font cross | SVG cross | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Current section outline | raised tab alone | additional keyboard focus stroke | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Wiki review requests row | absent | additional category after Launch milestones | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Wiki review requests hint | absent | Changes waiting for your review | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Wiki review requests in-app channel | absent | 48 × 28 switch | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Wiki review requests email channel | absent | dash instead of a switch | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Unsubscribes from scheduled email row | absent | additional category after Launch milestones | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Unsubscribes from scheduled email hint | absent | Someone on an email you scheduled unsubscribes | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Unsubscribes from scheduled email in-app channel | absent | 48 × 28 switch | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Unsubscribes from scheduled email email channel | absent | dash instead of a switch | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Up next row | absent | additional category after Launch milestones | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Up next hint | absent | New suggested steps for your church plant | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Up next in-app channel | absent | 48 × 28 switch | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Up next email channel | absent | dash instead of a switch | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Delivery separator | gap after last matrix row | horizontal divider above address section | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Delivery heading | no separate heading | Church email to you | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Cancel action | footer button | none in autosave section | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Save action | primary footer button | none in autosave section | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Footer explanation | discard warning | immediate save notice | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Sharing changes | absent | additional channel row | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Phase milestones | absent | separate row above Launch milestones | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Launch description | completed or reopened | expanded launch Sunday explanation | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Address layout | within example callout | standalone address above delivery status | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Status treatment | raised card | plain paragraphs for enabled delivery | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
 | `mail5` | Confirmation message | dedicated post-answer mail | no corresponding template found in jobs/templates, jobs/notifications or communication | `shots/ref-mail5.png` | not built yet | deferred |
 | `lens` | Plant list by lens | Leader development modal | No lens dialog. Shared concern rows expose assessment.concerns[].lens in oversight/Intelligence.tsx and model.ts `concernLenses` | `shots/ref-lens.png` | wiring-only | T-1042 |
 | `lens` | Strong group | per-lens strength classification | No per-lens strength for each plant in released concerns | `shots/ref-lens.png` | not built yet | deferred |
