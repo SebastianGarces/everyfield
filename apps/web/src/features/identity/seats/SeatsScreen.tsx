@@ -369,7 +369,6 @@ function InviteCard({
 				<Button
 					type="submit"
 					variant="primary"
-
 					loading={intent.pending !== null}
 					disabled={refreshing && !intent.held}
 				>
@@ -675,25 +674,22 @@ function PendingCard({
 	const busy = invite.pending ?? resend.pending ?? revoke.pending;
 	const held = invite.held ?? resend.held ?? revoke.held;
 
+	async function sendRow(action: "invite" | "resend", command: InviteCommand | InvitationCommand) {
+		try {
+			return await sendInvitation(action, command);
+		} catch (e) {
+			setRetryAt(e instanceof SeatRefusal ? e.retryAt : null);
+			throw e;
+		}
+	}
+
 	async function act(action: Action, invitation: PendingInvitation) {
 		setLast(action);
 		setSent(null);
 		if (action === "invite") {
 			const make = freshInvite(data, invitation);
 			if (!make) return;
-			const result = await invite.run(
-				invitation.invitationId,
-				make,
-				async (command) => {
-					try {
-						return await sendInvitation("invite", command);
-					} catch (e) {
-						setRetryAt(e instanceof SeatRefusal ? e.retryAt : null);
-						throw e;
-					}
-				},
-				() => true,
-			);
+			const result = await invite.run(invitation.invitationId, make, (command) => sendRow(action, command), () => true);
 			if (result.ok) {
 				const { invitation: fresh, mailDelayed } = result.reply;
 				onApply((d) => withInvitation(d, sending(fresh, mailDelayed)), null);
@@ -708,19 +704,7 @@ function PendingCard({
 				input: { invitationId: invitation.invitationId },
 			});
 		if (action === "resend") {
-			const result = await resend.run(
-				invitation.invitationId,
-				make,
-				async (command) => {
-					try {
-						return await sendInvitation("resend", command);
-					} catch (e) {
-						setRetryAt(e instanceof SeatRefusal ? e.retryAt : null);
-						throw e;
-					}
-				},
-				() => true,
-			);
+			const result = await resend.run(invitation.invitationId, make, (command) => sendRow(action, command), () => true);
 			if (result.ok) {
 				const at = formatMoment(result.reply.invitation.sentAt, data.zone);
 				onApply((d) => withInvitation(d, sending(result.reply.invitation)), null);
