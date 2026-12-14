@@ -33,7 +33,7 @@ export function SectionBody({ children, className }: { children: ReactNode; clas
 
 export function ReadOnlyValue({ children }: { children: ReactNode }) {
 	return (
-		<span className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md bg-surface-raised px-3.5 text-md text-ink shadow-control [overflow-wrap:anywhere]">
+		<span className="flex min-h-11 min-w-0 flex-1 items-center rounded-md bg-surface-raised px-3.5 text-md text-ink shadow-control [overflow-wrap:anywhere]">
 			{children}
 		</span>
 	);
