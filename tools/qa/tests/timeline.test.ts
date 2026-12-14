@@ -42,7 +42,10 @@ test("INV-qa: concurrent runs allocate distinct QAV IDs and preserve earlier cli
 	clock += 54450;
 	index.problem("Save is disabled");
 	const marks = index.finish(90000, 100);
-	const [, markdown, manifest] = await publish(root, run, clip("seat1"), marks, video());
+	const markdown = join(root, run.id, "index.md");
+	const manifest = join(root, run.id, "manifest.json");
+	const paths = await publish(root, run, clip("seat1"), marks, video());
+	assert.deepEqual(paths, [join(root, run.id, "seat1-people-edit-G12.mp4"), markdown, manifest]);
 	rmSync(join(root, ".last-id"));
 	const other = { ...run, id: "qa-2026-12-14-other" };
 	await Promise.all(
