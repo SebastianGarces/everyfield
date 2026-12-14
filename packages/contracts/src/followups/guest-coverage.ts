@@ -13,9 +13,9 @@ export function guestCoverageSummary(guests: { id: string; fields: Record<string
 	const open = guests.filter((g) => g.fields.coverage === "needs_owner").length;
 	const none = guests.length - open;
 	return [
-		open ? `${counted(open, "guest")} ${open === 1 ? "has" : "have"} an open follow-up with no eligible owner.` : "",
+		open ? `${counted(open, "guest has", "guests have")} an open follow-up with no eligible owner.` : "",
 		none
-			? `${counted(none, "guest")} ${none === 1 ? "has" : "have"} no open follow-up. That alone doesn't mean follow-up is urgent.`
+			? `${counted(none, "guest has", "guests have")} no open follow-up. That alone doesn't mean follow-up is urgent.`
 			: "",
 	]
 		.filter(Boolean)
