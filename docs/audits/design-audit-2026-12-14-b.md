@@ -96,7 +96,7 @@ The HTML has ten relevant page switches. Documents has one special written subro
 
 The score register doubles as the screenshot index. Pairs start at scroll 0 except for the offsets listed here and under What is comparable. Below offsets in CSS pixels are Documents 715, written 275, Wiki editor 380, Launch 1000, attestations 580 and plant 545, matched on both sides. End keys are supplemental views at each page's own end, outside the score. Some controls scroll themselves into view. Dialog comparisons use the foreground at its native position. The reference Link command scrolls to the selection, so Dlink records that state and `DlinkTop` records the matched top offset.
 
-For reproducibility run `node "$E/score.cjs"` from the pinned worktree with E set to the evidence directory. The script uses sharp and the saved originals. For each non-overlapping 12 × 12 tile anchored at (0,0), count exact RGB triples on each side after exclusions. Sum the smaller count for each color across all tiles, divide by the number of included pixels and multiply by 100. A partial tile uses its actual size. This structural pixel measure allows glyphs to move within a small tile, less than a typical body line, without forgiving a moved row or changed surface. Color tolerance is zero. Text, names and counts still affect the result. No data rectangle is erased. Strict raw agreement is 100 × same-coordinate exact RGB matches / included pixels. Red marks raw mismatches, charcoal matches, slate exclusions. A small scrim tint change can therefore depress the score across the entire viewport.
+For reproducibility run `node "$E/score.cjs"` from the pinned worktree with E set to the evidence directory. The script uses sharp and the saved originals. For each non-overlapping 12 × 12 tile anchored at (0, 0), count exact RGB triples on each side after exclusions. Sum the smaller count for each color across all tiles, divide by the number of included pixels and multiply by 100. A partial tile uses its actual size. This structural pixel measure allows glyphs to move within a small tile, less than a typical body line, without forgiving a moved row or changed surface. Color tolerance is zero. Text, names and counts still affect the result. No data rectangle is erased. Strict raw agreement is 100 × same-coordinate exact RGB matches / included pixels. Red marks raw mismatches, charcoal matches, slate exclusions. A small scrim tint change can therefore depress the score across the entire viewport.
 
 The exclusions column gives exact shared rectangles as x, y, width, height in pixels, half-open, in addition to the prototype dock measured from the HTML nav.doc-dock box. The dock is usually `278,832,869,50` or `278,817,869,50`. The local scores.json lists every rectangle, included pixel count, raw matches and unmatched tile counts. Exclusions cover the prototype simulation strip, unavailable controls and unbacked elements listed below. No wiring gap is intentionally excluded. The score includes existing functions even when their presentation is conditional. At least 90% in both modes is the target. N/A means no corresponding rendered screen or state, a supplemental scroll, or a reference-only prototype, never a pass. There is no replacement score from an unrelated screen.
 
@@ -157,7 +157,7 @@ These rows describe inputs to the comparison. They require no visual fix. The fi
 
 ### Permissions and follow-up
 
-The directory has a real wiring gap. In packages/contracts/src/oversight/index.ts, `plantDirectoryRow` has no stage totals. The authorized oversight.`getPlant` detail used by apps/web/src/features/oversight/server.ts returns sections.people.counts.`byStage`.core_group only for shared People. A shared zero is a valid count. Keep withheld, empty and unavailable distinct. A direct or indirect link alone does not authorize disclosure. The same guard applies to category coverage. Section status is available per authorized detail, while `listPlants` lacks a bulk projection. T-1041 covers presentation with already available data. Avoid one request per row. If the page lacks the projection, bulk access requires separate scope before wiring those values. The directory score retains the entire core group column. Committed adults remains excluded because stage membership does not establish adult classification and commitment.
+The directory has a real wiring gap. In packages/contracts/src/oversight/index.ts, `plantDirectoryRow` has no stage totals. The authorized `oversight.getPlant` detail used by apps/web/src/features/oversight/server.ts returns `sections.people.counts.byStage.core_group` only for shared People. A shared zero is a valid count. Keep withheld, empty and unavailable distinct. A direct or indirect link alone does not authorize disclosure. The same guard applies to category coverage. Section status is available per authorized detail, while `listPlants` lacks a bulk projection. T-1041 covers presentation with already available data. Avoid one request per row. If the page lacks the projection, bulk access requires separate scope before wiring those values. The directory score retains the entire core group column. Committed adults remains excluded because stage membership does not establish adult classification and commitment.
 
 For duplicate review the two synthetic records share an email and disagree on name. The sequence is `dupPairs` → `dupOpen` → `dupCompare` → `dupReady` → `dupMerged` → `dupUndo`. `dupError` interrupts review and `dupMergeError` interrupts submission. `dupBlocked` uses two linked records. `dupEqual` shows equal fields. Staff creation and revocation follow `earlyCreated` → `earlyList` → `earlyConfirm` → `earlyRevoked`. `earlyRevokeError` interrupts confirmation before `earlyAfterRetry` completes the revoke. The local invitations were revoked. The second theme can show the earlier revoked row. These workflows have no organization or staff counterpart in the prototype.
 
@@ -3878,7 +3878,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |ni-38|ni|Sorting|Launch date|Name|drift|T-1041|`shots/ni-light-pair.png`|
 |ni-39|ni|Search|260×40 field|No filter, `listPlants` name and city|wiring-only|T-1041|`shots/ni-light-pair.png`|
 |ni-40|ni|Area chips|Named areas and counts|No area selector, `listPlants` city and region|wiring-only|T-1041|`shots/ni-light-pair.png`|
-|ni-41|ni|Core group count|Count or Not shared per plant|Column absent. oversight.`getPlant` → sections.people.counts.`byStage`.core_group when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/ni-light-pair.png`|
+|ni-41|ni|Core group count|Count or Not shared per plant|Column absent. `oversight.getPlant` → `sections.people.counts.byStage.core_group` when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/ni-light-pair.png`|
 |ni-42|ni|Launch column|Launch|Launch or milestone|drift|T-1041|`shots/ni-light-pair.png`|
 |ni-43|ni|Findings|Shared concern count|Health badge|drift|T-1041|`shots/ni-light-pair.png`|
 |ni-44|ni|Link provenance|Not a table column|Extra Linked column|drift|T-1041|`shots/ni-light-pair.png`|
@@ -3923,7 +3923,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |net-38|net|Sorting|Launch date|Name|drift|T-1041|`shots/net-light-pair.png`|
 |net-39|net|Search|260×40 field|No filter, `listPlants` name and city|wiring-only|T-1041|`shots/net-light-pair.png`|
 |net-40|net|Area chips|Named areas and counts|No area selector, `listPlants` city and region|wiring-only|T-1041|`shots/net-light-pair.png`|
-|net-41|net|Core group count|Count or Not shared per plant|Column absent. oversight.`getPlant` → sections.people.counts.`byStage`.core_group when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/net-light-pair.png`|
+|net-41|net|Core group count|Count or Not shared per plant|Column absent. `oversight.getPlant` → `sections.people.counts.byStage.core_group` when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/net-light-pair.png`|
 |net-42|net|Launch column|Launch|Launch or milestone|drift|T-1041|`shots/net-light-pair.png`|
 |net-43|net|Findings|Shared concern count|Health badge|drift|T-1041|`shots/net-light-pair.png`|
 |net-44|net|Link provenance|Not a table column|Extra Linked column|drift|T-1041|`shots/net-light-pair.png`|
@@ -3968,7 +3968,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |hill-38|hill|Sorting|Launch date|Name|drift|T-1041|`shots/hill-light-pair.png`|
 |hill-39|hill|Search|260×40 field|No filter, `listPlants` name and city|wiring-only|T-1041|`shots/hill-light-pair.png`|
 |hill-40|hill|Area chips|Named areas and counts|No area selector, `listPlants` city and region|wiring-only|T-1041|`shots/hill-light-pair.png`|
-|hill-41|hill|Core group count|Count or Not shared per plant|Column absent. oversight.`getPlant` → sections.people.counts.`byStage`.core_group when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/hill-light-pair.png`|
+|hill-41|hill|Core group count|Count or Not shared per plant|Column absent. `oversight.getPlant` → `sections.people.counts.byStage.core_group` when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/hill-light-pair.png`|
 |hill-42|hill|Launch column|Launch|Launch or milestone|drift|T-1041|`shots/hill-light-pair.png`|
 |hill-43|hill|Findings|Shared concern count|Health badge|drift|T-1041|`shots/hill-light-pair.png`|
 |hill-44|hill|Link provenance|Not a table column|Extra Linked column|drift|T-1041|`shots/hill-light-pair.png`|
@@ -4013,7 +4013,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |send-38|send|Sorting|Launch date|Name|drift|T-1041|`shots/send-light-pair.png`|
 |send-39|send|Search|260×40 field|No filter, `listPlants` name and city|wiring-only|T-1041|`shots/send-light-pair.png`|
 |send-40|send|Area chips|Named areas and counts|No area selector, `listPlants` city and region|wiring-only|T-1041|`shots/send-light-pair.png`|
-|send-41|send|Core group count|Count or Not shared per plant|Column absent. oversight.`getPlant` → sections.people.counts.`byStage`.core_group when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/send-light-pair.png`|
+|send-41|send|Core group count|Count or Not shared per plant|Column absent. `oversight.getPlant` → `sections.people.counts.byStage.core_group` when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/send-light-pair.png`|
 |send-42|send|Launch column|Launch|Launch or milestone|drift|T-1041|`shots/send-light-pair.png`|
 |send-43|send|Findings|Shared concern count|Health badge|drift|T-1041|`shots/send-light-pair.png`|
 |send-44|send|Link provenance|Not a table column|Extra Linked column|drift|T-1041|`shots/send-light-pair.png`|
@@ -4047,7 +4047,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |plant-27|plant|Breadcrumb|Organization then Plants|Shorter organization navigation|drift|T-1041|`shots/plant-light-pair.png`|
 |plant-28|plant|Phase tag|Beside page title|In detail line|drift|T-1041|`shots/plant-light-pair.png`|
 |plant-29|plant|Contact|Email planter|Directory has display name without contact address|not built yet|Deferred|`shots/plant-light-pair.png`|
-|plant-30|plant|Phase chart|Weeks and benchmark ranges|No phase duration history in oversight.`getPlant`|not built yet|Deferred|`shots/plant-light-pair.png`|
+|plant-30|plant|Phase chart|Weeks and benchmark ranges|No phase duration history in `oversight.getPlant`|not built yet|Deferred|`shots/plant-light-pair.png`|
 |plant-31|plant|Launch placement|Right half card|Full-width band|drift|T-1041|`shots/plant-light-pair.png`|
 |plant-32|plant|Readiness|Two stacked progress bars|Status and conditional summary|drift|T-1041|`shots/plant-light-pair.png`|
 |plant-33|plant|Health|Within findings area|Own horizontal panel|drift|T-1041|`shots/plant-light-pair.png`|
@@ -4088,7 +4088,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`senderPlant`-28|`senderPlant`|Breadcrumb|Organization then Plants|Shorter organization navigation|drift|T-1041|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-29|`senderPlant`|Phase tag|Beside page title|In detail line|drift|T-1041|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-30|`senderPlant`|Contact|Email planter|Directory has display name without contact address|not built yet|Deferred|`shots/senderPlant-light-pair.png`|
-|`senderPlant`-31|`senderPlant`|Phase chart|Weeks and benchmark ranges|No phase duration history in oversight.`getPlant`|not built yet|Deferred|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-31|`senderPlant`|Phase chart|Weeks and benchmark ranges|No phase duration history in `oversight.getPlant`|not built yet|Deferred|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-32|`senderPlant`|Launch placement|Right half card|Full-width band|drift|T-1041|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-33|`senderPlant`|Readiness|Two stacked progress bars|Status and conditional summary|drift|T-1041|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-34|`senderPlant`|Health|Within findings area|Own horizontal panel|drift|T-1041|`shots/senderPlant-light-pair.png`|
@@ -4128,7 +4128,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantIndirect`-27|`plantIndirect`|Breadcrumb|Organization then Plants|Shorter organization navigation|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-28|`plantIndirect`|Phase tag|Beside page title|In detail line|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-29|`plantIndirect`|Contact|Email planter|Directory has display name without contact address|not built yet|Deferred|`shots/plantIndirect-light-pair.png`|
-|`plantIndirect`-30|`plantIndirect`|Phase chart|Weeks and benchmark ranges|No phase duration history in oversight.`getPlant`|not built yet|Deferred|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-30|`plantIndirect`|Phase chart|Weeks and benchmark ranges|No phase duration history in `oversight.getPlant`|not built yet|Deferred|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-31|`plantIndirect`|Launch placement|Right half card|Full-width band|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-32|`plantIndirect`|Readiness|Two stacked progress bars|Status and conditional summary|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-33|`plantIndirect`|Health|Within findings area|Own horizontal panel|drift|T-1041|`shots/plantIndirect-light-pair.png`|
@@ -4197,11 +4197,11 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |patterns-56|patterns|Rating|Absent|Useful and Not useful|drift|T-1041|`shots/patterns-light-pair.png`|
 |patterns-57|patterns|Evidence|509px panel at right|No separate panel|drift|T-1041|`shots/patterns-light-pair.png`|
 |patterns-58|patterns|Findings coverage|Blue proportional bar|No bar, `readIntelligence` group rows expose shared status|wiring-only|T-1041|`shots/patterns-light-pair.png`|
-|patterns-59|patterns|People coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
-|patterns-60|patterns|Meetings coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
-|patterns-61|patterns|Tasks coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
-|patterns-62|patterns|Ministry coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
-|patterns-63|patterns|Wiki coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-59|patterns|People coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-60|patterns|Meetings coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-61|patterns|Tasks coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-62|patterns|Ministry coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-63|patterns|Wiki coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
 |patterns-64|patterns|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/patterns-light-pair.png`|
 |patterns-65|patterns|Lens heading|`y793`|No lens section after finding|drift|T-1041|`shots/patterns-light-pair.png`|
 |`patternState`-01|`patternState`|Main nav x|345|450|drift|T-1038|`shots/patternState-light-pair.png`|
@@ -4262,11 +4262,11 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`patternState`-56|`patternState`|Rating|Absent|Useful and Not useful|drift|T-1041|`shots/patternState-light-pair.png`|
 |`patternState`-57|`patternState`|Evidence|509px panel at right|No separate panel|drift|T-1041|`shots/patternState-light-pair.png`|
 |`patternState`-58|`patternState`|Findings coverage|Blue proportional bar|No bar, `readIntelligence` group rows expose shared status|wiring-only|T-1041|`shots/patternState-light-pair.png`|
-|`patternState`-59|`patternState`|People coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
-|`patternState`-60|`patternState`|Meetings coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
-|`patternState`-61|`patternState`|Tasks coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
-|`patternState`-62|`patternState`|Ministry coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
-|`patternState`-63|`patternState`|Wiki coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-59|`patternState`|People coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-60|`patternState`|Meetings coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-61|`patternState`|Tasks coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-62|`patternState`|Ministry coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-63|`patternState`|Wiki coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
 |`patternState`-64|`patternState`|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/patternState-light-pair.png`|
 |`patternState`-65|`patternState`|Lens heading|`y793`|No lens section after finding|drift|T-1041|`shots/patternState-light-pair.png`|
 |`patternCountry`-01|`patternCountry`|Main nav x|345|450|drift|T-1038|`shots/patternCountry-light-pair.png`|
@@ -4327,11 +4327,11 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`patternCountry`-56|`patternCountry`|Rating|Absent|Useful and Not useful|drift|T-1041|`shots/patternCountry-light-pair.png`|
 |`patternCountry`-57|`patternCountry`|Evidence|509px panel at right|No separate panel|drift|T-1041|`shots/patternCountry-light-pair.png`|
 |`patternCountry`-58|`patternCountry`|Findings coverage|Blue proportional bar|No bar, `readIntelligence` group rows expose shared status|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
-|`patternCountry`-59|`patternCountry`|People coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
-|`patternCountry`-60|`patternCountry`|Meetings coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
-|`patternCountry`-61|`patternCountry`|Tasks coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
-|`patternCountry`-62|`patternCountry`|Ministry coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
-|`patternCountry`-63|`patternCountry`|Wiki coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-59|`patternCountry`|People coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-60|`patternCountry`|Meetings coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-61|`patternCountry`|Tasks coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-62|`patternCountry`|Ministry coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-63|`patternCountry`|Wiki coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
 |`patternCountry`-64|`patternCountry`|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/patternCountry-light-pair.png`|
 |`patternCountry`-65|`patternCountry`|Lens heading|`y793`|No lens section after finding|drift|T-1041|`shots/patternCountry-light-pair.png`|
 |`previousPattern`-01|`previousPattern`|Main nav x|345|450|drift|T-1038|`shots/previousPattern-light-pair.png`|
@@ -4392,11 +4392,11 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`previousPattern`-56|`previousPattern`|Rating|Absent|Useful and Not useful|drift|T-1041|`shots/previousPattern-light-pair.png`|
 |`previousPattern`-57|`previousPattern`|Evidence|509px panel at right|No separate panel|drift|T-1041|`shots/previousPattern-light-pair.png`|
 |`previousPattern`-58|`previousPattern`|Findings coverage|Blue proportional bar|No bar, `readIntelligence` group rows expose shared status|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
-|`previousPattern`-59|`previousPattern`|People coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
-|`previousPattern`-60|`previousPattern`|Meetings coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
-|`previousPattern`-61|`previousPattern`|Tasks coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
-|`previousPattern`-62|`previousPattern`|Ministry coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
-|`previousPattern`-63|`previousPattern`|Wiki coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-59|`previousPattern`|People coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-60|`previousPattern`|Meetings coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-61|`previousPattern`|Tasks coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-62|`previousPattern`|Ministry coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-63|`previousPattern`|Wiki coverage|Blue proportional bar|No bar, `oversight.getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
 |`previousPattern`-64|`previousPattern`|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/previousPattern-light-pair.png`|
 |`previousPattern`-65|`previousPattern`|Lens heading|`y793`|No lens section after finding|drift|T-1041|`shots/previousPattern-light-pair.png`|
 |`patternRows`-01|`patternRows`|Main nav x|352|450|drift|T-1038|`shots/patternRows-light-pair.png`|
