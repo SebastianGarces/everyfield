@@ -47,7 +47,7 @@ import { BlockShortcuts, LeaveDialog, SaveStatusText, type SaveStatus } from "..
 import { EditorToolbar } from "../church/editor/Toolbar.tsx";
 import { importWritten } from "../fetch.ts";
 import { documentProblem, type WrittenView } from "../model.ts";
-import { WrittenSidebar } from "../native.tsx";
+import { WrittenSidebar } from "./WrittenSidebar.tsx";
 import { OwnDocument } from "./OwnDocument.tsx";
 import { CopiedNote, TextRevisionNote } from "./notes.tsx";
 import {
@@ -209,7 +209,6 @@ export default function NativeEditor({
 									New document. Nothing is saved yet.
 								</p>
 							)}
-
 							{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
 						</>
 					}

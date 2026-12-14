@@ -1,6 +1,6 @@
 "use client";
 
-import { WrittenSidebar } from "../native.tsx";
+import { WrittenSidebar } from "./WrittenSidebar.tsx";
 import { PageHeader, Skeleton } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
 import dynamic from "next/dynamic";
