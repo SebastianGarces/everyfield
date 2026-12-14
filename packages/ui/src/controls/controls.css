@@ -155,8 +155,8 @@
 
 	[data-product-root] .ef-light-island {
 		--on: var(--ef-ink);
-		--on-2: rgb(from var(--ef-ink) r g b / 0.74);
-		--on-3: rgb(from var(--ef-ink) r g b / 0.6);
+		--on-2: rgb(from var(--ef-ink) r g b / 0.8);
+		--on-3: rgb(from var(--ef-ink) r g b / 0.74);
 		--pill-bg: rgb(from var(--ef-ink) r g b / 0.07);
 		--pill-edge: rgb(from var(--ef-ink) r g b / 0.16);
 		--spark: rgb(from var(--ef-ink) r g b / 0.16);

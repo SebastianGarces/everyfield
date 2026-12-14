@@ -59,6 +59,14 @@
 	--ef-line-2: rgba(255, 255, 255, 0.26);
 }
 
+@layer utilities {
+	/* Dim the content without fading the edge along with it. */
+	[data-product-root] .shadow-control:disabled {
+		color: var(--ef-text-3);
+		opacity: 1;
+	}
+}
+
 @utility section-label {
 	font-size: var(--ef-text-xs);
 	font-weight: 600;
