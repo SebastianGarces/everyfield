@@ -73,7 +73,7 @@ const LinkMain: React.FC<LinkMainProps> = ({
 
 	return (
 		<div className="flex flex-col gap-1.5">
-			<div className="flex flex-wrap items-center gap-1">
+			<div className={labelled ? "flex flex-wrap items-center gap-x-1 gap-y-1.5" : "flex flex-wrap items-center gap-1"}>
 				<InputGroup
 					className={
 						labelled

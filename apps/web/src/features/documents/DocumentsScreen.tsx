@@ -453,7 +453,7 @@ export function DocumentsScreen({
 		<>
 			<PageHeader
 				size="xl"
-				className={written === "church" && !canEdit ? "lg:pt-[13px]" : undefined}
+				className={written === "church" && !canEdit ? "lg:pt-3.5" : undefined}
 				title="Documents"
 				subtitle="Print-ready templates from the Playbook, filled in with your church's details."
 				actions={
@@ -606,7 +606,6 @@ export function DocumentsScreen({
 						</div>
 					)}
 				</div>
-				{/* Allow the preview, gap and saved list (599 + 20 + 336) to scroll above an 80px bottom gutter. */}
 				<aside
 					ref={landWhenLinked}
 					id={PANEL_ID}
@@ -773,7 +772,7 @@ function TemplatePanel({
 					) : null}
 				</div>
 			) : null}
-			<div className="flex flex-col gap-3">
+			<div className="mt-px flex flex-col gap-3">
 				{choices ? <MeetingPicker choices={choices} meetingId={meetingId} onMeeting={onMeeting} /> : null}
 				{formFields(template, meetingId).map((field) => {
 					const value = drafts[field.key] ?? "";

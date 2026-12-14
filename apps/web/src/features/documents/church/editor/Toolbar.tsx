@@ -213,7 +213,9 @@ export function EditorToolbar({
 	return (
 		<Toolbar
 			className={
-				church ? undefined : "gap-0.5 border-b-0 px-1 [&_button]:px-1.5 [&_button:not([aria-haspopup=menu])]:min-w-8"
+				church
+					? undefined
+					: "gap-0.5 border-b-0 pl-1.5 pr-0.5 [&_button]:px-1.5 [&_button]:text-ink-2 [&_button:not([aria-haspopup=menu])]:min-w-8"
 			}
 			aria-label="Document formatting"
 			data-editable={editable ? "" : undefined}

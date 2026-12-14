@@ -940,7 +940,7 @@
 	border-radius: 3px;
 	box-shadow:
 		var(--ef-shadow-raised),
-		0 0 0 1px var(--ef-line);
+		0 0 0 1px rgb(22 30 46 / 6%);
 	--tok-ink: var(--paper-text);
 	--tok-muted: var(--paper-muted);
 	--on-muted: var(--paper-text);

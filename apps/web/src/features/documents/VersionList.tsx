@@ -8,6 +8,7 @@ type Row = { number: number; recordedAt: string; detail?: string };
 
 export function VersionList({
 	heading,
+	drawer = false,
 	noun,
 	rows,
 	current,
@@ -16,6 +17,7 @@ export function VersionList({
 	heightClass,
 }: {
 	heading: string;
+	drawer?: boolean;
 	noun: string;
 	rows: readonly Row[];
 	current: number;
@@ -28,8 +30,8 @@ export function VersionList({
 	const thisYear = now === null ? undefined : Number(churchDay(new Date(now), zone).slice(0, 4));
 	return (
 		<>
-			<h2 className="text-md font-semibold text-ink">{heading}</h2>
-			<ol className={cn("flex flex-col gap-1.5 overflow-y-auto p-0.5", heightClass)}>
+			<h2 className={cn("text-md font-semibold text-ink", drawer && "lg:sr-only")}>{heading}</h2>
+			<ol className={cn("flex flex-col gap-1.5 overflow-y-auto p-0.5", drawer && "lg:gap-0 lg:p-0", heightClass)}>
 				{rows.map((r) => {
 					const on = r.number === shown;
 					return (
@@ -40,9 +42,11 @@ export function VersionList({
 								onClick={() => onChoose(r.number)}
 								className={cn(
 									"flex w-full flex-col items-start gap-0.5 rounded-card px-3 py-2.5 text-left outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)]",
-									on
-										? "bg-surface-raised shadow-[0_0_0_1.5px_var(--ef-ink)]"
-										: "shadow-[0_0_0_1px_var(--ef-line)] hover:bg-surface-raised",
+									drawer
+										? "px-2 rounded-sm hover:bg-surface-2 aria-[current=true]:bg-surface-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+										: on
+											? "bg-surface-raised shadow-[0_0_0_1.5px_var(--ef-ink)]"
+											: "shadow-[0_0_0_1px_var(--ef-line)] hover:bg-surface-raised",
 								)}
 							>
 								<span className="flex w-full items-center justify-between gap-2 text-sm font-semibold text-ink">

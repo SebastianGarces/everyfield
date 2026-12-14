@@ -108,7 +108,7 @@ export function OwnDocument({
 				>
 					<DialogContent
 						size="settings"
-						className="right-3 left-auto h-[calc(100dvh-24px)] max-w-[1000px] translate-x-0 bg-surface lg:[&>div:first-child]:px-6 lg:[&>div:first-child]:pt-4 lg:[&>div:first-child]:pb-3.5 lg:[&>div:first-child_p]:mt-0.5 lg:[&>div:first-child_p]:text-sm"
+						className="right-3 left-auto h-[calc(100dvh-24px)] max-w-[1000px] translate-x-0 bg-surface lg:[&>div:first-child]:px-6 lg:[&>div:first-child]:pt-4 lg:[&>div:first-child]:pb-3 lg:[&>div:first-child_p]:mt-0.5 lg:[&>div:first-child_p]:text-sm"
 					>
 						<DialogHeader title="Version history" description={saved.title} />
 						<DialogBody className="px-0 pb-0">
@@ -192,9 +192,10 @@ function OwnVersions({ documentId }: { documentId: string }) {
 	const shown = chosen ?? current;
 	return (
 		<section aria-label="Version history" className="grid min-h-full lg:h-full lg:grid-cols-[minmax(0,1fr)_300px]">
-			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:self-stretch lg:border-l lg:border-line lg:bg-surface lg:px-2.5 lg:py-3 lg:[&_button[aria-current]]:bg-surface-2">
+			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:self-stretch lg:border-l lg:border-line lg:bg-surface lg:px-2.5 lg:py-3">
 				<VersionList
 					heading="Saved versions"
+					drawer
 					noun="Version"
 					rows={rows}
 					current={current}

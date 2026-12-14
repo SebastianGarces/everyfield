@@ -103,7 +103,7 @@ export function WrittenSidebar({
 					onChange={(event) => setQuery(event.target.value)}
 				/>
 				{filtered ? (
-					<div className="flex max-h-48 flex-col gap-3 overflow-auto p-1 lg:gap-11 lg:-mx-1 lg:py-0 lg:max-h-none lg:shrink-0 lg:overflow-visible">
+					<div className="flex max-h-48 flex-col gap-3 overflow-auto p-1 lg:gap-[46px] lg:-mx-1 lg:py-0 lg:max-h-none lg:shrink-0 lg:overflow-visible">
 						<p className="bg-surface-2 px-3 py-3 text-xs lg:min-h-[42px] font-medium text-text-3" role="status">
 							{SECTION[scope]} · {filtered.length}
 						</p>
