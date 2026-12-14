@@ -56,6 +56,8 @@ import { runDueObjectCleanup } from "../../../packages/domain/src/jobs/object-cl
 import { runDuePurges } from "../../../packages/domain/src/jobs/lifecycle-purge.ts";
 import { queueJobs } from "../../../packages/domain/src/jobs/queue.ts";
 import { deletionOperations } from "../../../packages/domain/src/settings/index.ts";
+import { readPeoplePage } from "../../../apps/web/src/features/people/page-data.ts";
+import { parseQuery } from "../../../apps/web/src/features/people/model.ts";
 import { ownerLabel } from "../../../apps/web/src/features/tasks/model.ts";
 
 const database = await fixture({ prefix: "wp011", max: 6, plant: { timezone: "America/New_York" } });
@@ -1333,6 +1335,72 @@ test("AC:TARGET-PPL-007 INV-stale-view: joining or leaving a column refuses a mo
 	assert.equal(moved.person.stage, "attendee");
 });
 
+test("directory totals span pages and filters, while Member reads omit contact facts", async () => {
+	const plant = await database.plant();
+	const owner = new PeopleReadContext(await authorityOf(db, await database.actor(plant, "owner")));
+	const member = new PeopleReadContext(await authorityOf(db, await database.actor(plant, "member")));
+	const tag = randomUUID();
+	await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,pipeline_position,state,created_at)
+SELECT gen_random_uuid(),${plant.id},${plant.id},'Directory '||n,'other',CASE WHEN n=101 THEN 'core_group' ELSE 'prospect' END,'unknown','unknown',0,'live',CASE WHEN n=101 THEN now() ELSE now()-interval '60 days' END FROM generate_series(1,101) n`);
+	const home = randomUUID();
+	await admin.execute(sql`INSERT INTO household(id,plant_id,name) VALUES(${home},${plant.id},'Rivera household')`);
+	await admin.execute(
+		sql`UPDATE person SET household_id=${home}, household_role='other' WHERE plant_id=${plant.id} AND stage='core_group'`,
+	);
+	await admin.execute(
+		sql`INSERT INTO tag(id,plant_id,name,normalized_name,color) VALUES(${tag},${plant.id},'Sunday','sunday','#004488')`,
+	);
+	await admin.execute(
+		sql`INSERT INTO person_tag(plant_id,person_id,tag_id) SELECT plant_id,id,${tag} FROM person WHERE plant_id=${plant.id} AND stage='core_group'`,
+	);
+	await admin.execute(sql`INSERT INTO contact_outcome(id,plant_id,person_id,outcome,occurred_at,recorded_at)
+SELECT gen_random_uuid(),plant_id,id,'contacted',now(),now() FROM person WHERE plant_id=${plant.id} AND stage='core_group'`);
+	await admin.execute(sql`INSERT INTO task(id,plant_id,title,category,priority,status,created_at,due_kind,due_date,person_id)
+SELECT gen_random_uuid(),plant_id,'Call','follow_up','medium','not_started',now(),'date_only','2000-01-01',id FROM person WHERE plant_id=${plant.id} AND stage='core_group'`);
+	async function page(viewer: PeopleReadContext, search: string) {
+		queries = [];
+		const result = await tx((t) =>
+			readPeoplePage(t, viewer, parseQuery(new URLSearchParams(search)), { pairs: viewer === owner }),
+		);
+		assert.ok(
+			queries.length + 1 <= (viewer === member ? 5 : result.data.kind === "pipeline" ? 7 : 6),
+			"including the request identity read",
+		);
+		return result;
+	}
+	const last = await page(owner, "page=999");
+	assert.equal(last.query.page, 5);
+	assert.equal(last.data.kind, "list");
+	assert.equal(last.data.page.items.length, 5);
+	assert.equal(last.data.page.total, 101);
+	assert.deepEqual(last.data.summary, {
+		stages: { prospect: 100, core_group: 1 },
+		additions: 1,
+		overdue: 1,
+		noContact: 100,
+		recentDays: 14,
+		tags: [{ id: tag, name: "Sunday", color: "#004488" }],
+	});
+	const filtered = (await page(owner, `tag=${tag}`)).data;
+	assert.equal(filtered.kind, "list");
+	assert.deepEqual(filtered.summary, last.data.summary);
+	assert.deepEqual(
+		filtered.page.items.map((p) => p.displayName),
+		["Directory 101"],
+	);
+	assert.deepEqual(filtered.details[0]?.tags, filtered.summary.tags);
+	assert.ok(filtered.details[0]?.lastContactedAt);
+	assert.equal(filtered.details[0]?.household, "Rivera household");
+	const restricted = (await page(member, `tag=${tag}`)).data;
+	assert.equal(restricted.kind, "list");
+	assert.equal(restricted.summary.noContact, null);
+	assert.equal(restricted.details[0]?.lastContactedAt, null);
+	const board = (await page(owner, "view=pipeline")).data;
+	assert.equal(board.kind, "pipeline");
+	assert.deepEqual(board.summary, last.data.summary);
+	assert.equal(board.pipeline.groups.find((g) => g.column === "prospect")?.total, 100);
+});
+
 test("BUG-25b8ac319: full People pages and pipeline use fixed database round trips", async (t) => {
 	const ids = Array.from({ length: 101 }, () => randomUUID()).sort();
 	t.after(async () => {
@@ -1441,7 +1509,7 @@ test("BUG-25b8ac319: full People pages and pipeline use fixed database round tri
 		assert.equal(known.groups[0]!.cards[0]!.person.commitment.state, "withdrawn");
 		assert.equal(
 			queries.length,
-			6,
+			5,
 			`pipeline read with known commitments (${column ?? "all columns"}): ${queries.length} statements`,
 		);
 	}
