@@ -24,12 +24,12 @@ Read the page.tsx exports in apps/web/src/app/(product), the frame layout, `Prod
 |/people|people `PeoplePage`, Main, URL filters including removable tag, pages|church seats, edits restricted. List, Cards, Pipeline and empty directory|people, no Cards drawing|
 |/people/import|import-export `ImportPage`, Import CSV|managers, upload, invalid header, duplicate choices, invalid row review, server progress and completion|people/import shows Review only|
 |/people/duplicates|corrections `DuplicatesPage`, count link when pairs exist or direct, Review on queue|managers, pending, dismissed, compare, reverse survivor, confirmation and dismissal|people/duplicates shows comparison|
-|`/people/[personId]`|people `PersonPage`, person name or card|Profile and Communication when allowed. Member capture has no tab strip. Ask Evry opens context. More actions opens edit, record correction, adult or child and retirement dialogs. Owner or Admin can restore from the retired profile|people/maria-santos, one composite profile|
+|`/people/[personId]`|people `PersonPage`, person name or card|Profile and Communication when allowed. Member capture has no tab strip. Ask Evry opens context. More actions opens edit, record correction, adult or child and retirement dialogs. Edit profile can prompt to discard. Add tag opens church tag management. Owner or Admin can restore from the retired profile|people/maria-santos, one composite profile|
 |/meetings|meetings `MeetingsPage`, Main|church seats, list, date, type, status, places and planning|meetings|
-|`/meetings/[meetingId]`|meetings `MeetingPage`, Next or meeting row|Guests and Results, RSVP filters, actions for managers|meetings/vision-12|
+|`/meetings/[meetingId]`|meetings `MeetingPage`, Next or meeting row|Guests and Results, RSVP filters, inviter search and guest removal for managers|meetings/vision-12|
 |`/meetings/[meetingId]/check-in`|meetings `CheckInPage`, Start check-in outside frame|meeting staff, name search, Here, undo, walk-in, finish preview and final roster|mobile contains a phone illustration only|
 |/me/check-in|intelligence `CheckInPage`, account menu weekly link|personal record, week, corrections and older history|me/check-in|
-|/communication|communication `CommunicationPage`, Messages|managers, Messages, Templates, Your address, compose and delivery, Member boundary|communication|
+|/communication|communication `CommunicationPage`, Messages|managers, Messages, Templates, Your address, compose, scheduling, delivery, follow-up review and confirmations, Member boundary|communication|
 |/notifications|notifications `NotificationsPage`, bell then See all|own feed, All, Unread, categories, read one, shown or all, preferences|notifications, separate from popover|
 |/tasks|tasks `TasksPage`, Main|Mine, All for managers, filters, detail, steps, selection, checklists|tasks|
 |/tasks/follow-ups|followups `FollowUpsPage`, Tasks then Follow-ups|coverage queue, ownership, handoff|no design screen|
@@ -64,6 +64,15 @@ The second pass ran this branch at 9f7d45091 on a new local QA seed. Only the re
 
 **Ministry cards.** In both roles the status sits above the title on both sides. CSS order places the app icon row first. For Worship the app badge starts at y 420.2 and title at 480.2 for Owner, 482.5 and 542.5 for Member. The badge aligns to the top of a 44 px row instead of the middle of a 48 px row. Compare Worship and Hospitality by name. Kids is below the HTML fold. Staffing, status color and leader names depend on the fixture. On the individual team the status moves from beside the name to the description line. The app H1 includes the icon, so Title text measures the name separately. See `details4.jpg` and the pair sheets `all40.jpg` through `all42.jpg`, reviewed in both themes.
 
+### Confirmation states and message counts
+
+Headed Chrome at 1440 × 900 on the local QA seed at 58aa29e49 supplied the extra interactions below. I checked both themes. These states have no corresponding HTML screen. The index names each app capture. Escape closed confirmations without sending, scheduling, archiving or deleting anything.
+
+- **Guests.** James’s menu opens a person picker with “Not recorded” selected. Searching Maria adds a radio option for Maria Santos. Removal instead shows a warning about reminders, RSVP access and preserved history with focus on Cancel.
+- **Person.** Changing Name then pressing Cancel stacks a discard warning above Edit profile. Keep editing returns to the form. Church tags has an empty state and a populated list with usage counts. Two disposable tags make the color menu, Rename field, action menu and deletion warning visible. The warning shows zero linked people.
+- **Messages.** Changing the subject exposes the leave warning. Delete draft warns that removal is permanent. Review offers immediate delivery to one recipient, presets and a custom time field. The preset confirmation gives the church time. The delivered QA message is under 24 hours old, so Review follow-up lists exclusions and disables Save follow-up. A fork of the system invitation exposes distinct archive and delete warnings.
+- **Messages summary.** The HTML groups delivery outcomes beside Resend. The app counts the loaded history rows by status below the filters. Compare slots by position for layout only. The values measure different things. For a 30-day comparison, group sent history by `sentAt` across pages, aggregate the corresponding delivery totals and compare the previous 30 days. Count distinct known person IDs separately from sends. Never infer missing email from a bounce. Directory counts require authorized, complete People results. The report makes no claim that the current history page alone supplies church-wide rates.
+
 ## Capture and scoring
 
 Evidence paths are relative to `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/audit-a/`. In each inventory row the state is the file stem. Append `-light-app.png` or `-dark-app.png` under shots/. A match also has html, pair and diff in place of app. Single captures and diffs are 1440 × 900. Pairs are 2880 × 900. The corresponding JSON files record measured boxes, computed styles and visible text. `plan.json` records actions and roles. @people, @meetings, @ministries and @follow resolve to Mia Hall, QA orientation, Worship and James Okafor. Maria and vision-detail are closer seed matches. Hope supplies 85 people, a second page, duplicate pairs and a later phase. Clean CSV review uses two synthetic rows. Dismissals leave one pair then none. No outbound sends. Counts, dates, avatar animation and fixtures differ.
@@ -96,6 +105,7 @@ Tile centers determine inclusion. Exclude the scrollbar from x = 1425. Page scor
 |---|---|
 |2026-10-18 37733bc59 #83 and a8bc6f622 #99, 2026-10-20 e7fa0046c #171|`AppShell` and shared controls precede November. Blame on HTML line 40 dates neutral gray to #171, which also set square corners. product.css line 52 traces the body variable to 3417da535 #104 on Oct 18. No reproducer or proven PR for white paint in the recording.|
 |2026-10-19 37313a5c7 #124, Oct 21 a8b59f329 #198, Oct 30 f3a8d274b #352|#124 explicitly shipped three views, a five-column workflow, URL filters and a record-oriented Person for WP-011. No statistics strip in that first list. CSV and corrections shipped separately. The pair count link came later in ed9350516 on Nov 12, PR unknown. Zero pending hides it.|
+|2026-10-30 579fe36e8 #347|HistoryPanel.tsx lines 847–852 trace all four tiles to the original history-first Messages workflow. The PR describes sent, scheduled and draft history. Why the team omitted the HTML delivery summary is unknown.|
 |2026-10-24 958505d21 #285, Oct 25 46c2caf17 #296, Oct 23 fe8677e5b #276|#285 inserts MESSAGES between MEETINGS and TASKS in main. Composition, recipient history and notification preferences shipped as separate work. The placement is explicit. Its rationale beyond feature access is unknown.|
 |2026-10-24 fbc39837d #278, Oct 29 46e677ff3 #340, Oct 30 64fd84221 #356, Oct 31 de7d95e44 #398|Teams shipped roster, appointments and chart. Meetings shipped venues, invitations and RSVP. Those workflows explain the added actions. No documented decision to drop the prototype summary grids was found.|
 |2026-10-22 e6b13b95f #246, Oct 28 45c1fbd24 #341, Oct 31 8746ecc8a #384, Nov 2 030611269 #431|Task core, follow-up outcomes and phase templates have separate entry points. The resulting tabs and queue are functional scope differences. Pixel intent unknown.|
@@ -109,7 +119,7 @@ Dates and PR numbers come from git log, blame and the merged commit subjects and
 
 ## State and score index
 
-Headed Chrome captured 269 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 7,438 drift rows, 204 wiring gaps and 385 deferred rows across repeated states.
+Headed Chrome captured 289 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 7,670 drift rows, 252 wiring gaps and 385 deferred rows across repeated states.
 
 |State / file stem|Route|QA seat|Control or destination|HTML and region|Light|Dark|
 |---|---|---|---|---|---:|---:|
@@ -165,6 +175,13 @@ Headed Chrome captured 269 states in two themes. 58 desktop comparisons yielded 
 | four | `/people/[personId]` | owner | Record the 4 C’s | no design screen · state absent | N/A | N/A |
 | follow-add | `/people/[personId]` | owner | Add follow-up | no design screen · state absent | N/A | N/A |
 | tag | `/people/[personId]` | owner | Add tag | no design screen · state absent | N/A | N/A |
+| person-discard | `/people/[personId]` | owner | Edit profile → edit Name → Cancel | no design screen · state absent | N/A | N/A |
+| tag-empty | `/people/[personId]` | owner | Add tag → Manage church tags before first tag | no design screen · state absent | N/A | N/A |
+| tag-manage | `/people/[personId]` | owner | Add tag → Manage church tags | no design screen · state absent | N/A | N/A |
+| tag-actions | `/people/[personId]` | owner | Manage church tags → Sunday light actions | no design screen · state absent | N/A | N/A |
+| tag-color | `/people/[personId]` | owner | Manage church tags → Sunday light color | no design screen · state absent | N/A | N/A |
+| tag-rename | `/people/[personId]` | owner | Sunday light actions → Rename | no design screen · state absent | N/A | N/A |
+| tag-delete | `/people/[personId]` | owner | Sunday light actions → Delete tag | no design screen · state absent | N/A | N/A |
 | skill | `/people/[personId]` | owner | Add a skill | no design screen · state absent | N/A | N/A |
 | household | `/people/[personId]` | owner | Start a household | no design screen · state absent | N/A | N/A |
 | meetings | /meetings | owner | Open | #/meetings · page | 69.56% below | 69.81% below |
@@ -184,6 +201,9 @@ Headed Chrome captured 269 states in two themes. 58 desktop comparisons yielded 
 | yes | `/meetings/[meetingId]` | owner | Yes | no design screen · state absent | N/A | N/A |
 | no | `/meetings/[meetingId]` | owner | No | no design screen · state absent | N/A | N/A |
 | guest | `/meetings/[meetingId]` | owner | Actions for James | no design screen · state absent | N/A | N/A |
+| guest-inviter | `/meetings/[meetingId]` | owner | James → Change who invited them | no design screen · state absent | N/A | N/A |
+| guest-inviter-search | `/meetings/[meetingId]` | owner | Who invited them? → search Maria | no design screen · state absent | N/A | N/A |
+| guest-remove | `/meetings/[meetingId]` | owner | James → Remove from guest list | no design screen · state absent | N/A | N/A |
 | meeting-menu | `/meetings/[meetingId]` | owner | More actions | no design screen · state absent | N/A | N/A |
 | edit-meeting | `/meetings/[meetingId]` | owner | Edit | no design screen · state absent | N/A | N/A |
 | status | `/meetings/[meetingId]` | owner | Status | no design screen · state absent | N/A | N/A |
@@ -296,6 +316,16 @@ Headed Chrome captured 269 states in two themes. 58 desktop comparisons yielded 
 | use-template | /communication | owner | Templates → Vision meeting invitation | no design screen · state absent | N/A | N/A |
 | phone | /communication | owner | Welcome to Harvest → Phone | no design screen · state absent | N/A | N/A |
 | send-review | /communication | owner | Welcome to Harvest → Next | no design screen · state absent | N/A | N/A |
+| mail-send | /communication | owner | Review and send → Send now to 1 | no design screen · state absent | N/A | N/A |
+| mail-options | /communication | owner | Review and send → More ways to send | no design screen · state absent | N/A | N/A |
+| mail-schedule | /communication | owner | More ways to send → first preset | no design screen · state absent | N/A | N/A |
+| mail-date | /communication | owner | More ways to send → pick date and time | no design screen · state absent | N/A | N/A |
+| mail-delete | /communication | owner | Welcome to Harvest → Delete draft | no design screen · state absent | N/A | N/A |
+| mail-leave | /communication | owner | Edit draft subject → Back to messages | no design screen · state absent | N/A | N/A |
+| mail-follow | /communication | owner | QA delivery → Review follow-up | no design screen · state absent | N/A | N/A |
+| mail-fork | /communication | owner | Your church → forked Vision meeting invitation | no design screen · state absent | N/A | N/A |
+| mail-archive-template | /communication | owner | Forked template → Archive template | no design screen · state absent | N/A | N/A |
+| mail-delete-template | /communication | owner | Forked template → Delete template | no design screen · state absent | N/A | N/A |
 | responsibility | `/ministries/[teamId]` | owner | Responsibilities → Responsibility | no design screen · state absent | N/A | N/A |
 | program | `/ministries/[teamId]` | owner | Training → Add a program | no design screen · state absent | N/A | N/A |
 | serving | `/ministries/[teamId]` | owner | Training → Record attendance | no design screen · state absent | N/A | N/A |
@@ -385,7 +415,7 @@ Headed Chrome captured 269 states in two themes. 58 desktop comparisons yielded 
 
 ## Findings
 
-Measurements are CSS pixels unless shown otherwise. The People body, populated bell, missing Search, task filter measurements and ministry detail measurements repeat both themes. Other shared differences appear under the light pair when identical in dark. Theme-specific values use their own pair. Static examples beside empty data describe the captured state only. Keep server and role rules. A missing reference has evidence in the index and no invented visual delta.
+Measurements are CSS pixels unless shown otherwise. The People body, populated bell, missing Search, Messages summary, task filter measurements and ministry detail measurements repeat both themes. Other shared differences appear under the light pair when identical in dark. Theme-specific values use their own pair. Static examples beside empty data describe the captured state only. Keep server and role rules. A missing reference has evidence in the index and no invented visual delta.
 
 |State|Element|HTML|App|Evidence|Class|Disposition|
 |---|---|---|---|---|---|---|
@@ -2805,11 +2835,291 @@ Measurements are CSS pixels unless shown otherwise. The People body, populated b
 | messages | Compose | Primary envelope action | New message with plus | shots/messages-light-pair.png | drift | T-1037 |
 | messages | Address | No tab | Your address | shots/messages-light-pair.png | drift | T-1040 |
 | messages | History filters | Message-type segments | Subject, status and channel | shots/messages-light-pair.png | drift | T-1038 |
-| messages | Sent | 30-day total | Filtered message count and status tiles | shots/messages-light-pair.png | drift | T-1040 |
-| messages | Delivery | Headline percentage | Only inside message | shots/messages-light-pair.png | wiring-only | T-1040 · `deliveryTotalsRequest` per communication |
-| messages | Opened | Headline percentage | Only inside message | shots/messages-light-pair.png | wiring-only | T-1040 · `recipientResult` status and delivery totals |
-| messages | Bounces | Headline count | No top bounce count | shots/messages-light-pair.png | wiring-only | T-1040 · delivery results by communication |
-| messages | Resend | Blue unopened recipients card | Review follow-up inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `recipientHistoryRequest` and opened status |
+| messages | Summary placement | Immediately below header | Below tabs and three filters | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Summary grouping | One card with four columns beside Resend | Four separate status tiles | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Summary grid · y | 218.3 | 392.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Summary grid · height | 185.6 | 74.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Summary grid · gap | 20px | 12px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · width | 848.7 | 1293 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · height | 185.6 | 74.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · fill | rgb(250, 251, 252) | rgba(0, 0, 0, 0) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · top border | 1px solid rgba(255, 255, 255, 0.85) | 0px solid rgb(24, 29, 25) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · shadow | rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px | none | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · padding | 26px 28px | 0px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat strip · x | 135 | 106 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat strip · y | 256 | 392.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat strip · width | 790.7 | 1293 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat strip · height | 110.3 | 74.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · metric | Sent, last 30 days | Messages shown | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · display | 9 | 2 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · order | Label above value | Value above label | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · label to value gap | 10px | 4px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · x | 135 | 106 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · y | 256 | 392.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · width | 197.7 | 314.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · height | 110.3 | 74.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · fill | rgba(0, 0, 0, 0) | rgb(250, 251, 252) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · padding | 2px 26px 2px 0px | 12px 16px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · x | 135 | 122 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · y | 258 | 436.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · width | 171.7 | 282.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · height | 20.3 | 18.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · color | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · size | 14px | 13px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · line height | 20.3px | 18.5714px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · x | 135 | 122 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · y | 288.3 | 404.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · width | 171.7 | 282.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · height | 40 | 28 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · size | 40px | 28px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · line height | 40px | 28px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · tracking | -0.8px | -0.56px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · metric | Delivered | Sent | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · display | 97% | 1 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · order | Label above value | Value above label | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · label to value gap | 10px | 4px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · left divider | 1px solid rgba(22, 30, 46, 0.075) | None · 12px gutter | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · x | 332.7 | 432.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · y | 256 | 392.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · width | 197.7 | 314.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · height | 110.3 | 74.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · fill | rgba(0, 0, 0, 0) | rgb(250, 251, 252) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · padding | 2px 26px | 12px 16px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · x | 359.7 | 448.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · y | 258 | 436.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · width | 144.7 | 282.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · height | 20.3 | 18.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · color | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · size | 14px | 13px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · line height | 20.3px | 18.5714px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · x | 359.7 | 448.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · y | 288.3 | 404.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · width | 144.7 | 282.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · height | 40 | 28 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · size | 40px | 28px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · line height | 40px | 28px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · tracking | -0.8px | -0.56px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · metric | Opened | Scheduled | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · display | 58% | 0 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · order | Label above value | Value above label | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · label to value gap | 10px | 4px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · left divider | 1px solid rgba(22, 30, 46, 0.075) | None · 12px gutter | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · x | 530.3 | 758.5 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · y | 256 | 392.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · width | 197.7 | 314.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · height | 110.3 | 74.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · fill | rgba(0, 0, 0, 0) | rgb(250, 251, 252) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · padding | 2px 26px | 12px 16px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · x | 557.3 | 774.5 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · y | 258 | 436.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · width | 144.7 | 282.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · height | 20.3 | 18.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · color | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · size | 14px | 13px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · line height | 20.3px | 18.5714px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · x | 557.3 | 774.5 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · y | 288.3 | 404.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · width | 144.7 | 282.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · height | 40 | 28 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · size | 40px | 28px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · line height | 40px | 28px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · tracking | -0.8px | -0.56px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · metric | Unreachable | Drafts | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · display | 14 | 1 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · order | Label above value | Value above label | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · label to value gap | 10px | 4px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · left divider | 1px solid rgba(22, 30, 46, 0.075) | None · 12px gutter | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · x | 728 | 1084.8 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · y | 256 | 392.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · width | 197.7 | 314.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · height | 110.3 | 74.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · fill | rgba(0, 0, 0, 0) | rgb(250, 251, 252) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · padding | 2px 26px | 12px 16px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · x | 755 | 1100.8 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · y | 258 | 436.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · width | 144.7 | 282.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · height | 20.3 | 18.6 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · color | rgb(102, 108, 120) | rgb(77, 83, 97) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · size | 14px | 13px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · line height | 20.3px | 18.5714px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · x | 755 | 1100.8 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · y | 288.3 | 404.9 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · width | 144.7 | 282.3 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · height | 40 | 28 | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · color | rgb(217, 120, 15) | rgb(24, 29, 25) | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · size | 40px | 28px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · line height | 40px | 28px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · tracking | -0.8px | -0.56px | shots/messages-light-pair.png | drift | T-1040 |
+| messages | Sent window | 30 days | Sent status on loaded rows | shots/messages-light-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` |
+| messages | Email volume | 412 emails | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` and `deliveryTotalsResult.sent` |
+| messages | Distinct audience | 168 people | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `recipientHistoryResult.items[].personId` across sent messages |
+| messages | Delivery rate | 97% | Absent from summary | shots/messages-light-pair.png | wiring-only | T-1040 · `historyItem.delivered` and reachable |
+| messages | Bounce badge | 6 bounced under Delivered | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `deliveryTotalsResult.bounced` |
+| messages | Bounce marker | Red dot | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `deliveryTotalsResult.bounced` |
+| messages | Open rate | 58% | Absent from summary | shots/messages-light-pair.png | wiring-only | T-1040 · `deliveryTotalsResult.opened` and delivered |
+| messages | Prior period delta | 6% | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` and `deliveryTotalsResult.opened` and delivered |
+| messages | Trend marker | Green up arrow | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` and `deliveryTotalsResult.opened` and delivered |
+| messages | Period caption | vs prior 30 | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` and `deliveryTotalsResult.opened` and delivered |
+| messages | Unreachable count | 14 | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `listPeopleRequest` · visible live people with empty `contactFields.email` |
+| messages | Unreachable caption | people with no email | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `listPeopleRequest` · visible live people with empty `contactFields.email` |
+| messages | Resend panel | Resend unread invitation · 424.3 × 185.6 at (974.7, 218.3) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Resend header | Resend Sent 2 days ago · 376.3 × 32 at (998.7, 240.3) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Resend pill | Resend · 96.1 × 32 at (998.7, 240.3) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Mail icon | hgi-stroke hgi-mail-01 · 15 × 15 at (1012.7, 248.8) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Elapsed time | Sent 2 days ago · 95.8 × 18.8 at (1279.3, 246.9) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `historyItem.sentAt` |
+| messages | Audience row | 27 unopened invitations · 376.3 × 45.6 at (998.7, 286.3) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Unopened count | 27 · 47.1 × 45.6 at (998.7, 286.3) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Audience description | people got the Vision meeting #12 invite but did not open it · 210 × 40.6 at (1061.8, 291.3) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Footer | Review resend · 376.3 × 50 at (998.7, 331.9) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Review resend button | Review resend · 136.3 × 34 at (998.7, 347.9) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Arrow icon | hgi-stroke hgi-arrow-right-01 · 16 × 16 at (1107, 356.9) | No summary panel · review inside sent detail | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Resend panel · fill | rgb(178, 210, 222) | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` |
+| messages | Resend panel · shadow | rgba(55, 85, 96, 0.45) 0px 18px 36px -24px | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` |
+| messages | Resend panel · padding | 22px 24px | Absent | shots/messages-light-pair.png | wiring-only | T-1040 · `resendCandidatesResult` |
+| messages | Summary placement | Immediately below header | Below tabs and three filters | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Summary grouping | One card with four columns beside Resend | Four separate status tiles | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Summary grid · y | 218.3 | 392.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Summary grid · height | 185.6 | 74.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Summary grid · gap | 20px | 12px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · width | 848.7 | 1293 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · height | 185.6 | 74.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · fill | rgb(22, 26, 31) | rgba(0, 0, 0, 0) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · top border | 1px solid rgba(255, 255, 255, 0.05) | 0px solid rgb(236, 238, 242) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · shadow | rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px | none | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Shared card vs tile group · padding | 26px 28px | 0px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat strip · x | 135 | 106 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat strip · y | 256 | 392.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat strip · width | 790.7 | 1293 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat strip · height | 110.3 | 74.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · metric | Sent, last 30 days | Messages shown | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · display | 9 | 2 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · order | Label above value | Value above label | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · label to value gap | 10px | 4px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · x | 135 | 106 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · y | 256 | 392.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · width | 197.7 | 314.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · height | 110.3 | 74.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · fill | rgba(0, 0, 0, 0) | rgb(22, 26, 31) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · padding | 2px 26px 2px 0px | 12px 16px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · x | 135 | 122 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · y | 258 | 436.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · width | 171.7 | 282.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · height | 20.3 | 18.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · color | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · size | 14px | 13px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · label · line height | 20.3px | 18.5714px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · x | 135 | 122 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · y | 288.3 | 404.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · width | 171.7 | 282.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · height | 40 | 28 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · color | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · size | 40px | 28px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · line height | 40px | 28px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 1 · value · tracking | -0.8px | -0.56px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · metric | Delivered | Sent | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · display | 97% | 1 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · order | Label above value | Value above label | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · label to value gap | 10px | 4px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · left divider | 1px solid rgba(255, 255, 255, 0.07) | None · 12px gutter | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · x | 332.7 | 432.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · y | 256 | 392.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · width | 197.7 | 314.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · height | 110.3 | 74.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · fill | rgba(0, 0, 0, 0) | rgb(22, 26, 31) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · padding | 2px 26px | 12px 16px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · x | 359.7 | 448.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · y | 258 | 436.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · width | 144.7 | 282.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · height | 20.3 | 18.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · color | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · size | 14px | 13px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · label · line height | 20.3px | 18.5714px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · x | 359.7 | 448.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · y | 288.3 | 404.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · width | 144.7 | 282.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · height | 40 | 28 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · color | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · size | 40px | 28px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · line height | 40px | 28px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 2 · value · tracking | -0.8px | -0.56px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · metric | Opened | Scheduled | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · display | 58% | 0 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · order | Label above value | Value above label | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · label to value gap | 10px | 4px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · left divider | 1px solid rgba(255, 255, 255, 0.07) | None · 12px gutter | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · x | 530.3 | 758.5 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · y | 256 | 392.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · width | 197.7 | 314.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · height | 110.3 | 74.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · fill | rgba(0, 0, 0, 0) | rgb(22, 26, 31) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · padding | 2px 26px | 12px 16px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · x | 557.3 | 774.5 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · y | 258 | 436.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · width | 144.7 | 282.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · height | 20.3 | 18.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · color | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · size | 14px | 13px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · label · line height | 20.3px | 18.5714px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · x | 557.3 | 774.5 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · y | 288.3 | 404.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · width | 144.7 | 282.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · height | 40 | 28 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · color | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · size | 40px | 28px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · line height | 40px | 28px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 3 · value · tracking | -0.8px | -0.56px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · metric | Unreachable | Drafts | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · display | 14 | 1 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · order | Label above value | Value above label | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · label to value gap | 10px | 4px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · left divider | 1px solid rgba(255, 255, 255, 0.07) | None · 12px gutter | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · x | 728 | 1084.8 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · y | 256 | 392.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · width | 197.7 | 314.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · height | 110.3 | 74.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · fill | rgba(0, 0, 0, 0) | rgb(22, 26, 31) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · padding | 2px 26px | 12px 16px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · x | 755 | 1100.8 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · y | 258 | 436.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · width | 144.7 | 282.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · height | 20.3 | 18.6 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · color | rgb(138, 145, 158) | rgb(177, 183, 194) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · size | 14px | 13px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · label · line height | 20.3px | 18.5714px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · x | 755 | 1100.8 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · y | 288.3 | 404.9 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · width | 144.7 | 282.3 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · height | 40 | 28 | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · color | rgb(255, 165, 82) | rgb(238, 240, 244) | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · size | 40px | 28px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · line height | 40px | 28px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Stat 4 · value · tracking | -0.8px | -0.56px | shots/messages-dark-pair.png | drift | T-1040 |
+| messages | Sent window | 30 days | Sent status on loaded rows | shots/messages-dark-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` |
+| messages | Email volume | 412 emails | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` and `deliveryTotalsResult.sent` |
+| messages | Distinct audience | 168 people | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `recipientHistoryResult.items[].personId` across sent messages |
+| messages | Delivery rate | 97% | Absent from summary | shots/messages-dark-pair.png | wiring-only | T-1040 · `historyItem.delivered` and reachable |
+| messages | Bounce badge | 6 bounced under Delivered | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `deliveryTotalsResult.bounced` |
+| messages | Bounce marker | Red dot | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `deliveryTotalsResult.bounced` |
+| messages | Open rate | 58% | Absent from summary | shots/messages-dark-pair.png | wiring-only | T-1040 · `deliveryTotalsResult.opened` and delivered |
+| messages | Prior period delta | 6% | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` and `deliveryTotalsResult.opened` and delivered |
+| messages | Trend marker | Green up arrow | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` and `deliveryTotalsResult.opened` and delivered |
+| messages | Period caption | vs prior 30 | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `historyItem.sentAt` and `countsAsSent` and `deliveryTotalsResult.opened` and delivered |
+| messages | Unreachable count | 14 | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `listPeopleRequest` · visible live people with empty `contactFields.email` |
+| messages | Unreachable caption | people with no email | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `listPeopleRequest` · visible live people with empty `contactFields.email` |
+| messages | Resend panel | Resend unread invitation · 424.3 × 185.6 at (974.7, 218.3) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Resend header | Resend Sent 2 days ago · 376.3 × 32 at (998.7, 240.3) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Resend pill | Resend · 96.1 × 32 at (998.7, 240.3) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Mail icon | hgi-stroke hgi-mail-01 · 15 × 15 at (1012.7, 248.8) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Elapsed time | Sent 2 days ago · 95.8 × 18.8 at (1279.3, 246.9) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `historyItem.sentAt` |
+| messages | Audience row | 27 unopened invitations · 376.3 × 45.6 at (998.7, 286.3) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Unopened count | 27 · 47.1 × 45.6 at (998.7, 286.3) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Audience description | people got the Vision meeting #12 invite but did not open it · 210 × 40.6 at (1061.8, 291.3) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Footer | Review resend · 376.3 × 50 at (998.7, 331.9) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Review resend button | Review resend · 136.3 × 34 at (998.7, 347.9) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Arrow icon | hgi-stroke hgi-arrow-right-01 · 16 × 16 at (1107, 356.9) | No summary panel · review inside sent detail | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` and Review follow-up |
+| messages | Resend panel · fill | rgb(178, 210, 222) | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` |
+| messages | Resend panel · shadow | rgba(0, 0, 0, 0.6) 0px 18px 36px -24px | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` |
+| messages | Resend panel · padding | 22px 24px | Absent | shots/messages-dark-pair.png | wiring-only | T-1040 · `resendCandidatesResult` |
 | messages | Sent table | Wide left column | 340px history list | shots/messages-light-pair.png | drift | T-1040 |
 | messages | Delivery bars | Inline multi-color tracks | Absent in list | shots/messages-light-pair.png | wiring-only | T-1040 · communication delivery totals |
 | messages | Editor | Inline at right | Choose a message placeholder then separate workflow | shots/messages-light-pair.png | drift | T-1040 |
