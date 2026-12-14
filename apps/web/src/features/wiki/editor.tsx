@@ -176,6 +176,14 @@ function TextFields({
 	focusRequest: number;
 	onChange: (block: EditorBlock) => void;
 }) {
+	const typography =
+		block.kind === "heading"
+			? block.level === 3
+				? "font-title text-[19px] leading-tight text-ink"
+				: "font-display text-[26px] leading-tight text-ink"
+			: index === 0
+				? "text-[18px] leading-[1.7] text-ink"
+				: "text-base leading-[1.7]";
 	const focusText = useFocusRequest<HTMLTextAreaElement>(focusRequest);
 	return (
 		<>
@@ -186,7 +194,7 @@ function TextFields({
 				error={error}
 			>
 				<Textarea
-					className={`[field-sizing:content] ${compact ? "lg:min-h-0 lg:py-0 lg:disabled:bg-surface lg:resize-none lg:scroll-mt-44" : ""} min-h-12 bg-surface px-0 py-1 text-ink-2 shadow-none focus-visible:bg-surface-raised ${block.kind === "heading" ? (block.level === 3 ? "font-title text-[19px] leading-tight text-ink" : "font-display text-[26px] leading-tight text-ink") : index === 0 ? "text-[18px] leading-[1.7] text-ink" : "text-base leading-[1.7]"}`}
+					className={`[field-sizing:content] ${compact ? "lg:min-h-0 lg:py-0 lg:disabled:bg-surface lg:resize-none lg:scroll-mt-44" : ""} min-h-12 bg-surface px-0 py-1 text-ink-2 shadow-none focus-visible:bg-surface-raised ${typography}`}
 					ref={focusText}
 					value={block.text}
 					rows={block.kind === "paragraph" || block.kind === "list" ? 5 : 2}
@@ -218,7 +226,8 @@ export function BlockList({
 		0,
 		rows.findIndex((row) => row.key === current),
 	);
-	const controls = (index: number, toolbar: boolean) => {
+	const controls = (index: number, body?: ReactNode) => {
+		const toolbar = body === undefined;
 		const row = rows[index];
 		if (!row) return null;
 		const { block, key } = row;
@@ -226,7 +235,10 @@ export function BlockList({
 		return (
 			<>
 				{block.kind === "fixed" ? null : (
-					<Field className={toolbar ? "w-44 [&>label]:sr-only" : undefined} label={`Block ${index + 1} type`}>
+					<Field
+						className={toolbar ? "w-44 [&>label]:sr-only" : title ? "lg:hidden" : undefined}
+						label={`Block ${index + 1} type`}
+					>
 						<Select
 							className={toolbar ? "h-9 bg-transparent shadow-none" : undefined}
 							options={KINDS}
@@ -235,7 +247,8 @@ export function BlockList({
 						/>
 					</Field>
 				)}
-				<div className={toolbar ? "flex flex-wrap gap-2" : "order-last flex flex-wrap gap-2"}>
+				{body}
+				<div className={!toolbar && title ? "flex flex-wrap gap-2 lg:hidden" : "flex flex-wrap gap-2"}>
 					<Button
 						type="button"
 						variant="ghost"
@@ -279,7 +292,7 @@ export function BlockList({
 						<span aria-hidden className="px-2 text-sm font-medium">
 							Block {active + 1}
 						</span>
-						{controls(active, true)}
+						{controls(active)}
 					</fieldset>
 					<h2 className="font-display text-[38px] leading-[1.12] tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
 						{title}
@@ -301,26 +314,28 @@ export function BlockList({
 							<legend className={title ? "text-sm font-medium text-ink lg:sr-only" : "text-sm font-medium text-ink"}>
 								Block {index + 1}
 							</legend>
-							<div className={title ? "contents lg:hidden" : "contents"}>{controls(index, false)}</div>
-							{row.block.kind === "fixed" ? (
-								<div tabIndex={title ? 0 : undefined}>
-									<FixedView block={row.block.block} />
-								</div>
-							) : (
-								<TextFields
-									compact={Boolean(title)}
-									block={row.block}
-									index={index}
-									error={
-										error &&
-										!row.block.text.trim() &&
-										rows.findIndex((item) => item.block.kind !== "fixed" && !item.block.text.trim()) === index
-											? error
-											: undefined
-									}
-									focusRequest={doc.focus?.key === row.key ? doc.focus.n : 0}
-									onChange={(block) => dispatch({ type: "update", key: row.key, block })}
-								/>
+							{controls(
+								index,
+								row.block.kind === "fixed" ? (
+									<div tabIndex={title ? 0 : undefined}>
+										<FixedView block={row.block.block} />
+									</div>
+								) : (
+									<TextFields
+										compact={Boolean(title)}
+										block={row.block}
+										index={index}
+										error={
+											error &&
+											!row.block.text.trim() &&
+											rows.findIndex((item) => item.block.kind !== "fixed" && !item.block.text.trim()) === index
+												? error
+												: undefined
+										}
+										focusRequest={doc.focus?.key === row.key ? doc.focus.n : 0}
+										onChange={(block) => dispatch({ type: "update", key: row.key, block })}
+									/>
+								),
 							)}
 						</fieldset>
 					</li>
@@ -501,7 +516,13 @@ export function WikiEditor({
 						</span>
 					}
 					actions={
-						<Button type="button" variant="primary" disabled={locked} onClick={openPublish}>
+						<Button
+							type="button"
+							variant="primary"
+							className={confirm ? "disabled:opacity-100" : undefined}
+							disabled={locked}
+							onClick={openPublish}
+						>
 							Review and publish
 						</Button>
 					}
@@ -527,7 +548,7 @@ export function WikiEditor({
 						</div>
 					</div>
 					<aside className="contents lg:sticky lg:top-24 lg:flex lg:h-[calc(100dvh-116px)] lg:min-h-80 lg:flex-col lg:gap-4">
-						<div className="min-w-0 rounded-card bg-surface px-[22px] py-5 shadow-card lg:flex-1 lg:overflow-y-auto">
+						<div className="min-w-0 rounded-card bg-surface px-[22px] py-5 shadow-card lg:flex-1 lg:overflow-y-auto lg:[&_div:has(>input:not(:focus))]:bg-surface lg:[&_textarea:not(:focus)]:bg-surface">
 							<StepsEditor sidebar view={steps} state={stepList} disabled={locked} />
 						</div>
 						<div className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface px-[22px] py-5 shadow-card lg:static lg:order-first lg:gap-4">
@@ -568,7 +589,7 @@ export function WikiEditor({
 						}
 						closable={!saving}
 					/>
-					<DialogBody className={hiding ? undefined : "flex flex-col gap-6 pt-6 pb-8"}>
+					<DialogBody className={hiding ? undefined : "flex flex-col gap-6 pt-7 pb-8"}>
 						{hiding ? (
 							<p className="my-1.5 text-sm font-medium text-ink">You can publish this source again later.</p>
 						) : null}
@@ -584,7 +605,7 @@ export function WikiEditor({
 							))}
 						</ul>
 						{hiding ? null : (
-							<div className="flex flex-col gap-2">
+							<div className="flex flex-col gap-4">
 								<p className="text-sm font-medium text-ink">{steps.organizationName}</p>
 								<p>Readers of this wiki will see this version.</p>
 								<p>Your list goes live when you publish this article.</p>

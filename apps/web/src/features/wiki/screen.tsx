@@ -41,7 +41,7 @@ import {
 	WikiSearchButton,
 } from "./client.tsx";
 import { FixedFrame } from "../../components/frame/FixedFrame.tsx";
-import { FRAME, SOURCE_BAR_GAP } from "./layout.ts";
+import { ARTICLE_HEADER, FRAME, SOURCE_BAR_GAP } from "./layout.ts";
 import { WikiEditor } from "./editor.tsx";
 import { ReadOnlySteps } from "./steps-editor.tsx";
 import { ArticleFeedback } from "./feedback.tsx";
@@ -244,7 +244,7 @@ function WikiPage({ data, source, backdrop = false }: ScreenProps & { backdrop?:
 	const header = (
 		<PageHeader
 			title={title}
-			className={article ? "min-[1280px]:[&>div>p]:leading-5" : undefined}
+			className={article ? ARTICLE_HEADER : undefined}
 			size={data.editing ? "default" : "xl"}
 			breadcrumb={breadcrumb}
 			subtitle={
