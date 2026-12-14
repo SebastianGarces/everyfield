@@ -32,6 +32,7 @@ const LETTER = { width: 612, height: 792 };
 const FORMATS = ["pdf", "docx"] as const;
 
 export function OwnDocument({
+	sidebar,
 	heading,
 	saved,
 	canEdit,
@@ -40,6 +41,7 @@ export function OwnDocument({
 	onView,
 	children,
 }: {
+	sidebar: ReactNode;
 	heading: ReactNode;
 	saved: { id: string; title: string; revision: string } | null;
 	canEdit: boolean;
@@ -50,76 +52,78 @@ export function OwnDocument({
 }) {
 	const shown = saved ? view : "text";
 	return (
-		<>
-			{!saved ? (
-				heading
-			) : (
-				<div className="flex flex-wrap items-center justify-end gap-3">
-					<div className="mr-auto">{heading}</div>
-
-					<div className="flex flex-wrap items-center gap-2">
-						<Menu>
-							<MenuTrigger asChild>
-								<Button
-									variant="secondary"
-									size="sm"
-									icon={shown === "preview" ? ViewIcon : canEdit ? Edit02Icon : File02Icon}
-								>
-									Document view
-								</Button>
-							</MenuTrigger>
-							<MenuContent align="start">
-								<MenuItem icon={Clock01Icon} onSelect={() => onView("history")}>
-									Version history
-								</MenuItem>
-								<MenuItem icon={ViewIcon} onSelect={() => onView("preview")}>
-									Preview
-								</MenuItem>
-								<MenuItem icon={canEdit ? Edit02Icon : File02Icon} onSelect={() => onView("text")}>
-									{canEdit ? "Edit" : "Read"}
-								</MenuItem>
-							</MenuContent>
-						</Menu>
-						{shown === "history" ? null : <OwnDownloads documentId={saved.id} version={null} />}
-					</div>
-					{unsaved ? (
-						<p role="status" className="text-sm text-text-2 text-pretty">
-							Preview, downloads and version history use your last saved version. Your unsaved edits are not in them.
-						</p>
-					) : null}
-				</div>
-			)}
-			{saved && shown === "preview" ? (
-				<section aria-label="Preview" className="w-full max-w-[816px] self-center">
-					<ChurchPdf
-						key={saved.revision}
-						canRetry
-						title={saved.title}
-						src={ownFileHref(saved.id, "pdf")}
-						page={LETTER}
-					/>
-				</section>
-			) : null}
-			{saved && shown === "history" ? (
-				<Dialog
-					open
-					onOpenChange={(open) => {
-						if (!open) onView("text");
-					}}
-				>
-					<DialogContent
-						size="settings"
-						className="right-3 left-auto h-[calc(100dvh-24px)] max-w-[1000px] translate-x-0 bg-surface"
+		<div className="grid items-start gap-5 lg:mt-[50px] lg:grid-cols-[340px_minmax(0,1fr)]">
+			<div className="col-span-full flex min-h-9 flex-wrap items-center gap-3">
+				{heading}
+				{saved ? (
+					<>
+						<div className="ml-auto flex flex-wrap items-center gap-2">
+							<Menu>
+								<MenuTrigger asChild>
+									<Button
+										variant="secondary"
+										size="sm"
+										icon={shown === "preview" ? ViewIcon : canEdit ? Edit02Icon : File02Icon}
+									>
+										Document view
+									</Button>
+								</MenuTrigger>
+								<MenuContent align="start">
+									<MenuItem icon={Clock01Icon} onSelect={() => onView("history")}>
+										Version history
+									</MenuItem>
+									<MenuItem icon={ViewIcon} onSelect={() => onView("preview")}>
+										Preview
+									</MenuItem>
+									<MenuItem icon={canEdit ? Edit02Icon : File02Icon} onSelect={() => onView("text")}>
+										{canEdit ? "Edit" : "Read"}
+									</MenuItem>
+								</MenuContent>
+							</Menu>
+							{shown === "history" ? null : <OwnDownloads documentId={saved.id} version={null} />}
+						</div>
+						{unsaved ? (
+							<p role="status" className="text-sm text-text-2 text-pretty">
+								Preview, downloads and version history use your last saved version. Your unsaved edits are not in them.
+							</p>
+						) : null}
+					</>
+				) : null}
+			</div>
+			{sidebar}
+			<div className="flex min-w-0 flex-col gap-4 max-lg:row-start-2">
+				{saved && shown === "preview" ? (
+					<section aria-label="Preview" className="w-full max-w-[816px] self-center">
+						<ChurchPdf
+							key={saved.revision}
+							canRetry
+							title={saved.title}
+							src={ownFileHref(saved.id, "pdf")}
+							page={LETTER}
+						/>
+					</section>
+				) : null}
+				{saved && shown === "history" ? (
+					<Dialog
+						open
+						onOpenChange={(open) => {
+							if (!open) onView("text");
+						}}
 					>
-						<DialogHeader title="Version history" description={saved.title} />
-						<DialogBody className="px-0 pb-0">
-							<OwnVersions key={saved.revision} documentId={saved.id} />
-						</DialogBody>
-					</DialogContent>
-				</Dialog>
-			) : null}
-			<div className={shown !== "preview" ? "flex flex-col gap-3" : "hidden"}>{children}</div>
-		</>
+						<DialogContent
+							size="settings"
+							className="right-3 left-auto h-[calc(100dvh-24px)] max-w-[1000px] translate-x-0 bg-surface"
+						>
+							<DialogHeader title="Version history" description={saved.title} />
+							<DialogBody className="px-0 pb-0">
+								<OwnVersions key={saved.revision} documentId={saved.id} />
+							</DialogBody>
+						</DialogContent>
+					</Dialog>
+				) : null}
+				<div className={shown !== "preview" ? "flex flex-col gap-3" : "hidden"}>{children}</div>
+			</div>
+		</div>
 	);
 }
 

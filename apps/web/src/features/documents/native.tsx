@@ -74,7 +74,7 @@ export function WrittenSidebar({ scope, saved, canCreate }: { scope: Scope; save
 		<aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
 			<Card
 				size="sm"
-				className="gap-3 px-3.5 pt-[18px] lg:max-h-[calc(100dvh-114px)] lg:overflow-y-auto lg:[scrollbar-gutter:stable]"
+				className="gap-3 px-3.5 pt-[18px] lg:h-[calc(100dvh-114px)] lg:overflow-y-auto lg:[scrollbar-gutter:stable]"
 			>
 				<div className="flex flex-wrap items-center justify-between gap-2 px-1">
 					<h2 className="font-title text-title-sm text-ink">Documents</h2>

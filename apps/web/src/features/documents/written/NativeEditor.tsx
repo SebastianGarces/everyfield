@@ -180,12 +180,36 @@ export default function NativeEditor({
 	const conflict = phase.kind === "failed" && phase.conflict;
 	return (
 		<EditorContext.Provider value={editorContext}>
-			<WrittenSidebar scope={scope} saved={saved} canCreate={canCreate} />
-			<div className="flex min-w-0 flex-col gap-3 max-lg:row-start-1" {...leaveHoldMark(changed)}>
+			<div {...leaveHoldMark(changed)}>
 				<OwnDocument
+					sidebar={<WrittenSidebar scope={scope} saved={saved} canCreate={canCreate} />}
 					heading={
 						<>
 							<h2 className="sr-only">{title.trim() || (saved.id ? saved.title : "New document")}</h2>
+							{conflict ? (
+								<p
+									role="status"
+									aria-live="polite"
+									className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+								>
+									<span className="text-magenta-600 text-pretty">Not saved. {phase.reason}</span>
+									<Button variant="outline" size="sm" icon={Refresh01Icon} onClick={reload}>
+										Discard my edits and reload
+									</Button>
+								</p>
+							) : saved.id || status.kind !== "saved" ? (
+								<SaveStatusText
+									status={status}
+									revision={scope === "account" ? null : saved.revision}
+									accepted={null}
+									onRetry={() => void save()}
+								/>
+							) : (
+								<p role="status" className="text-sm text-text-2">
+									New document. Nothing is saved yet.
+								</p>
+							)}
+
 							{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
 						</>
 					}
@@ -204,36 +228,13 @@ export default function NativeEditor({
 						</div>
 					) : null}
 					<div className="flex min-h-10 w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
-						{conflict ? (
-							<p
-								role="status"
-								aria-live="polite"
-								className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm"
-							>
-								<span className="text-magenta-600 text-pretty">Not saved. {phase.reason}</span>
-								<Button variant="outline" size="sm" icon={Refresh01Icon} onClick={reload}>
-									Discard my edits and reload
-								</Button>
-							</p>
-						) : saved.id || status.kind !== "saved" ? (
-							<SaveStatusText
-								status={status}
-								revision={scope === "account" ? null : saved.revision}
-								accepted={null}
-								onRetry={() => void save()}
-							/>
-						) : (
-							<p role="status" className="text-sm text-text-2">
-								New document. Nothing is saved yet.
-							</p>
-						)}
 						{changed && saved.id ? (
 							<p className="max-w-sm text-sm leading-5 text-text-2">
 								Save your edits before you import a file or use this document as core values.
 							</p>
 						) : null}
 						<form
-							className="flex flex-wrap items-center gap-2"
+							className="ml-auto flex flex-wrap items-center gap-2"
 							{...shortcutMark(SAVE_SHORTCUT)}
 							onSubmit={(event) => {
 								event.preventDefault();
