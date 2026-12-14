@@ -121,7 +121,9 @@ export function MemberStart({ frame }: { frame: Pick<OverviewFrame, "plantName" 
 				Your Member seat lets you work on your own tasks and read the rest of the church.
 			</InsightText>
 			<InsightTop className="order-first">
-				<InsightPill icon={Plant01Icon}>What you can do here</InsightPill>
+				<h3 className="flex font-sans tracking-normal">
+					<InsightPill icon={Plant01Icon}>What you can do here</InsightPill>
+				</h3>
 			</InsightTop>
 			<div className="mt-6 border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5">
 				<List>
