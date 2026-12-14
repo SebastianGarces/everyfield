@@ -461,7 +461,7 @@ export function WikiEditor({
 				</div>
 				<aside className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card lg:top-24 lg:bottom-auto">
 					<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
-					<p role="status" className="empty:hidden text-sm text-text-2">
+					<p role="status" className="empty:sr-only text-sm text-text-2">
 						{notice.status}
 					</p>
 					<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>

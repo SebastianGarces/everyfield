@@ -8,5 +8,4 @@ export const GRID_FIXED =
 export const RAIL_FIXED =
 	"hidden min-[1280px]:block min-[1280px]:min-h-0 min-[1280px]:overflow-y-auto min-[1280px]:pb-6";
 export const RAIL_TOC_PAD = "min-[1280px]:space-y-5";
-export const ARTICLE_FIXED =
-	"min-w-0 min-[1280px]:min-h-0 min-[1280px]:overflow-y-auto min-[1280px]:pb-6";
+export const ARTICLE_FIXED = "min-w-0 min-[1280px]:min-h-0 min-[1280px]:overflow-y-auto min-[1280px]:pb-6";

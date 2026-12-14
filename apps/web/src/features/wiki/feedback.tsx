@@ -70,7 +70,7 @@ export function ArticleFeedback({ articleId, vote }: { articleId: string; vote: 
 					Unhelpful
 				</Button>
 			</div>
-			<p role="status" className="basis-full text-sm text-text-2 empty:hidden">
+			<p role="status" className="basis-full text-sm text-text-2 empty:sr-only">
 				{message}
 			</p>
 		</section>
