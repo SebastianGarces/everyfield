@@ -180,8 +180,7 @@ export function Input({ icon, trailing, invalid, boxClassName, className, id, ..
 				className={cn(
 					inputBox,
 					isInvalid && inputInvalid,
-					"has-[input:focus]:shadow-control-focus",
-					props.disabled && "opacity-60",
+					"has-[input:focus]:shadow-control-focus has-[input:disabled]:opacity-60",
 					sizing.box,
 				)}
 			>
