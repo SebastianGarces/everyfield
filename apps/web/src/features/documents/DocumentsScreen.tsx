@@ -1,6 +1,13 @@
 "use client";
 
-import { Clock01Icon, Download01Icon, File02Icon, Folder01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import {
+	Clock01Icon,
+	Download01Icon,
+	File02Icon,
+	Folder01Icon,
+	Search01Icon,
+	ViewIcon,
+} from "@hugeicons/core-free-icons";
 import {
 	Button,
 	Card,
@@ -16,7 +23,7 @@ import {
 	StatePanel,
 } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
-import { cn } from "@everyfield/ui/foundations";
+import { cn, Icon } from "@everyfield/ui/foundations";
 import { MERGE_VALUE_MAX } from "@everyfield/contracts/documents";
 import { startTransition, useActionState, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { addressHash, fullAddress, writeAddress, useAddress } from "../../components/location.ts";
@@ -59,7 +66,7 @@ import {
 	type Resolved,
 	type Template,
 } from "./model.ts";
-import { MyDocuments, NativeDocuments } from "./native.tsx";
+import { MyDocuments, NativeDocuments, WrittenLink } from "./native.tsx";
 import { SavedHistory, savedDocuments } from "./saved.tsx";
 import { READ_FAILED, READ_FAILED_ICON } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -198,6 +205,7 @@ function openingRequest(
 const choicesOf = (reply: DocumentOutcome<MeetingChoices> | ReadFailure | undefined) =>
 	reply?.status === "ok" ? reply.value : null;
 
+const FORMAT_TAG = "h-5 px-1.5 text-xs font-bold";
 const PANEL_ID = "selected-template";
 
 const showPanel = (panel: HTMLElement | null) => {
@@ -452,17 +460,23 @@ export function DocumentsScreen({
 		<>
 			<PageHeader
 				size="xl"
+				className={written === "church" && !canEdit ? "lg:pt-3.5" : undefined}
 				title="Documents"
 				subtitle="Print-ready templates from the Playbook, filled in with your church's details."
 				actions={
 					<>
 						{written === "church" ? (
-							<Button variant="secondary" icon={Folder01Icon} asChild>
-								<IntentLink href="/documents/church">Church documents</IntentLink>
+							<Button variant="ghost" asChild>
+								<IntentLink href="/documents/church">
+									<Icon icon={Folder01Icon} size={18} />
+									Church documents
+								</IntentLink>
 							</Button>
 						) : null}
-						<Button variant="secondary" icon={Clock01Icon} asChild>
+						{written ? <WrittenLink written={written} /> : null}
+						<Button variant="secondary" asChild>
 							<a href="#saved" data-scroll="instant">
+								<Icon icon={Clock01Icon} size={18} />
 								History
 							</a>
 						</Button>
@@ -470,34 +484,36 @@ export function DocumentsScreen({
 				}
 			/>
 			{mine ? <MyDocuments initial={mine} /> : null}
+			<div className="flex flex-wrap items-center justify-between gap-3 mb-[18px]">
+				<SegmentedControl
+					wrap
+					className="w-fit"
+					label="Category"
+					value={query.category}
+					onValueChange={(next) => navigate({ category: next })}
+					options={CATEGORIES.map((item) => ({
+						value: item.value,
+						label: item.value === "all" ? item.label + " " + templates.length : item.label,
+					}))}
+				/>
+				<div className="w-full sm:w-[280px]">
+					<SearchInput
+						aria-label="Search templates"
+						placeholder="Search templates"
+						value={query.q}
+						maxLength={80}
+						onChange={(event) => navigate({ q: event.target.value })}
+					/>
+				</div>
+			</div>
 			<section
 				aria-labelledby="templates-heading"
-				className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(420px,500px)]"
+				className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]"
 			>
 				<h2 id="templates-heading" className="sr-only">
 					Templates
 				</h2>
 				<div className="flex min-w-0 flex-col gap-4">
-					<div className="flex flex-col gap-3">
-						<SegmentedControl
-							wrap
-							label="Category"
-							value={query.category}
-							onValueChange={(next) => navigate({ category: next })}
-							options={CATEGORIES.map((item) => ({
-								value: item.value,
-								label: item.label,
-								count: item.value === "all" ? templates.length : undefined,
-							}))}
-						/>
-						<SearchInput
-							aria-label="Search templates"
-							placeholder="Search templates"
-							value={query.q}
-							maxLength={80}
-							onChange={(event) => navigate({ q: event.target.value })}
-						/>
-					</div>
 					{searchEmpty ? (
 						<Card>
 							<EmptyState
@@ -547,25 +563,18 @@ export function DocumentsScreen({
 							</EmptyState>
 						</Card>
 					) : (
-						<div role="group" aria-label="Templates" className="grid gap-4 sm:grid-cols-2">
+						<div role="group" aria-label="Templates" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 							{filtered.map((template) => {
 								const pressed = template.id === selected?.id;
 								const phase = phaseText(template.phase);
-								const thumbnailKey = renderKey({
-									templateId: template.id,
-									version,
-									format: "pdf",
-									overrides: {},
-									church,
-								});
 								return (
-									<div
+									<Card
 										key={template.id}
+										size="sm"
 										className={cn(
-											"relative flex min-h-11 flex-col gap-3 rounded-card bg-surface-raised p-3 text-left",
-											"transition-shadow duration-150 hover:bg-surface",
-											pressed ? "shadow-[0_0_0_2px_var(--ef-ink)]" : "shadow-[0_0_0_1px_var(--ef-line)]",
-											"has-[:focus-visible]:shadow-[0_0_0_2px_var(--ef-ink),0_0_0_5px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
+											"gap-3 transition-shadow hover:shadow-md",
+											pressed && "ring-2 ring-ink",
+											"has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus",
 										)}
 									>
 										<button
@@ -574,27 +583,31 @@ export function DocumentsScreen({
 											aria-labelledby={`template-${template.id}-name`}
 											aria-describedby={`template-${template.id}-meta`}
 											onClick={() => select(template.id)}
-											className="flex flex-col items-stretch gap-3 text-left outline-none after:absolute after:inset-0 after:content-['']"
+											className="min-w-0 flex flex-col items-stretch gap-3 text-left outline-none after:absolute after:inset-0"
 										>
-											<Thumbnail key={thumbnailKey} template={template} renderKey={thumbnailKey} enabled={canPreview} />
-											<span id={`template-${template.id}-name`} className="px-2 font-medium text-ink">
-												{template.name}
+											<Thumbnail template={template} />
+											<span className="min-w-0 flex flex-col">
+												<span
+													id={`template-${template.id}-meta`}
+													className="flex flex-wrap items-center justify-between gap-1 text-xs text-text-3"
+												>
+													<span>
+														{categoryLabel(template.category)}
+														{phase ? ` · ${phase}` : ""}
+													</span>
+													{template.formats.map((item) => (
+														<Tag key={item} className={FORMAT_TAG} tone={item === "pdf" ? "magenta" : "blue"}>
+															{FORMAT_LABEL[item]}
+														</Tag>
+													))}
+												</span>
+												<span id={`template-${template.id}-name`} className="mt-1.5 text-md font-semibold text-ink">
+													{template.name}
+												</span>
+												<span className="mt-2 line-clamp-2 text-sm text-text-2">{template.description}</span>
 											</span>
 										</button>
-										<span className="flex flex-col items-start gap-2 px-2 pb-2">
-											<span id={`template-${template.id}-meta`} className="text-xs text-text-3">
-												{categoryLabel(template.category)}
-												{phase ? ` · ${phase}` : ""}
-											</span>
-											<span className="flex flex-wrap gap-1.5">
-												{template.formats.map((item) => (
-													<Tag key={item}>{FORMAT_LABEL[item]}</Tag>
-												))}
-												{template.fillable ? <Tag tone="green">Fillable</Tag> : null}
-											</span>
-											<span className="line-clamp-3 text-sm text-text-2">{template.description}</span>
-										</span>
-									</div>
+									</Card>
 								);
 							})}
 						</div>
@@ -603,7 +616,7 @@ export function DocumentsScreen({
 				<aside
 					ref={landWhenLinked}
 					id={PANEL_ID}
-					className="scroll-mt-20 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto"
+					className="scroll-mt-20 min-w-0 lg:sticky lg:top-[min(100px,calc(100dvh-955px-5rem))]"
 				>
 					<Card className="gap-4">
 						{selected && activeFormat ? (
@@ -645,9 +658,9 @@ export function DocumentsScreen({
 							</EmptyState>
 						)}
 					</Card>
+					<SavedHistory enabled={canPreview} />
 				</aside>
 			</section>
-			<SavedHistory enabled={canPreview} />
 			{written ? <NativeDocuments written={written} canEdit={canEdit} /> : null}
 		</>
 	);
@@ -707,18 +720,39 @@ function TemplatePanel({
 	onCreate: () => void;
 }) {
 	return (
-		<div className="flex flex-col gap-4">
-			<h2 className="font-title text-title-sm leading-[1.2] tracking-[-0.02em] text-ink text-balance">
-				{template.name}
-			</h2>
-			<div className="flex flex-wrap items-center gap-2">
-				<Tag>{FORMAT_LABEL[format]}</Tag>
-				{template.fillable ? <Tag tone="green">Fillable</Tag> : null}
+		<div className={cn("flex flex-col gap-4", format === "pdf" && canPreview && "lg:min-h-[545px]")}>
+			<div className="flex min-h-[54px] flex-col justify-between gap-1">
+				<div className="flex items-start justify-between gap-2">
+					<h2 className="min-w-0 font-title text-title-sm leading-[1.2] tracking-[-0.02em] text-ink wrap-anywhere">
+						{template.name}
+					</h2>
+					<Tag className={FORMAT_TAG} tone={format === "pdf" ? "magenta" : "blue"}>
+						{FORMAT_LABEL[format]}
+					</Tag>
+				</div>
+				<div className="flex flex-wrap items-center justify-between gap-1">
+					<p className="text-sm text-text-3">
+						{[categoryLabel(template.category), phaseText(template.phase)].filter(Boolean).join(" · ")}
+					</p>
+					{template.fillable ? (
+						<Tag className={FORMAT_TAG} tone="green">
+							Fillable
+						</Tag>
+					) : null}
+				</div>
 			</div>
 			{format === "pdf" && template.pageSize ? (
 				<div className="flex flex-col gap-2">
 					{preview.kind === "pdf" ? (
-						<PdfPreview key={preview.key} title={template.name} pageSize={template.pageSize} bytes={preview.bytes} />
+						<div className="grid min-h-[180px] place-items-center bg-surface-2 py-3">
+							<PdfPreview
+								compact
+								key={preview.key}
+								title={template.name}
+								pageSize={template.pageSize}
+								bytes={preview.bytes}
+							/>
+						</div>
 					) : preview.kind === "message" ? (
 						<StatePanel
 							tone="error"
@@ -739,15 +773,9 @@ function TemplatePanel({
 							<Skeleton shape="block" className="absolute inset-0 rounded-none" />
 						</div>
 					) : null}
-					{preview.kind === "pdf" && (stale || !preview.brandKit) ? (
-						<p className="text-sm text-text-2">
-							{stale ? "The fields changed. Update the preview to see them. " : ""}
-							{preview.brandKit ? "" : "No brand kit yet. Your church name stands in for a logo."}
-						</p>
-					) : null}
 				</div>
 			) : null}
-			<div className="flex flex-col gap-3">
+			<div className="mt-px flex flex-col gap-3">
 				{choices ? <MeetingPicker choices={choices} meetingId={meetingId} onMeeting={onMeeting} /> : null}
 				{formFields(template, meetingId).map((field) => {
 					const value = drafts[field.key] ?? "";
@@ -761,14 +789,17 @@ function TemplatePanel({
 								: SOURCE_LABEL.override;
 					const invalid = field.required && missing.includes(field.key);
 					return (
-						<Field
-							key={field.key}
-							label={field.label}
-							hint={shown ?? undefined}
-							error={invalid ? fieldError(field.key, field.label) : undefined}
-						>
+						<Field key={field.key} label={field.label} error={invalid ? fieldError(field.key, field.label) : undefined}>
 							<Input
 								value={value}
+								boxClassName="h-10"
+								trailing={
+									shown ? (
+										<Tag className="h-[22px] text-xs" tone="green">
+											{shown}
+										</Tag>
+									) : null
+								}
 								maxLength={MERGE_VALUE_MAX}
 								onChange={(event) => onDraft(field.key, event.target.value)}
 							/>
@@ -776,6 +807,24 @@ function TemplatePanel({
 					);
 				})}
 			</div>
+			{canPreview && make === "save" ? (
+				<Button
+					className="h-10 w-full lg:mt-5"
+					size="sm"
+					variant="outline"
+					loading={saving}
+					disabled={!ready || !canStore}
+					onClick={onSave}
+				>
+					Save for your church
+				</Button>
+			) : null}
+			{preview.kind === "pdf" && (stale || !preview.brandKit) ? (
+				<p className="text-sm text-text-2">
+					{stale ? "The fields changed. Update the preview to see them. " : ""}
+					{preview.brandKit ? "" : "No brand kit yet. Your church name stands in for a logo."}
+				</p>
+			) : null}
 			{tooLong ? (
 				<p role="status" className="text-sm font-medium text-magenta-600">
 					{MERGE_TOO_LONG}
@@ -786,18 +835,13 @@ function TemplatePanel({
 					Preview uses the church name, the pastor, and the launch date. This account has no current church seat.
 				</p>
 			)}
-			<div className="flex flex-wrap gap-2">
-				<Button variant="secondary" loading={busy} disabled={!ready} onClick={onPreview}>
+			<div className="mt-auto flex flex-wrap justify-between gap-2 pt-3">
+				<Button size="sm" variant="secondary" icon={ViewIcon} loading={busy} disabled={!ready} onClick={onPreview}>
 					{preview.kind === "pdf" ? "Update preview" : "Preview"}
 				</Button>
-				<Button variant="secondary" icon={Download01Icon} loading={busy} disabled={!ready} onClick={onDownload}>
+				<Button size="sm" variant="primary" icon={Download01Icon} loading={busy} disabled={!ready} onClick={onDownload}>
 					Download {FORMAT_LABEL[format]}
 				</Button>
-				{canPreview && make === "save" ? (
-					<Button variant="primary" loading={saving} disabled={!ready || !canStore} onClick={onSave}>
-						Save for your church
-					</Button>
-				) : null}
 			</div>
 			{make === "both" ? (
 				<section aria-labelledby="make-heading" className="flex flex-col gap-3 border-t border-line pt-4">

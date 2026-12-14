@@ -50,6 +50,7 @@ const DESCRIPTION: Record<SectionKey, string> = {
 
 export type SettingsDialogProps = {
 	section: SectionKey | null;
+	seatsDescription?: string;
 	onNavigate: (section: SectionKey | null) => void;
 	hrefFor: (section: SectionKey) => string;
 	slots?: Partial<Record<SectionKey, ReactNode>>;
@@ -63,6 +64,7 @@ export function SettingsDialog({
 	onNavigate,
 	hrefFor,
 	slots = {},
+	seatsDescription,
 	pages,
 	onDeletionRequested,
 	headerActions,
@@ -93,14 +95,15 @@ export function SettingsDialog({
 	const frame = useMemo(
 		() => ({
 			requestClose: () => {
-				if (hasDirty) setConfirming(true);
+				if (shown === "seats") onNavigate(null);
+				else if (hasDirty) setConfirming(true);
 				else {
 					setShown(null);
 					onNavigate(null);
 				}
 			},
 		}),
-		[hasDirty, onNavigate],
+		[hasDirty, onNavigate, shown],
 	);
 	const { requestClose } = frame;
 	const discarded = useRef(false);
@@ -136,7 +139,7 @@ export function SettingsDialog({
 	const go = (key: SectionKey) => (e: MouseEvent<HTMLAnchorElement>) => {
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 		e.preventDefault();
-		if (pages?.sections.includes(key)) openPage(key);
+		if (shown !== "seats" && pages?.sections.includes(key)) openPage(key);
 		else if (key !== shown) onNavigate(key);
 	};
 
@@ -210,15 +213,19 @@ export function SettingsDialog({
 							</p>
 						</nav>
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-							<DialogHeader
-								title={
-									<span className="font-display text-[26px] leading-[1.15] tracking-[-0.02em]">
-										{current ? SECTION_LABEL[current] : "Settings"}
-									</span>
-								}
-								description={allowed && current ? DESCRIPTION[current] : undefined}
-								actions={headerActions}
-							/>
+							<div className="shrink-0 app-sm:px-0.5">
+								<DialogHeader
+									title={current ? SECTION_LABEL[current] : "Settings"}
+									description={
+										allowed && current
+											? current === "seats"
+												? (seatsDescription ?? DESCRIPTION.seats)
+												: DESCRIPTION[current]
+											: undefined
+									}
+									actions={headerActions}
+								/>
+							</div>
 							{current === null ? null : allowed ? (
 								<SectionContent
 									key={current}

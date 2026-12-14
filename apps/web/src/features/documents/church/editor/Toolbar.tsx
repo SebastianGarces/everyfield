@@ -210,29 +210,50 @@ export function EditorToolbar({
 	const fields = s.fields;
 	const noFields = noConditionReason(fields);
 	const styles = church ? TEXT_STYLES : TEXT_STYLES.filter((t) => NATIVE_STYLES.has(t.style));
+	const undoRedo = (
+		<ToolbarGroup>
+			<UndoRedoButton editor={editor} action="undo" />
+			<UndoRedoButton editor={editor} action="redo" />
+		</ToolbarGroup>
+	);
 	return (
-		<Toolbar aria-label="Document formatting" data-editable={editable ? "" : undefined}>
-			<ToolbarGroup>
-				<UndoRedoButton editor={editor} action="undo" />
-				<UndoRedoButton editor={editor} action="redo" />
-			</ToolbarGroup>
-			<ToolbarSeparator />
+		<Toolbar
+			className={
+				church
+					? undefined
+					: "gap-0.5 border-b-0 pl-1.5 pr-0.5 [&_button]:px-1.5 [&_button]:text-ink-2 [&_button:not([aria-haspopup=menu])]:min-w-8"
+			}
+			aria-label="Document formatting"
+			data-editable={editable ? "" : undefined}
+		>
+			{church ? (
+				<>
+					{undoRedo}
+					<ToolbarSeparator />
+				</>
+			) : null}
 			<ToolbarGroup>
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<Button
 							type="button"
 							aria-label="Text style"
-							tooltip="Text style"
+							tooltip={church ? "Text style" : undefined}
 							disabled={s.style === null}
 							onMouseDown={(event) => event.preventDefault()}
-							className="h-9 min-w-[104px] justify-between gap-1.5 px-2"
+							className={cn("h-9 min-w-[104px] justify-between gap-1.5 px-2", !church && "min-w-[132px]")}
 						>
 							<span>{current?.label ?? "Text style"}</span>
 							<Icon icon={UnfoldMoreIcon} size={16} />
 						</Button>
 					</DropdownMenuTrigger>
-					<DropdownMenuContent portal align="start" aria-label="Text style">
+					<DropdownMenuContent
+						portal
+						align="start"
+						aria-label="Text style"
+						className={church ? undefined : "min-w-[230px] [&_[role=menuitem]]:h-9"}
+						sideOffset={church ? 4 : 6}
+					>
 						{styles.map((t) => (
 							<DropdownMenuItem
 								key={t.style}
@@ -244,8 +265,25 @@ export function EditorToolbar({
 								}}
 							>
 								{t.label}
+								{!church && s.style === t.style ? (
+									<span aria-hidden="true" className="ml-auto">
+										✓
+									</span>
+								) : null}
 							</DropdownMenuItem>
 						))}
+						{!church ? (
+							<>
+								<div role="separator" className="mx-1 my-1.5 h-px bg-line" />
+								<DropdownMenuItem
+									className={MENU_ITEM}
+									disabled={!s.insertable.divider}
+									onSelect={() => insertBlock(editor, "divider")}
+								>
+									Divider
+								</DropdownMenuItem>
+							</>
+						) : null}
 					</DropdownMenuContent>
 				</DropdownMenu>
 				{church ? (
@@ -274,7 +312,7 @@ export function EditorToolbar({
 						run={() => editor.chain().setMeta("closeHistory", true).focus().toggleMark("tag").run()}
 					/>
 				) : null}
-				<LinkPopover editor={editor} />
+				<LinkPopover editor={editor} labelled={!church} />
 			</ToolbarGroup>
 			<ToolbarSeparator />
 			<ToolbarGroup>
@@ -283,16 +321,17 @@ export function EditorToolbar({
 				<BlockquoteButton editor={editor} />
 			</ToolbarGroup>
 			<ToolbarSeparator />
-			<ToolbarGroup>
-				<Action
-					editor={editor}
-					label="Divider"
-					icon={SeparatorHorizontalIcon}
-					disabled={!s.insertable.divider}
-					run={() => insertBlock(editor, "divider")}
-				/>
-				{church ? (
-					<>
+			{church ? (
+				<>
+					<ToolbarGroup>
+						<Action
+							editor={editor}
+							label="Divider"
+							icon={SeparatorHorizontalIcon}
+							disabled={!s.insertable.divider}
+							run={() => insertBlock(editor, "divider")}
+						/>
+
 						<Action
 							editor={editor}
 							label="Spacer"
@@ -307,10 +346,12 @@ export function EditorToolbar({
 							disabled={!s.insertable.pageBreak}
 							run={() => insertBlock(editor, "pageBreak")}
 						/>
-					</>
-				) : null}
-			</ToolbarGroup>
-			<ToolbarSeparator />
+					</ToolbarGroup>
+					<ToolbarSeparator />
+				</>
+			) : (
+				undoRedo
+			)}
 			<ToolbarGroup>
 				{church ? (
 					<DropdownMenu>
@@ -438,7 +479,6 @@ export function EditorToolbar({
 								onMouseDown={(event) => event.preventDefault()}
 							>
 								{glyph(Add01Icon)}
-								<span>Insert</span>
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent portal align="start" aria-label="Insert block" collisionPadding={8}>
@@ -453,33 +493,46 @@ export function EditorToolbar({
 									{k.label}
 								</DropdownMenuItem>
 							))}
+							<DropdownMenuItem className={MENU_ITEM} disabled={!s.up} onSelect={() => moveBlock(editor, -1)}>
+								Move block up
+							</DropdownMenuItem>
+							<DropdownMenuItem className={MENU_ITEM} disabled={!s.down} onSelect={() => moveBlock(editor, 1)}>
+								Move block down
+							</DropdownMenuItem>
+							<DropdownMenuItem className={MENU_ITEM} disabled={!s.hasBlock} onSelect={() => deleteBlock(editor)}>
+								Delete block
+							</DropdownMenuItem>
 						</DropdownMenuContent>
 					</DropdownMenu>
 				)}
-				<Action
-					editor={editor}
-					label="Move block up"
-					icon={ArrowUp01Icon}
-					shortcutKeys="mod+alt+up"
-					disabled={!s.up}
-					run={() => moveBlock(editor, -1)}
-				/>
-				<Action
-					editor={editor}
-					label="Move block down"
-					icon={ArrowDown01Icon}
-					shortcutKeys="mod+alt+down"
-					disabled={!s.down}
-					run={() => moveBlock(editor, 1)}
-				/>
-				<Action
-					editor={editor}
-					label="Delete block"
-					icon={Delete02Icon}
-					shortcutKeys="mod+alt+backspace"
-					disabled={!s.hasBlock}
-					run={() => deleteBlock(editor)}
-				/>
+				{church ? (
+					<>
+						<Action
+							editor={editor}
+							label="Move block up"
+							icon={ArrowUp01Icon}
+							shortcutKeys="mod+alt+up"
+							disabled={!s.up}
+							run={() => moveBlock(editor, -1)}
+						/>
+						<Action
+							editor={editor}
+							label="Move block down"
+							icon={ArrowDown01Icon}
+							shortcutKeys="mod+alt+down"
+							disabled={!s.down}
+							run={() => moveBlock(editor, 1)}
+						/>
+						<Action
+							editor={editor}
+							label="Delete block"
+							icon={Delete02Icon}
+							shortcutKeys="mod+alt+backspace"
+							disabled={!s.hasBlock}
+							run={() => deleteBlock(editor)}
+						/>
+					</>
+				) : null}
 				{!church || s.region ? null : (
 					<WrapAction
 						editor={editor}

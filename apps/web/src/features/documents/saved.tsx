@@ -49,13 +49,18 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 	}
 
 	return (
-		<section id="saved" aria-labelledby="saved-heading" className="mt-8 scroll-mt-24">
-			<Card className="gap-4">
+		<section id="saved" aria-labelledby="saved-heading" className="mt-5 scroll-mt-24">
+			<Card className="gap-4 lg:min-h-[336px]">
 				<h2 id="saved-heading" className="font-title text-title-sm tracking-[-0.02em] text-ink">
 					Saved for your church
 				</h2>
 				{!enabled ? (
-					<EmptyState icon={Clock01Icon} title="Nothing saved for your church yet." headingLevel="h3">
+					<EmptyState
+						className="lg:py-6"
+						icon={Clock01Icon}
+						title="Nothing saved for your church yet."
+						headingLevel="h3"
+					>
 						A preview download stays on this device. It is not saved here.
 					</EmptyState>
 				) : (
@@ -86,11 +91,16 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 									{loadProblem(entries, "This is a loading problem. Nothing was changed.")}
 								</EmptyState>
 							) : entries.value.length === 0 ? (
-								<EmptyState icon={Clock01Icon} title="Nothing saved for your church yet." headingLevel="h3">
+								<EmptyState
+									className="lg:py-6"
+									icon={Clock01Icon}
+									title="Nothing saved for your church yet."
+									headingLevel="h3"
+								>
 									Save a template to keep a copy here. A preview download stays on this device.
 								</EmptyState>
 							) : (
-								<ul className="flex max-h-96 flex-col gap-2 overflow-y-auto">
+								<ul className="flex max-h-96 flex-col gap-2 overflow-y-auto lg:max-h-[228px]">
 									{entries.value.map((entry) => (
 										<li
 											key={entry.id}

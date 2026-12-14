@@ -1,6 +1,8 @@
 "use client";
 
-import { InlineAlert } from "@everyfield/ui/controls";
+import { Button as ActionButton, InlineAlert } from "@everyfield/ui/controls";
+import { posToDOMRect } from "@tiptap/core";
+import { Popover as RadixPopover } from "radix-ui";
 import * as React from "react";
 import { BUTTON_ICON } from "../styles.ts";
 
@@ -18,6 +20,7 @@ import { Separator } from "../primitives/separator.tsx";
 import { Input, InputGroup } from "../primitives/input.tsx";
 
 interface LinkMainProps {
+	labelled?: boolean;
 	url: string;
 	error?: string | null;
 	setUrl: (url: string) => void;
@@ -28,6 +31,7 @@ interface LinkMainProps {
 }
 
 export interface LinkPopoverProps extends Omit<ButtonProps, "type">, UseLinkPopoverConfig {
+	labelled?: boolean;
 	onOpenChange?: (isOpen: boolean) => void;
 }
 
@@ -50,7 +54,22 @@ const LinkButton = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className
 
 LinkButton.displayName = "LinkButton";
 
-const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, removeLink, openLink, isActive }) => {
+const LinkMain: React.FC<LinkMainProps> = ({
+	labelled,
+	url,
+	error,
+	setUrl,
+	setLink,
+	removeLink,
+	openLink,
+	isActive,
+}) => {
+	const disabled = !url && !isActive;
+	const openButton = (
+		<Button type="button" onClick={openLink} title="Open in new window" disabled={disabled}>
+			<ExternalLinkIcon className={BUTTON_ICON} />
+		</Button>
+	);
 	const handleKeyDown = (event: React.KeyboardEvent) => {
 		if (event.key === "Enter") {
 			event.preventDefault();
@@ -60,9 +79,18 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, remove
 
 	return (
 		<div className="flex flex-col gap-1.5">
-			<div className="flex items-center gap-1">
-				<InputGroup>
+			<div className={labelled ? "flex flex-wrap items-center gap-x-1 gap-y-1.5" : "flex flex-wrap items-center gap-1"}>
+				<InputGroup
+					className={
+						labelled
+							? "basis-full gap-1 px-2 bg-surface rounded-sm ring-1 ring-line-2 focus-within:ring-2 focus-within:ring-focus"
+							: undefined
+					}
+				>
+					{labelled ? <LinkIcon className="size-4 shrink-0 text-text-3" /> : null}
 					<Input
+						className={labelled ? "h-[38px] bg-transparent shadow-none" : undefined}
+						aria-label="Link"
 						type="url"
 						placeholder="Paste a link..."
 						value={url}
@@ -75,23 +103,34 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, remove
 					/>
 				</InputGroup>
 
-				<ButtonGroup orientation="horizontal">
-					<Button type="button" onClick={setLink} title="Apply link" disabled={!url && !isActive}>
-						<CornerDownLeftIcon className={BUTTON_ICON} />
-					</Button>
-				</ButtonGroup>
-
-				<Separator />
-
-				<ButtonGroup orientation="horizontal">
-					<Button type="button" onClick={openLink} title="Open in new window" disabled={!url && !isActive}>
-						<ExternalLinkIcon className={BUTTON_ICON} />
-					</Button>
-
-					<Button type="button" onClick={removeLink} title="Remove link" disabled={!url && !isActive}>
-						<TrashIcon className={BUTTON_ICON} />
-					</Button>
-				</ButtonGroup>
+				{labelled ? (
+					<>
+						{openButton}
+						<div className="flex flex-1 justify-end gap-2">
+							<ActionButton variant="ghost" size="sm" onClick={removeLink} disabled={disabled}>
+								Remove link
+							</ActionButton>
+							<ActionButton variant="primary" size="sm" onClick={setLink} disabled={disabled}>
+								Apply link
+							</ActionButton>
+						</div>
+					</>
+				) : (
+					<>
+						<ButtonGroup orientation="horizontal">
+							<Button type="button" onClick={setLink} title="Apply link" disabled={disabled}>
+								<CornerDownLeftIcon className={BUTTON_ICON} />
+							</Button>
+						</ButtonGroup>
+						<Separator />
+						<ButtonGroup orientation="horizontal">
+							{openButton}
+							<Button type="button" onClick={removeLink} title="Remove link" disabled={disabled}>
+								<TrashIcon className={BUTTON_ICON} />
+							</Button>
+						</ButtonGroup>
+					</>
+				)}
 			</div>
 			<InlineAlert className="px-1 pb-1">{error}</InlineAlert>
 		</div>
@@ -99,8 +138,20 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, remove
 };
 
 export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>(
-	({ editor: providedEditor, onOpenChange, onClick, children, ...buttonProps }, ref) => {
+	({ labelled, editor: providedEditor, onOpenChange, onClick, children, ...buttonProps }, ref) => {
 		const { editor } = useTiptapEditor(providedEditor);
+		const anchor = React.useMemo(
+			() =>
+				editor && {
+					current: {
+						getBoundingClientRect: () => {
+							const { from, to } = editor.state.selection;
+							return posToDOMRect(editor.view, from, to);
+						},
+					},
+				},
+			[editor],
+		);
 		const [isOpen, setIsOpen] = React.useState(false);
 
 		const { isVisible, canSet, isActive, url, error, setUrl, setLink, removeLink, openLink, label, Icon } =
@@ -108,24 +159,16 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 
 		const handleOnOpenChange = React.useCallback(
 			(nextIsOpen: boolean) => {
+				if (nextIsOpen && labelled) editor?.commands.scrollIntoView();
 				setIsOpen(nextIsOpen);
 				onOpenChange?.(nextIsOpen);
 			},
-			[onOpenChange],
+			[editor, labelled, onOpenChange],
 		);
 
 		const handleSetLink = React.useCallback(() => {
 			if (setLink()) setIsOpen(false);
 		}, [setLink]);
-
-		const handleClick = React.useCallback(
-			(event: React.MouseEvent<HTMLButtonElement>) => {
-				onClick?.(event);
-				if (event.defaultPrevented) return;
-				setIsOpen(!isOpen);
-			},
-			[onClick, isOpen],
-		);
 
 		if (!isVisible) {
 			return null;
@@ -133,6 +176,7 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 
 		return (
 			<Popover open={isOpen} onOpenChange={handleOnOpenChange}>
+				{labelled && anchor ? <RadixPopover.Anchor virtualRef={anchor} /> : null}
 				<PopoverTrigger asChild>
 					<LinkButton
 						disabled={!canSet}
@@ -140,7 +184,7 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 						data-disabled={!canSet || undefined}
 						aria-label={label}
 						aria-pressed={isActive}
-						onClick={handleClick}
+						onClick={onClick}
 						{...buttonProps}
 						ref={ref}
 					>
@@ -148,8 +192,14 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 					</LinkButton>
 				</PopoverTrigger>
 
-				<PopoverContent>
+				<PopoverContent
+					align={labelled ? "start" : "center"}
+					sideOffset={labelled ? 8 : 4}
+					collisionPadding={labelled ? 12 : 0}
+					className={labelled ? "w-[360px] p-2.5" : undefined}
+				>
 					<LinkMain
+						labelled={labelled}
 						url={url}
 						error={error}
 						setUrl={setUrl}

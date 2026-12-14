@@ -1,6 +1,6 @@
 import { tenantOwner } from "@everyfield/contracts/access";
 import { churchClock } from "@everyfield/contracts/common";
-import { invitationListResult, seatListResult } from "@everyfield/contracts/identity";
+import { inviteSeatRequest, invitationListResult, seatListResult } from "@everyfield/contracts/identity";
 import type { z } from "zod";
 import type { SeatsRead } from "./server";
 import { formatDay } from "../../../components/dates.ts";
@@ -187,3 +187,14 @@ export const offersFirstTask = (
 	kind: SeatsData["kind"],
 	subject: { purpose: string; role?: "admin" | "member" | null },
 ): boolean => kind === "plant" && subject.purpose === "seat" && subject.role === "member";
+
+export function freshInvite(data: SeatsData, row: PendingInvitation) {
+	if (!data.canManage || row.status !== "expired" || row.subject.purpose !== "seat") return null;
+	const { role } = row.subject;
+	return (requestKey: string) =>
+		inviteSeatRequest.parse({
+			requestKey,
+			expectedRevision: data.revision,
+			input: { workspace: data.workspace, recipientEmail: row.recipientEmail, role },
+		});
+}

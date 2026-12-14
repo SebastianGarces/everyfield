@@ -149,10 +149,13 @@ function block(node: BlockNode | ListItemNode, key: number): ReactNode {
 	}
 }
 
-export function NativeProse({ body, label }: { body: DocNode; label: string }) {
+export function NativeProse({ body, label, title }: { body: DocNode; label: string; title?: string }) {
 	return (
-		<div className="ef-sheet ef-native">
+		<div className={title ? "ef-sheet ef-native ef-revision" : "ef-sheet ef-native"}>
 			<article aria-label={label} className="ef-paper">
+				{title ? (
+					<header className="mb-4 font-display text-title-lg text-ink-fixed wrap-anywhere">{title}</header>
+				) : null}
 				<div className="ProseMirror">{(body.content ?? []).map(block)}</div>
 			</article>
 		</div>

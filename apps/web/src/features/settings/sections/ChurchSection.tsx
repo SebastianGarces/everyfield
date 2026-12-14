@@ -177,9 +177,9 @@ function ChurchForm({
 
 	return (
 		<>
-			<SectionBody>
+			<SectionBody className="pb-[26px]">
 				<SettingRow label="Name" description="Shown on every document.">
-					<Field label={<span className="sr-only">Church name</span>} error={visible.name}>
+					<Field className="[&>label]:sr-only" label="Church name" error={visible.name}>
 						<Input
 							value={draft.name}
 							onChange={(e) => set("name", e.target.value)}
@@ -189,16 +189,10 @@ function ChurchForm({
 					</Field>
 				</SettingRow>
 				<SettingRow
-					label="Lead planter"
-					description="The person who leads your church. It is a role on your team list, not a permission."
-				>
-					<LeadPlanter plant={section.plant} onSaved={reload} />
-				</SettingRow>
-				<SettingRow
 					label="Address"
 					description="All optional. City, region and country place you in Plant Intelligence. The street stays private to your church."
 				>
-					<div className="flex flex-col gap-3">
+					<div className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1">
 						<Field label="Street" error={visible.street}>
 							<Input
 								value={draft.street}
@@ -206,25 +200,23 @@ function ChurchForm({
 								autoComplete="street-address"
 							/>
 						</Field>
-						<div className="grid grid-cols-3 gap-3 max-app-sm:grid-cols-1">
-							<Field label="City" error={visible.city}>
-								<Input value={draft.city} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2" />
-							</Field>
-							<Field label="State or province" error={visible.stateProvince}>
-								<Input
-									value={draft.stateProvince}
-									onChange={(e) => set("stateProvince", e.target.value)}
-									autoComplete="address-level1"
-								/>
-							</Field>
-							<Field label="Country" error={visible.country}>
-								<Input
-									value={draft.country}
-									onChange={(e) => set("country", e.target.value)}
-									autoComplete="country-name"
-								/>
-							</Field>
-						</div>
+						<Field label="City" error={visible.city}>
+							<Input value={draft.city} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2" />
+						</Field>
+						<Field label="State or province" error={visible.stateProvince}>
+							<Input
+								value={draft.stateProvince}
+								onChange={(e) => set("stateProvince", e.target.value)}
+								autoComplete="address-level1"
+							/>
+						</Field>
+						<Field label="Country" error={visible.country}>
+							<Input
+								value={draft.country}
+								onChange={(e) => set("country", e.target.value)}
+								autoComplete="country-name"
+							/>
+						</Field>
 					</div>
 				</SettingRow>
 				<SettingRow
@@ -234,34 +226,41 @@ function ChurchForm({
 					<ReportingRegion onSaved={reload} />
 				</SettingRow>
 				<SettingRow label="About" description="Optional. A few sentences for your church page.">
-					<Field label={<span className="sr-only">About your church</span>} error={visible.description}>
+					<Field className="[&>label]:sr-only" label="About your church" error={visible.description}>
 						<Textarea
+							className="scroll-my-2"
+							onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest" })}
 							value={draft.description}
 							onChange={(e) => set("description", e.target.value)}
 							invalid={Boolean(visible.description)}
 						/>
 					</Field>
 				</SettingRow>
+				<SettingRow
+					label="Lead planter"
+					description="The person who leads your church. It is a role on your team list, not a permission."
+				>
+					<LeadPlanter plant={section.plant} onSaved={reload} />
+				</SettingRow>
 				<SettingRow label="Time zone" description="Sets due dates, reminders and the start of each week.">
-					<div className="flex flex-wrap items-center gap-3">
-						<span className="font-medium text-ink">{zoneLabel(section.values.timeZone)}</span>
-						<Button
-							size="sm"
-							variant="secondary"
-							onClick={() => {
-								setZoneSession((n) => n + 1);
-								setZoneOpen(true);
-							}}
-						>
-							Change time zone
-						</Button>
-					</div>
+					<Button
+						variant="outline"
+						aria-haspopup="dialog"
+						className="h-auto min-h-11 w-full flex-wrap justify-between px-3.5 py-2 text-left text-md whitespace-normal"
+						onClick={() => {
+							setZoneSession((n) => n + 1);
+							setZoneOpen(true);
+						}}
+					>
+						<span className="font-normal">{zoneLabel(section.values.timeZone)}</span>
+						<span className="text-sm text-ink-2">Change time zone</span>
+					</Button>
 				</SettingRow>
 				<SettingRow
 					label="Inactive after"
 					description="People with no contact get a warning badge first, then an inactive badge."
 				>
-					<div className="grid max-w-[360px] grid-cols-2 gap-3">
+					<div className="grid max-w-[360px] grid-cols-2 gap-2.5">
 						<Field label="Warning after (days)" error={visible.warningDays}>
 							<Input
 								inputMode="numeric"
@@ -341,6 +340,15 @@ function DigestControl({
 	const weekday = value.cadence === "weekly" ? value.weekday : 0;
 	return (
 		<div className="flex flex-wrap items-center gap-3">
+			{value.cadence !== "off" ? (
+				<Select
+					className="max-w-full app-sm:w-auto"
+					aria-label="Digest time"
+					options={hours}
+					value={String(value.hour)}
+					onValueChange={(v) => onChange({ ...value, hour: Number(v) })}
+				/>
+			) : null}
 			<SegmentedControl
 				label="Digest schedule"
 				value={value.cadence}
@@ -357,22 +365,14 @@ function DigestControl({
 			/>
 			{value.cadence === "weekly" ? (
 				<Select
+					className="max-w-full app-sm:w-auto"
 					aria-label="Digest day"
 					options={DAYS}
 					value={String(value.weekday)}
 					onValueChange={(v) => onChange({ ...value, weekday: Number(v) })}
 				/>
 			) : null}
-			{value.cadence !== "off" ? (
-				<Select
-					aria-label="Digest time"
-					options={hours}
-					value={String(value.hour)}
-					onValueChange={(v) => onChange({ ...value, hour: Number(v) })}
-				/>
-			) : (
-				<span className="text-sm text-text-3">No church digest is sent.</span>
-			)}
+			{value.cadence === "off" ? <span className="text-sm text-text-3">No church digest is sent.</span> : null}
 		</div>
 	);
 }

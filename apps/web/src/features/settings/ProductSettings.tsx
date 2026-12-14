@@ -78,7 +78,8 @@ export function useProductSettings(viewer: SettingsViewer | null, seedFits: bool
 	const router = useRouter();
 	const section = sectionAt(path, viewer);
 	const [underneath, setUnderneath] = useState<string | null>(null);
-	if (!section && pathOf(underneath) !== path) setUnderneath(path);
+	const page = path === "/settings/seats" ? null : path;
+	if (!section && pathOf(underneath) !== page) setUnderneath(page);
 
 	const refreshAfterClose = useRef<(() => void) | null>(null);
 	const refreshUnderneath = useCallback(() => {
