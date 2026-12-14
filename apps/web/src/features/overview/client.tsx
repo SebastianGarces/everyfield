@@ -65,7 +65,6 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 		frame.setup.setupComplete && (frame.firstWeek || frame.setup.gaps.includes("add_people"))
 			? [`Create ${frame.plantName}`, phaseText(frame.phase)]
 			: [];
-	const compact = steps.length + milestones.length > 5;
 	return (
 		<InsightCard data-finish="soft">
 			<InsightTop>
@@ -74,24 +73,17 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 					{done + milestones.length} of {total + milestones.length} done.
 				</InsightCount>
 			</InsightTop>
-			<InsightTitle className="flex max-w-[520px] items-end text-[32px] app-md:min-h-[2lh]">
+			<InsightTitle className="max-w-[520px] text-[32px]">
 				{frame.firstWeek ? "Your first week" : "Next steps"}
 			</InsightTitle>
 			{frame.firstWeek ? (
-				<InsightText className="leading-[1.45] app-md:min-h-[2lh]">
+				<InsightText className="leading-[1.45]">
 					These get your people, your meetings and your team into one place.
 				</InsightText>
 			) : steps.some((s) => s.dismissible) ? (
-				<InsightText className="leading-[1.45] app-md:min-h-[2lh]">
-					Optional. Dismiss one you don&apos;t need.
-				</InsightText>
+				<InsightText className="leading-[1.45]">Optional. Dismiss one you don&apos;t need.</InsightText>
 			) : null}
-			<ol
-				className={cn(
-					"mt-6 flex flex-col border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5 max-app-sm:px-3",
-					compact && "justify-between app-md:min-h-[337.42px]",
-				)}
-			>
+			<ol className="mt-6 flex flex-col border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5 max-app-sm:px-3">
 				{milestones.map((title) => (
 					<li key={title} className="flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0">
 						<span aria-hidden="true" className="grid size-7 shrink-0 place-items-center bg-green-500 text-ink">
@@ -108,11 +100,7 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 					return (
 						<li
 							key={s}
-							className={cn(
-								"flex items-center gap-3.5 border-t border-line first:border-t-0 max-app-sm:flex-wrap",
-								compact ? "py-2" : "py-3.5",
-								!compact && isDone && "app-md:min-h-[70.14px]",
-							)}
+							className="flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0 max-app-sm:flex-wrap"
 						>
 							<span
 								aria-hidden="true"

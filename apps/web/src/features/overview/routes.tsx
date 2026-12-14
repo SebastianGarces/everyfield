@@ -82,7 +82,7 @@ export async function OverviewPage() {
 	return (
 		<div className="flex flex-col gap-5">
 			<PageHeader
-				className={ready?.role === "member" ? "mt-3.5 mb-1.5" : "mb-1.5"}
+				className={ready?.role === "member" ? "mt-[calc(34px-1lh)] mb-1.5 text-md" : "mb-1.5"}
 				size="xl"
 				title="Overview"
 				subtitle={

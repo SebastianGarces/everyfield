@@ -54,7 +54,7 @@ export async function CoreGroup({ live = false }: { live?: boolean }) {
 			</IntentLink>
 			{live ? (
 				<p className="mt-3 flex items-center gap-3 text-text-3">
-					<span className="bg-surface-raised px-2.5 py-1 font-semibold text-ink shadow-card">
+					<span className="inline-flex h-[30px] items-center bg-surface-raised px-[11px] font-semibold text-ink shadow-card">
 						{Math.max(0, benchmark - n)}
 					</span>{" "}
 					more to the {benchmark}-person benchmark
@@ -130,12 +130,12 @@ export async function Playbook() {
 				{articles.map((article) => (
 					<li key={article.articleId} className="border-t border-line first:border-0">
 						<IntentLink
-							className="flex items-center justify-between py-4 hover:bg-hover"
+							className="flex items-center justify-between py-4 text-[15px] hover:bg-hover"
 							href={articlePath(article.slug)}
 						>
 							<span>
 								{article.title}
-								<span className="mt-1 block text-md text-text-3">Read the article</span>
+								<span className="mt-0.5 block text-md text-text-3">Read the article</span>
 							</span>
 							<Icon icon={ArrowRight01Icon} size={16} />
 						</IntentLink>
@@ -239,8 +239,11 @@ export async function Stages({ today }: { today: string }) {
 							<StageChip stage={STAGE_KEY[s]}>{STAGE_LABEL[s]}</StageChip>
 							<span className="num text-lg">{counts[s]}</span>
 						</div>
-						<div className="mt-2 h-3 border border-line bg-surface-raised p-px">
-							<div className={cn("h-full", fills[s])} style={{ width: `${(100 * counts[s]) / max}%` }} />
+						<div className="relative mt-2 h-3 overflow-hidden bg-surface-raised shadow-[inset_0_0_0_1px_var(--ef-line)]">
+							<div
+								className={cn("absolute inset-y-0.5 left-0.5", fills[s])}
+								style={{ width: `${(100 * counts[s]) / max}%` }}
+							/>
 						</div>
 					</li>
 				))}
@@ -263,7 +266,7 @@ export async function Momentum() {
 	const { current, prior, periods } = momentum(today, committedAdults.evidence);
 	const max = Math.max(1, ...periods);
 	return (
-		<InsightCard data-finish="soft" className="min-h-[477.77px]">
+		<InsightCard data-finish="soft" className="min-h-[400px]">
 			<InsightTop>
 				<InsightPill icon={Plant01Icon}>Momentum</InsightPill>
 			</InsightTop>
@@ -278,7 +281,7 @@ export async function Momentum() {
 			<div
 				role="img"
 				aria-label={`Committed adults per 4 days, oldest first: ${periods.join(", ")}`}
-				className="mt-auto flex h-[54px] max-w-[62%] items-end gap-1.5"
+				className="mt-5 flex h-[54px] max-w-[62%] items-end gap-1.5"
 			>
 				{periods.map((value, index) => (
 					<span
