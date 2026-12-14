@@ -283,6 +283,7 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 			"CRON_SECRET",
 			"DATABASE_URL",
 			"DATABASE_URL_UNPOOLED",
+			"EVERYFIELD_STAFF_EMAILS",
 			"IDENTITY_ADDRESS_KEY",
 			"IDENTITY_AUTH_DATABASE_URL",
 			"IDENTITY_DATABASE_URL",
@@ -310,6 +311,11 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 		for (const k of Object.values(seedKeys)) assert.match(k!, /^[a-f0-9]{64}$/);
 		assert.notEqual(seedKeys.IDENTITY_MAIL_KEY, seedKeys.IDENTITY_ADDRESS_KEY);
 		assert.match(new URL(env.DATABASE_URL!).hostname, /^ep-qa-branch-a1-pooler\./);
+		const deploy = s.calls("vercel").find((c) => c[0] === "deploy")!;
+		for (const flag of ["-e", "-b"]) {
+			const staff = deploy.filter((arg, i) => deploy[i - 1] === flag && arg.startsWith("EVERYFIELD_STAFF_EMAILS="));
+			assert.deepEqual(staff, [`EVERYFIELD_STAFF_EMAILS=${QA_LOGINS.triage}`]);
+		}
 		assert.ok(s.calls("vercel").some((c) => c.includes("--target") && c.includes("preview")));
 		assert.ok(!s.calls("vercel").some((c) => c.includes("--prod") || c.includes("production")));
 		assert.ok(!s.calls("vercel").some((c) => c[0] === "env"));

@@ -1,5 +1,6 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
+import { scriptedModel } from "../../../packages/evry-scripted/src/index.ts";
 import { pageReferences } from "../../../apps/web/src/features/evry/conversation/model.ts";
 import { caseWorld, proposes, sql, type CaseWorld, type Church, type Turn } from "./case-world.mts";
 
@@ -147,6 +148,30 @@ test("INV-evry-open-meeting-walk-in: with a past meeting open, Evry is told it h
 	assert.ok(walkIn);
 	assert.deepEqual([walkIn.last_name, walkIn.email, walkIn.phone, walkIn.stage], [null, null, null, "prospect"]);
 	assert.deepEqual(await guests(meeting), [{ person_id: walkIn.id, rsvp: "pending", presence: "attended" }]);
+});
+
+test("INV-evry-open-meeting: the QA Owner's walk-in request follows the selected meeting even with another upcoming", async () => {
+	const plant = await w.plant({ timezone: "America/Chicago" });
+	const owner = await w.seated(plant, "owner");
+	const c = await w.church({}, { plant, admin: owner });
+	const night = { type: "vision_meeting", time: "18:30" };
+	const held = await scheduled(c, { ...night, title: "Vision night 2", date: "2026-10-06" });
+	const next = await scheduled(c, { ...night, title: "QA vision meeting", date: "2026-10-20" });
+	for (const [id, attendance] of [
+		[held, "attended (walk-in)"],
+		[next, "not recorded"],
+	] as const) {
+		const asked = await w.ask(owner, ASK, [], {
+			model: scriptedModel(),
+			references: pageReferences(`/meetings/${id}`, true),
+		});
+		assert.deepEqual(
+			asked.proposals.map((p) => p.review.target?.id),
+			[id],
+			asked.text,
+		);
+		assert.equal(field(asked, "attendance"), attendance);
+	}
 });
 
 test("INV-evry-open-meeting-none: with no meeting open, another page open, or another church's meeting, Evry gets no meeting and no open-meeting rule", async () => {
