@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser, lastAssistantText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { addDays, counted, countWord, dayText } from "@everyfield/contracts/common";
 import { GUEST_NAME_MAX } from "@everyfield/contracts/launch";
@@ -21,23 +22,15 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 
 function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
+	return afterUser(prompt).flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) =>
+					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
+				)
+			: [],
+	);
 }
 const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
-function lastAssistantText(prompt: Prompt) {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	const m = start < 0 ? undefined : prompt.slice(0, start).findLast((message) => message.role === "assistant");
-	return m ? m.content.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ") : "";
-}
 
 const COUNTDOWN =
 	/\b(?:how many|how long)\b.*\b(?:days?|weeks?)\b.*\blaunch\b|\bdays? (?:till|until|to|left)\b.*\blaunch\b|\blaunch countdown\b/i;
