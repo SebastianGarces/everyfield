@@ -17,7 +17,7 @@ export async function WrittenDocumentPage({ params }: { params: Promise<{ docume
 	const canEdit = canEditDocuments(authority);
 	if (raw === "new") {
 		if (!canEdit) return <Missing />;
-		return <WrittenScreen doc={null} scope={scope} canEdit canStore={canStoreDocuments()} />;
+		return <WrittenScreen canCreate doc={null} scope={scope} canEdit canStore={canStoreDocuments()} />;
 	}
 	const loaded = await loadWritten(authority, raw);
 	if (loaded.status === "failed") return <Failed />;
@@ -25,6 +25,7 @@ export async function WrittenDocumentPage({ params }: { params: Promise<{ docume
 	const mine = loaded.mine;
 	return (
 		<WrittenScreen
+			canCreate={canEdit && (!mine || scope === "account")}
 			doc={loaded.value}
 			scope={mine ? "account" : scope}
 			canEdit={mine || canEdit}

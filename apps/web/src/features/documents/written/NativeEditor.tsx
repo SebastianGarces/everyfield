@@ -19,7 +19,7 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
-	PageHeader,
+	MenuSeparator,
 	ProblemText,
 } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
@@ -47,8 +47,9 @@ import { BlockShortcuts, LeaveDialog, SaveStatusText, type SaveStatus } from "..
 import { EditorToolbar } from "../church/editor/Toolbar.tsx";
 import { importWritten } from "../fetch.ts";
 import { documentProblem, type WrittenView } from "../model.ts";
+import { WrittenSidebar } from "./WrittenSidebar.tsx";
 import { OwnDocument } from "./OwnDocument.tsx";
-import { CopiedNote, SECTION, TextRevisionNote } from "./notes.tsx";
+import { CopiedNote, TextRevisionNote } from "./notes.tsx";
 import {
 	EMPTY,
 	createNativeEditorStore,
@@ -71,10 +72,12 @@ const PORTS = {
 export default function NativeEditor({
 	doc,
 	scope,
+	canCreate,
 	canStore,
 }: {
 	doc: WrittenView | null;
 	scope: "church" | "account";
+	canCreate: boolean;
 	canStore: boolean;
 }) {
 	const router = useRouter();
@@ -177,14 +180,38 @@ export default function NativeEditor({
 	const conflict = phase.kind === "failed" && phase.conflict;
 	return (
 		<EditorContext.Provider value={editorContext}>
-			<div className="flex flex-col gap-4" {...leaveHoldMark(changed)}>
-				<PageHeader
-					className="mb-2.5"
-					breadcrumb={[{ label: "Documents", href: "/documents" }]}
-					title={title.trim() || (saved.id ? saved.title : "New document")}
-					subtitle={SECTION[scope]}
-				/>
+			<div {...leaveHoldMark(changed)}>
 				<OwnDocument
+					sidebar={<WrittenSidebar scope={scope} saved={saved} canCreate={canCreate} />}
+					heading={
+						<>
+							<h2 className="sr-only">{title.trim() || (saved.id ? saved.title : "New document")}</h2>
+							{conflict ? (
+								<p
+									role="status"
+									aria-live="polite"
+									className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm"
+								>
+									<span className="text-magenta-600 text-pretty">Not saved. {phase.reason}</span>
+									<Button variant="outline" size="sm" icon={Refresh01Icon} onClick={reload}>
+										Discard my edits and reload
+									</Button>
+								</p>
+							) : saved.id || status.kind !== "saved" ? (
+								<SaveStatusText
+									status={status}
+									revision={scope === "account" ? null : saved.revision}
+									accepted={null}
+									onRetry={() => void save()}
+								/>
+							) : (
+								<p role="status" className="text-sm text-text-2">
+									New document. Nothing is saved yet.
+								</p>
+							)}
+							{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
+						</>
+					}
 					saved={
 						scope === "account" && saved.id ? { id: saved.id, title: saved.title, revision: saved.revision } : null
 					}
@@ -193,56 +220,20 @@ export default function NativeEditor({
 					view={view}
 					onView={actions.show}
 				>
-					{saved.kind === "core_values" || doc?.copied || saved.textRevision ? (
+					{doc?.copied || saved.textRevision ? (
 						<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
-							{saved.kind === "core_values" ? (
-								<div>
-									<Tag>Core values</Tag>
-								</div>
-							) : null}
 							{doc?.copied ? <CopiedNote /> : null}
 							{saved.textRevision ? <TextRevisionNote /> : null}
 						</div>
 					) : null}
-					<div className="w-full max-w-[816px] self-center">
-						<Field label="Title" error={errors.title}>
-							<Input
-								ref={doc && !moved?.titleFocused ? undefined : focusOnMount}
-								value={title}
-								maxLength={200}
-								onChange={(event) => {
-									actions.typeTitle(event.target.value);
-									if (editor && actions.unsaved(editor)) armLeaveHold();
-								}}
-							/>
-						</Field>
-					</div>
-					<div className="flex w-full max-w-[816px] flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
-						{conflict ? (
-							<p
-								role="status"
-								aria-live="polite"
-								className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm"
-							>
-								<span className="text-magenta-600 text-pretty">Not saved. {phase.reason}</span>
-								<Button variant="outline" size="sm" icon={Refresh01Icon} onClick={reload}>
-									Discard my edits and reload
-								</Button>
+					<div className="flex min-h-10 w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
+						{changed && saved.id ? (
+							<p className="max-w-sm text-sm leading-5 text-text-2">
+								Save your edits before you import a file or use this document as core values.
 							</p>
-						) : saved.id || status.kind !== "saved" ? (
-							<SaveStatusText
-								status={status}
-								revision={scope === "account" ? null : saved.revision}
-								accepted={null}
-								onRetry={() => void save()}
-							/>
-						) : (
-							<p role="status" className="text-sm text-text-2">
-								New document. Nothing is saved yet.
-							</p>
-						)}
+						) : null}
 						<form
-							className="flex flex-wrap items-center gap-2"
+							className="ml-auto flex flex-wrap items-center gap-2"
 							{...shortcutMark(SAVE_SHORTCUT)}
 							onSubmit={(event) => {
 								event.preventDefault();
@@ -250,15 +241,17 @@ export default function NativeEditor({
 								void save().then((ok) => ok && fromButton && editor?.view.focus());
 							}}
 						>
-							<Button
-								variant="secondary"
-								size="sm"
-								icon={FileImportIcon}
-								disabled={!canStore || busy || bodyChanged || (saved.id !== null && changed)}
-								onClick={() => fileInput.current?.click()}
-							>
-								Import a text or Word file
-							</Button>
+							{!saved.id ? (
+								<Button
+									variant="secondary"
+									size="sm"
+									icon={FileImportIcon}
+									disabled={!canStore || busy || bodyChanged}
+									onClick={() => fileInput.current?.click()}
+								>
+									Import a text or Word file
+								</Button>
+							) : null}
 							<input
 								ref={fileInput}
 								type="file"
@@ -272,30 +265,20 @@ export default function NativeEditor({
 									if (file && editor) actions.importFile(editor, file);
 								}}
 							/>
-							{saved.id ? (
-								<Menu>
-									<MenuTrigger asChild>
-										<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
-									</MenuTrigger>
-									<MenuContent align="end">
-										{saved.kind === "native" ? (
-											<MenuItem
-												icon={StarIcon}
-												disabled={busy || changed}
-												onSelect={() => void actions.designate(scope)}
-											>
-												Use as core values
-											</MenuItem>
-										) : null}
-										<MenuItem icon={Archive02Icon} onSelect={() => setArchiveOpen(true)}>
-											Archive document
-										</MenuItem>
-									</MenuContent>
-								</Menu>
+							{saved.id && saved.kind === "native" ? (
+								<Button
+									size="sm"
+									variant="primary"
+									icon={StarIcon}
+									disabled={busy || changed}
+									onClick={() => void actions.designate(scope)}
+								>
+									Use as core values
+								</Button>
 							) : null}
 							<Button
-								variant="primary"
 								size="sm"
+								variant={saved.id ? "secondary" : "primary"}
 								icon={FloppyDiskIcon}
 								loading={busy}
 								disabled={!changed && phase.kind !== "failed"}
@@ -303,13 +286,28 @@ export default function NativeEditor({
 							>
 								Save
 							</Button>
+							{saved.id ? (
+								<Menu>
+									<MenuTrigger asChild>
+										<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
+									</MenuTrigger>
+									<MenuContent align="end" sideOffset={6} className="min-w-[236px] [&_[role=menuitem]]:min-h-[38px]">
+										<MenuItem
+											icon={FileImportIcon}
+											disabled={!canStore || busy || changed}
+											onSelect={() => fileInput.current?.click()}
+										>
+											Import a text or Word file
+										</MenuItem>
+										<MenuSeparator />
+										<MenuItem icon={Archive02Icon} onSelect={() => setArchiveOpen(true)}>
+											Archive document
+										</MenuItem>
+									</MenuContent>
+								</Menu>
+							) : null}
 						</form>
 					</div>
-					{changed && saved.id ? (
-						<p className="w-full max-w-[816px] self-center text-sm text-text-2">
-							Save your edits before you import a file or use this document as core values.
-						</p>
-					) : null}
 					{!canStore ? (
 						<p className="w-full max-w-[816px] self-center text-sm text-text-2">
 							Import is not available right now. You can still type and save the text.
@@ -320,25 +318,43 @@ export default function NativeEditor({
 							{note}
 						</p>
 					) : null}
-					<div className="sticky top-[calc(var(--ef-topbar-h)+28px)] z-20 w-full max-w-[816px] self-center overflow-hidden rounded-card bg-surface-raised shadow-[0_0_0_1px_var(--ef-line)]">
-						{editor ? (
-							<>
-								<EditorToolbar editor={editor} />
-								<BlockControls editor={editor} palette={null} />
-								{refused ? (
-									<div className="px-3 py-2">
-										<ProblemText data-table-refused="">{TABLE_REFUSED}</ProblemText>
-									</div>
-								) : null}
-							</>
-						) : (
-							<div className="h-[49px]" />
-						)}
-					</div>
-					<InlineAlert className="w-full max-w-[816px] self-center">{errors.body}</InlineAlert>
-					<div className="ef-sheet ef-native">
-						<div className="ef-paper" ref={moved ? settleMoved : undefined}>
-							<EditorContent editor={editor} />
+					<div className="flex min-w-0 flex-col gap-3.5 lg:shadow-[inset_0_0_0_1px_var(--ef-line)] lg:bg-canvas lg:px-[4%] lg:pt-3.5 lg:pb-14">
+						<div className="sticky top-[calc(var(--ef-topbar-h)+34px)] z-20 w-fit max-w-full self-center overflow-hidden rounded-card bg-surface-raised shadow-[var(--ef-shadow-raised),inset_0_0_0_1px_var(--ef-line)]">
+							{editor ? (
+								<>
+									<EditorToolbar editor={editor} />
+									<BlockControls editor={editor} palette={null} />
+									{refused ? (
+										<div className="px-3 py-2">
+											<ProblemText data-table-refused="">{TABLE_REFUSED}</ProblemText>
+										</div>
+									) : null}
+								</>
+							) : (
+								<div className="h-12" />
+							)}
+						</div>
+						<InlineAlert className="w-full max-w-[816px] self-center">{errors.body}</InlineAlert>
+						<div className="ef-sheet ef-native">
+							<div className="ef-paper" ref={moved ? settleMoved : undefined}>
+								<div className="mb-4">
+									<Field label="Title" className="[&>label]:sr-only" error={errors.title}>
+										<Input
+											placeholder="New document"
+											boxClassName="bg-transparent px-0 shadow-none"
+											className="font-display text-[34px] font-medium text-ink-fixed max-sm:text-title-lg"
+											ref={doc && !moved?.titleFocused ? undefined : focusOnMount}
+											value={title}
+											maxLength={200}
+											onChange={(event) => {
+												actions.typeTitle(event.target.value);
+												if (editor && actions.unsaved(editor)) armLeaveHold();
+											}}
+										/>
+									</Field>
+								</div>
+								<EditorContent editor={editor} />
+							</div>
 						</div>
 					</div>
 				</OwnDocument>
@@ -349,11 +365,12 @@ export default function NativeEditor({
 				onOpenChange={setArchiveOpen}
 				tone="danger"
 				title="Archive this document?"
-				description="It leaves the list of documents and stops counting as core values."
-				consequences={[
-					"Every saved version stays stored.",
-					...(changed ? ["Edits you have not saved are discarded."] : []),
-				]}
+				description={
+					<>
+						<strong>{saved.title}</strong> It leaves the list of documents and stops counting as core values. Every
+						saved version stays stored.{changed ? " Edits you have not saved are discarded." : null}
+					</>
+				}
 				confirmLabel="Archive document"
 				onConfirm={archive}
 			/>

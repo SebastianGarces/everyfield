@@ -72,3 +72,46 @@ for (const [name, open] of Object.entries(EDITORS))
 		assert.equal(await running, true);
 		assert.equal(unsaved(), false, "the save is done");
 	});
+
+const { recordId } = await import("../../../packages/contracts/src/common/index.ts");
+const { writtenRows } = await import("../../../apps/web/src/features/documents/model.ts");
+
+for (const scope of ["church", "account"] as const)
+	test(`BUG-9cc673d8e: ${scope} document search follows only confirmed titles and designations`, async () => {
+		const editor = new Editor({ element: null, extensions: nativeExtensions(), content });
+		const doc = {
+			id: recordId.parse("00000000-0000-4000-8000-0000000000a1"),
+			title: "Plan",
+			kind: "native",
+			archived: false,
+		} as const;
+		const neighbor = { ...doc, id: recordId.parse("00000000-0000-4000-8000-0000000000a2") };
+		const store = createNativeEditorStore({
+			doc: { ...doc, revision: "1", body: content, textRevision: false, copied: false },
+			port: {
+				save: async ({ title }: { title: string }) =>
+					title === "Letter"
+						? { status: "ok", value: { id: doc.id, revision: "2", kind: doc.kind } }
+						: { status: "lost" },
+				designate: async () => ({ status: "ok", value: { revision: "3", kind: "core_values" } }),
+				created: assert.fail,
+				importFile: assert.fail,
+			},
+		});
+		const rows = (query: string) => writtenRows([doc, neighbor], store.getState().saved, query);
+		const actions = store.getState().actions;
+		actions.began(editor);
+		actions.typeTitle("Letter");
+		assert.deepEqual(rows("plan"), [doc, neighbor]);
+		assert.equal(await actions.save(editor), true);
+		assert.deepEqual(rows("plan"), [neighbor]);
+		assert.deepEqual(rows(" LET "), [{ ...doc, title: "Letter" }]);
+		await actions.designate(scope);
+		const designated = { ...doc, title: "Letter", kind: "core_values" };
+		assert.deepEqual(rows(""), [designated, neighbor]);
+		actions.typeTitle("Draft");
+		assert.equal(await actions.save(editor), false);
+		assert.deepEqual(rows("draft"), []);
+		assert.deepEqual(rows("letter"), [designated]);
+		editor.destroy();
+	});
