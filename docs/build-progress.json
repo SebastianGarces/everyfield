@@ -3175,12 +3175,19 @@
           "test": "T-991 ran cases-people, cases-knowledge, cases-clock and honest (.test.mts) on scratch Postgres and checked WP-085 with docs/package-context.py --check-case-actions.",
           "result": "passed",
           "note": "34 tests passed. All nine evry.submitTurn actions passed, including foreign access and source outage checks. GAP-EVR-400 preserved the selection count and rejected team rows. GAP-EVR-422 previewed CSV rows without importing. INH-EDGES-14 left people, files and messages unchanged. GAP-EVR-424 used the plant date and phase. GAP-EVR-425 required valid times and resolved explicit offsets. INH-REGRESSION-DST-GAP and INH-REGRESSION-DST-FOLD asked before scheduling. GAP-EVR-428 read the saved template without sending. GAP-EVR-429 distinguished pending review, acceptance and delivery across reconnects."
+        },
+        {
+          "path": "tests/ui/parity/run.mjs",
+          "commit": "fdd5b415b80403459ba15f56f38f47c6650de802",
+          "test": "T-1000 WP-056/WP-057 integration verifier report for WP-085 and T-974 (evf proof 2, T-1000-integration.md).",
+          "result": "failed",
+          "note": "T-991 target including #1724. Release selected 1,191 cases with no exceptions. All 217 run_by files and 12 additional WP-056 files ran. T-1005 blocked one case. All nine WP-085 cases and actions passed. The Evry panel passed on QA personas after isolated seeding was blocked. Both engines passed 79/79 file rows. Overview passed its speed check in Chromium. Main parity passed 359/370 in chromium and 340/370 in webkit. Corrections passed 13/15 in each. See T-1001 through T-1010 and T-1014."
         }
       ],
-      "notes": "T-991 leaves WP-085 in progress under docs/build-agent-workflow.md. The DAG folds WP-086 into one part. T-974 passed review R-15396 and landed as #1724 (3f1396e97). Its Owner walkthrough proves Done 1\u20138 at 390 and 1440 px, including team review under D-4040. T-983 (task and follow-up dates) and T-984 (Plant Intelligence helpers) are later slices. PREP-08 uses the Dec 13 Eastern Owner clock and verifies one Dec 17 Coffee shop review before any meeting save. The recorded answer says 7:00 PM ET and the card shows 7:00 PM EST (00:00 UTC). Open prerequisites remain in_progress. WP-051 (#180, #197 and T-15), WP-013 (#190, #198), WP-019 (#280, #293), WP-020 (#179, #184 through #398), WP-037 (#288, #295, #389 and T-9, T-284) and WP-053 (#194, #209 through #223) each need package closure evidence beyond merged milestones. The WP-085 integration gate remains open for T-974. WP-056 (T-645) and WP-057 (T-721) predate #1724. T-1000 depends on T-991 and tracks full-target WP-056/WP-057 verification including #1724. Its verifier report must name WP-085 and T-974 and record a pass or fail. Reassess closure only after a pass and all six prerequisite closures.",
+      "notes": "T-991 leaves WP-085 in progress under docs/build-agent-workflow.md. The DAG folds WP-086 into one part. T-974 passed review R-15396 and landed as #1724 (3f1396e97). Its Owner walkthrough proves Done 1\u20138 at 390 and 1440 px, including team review under D-4040. T-983 (task and follow-up dates) and T-984 (Plant Intelligence helpers) are later slices. PREP-08 uses the Dec 13 Eastern Owner clock and verifies one Dec 17 Coffee shop review before any meeting save. The recorded answer says 7:00 PM ET and the card shows 7:00 PM EST (00:00 UTC). Open prerequisites remain in_progress. WP-051 (#180, #197 and T-15), WP-013 (#190, #198), WP-019 (#280, #293), WP-020 (#179, #184 through #398), WP-037 (#288, #295, #389 and T-9, T-284) and WP-053 (#194, #209 through #223) each need package closure evidence beyond merged milestones. The seventh open gate is full-target WP-056/WP-057 integration. T-1000 recorded a fail for WP-085 including T-974 on fdd5b415b. A passing rerun covering the unresolved checks and all six prerequisite closures are required before WP-085 can close.",
       "owner": null,
-      "revision": 3,
-      "updated_at": "2026-12-13T23:49:02.794Z"
+      "revision": 4,
+      "updated_at": "2026-12-14T02:09:43.524Z"
     },
     "WP-086": {
       "status": "retired",

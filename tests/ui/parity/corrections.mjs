@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { cronTick } from "../../../tools/app/local.ts";
 import { addPerson, COLLISION_ROWS, newTeam } from "./collisions.mjs";
 import { quoted, sql } from "./evry.mjs";
@@ -13,26 +10,18 @@ const today = (app) =>
 	sql(app, "SELECT to_char(now() AT TIME ZONE timezone,'YYYY-MM-DD') FROM plant WHERE name='Harvest Point (QA)'")[0][0];
 
 function outbox(app) {
-	const files = new Map();
-	if (!existsSync(app.outbox)) return files;
-	for (const name of readdirSync(app.outbox, { recursive: true }).map(String)) {
-		const path = join(app.outbox, name);
-		if (!statSync(path).isFile()) continue;
-		const bytes = readFileSync(path);
-		files.set(name, { hash: createHash("sha256").update(bytes).digest("hex"), text: bytes.toString("utf8") });
-	}
-	return files;
+	return new Map(sql(app, "SELECT id, row_to_json(m) FROM dev_outbox m"));
 }
 
 function mailKept(before, after, stale) {
-	for (const [name, { hash }] of before) {
-		assert.ok(after.has(name), `sent mail ${name} is gone after the correction`);
-		assert.equal(after.get(name).hash, hash, `sent mail ${name} changed after the correction`);
+	for (const [id, text] of before) {
+		assert.ok(after.has(id), `sent mail ${id} is gone after the correction`);
+		assert.ok(after.get(id) === text, `sent mail ${id} changed after the correction`);
 	}
-	const added = [...after.keys()].filter((name) => !before.has(name));
-	for (const name of added)
+	const added = [...after.keys()].filter((id) => !before.has(id));
+	for (const id of added)
 		for (const old of stale)
-			assert.equal(after.get(name).text.includes(old), false, `new mail ${name} repeats the old value "${old}"`);
+			assert.equal(after.get(id).includes(old), false, `new mail ${id} repeats the old value "${old}"`);
 	const naming = stale.length ? `, none naming ${stale.map((v) => `"${v}"`).join(" or ")}` : "";
 	return `outbox: ${before.size} sent messages byte-identical after the correction, ${added.length} new${naming}`;
 }
@@ -134,9 +123,14 @@ async function listed(s, filter, name) {
 
 async function committedAdults(s) {
 	await s.go("/intelligence");
-	const text = await s.text();
-	const found = /Committed adults known so far:? (\d+)/.exec(text) ?? /(\d+) committed adults? known so far/.exec(text);
-	assert.ok(found, "Plant Intelligence shows no committed-adult count");
+	const evidence = s.main().locator('[data-criterion="committed_adults"] [data-citation="committedAdults.atLeast"]');
+	const firstAssessment = s.main().getByRole("link", { name: /^Record commitments as people join/ });
+	const metric = evidence.or(firstAssessment);
+	await metric.waitFor({ timeout: 10_000 });
+	const text = (await metric.innerText()).trim();
+	const found =
+		/^Committed adults known so far: (\d+)$/.exec(text) ?? /^(\d+) committed adults? known so far\./m.exec(text);
+	assert.ok(found, "Plant Intelligence shows no readable committed-adult count");
 	return Number(found[1]);
 }
 
@@ -197,7 +191,7 @@ const ADULT_ROW = act(
 		assert.ok(after.childExport.includes(kid.name), "the Child people export misses the person");
 		const kept = mailKept(mail, outbox(app), []);
 		report([
-			"screens: the person's page (Adult or child, household card), People filtered Adult and Child, Plant Intelligence committed adults",
+			`screens: the person's page (Adult or child, household card), People filtered Adult and Child, Plant Intelligence committed adults ${before.intelligence} → ${after.intelligence}`,
 			"files: people export CSV filtered Adult and Child (the CSV has no adult column; the filter decides who is in it)",
 			"not carried: Overview shows no adult count (its text and dashboard read hold none)",
 			kept,
@@ -575,29 +569,32 @@ const HARVEST = "Harvest Point (QA)";
 const harvestId = (app) => sql(app, `SELECT id FROM plant WHERE name=${quoted(HARVEST)}`)[0][0];
 const launchCard = (s) => s.main().locator('[aria-labelledby="launch-outcome"]');
 
-async function launchOutcome(app, s, attendance, reason) {
+async function scheduleLaunch(app, s) {
 	await s.go("/launch");
-	const set = button(s.main(), "Set Launch Sunday");
-	if (await set.count()) {
-		await set.first().click();
-		const form = s.page.getByRole("dialog", { name: "Set Launch Sunday" });
-		const date = new Date(Date.now() + 120 * 86_400_000);
-		date.setUTCDate(date.getUTCDate() + ((7 - date.getUTCDay()) % 7));
-		await form.locator("input[type=date]").first().fill(date.toISOString().slice(0, 10));
-		await button(form, "Set date").click();
-		await form.waitFor({ state: "hidden" });
-		await stored(
-			app,
-			s,
-			`SELECT 1 FROM launch WHERE plant_id=${quoted(harvestId(app))} AND target_date IS NOT NULL`,
-			"Launch Sunday",
-		);
-		await s.go("/launch");
-	}
-	const correcting = (await button(launchCard(s), "Correct").count()) > 0;
+	const sunday = new Date(today(app));
+	sunday.setUTCDate(sunday.getUTCDate() - sunday.getUTCDay());
+	const held = sunday.toISOString().slice(0, 10);
+	await button(s.main(), "Set Launch Sunday").first().click();
+	const form = s.page.getByRole("dialog", { name: "Set Launch Sunday" });
+	await form.getByLabel("Launch Sunday").fill(held);
+	await button(form, "Set date").click();
+	await form.waitFor({ state: "hidden" });
+	await stored(
+		app,
+		s,
+		`SELECT 1 FROM launch WHERE plant_id=${quoted(harvestId(app))} AND status='scheduled'
+		AND target_date=${quoted(held)} AND actual_date IS NULL`,
+		"the scheduled Launch Sunday",
+	);
+	return held;
+}
+
+async function launchOutcome(app, s, held, attendance, reason) {
+	await s.go("/launch");
+	const correcting = reason !== undefined;
 	await button(launchCard(s), correcting ? "Correct" : "Record Launch Sunday").click();
 	const form = s.page.getByRole("dialog", { name: correcting ? "Correct Launch Sunday" : "Record Launch Sunday" });
-	if (!correcting) await form.getByLabel("Date held").fill(today(app));
+	if (!correcting) await form.getByLabel("Date held").fill(held);
 	await form.getByRole("textbox", { name: /^Attendance/ }).fill(String(attendance));
 	if (correcting) await form.getByRole("textbox", { name: /^Reason/ }).fill(reason);
 	await button(form, correcting ? "Save correction" : "Record").click();
@@ -605,29 +602,19 @@ async function launchOutcome(app, s, attendance, reason) {
 	await stored(
 		app,
 		s,
-		`SELECT 1 FROM launch WHERE plant_id=${quoted(harvestId(app))} AND attendance=${attendance}`,
+		`SELECT 1 FROM launch WHERE plant_id=${quoted(harvestId(app))} AND actual_date=${quoted(held)} AND attendance=${attendance}`,
 		"the attendance",
 	);
 }
 
-async function debrief(app, s, missing, note) {
-	await s.go("/launch");
-	const correct = button(s.main(), "Correct debrief");
-	if (await correct.count()) await correct.click();
-	const form = s
-		.main()
-		.locator("form")
-		.filter({ has: s.page.getByRole("radiogroup") })
-		.last();
+async function debrief(app, s, missing) {
+	const note = `Went well ${RUN}`;
+	const form = s.main().locator('[aria-labelledby="launch-debrief"]');
+	if (!missing) await button(form, "Correct debrief").click();
 	await form.getByRole("textbox", { name: "What went well" }).fill(note);
 	await form.getByRole("radio", { name: missing ? "Yes" : "No", exact: true }).click();
-	if (missing)
-		await form
-			.getByRole("textbox", { name: "How many?" })
-			.or(form.getByRole("spinbutton", { name: "How many?" }))
-			.fill(String(missing));
-	const submit = button(form, "Submit correction").or(button(form, "Submit debrief"));
-	await submit.first().click();
+	if (missing) await form.getByLabel("How many?").fill(String(missing));
+	await button(form, missing ? "Submit debrief" : "Submit correction").click();
 	await stored(
 		app,
 		s,
@@ -637,27 +624,60 @@ async function debrief(app, s, missing, note) {
 	);
 }
 
-async function launchScreens(app, as) {
+async function checkAttendance(card, attendance, where) {
+	const count = card.locator('dt:text-is("Attendance") + dd');
+	await count.waitFor();
+	assert.equal(await count.innerText(), String(attendance), where);
+}
+
+async function launchScreens(app, as, attendance, corrected) {
 	const owner = await as("owner");
 	await owner.go("/launch");
-	const launch = await owner.text();
+	await checkAttendance(launchCard(owner), attendance, "Launch Sunday");
+	const debrief = owner.main().locator('[aria-labelledby="launch-debrief"]');
+	const submitted = debrief.getByRole("region", { name: "Submitted debrief" });
+	const answer = submitted.locator('dt:has-text("entered by name") + dd');
+	await answer.waitFor();
+	assert.equal(await answer.innerText(), corrected ? "No" : "Yes, 3", "submitted guest answer");
+	const evidence = debrief.getByRole("listitem").filter({ hasText: "Guest names entered" });
+	assert.match(
+		await evidence.innerText(),
+		corrected ? /The debrief says every guest is in People/ : /3 remaining, as the debrief says/,
+	);
+	if (corrected) assert.doesNotMatch(await debrief.innerText(), /remaining|Yes, 3/);
+
+	const message = corrected ? "Every guest is in People." : "3 guests still need to be entered in People.";
+	const summary = owner.main().locator('[aria-labelledby="launch-summary"]');
+	await summary.getByRole("textbox", { name: /^Summary/ }).fill(message);
+	await button(summary, "Preview").click();
+	await summary.getByRole("region", { name: "Preview" }).getByText(message, { exact: true }).waitFor();
+	await button(summary, corrected ? "Publish new version" : "Publish").click();
+	await summary.getByRole("region", { name: "Published" }).getByText(message, { exact: true }).waitFor();
+
 	await owner.go("/intelligence/journey");
-	const journey = await owner.text();
-	await owner.go("/intelligence");
-	const intelligence = await owner.text();
-	const oversight = {};
+	const entry = owner
+		.main()
+		.getByRole("listitem")
+		.filter({ has: owner.page.getByText("Launch Sunday held", { exact: true }) });
+	const result = entry.locator("p").filter({ hasText: /attended|People/ });
+	await result.waitFor();
+	assert.equal(await result.innerText(), `${attendance} attended. ${message}`, "Plant Intelligence Journey");
+	await owner.shot(corrected ? "journey-corrected" : "journey-initial", () => entry.scrollIntoViewIfNeeded());
 	for (const who of ["sending", "network"]) {
 		const d = await as(who);
 		await d.go(`/network/plants/${harvestId(app)}`);
-		await d.main().getByRole("heading", { level: 1 }).waitFor();
-		oversight[who] = await d.text();
+		await d.main().getByRole("heading", { level: 1, name: HARVEST }).waitFor();
+		await checkAttendance(d.main().getByRole("region", { name: "Launch Sunday" }), attendance, who);
+		const published = d.main().getByRole("region", { name: "Launch summary" });
+		await published.getByText(message, { exact: true }).waitFor();
+		if (corrected) assert.doesNotMatch(await published.innerText(), /guests still need/);
 	}
 	const [guests, missing] = sql(
 		app,
 		`SELECT facts->'criteria'->>'guest_data_entered', coalesce(facts->'debrief'->>'missingCount','') FROM assessment_run
 		WHERE plant_id=${quoted(harvestId(app))} AND outcome='published' ORDER BY recorded_at DESC LIMIT 1`,
 	)[0];
-	return { launch, journey, intelligence, oversight, assessed: { guests, missing: missing ? Number(missing) : null } };
+	return { guests, missing: missing ? Number(missing) : null };
 }
 
 const LAUNCH_ROW = act(
@@ -669,34 +689,31 @@ const LAUNCH_ROW = act(
 		const s = await as("owner");
 		const wrong = 40 + (parseInt(RUN, 36) % 40);
 		const right = wrong + 7;
-		await launchOutcome(app, s, wrong, "Recount from the door tally");
-		await debrief(app, s, 3, `Went well ${RUN}`);
+		const held = await scheduleLaunch(app, s);
+		await launchOutcome(app, s, held, wrong);
+		await s.go("/launch");
+		await checkAttendance(launchCard(s), wrong, "initial recording");
+		await debrief(app, s, 3);
 		await settleJobs(app);
-		const before = await launchScreens(app, as);
-		assert.match(before.launch, /3 remaining, as the debrief says/, "before: Launch evidence");
-		assert.match(before.launch, /Yes, 3/, "before: Launch's submitted debrief");
-		for (const who of ["sending", "network"])
-			assert.match(before.oversight[who], new RegExp(`Attendance ${wrong}\\b`), `before: ${who}'s plant view`);
+		const before = await launchScreens(app, as, wrong, false);
+		assert.deepEqual(before, { guests: "not_met", missing: 3 }, "before: Plant Intelligence's latest run");
 		const mail = outbox(app);
 
-		await debrief(app, s, 0, `Went well ${RUN}`);
-		await launchOutcome(app, s, right, "Counted the nursery");
+		await s.go("/launch");
+		await debrief(app, s, 0);
+		const reason = "Counted the nursery";
+		await launchOutcome(app, s, held, right, reason);
+		await button(s.main(), "Show history").click();
+		const correction = s.main().getByRole("listitem").filter({ hasText: "Launch Sunday corrected" });
+		await correction.getByText(`Attendance: ${wrong} → ${right}`, { exact: true }).waitFor();
+		await correction.getByText(`Reason: ${reason}`, { exact: true }).waitFor();
 		await settleJobs(app);
-		const after = await launchScreens(app, as);
-		assert.match(after.launch, /The debrief says every guest is in People/, "Launch evidence");
-		assert.doesNotMatch(after.launch, /Yes, 3/, "Launch's submitted debrief");
-		assert.match(after.launch, new RegExp(`Attendance ${right}\\b`), "Launch's outcome");
-		for (const who of ["sending", "network"]) {
-			assert.match(after.oversight[who], new RegExp(`Attendance ${right}\\b`), `${who}'s plant view`);
-			assert.doesNotMatch(after.oversight[who], new RegExp(`Attendance ${wrong}\\b`), `${who}'s plant view`);
-		}
-		assert.deepEqual(before.assessed, { guests: "not_met", missing: 3 }, "before: Plant Intelligence's latest run");
-		assert.deepEqual(after.assessed, { guests: "met", missing: null }, "Plant Intelligence's latest run");
-		assert.match(after.journey, /Launch Sunday held/, "Plant Intelligence's Journey");
+		const after = await launchScreens(app, as, right, true);
+		assert.deepEqual(after, { guests: "met", missing: null }, "Plant Intelligence's latest run");
 		const kept = mailKept(mail, outbox(app), [`Yes, 3`, `${wrong} people`]);
 		report([
-			"screens: Launch (submitted debrief, Guest names entered, Launch Sunday attendance), the sending-church and network directors' plant views (Launch Sunday attendance), Plant Intelligence Journey",
-			"Plant Intelligence: its latest run's Guest data entered criterion and debrief, read from the run the screens render; a Phase 1 church's screens list only Phase 1 criteria, so the launch criteria have no row on screen yet",
+			`Launch Sunday held ${held}, attendance ${wrong} → ${right} (${reason}), submitted Yes, 3 → No`,
+			"Journey and both directors' plant views showed both changes. Directors saw the owner's published summaries. Latest assessment changed from not_met with 3 missing to met with none.",
 			"not carried: no download reads launch_debrief or the outcome; library documents read only the launch date (documents/access.ts launch_date), which the correction leaves alone",
 			kept,
 		]);

@@ -34,6 +34,9 @@ export async function loadJourney(viewer: PlantSeat) {
 		if (attestations.status !== "ok") return { status: "refused", error: attestations.error } as const;
 		const people = attestations.value.people.map(({ id, displayName }) => ({ id, displayName }));
 		const readiness = readReadiness(catalog, measured.value.criteria);
+		const latestAttendance = journal.value.entries
+			.flatMap(({ change }) => (change.kind === "outcome" ? change.changes : []))
+			.find(({ field }) => field === "attendance")?.after;
 		const launchDates = journal.value.entries.filter((e) => e.change.kind === "date");
 		return {
 			status: "ok",
@@ -43,6 +46,7 @@ export async function loadJourney(viewer: PlantSeat) {
 				readiness,
 				facts: measured.value,
 				launchDates,
+				attendance: typeof latestAttendance === "number" ? latestAttendance : null,
 				attested: { ...attested.value, people },
 			},
 		} as const;
