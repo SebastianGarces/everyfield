@@ -324,7 +324,7 @@ export const meetingsReader = {
 				db,
 				v,
 				sql`SELECT g.id, g.revision::text AS revision, coalesce(g.rsvp, 'pending') AS rsvp, m.status
-				FROM meeting m JOIN participation g ON g.meeting_id = m.id AND g.removed_at IS NULL
+					FROM meeting m JOIN participation g ON g.meeting_id = m.id AND g.removed_at IS NULL
 					JOIN person p ON p.id = g.person_id AND p.linked_account_id = ${v.accountId}::uuid AND p.state = 'live'
 					WHERE ${current(v.plantId, i.meetingId)}`,
 			);
