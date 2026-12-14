@@ -2,10 +2,11 @@
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { IconButton, Skeleton, StatePanel } from "@everyfield/ui/controls";
-import { observeSize } from "@everyfield/ui/foundations";
+import { cn, observeSize } from "@everyfield/ui/foundations";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useState, type KeyboardEvent } from "react";
 import type { Template } from "./model.ts";
+import "./thumbnail.css";
 import { closePdf, drawPage, openPdf } from "./pdf.ts";
 import { RENDER_FAILED } from "./preview-client.ts";
 
@@ -94,7 +95,7 @@ export function PdfPreview({ title, pageSize, bytes }: Props) {
 		);
 
 	return (
-		<div className="flex flex-col gap-3">
+		<div className="flex w-full min-w-0 flex-col gap-3">
 			{pages > 1 ? (
 				<div className="flex items-center justify-between gap-3">
 					<IconButton
@@ -126,7 +127,10 @@ export function PdfPreview({ title, pageSize, bytes }: Props) {
 				aria-describedby={pages > 1 ? "page-keys" : undefined}
 				onKeyDown={onKeyDown}
 				style={{ aspectRatio: `${pageSize.width} / ${pageSize.height}` }}
-				className="relative w-full overflow-hidden bg-white shadow-[0_0_0_1px_var(--ef-line),0_8px_24px_-12px_color-mix(in_srgb,var(--ef-ink)_25%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+				className={cn(
+					"ef-template-paper relative w-full self-center overflow-hidden bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+					pageSize.width < pageSize.height ? "max-w-[104px]" : "max-w-[196px]",
+				)}
 			>
 				{pages > 0 ? null : <Skeleton shape="block" className="absolute inset-0 rounded-none" />}
 				<canvas

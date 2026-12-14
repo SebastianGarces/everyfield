@@ -736,19 +736,7 @@ function TemplatePanel({
 				<div className="flex flex-col gap-2">
 					{preview.kind === "pdf" ? (
 						<div className="grid min-h-[180px] place-items-center bg-surface-2 py-3">
-							<div
-								className={cn(
-									"w-full",
-									template.pageSize.width < template.pageSize.height ? "max-w-[104px]" : "max-w-[196px]",
-								)}
-							>
-								<PdfPreview
-									key={preview.key}
-									title={template.name}
-									pageSize={template.pageSize}
-									bytes={preview.bytes}
-								/>
-							</div>
+							<PdfPreview key={preview.key} title={template.name} pageSize={template.pageSize} bytes={preview.bytes} />
 						</div>
 					) : preview.kind === "message" ? (
 						<StatePanel
@@ -806,7 +794,7 @@ function TemplatePanel({
 			</div>
 			{canPreview && make === "save" ? (
 				<Button
-					className="h-10 w-full"
+					className="h-10 w-full lg:mt-5"
 					size="sm"
 					variant="outline"
 					loading={saving}
