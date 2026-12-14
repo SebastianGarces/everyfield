@@ -2,7 +2,6 @@ import { pathToFileURL } from "node:url";
 
 export async function catalog(page) {
 	await page.goto(pathToFileURL("design/everyfield-ui.html").href);
-	// The router declares lexical globals, not properties of window.
 	const { details, stubs } = await page.evaluate("({details: DETAIL, stubs: STUBS})");
 	const screens = [];
 	for (const name of await page.locator(".page[data-page]").evaluateAll((nodes) => nodes.map((n) => n.dataset.page))) {
@@ -58,7 +57,6 @@ export async function verify(page, screen) {
 	if (!valid) throw Error("Design did not activate " + screen.path);
 }
 
-// Choose the matching state with the prototype's own dock controls.
 export async function preview(reference, screen, app, actor) {
 	const role = ["member", "member2", "hopeMember"].includes(actor) ? "member" : "owner";
 	let data = "live";

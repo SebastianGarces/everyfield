@@ -1,4 +1,3 @@
-// All buffers contain packed RGB in viewport order.
 export function score(width, height, { app, design, appLayout, designLayout }, exclusions, comparable) {
 	const total = width * height;
 	const ignored = new Uint8Array(total);

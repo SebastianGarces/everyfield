@@ -74,7 +74,6 @@ async function checkRoute(page, target) {
 }
 
 const dock = ".doc-dock {visibility:hidden !important}";
-// Suppress glyph paint without changing text metrics, currentColor, icon fonts or box decoration.
 const mask =
 	'*:not([class*="hgi-"]), input::placeholder, textarea::placeholder { -webkit-text-fill-color: transparent !important; text-shadow:none !important } [class*="hgi-"] { -webkit-text-fill-color:currentColor !important }';
 async function capture(page, theme, reference) {
