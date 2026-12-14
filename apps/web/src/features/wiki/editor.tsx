@@ -1,9 +1,22 @@
 "use client";
 
 import { articlePath, organizationBodyFits } from "@everyfield/contracts/wiki";
-import { Button, ConfirmDialog, Field, InlineAlert, Select, Textarea, toast } from "@everyfield/ui/controls";
+import {
+	Button,
+	Dialog,
+	DialogContent,
+	PageHeader,
+	DialogHeader,
+	DialogBody,
+	DialogFooter,
+	Field,
+	InlineAlert,
+	Select,
+	Textarea,
+	toast,
+} from "@everyfield/ui/controls";
 import { useFocusRequest } from "@everyfield/ui/foundations";
-import { useReducer, useRef, useState, useTransition } from "react";
+import { type ReactNode, useReducer, useRef, useState, useTransition } from "react";
 import { hideWikiSource, publishWikiArticle, saveWikiDraft, type OrgResult } from "./actions.ts";
 import {
 	articleTextChanged,
@@ -175,6 +188,7 @@ function TextFields({
 				error={error}
 			>
 				<Textarea
+					className={`[field-sizing:content] min-h-12 bg-surface px-2 py-2 text-ink shadow-none hover:bg-surface-2 focus-visible:bg-surface-raised ${block.kind === "heading" ? "font-title text-[22px] leading-tight" : "text-base leading-relaxed"}`}
 					ref={focusText}
 					value={block.text}
 					rows={block.kind === "paragraph" || block.kind === "list" ? 5 : 2}
@@ -204,7 +218,7 @@ export function BlockList({
 			<ol className="flex flex-col gap-8">
 				{rows.map((row, index) => (
 					<li key={row.key}>
-						<fieldset className="flex flex-col gap-4" disabled={locked}>
+						<fieldset className="min-w-0 flex flex-col gap-2" disabled={locked}>
 							<legend className="text-sm font-medium text-ink">Block {index + 1}</legend>
 							{row.block.kind === "fixed" ? (
 								<FixedView block={row.block.block} />
@@ -227,6 +241,7 @@ export function BlockList({
 								<Button
 									type="button"
 									variant="ghost"
+									size="sm"
 									disabled={index === 0}
 									onClick={() => dispatch({ type: "move", index, direction: -1 })}
 								>
@@ -235,6 +250,7 @@ export function BlockList({
 								<Button
 									type="button"
 									variant="ghost"
+									size="sm"
 									disabled={index === rows.length - 1}
 									onClick={() => dispatch({ type: "move", index, direction: 1 })}
 								>
@@ -243,6 +259,7 @@ export function BlockList({
 								<Button
 									type="button"
 									variant="ghost"
+									size="sm"
 									disabled={rows.length < 2}
 									onClick={() => dispatch({ type: "remove", key: row.key })}
 								>
@@ -263,6 +280,10 @@ export function BlockList({
 }
 
 export function WikiEditor({
+	breadcrumb,
+	back,
+	subtitle,
+	title,
 	articleId,
 	slug,
 	organizationId,
@@ -274,6 +295,10 @@ export function WikiEditor({
 	baselineContentType,
 	steps,
 }: {
+	breadcrumb?: { label: string; href?: string }[];
+	back: ReactNode;
+	subtitle: string;
+	title: string;
 	articleId: string;
 	slug: string;
 	organizationId: string;
@@ -290,6 +315,7 @@ export function WikiEditor({
 	const [saved, setSaved] = useState({ revision: initialRevision, state: initialState });
 	const [notice, setNotice] = useState({ status: "", error: "" });
 	const [confirm, setConfirm] = useState<"publish" | "hide" | null>(null);
+
 	const [saving, startSave] = useTransition();
 	const lock = useRef(false);
 	const { rows } = doc;
@@ -384,27 +410,58 @@ export function WikiEditor({
 		setConfirm("hide");
 	}
 
-	const formError = notice.error;
+	const formError = confirm ? "" : notice.error;
+	function closeReview() {
+		if (saving || lock.current) return;
+		setConfirm(null);
+		setNotice((current) => ({ ...current, error: "" }));
+	}
+	const hiding = confirm === "hide";
+	const details = hiding
+		? ["Readers of this source see that it is hidden, not its text.", "People can still open another published source."]
+		: textChanged
+			? consequences
+			: ["Finished readers will see Updated since you read it."];
 	const locked = saving || confirm !== null;
 	const canHide = saved.revision !== "0" && saved.state !== "hide";
 
 	return (
-		<div data-wiki-editor className="rounded-card bg-surface px-6 py-8 shadow-card max-app-sm:px-4 sm:px-11">
+		<div data-wiki-editor>
+			<PageHeader
+				title={`Edit ${title}`}
+				breadcrumb={breadcrumb}
+				subtitle={subtitle}
+				actions={
+					<>
+						{back}
+						<Button type="button" variant="primary" disabled={locked} onClick={openPublish}>
+							Review and publish
+						</Button>
+					</>
+				}
+			/>
 			<form
-				className="mx-auto flex max-w-[700px] flex-col gap-8"
+				className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
 				aria-label="Organization version"
 				onSubmit={(event) => event.preventDefault()}
 			>
-				<BlockList
-					doc={doc}
-					dispatch={dispatch}
-					locked={locked}
-					error={formError === EMPTY_TEXT ? formError : undefined}
-				/>
-				<StepsEditor view={steps} state={stepList} disabled={locked} />
-				<div className="sticky bottom-0 z-[2] -mx-6 -mb-8 flex flex-col gap-3 rounded-b-card border-t border-line bg-surface px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] max-app-sm:-mx-4 max-app-sm:px-4 sm:-mx-11 sm:px-11">
+				<div className="min-w-0 rounded-card bg-surface px-6 py-8 shadow-card max-app-sm:px-4 sm:px-11">
+					<div className="mx-auto flex max-w-[700px] flex-col gap-6">
+						<h2 className="font-display text-[38px] leading-tight tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
+							{title}
+						</h2>
+						<BlockList
+							doc={doc}
+							dispatch={dispatch}
+							locked={locked}
+							error={formError === EMPTY_TEXT ? formError : undefined}
+						/>
+						<StepsEditor view={steps} state={stepList} disabled={locked} />
+					</div>
+				</div>
+				<aside className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface p-5 shadow-card lg:top-24 lg:bottom-auto">
 					<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
-					<p role="status" className="min-h-6 text-sm text-text-2">
+					<p role="status" className="empty:hidden text-sm text-text-2">
 						{notice.status}
 					</p>
 					<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>
@@ -412,44 +469,65 @@ export function WikiEditor({
 						<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
 							Save draft
 						</Button>
-						<Button type="button" variant="primary" disabled={locked} onClick={openPublish}>
-							Review and publish
-						</Button>
+
 						{canHide ? (
 							<Button type="button" variant="danger" disabled={locked} onClick={openHide}>
 								Hide this source
 							</Button>
 						) : null}
 					</div>
-				</div>
-				<ConfirmDialog
-					open={confirm === "publish"}
-					onOpenChange={(open) => setConfirm(open ? "publish" : null)}
-					title="Publish this article?"
-					description="Readers of this wiki will see this version."
-					consequences={textChanged ? consequences : ["Finished readers will see Updated since you read it."]}
-					confirmLabel="Publish article"
-					onConfirm={async () => {
-						const message = await commit("publish");
-						if (message) return { refused: message };
+				</aside>
+				<Dialog
+					open={confirm !== null}
+					onOpenChange={(open) => {
+						if (!open) closeReview();
 					}}
-				/>
-				<ConfirmDialog
-					open={confirm === "hide"}
-					onOpenChange={(open) => setConfirm(open ? "hide" : null)}
-					title="Hide this source?"
-					description="You can publish this source again later."
-					tone="danger"
-					consequences={[
-						"Readers of this source see that it is hidden, not its text.",
-						"People can still open another published source.",
-					]}
-					confirmLabel="Hide this source"
-					onConfirm={async () => {
-						const message = await commit("hide");
-						if (message) return { refused: message };
-					}}
-				/>
+				>
+					<DialogContent size="sm">
+						<DialogHeader
+							title={hiding ? "Hide this source?" : "Publish this article?"}
+							description={
+								<>
+									{title} · {steps.organizationName}
+								</>
+							}
+							closable={!saving}
+						/>
+						<DialogBody>
+							<p className="mb-3 text-sm font-medium text-ink">
+								{hiding ? "You can publish this source again later." : "Readers of this wiki will see this version."}
+							</p>
+							<ul className={hiding ? "list-disc pl-5 leading-relaxed" : "flex flex-col gap-2"}>
+								{details.map((detail, i) => (
+									<li className={hiding ? undefined : "rounded-md bg-surface-2 px-3 py-2"} key={i}>
+										{detail}
+									</li>
+								))}
+							</ul>
+							<InlineAlert>{notice.error}</InlineAlert>
+						</DialogBody>
+						<DialogFooter>
+							<Button type="button" variant="ghost" disabled={saving} onClick={closeReview}>
+								Cancel
+							</Button>
+							<Button
+								type="button"
+								variant={hiding ? "danger" : "primary"}
+								loading={saving}
+								onClick={() => {
+									if (confirm)
+										startSave(async () => {
+											const error = await commit(confirm);
+											if (error) setNotice((current) => ({ ...current, error }));
+											else setConfirm(null);
+										});
+								}}
+							>
+								{hiding ? "Hide this source" : "Publish article"}
+							</Button>
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
 			</form>
 		</div>
 	);

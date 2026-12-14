@@ -330,6 +330,10 @@ export type Listed = {
 	section: string | null;
 };
 
+export function resumeArticle<T extends Pick<WikiArticle, "articleId" | "completed">>(recent: T[], currentId?: string) {
+	return currentId ? recent.find((item) => item.articleId !== currentId && !item.completed) : recent[0];
+}
+
 export function listed(article: WikiArticle): Listed {
 	return {
 		articleId: article.articleId,

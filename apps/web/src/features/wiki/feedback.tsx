@@ -1,5 +1,7 @@
 "use client";
 
+import { ThumbsUpIcon, ThumbsDownIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@everyfield/ui/foundations";
 import { Button } from "@everyfield/ui/controls";
 import { useOptimistic, useState, useTransition } from "react";
 import { setFeedback, type FeedbackResult } from "./actions.ts";
@@ -37,31 +39,38 @@ export function ArticleFeedback({ articleId, vote }: { articleId: string; vote: 
 	}
 
 	return (
-		<section className="mx-auto mt-10 max-w-[700px]" aria-labelledby="wiki-feedback-title">
-			<h2 id="wiki-feedback-title" className="font-title text-[22px] tracking-[-0.02em] text-ink">
+		<section
+			className="mx-auto mt-8 flex max-w-[700px] flex-wrap items-center gap-3 border-t border-line pt-5"
+			aria-labelledby="wiki-feedback-title"
+		>
+			<h2 id="wiki-feedback-title" className="text-text-2">
 				Was this article helpful?
 			</h2>
-			<div className="mt-4 flex flex-wrap gap-3">
+			<div className="flex flex-wrap gap-3">
 				<Button
-					variant={current === "helpful" ? "primary" : "outline"}
+					size="sm"
+					variant={current === "helpful" ? "primary" : "secondary"}
 					aria-pressed={current === "helpful"}
 					loading={pending && current === "helpful"}
 					disabled={pending && current !== "helpful"}
 					onClick={() => choose("helpful")}
 				>
+					<Icon icon={ThumbsUpIcon} size={16} />
 					Helpful
 				</Button>
 				<Button
-					variant={current === "unhelpful" ? "primary" : "outline"}
+					size="sm"
+					variant={current === "unhelpful" ? "primary" : "secondary"}
 					aria-pressed={current === "unhelpful"}
 					loading={pending && current === "unhelpful"}
 					disabled={pending && current !== "unhelpful"}
 					onClick={() => choose("unhelpful")}
 				>
+					<Icon icon={ThumbsDownIcon} size={16} />
 					Unhelpful
 				</Button>
 			</div>
-			<p role="status" className="mt-3 min-h-6 text-sm text-text-2">
+			<p role="status" className="basis-full text-sm text-text-2 empty:hidden">
 				{message}
 			</p>
 		</section>
