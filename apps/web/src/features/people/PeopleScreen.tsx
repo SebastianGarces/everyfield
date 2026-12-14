@@ -604,7 +604,9 @@ const COLUMNS: Column<ListRow>[] = [
 		cell: (p) => (
 			<div
 				className={
-					p.staff ? "flex items-center gap-3 app-sm:ml-12 app-sm:w-[244px]" : "flex items-center gap-3 app-sm:w-[255px]"
+					p.staff
+						? "flex items-center gap-3 app-sm:ml-12 app-sm:w-[244px]"
+						: "flex items-center gap-3 app-sm:max-w-[390px]"
 				}
 			>
 				<Avatar tone={avatarTone(p)} name={p.displayName} src={p.photo} size="sm" decorative />
@@ -709,7 +711,15 @@ const COLUMNS: Column<ListRow>[] = [
 	},
 ];
 const MEMBER_COLUMNS = COLUMNS.filter((c) => c.key !== "contact").map((c) =>
-	c.key === "person" ? { ...c, header: "Person", width: "283px" } : c.key === "stage" ? { ...c, width: "173px" } : c,
+	c.key === "person"
+		? { ...c, header: "Person", width: "35%" }
+		: c.key === "stage"
+			? { ...c, width: "18%" }
+			: c.key === "vision"
+				? { ...c, width: "16%" }
+				: c.key === "ministry"
+					? { ...c, width: "13%" }
+					: c,
 );
 function avatarTone(p: PlantPerson) {
 	const tones = ["blue", "amber", "green", "teal", "violet"] as const;

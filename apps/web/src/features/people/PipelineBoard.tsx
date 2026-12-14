@@ -5,7 +5,6 @@ import { InformationCircleIcon, MoreHorizontalIcon } from "@hugeicons/core-free-
 import type * as people from "@everyfield/contracts/people";
 import {
 	Button,
-	IconButton,
 	Menu,
 	MenuContent,
 	MenuItem,
@@ -18,7 +17,7 @@ import {
 	PopoverTrigger,
 } from "@everyfield/ui/controls";
 import { Avatar, PipelineColumn, StatusBadge, Tag } from "@everyfield/ui/display";
-import { useViewerNow } from "@everyfield/ui/foundations";
+import { Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { useMemo, useState, type DragEvent } from "react";
 import type { z } from "zod";
 import { reorderPipeline } from "./actions.ts";
@@ -272,7 +271,12 @@ function Column({
 						onDragLeave={canWrite ? onDragLeave : undefined}
 						onDrop={canWrite ? (e) => onDrop(e, stage) : undefined}
 					>
-						<PipelineColumn className="min-w-0" stage={STAGE_KEY[stage]} count={count} dropTarget={over === stage}>
+						<PipelineColumn
+							className="min-w-0 [&>h3]:text-md"
+							stage={STAGE_KEY[stage]}
+							count={count}
+							dropTarget={over === stage}
+						>
 							{lane.length ? (
 								<ul className="flex flex-col gap-2.5" aria-label={`${STAGE_LABEL[stage]} people`}>
 									{lane.map((card) => {
@@ -295,7 +299,18 @@ function Column({
 													className="relative flex flex-col gap-2.5 rounded-card bg-surface-raised p-3 shadow-raised data-[dragging=true]:rotate-2 motion-reduce:rotate-0"
 												>
 													<div className="flex items-center gap-2.5">
-														<Avatar size="sm" name={card.person.displayName} decorative />
+														{canWrite ? (
+															<MoveMenu
+																card={card}
+																onMove={onMove}
+																onReorder={complete && order.pending === null ? (d) => reorder(card, d) : null}
+																why={filtered ? "Clear filters to reorder" : "Show the whole column to reorder"}
+																first={card === lane[0]}
+																last={card === lane.at(-1)}
+															/>
+														) : (
+															<Avatar size="sm" name={card.person.displayName} decorative />
+														)}
 														<div className="min-w-0 wrap-anywhere">
 															<PersonLink
 																href={`/people/${card.person.id}`}
@@ -314,7 +329,7 @@ function Column({
 															</div>
 														</div>
 													</div>
-													<div className="flex flex-wrap items-center justify-between gap-1.5">
+													<div className="flex flex-wrap items-center justify-between gap-1.5 empty:hidden">
 														{detail?.teamNames.map((name) => (
 															<Tag
 																key={name}
@@ -325,16 +340,6 @@ function Column({
 															</Tag>
 														))}
 														<CardBadges card={card} />
-														{canWrite ? (
-															<MoveMenu
-																card={card}
-																onMove={onMove}
-																onReorder={complete && order.pending === null ? (d) => reorder(card, d) : null}
-																why={filtered ? "Clear filters to reorder" : "Show the whole column to reorder"}
-																first={card === lane[0]}
-																last={card === lane.at(-1)}
-															/>
-														) : null}
 													</div>
 												</article>
 											</li>
@@ -471,10 +476,22 @@ function MoveMenu({
 	last: boolean;
 }) {
 	return (
-		<span className="relative z-10 -my-1 ml-auto">
+		<span className="relative z-10 shrink-0">
 			<Menu>
 				<MenuTrigger asChild>
-					<IconButton icon={MoreHorizontalIcon} label={`Move ${card.person.displayName}`} size="sm" />
+					<Button
+						variant="ghost"
+						size="sm"
+						aria-label={`Move ${card.person.displayName}`}
+						className="relative size-8 p-0"
+					>
+						<Avatar size="sm" name={card.person.displayName} decorative />
+						<Icon
+							icon={MoreHorizontalIcon}
+							size={16}
+							className="absolute -right-1 -bottom-1 rounded-full bg-surface-2 text-ink shadow-control"
+						/>
+					</Button>
 				</MenuTrigger>
 				<MenuContent align="end">
 					<MenuLabel>{onReorder ? "Order in this column" : why}</MenuLabel>
