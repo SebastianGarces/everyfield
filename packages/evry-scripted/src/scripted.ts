@@ -408,17 +408,13 @@ const WIKI_EDIT_ANSWER =
 	"I can't edit the Wiki. It is shared reading, and churches keep their own writing in Church Documents.";
 const VERIFIED = "Verified references on the user's page: ";
 type WikiRow = { kind: string; id: string; label: string; fields: Record<string, unknown> };
-function pageArticle(prompt: Prompt): string | null {
-	const system = prompt.find((m) => m.role === "system")?.content;
-	const at = typeof system === "string" ? system.indexOf(VERIFIED) : -1;
-	if (at < 0) return null;
-	const line = present(
-		present(system)
-			.slice(at + VERIFIED.length)
-			.split("\n")[0],
-	);
-	const refs = JSON.parse(line) as { kind: string; id: string }[];
-	return refs.find((r) => r.kind === "article")?.id ?? null;
+function pageReference(prompt: Prompt, kind: "article" | "meeting") {
+	const line = systemText(prompt)
+		.split("\n")
+		.find((line) => line.startsWith(VERIFIED));
+	if (!line) return;
+	const refs = JSON.parse(line.slice(VERIFIED.length)) as { kind: string; id: string; started?: boolean }[];
+	return refs.find((r) => r.kind === kind);
 }
 const linked = (row: WikiRow) => `[${row.label}](${String(row.fields.href)})`;
 function wikiStep(
@@ -470,7 +466,7 @@ function wikiStep(
 	}
 	const vote = WIKI_VOTE.exec(text);
 	if (WIKI_BOOKMARK.test(text) || vote || WIKI_PDF.test(text)) {
-		const articleId = pageArticle(options.prompt);
+		const articleId = pageReference(options.prompt, "article")?.id;
 		if (!articleId) return say("Open the article on the Wiki page, then ask me again.");
 		if (WIKI_PDF.test(text)) {
 			if (!result) return read("wiki.article.exportPdf", { articleId });
@@ -997,11 +993,13 @@ function meetingsStep(
 	}
 	const walkIn = /\badd a walk-in,? ([A-Z][\w'-]+)/i.exec(text);
 	if (walkIn) {
-		if (!outputs.length) return read("meetings.list", { window: "upcoming", types: ["vision_meeting"] });
-		const m = rowsOf(last, "meeting")[0];
-		if (!m) return say("Which meeting should the walk-in be recorded at?");
-		return can("meetings.createWalkInContact")
-			? propose("meetings.createWalkInContact", { meetingId: m.id, displayName: walkIn[1] })
+		const open = pageReference(prompt, "meeting");
+		if (!open && !outputs.length) return read("meetings.list", { window: "upcoming", types: ["vision_meeting"] });
+		const meetingId = open?.id ?? rowsOf(last, "meeting")[0]?.id;
+		if (!meetingId) return say("Which meeting should the walk-in be recorded at?");
+		const operation = open?.started === false ? "meetings.createGuestContact" : "meetings.createWalkInContact";
+		return can(operation)
+			? propose(operation, { meetingId, displayName: walkIn[1] })
 			: say("An Owner or Admin has to record a walk-in.");
 	}
 	const finalize = /\bmark (.+?) as attended and finalize\b/i.exec(text);

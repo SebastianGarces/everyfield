@@ -284,7 +284,7 @@ export function EvryPanel({
 								}}
 							/>
 							{open && attaches === "church" && !moved && load === "ready" ? (
-								<LeaderReminder key={context} context={context} />
+								<Reminders key={context} context={context} />
 							) : null}
 						</div>
 					)
@@ -317,18 +317,34 @@ function Following({ children }: { children: (stream: Stream) => ReactNode }) {
 	return children(stream);
 }
 
-function LeaderReminder({ context }: { context: string }) {
+function Reminders({ context }: { context: string }) {
 	const { value } = useLocalRead(readReminder, { failed: () => null }, context);
 	if (!value) return null;
+	const { leaders, meetings } = value;
 	return (
-		<Alert role="status" tone="neutral" title={`Launch Sunday is ${dayText(value.date)}`}>
-			<p>{value.teams.length === 1 ? "This team needs a leader." : "These teams need leaders."}</p>
-			<ul className="mt-1 list-disc pl-4 [overflow-wrap:anywhere]">
-				{value.teams.map((team) => (
-					<li key={team.teamId}>{team.name}</li>
-				))}
-			</ul>
-		</Alert>
+		<>
+			{meetings.map(({ id, title, date, pending }) => (
+				<Alert
+					key={id}
+					role="status"
+					tone="neutral"
+					className="[overflow-wrap:anywhere]"
+					title={`${title} · ${dayText(date)}`}
+				>
+					{pending === 1 ? "1 guest hasn’t replied yet." : `${pending} guests haven’t replied yet.`}
+				</Alert>
+			))}
+			{leaders ? (
+				<Alert role="status" tone="neutral" title={`Launch Sunday is ${dayText(leaders.date)}`}>
+					<p>{leaders.teams.length === 1 ? "This team needs a leader." : "These teams need leaders."}</p>
+					<ul className="mt-1 list-disc pl-4 [overflow-wrap:anywhere]">
+						{leaders.teams.map((team) => (
+							<li key={team.teamId}>{team.name}</li>
+						))}
+					</ul>
+				</Alert>
+			) : null}
+		</>
 	);
 }
 
