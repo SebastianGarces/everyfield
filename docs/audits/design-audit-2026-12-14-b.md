@@ -8,7 +8,7 @@ The largest structural differences start inside the frame. Documents gives a ful
 
 On Documents, the unfocused input has the same white fill and 1 px `rgba(22,30,46,.13)` edge on both sides. Compositing over white gives approximately `#E1E2E4`, about 1.3× against white. The weak edge is present in the reference too. Focus differs. The Attestations totals retain the reference `#FAFBFC` face, 1 px white at .85, inset edge and two drop shadows. Their dimensions and gutters differ. The dark card face there is `#161A1F`. The template cards use a different surface. See the individual rows before changing shared tokens.
 
-37 page patterns · 275 app captures per theme · 60 HTML captures per theme · 166 comparisons · 6308 rows (6177 drift, 55 wiring-only, 76 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
+37 page patterns · 290 app captures per theme · 60 HTML captures per theme · 166 comparisons · 6458 rows (6327 drift, 55 wiring-only, 76 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
 
 ## Reading the evidence
 
@@ -24,13 +24,15 @@ I followed page exports under `apps/web/src/app/(product)` into features, checke
 
 |Route pattern|Entry and access|Page export|HTML hash after #/|State keys|
 |---|---|---|---|---|
+
+The additional Launch Sunday series from the open outcome through summary preview used a second local QA seed in development mode. The bottom-left development badge belongs to the framework. The HTML disables Record outcome and has no corresponding dialogs, guest entry or submitted debrief. These supplementary images carry no score. The December 13 example has 23 attendees and one named synthetic guest.
 |`/documents`|Plant rail → Documents. Discovery uses Home → Documents for private files. Account seats use their available Documents link.|`DocumentsPage`|documents|`composeDocs`, `docAdmin`, `docList`, docs, `docsBelow`, `docsEnd`, docsempty, docssearch, `errorSend`, `feedbackDetails`, `feedbackOpen`, `feedbackType`, filter, filtered, focus, history, hover, loadingdocs, mdocs, private, `privateEnd`, `privateHome`, response, template|
 |`/documents/church`|Plant Documents → Church documents. Members read. Discovery redirects back to Documents.|`ChurchLibraryPage`|–|choose, church, copies, `copiesEnd`, `hopeDocs`, `listAdmin`, loadingchurch, mchurch, refused, upload|
 |`/documents/church/archived`|Plant library → Archived documents. Read-only records.|`ChurchArchivedPage`|–|archive, `archiveFull`, archived, `hopeArchive`|
 |`/documents/church/[documentId]`|Open a library or archived row, or choose New from template. Owner or Admin edits an active copy.|`ChurchDocumentPage`|–|`badDoc`, card, `cardEnd`, compare, confirm, delete, insert, layout, legal, locked, mcard, preview, `readOnly`, tag, versions|
 |`/documents/written/[documentId]`|Documents → Written for your church or private list → title. New document uses literal new. Owner or Admin edits church text, author edits personal text.|`WrittenDocumentPage`|documents/written|`archWritten`, `badWrite`, blank, block, `deniedDoc`, draft, link, `linkEdit`, loadingwritten, more, `ownBlank`, `ownHistory`, `ownMenu`, `ownPreview`, `privateBlank`, `privateDoc`, `savedPreview`, style, use, written, `writtenBelow`, `writtenMember`|
 |`/wiki/[[...slug]]`|Wiki link or deep link. Empty slug opens index. Select an article, choose a source or press / for search. Organization Owner or Admin uses Edit article (suffix /edit) or Write a new article (/new). Crawlers get eligible excerpts.|`WikiPage`|wiki (article), wiki/edit (source editor)|article, `badSource`, `badWiki`, crawler, `discoveryWiki`, edit, `editBelow`, `editEnd`, edited, editor, editorial, `errorSearch`, hide, `memberArticle`, `memberWiki`, nwiki, `openWiki`, `orgEdit`, `orgWiki`, pinned, publish, read, sedit, source, swiki, wiki, `wikiEnd`, `wikiGlobal`, `wikiIndexError`, `wikiNew`, `wikiSteps`, wikiempty, wikiopen, wikisearch|
-|`/launch`|Plant rail → Launch. Owner or Admin plans, Members view.|`LaunchPage`|launch|date, goal, launch, `launchAdmin`, `launchEnd`, `launchHistory`, loadinglaunch, milestone, mlaunch, move, postpone, schedule, `scheduleBelow`, `scheduleEnd`, team|
+|`/launch`|Plant rail → Launch. Owner or Admin plans, Members view.|`LaunchPage`|launch|date, goal, launch, `launchAdmin`, `launchCorrect`, `launchCount`, `launchDebrief`, `launchDraft`, `launchDue`, `launchEnd`, `launchError`, `launchGuest`, `launchHistory`, `launchMatch`, `launchNamed`, `launchNoDate`, `launchPreview`, `launchRecord`, `launchRevise`, `launchSubmitted`, `launchSummary`, loadinglaunch, milestone, mlaunch, move, postpone, schedule, `scheduleBelow`, `scheduleEnd`, team|
 |`/intelligence`|Plant rail → Plant Intelligence → Assessment. Owner or Admin.|`PlantIntelligencePage`|intelligence|failure, intel, later, loadingintel, mintel|
 |`/intelligence/journey`|Plant Intelligence → Journey. Owner or Admin declares or changes phase.|`JourneyPage`|–|declare, journey, `journeyEnd`, loadingjourney, `memberJourney`, phase|
 |`/intelligence/trends`|Plant Intelligence → Trends. Owner or Admin.|`TrendsPage`|–|loadingtrends, `memberTrends`, trends|
@@ -311,8 +313,23 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |goal|`/launch`|owner|Set goal|N/A · no matching state|
 |launch|`/launch`|owner|Launch plan No date · No launch date yet|Dlaunch|
 |`launchAdmin`|`/launch`|admin|Launch plan No date · No launch date yet|Dlaunch|
+|`launchCorrect`|`/launch`|owner|Correct Launch Sunday dialog|N/A · no matching state|
+|`launchCount`|`/launch`|owner|Yes reveals guest count|N/A · no matching state|
+|`launchDebrief`|`/launch`|owner|Launched header after recording|N/A · no matching state|
+|`launchDraft`|`/launch`|owner|Debrief before guest answer|N/A · no matching state|
+|`launchDue`|`/launch`|owner|Launch Sunday passed, recording available|N/A · no matching state|
 |`launchEnd`|`/launch`|owner|End of page|N/A · supplement|
+|`launchError`|`/launch`|owner|Debrief submission without guest answer|N/A · no matching state|
+|`launchGuest`|`/launch`|owner|Guest entry with no named guests|N/A · no matching state|
 |`launchHistory`|`/launch`|owner|Show history|N/A · no matching state|
+|`launchMatch`|`/launch`|owner|Guest matches for Ma|N/A · no matching state|
+|`launchNamed`|`/launch`|owner|Named guest after submission|N/A · no matching state|
+|`launchNoDate`|`/launch`|owner|Missing date validation|N/A · no matching state|
+|`launchPreview`|`/launch`|owner|Summary preview|N/A · no matching state|
+|`launchRecord`|`/launch`|owner|Record Launch Sunday dialog|N/A · no matching state|
+|`launchRevise`|`/launch`|owner|Correct debrief form|N/A · no matching state|
+|`launchSubmitted`|`/launch`|owner|Submitted debrief and milestones|N/A · no matching state|
+|`launchSummary`|`/launch`|owner|Summary draft|N/A · no matching state|
 |loadinglaunch|`/launch`|owner|Loading fallback|N/A · no matching state|
 |milestone|`/launch`|`hopeEmpty`|Set-up equipment on site|N/A · no matching state|
 |mlaunch|`/launch`|member|Launch plan No date · No launch date yet|Dlaunch|
@@ -5808,6 +5825,56 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`journeyEnd`-08|`journeyEnd`|Utility group x|969|1019|drift|T-1038|`shots/journeyEnd-light.png`|
 |`journeyEnd`-09|`journeyEnd`|Utility group width|228|178|drift|T-1038|`shots/journeyEnd-light.png`|
 |`journeyEnd`-10|`journeyEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/journeyEnd-light.png`|
+|`launchCorrect`-01|`launchCorrect`|Main nav x|345|322|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-02|`launchCorrect`|Main nav width|490|587|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-03|`launchCorrect`|Main nav gap|2px|normal|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-04|`launchCorrect`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-05|`launchCorrect`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-06|`launchCorrect`|Middle rail y|325|345|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-07|`launchCorrect`|Middle rail height|222|170|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-08|`launchCorrect`|Utility group x|969|1019|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-09|`launchCorrect`|Utility group width|228|178|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-10|`launchCorrect`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCount`-01|`launchCount`|Main nav x|345|322|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-02|`launchCount`|Main nav width|490|587|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-03|`launchCount`|Main nav gap|2px|normal|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-04|`launchCount`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-05|`launchCount`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-06|`launchCount`|Middle rail y|325|345|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-07|`launchCount`|Middle rail height|222|170|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-08|`launchCount`|Utility group x|969|1019|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-09|`launchCount`|Utility group width|228|178|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-10|`launchCount`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchCount-light.png`|
+|`launchDebrief`-01|`launchDebrief`|Main nav x|345|322|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-02|`launchDebrief`|Main nav width|490|587|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-03|`launchDebrief`|Main nav gap|2px|normal|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-04|`launchDebrief`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-05|`launchDebrief`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-06|`launchDebrief`|Middle rail y|325|345|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-07|`launchDebrief`|Middle rail height|222|170|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-08|`launchDebrief`|Utility group x|969|1019|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-09|`launchDebrief`|Utility group width|228|178|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-10|`launchDebrief`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDraft`-01|`launchDraft`|Main nav x|345|322|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-02|`launchDraft`|Main nav width|490|587|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-03|`launchDraft`|Main nav gap|2px|normal|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-04|`launchDraft`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-05|`launchDraft`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-06|`launchDraft`|Middle rail y|325|345|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-07|`launchDraft`|Middle rail height|222|170|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-08|`launchDraft`|Utility group x|969|1019|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-09|`launchDraft`|Utility group width|228|178|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-10|`launchDraft`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDue`-01|`launchDue`|Main nav x|345|322|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-02|`launchDue`|Main nav width|490|587|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-03|`launchDue`|Main nav gap|2px|normal|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-04|`launchDue`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-05|`launchDue`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-06|`launchDue`|Middle rail y|325|345|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-07|`launchDue`|Middle rail height|222|170|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-08|`launchDue`|Utility group x|969|1019|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-09|`launchDue`|Utility group width|228|178|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-10|`launchDue`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchDue-light.png`|
 |`launchEnd`-01|`launchEnd`|Main nav x|345|322|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchEnd`-02|`launchEnd`|Main nav width|490|587|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchEnd`-03|`launchEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/launchEnd-light.png`|
@@ -5818,6 +5885,26 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchEnd`-08|`launchEnd`|Utility group x|969|1019|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchEnd`-09|`launchEnd`|Utility group width|228|178|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchEnd`-10|`launchEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchEnd-light.png`|
+|`launchError`-01|`launchError`|Main nav x|345|322|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-02|`launchError`|Main nav width|490|587|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-03|`launchError`|Main nav gap|2px|normal|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-04|`launchError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-05|`launchError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-06|`launchError`|Middle rail y|325|345|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-07|`launchError`|Middle rail height|222|170|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-08|`launchError`|Utility group x|969|1019|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-09|`launchError`|Utility group width|228|178|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-10|`launchError`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchError-light.png`|
+|`launchGuest`-01|`launchGuest`|Main nav x|345|322|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-02|`launchGuest`|Main nav width|490|587|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-03|`launchGuest`|Main nav gap|2px|normal|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-04|`launchGuest`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-05|`launchGuest`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-06|`launchGuest`|Middle rail y|325|345|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-07|`launchGuest`|Middle rail height|222|170|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-08|`launchGuest`|Utility group x|969|1019|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-09|`launchGuest`|Utility group width|228|178|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-10|`launchGuest`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchGuest-light.png`|
 |`launchHistory`-01|`launchHistory`|Main nav x|345|322|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchHistory`-02|`launchHistory`|Main nav width|490|587|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchHistory`-03|`launchHistory`|Main nav gap|2px|normal|drift|T-1038|`shots/launchHistory-light.png`|
@@ -5828,6 +5915,86 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchHistory`-08|`launchHistory`|Utility group x|969|1019|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchHistory`-09|`launchHistory`|Utility group width|228|178|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchHistory`-10|`launchHistory`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchHistory-light.png`|
+|`launchMatch`-01|`launchMatch`|Main nav x|345|322|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-02|`launchMatch`|Main nav width|490|587|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-03|`launchMatch`|Main nav gap|2px|normal|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-04|`launchMatch`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-05|`launchMatch`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-06|`launchMatch`|Middle rail y|325|345|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-07|`launchMatch`|Middle rail height|222|170|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-08|`launchMatch`|Utility group x|969|1019|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-09|`launchMatch`|Utility group width|228|178|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-10|`launchMatch`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchNamed`-01|`launchNamed`|Main nav x|345|322|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-02|`launchNamed`|Main nav width|490|587|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-03|`launchNamed`|Main nav gap|2px|normal|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-04|`launchNamed`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-05|`launchNamed`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-06|`launchNamed`|Middle rail y|325|345|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-07|`launchNamed`|Middle rail height|222|170|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-08|`launchNamed`|Utility group x|969|1019|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-09|`launchNamed`|Utility group width|228|178|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-10|`launchNamed`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNoDate`-01|`launchNoDate`|Main nav x|345|322|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-02|`launchNoDate`|Main nav width|490|587|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-03|`launchNoDate`|Main nav gap|2px|normal|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-04|`launchNoDate`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-05|`launchNoDate`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-06|`launchNoDate`|Middle rail y|325|345|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-07|`launchNoDate`|Middle rail height|222|170|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-08|`launchNoDate`|Utility group x|969|1019|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-09|`launchNoDate`|Utility group width|228|178|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-10|`launchNoDate`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchPreview`-01|`launchPreview`|Main nav x|345|322|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-02|`launchPreview`|Main nav width|490|587|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-03|`launchPreview`|Main nav gap|2px|normal|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-04|`launchPreview`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-05|`launchPreview`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-06|`launchPreview`|Middle rail y|325|345|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-07|`launchPreview`|Middle rail height|222|170|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-08|`launchPreview`|Utility group x|969|1019|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-09|`launchPreview`|Utility group width|228|178|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-10|`launchPreview`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchRecord`-01|`launchRecord`|Main nav x|345|322|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-02|`launchRecord`|Main nav width|490|587|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-03|`launchRecord`|Main nav gap|2px|normal|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-04|`launchRecord`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-05|`launchRecord`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-06|`launchRecord`|Middle rail y|325|345|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-07|`launchRecord`|Middle rail height|222|170|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-08|`launchRecord`|Utility group x|969|1019|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-09|`launchRecord`|Utility group width|228|178|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-10|`launchRecord`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRevise`-01|`launchRevise`|Main nav x|345|322|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-02|`launchRevise`|Main nav width|490|587|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-03|`launchRevise`|Main nav gap|2px|normal|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-04|`launchRevise`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-05|`launchRevise`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-06|`launchRevise`|Middle rail y|325|345|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-07|`launchRevise`|Middle rail height|222|170|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-08|`launchRevise`|Utility group x|969|1019|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-09|`launchRevise`|Utility group width|228|178|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-10|`launchRevise`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchSubmitted`-01|`launchSubmitted`|Main nav x|345|322|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-02|`launchSubmitted`|Main nav width|490|587|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-03|`launchSubmitted`|Main nav gap|2px|normal|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-04|`launchSubmitted`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-05|`launchSubmitted`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-06|`launchSubmitted`|Middle rail y|325|345|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-07|`launchSubmitted`|Middle rail height|222|170|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-08|`launchSubmitted`|Utility group x|969|1019|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-09|`launchSubmitted`|Utility group width|228|178|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-10|`launchSubmitted`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSummary`-01|`launchSummary`|Main nav x|345|322|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-02|`launchSummary`|Main nav width|490|587|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-03|`launchSummary`|Main nav gap|2px|normal|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-04|`launchSummary`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-05|`launchSummary`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-06|`launchSummary`|Middle rail y|325|345|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-07|`launchSummary`|Middle rail height|222|170|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-08|`launchSummary`|Utility group x|969|1019|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-09|`launchSummary`|Utility group width|228|178|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-10|`launchSummary`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchSummary-light.png`|
 |layout-01|layout|Main nav x|345|322|drift|T-1038|`shots/layout-light.png`|
 |layout-02|layout|Main nav width|490|587|drift|T-1038|`shots/layout-light.png`|
 |layout-03|layout|Main nav gap|2px|normal|drift|T-1038|`shots/layout-light.png`|
