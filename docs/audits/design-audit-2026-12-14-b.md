@@ -8,7 +8,7 @@ The largest structural differences start inside the frame. Documents gives a ful
 
 On Documents, the unfocused input has the same white fill and 1 px `rgba(22,30,46,.13)` edge on both sides. Compositing over white gives approximately `#E1E2E4`, about 1.3× against white. The weak edge is present in the reference too. Focus differs. The Attestations totals retain the reference `#FAFBFC` face, 1 px white at .85, inset edge and two drop shadows. Their dimensions and gutters differ. The dark card face there is `#161A1F`. The template cards use a different surface. See the individual rows before changing shared tokens.
 
-37 page patterns · 275 app captures per theme · 60 HTML captures per theme · 166 comparisons · 6306 rows (6175 drift, 55 wiring-only, 76 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
+37 page patterns · 275 app captures per theme · 60 HTML captures per theme · 166 comparisons · 6308 rows (6177 drift, 55 wiring-only, 76 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
 
 ## Reading the evidence
 
@@ -131,7 +131,7 @@ Each score cell shows structural %, then raw %. Pass requires 90% structural. Ea
 |more|Dmore|52.54 / 52.10|50.65 / 50.32|below|`106,225,803,45` + `621,845,624,55` + `1169,513,224,38`|
 |`archWritten`|Dconfirm|1.99 / 1.51|6.74 / 5.00|below|`106,225,803,45` + `621,845,624,55`|
 |`ownHistory`|Dhistory|10.17 / 10.06|9.84 / 9.76|below|`488,506,535,156`|
-|use|Dofficial|47.57 / 47.08|45.88 / 45.51|below|`106,225,803,45` + `621,653,624,153` + `621,860,624,40`|
+|use|Dofficial|53.26 / 52.81|51.30 / 50.94|below|`106,225,803,45` + `621,706,624,153`|
 |`wikiGlobal`|Dwiki|50.96 / 49.39|51.92 / 50.48|below|dock only|
 |article|Dwiki|50.99 / 49.39|51.92 / 50.46|below|dock only|
 |read|Dwiki|51.14 / 49.67|52.23 / 50.84|below|dock only|
@@ -2137,33 +2137,35 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |use-26|use|Documents nav y|491|459|drift|T-1038|`shots/use-light-pair.png`|
 |use-27|use|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/use-light-pair.png`|
 |use-28|use|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/use-light-pair.png`|
-|use-29|use|Subtitle y|135|188|drift|T-1038|`shots/use-light-pair.png`|
-|use-30|use|Subtitle width|591|760|drift|T-1038|`shots/use-light-pair.png`|
-|use-31|use|Page title|Written documents|Document title or New document|drift|T-1041|`shots/use-light-pair.png`|
-|use-32|use|Subtitle|Letterhead explanation|Ownership label|drift|T-1041|`shots/use-light-pair.png`|
-|use-33|use|List surface|340px left panel|Separate landing page|drift|T-1041|`shots/use-light-pair.png`|
-|use-34|use|New command|Dark button above sidebar|On landing page|drift|T-1041|`shots/use-light-pair.png`|
-|use-35|use|List search|Inline title search|No adjacent search|drift|T-1041|`shots/use-light-pair.png`|
-|use-36|use|List filters|All, Official, Draft and Archived|No segmented list control|drift|T-1041|`shots/use-light-pair.png`|
-|use-37|use|List groups|Stacked by status|No grouping in editor|drift|T-1041|`shots/use-light-pair.png`|
-|use-38|use|List selection|Outlined row|Single open file|drift|T-1041|`shots/use-light-pair.png`|
-|use-39|use|Neighbor titles|Other documents in sidebar|Absent beside editor, reuse documents.`listOwned`|wiring-only|T-1041|`shots/use-light-pair.png`|
-|use-40|use|Status treatment|Dot and lifecycle label|Saved state or revision line|drift|T-1041|`shots/use-light-pair.png`|
-|use-41|use|Title editing|On paper|Separate 44px input above tools|drift|T-1041|`shots/use-light-pair.png`|
-|use-42|use|Toolbar alignment|Centered floating strip|Full-width strip aligned to sheet|drift|T-1041|`shots/use-light-pair.png`|
-|use-43|use|Toolbar order|Paragraph first|Undo and redo first|drift|T-1041|`shots/use-light-pair.png`|
-|use-44|use|Toolbar insert|Inline editing tools|Additional Insert command|drift|T-1041|`shots/use-light-pair.png`|
-|use-45|use|Block actions|Inline document controls|Separate move and trash icons|drift|T-1041|`shots/use-light-pair.png`|
-|use-46|use|Canvas|Inset `#E9ECF0` around sheet|Page frame behind paper|drift|T-1037|`shots/use-light-pair.png`|
-|use-47|use|Sheet inset left|96px|88px|drift|T-1037|`shots/use-light-pair.png`|
-|use-48|use|Sheet inset top|64px|72px|drift|T-1037|`shots/use-light-pair.png`|
-|use-49|use|Sheet shadow|1px soft and 4px/12px layers|8px/24px shadow with edge|drift|T-1037|`shots/use-light-pair.png`|
-|use-50|use|Letterhead|Colored initials|No initials on native sheet|drift|T-1041|`shots/use-light-pair.png`|
-|use-51|use|Letterhead rule|Dashed separation|No rule|drift|T-1041|`shots/use-light-pair.png`|
-|use-52|use|Title typography|Serif on sheet|Sans input above sheet|drift|T-1041|`shots/use-light-pair.png`|
-|use-53|use|Template protection|Locked text blocks|Native written document has no protected template section contract|not built yet|Deferred|`shots/use-light-pair.png`|
-|use-54|use|Official flag|Green indicator|Core values tag|drift|T-1041|`shots/use-light-pair.png`|
-|use-55|use|Official specificity|Named template status|Core values only|drift|T-1041|`shots/use-light-pair.png`|
+|use-29|use|Page title width|591|1293|drift|T-1037|`shots/use-light-pair.png`|
+|use-30|use|Page title weight|500|400|drift|T-1037|`shots/use-light-pair.png`|
+|use-31|use|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/use-dark-pair.png`|
+|use-32|use|Subtitle width|591|760|drift|T-1038|`shots/use-light-pair.png`|
+|use-33|use|Page title|Written documents|Document title or New document|drift|T-1041|`shots/use-light-pair.png`|
+|use-34|use|Subtitle|Letterhead explanation|Ownership label|drift|T-1041|`shots/use-light-pair.png`|
+|use-35|use|List surface|340px left panel|Separate landing page|drift|T-1041|`shots/use-light-pair.png`|
+|use-36|use|New command|Dark button above sidebar|On landing page|drift|T-1041|`shots/use-light-pair.png`|
+|use-37|use|List search|Inline title search|No adjacent search|drift|T-1041|`shots/use-light-pair.png`|
+|use-38|use|List filters|All, Official, Draft and Archived|No segmented list control|drift|T-1041|`shots/use-light-pair.png`|
+|use-39|use|List groups|Stacked by status|No grouping in editor|drift|T-1041|`shots/use-light-pair.png`|
+|use-40|use|List selection|Outlined row|Single open file|drift|T-1041|`shots/use-light-pair.png`|
+|use-41|use|Neighbor titles|Other documents in sidebar|Absent beside editor, reuse documents.`listOwned`|wiring-only|T-1041|`shots/use-light-pair.png`|
+|use-42|use|Status treatment|Dot and lifecycle label|Saved state or revision line|drift|T-1041|`shots/use-light-pair.png`|
+|use-43|use|Title editing|On paper|Separate 44px input above tools|drift|T-1041|`shots/use-light-pair.png`|
+|use-44|use|Toolbar alignment|Centered floating strip|Full-width strip aligned to sheet|drift|T-1041|`shots/use-light-pair.png`|
+|use-45|use|Toolbar order|Paragraph first|Undo and redo first|drift|T-1041|`shots/use-light-pair.png`|
+|use-46|use|Toolbar insert|Inline editing tools|Additional Insert command|drift|T-1041|`shots/use-light-pair.png`|
+|use-47|use|Block actions|Inline document controls|Separate move and trash icons|drift|T-1041|`shots/use-light-pair.png`|
+|use-48|use|Canvas|Inset `#E9ECF0` around sheet|Page frame behind paper|drift|T-1037|`shots/use-light-pair.png`|
+|use-49|use|Sheet inset left|96px|88px|drift|T-1037|`shots/use-light-pair.png`|
+|use-50|use|Sheet inset top|64px|72px|drift|T-1037|`shots/use-light-pair.png`|
+|use-51|use|Sheet shadow|1px soft and 4px/12px layers|8px/24px shadow with edge|drift|T-1037|`shots/use-light-pair.png`|
+|use-52|use|Letterhead|Colored initials|No initials on native sheet|drift|T-1041|`shots/use-light-pair.png`|
+|use-53|use|Letterhead rule|Dashed separation|No rule|drift|T-1041|`shots/use-light-pair.png`|
+|use-54|use|Title typography|Serif on sheet|Sans input above sheet|drift|T-1041|`shots/use-light-pair.png`|
+|use-55|use|Template protection|Locked text blocks|Native written document has no protected template section contract|not built yet|Deferred|`shots/use-light-pair.png`|
+|use-56|use|Official flag|Green indicator|Core values tag|drift|T-1041|`shots/use-light-pair.png`|
+|use-57|use|Official specificity|Named template status|Core values only|drift|T-1041|`shots/use-light-pair.png`|
 |`wikiGlobal`-01|`wikiGlobal`|Main nav x|345|297|drift|T-1038|`shots/wikiGlobal-light-pair.png`|
 |`wikiGlobal`-02|`wikiGlobal`|Main nav width|490|587|drift|T-1038|`shots/wikiGlobal-light-pair.png`|
 |`wikiGlobal`-03|`wikiGlobal`|Main nav gap|2px|normal|drift|T-1038|`shots/wikiGlobal-light-pair.png`|
