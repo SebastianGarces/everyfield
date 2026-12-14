@@ -430,7 +430,12 @@ export function WikiSourceBar({
 						<Icon icon={ArrowDown01Icon} size={16} className="text-text-3" />
 					</button>
 				</MenuTrigger>
-				<MenuContent className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[380px] max-w-[calc(100vw-24px)] overflow-y-auto">
+				<MenuContent
+					align="end"
+					alignOffset={-49}
+					sideOffset={10}
+					className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[380px] max-w-[calc(100vw-24px)] overflow-y-auto"
+				>
 					<MenuLabel className="font-semibold">Read this article from</MenuLabel>
 					<DropdownMenu.RadioGroup value={currentId} onValueChange={onChoose}>
 						{sources.map((s) => (

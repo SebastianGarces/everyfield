@@ -180,7 +180,7 @@ export function ReadStatus({ credit, version }: { credit: string | null; version
 	return (
 		<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle">
 			{done ? (
-				<Tag tone="green" icon={Tick02Icon}>
+				<Tag className="h-[22px]" tone="green" icon={Tick02Icon}>
 					Read
 				</Tag>
 			) : (
@@ -188,7 +188,7 @@ export function ReadStatus({ credit, version }: { credit: string | null; version
 			)}
 			{version ? (
 				<span className="inline-flex items-center gap-2">
-					<Tag tone={version.kind === "church" ? "teal" : "blue"}>
+					<Tag className="h-[22px]" tone={version.kind === "church" ? "teal" : "blue"}>
 						{version.kind === "church" ? "Church version" : "Network version"}
 					</Tag>
 					<span className="text-ink">{version.name}</span>
