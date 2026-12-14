@@ -456,6 +456,7 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 			}
 			case "tool_result":
 				if (UNSHOWN.has(e.body.operation)) break;
+				if (e.body.operation === "tasks.followUpCoverage" && e.body.result.facts?.guestGaps === 0) break;
 				if (e.body.result.proposalId)
 					turn.blocks.push({
 						kind: "review",

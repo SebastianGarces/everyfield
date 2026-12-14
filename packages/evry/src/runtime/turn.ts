@@ -2,6 +2,7 @@ import type { Database } from "@everyfield/db/client";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
+import { guestCoverageQuestion, onlyCoverage } from "../adapters/followups/reads/index.ts";
 import { teamComparison } from "../adapters/oversight/reads/index.ts";
 import { ownerZone } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
@@ -32,7 +33,14 @@ import type { MailPort, NativePorts } from "../proposals/types.ts";
 import type { QualifiedModel } from "./model.ts";
 import { appendEvent, loadHistory, loadTurn, savedResult, type RunLease, type Turn } from "./run-store.ts";
 import { liveRoom } from "./live.ts";
-import { modelTools, proposalForModel, refusalForModel, resultForModel, reviewsRead } from "./tools.ts";
+import {
+	type ToolHandlers,
+	modelTools,
+	proposalForModel,
+	refusalForModel,
+	resultForModel,
+	reviewsRead,
+} from "./tools.ts";
 import { meteredModel } from "./spend.ts";
 import { traced, traceTurn, type Claimed } from "./trace.ts";
 import { isTransient } from "@everyfield/domain/log";
@@ -247,8 +255,10 @@ async function run(
 		const initial = networkHistory ?? (await recent());
 		const previous = initial.findLast((e) => e.kind === "user_message")?.body.text;
 		const meetingPlanning = meetingRequest(request) || (typeof previous === "string" && meetingRequest(previous));
-		const turnActor = { ...actor, meetingPlanning };
-		const catalog = readCatalog(turnActor);
+		const guestCoverage = actor.contextKind === "plant" && guestCoverageQuestion(request);
+		const offered = guestCoverage ? onlyCoverage : undefined;
+		const turnActor = { ...actor, meetingPlanning, guestCoverage };
+		const catalog = readCatalog(turnActor, offered);
 		const compile = async (history: typeof initial) => {
 			const references = await resolveReferences(db, actor, turn.message.body.references);
 			const state = await conversationState(db, actor, turn.conversation_id);
@@ -339,7 +349,7 @@ async function run(
 				fail(new EvryRefusal("access_denied"));
 				return null;
 			}
-			return (current = { ...fresh, ...held, meetingPlanning });
+			return (current = { ...fresh, ...held, meetingPlanning, guestCoverage });
 		};
 		const read = async <I>(adapter: ReadAdapter<I>, input: I) => {
 			const fresh = await admit();
@@ -373,7 +383,7 @@ async function run(
 			return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 		};
 
-		const tools = modelTools(turnActor, {
+		const handlers: ToolHandlers = {
 			read,
 			select: async ({ resultId, ids }) => {
 				const fresh = await admit();
@@ -469,7 +479,8 @@ async function run(
 				const sequence = await save("tool_result", { operation: result.operation, result });
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
-		});
+		};
+		const tools = modelTools(turnActor, handlers, offered);
 
 		const before = { ...usage };
 		const budget: StopCondition<ToolSet> = ({ steps }) => {

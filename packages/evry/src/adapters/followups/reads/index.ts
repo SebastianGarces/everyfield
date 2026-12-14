@@ -92,6 +92,14 @@ export const listFollowUpOwners: ReadAdapter<z.infer<typeof ownersInput>> = {
 	},
 };
 
+export function guestCoverageQuestion(text: string) {
+	return /^(?:please )?(?:which|what) guests have (?:nobody|no one) (?:on them|following up(?: with them)?)[?.!]*$/i.test(
+		text.trim(),
+	);
+}
+
+export const onlyCoverage = (operation: string) => operation === followUpCoverage.operation;
+
 const coverageInput = z.strictObject({
 	personId: id.optional(),
 	coverage: z.enum(["owned", "needs_owner", "uncovered", "any"]).optional(),
@@ -108,9 +116,15 @@ export const followUpCoverage: ReadAdapter<z.infer<typeof coverageInput>> = {
 			await followUpReader.followUpCoverage(
 				tx,
 				actor.authority,
-				followUpCoverageRequest.parse({ ...input, limit: input.limit ?? 50 }),
+				followUpCoverageRequest.parse(
+					actor.guestCoverage
+						? { guestGaps: true, page: input.page, limit: input.limit ?? 50 }
+						: { ...input, limit: input.limit ?? 50 },
+				),
 			),
 		);
+		if (actor.guestCoverage && found.total === 0)
+			return { ...result("tasks.followUpCoverage", [], []), facts: { guestGaps: 0 } };
 		return result(
 			"tasks.followUpCoverage",
 			found.items.map((p) =>
@@ -123,7 +137,9 @@ export const followUpCoverage: ReadAdapter<z.infer<typeof coverageInput>> = {
 						) || null,
 				}),
 			),
-			["committed people", "contact notes"],
+			actor.guestCoverage
+				? ["people without recorded guest attendance", "guests with an eligible follow-up owner"]
+				: ["committed people", "contact notes"],
 			{ total: found.total, page: found.page, next: found.next },
 		);
 	},
