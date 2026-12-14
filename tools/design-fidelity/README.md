@@ -23,11 +23,21 @@ With the seeded app running, `node --test tools/design-fidelity/*.test.mjs` chec
 
 Each run prints its own directory under `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/fidelity/<screen>/`. Inspect `pair.png` (app left), then `diff.png`. Red marks a goal mismatch, gray a match. Orange and cyan mark those same outcomes where glyphs were masked for the structural comparison. Purple pixels are excluded. The originals are `app.png` and `design.png`.
 
-Both scores are 100 × exact RGB matches divided by eligible pixels. No tolerance, alignment or resizing. Use **structural** for independent QA records and prototype examples. It compares `appLayout.png` with `designLayout.png` after suppressing glyph paint, including names and counts. Pixels underneath still count. Use **raw** with `--comparable` when the content matches and typography should count. Choose before looking at the numbers. Use the unrounded goal in `score.json`, which records inputs, counts, mask CSS and exclusions.
+Both scores are 100 × matching pixels divided by eligible pixels, with no alignment or resizing. The same local noise rule applies to both. Use **structural** for independent QA records and prototype examples. It compares `appLayout.png` with `designLayout.png` after suppressing glyph paint, including names and counts. Pixels underneath still count. Use **raw** with `--comparable` when the content matches and typography should count. Choose before looking at the numbers. Use the unrounded goal in `score.json`, which records inputs, counts, mask CSS and exclusions.
 
 Exclude only functionality with no backing feature. Reviewed exclusions in `reference.mjs` cover People bulk selection and batch interview planning, and Overview search. Remove each when built. For other unbuilt areas pass `--exclude /absolute/path/areas.json` containing an array like `[{"feature":"Example","reason":"No scheduling workflow","rect":[10,20,80,40]}]`. Rectangles are x, y, width, height in viewport pixels. Their union leaves both numerator and denominator. Zero eligible pixels fails. Verify exclusions by eye and list them. Keep wiring gaps such as stage counts (people.readPipelineMetrics), Overview metrics (dashboardReader.readMetrics) and existing Wiki links in scope.
 
 The tool cannot infer feature availability or whether two routes mean the same thing. Text reflow, photos, chart shapes, scrollbars, live data, font and browser differences still count. Structural comparison misses text styling. Large identical surfaces can obscure small problems. Check the pair yourself and record every finding even above 90%.
+
+## Why the dark Overview score changed
+
+On the reported Owner pair the app PNGs and original design PNG stayed identical. In `designLayout.png`, 178,698 gradient pixels changed by at most three levels per RGB channel. Exact equality flipped enough matches to move structural from 82.61% to 96.05%. Raw stayed at 91.31%. The old capture checked the original before and after hiding text but sampled the hidden view only once.
+
+Chrome now runs with GPU rasterization disabled to reduce redraw variation. On each side the tool requires three identical PNGs in a row, sampled 300 ms apart, first with text visible and then with the mask held in place. Each view gets up to nine samples. After removing the mask the original must match again or the tool retries the pair (up to three attempts). Persistent changes stop the run with the affected side and no score. These checks cannot rule out a change after sampling.
+
+Between settled captures, equal RGB values always match. A difference of up to three levels in every channel also matches when the surrounding 5 × 5 pixels show local variation. Count only eligible positions where the two sides are within three levels and each side is within six levels of its own center pixel (the span from −3 to +3). Require at least four distinct app/design color pairs with more than one RGB difference vector. This keeps simple edges and uniform shifts, even a one-level surface change, visible. A small deliberate variation in a textured region can still look like noise. Inspect the pair alongside the diff.
+
+Replaying the two archived pairs now gives 95.98% and 96.24% structural. The local rule applies only to scoring. Frame stability and the glyph mask diagnostic still use exact equality.
 
 ## Design fix loop
 

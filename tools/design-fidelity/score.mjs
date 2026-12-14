@@ -1,3 +1,37 @@
+const equal = (a, b, i) => a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2];
+
+const noise = 3;
+const rgb = (pixels, i) => (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2];
+
+function near(a, i, b, j, limit = noise) {
+	return (
+		Math.abs(a[i] - b[j]) <= limit && Math.abs(a[i + 1] - b[j + 1]) <= limit && Math.abs(a[i + 2] - b[j + 2]) <= limit
+	);
+}
+
+function matches(a, b, i, width, height, ignored) {
+	if (equal(a, b, i)) return true;
+	if (!near(a, i, b, i)) return false;
+	const x = (i / 3) % width;
+	const y = Math.floor(i / 3 / width);
+	const delta = rgb(a, i) - rgb(b, i);
+	let variedDelta = false;
+	const pairs = new Set();
+
+	for (let row = Math.max(0, y - 2); row <= Math.min(height - 1, y + 2); row++) {
+		for (let col = Math.max(0, x - 2); col <= Math.min(width - 1, x + 2); col++) {
+			const j = (row * width + col) * 3;
+			if (ignored[j / 3] || !near(a, j, b, j) || !near(a, i, a, j, 2 * noise) || !near(b, i, b, j, 2 * noise)) continue;
+			const appColor = rgb(a, j),
+				designColor = rgb(b, j);
+			variedDelta ||= delta !== appColor - designColor;
+			pairs.add(appColor * 0x1000000 + designColor);
+			if (variedDelta && pairs.size >= 4) return true;
+		}
+	}
+	return false;
+}
+
 export function score(width, height, { app, design, appLayout, designLayout }, exclusions, comparable) {
 	const total = width * height;
 	const ignored = new Uint8Array(total);
@@ -20,7 +54,6 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 		raw = 0,
 		structural = 0,
 		masked = 0;
-	const equal = (a, b, i) => a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2];
 	for (let p = 0; p < total; p++) {
 		const i = p * 3;
 		if (ignored[p]) {
@@ -28,13 +61,13 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			continue;
 		}
 		eligible++;
-		const exact = equal(app, design, i);
-		const layout = equal(appLayout, designLayout, i);
+		const original = matches(app, design, i, width, height, ignored);
+		const layout = matches(appLayout, designLayout, i, width, height, ignored);
 		const text = !equal(app, appLayout, i) || !equal(design, designLayout, i);
-		if (exact) raw++;
+		if (original) raw++;
 		if (layout) structural++;
 		if (text) masked++;
-		const mismatch = comparable ? !exact : !layout;
+		const mismatch = comparable ? !original : !layout;
 		diff.writeUIntBE(mismatch ? (text ? 0xff9200 : 0xe02046) : text ? 0x28bddd : 0xf2f2f2, i, 3);
 	}
 	if (!eligible) throw Error("No comparable pixels.");
@@ -55,7 +88,7 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			? "Caller confirmed matching content. Include glyphs."
 			: "QA records and prototype examples differ. Compare surfaces beneath text.",
 		calculation:
-			"100 * equal RGB triples / eligible pixels, tolerance 0. Exclude union of unbuilt rectangles. Structural uses layout PNGs. Mask is union of pixels changed by suppressing glyphs on either side.",
+			"100 * matching pixels / eligible pixels. Exact RGB or local gradient noise (up to 3 levels per channel, see README). Exclude union of unbuilt rectangles. Structural uses layout PNGs. Mask is union of pixels changed by suppressing glyphs on either side.",
 		exclusions,
 	};
 	return { result, diff };

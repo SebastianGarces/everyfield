@@ -31,3 +31,36 @@ test("INV-fidelity: remove both agreements and differences inside overlapping un
 	assert.equal(result.goal, 0);
 	assert.throws(() => score(3, 1, images, [area(3)], false), /No comparable/);
 });
+
+test("BUG-09b44df89: gradient noise on either side preserves existing mismatches", () => {
+	const gradient = Buffer.alloc(100 * 100 * 3);
+	const noisy = Buffer.alloc(gradient.length);
+	for (let i = 0; i < gradient.length; i++) {
+		gradient[i] = 40 + Math.floor(i / 3000);
+		noisy[i] = gradient[i] + (i % 7) - 3;
+	}
+	const changed = Buffer.from(gradient);
+	changed.fill(210, 0, 3000);
+	for (const [app, design] of [
+		[changed, noisy],
+		[noisy, changed],
+	]) {
+		const images = { app, design, appLayout: app, designLayout: design };
+		const { result } = score(100, 100, images, [], false);
+		assert.ok(Math.abs(result.structural - 90) <= 0.5, String(result.structural));
+		assert.equal(result.raw, result.structural);
+	}
+	const solid = Buffer.alloc(gradient.length, 254);
+	const white = Buffer.alloc(gradient.length, 255);
+	const images = { app: solid, design: white, appLayout: solid, designLayout: white };
+	assert.equal(score(100, 100, images, [], false).result.goal, 0);
+});
+
+test("INV-fidelity: a consistent one-level color shift across a gradient counts", () => {
+	const app = Buffer.from(Array.from({ length: 300 }, (_, i) => Math.floor(i / 3)));
+	const design = app.map((value) => value + 1);
+	const images = { app, design, appLayout: app, designLayout: design };
+	const { result } = score(10, 10, images, [], false);
+	assert.equal(result.raw, 0);
+	assert.equal(result.structural, 0);
+});
