@@ -179,6 +179,7 @@ export default function NativeEditor({
 		<EditorContext.Provider value={editorContext}>
 			<div className="flex flex-col gap-4" {...leaveHoldMark(changed)}>
 				<PageHeader
+					className="mb-2.5"
 					breadcrumb={[{ label: "Documents", href: "/documents" }]}
 					title={title.trim() || (saved.id ? saved.title : "New document")}
 					subtitle={SECTION[scope]}

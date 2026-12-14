@@ -125,6 +125,7 @@ export function DuplicatesScreen({ initial, query }: { initial: PairView; query:
 	return (
 		<>
 			<PageHeader
+				size="xl"
 				title="Possible duplicate"
 				breadcrumb={crumbs}
 				subtitle="Everyfield never merges on its own. You choose which details to keep."

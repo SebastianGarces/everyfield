@@ -171,7 +171,7 @@ function Topbar({
 									<span
 										aria-hidden="true"
 										data-unread-badge
-										className="absolute top-1 right-0.5 h-[18px] min-w-[18px] rounded-full bg-amber-500 px-1 text-center text-[11px] leading-[18px] font-semibold text-ink-fixed tabular-nums ring-2 ring-surface-raised"
+										className="absolute top-0.5 right-0.5 h-[18px] min-w-[18px] rounded-full bg-amber-500 px-1 text-center text-[11px] leading-[18px] font-semibold text-ink-fixed tabular-nums ring-2 ring-surface-raised"
 									>
 										{unread > 99 ? "99+" : unread}
 									</span>
@@ -209,13 +209,13 @@ function Topbar({
 									{user.photo ? <AvatarImage key={user.photo} src={user.photo} /> : null}
 								</span>
 								<span className="leading-[1.2] max-app-lg:sr-only">
-									<span className="block text-nav font-semibold">{user.name}</span>
+									<span className="block max-w-[220px] truncate text-nav font-semibold">{user.name}</span>
 									<span className="block text-xs text-text-3 max-app-xl:sr-only">{user.detail}</span>
 								</span>
 								<span className="sr-only">, account menu</span>
 								<Icon icon={ArrowDown01Icon} size={16} className="text-text-3 max-app-sm:hidden" />
 							</MenuTrigger>
-							<MenuContent align="end" className="w-[260px]">
+							<MenuContent align="end" sideOffset={10} alignOffset={-8} className="w-[280px]">
 								{userMenu}
 							</MenuContent>
 						</Menu>

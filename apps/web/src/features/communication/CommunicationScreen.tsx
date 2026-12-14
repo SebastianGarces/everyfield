@@ -60,6 +60,7 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 	return (
 		<div className="flex flex-col gap-6">
 			<PageHeader
+				className="mb-0.5"
 				size="xl"
 				title="Messages"
 				subtitle="See what was sent, write a new message, and send or schedule the email."
