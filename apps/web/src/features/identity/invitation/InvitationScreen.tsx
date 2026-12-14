@@ -3,6 +3,7 @@
 import {
 	CheckmarkCircle02Icon,
 	Clock01Icon,
+	LockKeyIcon,
 	Mail01Icon,
 	MailValidation01Icon,
 	UserIcon,
@@ -24,6 +25,8 @@ import {
 } from "@everyfield/contracts/identity";
 import { Button, ConfirmDialog, Field, Input, Skeleton } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
+import { cn, Icon, Lockup } from "@everyfield/ui/foundations";
+import Link from "next/link";
 import { createContext, use, useCallback, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { spendOneTimeLinkValue, useOneTimeLinkValue } from "../../../components/location.ts";
 import { NotAvailable } from "../../access/AccessStates";
@@ -220,13 +223,24 @@ function Expired({ description }: { description: ExpiredDescription }) {
 	);
 }
 
-function Notice({ description }: { description: Description }) {
+function Notice({ description, variant }: { description: Description; variant?: "create" | "login" }) {
 	const zone = useChurchZone();
 	const s = description.subject;
+	const compact = variant === "create";
+	const login = variant === "login";
 	return (
-		<div className="mb-7 flex items-start gap-3 rounded-md bg-blue-50 px-4 py-3.5 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]">
-			<Avatar name={description.inviterDescription} tone="green" size="sm" decorative />
-			<div className="min-w-0 text-sm text-ink-2">
+		<div
+			className={
+				compact
+					? "mt-2"
+					: cn(
+							"mb-7 flex gap-3 rounded-md bg-blue-50 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]",
+							login ? "items-center px-5 py-2" : "items-start px-4 py-3.5",
+						)
+			}
+		>
+			{compact ? null : <Avatar name={description.inviterDescription} tone="green" size="sm" decorative />}
+			<div className={cn("min-w-0 text-sm wrap-anywhere", compact ? "text-text-2" : login ? "text-ink" : "text-ink-2")}>
 				<p>
 					<b className="font-semibold text-ink">{description.inviterDescription}</b> invited you{" "}
 					{s.purpose === "seat" ? (
@@ -241,7 +255,7 @@ function Notice({ description }: { description: Description }) {
 						</>
 					)}
 				</p>
-				<p className="mt-1 text-text-3">
+				<p className={cn("text-text-3", login ? "mt-0.5" : "mt-1", variant && "text-xs")}>
 					Expires <time dateTime={description.expiresAt}>{churchTime(description.expiresAt, zone)}</time>
 				</p>
 			</div>
@@ -270,8 +284,8 @@ function SignedOut({
 	const label = seat ? "join" : "continue";
 	if (mode.mode === "sign_in")
 		return (
-			<>
-				<Notice description={description} />
+			<div data-sign-in={seat || undefined}>
+				<Notice description={description} variant={seat ? "login" : undefined} />
 				<AuthHeading title={mode.afterRegister ? "Sign in to continue" : "Welcome back"}>
 					{mode.afterRegister
 						? `Enter the password for ${mode.email} to finish. If you forgot it, reset it from the link below.`
@@ -286,44 +300,61 @@ function SignedOut({
 						Create an account
 					</button>
 				</AuthFooter>
-			</>
+			</div>
 		);
 	return (
-		<>
-			<Notice description={description} />
-			<AuthHeading title={joinTitle(description)}>
-				{seat ? "Create your account to accept." : "Create your account, then choose what to share."}
-			</AuthHeading>
+		<div
+			data-seat-create={seat || undefined}
+			className={seat ? "mx-auto min-h-[656px] max-w-[306px] px-[18px] pt-[58px] pb-[18px] wrap-anywhere" : undefined}
+		>
+			{seat ? (
+				<>
+					<Link href="/" className="block w-fit text-ink" aria-label="Everyfield home">
+						<Lockup className="h-[18px] w-auto" />
+					</Link>
+					<h1 className="mt-[18px] text-2xl leading-[1.15] text-text">{joinTitle(description)}</h1>
+					<Notice description={description} variant="create" />
+					<p className="mt-1 text-sm text-text-2">Create your account to accept.</p>
+				</>
+			) : (
+				<>
+					<Notice description={description} />
+					<AuthHeading title={joinTitle(description)}>Create your account, then choose what to share.</AuthHeading>
+				</>
+			)}
 			<JoinForm
+				compact={seat}
 				proof={proof}
 				email={description.recipientEmail}
 				submitLabel={`Create account and ${label}`}
 				onJoined={onJoined}
 				onSignInNeeded={(email) => setMode({ mode: "sign_in", email, afterRegister: true })}
 			/>
-			<AuthFooter>
+			<AuthFooter compact={seat}>
 				{seat ? null : "Already use Everyfield? "}
 				<button
 					type="button"
-					className={INLINE}
+					className={seat ? "min-h-9 underline underline-offset-2" : INLINE}
 					onClick={() => setMode({ mode: "sign_in", email: "", afterRegister: false })}
 				>
 					{seat ? "I already have an account" : "Sign in to answer"}
 				</button>
 			</AuthFooter>
-		</>
+		</div>
 	);
 }
 
 const INLINE = "rounded-md font-semibold text-ink underline-offset-4 hover:underline disabled:opacity-60";
 
 export function JoinForm({
+	compact,
 	proof,
 	email,
 	submitLabel,
 	onJoined,
 	onSignInNeeded,
 }: {
+	compact: boolean;
 	proof: string;
 	email: string;
 	submitLabel: string;
@@ -334,6 +365,7 @@ export function JoinForm({
 	const [refusal, setRefusal] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [requestKey] = useState(() => crypto.randomUUID());
+	const fieldHeight = compact ? "h-[46px]" : undefined;
 	const nameRef = useRef<HTMLInputElement>(null);
 	const passwordRef = useRef<HTMLInputElement>(null);
 
@@ -381,26 +413,40 @@ export function JoinForm({
 	}
 
 	return (
-		<form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-4">
+		<form noValidate onSubmit={submit} className={cn("flex flex-col", compact ? "mt-3.5 gap-2.5" : "mt-6 gap-4")}>
 			<Field label="Your name" error={errors.name}>
-				<Input ref={nameRef} name="name" icon={UserIcon} autoComplete="name" maxLength={200} />
+				<Input
+					ref={nameRef}
+					name="name"
+					icon={compact ? undefined : UserIcon}
+					boxClassName={fieldHeight}
+					autoComplete="name"
+					maxLength={200}
+				/>
 			</Field>
 			<Field label="Email" hint="The invitation was sent to this address.">
 				<Input
 					name="email"
 					type="email"
-					icon={Mail01Icon}
+					icon={compact ? undefined : Mail01Icon}
+					trailing={compact ? <Icon icon={LockKeyIcon} size={18} className="text-text-3" /> : undefined}
 					autoComplete="username"
 					value={email}
 					readOnly
-					boxClassName="bg-surface-2"
+					boxClassName={cn("bg-surface-2", fieldHeight)}
 				/>
 			</Field>
 			<Field label="Create a password" hint="8 to 1,024 characters." error={errors.password}>
-				<PasswordInput ref={passwordRef} name="password" autoComplete="new-password" />
+				<PasswordInput
+					showLock={!compact}
+					boxClassName={fieldHeight}
+					ref={passwordRef}
+					name="password"
+					autoComplete="new-password"
+				/>
 			</Field>
 			<FormMessage tone="error">{refusal}</FormMessage>
-			<Button type="submit" variant="primary" loading={busy} className="w-full">
+			<Button type="submit" variant="primary" loading={busy} className={cn("w-full", compact && "mt-1.5")}>
 				{submitLabel}
 			</Button>
 		</form>

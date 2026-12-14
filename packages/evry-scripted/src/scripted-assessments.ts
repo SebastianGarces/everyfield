@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser, userMessages } from "./scripted-turn.ts";
 import { addDays, churchDay, dayText } from "@everyfield/contracts/common";
 import { captured, present } from "@everyfield/evry";
 
@@ -10,17 +11,15 @@ const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }]
 
 function turnOutputs(prompt: Prompt): Output[] {
 	const out: Output[] = [];
-	for (let i = prompt.length - 1; i >= 0; i--) {
-		const m = present(prompt[i]);
-		if (m.role === "user") break;
+	for (const m of afterUser(prompt)) {
 		if (m.role !== "tool") continue;
-		for (const part of [...m.content].reverse())
-			if (part.type === "tool-result" && part.output.type === "json") out.unshift(part.output.value as Output);
+		for (const part of m.content)
+			if (part.type === "tool-result" && part.output.type === "json") out.push(part.output.value as Output);
 	}
 	return out;
 }
 const userTexts = (prompt: Prompt) =>
-	prompt.flatMap((m) => (m.role === "user" ? m.content.flatMap((p) => (p.type === "text" ? [p.text] : [])) : []));
+	userMessages(prompt).flatMap((m) => m.content.flatMap((p) => (p.type === "text" ? [p.text] : [])));
 const assistantTexts = (prompt: Prompt) =>
 	prompt.flatMap((m) => (m.role === "assistant" ? m.content.flatMap((p) => (p.type === "text" ? [p.text] : [])) : []));
 

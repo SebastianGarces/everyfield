@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser, previousAssistant, previousUser } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, countWord, weekdayOf } from "@everyfield/contracts/common";
 import { guestCoverageQuestion, guestCoverageSummary } from "@everyfield/contracts/followups";
@@ -17,14 +18,11 @@ type Output = Record<string, unknown> & {
 
 function outputs(prompt: Prompt): Output[] {
 	const found: Output[] = [];
-	for (let i = prompt.length - 1; i >= 0; i--) {
-		const m = present(prompt[i]);
-		if (m.role === "user") break;
+	for (const m of afterUser(prompt)) {
 		if (m.role !== "tool") continue;
-		const parts = m.content.filter((p) => p.type === "tool-result");
-		for (const p of parts.reverse())
+		for (const p of m.content)
 			if (p.type === "tool-result")
-				found.unshift(p.output.type === "json" ? (p.output.value as Output) : { error: p.output.type });
+				found.push(p.output.type === "json" ? (p.output.value as Output) : { error: p.output.type });
 	}
 	return found;
 }
@@ -67,22 +65,14 @@ function splitRequest(text: string, prompt: Prompt) {
 		text.trim(),
 	);
 	if (direct || !text.includes(" and ")) return direct;
-	const previous = prompt
-		.slice(
-			0,
-			prompt.findLastIndex((m) => m.role === "user"),
-		)
-		.findLast((m) => m.role === "assistant");
+	const previous = previousAssistant(prompt);
 	const question = previous?.content.find((part) => part.type === "text")?.text;
 	const count = /^Who should split the (\d+) new guests\? Please give both full names\.$/.exec(question ?? "")?.[1];
 	return count ? /^(\d+) (.+?) and (.+?)[.!?]*$/i.exec(`${count} ${text.trim()}`) : null;
 }
 
 function guestCount(prompt: Prompt, quantity: string | undefined) {
-	const prior = prompt
-		.filter((m) => m.role === "user")
-		.at(-2)
-		?.content.find((p) => p.type === "text")?.text;
+	const prior = previousUser(prompt)?.content.find((p) => p.type === "text")?.text;
 	const previous = Number(/\bsplit the (\d+) new guests\b/i.exec(prior ?? "")?.[1]);
 	if (!quantity) return previous;
 	const count = quantity.toLowerCase() === "six" ? 6 : Number(quantity);

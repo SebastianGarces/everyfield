@@ -6,13 +6,16 @@ import type { IconSvgElement } from "@everyfield/ui/foundations";
 import { useState, type ComponentPropsWithRef, type ReactNode } from "react";
 import { AuthHeading } from "./AuthFrame";
 
-export function PasswordInput(props: Omit<ComponentPropsWithRef<typeof Input>, "type" | "icon" | "trailing">) {
+export function PasswordInput({
+	showLock = true,
+	...props
+}: Omit<ComponentPropsWithRef<typeof Input>, "type" | "icon" | "trailing"> & { showLock?: boolean }) {
 	const [shown, setShown] = useState(false);
 	return (
 		<Input
 			{...props}
 			type={shown ? "text" : "password"}
-			icon={LockKeyIcon}
+			icon={showLock ? LockKeyIcon : undefined}
 			spellCheck={false}
 			autoCapitalize="none"
 			trailing={

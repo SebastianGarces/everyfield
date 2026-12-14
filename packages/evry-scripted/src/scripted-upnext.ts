@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { UP_NEXT_WORDS } from "@everyfield/evry";
 
@@ -32,16 +33,13 @@ const read = () => [call("tasks_read", { operation: "tasks.readUpNext", input: {
 const propose = (operation: string, input: unknown) => [call("propose_change", { operation, input })];
 
 function outputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
+	return afterUser(prompt).flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) =>
+					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
+				)
+			: [],
+	);
 }
 function articleReference(prompt: Prompt): string | null {
 	const system = prompt.find((m) => m.role === "system")?.content;
