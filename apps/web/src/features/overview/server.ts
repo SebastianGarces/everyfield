@@ -2,12 +2,11 @@ import { createWikiProducer } from "@everyfield/domain/wiki";
 import type { WikiArticle } from "@everyfield/contracts/wiki";
 import { readPipelineMetrics } from "@everyfield/domain/people";
 import type { PipelineMetrics } from "@everyfield/contracts/people";
-import type { PlantFacts } from "@everyfield/contracts/intelligence";
 import { requestDatabase } from "@/server/database";
 import { viewerActor } from "@/server/request-context";
 import type { Activity, DashboardReply, Metrics, OverviewFrame } from "@everyfield/contracts/dashboard";
 import type { LaunchReply, Plan } from "@everyfield/contracts/launch";
-import type { AssessmentReply, AssessmentView } from "@everyfield/contracts/intelligence";
+import type { AssessmentReply, AssessmentView, PlantFacts } from "@everyfield/contracts/intelligence";
 import type { RequestActor } from "@everyfield/domain/access";
 import { dashboardReader } from "@everyfield/domain/dashboard";
 import { createAssessments, createFacts } from "@everyfield/domain/intelligence";
@@ -70,7 +69,7 @@ export const loadUpNext = cache((): Promise<Loaded<UpNext>> => load("up_next", (
 export const loadCatchUp = (): Promise<Loaded<CatchUp>> =>
 	load("catch_up", (db, a) => catchUpReader.readCatchUp(db, a));
 
-export const loadFacts = cache((): Promise<Loaded<PlantFacts>> => load("facts", (db, a) => readFacts(db, a)));
+export const loadFacts = (): Promise<Loaded<PlantFacts>> => load("facts", readFacts);
 export const loadStages = (today: string) =>
 	load<PipelineMetrics["currentStageCounts"], "stages">("stages", async (db, a) => {
 		const result = await readPipelineMetrics(db, a, {

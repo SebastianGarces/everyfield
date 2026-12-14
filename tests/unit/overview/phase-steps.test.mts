@@ -70,8 +70,7 @@ const EVERY: SetupStep[] = [
 ];
 
 const GROUPS: { phases: number[]; steps: string[] }[] = [
-	{ phases: [0, 1], steps: [ADD, VISION, LAUNCH, INVITE] },
-	{ phases: [2], steps: [ADD, VISION, LAUNCH, INVITE] },
+	{ phases: [0, 1, 2], steps: [ADD, VISION, LAUNCH, INVITE] },
 	{ phases: [3], steps: [ADD, PRACTICE, LAUNCH, INVITE] },
 	{ phases: [4], steps: [ADD, PRACTICE, PROMOTION, LAUNCH, INVITE] },
 	{ phases: [5, 6], steps: [ADD, LAUNCH, INVITE] },

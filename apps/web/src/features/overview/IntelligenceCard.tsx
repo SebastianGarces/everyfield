@@ -69,7 +69,7 @@ export function IntelligenceCard({ loaded }: { loaded: Loaded<AssessmentView> })
 				</span>
 				<span className="mt-1.5 block font-title text-[19px] leading-snug text-ink text-balance">{a.focus.title}</span>
 			</IntentLink>
-			<ul aria-label="Eight critical success factors" className="mt-4 grid grid-cols-2 gap-2.5 max-app-lg:grid-cols-2">
+			<ul aria-label="Eight critical success factors" className="mt-4 grid grid-cols-2 gap-2.5">
 				{a.lenses.map((l) => {
 					const standing = STANDING[l.standing];
 					return (
