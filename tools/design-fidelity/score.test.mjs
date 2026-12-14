@@ -39,11 +39,10 @@ test("BUG-09b44df89: gradient noise on either side preserves existing mismatches
 		gradient[i] = 40 + Math.floor(i / 3000);
 		noisy[i] = gradient[i] + (i % 7) - 3;
 	}
-	const changed = Buffer.from(gradient);
-	changed.fill(210, 0, 3000);
+	gradient.fill(210, 0, 3000);
 	for (const [app, design] of [
-		[changed, noisy],
-		[noisy, changed],
+		[gradient, noisy],
+		[noisy, gradient],
 	]) {
 		const images = { app, design, appLayout: app, designLayout: design };
 		const { result } = score(100, 100, images, [], false);
