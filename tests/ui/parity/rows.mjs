@@ -133,7 +133,7 @@ export const ROWS = [
 	}),
 
 	opens("network", "Oversight", "/network", "Harvest Network (QA)", {
-		has: ["region:Plants", "navigation:Network views"],
+		has: ["region:Church plants", "navigation:Network views"],
 	}),
 	opens("network", "Network Intelligence", "/network/intelligence", "Network Intelligence"),
 	opens("network", "Sending churches", "/network/sending-churches", "Sending churches"),
