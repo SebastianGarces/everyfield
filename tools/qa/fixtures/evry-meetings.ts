@@ -84,5 +84,9 @@ BEGIN
   SELECT church.id, church.id, family, family_role, first_name || ' Garcia', lower(first_name) || '.garcia@example.test',
     'other', now(), 'live', 'prospect', 'adult', 'unknown', 500
   FROM (VALUES ('Ana', 'head'), ('Luis', 'spouse')) names(first_name, family_role);
+
+  INSERT INTO person(tenant_id, plant_id, display_name, source, created_at, state,
+    stage, adult_classification, commitment_state, pipeline_position)
+  VALUES (church.id, church.id, 'Luis', 'other', now(), 'live', 'attendee', 'adult', 'unknown', 500);
 END
 $seed$;`;
