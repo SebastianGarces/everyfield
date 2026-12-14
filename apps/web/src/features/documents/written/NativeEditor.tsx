@@ -291,7 +291,7 @@ export default function NativeEditor({
 									<MenuTrigger asChild>
 										<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
 									</MenuTrigger>
-									<MenuContent align="end" sideOffset={8} className="min-w-[236px] [&_[role=menuitem]]:min-h-[38px]">
+									<MenuContent align="end" sideOffset={6} className="min-w-[236px] [&_[role=menuitem]]:min-h-[38px]">
 										<MenuItem
 											icon={FileImportIcon}
 											disabled={!canStore || busy || changed}

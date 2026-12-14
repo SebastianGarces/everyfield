@@ -73,13 +73,19 @@ for (const [name, open] of Object.entries(EDITORS))
 		assert.equal(unsaved(), false, "the save is done");
 	});
 
+const { recordId } = await import("../../../packages/contracts/src/common/index.ts");
 const { writtenRows } = await import("../../../apps/web/src/features/documents/model.ts");
 
 for (const scope of ["church", "account"] as const)
 	test(`BUG-9cc673d8e: ${scope} document search follows only confirmed titles and designations`, async () => {
 		const editor = new Editor({ element: null, extensions: nativeExtensions(), content });
-		const doc = { id: "d", title: "Plan", kind: "native", archived: false } as const;
-		const neighbor = { ...doc, id: "other" };
+		const doc = {
+			id: recordId.parse("00000000-0000-4000-8000-0000000000a1"),
+			title: "Plan",
+			kind: "native",
+			archived: false,
+		} as const;
+		const neighbor = { ...doc, id: recordId.parse("00000000-0000-4000-8000-0000000000a2") };
 		const store = createNativeEditorStore({
 			doc: { ...doc, revision: "1", body: content, textRevision: false, copied: false },
 			port: {

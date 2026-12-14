@@ -47,7 +47,6 @@ export function WrittenSidebar({ scope, saved, canCreate }: { scope: Scope; save
 				</div>
 				<SearchInput
 					aria-label="Documents"
-
 					placeholder="Title"
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}
