@@ -13,6 +13,9 @@ import {
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
 import {
+	InsightCard,
+	InsightText,
+	InsightTitle,
 	buttonVariants,
 	Card,
 	CardActions,
@@ -118,30 +121,30 @@ const MEMBER_START: { title: string; detail: string; href: string; icon: IconSvg
 
 export function MemberStart({ frame }: { frame: Pick<OverviewFrame, "plantName" | "invitedBy"> }) {
 	return (
-		<Card>
-			<CardHeader>
-				<CardHeading>
-					<CardTitle>{memberWelcome(frame)}</CardTitle>
-					<CardDescription>
-						Your Member seat lets you work on your own tasks and read the rest of the church.
-					</CardDescription>
-				</CardHeading>
-			</CardHeader>
-			<h3 className="section-label mb-1 font-sans text-text-3">What you can do here</h3>
-			<List>
-				{MEMBER_START.map((m) => (
-					<ListRow
-						key={m.href}
-						icon={m.icon}
-						tone={m.tone}
-						title={m.title}
-						subtitle={m.detail}
-						href={m.href}
-						linkAs={Link}
-					/>
-				))}
-			</List>
-		</Card>
+		<InsightCard data-finish="soft">
+			<InsightTitle className="flex max-w-[520px] items-end text-[32px] app-md:min-h-[2lh]">
+				{memberWelcome(frame)}
+			</InsightTitle>
+			<InsightText className="leading-[1.45] app-md:min-h-[2lh]">
+				Your Member seat lets you work on your own tasks and read the rest of the church.
+			</InsightText>
+			<h3 className="section-label flex min-h-8 items-end font-sans text-ink">What you can do here</h3>
+			<div className="mt-6 app-md:min-h-[337.42px] border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5">
+				<List>
+					{MEMBER_START.map((m) => (
+						<ListRow
+							key={m.href}
+							icon={m.icon}
+							tone={m.tone}
+							title={m.title}
+							subtitle={m.detail}
+							href={m.href}
+							linkAs={Link}
+						/>
+					))}
+				</List>
+			</div>
+		</InsightCard>
 	);
 }
 

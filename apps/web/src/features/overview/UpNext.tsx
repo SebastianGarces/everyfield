@@ -310,7 +310,7 @@ function SavedForLater({
 
 function StepRow({ step: s, children }: { step: UpNextStep; children: ReactNode }) {
 	return (
-		<li className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 border-t border-line py-4 first:border-t-0 max-app-sm:grid-cols-1">
+		<li className="grid grid-cols-1 items-start gap-x-4 gap-y-2 border-t border-line py-4 first:border-t-0 max-app-sm:grid-cols-1">
 			<div className="min-w-0">
 				<p className="text-[15px] font-medium text-ink text-pretty">
 					{s.title}
