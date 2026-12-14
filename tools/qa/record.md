@@ -1,0 +1,37 @@
+# Record a desktop QA scenario
+
+1. Run `bin/app up` in your worktree. Check the printed build and QA seed. Use only seeded
+   personas, masked password fields and local scripted Evry. Install Playwright Chromium
+   and its video tools, plus `ffprobe` and `ffmpeg` with VP8 and libx264 on PATH. On macOS
+   the recorder uses the PATH encoder in a temporary Playwright cache. It checks the WebM
+   stream range and converts full-range video to TV range before adding the caption.
+2. Try the walkthrough at 1440 px. It edits Mia Hall’s summary and asks Evry about tasks.
+   Pick a fresh run name like `qa-YYYY-MM-DD-people` using lowercase letters, digits and hyphens.
+
+   ```sh
+   evf run -- bin/dev browser run -- node tools/qa/record.mjs tools/qa/walkthrough.mjs seat1 people-walkthrough T-1017 qa-2026-12-14-example
+   ```
+
+3. For another check, copy `walkthrough.mjs` beside it. Change its exported `title` and
+   `description` and replace the steps in the default function. Change the script path,
+   seat, scenario, check ID and run name in the command. Use letters, digits, underscores
+   and hyphens for the seat, scenario and check. The last two appear throughout the video.
+4. Mark each step with `step("Edit the summary")`. Use `page` for locators and assertions.
+   Use `go("/signin")`, `click(locator)`, `type(locator, text)` and `press("PageDown")` for
+   actions. Each pauses 900 ms afterward. Clicks show a ring 367 ms before landing.
+   Typing clicks first and takes 170 ms per character (about 70 wpm). Append two numbers
+   after the run name to change pause and key delays, for example `800 150`.
+   For every submit and slow input, pass the expected result locator last. The recorder
+   waits until it appears and holds it for at least one second. Add `wait(ms)` for reading.
+
+   ```js
+   step("Save and check the summary");
+   await click(page.getByRole("button", { name: "Save changes" }), page.getByText(summary, { exact: true }));
+   ```
+
+5. Call `problem("Save stayed disabled")` at any issue. Return normally to publish.
+   Open the printed MP4, `manifest.json` and `index.md` under the shared checkout’s
+   `.notes/qa-videos/<run-name>/`. Check the estimated timestamps at normal speed.
+   Use one build and URL per run. A repeat filename needs a fresh run. Keep the manifests
+   and hidden ID counter so seats retain stable IDs. Run `bin/app close` and then
+   `bin/app down` when finished with this build.

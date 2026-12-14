@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
-import { readLeaderReminder } from "../../../apps/web/src/features/evry/conversation/reminder.ts";
+import { readReminders } from "../../../apps/web/src/features/evry/conversation/reminder.ts";
 import { instant } from "../../../packages/contracts/src/common/index.ts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
@@ -16,7 +16,8 @@ async function actor(role: keyof typeof f.actors) {
 	assert.ok(viewer instanceof RequestActor);
 	return viewer;
 }
-const reminder = (viewer: RequestActor, context = `plant:${plant}`) => readLeaderReminder(db, viewer, context, clock);
+const reminder = async (viewer: RequestActor, context = `plant:${plant}`) =>
+	(await readReminders(db, viewer, context, clock))?.leaders ?? null;
 
 await f.admin.execute(sql`WITH former AS (
 	INSERT INTO person(tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,
