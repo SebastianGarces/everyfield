@@ -180,7 +180,7 @@ export function Input({ icon, trailing, invalid, boxClassName, className, id, ..
 				className={cn(
 					inputBox,
 					isInvalid && inputInvalid,
-					"has-[input:focus]:shadow-control-focus has-[input:disabled]:opacity-60",
+					"has-[input:focus]:shadow-control-focus has-[input:disabled]:bg-surface-2 has-[input:disabled]:text-text-3",
 					sizing.box,
 				)}
 			>
@@ -224,7 +224,7 @@ export function Textarea({
 				{...limit?.handlers}
 				{...control}
 				className={cn(
-					"min-h-24 w-full resize-y rounded-md bg-surface-raised px-3.5 py-3 text-md leading-normal text-ink shadow-control outline-none transition-[box-shadow] duration-150 placeholder:text-text-3 disabled:opacity-60",
+					"min-h-24 w-full resize-y rounded-md bg-surface-raised px-3.5 py-3 text-md leading-normal text-ink shadow-control outline-none transition-[box-shadow] duration-150 placeholder:text-text-3 disabled:bg-surface-2 disabled:text-text-3",
 					isInvalid && inputInvalid,
 					inputFocus,
 					className,

@@ -11,8 +11,8 @@ export const buttonVariants = cva(
 			variant: {
 				primary: "bg-ink text-on-ink shadow-pill hover:bg-[color-mix(in_srgb,var(--ef-ink)_88%,var(--ef-frame))]",
 				brand: "bg-green-600 text-on-ink shadow-brand",
-				secondary: "bg-surface-2 text-ink hover:bg-surface-3",
-				outline: "bg-surface-raised text-ink shadow-control",
+				secondary: "bg-surface-2 text-ink shadow-control hover:bg-surface-3 disabled:text-text-3 disabled:opacity-100",
+				outline: "bg-surface-raised text-ink shadow-control disabled:text-text-3 disabled:opacity-100",
 				ghost: "bg-transparent text-ink hover:bg-hover",
 				light: "bg-white text-ink-fixed shadow-raised",
 				glass: "bg-white/14 text-white ring-1 ring-white/25 ring-inset",
@@ -68,12 +68,12 @@ export function Button({ variant, size, asChild, icon, loading, className, child
 }
 
 export const iconButtonVariants = cva(
-	"relative grid flex-none place-items-center text-ink-2 transition-[background-color,box-shadow] duration-150 disabled:opacity-45",
+	"relative grid flex-none place-items-center text-ink-2 transition-[background-color,box-shadow] duration-150 disabled:text-text-3",
 	{
 		variants: {
 			variant: {
 				default: "rounded-md bg-transparent shadow-control hover:bg-surface-raised",
-				soft: "rounded-md bg-surface-2",
+				soft: "rounded-md bg-surface-2 shadow-control",
 				square: "rounded-sm bg-transparent shadow-control hover:bg-surface-raised",
 			},
 			size: { md: "size-11", sm: "size-[34px]" },
