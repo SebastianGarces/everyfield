@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { sql } from "../../packages/db/node_modules/drizzle-orm/index.js";
 import { closeDatabase, createDatabase, type Database } from "../../packages/db/src/client.ts";
 import { RequestActor } from "../../packages/domain/src/access/session.ts";
@@ -424,11 +424,17 @@ async function fill(
 	}
 
 	const date = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+	const guests: string[] = [];
+	for (const name of ["Sara Nunez", "Leo Pratt", "James Okafor"]) guests.push((await personId(name))!.id);
+	const prep =
+		existsSync(".intent/evry-meetings") &&
+		!(await rows(admin, sql`SELECT 1 FROM meeting WHERE plant_id=${plantId} LIMIT 1`)).length
+			? await import("./fixtures/evry-meetings.ts")
+			: null;
+	if (prep) await prep.seedVisionHistory(admin, runtime, await ctx(), guests);
 	for (const [index, title] of MEETINGS.entries()) {
 		if ((await rows(admin, sql`SELECT 1 FROM meeting WHERE plant_id=${plantId} AND title=${title}`)).length) continue;
 		const c = await ctx();
-		const guests: string[] = [];
-		for (const name of ["Sara Nunez", "Leo Pratt", "James Okafor"]) guests.push((await personId(name))!.id);
 		ok(
 			`meeting ${title}`,
 			await write((tx) =>
@@ -447,6 +453,8 @@ async function fill(
 		);
 		done.push(`meeting ${title}`);
 	}
+
+	if (prep) await admin.execute(prep.visionPrep);
 
 	const tasks = createTaskWriter({ reminders: async () => {} } as never);
 	const taskInputs = [
