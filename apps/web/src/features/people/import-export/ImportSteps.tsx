@@ -31,7 +31,8 @@ import { cn, Icon, useFocusRequest } from "@everyfield/ui/foundations";
 import { reloadPerson, findDuplicates } from "../fetch.ts";
 import { STAGE_LABEL } from "../model.ts";
 import { listText } from "../corrections/model.ts";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createRead, useRead } from "../../../components/read.tsx";
+import { useRef, useState, type ReactNode } from "react";
 import {
 	addCount,
 	canReview,
@@ -442,47 +443,36 @@ function contact(r: ValidRow): string {
 	return [r.values.email, r.values.phone].filter(Boolean).join(" · ") || "No email or phone";
 }
 
+const matchStage = createRead(
+	(personId: string) =>
+		reloadPerson(personId).then((result) => (result.status === "ok" ? STAGE_LABEL[result.value.person.stage] : null)),
+	{ failed: () => null },
+);
+const matchSignals = createRead(
+	(displayName: string, email: string, phone: string) =>
+		findDuplicates({ displayName, email, phone }).then((result) =>
+			result.status === "ok" ? result.value.items : null,
+		),
+	{ failed: () => null },
+);
+
 function Matches({ row }: { row: ValidRow }) {
 	const { displayName, email, phone } = row.values;
-	const [signals, setSignals] = useState(new Map<string, string>());
-	useEffect(() => {
-		if (!email || !phone) return;
-		let current = true;
-		void findDuplicates({ displayName, email, phone })
-			.then((r) => {
-				if (current && r.status === "ok")
-					setSignals(
-						new Map(
-							r.value.items.map((h) => [
-								h.personId,
-								listText(h.signals.filter((signal) => signal === "email" || signal === "phone")),
-							]),
-						),
-					);
-			})
-			.catch(() => undefined);
-		return () => {
-			current = false;
-		};
-	}, [displayName, email, phone]);
-	return row.existingDuplicates.map((d) => (
-		<Match key={d.personId} person={d} reason={email && phone ? signals.get(d.personId) : email ? "email" : "phone"} />
-	));
+	const hints = useRead(email && phone ? matchSignals : null, displayName, email ?? "", phone ?? "").value;
+	return row.existingDuplicates.map((person) => {
+		const hint = hints?.find((h) => h.personId === person.personId);
+		const reason =
+			email && phone
+				? hint && listText(hint.signals.filter((signal) => signal === "email" || signal === "phone"))
+				: email
+					? "email"
+					: "phone";
+		return <Match key={person.personId} person={person} reason={reason} />;
+	});
 }
 
 function Match({ person, reason }: { person: ValidRow["existingDuplicates"][number]; reason: string | undefined }) {
-	const [stage, setStage] = useState<string>();
-	useEffect(() => {
-		let current = true;
-		void reloadPerson(person.personId)
-			.then((r) => {
-				if (current && r.status === "ok") setStage(STAGE_LABEL[r.value.person.stage]);
-			})
-			.catch(() => undefined);
-		return () => {
-			current = false;
-		};
-	}, [person.personId]);
+	const stage = useRead(matchStage, person.personId).value;
 	return (
 		<div className="flex items-center gap-3">
 			<Avatar name={person.displayName} size="sm" decorative />
