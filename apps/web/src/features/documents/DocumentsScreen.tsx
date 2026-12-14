@@ -745,7 +745,13 @@ function TemplatePanel({
 				<div className="flex flex-col gap-2">
 					{preview.kind === "pdf" ? (
 						<div className="grid min-h-[180px] place-items-center bg-surface-2 py-3">
-							<PdfPreview key={preview.key} title={template.name} pageSize={template.pageSize} bytes={preview.bytes} />
+							<PdfPreview
+								compact
+								key={preview.key}
+								title={template.name}
+								pageSize={template.pageSize}
+								bytes={preview.bytes}
+							/>
 						</div>
 					) : preview.kind === "message" ? (
 						<StatePanel

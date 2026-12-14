@@ -10,7 +10,7 @@ import "./thumbnail.css";
 import { closePdf, drawPage, openPdf } from "./pdf.ts";
 import { RENDER_FAILED } from "./preview-client.ts";
 
-type Props = { title: string; pageSize: NonNullable<Template["pageSize"]>; bytes: Uint8Array };
+type Props = { title: string; pageSize: NonNullable<Template["pageSize"]>; bytes: Uint8Array; compact?: boolean };
 
 function pdfCanvas(bytes: Uint8Array, events: { opened: (pages: number) => void; failed: () => void }) {
 	let page = 1;
@@ -57,7 +57,7 @@ function pdfCanvas(bytes: Uint8Array, events: { opened: (pages: number) => void;
 	};
 }
 
-export function PdfPreview({ title, pageSize, bytes }: Props) {
+export function PdfPreview({ title, pageSize, bytes, compact }: Props) {
 	const [pages, setPages] = useState(0);
 	const [failed, setFailed] = useState(false);
 	const [page, setPage] = useState(1);
@@ -129,7 +129,7 @@ export function PdfPreview({ title, pageSize, bytes }: Props) {
 				style={{ aspectRatio: `${pageSize.width} / ${pageSize.height}` }}
 				className={cn(
 					"ef-template-paper relative w-full self-center overflow-hidden bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-					pageSize.width < pageSize.height ? "max-w-[118px]" : "max-w-[150px]",
+					compact && (pageSize.width < pageSize.height ? "max-w-[118px]" : "max-w-[150px]"),
 				)}
 			>
 				{pages > 0 ? null : <Skeleton shape="block" className="absolute inset-0 rounded-none" />}
