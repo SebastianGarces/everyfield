@@ -16,11 +16,12 @@
 	"surfaces": [
 		{
 			"id": "evry.panel",
-			"says": "The Evry panel beside any page: ask in words and see what Evry read as cards of linked rows. Each person has their own chats; Discovery chats go read-only when a church starts. With no provider record, Evry says it is not live. Nothing calls the catalog endpoint.",
+			"says": "Private Evry chats with linked records. Owners and Admins see teams without leaders 1–28 days before launch. Discovery chats become read-only when a church starts. No provider record means chat is off. Catalog unused.",
 			"routes": [],
 			"endpoints": [
 				"/api/evry/catalog",
 				"/api/evry/open",
+				"/api/evry/reminder",
 				"/api/evry/conversations",
 				"/api/evry/conversations/[id]",
 				"/api/evry/conversations/[id]/attachments",
