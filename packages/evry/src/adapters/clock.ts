@@ -16,8 +16,12 @@ export async function ownerZone(db: Pick<Transaction, "execute">, { owner }: Pic
 }
 
 export const localTime = (at: Date | string, zone: string) => `${churchDay(at, zone)} ${churchClock(at, zone)}`;
-export function dueWords(due: string, zone: string) {
+export function dueWords(due: string, zone: string, offsetSeconds?: number) {
 	const [date, time] = [due.slice(0, 10), due.slice(11, 16)];
+	if (time && offsetSeconds !== undefined) {
+		const instant = new Date(Date.parse(due.slice(0, 16) + "Z") - offsetSeconds * 1000);
+		return date + " " + churchClock(instant, zone, "specific");
+	}
 	return time ? `${date} ${localChurchClock(date, time, zone)}` : date;
 }
 type Instant = { at: string; zone: string };

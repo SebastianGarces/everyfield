@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { inOutbox } from "./app.mjs";
 import { ask, approve, closeEvry, json, one, quoted, refused, reopen, sql, storedHolds } from "./evry.mjs";
 import { draftOf } from "./member.mjs";
 import { button, RUN, writeMessage } from "./owner.mjs";
@@ -86,23 +85,6 @@ export function sameSaved(app, kind, screen, evry, read = SAVED[kind]) {
 	assert.ok(a[0] !== "[]", `no ${kind} row was saved for "${screen}"`);
 	assert.deepEqual(b, a, `the Evry ${kind} "${evry}" saved ${b.join(" ")}, the screen's "${screen}" ${a.join(" ")}`);
 	console.log(`     saved ${kind}: screen "${screen}" = Evry "${evry}" ${a.join(" ")}`);
-}
-
-const outboxHolds = (outbox, text) =>
-	readdirSync(outbox, { recursive: true }).some((file) => {
-		try {
-			return readFileSync(join(outbox, String(file)), "utf8").includes(text);
-		} catch {
-			return false;
-		}
-	});
-
-async function inOutbox(s, app, subject) {
-	const deadline = Date.now() + 60_000;
-	while (!outboxHolds(app.outbox, subject)) {
-		assert.ok(Date.now() < deadline, `no mail with "${subject}" reached ${app.outbox}`);
-		await s.page.waitForTimeout(1_000);
-	}
 }
 
 export async function asksAndApproves(s, said, path) {
