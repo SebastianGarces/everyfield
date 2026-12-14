@@ -8,7 +8,7 @@ The largest structural differences start inside the frame. Documents gives a ful
 
 On Documents, the unfocused input has the same white fill and 1 px `rgba(22,30,46,.13)` edge on both sides. Compositing over white gives approximately `#E1E2E4`, about 1.3× against white. The weak edge is present in the reference too. Focus differs. The Attestations totals retain the reference `#FAFBFC` face, 1 px white at .85, inset edge and two drop shadows. Their dimensions and gutters differ. The dark card face there is `#161A1F`. The template cards use a different surface. See the individual rows before changing shared tokens.
 
-37 page patterns · 343 app captures per theme · 63 HTML captures per theme · 146 scored comparisons · 40 context comparisons · 7361 rows (7200 drift, 94 wiring-only, 67 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
+37 page patterns · 347 app captures per theme · 64 HTML captures per theme · 146 scored comparisons · 48 context comparisons · 7776 rows (7611 drift, 94 wiring-only, 71 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
 
 ## Reading the evidence
 
@@ -36,7 +36,7 @@ The additional Launch Sunday series from the open outcome through summary previe
 |`/intelligence`|Plant rail → Plant Intelligence → Assessment. Owner or Admin.|`PlantIntelligencePage`|intelligence|changes, citation, `citationError`, current, `currentCriteria`, `currentEnd`, `currentFactors`, `currentMember`, failure, intel, later, loadingintel, mintel, rating, `ratingError`, `ratingSave`|
 |`/intelligence/journey`|Plant Intelligence → Journey. Owner or Admin declares or changes phase.|`JourneyPage`|–|declare, journey, `journeyEnd`, loadingjourney, `memberJourney`, phase|
 |`/intelligence/trends`|Plant Intelligence → Trends. Owner or Admin.|`TrendsPage`|–|`historyEnd`, `historyResults`, loadingtrends, `memberTrends`, `trendAlerts`, trends|
-|`/intelligence/attestations`|Plant Intelligence → Attestations. Owner or Admin answers signals.|`AttestationsPage`|intelligence/attestations|answer, `answerEdit`, att, `attAdmin`, `attBelow`, candidate, `historySelected`, loadingatt, matt, `memberAtt`, `ownerAtt`, renew, retracted, `signalHistory`, update, yes|
+|`/intelligence/attestations`|Plant Intelligence → Attestations. Owner or Admin answers signals.|`AttestationsPage`|intelligence/attestations|answer, `answerEdit`, att, `attAdmin`, `attBelow`, candidate, `historySelected`, loadingatt, matt, `memberAtt`, `ownerAtt`, renew, `renewSelected`, `renewSaving`, `renewFailed`, `renewSaved`, retracted, `signalHistory`, update, yes|
 |`/assessment-review`|Staff direct URL, assessment_operator grant. A church seat or triage grant alone is insufficient.|`ReviewListPage`|–|assess, closed, held, operator|
 |`/assessment-review/[runId]`|Operator selects a held assessment row.|`ReviewRunPage`|–|`badRun`, `deniedRun`, mattend, run|
 |`/network`|Network or sending church landing page → Church plants. Directory is embedded, no separate /network/plants page.|`NetworkPage`|network|hill, net, ni, `noNet`, send|
@@ -118,6 +118,8 @@ The following comparisons are context only. Their HTML sides have different inte
 |intel, failure, later|Dintel|First assessment pending or failed. No published result to compare.|
 |active, `niRun`, `emptyAssess`, nintel, portfolio, region, state, country, scope|Dni|No run, unresolved geography or insufficient shared results. No corresponding pattern in those captures.|
 |answer, update, `answerEdit`, `signalHistory`|Danswer|The prototype opens on Yes with Save enabled. The app requires a new choice. See yes and `historySelected` for aligned selections.|
+|renew|Drenew|The initial app has no prior answers or selections. The HTML opens with two Yes selections.|
+|`renewSaving`, `renewFailed`, `renewSaved`|`DrenewNow`|Save closes the HTML dialog. It has no pending, error or success view. These pairs retain the pre-submit design for context.|
 
 ### Launch date and role differences
 
@@ -174,6 +176,26 @@ These rows describe inputs to the comparison. They require no visual fix. The fi
 |`historySelected`|Prior retraction|None|One replaced retraction|Fixture|`shots/historySelected-light-pair.png`|
 |`historySelected`|True as of|Oct 11|Dec 14|Fixture|`shots/historySelected-light-pair.png`|
 |`historySelected`|History date|Sep 2|Dec 14|Fixture|`shots/historySelected-light-pair.png`|
+
+### Monthly renewal
+
+Only `renewSelected` is scored. I opened Renew monthly answers in headed Chrome and selected Yes for the two prayer signals, leaving giving unanswered. Both sides show a 34-day-old Yes needing renewal, a 12-day-old Yes with 18 days left and enabled Save answers. The app owner recorded Nov 10 and Dec 2 as the effective dates. The HTML uses Oct 11 as today and the app uses Dec 14. Calendar text and counts behind the scrim remain in the pixel comparison. The current answer uses an end date in HTML and a duration in the app. The answers have different row positions. The 90% target applies to the selected comparison, including the row order and scrim.
+
+Both originals in each pair use the same browser viewport. The first session reserved 15 px for scrolling. The new session had the full 1440 px content width on both sides, so I recaptured the same HTML switch as `DrenewNow`. The new masks follow the shifted dock and three unsupported Not sure buttons. No prayer response, status line or Save control was excluded as data.
+
+These observations describe fixture and interaction effects. Preserve the app’s save safeguards and recovery actions.
+
+|State|Element|HTML|App|Evidence|
+|---|---|---|---|---|
+|renew|Prior corporate prayer|34 days old|Unanswered|`shots/renew-light-pair.png`|
+|renew|Prior prayer in gatherings|12 days old|Unanswered|`shots/renew-light-pair.png`|
+|renew|Picked answers|Two Yes|None|`shots/renew-light-pair.png`|
+|renew|Save answers|Enabled|Disabled until a pick|`shots/renew-light-pair.png`|
+|`renewSelected`|Today in footer|Oct 11|Dec 14|`shots/renewSelected-light-pair.png`|
+|`renewSelected`|Save answers|Enabled|Enabled with two picks|`shots/renewSelected-dark-pair.png`|
+|`renewSaving`|Submission|Closes immediately|Held both local writes in the browser|`shots/renewSaving-light-pair.png`|
+|`renewFailed`|Recovery|No error state|Interrupted both writes. Each row retains Yes and offers Load the latest answers.|`shots/renewFailed-dark-pair.png`|
+|`renewSaved`|History|No post-save state|Both writes completed. The dark run renewed the same answers again. Both now read today.|`shots/renewSaved-light-pair.png`|
 
 ### Permissions and follow-up
 
@@ -243,7 +265,7 @@ Each score cell shows structural %, then raw %. Pass requires 90% structural. Ea
 |`attAdmin`|Datt|71.18 / 70.04|72.53 / 71.57|below|dock only|
 |yes|Danswer|4.96 / 4.08|22.62 / 19.34|below|`811,310,181,44`|
 |`historySelected`|Danswer|4.72 / 3.81|20.23 / 17.30|below|`811,310,181,44`|
-|renew|Drenew|1.19 / 0.49|18.22 / 15.00|below|`909,377,80,34` + `909,448,80,34` + `909,519,80,34`|
+|`renewSelected`|`DrenewNow`|1.25 / 0.50|18.49 / 15.50|below|`916,377,80,34` + `916,448,80,34` + `916,519,80,34`|
 |ni|Dnet|42.78 / 42.02|43.65 / 42.91|below|`1246,148,153,44` + `763,283,308,139`|
 |net|Dnet|42.77 / 42.01|43.66 / 42.91|below|`1246,148,153,44` + `763,283,308,139`|
 |hill|Dnet|42.81 / 42.03|43.67 / 42.92|below|`1246,148,153,44` + `763,283,308,139`|
@@ -462,7 +484,11 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |matt|`/intelligence/attestations`|member|Plant Intelligence · Attestations are for Owners and Admins|N/A · no matching state|
 |`memberAtt`|`/intelligence/attestations`|member|Plant Intelligence · Attestations are for Owners and Admins|N/A · no matching state|
 |`ownerAtt`|`/intelligence/attestations`|owner|Saved Yes|Datt|
-|renew|`/intelligence/attestations`|owner|Renew monthly answers|Drenew|
+|renew|`/intelligence/attestations`|owner|Renew monthly answers → Initial|N/A · context Drenew|
+|`renewSelected`|`/intelligence/attestations`|owner|Renew monthly answers → Both prayer answers Yes|`DrenewNow`|
+|`renewSaving`|`/intelligence/attestations`|owner|Renew monthly answers → Save pending|N/A · context `DrenewNow`|
+|`renewFailed`|`/intelligence/attestations`|owner|Renew monthly answers → Both writes interrupted|N/A · context `DrenewNow`|
+|`renewSaved`|`/intelligence/attestations`|owner|Renew monthly answers → Both rows saved|N/A · context `DrenewNow`|
 |retracted|`/intelligence/attestations`|owner|Retracted|Datt|
 |`signalHistory`|`/intelligence/attestations`|owner|Retracted answer and superseded Yes, no selection|N/A · context Danswer|
 |update|`/intelligence/attestations`|owner|Current Yes unchanged|N/A · context Danswer|
@@ -674,7 +700,8 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |`DplantEnd`|#/network/plant|End of page|N/A · supplemental scroll|
 |Dpublish|#/wiki/edit|Review and publish|publish|
 |Dquery|#/documents|Input 'vision'|docssearch|
-|Drenew|#/intelligence/attestations|Renew monthly answers|renew|
+|Drenew|#/intelligence/attestations|Renew monthly answers|renew (context only)|
+|`DrenewNow`|#/intelligence/attestations|Renew monthly answers|`renewSelected`, `renewSaving` (context only), `renewFailed` (context only), `renewSaved` (context only)|
 |Dsearch|#/wiki|Typed query only|N/A · HTML interaction only|
 |Dselected|#/documents|Fifth tile click|N/A · HTML interaction only|
 |Dsource|#/wiki|Source chooser|source, pinned, `badSource`|
@@ -2194,6 +2221,19 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`archWritten`-63|`archWritten`|Focus|Neutral footer|Cancel outlined|drift|T-1041|`shots/archWritten-light-pair.png`|
 |`archWritten`-64|`archWritten`|Consequence|Inline explanation|Additional note block|drift|T-1041|`shots/archWritten-light-pair.png`|
 |`archWritten`-65|`archWritten`|Template protection|Locked blocks behind prompt|No native protected section|not built yet|Deferred|`shots/archWritten-light-pair.png`|
+|`archWritten`-66|`archWritten`|Footer action size|Archive 89×44|Archive document 166×44|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-67|`archWritten`|Footer action position|913, 490|738, 510|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-68|`archWritten`|Secondary action size|Cancel 69×44|Cancel 85×44|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-69|`archWritten`|Secondary horizontal padding|10px|18px|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-70|`archWritten`|Secondary fill light|Transparent|rgb(237, 240, 244)|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-71|`archWritten`|Secondary fill dark|Transparent|rgb(33, 38, 45)|drift|T-1041|`shots/archWritten-dark-pair.png`|
+|`archWritten`-72|`archWritten`|Top-right Close|34×34 X at 959, 363|Absent|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-73|`archWritten`|Document name|Bold inline title|No title in prompt|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-74|`archWritten`|Editing restriction|Explained before confirmation|Absent|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-75|`archWritten`|Footer divider|Top rule|No rule|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-76|`archWritten`|Secondary action position|834, 490|643, 510|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-77|`archWritten`|Dialog title size|26px|22px|drift|T-1041|`shots/archWritten-light-pair.png`|
+|`archWritten`-78|`archWritten`|Dialog title line height|37.7px|26.4px|drift|T-1041|`shots/archWritten-light-pair.png`|
 |`ownHistory`-01|`ownHistory`|Main nav x|345|503|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-02|`ownHistory`|Main nav width|490|249|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-03|`ownHistory`|Main nav gap|2px|normal|drift|T-1038|`shots/ownHistory-light-pair.png`|
@@ -3015,6 +3055,19 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |hide-24|hide|Scope|Network article title|Source visibility|drift|T-1041|`shots/hide-light-pair.png`|
 |hide-25|hide|Warning|Three lines|Two bullet points|drift|T-1041|`shots/hide-light-pair.png`|
 |hide-26|hide|Danger icon|Absent|Red warning tile|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-27|hide|Footer action size|Hide for my network 205×44|Hide this source 151×44|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-28|hide|Footer action position|798, 556|754, 524|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-29|hide|Secondary action size|Cancel 69×44|Cancel 85×44|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-30|hide|Secondary horizontal padding|10px|18px|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-31|hide|Secondary fill light|Transparent|rgb(237, 240, 244)|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-32|hide|Secondary fill dark|Transparent|rgb(33, 38, 45)|drift|T-1041|`shots/hide-dark-pair.png`|
+|hide-33|hide|Top-right Close|34×34 X at 959, 312|Absent|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-34|hide|Hide action icon|Leading eye icon|Text only|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-35|hide|Warning caption|What happens|Absent|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-36|hide|Footer divider|Top rule|No rule|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-37|hide|Secondary action position|719, 556|659, 524|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-38|hide|Dialog title size|26px|22px|drift|T-1041|`shots/hide-light-pair.png`|
+|hide-39|hide|Dialog title line height|37.7px|26.4px|drift|T-1041|`shots/hide-light-pair.png`|
 |publish-01|publish|Main nav x|345|407|drift|T-1038|`shots/publish-light-pair.png`|
 |publish-02|publish|Main nav width|490|353|drift|T-1038|`shots/publish-light-pair.png`|
 |publish-03|publish|Main nav gap|2px|normal|drift|T-1038|`shots/publish-light-pair.png`|
@@ -3047,6 +3100,18 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |publish-30|publish|Audience warning|Separate Who sees it area|Brief visibility statement|drift|T-1041|`shots/publish-light-pair.png`|
 |publish-31|publish|Acknowledgment|Checkbox before publish|No checkbox|drift|T-1041|`shots/publish-light-pair.png`|
 |publish-32|publish|Close|Top-right X|Footer cancel|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-33|publish|Footer action size|Publish 87×44|Publish article 136×44|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-34|publish|Footer action position|916, 639|769, 510|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-35|publish|Secondary action size|Cancel 69×44|Cancel 85×44|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-36|publish|Secondary horizontal padding|10px|18px|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-37|publish|Secondary fill light|Transparent|rgb(237, 240, 244)|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-38|publish|Secondary fill dark|Transparent|rgb(33, 38, 45)|drift|T-1041|`shots/publish-dark-pair.png`|
+|publish-39|publish|Footer note|Future version reminder|Absent|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-40|publish|Initial focus|No outline|Cancel outlined|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-41|publish|Footer divider|Top rule|No rule|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-42|publish|Secondary action position|837, 639|674, 510|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-43|publish|Dialog title size|26px|22px|drift|T-1041|`shots/publish-light-pair.png`|
+|publish-44|publish|Dialog title line height|37.7px|26.4px|drift|T-1041|`shots/publish-light-pair.png`|
 |schedule-01|schedule|Main nav x|345|320|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-02|schedule|Main nav width|490|587|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-03|schedule|Main nav gap|2px|normal|drift|T-1038|`shots/schedule-light-pair.png`|
@@ -3513,6 +3578,12 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |yes-72|yes|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/yes-light-pair.png`|
 |yes-73|yes|Cancel width|69px|85px|drift|T-1041|`shots/yes-light-pair.png`|
 |yes-74|yes|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-75|yes|Top-right Close position|959, 179|931, 206|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-76|yes|Close padding|1px 6px|0px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-77|yes|Footer divider|Top rule|No rule|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-78|yes|Cancel horizontal padding|10px|18px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-79|yes|Dialog title size|24px|22px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-80|yes|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/yes-light-pair.png`|
 |`historySelected`-01|`historySelected`|Main nav x|345|329|drift|T-1038|`shots/historySelected-light-pair.png`|
 |`historySelected`-02|`historySelected`|Main nav width|490|587|drift|T-1038|`shots/historySelected-light-pair.png`|
 |`historySelected`-03|`historySelected`|Main nav gap|2px|normal|drift|T-1038|`shots/historySelected-light-pair.png`|
@@ -3592,6 +3663,12 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`historySelected`-77|`historySelected`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/historySelected-light-pair.png`|
 |`historySelected`-78|`historySelected`|Current marker|Green|Ink|drift|T-1041|`shots/historySelected-light-pair.png`|
 |`historySelected`-79|`historySelected`|Past marker|No earlier entry in sample|Hollow marker for replaced record|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-80|`historySelected`|Top-right Close position|959, 179|938, 101|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-81|`historySelected`|Close padding|1px 6px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-82|`historySelected`|Footer divider|Top rule|No rule|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-83|`historySelected`|Cancel horizontal padding|10px|18px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-84|`historySelected`|Dialog title size|24px|22px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-85|`historySelected`|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/historySelected-light-pair.png`|
 |renew-01|renew|Main nav x|345|322|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-02|renew|Main nav width|490|587|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-03|renew|Main nav gap|2px|normal|drift|T-1038|`shots/renew-light-pair.png`|
@@ -3632,9 +3709,334 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |renew-38|renew|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/renew-dark-pair.png`|
 |renew-39|renew|Scrim alpha|32%|28%|drift|T-1037|`shots/renew-light-pair.png`|
 |renew-40|renew|Backdrop blur|3px|2px|drift|T-1037|`shots/renew-light-pair.png`|
-|renew-41|renew|Rows|Wide horizontal buttons|Compact segmented choices|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-41|renew|Yes size|46×34|96×36|drift|T-1041|`shots/renew-light-pair.png`|
 |renew-42|renew|Third response|Not sure per row|No third `signalValue`|not built yet|Deferred|`shots/renew-light-pair.png`|
-|renew-43|renew|Footer|Single horizontal row|Wrapped action group|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-43|renew|Footer|Single horizontal row|Save answers wraps below secondary action|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-44|renew|Not yet size|72×34|96×36|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-45|renew|Row order|Corporate prayer → prayer in gatherings → giving|Giving → corporate prayer → prayer in gatherings|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-46|renew|Instructions after rows|None|Two lines explain partial renewal and Still true|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-47|renew|Renewal description|Two lines|Three lines|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-48|renew|Choice container|210×42 shared segmented track|200×36 grid of separate buttons|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-49|renew|Choice spacing|2px|8px|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-50|renew|Choice type|14px|13px|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-51|renew|Choice line height|20.3px|18.57px|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-52|renew|Choice horizontal padding|12px|0px|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-53|renew|Giving label|One line|Two lines|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-54|renew|Footer separator|Top rule|No rule|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-55|renew|Giving Yes position|786, 519|705, 311|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-56|renew|Giving Not yet position|835, 519|809, 311|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-57|renew|Corporate prayer Yes position|786, 377|705, 402|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-58|renew|Corporate prayer Not yet position|835, 377|809, 402|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-59|renew|Gatherings Yes position|786, 448|705, 493|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-60|renew|Gatherings Not yet position|835, 448|809, 493|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-61|renew|Footer action position|871, 608|773, 679|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-62|renew|Secondary action size|Cancel 69×44|Cancel 85×44|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-63|renew|Secondary horizontal padding|10px|18px|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-64|renew|Secondary fill light|Transparent|rgb(237, 240, 244)|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-65|renew|Secondary fill dark|Transparent|rgb(33, 38, 45)|drift|T-1041|`shots/renew-dark-pair.png`|
+|renew-66|renew|Top-right Close position|959, 260|871, 177|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-67|renew|Close padding|1px 6px|0px|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-68|renew|Secondary action position|792, 608|820, 625|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-69|renew|Dialog title size|24px|22px|drift|T-1041|`shots/renew-light-pair.png`|
+|renew-70|renew|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/renew-light-pair.png`|
+|`renewSelected`-01|`renewSelected`|Main nav x|352|329|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-02|`renewSelected`|Main nav width|490|587|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-03|`renewSelected`|Main nav gap|2px|normal|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-04|`renewSelected`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-05|`renewSelected`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-06|`renewSelected`|Middle rail y|325|345|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-07|`renewSelected`|Middle rail height|222|170|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-08|`renewSelected`|Utility group x|984|1034|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-09|`renewSelected`|Utility group width|228|178|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-10|`renewSelected`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-11|`renewSelected`|Overview nav x|360|337|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-12|`renewSelected`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-13|`renewSelected`|People nav x|453|429|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-14|`renewSelected`|People nav line height|21.75px|18px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-15|`renewSelected`|Meetings nav x|528|504|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-16|`renewSelected`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-17|`renewSelected`|Tasks nav x|619|692|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-18|`renewSelected`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-19|`renewSelected`|Ministries nav x|685|758|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-20|`renewSelected`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-21|`renewSelected`|Wiki nav x|779|853|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-22|`renewSelected`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-23|`renewSelected`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-24|`renewSelected`|Launch nav y|387|355|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-25|`renewSelected`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-26|`renewSelected`|Documents nav y|491|459|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-27|`renewSelected`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-28|`renewSelected`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-29|`renewSelected`|Page title width|690|1052|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-30|`renewSelected`|Page title weight|500|400|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-31|`renewSelected`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/renewSelected-dark-pair.png`|
+|`renewSelected`-32|`renewSelected`|Subtitle width|690|760|drift|T-1038|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-33|`renewSelected`|Dialog x|410|500|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-34|`renewSelected`|Dialog y|234|132|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-35|`renewSelected`|Dialog width|620|440|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-36|`renewSelected`|Dialog height|433|636|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-37|`renewSelected`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-38|`renewSelected`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/renewSelected-dark-pair.png`|
+|`renewSelected`-39|`renewSelected`|Scrim alpha|32%|28%|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-40|`renewSelected`|Backdrop blur|3px|2px|drift|T-1037|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-41|`renewSelected`|Yes size|46×34|96×36|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-42|`renewSelected`|Third response|Not sure per row|No third `signalValue`|not built yet|Deferred|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-43|`renewSelected`|Footer|Single horizontal row|Save answers wraps below secondary action|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-44|`renewSelected`|Not yet size|72×34|96×36|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-45|`renewSelected`|Row order|Corporate prayer → prayer in gatherings → giving|Giving → corporate prayer → prayer in gatherings|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-46|`renewSelected`|Instructions after rows|None|Two lines explain partial renewal and Still true|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-47|`renewSelected`|Renewal description|Two lines|Three lines|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-48|`renewSelected`|Choice container|210×42 shared segmented track|200×36 grid of separate buttons|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-49|`renewSelected`|Choice spacing|2px|8px|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-50|`renewSelected`|Choice type|14px|13px|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-51|`renewSelected`|Choice line height|20.3px|18.57px|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-52|`renewSelected`|Choice horizontal padding|12px|0px|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-53|`renewSelected`|Giving label|One line|Two lines|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-54|`renewSelected`|Footer separator|Top rule|No rule|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-55|`renewSelected`|Selected Yes edge|Raised segment|1.5px inset ink ring and raised shadow|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-56|`renewSelected`|Corporate prayer status|One line|Two lines|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-57|`renewSelected`|Gatherings status|One line|Two lines|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-58|`renewSelected`|Current renewal format|Expiry date|Remaining days|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-59|`renewSelected`|Giving Yes position|794, 519|712, 292|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-60|`renewSelected`|Giving Not yet position|842, 519|816, 292|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-61|`renewSelected`|Corporate prayer Yes position|794, 377|712, 393|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-62|`renewSelected`|Corporate prayer Not yet position|842, 377|816, 393|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-63|`renewSelected`|Gatherings Yes position|794, 448|712, 503|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-64|`renewSelected`|Gatherings Not yet position|842, 448|816, 503|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-65|`renewSelected`|Footer action position|879, 608|781, 698|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-66|`renewSelected`|Secondary action size|Cancel 69×44|Cancel 85×44|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-67|`renewSelected`|Secondary horizontal padding|10px|18px|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-68|`renewSelected`|Secondary fill light|Transparent|rgb(237, 240, 244)|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-69|`renewSelected`|Secondary fill dark|Transparent|rgb(33, 38, 45)|drift|T-1041|`shots/renewSelected-dark-pair.png`|
+|`renewSelected`-70|`renewSelected`|Top-right Close position|966, 260|878, 158|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-71|`renewSelected`|Close padding|1px 6px|0px|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-72|`renewSelected`|Secondary action position|800, 608|827, 644|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-73|`renewSelected`|Dialog title size|24px|22px|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSelected`-74|`renewSelected`|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/renewSelected-light-pair.png`|
+|`renewSaving`-01|`renewSaving`|Main nav x|352|329|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-02|`renewSaving`|Main nav width|490|587|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-03|`renewSaving`|Main nav gap|2px|normal|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-04|`renewSaving`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-05|`renewSaving`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-06|`renewSaving`|Middle rail y|325|345|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-07|`renewSaving`|Middle rail height|222|170|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-08|`renewSaving`|Utility group x|984|1034|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-09|`renewSaving`|Utility group width|228|178|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-10|`renewSaving`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-11|`renewSaving`|Overview nav x|360|337|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-12|`renewSaving`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-13|`renewSaving`|People nav x|453|429|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-14|`renewSaving`|People nav line height|21.75px|18px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-15|`renewSaving`|Meetings nav x|528|504|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-16|`renewSaving`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-17|`renewSaving`|Tasks nav x|619|692|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-18|`renewSaving`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-19|`renewSaving`|Ministries nav x|685|758|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-20|`renewSaving`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-21|`renewSaving`|Wiki nav x|779|853|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-22|`renewSaving`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-23|`renewSaving`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-24|`renewSaving`|Launch nav y|387|355|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-25|`renewSaving`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-26|`renewSaving`|Documents nav y|491|459|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-27|`renewSaving`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-28|`renewSaving`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-29|`renewSaving`|Page title width|690|1052|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-30|`renewSaving`|Page title weight|500|400|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-31|`renewSaving`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/renewSaving-dark-pair.png`|
+|`renewSaving`-32|`renewSaving`|Subtitle width|690|760|drift|T-1038|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-33|`renewSaving`|Dialog x|410|500|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-34|`renewSaving`|Dialog y|234|132|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-35|`renewSaving`|Dialog width|620|440|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-36|`renewSaving`|Dialog height|433|636|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-37|`renewSaving`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-38|`renewSaving`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/renewSaving-dark-pair.png`|
+|`renewSaving`-39|`renewSaving`|Scrim alpha|32%|28%|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-40|`renewSaving`|Backdrop blur|3px|2px|drift|T-1037|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-41|`renewSaving`|Yes size|46×34|96×36|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-42|`renewSaving`|Third response|Not sure per row|No third `signalValue`|not built yet|Deferred|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-43|`renewSaving`|Footer|Single horizontal row|Save answers wraps below secondary action|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-44|`renewSaving`|Not yet size|72×34|96×36|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-45|`renewSaving`|Row order|Corporate prayer → prayer in gatherings → giving|Giving → corporate prayer → prayer in gatherings|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-46|`renewSaving`|Instructions after rows|None|Two lines explain partial renewal and Still true|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-47|`renewSaving`|Renewal description|Two lines|Three lines|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-48|`renewSaving`|Choice container|210×42 shared segmented track|200×36 grid of separate buttons|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-49|`renewSaving`|Choice spacing|2px|8px|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-50|`renewSaving`|Choice type|14px|13px|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-51|`renewSaving`|Choice line height|20.3px|18.57px|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-52|`renewSaving`|Choice horizontal padding|12px|0px|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-53|`renewSaving`|Giving label|One line|Two lines|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-54|`renewSaving`|Footer separator|Top rule|No rule|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-55|`renewSaving`|Selected Yes edge|Raised segment|1.5px inset ink ring and raised shadow|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-56|`renewSaving`|Corporate prayer status|One line|Two lines|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-57|`renewSaving`|Gatherings status|One line|Two lines|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-58|`renewSaving`|Current renewal format|Expiry date|Remaining days|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-59|`renewSaving`|Giving Yes position|794, 519|712, 292|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-60|`renewSaving`|Giving Not yet position|842, 519|816, 292|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-61|`renewSaving`|Corporate prayer Yes position|794, 377|712, 393|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-62|`renewSaving`|Corporate prayer Not yet position|842, 377|816, 393|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-63|`renewSaving`|Gatherings Yes position|794, 448|712, 503|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-64|`renewSaving`|Gatherings Not yet position|842, 448|816, 503|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-65|`renewSaving`|Save progress|No pending indicator|Spinner before Save answers|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-66|`renewSaving`|Cancel pending|Full contrast|Dimmed and disabled|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-67|`renewSaving`|Footer action size|Save answers 131×44|Save answers 157×44|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-68|`renewSaving`|Footer action position|879, 608|755, 698|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-69|`renewSaving`|Secondary action size|Cancel 69×44|Cancel 85×44|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-70|`renewSaving`|Secondary horizontal padding|10px|18px|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-71|`renewSaving`|Secondary fill light|Transparent|rgb(237, 240, 244)|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-72|`renewSaving`|Secondary fill dark|Transparent|rgb(33, 38, 45)|drift|T-1041|`shots/renewSaving-dark-pair.png`|
+|`renewSaving`-73|`renewSaving`|Top-right Close position|966, 260|878, 158|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-74|`renewSaving`|Close padding|1px 6px|0px|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-75|`renewSaving`|Secondary action position|800, 608|827, 644|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-76|`renewSaving`|Dialog title size|24px|22px|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewSaving`-77|`renewSaving`|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/renewSaving-light-pair.png`|
+|`renewFailed`-01|`renewFailed`|Main nav x|352|329|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-02|`renewFailed`|Main nav width|490|587|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-03|`renewFailed`|Main nav gap|2px|normal|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-04|`renewFailed`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-05|`renewFailed`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-06|`renewFailed`|Middle rail y|325|345|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-07|`renewFailed`|Middle rail height|222|170|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-08|`renewFailed`|Utility group x|984|1034|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-09|`renewFailed`|Utility group width|228|178|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-10|`renewFailed`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-11|`renewFailed`|Overview nav x|360|337|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-12|`renewFailed`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-13|`renewFailed`|People nav x|453|429|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-14|`renewFailed`|People nav line height|21.75px|18px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-15|`renewFailed`|Meetings nav x|528|504|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-16|`renewFailed`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-17|`renewFailed`|Tasks nav x|619|692|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-18|`renewFailed`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-19|`renewFailed`|Ministries nav x|685|758|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-20|`renewFailed`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-21|`renewFailed`|Wiki nav x|779|853|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-22|`renewFailed`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-23|`renewFailed`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-24|`renewFailed`|Launch nav y|387|355|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-25|`renewFailed`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-26|`renewFailed`|Documents nav y|491|459|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-27|`renewFailed`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-28|`renewFailed`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-29|`renewFailed`|Page title width|690|1052|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-30|`renewFailed`|Page title weight|500|400|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-31|`renewFailed`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/renewFailed-dark-pair.png`|
+|`renewFailed`-32|`renewFailed`|Subtitle width|690|760|drift|T-1038|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-33|`renewFailed`|Dialog x|410|500|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-34|`renewFailed`|Dialog y|234|23|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-35|`renewFailed`|Dialog width|620|440|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-36|`renewFailed`|Dialog height|433|854|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-37|`renewFailed`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-38|`renewFailed`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/renewFailed-dark-pair.png`|
+|`renewFailed`-39|`renewFailed`|Scrim alpha|32%|28%|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-40|`renewFailed`|Backdrop blur|3px|2px|drift|T-1037|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-41|`renewFailed`|Yes size|46×34|96×36|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-42|`renewFailed`|Third response|Not sure per row|No third `signalValue`|not built yet|Deferred|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-43|`renewFailed`|Footer|Single horizontal row|Save answers wraps below secondary action|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-44|`renewFailed`|Not yet size|72×34|96×36|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-45|`renewFailed`|Row order|Corporate prayer → prayer in gatherings → giving|Giving → corporate prayer → prayer in gatherings|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-46|`renewFailed`|Instructions after rows|None|Two lines explain partial renewal and Still true|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-47|`renewFailed`|Renewal description|Two lines|Three lines|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-48|`renewFailed`|Choice container|210×42 shared segmented track|200×36 grid of separate buttons|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-49|`renewFailed`|Choice spacing|2px|8px|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-50|`renewFailed`|Choice type|14px|13px|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-51|`renewFailed`|Choice line height|20.3px|18.57px|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-52|`renewFailed`|Choice horizontal padding|12px|0px|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-53|`renewFailed`|Giving label|One line|Two lines|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-54|`renewFailed`|Footer separator|Top rule|No rule|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-55|`renewFailed`|Selected Yes edge|Raised segment|1.5px inset ink ring and raised shadow|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-56|`renewFailed`|Corporate prayer status|One line|Two lines|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-57|`renewFailed`|Gatherings status|One line|Two lines|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-58|`renewFailed`|Current renewal format|Expiry date|Remaining days|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-59|`renewFailed`|Giving Yes position|794, 519|712, 183|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-60|`renewFailed`|Giving Not yet position|842, 519|816, 183|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-61|`renewFailed`|Corporate prayer Yes position|794, 377|712, 284|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-62|`renewFailed`|Corporate prayer Not yet position|842, 377|816, 284|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-63|`renewFailed`|Gatherings Yes position|794, 448|712, 503|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-64|`renewFailed`|Gatherings Not yet position|842, 448|816, 503|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-65|`renewFailed`|Corporate prayer alert|No failure state|Tinted inline warning with triangle|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-66|`renewFailed`|Corporate prayer recovery|No recovery action|Load the latest answers, 170×34|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-67|`renewFailed`|Gatherings alert|No failure state|Tinted inline warning with triangle|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-68|`renewFailed`|Gatherings recovery|No recovery action|Load the latest answers, 170×34|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-69|`renewFailed`|Footer action position|879, 608|781, 807|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-70|`renewFailed`|Secondary action size|Cancel 69×44|Cancel 85×44|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-71|`renewFailed`|Secondary horizontal padding|10px|18px|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-72|`renewFailed`|Secondary fill light|Transparent|rgb(237, 240, 244)|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-73|`renewFailed`|Secondary fill dark|Transparent|rgb(33, 38, 45)|drift|T-1041|`shots/renewFailed-dark-pair.png`|
+|`renewFailed`-74|`renewFailed`|Top-right Close position|966, 260|878, 49|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-75|`renewFailed`|Close padding|1px 6px|0px|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-76|`renewFailed`|Secondary action position|800, 608|827, 753|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-77|`renewFailed`|Dialog title size|24px|22px|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewFailed`-78|`renewFailed`|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/renewFailed-light-pair.png`|
+|`renewSaved`-01|`renewSaved`|Main nav x|352|329|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-02|`renewSaved`|Main nav width|490|587|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-03|`renewSaved`|Main nav gap|2px|normal|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-04|`renewSaved`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-05|`renewSaved`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-06|`renewSaved`|Middle rail y|325|345|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-07|`renewSaved`|Middle rail height|222|170|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-08|`renewSaved`|Utility group x|984|1034|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-09|`renewSaved`|Utility group width|228|178|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-10|`renewSaved`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-11|`renewSaved`|Overview nav x|360|337|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-12|`renewSaved`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-13|`renewSaved`|People nav x|453|429|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-14|`renewSaved`|People nav line height|21.75px|18px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-15|`renewSaved`|Meetings nav x|528|504|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-16|`renewSaved`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-17|`renewSaved`|Tasks nav x|619|692|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-18|`renewSaved`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-19|`renewSaved`|Ministries nav x|685|758|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-20|`renewSaved`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-21|`renewSaved`|Wiki nav x|779|853|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-22|`renewSaved`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-23|`renewSaved`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-24|`renewSaved`|Launch nav y|387|355|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-25|`renewSaved`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-26|`renewSaved`|Documents nav y|491|459|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-27|`renewSaved`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-28|`renewSaved`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-29|`renewSaved`|Page title width|690|1052|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-30|`renewSaved`|Page title weight|500|400|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-31|`renewSaved`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/renewSaved-dark-pair.png`|
+|`renewSaved`-32|`renewSaved`|Subtitle width|690|760|drift|T-1038|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-33|`renewSaved`|Dialog x|410|500|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-34|`renewSaved`|Dialog y|234|171|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-35|`renewSaved`|Dialog width|620|440|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-36|`renewSaved`|Dialog height|433|558|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-37|`renewSaved`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-38|`renewSaved`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/renewSaved-dark-pair.png`|
+|`renewSaved`-39|`renewSaved`|Scrim alpha|32%|28%|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-40|`renewSaved`|Backdrop blur|3px|2px|drift|T-1037|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-41|`renewSaved`|Yes size|46×34|96×36|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-42|`renewSaved`|Third response|Not sure per row|No third `signalValue`|not built yet|Deferred|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-43|`renewSaved`|Footer|Single horizontal row|Save answers wraps below secondary action|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-44|`renewSaved`|Not yet size|72×34|96×36|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-45|`renewSaved`|Row order|Corporate prayer → prayer in gatherings → giving|Giving → corporate prayer → prayer in gatherings|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-46|`renewSaved`|Instructions after rows|None|Two lines explain partial renewal and Still true|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-47|`renewSaved`|Renewal description|Two lines|Three lines|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-48|`renewSaved`|Choice container|210×42 shared segmented track|200×36 grid of separate buttons|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-49|`renewSaved`|Choice spacing|2px|8px|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-50|`renewSaved`|Choice type|14px|13px|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-51|`renewSaved`|Choice line height|20.3px|18.57px|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-52|`renewSaved`|Choice horizontal padding|12px|0px|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-53|`renewSaved`|Giving label|One line|Two lines|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-54|`renewSaved`|Footer separator|Top rule|No rule|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-55|`renewSaved`|Giving Yes position|794, 519|712, 331|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-56|`renewSaved`|Giving Not yet position|842, 519|816, 331|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-57|`renewSaved`|Corporate prayer result|Yes segment in open dialog|Green check and Saved replace both choices|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-58|`renewSaved`|Gatherings result|Yes segment in open dialog|Green check and Saved replace both choices|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-59|`renewSaved`|Secondary action after save|Cancel before submit|Close after both confirmations|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-60|`renewSaved`|Footer action position|879, 608|781, 659|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-61|`renewSaved`|Secondary action size|Cancel 69×44|Close 76×44|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-62|`renewSaved`|Secondary horizontal padding|10px|18px|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-63|`renewSaved`|Secondary fill light|Transparent|rgb(237, 240, 244)|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-64|`renewSaved`|Secondary fill dark|Transparent|rgb(33, 38, 45)|drift|T-1041|`shots/renewSaved-dark-pair.png`|
+|`renewSaved`-65|`renewSaved`|Top-right Close position|966, 260|878, 197|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-66|`renewSaved`|Close padding|1px 6px|0px|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-67|`renewSaved`|Secondary action position|800, 608|836, 605|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-68|`renewSaved`|Dialog title size|24px|22px|drift|T-1041|`shots/renewSaved-light-pair.png`|
+|`renewSaved`-69|`renewSaved`|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/renewSaved-light-pair.png`|
 |ni-01|ni|Main nav x|345|442|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-02|ni|Main nav width|490|353|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-03|ni|Main nav gap|2px|normal|drift|T-1038|`shots/ni-light-pair.png`|
@@ -4303,6 +4705,10 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackOpen`-62|`feedbackOpen`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-63|`feedbackOpen`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-64|`feedbackOpen`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-65|`feedbackOpen`|Top-right Close position|959, 200|961, 207|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-66|`feedbackOpen`|Close padding|1px 6px|0px|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-67|`feedbackOpen`|Secondary action position|826, 668|818, 649|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-68|`feedbackOpen`|Footer divider|Top rule|No rule|drift|T-1041|`shots/feedbackOpen-light-pair.png`|
 |`composeDocs`-01|`composeDocs`|Main nav x|345|322|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-02|`composeDocs`|Main nav width|490|587|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-03|`composeDocs`|Main nav gap|2px|normal|drift|T-1038|`shots/composeDocs-light-pair.png`|
@@ -4367,6 +4773,10 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`composeDocs`-62|`composeDocs`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-63|`composeDocs`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-64|`composeDocs`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-65|`composeDocs`|Top-right Close position|959, 200|961, 207|drift|T-1041|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-66|`composeDocs`|Close padding|1px 6px|0px|drift|T-1041|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-67|`composeDocs`|Secondary action position|826, 668|818, 649|drift|T-1041|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-68|`composeDocs`|Footer divider|Top rule|No rule|drift|T-1041|`shots/composeDocs-light-pair.png`|
 |`feedbackType`-01|`feedbackType`|Main nav x|345|322|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-02|`feedbackType`|Main nav width|490|587|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-03|`feedbackType`|Main nav gap|2px|normal|drift|T-1038|`shots/feedbackType-light-pair.png`|
@@ -4430,6 +4840,10 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackType`-61|`feedbackType`|Textarea|Blue focus halo on open|Different halo and border color|drift|T-1037|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-62|`feedbackType`|Attachment detail|Expandable context strip|Different icon and line placement|drift|T-1041|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-63|`feedbackType`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-64|`feedbackType`|Top-right Close position|959, 200|961, 207|drift|T-1041|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-65|`feedbackType`|Close padding|1px 6px|0px|drift|T-1041|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-66|`feedbackType`|Secondary action position|826, 668|818, 649|drift|T-1041|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-67|`feedbackType`|Footer divider|Top rule|No rule|drift|T-1041|`shots/feedbackType-light-pair.png`|
 |`feedbackDetails`-01|`feedbackDetails`|Main nav x|345|322|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-02|`feedbackDetails`|Main nav width|490|587|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-03|`feedbackDetails`|Main nav gap|2px|normal|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
@@ -4495,6 +4909,10 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackDetails`-63|`feedbackDetails`|Metadata|Two-column sample with long browser detail|Live context values and shorter stack|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-64|`feedbackDetails`|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-65|`feedbackDetails`|Category selection|Idea outlined|No category highlighted at open|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-66|`feedbackDetails`|Top-right Close position|959, 80|961, 89|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-67|`feedbackDetails`|Close padding|1px 6px|0px|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-68|`feedbackDetails`|Secondary action position|826, 788|818, 767|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-69|`feedbackDetails`|Footer divider|Top rule|No rule|drift|T-1041|`shots/feedbackDetails-light-pair.png`|
 |`docsBelow`-01|`docsBelow`|Main nav x|345|322|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-02|`docsBelow`|Main nav width|490|587|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-03|`docsBelow`|Main nav gap|2px|normal|drift|T-1038|`shots/docsBelow-light-pair.png`|
@@ -5013,6 +5431,12 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |answer-72|answer|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answer-light-pair.png`|
 |answer-73|answer|Cancel width|69px|85px|drift|T-1041|`shots/answer-light-pair.png`|
 |answer-74|answer|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-75|answer|Top-right Close position|959, 179|931, 206|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-76|answer|Close padding|1px 6px|0px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-77|answer|Footer divider|Top rule|No rule|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-78|answer|Cancel horizontal padding|10px|18px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-79|answer|Dialog title size|24px|22px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-80|answer|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/answer-light-pair.png`|
 |update-01|update|Main nav x|345|322|drift|T-1038|`shots/update-light-pair.png`|
 |update-02|update|Main nav width|490|587|drift|T-1038|`shots/update-light-pair.png`|
 |update-03|update|Main nav gap|2px|normal|drift|T-1038|`shots/update-light-pair.png`|
@@ -5090,6 +5514,12 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |update-75|update|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/update-light-pair.png`|
 |update-76|update|Correction guidance|None below choices|Current answer explanation|drift|T-1041|`shots/update-light-pair.png`|
 |update-77|update|History marker|Green|Ink|drift|T-1041|`shots/update-light-pair.png`|
+|update-78|update|Top-right Close position|959, 179|931, 174|drift|T-1041|`shots/update-light-pair.png`|
+|update-79|update|Close padding|1px 6px|0px|drift|T-1041|`shots/update-light-pair.png`|
+|update-80|update|Footer divider|Top rule|No rule|drift|T-1041|`shots/update-light-pair.png`|
+|update-81|update|Cancel horizontal padding|10px|18px|drift|T-1041|`shots/update-light-pair.png`|
+|update-82|update|Dialog title size|24px|22px|drift|T-1041|`shots/update-light-pair.png`|
+|update-83|update|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/update-light-pair.png`|
 |`signalHistory`-01|`signalHistory`|Main nav x|345|322|drift|T-1038|`shots/signalHistory-light-pair.png`|
 |`signalHistory`-02|`signalHistory`|Main nav width|490|587|drift|T-1038|`shots/signalHistory-light-pair.png`|
 |`signalHistory`-03|`signalHistory`|Main nav gap|2px|normal|drift|T-1038|`shots/signalHistory-light-pair.png`|
@@ -5166,6 +5596,12 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`signalHistory`-74|`signalHistory`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/signalHistory-light-pair.png`|
 |`signalHistory`-75|`signalHistory`|Current marker|Green|Ink|drift|T-1041|`shots/signalHistory-light-pair.png`|
 |`signalHistory`-76|`signalHistory`|Past marker|No earlier entry in sample|Hollow marker for replaced record|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-77|`signalHistory`|Top-right Close position|959, 179|931, 158|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-78|`signalHistory`|Close padding|1px 6px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-79|`signalHistory`|Footer divider|Top rule|No rule|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-80|`signalHistory`|Cancel horizontal padding|10px|18px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-81|`signalHistory`|Dialog title size|24px|22px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-82|`signalHistory`|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/signalHistory-light-pair.png`|
 |`answerEdit`-01|`answerEdit`|Main nav x|345|329|drift|T-1038|`shots/answerEdit-light-pair.png`|
 |`answerEdit`-02|`answerEdit`|Main nav width|490|587|drift|T-1038|`shots/answerEdit-light-pair.png`|
 |`answerEdit`-03|`answerEdit`|Main nav gap|2px|normal|drift|T-1038|`shots/answerEdit-light-pair.png`|
@@ -5246,6 +5682,12 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`answerEdit`-78|`answerEdit`|Correction guidance|None below choices|Current answer explanation|drift|T-1041|`shots/answerEdit-light-pair.png`|
 |`answerEdit`-79|`answerEdit`|History marker|Green|Ink|drift|T-1041|`shots/answerEdit-light-pair.png`|
 |`answerEdit`-80|`answerEdit`|Retraction|Absent in footer|Retract answer at left|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-81|`answerEdit`|Top-right Close position|959, 179|938, 174|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-82|`answerEdit`|Close padding|1px 6px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-83|`answerEdit`|Footer divider|Top rule|No rule|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-84|`answerEdit`|Cancel horizontal padding|10px|18px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-85|`answerEdit`|Dialog title size|24px|22px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-86|`answerEdit`|Dialog title line height|34.8px|26.4px|drift|T-1041|`shots/answerEdit-light-pair.png`|
 |active-01|active|Main nav x|345|442|drift|T-1038|`shots/active-light-pair.png`|
 |active-02|active|Main nav width|490|353|drift|T-1038|`shots/active-light-pair.png`|
 |active-03|active|Main nav gap|2px|normal|drift|T-1038|`shots/active-light-pair.png`|
