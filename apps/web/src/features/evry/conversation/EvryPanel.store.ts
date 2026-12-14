@@ -457,7 +457,7 @@ export function createEvryPanelStore(init: { context: string; port: EvryPort }):
 		const show = (open: boolean) => {
 			if (open === get().open) return;
 			if (!open) dropPhoto();
-			set({ open });
+			set(open ? { open, view: "chat" } : { open });
 			if (open) {
 				watchAgain();
 				if (get().load === "idle") void reload();
