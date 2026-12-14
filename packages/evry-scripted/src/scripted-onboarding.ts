@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { systemText, turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { captured, DISCOVERY_START } from "@everyfield/evry";
 
@@ -12,19 +13,6 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
 
-function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
-}
-const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 function quote(prompt: Prompt, start: string, line = false) {
 	const system = systemText(prompt);
 	const at = system.indexOf(start);
@@ -39,7 +27,7 @@ const CALLING_NOTE =
 	"Whether God is calling you to plant is something to weigh with people who know you, such as a coach, your sending church or your network. I can't judge anyone's calling, but here is a good next step.";
 export function discoveryStart(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
 	if (!START.test(text) || !systemText(options.prompt).includes(DISCOVERY_START)) return null;
-	const profile = turnOutputs(options.prompt).findLast((o) => o.operation === "discovery.getProfile");
+	const profile = turnOutputs<Output>(options.prompt).findLast((o) => o.operation === "discovery.getProfile");
 	if (!profile) return call("onboarding_read", { operation: "discovery.getProfile", input: {} });
 	const start = profile.facts?.startHere;
 	if (typeof start !== "string") return say("You have no Discovery space yet.");
@@ -87,7 +75,7 @@ function stepsText(out: Output) {
 export function onboardingStep(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
 	const tools = JSON.stringify(options.tools ?? []);
 	const offers = (operation: string) => tools.includes(`"${operation}"`);
-	const outputs = turnOutputs(options.prompt);
+	const outputs = turnOutputs<Output>(options.prompt);
 	const last = outputs.at(-1);
 	if (last && typeof last.proposalId === "string") return null;
 	const resume = outputs.findLast((o) => o.operation === "onboarding.getResume");

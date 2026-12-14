@@ -25,13 +25,13 @@ export type SignedIn = "invited" | "pending_church" | "pending_discovery" | "act
 export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; signedIn: SignedIn | null }) {
 	if (signedIn) return <SignedInState status={signedIn} returnTo={returnTo} />;
 	return (
-		<>
+		<div data-sign-in className="app-md:pt-[102px]">
 			<AuthHeading title="Welcome back">{returnTo ? "Sign in to continue." : "Sign in to your church."}</AuthHeading>
 			<SignInForm returnTo={returnTo} />
 			<AuthFooter>
 				New to Everyfield? <AuthLink href="/register">Start your church</AuthLink>
 			</AuthFooter>
-		</>
+		</div>
 	);
 }
 

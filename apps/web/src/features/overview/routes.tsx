@@ -1,3 +1,4 @@
+import { NeedsYou, CoreGroup, Stages, Reminder, Momentum, Playbook } from "./OverviewCards.tsx";
 import { requestDatabase } from "@/server/database";
 import { readFlag } from "@/server/flags";
 import { getViewer } from "@/server/request-context";
@@ -32,17 +33,20 @@ export async function OverviewPage() {
 	const viewer = await getViewer();
 	if (viewer.status === "unauthenticated") signIn(DASHBOARD_HOME);
 	const db = requestDatabase();
-	const framing = loadFrame();
+	const [frame, showRole] = await Promise.all([loadFrame(), readFlag("overview-role-subtitle")]);
 	const plant =
 		viewer.status === "active" && viewer.discovery
 			? "discovery"
-			: viewer.status === "active" && db
-				? await dashboardReader.resolveHome(db, viewer.authority ?? null)
-				: "none";
+			: frame.status === "ok"
+				? frame.value.setup.setupComplete
+					? "complete"
+					: "incomplete"
+				: viewer.status === "active" && db
+					? await dashboardReader.resolveHome(db, viewer.authority ?? null)
+					: "none";
 	const home = landingFor({ status: viewer.status, plant });
 	if (home !== DASHBOARD_HOME) redirect(home);
 
-	const [frame, showRole] = await Promise.all([framing, readFlag("overview-role-subtitle")]);
 	if (frame.status === "denied")
 		return (
 			<StatePanel tone="lock" title="You do not have access to this church">
@@ -52,10 +56,33 @@ export async function OverviewPage() {
 		);
 	const ready = frame.status === "ok" ? frame.value : null;
 	const failed = frame.status === "lost" ? frame : null;
+	const admin = !!ready && ready.role !== "member";
+	const live =
+		admin &&
+		!ready.firstWeek &&
+		(!ready.setup.gaps.includes("add_people") || (!ready.prompts.length && !ready.notSentInvitations));
+	const next = admin ? (
+		<div id="up-next" className="scroll-mt-28">
+			<Suspense fallback={<CardLoading label="Up next" height={240} />}>
+				<UpNextSection />
+			</Suspense>
+		</div>
+	) : null;
+	const intelligence = admin ? (
+		<Suspense fallback={<CardLoading label="Plant Intelligence" height={260} />}>
+			<Intelligence />
+		</Suspense>
+	) : null;
+	const launch = (
+		<Suspense fallback={<CardLoading label="Launch Sunday" />}>
+			<Launch admin={admin} />
+		</Suspense>
+	);
+	const quick = ready ? <QuickActions actions={ready.actions} /> : null;
 	return (
 		<div className="flex flex-col gap-5">
 			<PageHeader
-				className="mb-1.5"
+				className={ready?.role === "member" ? "mt-[calc(34px-1lh)] mb-1.5 text-md" : "mb-1.5"}
 				size="xl"
 				title="Overview"
 				subtitle={
@@ -64,34 +91,67 @@ export async function OverviewPage() {
 						: "Your church's name and phase could not load. Reload the page in a moment."
 				}
 			/>
-			{ready ? <GetStarted frame={ready} /> : null}
 			{failed ? <CardFailed what="Your next steps" loaded={failed} /> : null}
-			{ready && ready.role !== "member" ? (
-				<div id="up-next" className="scroll-mt-28">
-					<Suspense fallback={<CardLoading label="Up next" height={240} />}>
-						<UpNextSection />
+			{live ? (
+				<>
+					<Suspense fallback={null}>
+						<Reminder />
 					</Suspense>
-				</div>
-			) : null}
-			<Suspense fallback={<MetricsLoading />}>
-				<Metrics />
+					<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.08fr)] items-start gap-5 max-app-lg:grid-cols-1">
+						<div className="flex flex-col gap-5">
+							<Suspense fallback={<CardLoading label="Core group" />}>
+								<CoreGroup live />
+							</Suspense>
+							{launch}
+						</div>
+						<div className="flex flex-col gap-5">
+							<Suspense fallback={<CardLoading label="People" />}>
+								<Stages today={ready.today} />
+							</Suspense>
+							{intelligence}
+						</div>
+						<div className="flex flex-col gap-5">
+							<Suspense fallback={<CardLoading label="Momentum" />}>
+								<Momentum />
+							</Suspense>
+							<Suspense fallback={<CardLoading label="Needs you" />}>
+								<NeedsYou frame={ready} />
+							</Suspense>
+							<GetStarted frame={ready} />
+							{next}
+							{quick}
+						</div>
+					</div>
+				</>
+			) : (
+				<>
+					{ready ? (
+						<div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] *:only:col-span-full items-start gap-5 max-app-md:grid-cols-1">
+							<GetStarted frame={ready} />
+							<div className="flex flex-col gap-5">
+								<Suspense fallback={<CardLoading label="Core group" />}>
+									<CoreGroup />
+								</Suspense>
+								{intelligence}
+								<Suspense fallback={<CardLoading label="Playbook" />}>
+									<Playbook />
+								</Suspense>
+							</div>
+						</div>
+					) : null}
+					{next}
+					<Suspense fallback={<MetricsLoading />}>
+						<Metrics />
+					</Suspense>
+					<div className="grid grid-cols-2 items-start gap-5 max-app-md:grid-cols-1">
+						{launch}
+						{quick}
+					</div>
+				</>
+			)}
+			<Suspense fallback={<CardLoading label="recent changes" height={520} />}>
+				<RecentChanges admin={admin} />
 			</Suspense>
-			{ready && ready.role !== "member" ? (
-				<Suspense fallback={<CardLoading label="Plant Intelligence" height={260} />}>
-					<Intelligence />
-				</Suspense>
-			) : null}
-			<div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
-				<Suspense fallback={<CardLoading label="recent changes" height={520} />}>
-					<RecentChanges admin={ready ? ready.role !== "member" : false} />
-				</Suspense>
-				<div className="flex flex-col gap-5 max-app-md:order-first">
-					<Suspense fallback={<CardLoading label="Launch Sunday" />}>
-						<Launch admin={ready ? ready.role !== "member" : false} />
-					</Suspense>
-					{ready ? <QuickActions actions={ready.actions} /> : null}
-				</div>
-			</div>
 		</div>
 	);
 }

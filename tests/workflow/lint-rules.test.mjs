@@ -4397,3 +4397,46 @@ export function useOther() {
 		].sort(),
 	);
 });
+
+test("INV-scripted-turn: only the turn module identifies user messages, handlers can still read history", () => {
+	const source = 'const start = prompt.findLastIndex((m) => m.role === "user");';
+	const handler = "packages/evry-scripted/src/handlers/people.ts";
+	assert.deepEqual(
+		lint({
+			"packages/evry-scripted/src/scripted-turn.ts": source,
+			"packages/evry/src/runtime/other.ts": source,
+			[handler]: [
+				source,
+				'for (const m of prompt) if ("user" === m.role) break;',
+				'const answer = history.findLast((m) => m.role === "assistant");',
+				"const prior = userMessages(prompt).at(-2);",
+			].join("\n"),
+		}).filter((hit) => hit.endsWith(" scripted-turn")),
+		[`${handler}:1 scripted-turn`, `${handler}:2 scripted-turn`],
+	);
+});
+
+test("INV-scripted-turn: handlers share JSON results and joined system text but retain distinct reads", () => {
+	const src = "packages/evry-scripted/src";
+	const handler = `${src}/scripted-example.ts`;
+	const copies = [
+		'const results = afterUser(prompt).flatMap(m => m.role === "tool" ? m.content.flatMap(p => p.type === "tool-result" && p.output.type === "json" ? [p.output.value] : []) : []);',
+		'const context = prompt.flatMap(m => m.role === "system" ? [m.content] : []).join("\\n");',
+		'for (const m of afterUser(prompt)) { if ("tool" !== m.role) continue; read(m.content); }',
+	].join("\n");
+	assert.deepEqual(
+		lint({
+			[`${src}/scripted-turn.ts`]: copies,
+			[handler]: [
+				copies,
+				"use(turnOutputs(prompt), systemText(prompt));",
+				'const first = prompt.find(m => m.role === "system");',
+			].join("\n"),
+			[`${src}/scripted.ts`]:
+				'const lastToolOutput = prompt => { const m = prompt.at(-1); if (m?.role !== "tool") return null; return m.content.at(-1); };',
+			[`${src}/scripted-tasks.ts`]:
+				'function outputs(prompt) { for (const m of afterUser(prompt)) { if (m.role !== "tool") continue; for (const p of m.content) found.push(p.output.type === "json" ? p.output.value : {error:p.output.type}); } }',
+		}).filter((hit) => hit.endsWith(" scripted-turn")),
+		[1, 2, 3].map((line) => `${handler}:${line} scripted-turn`),
+	);
+});

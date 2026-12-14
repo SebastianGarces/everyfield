@@ -13,7 +13,7 @@ import { PersonalTimezone } from "../flows/PersonalTimezone";
 import { WikiDefaultSource } from "../flows/WikiDefaultSource";
 import type { DeletionStatus, SectionResult, SettingsViewer } from "../port";
 import { attempt } from "../save";
-import { SaveFooter, SectionBody, SettingRow } from "../SectionParts";
+import { ReadOnlyValue, SaveFooter, SectionBody, SettingRow } from "../SectionParts";
 import { SaveError } from "../SaveError";
 import { useDraft, useReads, useSection, useSettings } from "../store";
 
@@ -108,10 +108,10 @@ function AccountForm({
 		return (
 			<SectionBody>
 				<SettingRow label="Name">
-					<p className="text-ink">{account.name}</p>
+					<ReadOnlyValue>{account.name}</ReadOnlyValue>
 				</SettingRow>
 				<SettingRow label="Email" description="You sign in with it.">
-					<p className="break-all text-ink">{account.email}</p>
+					<ReadOnlyValue>{account.email}</ReadOnlyValue>
 				</SettingRow>
 				<SettingRow label="Sessions" description="Sign out here, or on every other device at once.">
 					<SessionActions />
@@ -129,8 +129,12 @@ function AccountForm({
 		<>
 			<SectionBody>
 				<SettingRow
-					label="Photo"
-					description="Shown next to your name, to anyone who already sees your name in Everyfield."
+					label="Photo · Name"
+					description={
+						<span className="block text-xs app-md:-mr-2">
+							Shown next to your name, to anyone who already sees your name in Everyfield.
+						</span>
+					}
 				>
 					<AvatarControl
 						port={port.flows.avatar}
@@ -139,17 +143,20 @@ function AccountForm({
 							replace({ ...account, avatar });
 							reload();
 						}}
-					/>
-				</SettingRow>
-				<SettingRow label="Name">
-					<Field label={<span className="sr-only">Your name</span>} error={showError ? nameError : undefined}>
-						<Input
-							value={draft.name}
-							onChange={(e) => setDraft({ name: e.target.value })}
-							autoComplete="name"
-							invalid={showError && Boolean(nameError)}
-						/>
-					</Field>
+					>
+						<Field
+							className="min-w-36 flex-1 [&>label]:sr-only"
+							label="Your name"
+							error={showError ? nameError : undefined}
+						>
+							<Input
+								value={draft.name}
+								onChange={(e) => setDraft({ name: e.target.value })}
+								autoComplete="name"
+								invalid={showError && Boolean(nameError)}
+							/>
+						</Field>
+					</AvatarControl>
 				</SettingRow>
 				<SettingRow label="Email" description="You sign in with it. We send a link to a new address to confirm it.">
 					<EmailChange

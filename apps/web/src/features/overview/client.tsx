@@ -1,14 +1,26 @@
 "use client";
 
 import { type OverviewFrame, type PromptKey, type QuickAction } from "@everyfield/contracts/dashboard";
-import { Alert02Icon, CalendarAdd01Icon, FileImportIcon, Tick02Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import {
+	Plant01Icon,
+	Alert02Icon,
+	CalendarAdd01Icon,
+	FileImportIcon,
+	Tick02Icon,
+	UserAdd01Icon,
+} from "@hugeicons/core-free-icons";
 import {
 	Button,
 	buttonVariants,
 	Card,
 	CardActions,
 	CardClose,
-	CardDescription,
+	InsightCard,
+	InsightTop,
+	InsightTitle,
+	InsightText,
+	InsightPill,
+	InsightCount,
 	CardHeader,
 	CardHeading,
 	CardTitle,
@@ -23,7 +35,7 @@ import { PlanMeetingDialog } from "../meetings/PlanMeetingDialog.tsx";
 import { AddPersonDialog } from "../people/AddPersonDialog.tsx";
 import { dismissPrompt } from "./actions.ts";
 import { MemberStart } from "./cards.tsx";
-import { notSentNote, ownerSteps, PROMPT_TEXT, STEP_TEXT } from "./model.ts";
+import { notSentNote, phaseText, ownerSteps, PROMPT_TEXT, STEP_TEXT } from "./model.ts";
 
 const LINK = "text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]";
 
@@ -49,39 +61,58 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 	}
 
 	if (!steps.length) return null;
+	const milestones =
+		frame.setup.setupComplete && (frame.firstWeek || frame.setup.gaps.includes("add_people"))
+			? [`Create ${frame.plantName}`, phaseText(frame.phase)]
+			: [];
 	return (
-		<Card>
-			<CardHeader>
-				<CardHeading>
-					<CardTitle>{frame.firstWeek ? "Your first week" : "Next steps"}</CardTitle>
-					{frame.firstWeek ? (
-						<CardDescription>
-							{`${done} of ${total} done. These get your people, your meetings and your team into one place.`}
-						</CardDescription>
-					) : steps.some((s) => s.dismissible) ? (
-						<CardDescription>Optional. Dismiss one you don&apos;t need.</CardDescription>
-					) : null}
-				</CardHeading>
-			</CardHeader>
-			<ol className="flex flex-col">
+		<InsightCard data-finish="soft">
+			<InsightTop>
+				<InsightPill icon={Plant01Icon}>{frame.firstWeek ? "Week 1" : phaseText(frame.phase)}</InsightPill>
+				<InsightCount>
+					{done + milestones.length} of {total + milestones.length} done.
+				</InsightCount>
+			</InsightTop>
+			<InsightTitle className="max-w-[520px] text-[32px]">
+				{frame.firstWeek ? "Your first week" : "Next steps"}
+			</InsightTitle>
+			{frame.firstWeek ? (
+				<InsightText className="leading-[1.45]">
+					These get your people, your meetings and your team into one place.
+				</InsightText>
+			) : steps.some((s) => s.dismissible) ? (
+				<InsightText className="leading-[1.45]">Optional. Dismiss one you don&apos;t need.</InsightText>
+			) : null}
+			<ol className="mt-6 flex flex-col border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5 max-app-sm:px-3">
+				{milestones.map((title) => (
+					<li key={title} className="flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0">
+						<span aria-hidden="true" className="grid size-7 shrink-0 place-items-center bg-green-500 text-ink">
+							<Icon icon={Tick02Icon} size={16} />
+						</span>
+						<p className="text-md font-medium text-text-3 line-through">
+							{title}
+							<span className="sr-only"> (done)</span>
+						</p>
+					</li>
+				))}
 				{steps.map(({ step: s, done: isDone, notSent, prompt, dismissible }, i) => {
 					const text = STEP_TEXT[s];
 					return (
 						<li
 							key={s}
-							className="flex items-center gap-4 border-t border-line py-4 first:border-t-0 max-app-sm:flex-wrap"
+							className="flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0 max-app-sm:flex-wrap"
 						>
 							<span
 								aria-hidden="true"
 								className={cn(
-									"grid size-8 flex-none place-items-center rounded-pill text-sm font-semibold",
-									isDone ? "bg-green-100 text-green-700" : "bg-surface-2 text-text-2",
+									"grid size-7 flex-none place-items-center rounded-pill text-sm font-semibold",
+									isDone ? "bg-green-500 text-ink" : "bg-surface-2 text-ink",
 								)}
 							>
-								{isDone ? <Icon icon={Tick02Icon} size={16} /> : i + 1}
+								{isDone ? <Icon icon={Tick02Icon} size={16} /> : i + milestones.length + 1}
 							</span>
 							<div className="min-w-0 flex-1">
-								<p className={cn("text-[15px] font-medium", isDone ? "text-text-3 line-through" : "text-ink")}>
+								<p className={cn("text-md font-medium", isDone ? "text-text-3 line-through" : "text-ink")}>
 									{!frame.firstWeek && prompt ? PROMPT_TEXT[prompt].title : text.title}
 									{isDone ? <span className="sr-only"> (done)</span> : null}
 								</p>
@@ -97,24 +128,31 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 										</span>
 									</p>
 								) : (
-									<p className="mt-0.5 text-md text-text-3">{text.detail}</p>
+									<p className="mt-0.5 text-sm text-text-2">{text.detail}</p>
 								)}
 							</div>
 							{!isDone ? (
 								<CardActions className="max-app-sm:w-full max-app-sm:pl-12">
-									<IntentLink href={text.action.href} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-										{text.action.label}
-									</IntentLink>
 									{prompt && dismissible ? (
 										<CardClose label={`Dismiss "${PROMPT_TEXT[prompt].title}"`} onClick={() => void dismiss(prompt)} />
 									) : null}
+									<IntentLink
+										href={text.action.href}
+										className={buttonVariants({
+											variant: s === "add_people" ? "primary" : "secondary",
+											size: "sm",
+											className: "leading-[1.45]",
+										})}
+									>
+										{text.action.label}
+									</IntentLink>
 								</CardActions>
 							) : null}
 						</li>
 					);
 				})}
 			</ol>
-		</Card>
+		</InsightCard>
 	);
 }
 

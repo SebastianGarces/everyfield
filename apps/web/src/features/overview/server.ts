@@ -1,8 +1,12 @@
+import { createWikiProducer } from "@everyfield/domain/wiki";
+import type { WikiArticle } from "@everyfield/contracts/wiki";
+import { readPipelineMetrics } from "@everyfield/domain/people";
+import type { PipelineMetrics } from "@everyfield/contracts/people";
 import { requestDatabase } from "@/server/database";
 import { viewerActor } from "@/server/request-context";
 import type { Activity, DashboardReply, Metrics, OverviewFrame } from "@everyfield/contracts/dashboard";
 import type { LaunchReply, Plan } from "@everyfield/contracts/launch";
-import type { AssessmentReply, AssessmentView } from "@everyfield/contracts/intelligence";
+import type { AssessmentReply, AssessmentView, PlantFacts } from "@everyfield/contracts/intelligence";
 import type { RequestActor } from "@everyfield/domain/access";
 import { dashboardReader } from "@everyfield/domain/dashboard";
 import { createAssessments, createFacts } from "@everyfield/domain/intelligence";
@@ -18,10 +22,10 @@ import { lost } from "@everyfield/contracts/common";
 
 const launch = createLaunchReader();
 const assessments = createAssessments();
-const facts = createFacts();
+const readFacts = cache(createFacts().readFacts);
 const upNext = createUpNextReader({
 	criteria: async (db, authority) => {
-		const r = await facts.readFacts(db, authority);
+		const r = await readFacts(db, authority);
 		return r.status === "ok" ? r.value.criteria : null;
 	},
 });
@@ -49,8 +53,9 @@ async function load<T, C extends string>(
 export const loadFrame = cache((): Promise<Loaded<OverviewFrame>> =>
 	load("frame", (db, a) => dashboardReader.readAvailableActions(db, a)),
 );
-export const loadMetrics = (): Promise<Loaded<Metrics>> =>
-	load("metrics", (db, a) => dashboardReader.readMetrics(db, a));
+export const loadMetrics = cache((): Promise<Loaded<Metrics>> =>
+	load("metrics", (db, a) => dashboardReader.readMetrics(db, a)),
+);
 export const loadActivity = (): Promise<Loaded<Activity>> =>
 	load("activity", (db, a) => dashboardReader.readActivity(db, a));
 export const loadLaunch = (): Promise<Loaded<Plan>> =>
@@ -60,6 +65,24 @@ export const loadLaunch = (): Promise<Loaded<Plan>> =>
 	});
 export const loadIntelligence = (): Promise<Loaded<AssessmentView>> =>
 	load("intelligence", (db, a) => assessments.readAssessment(db, a, {}));
-export const loadUpNext = (): Promise<Loaded<UpNext>> => load("up_next", (db, a) => upNext.readUpNext(db, a));
+export const loadUpNext = cache((): Promise<Loaded<UpNext>> => load("up_next", (db, a) => upNext.readUpNext(db, a)));
 export const loadCatchUp = (): Promise<Loaded<CatchUp>> =>
 	load("catch_up", (db, a) => catchUpReader.readCatchUp(db, a));
+
+export const loadFacts = (): Promise<Loaded<PlantFacts>> => load("facts", readFacts);
+export const loadStages = (today: string) =>
+	load<PipelineMetrics["currentStageCounts"], "stages">("stages", async (db, a) => {
+		const result = await readPipelineMetrics(db, a, {
+			asOf: new Date().toISOString(),
+			from: today,
+			through: today,
+			transition: { from: "interviewed", to: "core_group" },
+		});
+		return result.status === "ok" ? { status: "ok", value: result.value.currentStageCounts } : { status: "refused" };
+	});
+const wiki = createWikiProducer();
+export const loadPlaybook = () =>
+	load<WikiArticle[], "playbook">("playbook", async (db, a) => {
+		const r = await wiki.recommendForPhase(db, a, {});
+		return r.status === "ok" ? { status: "ok", value: r.value.articles.slice(0, 3) } : { status: "refused" };
+	});
