@@ -4,6 +4,7 @@ import { DASHBOARD_HOME, ORGANIZATION_HOME } from "@everyfield/contracts/identit
 import { useRouter } from "next/navigation";
 import { leavePage } from "../../components/save/leave.ts";
 import { createContext, use, type ReactNode } from "react";
+import { SectionBody } from "./SectionParts";
 import { LazySettingsDialog } from "./LazySettingsDialog";
 import type { DialogSection } from "./model";
 import type { SectionKey, SectionSeed, SettingsViewer } from "./port";
@@ -32,26 +33,10 @@ export function ProductSettingsDialog({ seed }: { seed: SectionSeed | null }) {
 	);
 }
 
-export function SeatsDialog({ children, description }: { children: ReactNode; description: string | null }) {
+export function SeatsDialog({ children, description }: { children: ReactNode; description: string }) {
 	const parts = use(SettingsDialogContext);
-	if (!parts) return children;
-	return (
-		<SeatsPanel parts={parts} description={description}>
-			{children}
-		</SeatsPanel>
-	);
-}
-
-function SeatsPanel({
-	parts,
-	children,
-	description,
-}: {
-	parts: SettingsDialogParts;
-	children: ReactNode;
-	description: string | null;
-}) {
 	const router = useRouter();
+	if (!parts) return children;
 	const { viewer, storeFor, dialog } = parts;
 	const home = viewer.context === "organization" ? ORGANIZATION_HOME : DASHBOARD_HOME;
 	return (
@@ -60,8 +45,8 @@ function SeatsPanel({
 				{...dialog}
 				section="seats"
 				seatsDescription={description}
-				slots={{ seats: children, sharing: null }}
-				pages={undefined}
+				slots={{ seats: <SectionBody className="app-sm:scroll-pt-28">{children}</SectionBody> }}
+
 				onNavigate={(key) => leavePage(() => router.push(key ? dialog.hrefFor(key) : home))}
 			/>
 		</SettingsProvider>

@@ -37,8 +37,6 @@ import { avatarRoute } from "@everyfield/contracts/settings";
 import { Avatar, StatusBadge, Tag } from "@everyfield/ui/display";
 import { cn, Icon, useEveryMinute } from "@everyfield/ui/foundations";
 import { useCallback, useRef, useState, type FormEvent } from "react";
-import { SeatsDialog } from "../../settings/SettingsDialogSlot";
-import { SectionBody } from "../../settings/SectionParts";
 import { NotAvailable } from "../../access/AccessStates";
 import { Refusal, useIntent } from "../../../components/intent.ts";
 import { armLeaveHold, leaveHoldMark, useLeaveRequest } from "../../../components/save/leave.ts";
@@ -146,12 +144,12 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 
 	if ("gone" in state)
 		return (
-			<Shell subtitle={null}>
+			<>
 				<FormMessage tone="success">{status}</FormMessage>
 				<Card>
 					<NotAvailable scope="section" headingLevel="h2" />
 				</Card>
-			</Shell>
+			</>
 		);
 	const data = state.data;
 	const place = placeWord(data.kind);
@@ -174,13 +172,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 		setState((s) => ("gone" in s ? s : { ...s, data: withOwnDemotion(s.data, change.seatId, change.revision) }));
 	};
 	return (
-		<Shell
-			subtitle={
-				data.canManage
-					? `People who can sign in to ${data.workspaceName}. People in your directory do not need a seat.`
-					: `People who can sign in to ${data.workspaceName}. Owners and Admins manage seats.`
-			}
-		>
+		<>
 			<FormMessage tone="success">{status}</FormMessage>
 			{reloadFailed ? (
 				<ProblemLine
@@ -212,15 +204,7 @@ export function SeatsScreen({ initial }: { initial: SeatsData }) {
 			{data.canManage && data.invitations?.used.length ? (
 				<UsedCard used={data.invitations.used} zone={data.zone} />
 			) : null}
-		</Shell>
-	);
-}
-
-function Shell({ subtitle, children }: { subtitle: string | null; children: React.ReactNode }) {
-	return (
-		<SeatsDialog description={subtitle}>
-			<SectionBody className="app-sm:scroll-pt-28">{children}</SectionBody>
-		</SeatsDialog>
+		</>
 	);
 }
 
@@ -822,7 +806,7 @@ function PendingCard({
 									aria-hidden="true"
 									className="mt-1.5 grid size-8 flex-none self-start place-items-center rounded-full border-[1.5px] border-dashed border-line-2 text-text-3"
 								>
-									<Icon icon={Mail01Icon} size={14} />
+									<Icon icon={Mail01Icon} size={16} />
 								</span>
 								<div className="min-w-0 flex-1 basis-48">
 									<p className="text-[15px] font-medium break-all text-ink">{invitation.recipientEmail}</p>
@@ -957,7 +941,7 @@ function UsedCard({ used, zone }: { used: UsedInvitation[]; zone: string }) {
 							aria-hidden="true"
 							className="grid size-8 flex-none place-items-center rounded-full bg-surface-2 text-text-2"
 						>
-							<Icon icon={UserCheck01Icon} size={14} />
+							<Icon icon={UserCheck01Icon} size={16} />
 						</span>
 						<div className="min-w-0 flex-1">
 							<p className="text-[15px] font-medium break-all text-ink">

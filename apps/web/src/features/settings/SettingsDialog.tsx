@@ -50,7 +50,7 @@ const DESCRIPTION: Record<SectionKey, string> = {
 
 export type SettingsDialogProps = {
 	section: SectionKey | null;
-	seatsDescription?: string | null;
+	seatsDescription?: string;
 	onNavigate: (section: SectionKey | null) => void;
 	hrefFor: (section: SectionKey) => string;
 	slots?: Partial<Record<SectionKey, ReactNode>>;
@@ -95,7 +95,7 @@ export function SettingsDialog({
 	const frame = useMemo(
 		() => ({
 			requestClose: () => {
-				if (shown === "seats" && seatsDescription !== undefined) onNavigate(null);
+				if (shown === "seats") onNavigate(null);
 				else if (hasDirty) setConfirming(true);
 				else {
 					setShown(null);
@@ -103,7 +103,7 @@ export function SettingsDialog({
 				}
 			},
 		}),
-		[hasDirty, onNavigate, shown, seatsDescription],
+		[hasDirty, onNavigate, shown],
 	);
 	const { requestClose } = frame;
 	const discarded = useRef(false);
@@ -139,7 +139,7 @@ export function SettingsDialog({
 	const go = (key: SectionKey) => (e: MouseEvent<HTMLAnchorElement>) => {
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 		e.preventDefault();
-		if (pages?.sections.includes(key)) openPage(key);
+		if (shown !== "seats" && pages?.sections.includes(key)) openPage(key);
 		else if (key !== shown) onNavigate(key);
 	};
 
@@ -217,11 +217,11 @@ export function SettingsDialog({
 								<DialogHeader
 									title={current ? SECTION_LABEL[current] : "Settings"}
 									description={
-										current === "seats" && seatsDescription !== undefined
-											? (seatsDescription ?? undefined)
-											: allowed && current
-												? DESCRIPTION[current]
-												: undefined
+										allowed && current
+											? current === "seats"
+												? (seatsDescription ?? DESCRIPTION.seats)
+												: DESCRIPTION[current]
+											: undefined
 									}
 									actions={headerActions}
 								/>
