@@ -4,7 +4,7 @@ import {
 	createEvryPanelStore,
 	type EvryPort,
 } from "../../../apps/web/src/features/evry/conversation/EvryPanel.store.ts";
-import type { ProjectedError } from "../../../apps/web/src/features/evry/conversation/model.ts";
+import type { ProjectedError, ReadConversation } from "../../../apps/web/src/features/evry/conversation/model.ts";
 
 const CURRENT = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -12,9 +12,19 @@ const conversation = (id: string) => ({
 	id,
 	title: id,
 	context: "plant" as const,
+	discovery: false,
 	lastSequence: 0,
 	activeTurnId: null,
 	updatedAt: "2026-11-22T00:00:00Z",
+});
+const read = (id: string): ReadConversation => ({
+	conversation: conversation(id),
+	run: null,
+	events: [],
+	reviews: {},
+	invitationShares: {},
+	signupCodes: {},
+	more: false,
 });
 const refused = (code: ProjectedError["code"]) =>
 	({
@@ -27,12 +37,9 @@ function panelWith(readOther: () => Promise<Awaited<ReturnType<EvryPort["readCon
 	const port = {
 		openLatest: async () => ({
 			status: "ok",
-			value: { conversation: conversation(CURRENT), run: null, events: [], reviews: {}, more: false },
+			value: read(CURRENT),
 		}),
-		readConversation: async (id: string) =>
-			id === OTHER
-				? readOther()
-				: { status: "ok", value: { conversation: conversation(id), run: null, events: [], reviews: {}, more: false } },
+		readConversation: async (id: string) => (id === OTHER ? readOther() : { status: "ok", value: read(id) }),
 		heldDraft: () => null,
 		holdDraft: () => {},
 		reloadPage: () => {},
@@ -51,7 +58,7 @@ async function select(store: ReturnType<typeof createEvryPanelStore>, id: string
 test("BUG-907d790: reopening Evry from History returns to the selected chat with its draft", async () => {
 	const store = panelWith(async () => ({
 		status: "ok",
-		value: { conversation: conversation(OTHER), run: null, events: [], reviews: {}, more: false },
+		value: read(OTHER),
 	}));
 	const { actions } = await select(store, OTHER);
 	actions.write("Who's leading worship?");
