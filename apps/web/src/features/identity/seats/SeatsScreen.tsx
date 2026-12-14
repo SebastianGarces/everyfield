@@ -366,12 +366,7 @@ function InviteCard({
 						onValueChange={(v) => setRole(v === "admin" ? "admin" : "member")}
 					/>
 				</Field>
-				<Button
-					type="submit"
-					variant="primary"
-					loading={intent.pending !== null}
-					disabled={refreshing && !intent.held}
-				>
+				<Button type="submit" variant="primary" loading={intent.pending !== null} disabled={refreshing && !intent.held}>
 					{intent.held ? "Try again" : "Send invitation"}
 				</Button>
 			</form>
@@ -689,7 +684,12 @@ function PendingCard({
 		if (action === "invite") {
 			const make = freshInvite(data, invitation);
 			if (!make) return;
-			const result = await invite.run(invitation.invitationId, make, (command) => sendRow(action, command), () => true);
+			const result = await invite.run(
+				invitation.invitationId,
+				make,
+				(command) => sendRow(action, command),
+				() => true,
+			);
 			if (result.ok) {
 				const { invitation: fresh, mailDelayed } = result.reply;
 				onApply((d) => withInvitation(d, sending(fresh, mailDelayed)), null);
@@ -704,7 +704,12 @@ function PendingCard({
 				input: { invitationId: invitation.invitationId },
 			});
 		if (action === "resend") {
-			const result = await resend.run(invitation.invitationId, make, (command) => sendRow(action, command), () => true);
+			const result = await resend.run(
+				invitation.invitationId,
+				make,
+				(command) => sendRow(action, command),
+				() => true,
+			);
 			if (result.ok) {
 				const at = formatMoment(result.reply.invitation.sentAt, data.zone);
 				onApply((d) => withInvitation(d, sending(result.reply.invitation)), null);
