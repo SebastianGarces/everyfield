@@ -613,17 +613,13 @@ async function launchOutcome(app, s, held, attendance, reason) {
 	);
 }
 
-async function debrief(app, s, missing, note) {
-	await s.go("/launch");
+async function debrief(app, s, missing) {
+	const note = `Went well ${RUN}`;
 	const form = s.main().locator('[aria-labelledby="launch-debrief"]');
 	if (!missing) await button(form, "Correct debrief").click();
 	await form.getByRole("textbox", { name: "What went well" }).fill(note);
 	await form.getByRole("radio", { name: missing ? "Yes" : "No", exact: true }).click();
-	if (missing)
-		await form
-			.getByRole("textbox", { name: "How many?" })
-			.or(form.getByRole("spinbutton", { name: "How many?" }))
-			.fill(String(missing));
+	if (missing) await form.getByLabel("How many?").fill(String(missing));
 	await button(form, missing ? "Submit debrief" : "Submit correction").click();
 	await stored(
 		app,
@@ -703,13 +699,14 @@ const LAUNCH_ROW = act(
 		await launchOutcome(app, s, held, wrong);
 		await s.go("/launch");
 		await checkAttendance(launchCard(s), wrong, "initial recording");
-		await debrief(app, s, 3, `Went well ${RUN}`);
+		await debrief(app, s, 3);
 		await settleJobs(app);
 		const before = await launchScreens(app, as, wrong, false);
 		assert.deepEqual(before, { guests: "not_met", missing: 3 }, "before: Plant Intelligence's latest run");
 		const mail = outbox(app);
 
-		await debrief(app, s, 0, `Went well ${RUN}`);
+		await s.go("/launch");
+		await debrief(app, s, 0);
 		const reason = "Counted the nursery";
 		await launchOutcome(app, s, held, right, reason);
 		await button(s.main(), "Show history").click();
