@@ -332,6 +332,15 @@ export const followUpReader = {
 					FROM person p WHERE p.tenant_id=${plant} AND p.plant_id IS NOT NULL
 					AND (p.state='live' OR (p.state='retired' AND EXISTS(SELECT FROM duty d WHERE d.person_id=p.id)))
 					AND ${onePerson(sql`p.id`)}
+					${
+						v.guestGaps
+							? sql`AND EXISTS (SELECT FROM participation g JOIN meeting m ON m.id=g.meeting_id
+						WHERE g.plant_id=${plant} AND m.plant_id=${plant} AND g.person_id=p.id
+						AND m.retired_at IS NULL AND m.status='completed' AND g.removed_at IS NULL
+						AND g.presence='attended' AND NOT g.roster_member AND g.classification IS DISTINCT FROM 'core_group')
+					AND NOT EXISTS (SELECT FROM duty d WHERE d.person_id=p.id AND cardinality(d.owner_ids)>0)`
+							: sql``
+					}
 					AND (p.stage IS NULL OR p.stage NOT IN ${COMMITTED} OR EXISTS(SELECT FROM duty d WHERE d.person_id=p.id))),
 				matched AS MATERIALIZED (SELECT * FROM people ${v.coverage === "any" ? sql`` : sql`WHERE coverage=${v.coverage}`})
 				SELECT 0::bigint AS ord, NULL::uuid AS id, NULL::text AS label, NULL::text AS stage, NULL::boolean AS retired,

@@ -1,6 +1,7 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, countWord, weekdayOf } from "@everyfield/contracts/common";
+import { guestCoverageQuestion, guestCoverageSummary } from "@everyfield/contracts/followups";
 import { captured, LIMITS, present } from "@everyfield/evry";
 import { phaseLead } from "./scripted-launch.ts";
 
@@ -127,6 +128,18 @@ export function taskStep(
 	const out = outputs(prompt);
 	const failed = out.findLast((o) => typeof o.error === "string");
 	const tasks = has("tasks_read");
+	if (guestCoverageQuestion(text)) {
+		if (!has("followups_read")) return say("Only an Owner or Admin can check guest follow-up coverage.");
+		const pages = out.filter((o) => o.operation === "tasks.followUpCoverage");
+		const current = pages.at(-1);
+		const unavailable = "I couldn't check coverage for all guests.";
+		if (failed) return say(unavailable);
+		if (!current) return read("followups", "tasks.followUpCoverage", {});
+		if (current.completeness !== "complete" || current.total == null || current.truncatedRows) return say(unavailable);
+		if (current.next) return read("followups", "tasks.followUpCoverage", { page: current.next });
+		const guests = pages.flatMap(rows);
+		return say(guestCoverageSummary(guests, current.total));
+	}
 	const asksTasks = /\b(overdue|tasks?|remind me|focus on|checklist)\b/i.test(text);
 	if (asksTasks && !tasks && !has("followups_read"))
 		return say("I can't read tasks or follow-ups in this context. Switch to a church to ask about its tasks.");

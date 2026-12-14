@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { cronTick } from "../../../tools/app/local.ts";
 import { addPerson, COLLISION_ROWS, newTeam } from "./collisions.mjs";
 import { quoted, sql } from "./evry.mjs";
@@ -13,26 +10,18 @@ const today = (app) =>
 	sql(app, "SELECT to_char(now() AT TIME ZONE timezone,'YYYY-MM-DD') FROM plant WHERE name='Harvest Point (QA)'")[0][0];
 
 function outbox(app) {
-	const files = new Map();
-	if (!existsSync(app.outbox)) return files;
-	for (const name of readdirSync(app.outbox, { recursive: true }).map(String)) {
-		const path = join(app.outbox, name);
-		if (!statSync(path).isFile()) continue;
-		const bytes = readFileSync(path);
-		files.set(name, { hash: createHash("sha256").update(bytes).digest("hex"), text: bytes.toString("utf8") });
-	}
-	return files;
+	return new Map(sql(app, "SELECT id, row_to_json(m) FROM dev_outbox m"));
 }
 
 function mailKept(before, after, stale) {
-	for (const [name, { hash }] of before) {
-		assert.ok(after.has(name), `sent mail ${name} is gone after the correction`);
-		assert.equal(after.get(name).hash, hash, `sent mail ${name} changed after the correction`);
+	for (const [id, text] of before) {
+		assert.ok(after.has(id), `sent mail ${id} is gone after the correction`);
+		assert.ok(after.get(id) === text, `sent mail ${id} changed after the correction`);
 	}
-	const added = [...after.keys()].filter((name) => !before.has(name));
-	for (const name of added)
+	const added = [...after.keys()].filter((id) => !before.has(id));
+	for (const id of added)
 		for (const old of stale)
-			assert.equal(after.get(name).text.includes(old), false, `new mail ${name} repeats the old value "${old}"`);
+			assert.equal(after.get(id).includes(old), false, `new mail ${id} repeats the old value "${old}"`);
 	const naming = stale.length ? `, none naming ${stale.map((v) => `"${v}"`).join(" or ")}` : "";
 	return `outbox: ${before.size} sent messages byte-identical after the correction, ${added.length} new${naming}`;
 }
