@@ -105,16 +105,13 @@ export function PipelineBoard({
 		card: CardData;
 		target?: StageValue;
 	} | null>(null);
-	const [since, setSince] = useState<Since>(() => nothingSince(pipeline));
-	const now = since.from === pipeline ? since : nothingSince(pipeline);
-	const change = (edit: (s: Since) => void) =>
-		setSince((s) => {
-			const base = s.from === pipeline ? s : nothingSince(pipeline);
-			const next = { from: pipeline, columns: new Map(base.columns) };
-			edit(next);
-			return next;
-		});
-	const answered = (column: ColumnValue, answer: Answer) => change((s) => void s.columns.set(column, answer));
+	const [since, setSince] = useState<Since>();
+	const answers = (state?: Since) => (state?.from === pipeline ? state.columns : undefined);
+	const answered = (column: ColumnValue, answer: Answer) =>
+		setSince((previous) => ({
+			from: pipeline,
+			columns: new Map(answers(previous)).set(column, answer),
+		}));
 	const [dragged, setDragged] = useState<CardData | null>(null);
 	const [over, setOver] = useState<ColumnValue | null>(null);
 	const move = (card: CardData, target?: StageValue) => {
@@ -137,7 +134,7 @@ export function PipelineBoard({
 							group={g}
 							details={details}
 							moved={moves.moved}
-							answer={now.columns.get(g.column)}
+							answer={answers(since)?.get(g.column)}
 							onAnswer={(a) => answered(g.column, a)}
 							query={query}
 							canWrite={canWrite}
@@ -189,7 +186,6 @@ export function PipelineBoard({
 
 type Answer = ColumnAnswer<PlantPerson["revision"]>;
 type Since = { from: Pipeline; columns: Map<ColumnValue, Answer> };
-const nothingSince = (pipeline: Pipeline): Since => ({ from: pipeline, columns: new Map() });
 const inColumn = (card: CardData, column: ColumnValue) => columnOf(card.person.stage) === column;
 
 function Column({
