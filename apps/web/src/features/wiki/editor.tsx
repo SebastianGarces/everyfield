@@ -282,6 +282,7 @@ export function BlockList({
 }
 
 export function WikiEditor({
+	reader,
 	breadcrumb,
 	back,
 	subtitle,
@@ -297,6 +298,7 @@ export function WikiEditor({
 	baselineContentType,
 	steps,
 }: {
+	reader: ReactNode;
 	breadcrumb?: { label: string; href?: string }[];
 	back: ReactNode;
 	subtitle: string;
@@ -429,129 +431,132 @@ export function WikiEditor({
 
 	return (
 		<div data-wiki-editor>
-			<PageHeader
-				title={`Edit ${title}`}
-				breadcrumb={breadcrumb}
-				subtitle={
-					<span className="inline-flex flex-wrap items-center gap-3">
-						{saved.state === "draft" ? (
-							<StatusBadge status="attention" size="sm">
-								Draft
-							</StatusBadge>
-						) : null}
-						{subtitle}
-					</span>
-				}
-				actions={
-					<>
-						{back}
-						<Button type="button" variant="primary" disabled={locked} onClick={openPublish}>
-							Review and publish
-						</Button>
-					</>
-				}
-			/>
-			<form
-				className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
-				aria-label="Organization version"
-				onSubmit={(event) => event.preventDefault()}
-			>
-				<div className="min-w-0 rounded-card bg-surface px-6 pt-[22px] pb-11 shadow-card max-app-sm:px-4 sm:px-11">
-					<div className="flex max-w-[700px] flex-col gap-3.5">
-						<h2 className="font-display text-[38px] leading-[1.12] tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
-							{title}
-						</h2>
-						<BlockList
-							doc={doc}
-							dispatch={dispatch}
-							locked={locked}
-							error={formError === EMPTY_TEXT ? formError : undefined}
-						/>
-					</div>
-				</div>
-				<aside className="contents lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-116px)] lg:flex-col lg:gap-4">
-					<div className="min-w-0 rounded-card bg-surface px-[22px] py-5 shadow-card lg:overflow-y-auto">
-						<StepsEditor sidebar view={steps} state={stepList} disabled={locked} />
-					</div>
-					<div className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface px-[22px] py-5 shadow-card lg:static lg:order-first">
-						<p className="font-title text-[19px] leading-tight text-ink">{steps.organizationName}</p>
-						<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
-						<p role="status" className="empty:sr-only text-sm text-text-2">
-							{notice.status}
-						</p>
-						<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>
-						<div className="flex flex-wrap gap-3">
-							<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
-								Save draft
-							</Button>
-
-							{canHide ? (
-								<Button type="button" variant="danger" disabled={locked} onClick={openHide}>
-									Hide this source
-								</Button>
+			{hiding && reader ? <div inert>{reader}</div> : null}
+			<div hidden={hiding && Boolean(reader)}>
+				<PageHeader
+					title={`Edit ${title}`}
+					breadcrumb={breadcrumb}
+					subtitle={
+						<span className="inline-flex flex-wrap items-center gap-3">
+							{saved.state === "draft" ? (
+								<StatusBadge status="attention" size="sm">
+									Draft
+								</StatusBadge>
 							) : null}
+							{subtitle}
+						</span>
+					}
+					actions={
+						<>
+							{back}
+							<Button type="button" variant="primary" disabled={locked} onClick={openPublish}>
+								Review and publish
+							</Button>
+						</>
+					}
+				/>
+				<form
+					className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
+					aria-label="Organization version"
+					onSubmit={(event) => event.preventDefault()}
+				>
+					<div className="min-w-0 rounded-card bg-surface px-6 pt-[22px] pb-11 shadow-card max-app-sm:px-4 sm:px-11">
+						<div className="flex max-w-[700px] flex-col gap-3.5">
+							<h2 className="font-display text-[38px] leading-[1.12] tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
+								{title}
+							</h2>
+							<BlockList
+								doc={doc}
+								dispatch={dispatch}
+								locked={locked}
+								error={formError === EMPTY_TEXT ? formError : undefined}
+							/>
 						</div>
 					</div>
-				</aside>
-				<Dialog
-					open={confirm !== null}
-					onOpenChange={(open) => {
-						if (!open) closeReview();
-					}}
-				>
-					<DialogContent size="sm">
-						<DialogHeader
-							title={hiding ? "Hide this source?" : "Publish this article?"}
-							description={
-								<>
-									{title} · {steps.organizationName}
-								</>
-							}
-							closable={!saving}
-						/>
-						<DialogBody>
-							<p className="mt-1.5 mb-1.5 text-sm font-medium text-ink">
-								{hiding ? "You can publish this source again later." : "Readers of this wiki will see this version."}
+					<aside className="contents lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-116px)] lg:flex-col lg:gap-4">
+						<div className="min-w-0 rounded-card bg-surface px-[22px] py-5 shadow-card lg:overflow-y-auto">
+							<StepsEditor sidebar view={steps} state={stepList} disabled={locked} />
+						</div>
+						<div className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface px-[22px] py-5 shadow-card lg:static lg:order-first">
+							<p className="font-title text-[19px] leading-tight text-ink">{steps.organizationName}</p>
+							<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
+							<p role="status" className="empty:sr-only text-sm text-text-2">
+								{notice.status}
 							</p>
-							<ul className={hiding ? "list-disc pl-5 leading-[1.7]" : "flex flex-col gap-2"}>
-								{details.map((detail, i) => (
-									<li className={hiding ? undefined : "rounded-card bg-surface-2 px-3 py-2.5"} key={i}>
-										{detail}
-									</li>
-								))}
-							</ul>
-							<InlineAlert>{notice.error}</InlineAlert>
-						</DialogBody>
-						<DialogFooter>
-							<Button type="button" variant="ghost" disabled={saving} onClick={closeReview}>
-								Cancel
-							</Button>
-							<Button
-								type="button"
-								variant={hiding ? "danger" : "primary"}
-								loading={saving}
-								onClick={() => {
-									if (confirm)
-										startSave(async () => {
-											const error = await commit(confirm);
-											if (error) setNotice((current) => ({ ...current, error }));
-											else setConfirm(null);
-										});
-								}}
-							>
-								{hiding ? (
-									<>
-										<Icon icon={ViewOffSlashIcon} size={18} />
+							<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>
+							<div className="flex flex-wrap gap-3">
+								<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
+									Save draft
+								</Button>
+
+								{canHide ? (
+									<Button type="button" variant="danger" disabled={locked} onClick={openHide}>
 										Hide this source
-									</>
-								) : (
-									"Publish article"
-								)}
-							</Button>
-						</DialogFooter>
-					</DialogContent>
-				</Dialog>
-			</form>
+									</Button>
+								) : null}
+							</div>
+						</div>
+					</aside>
+				</form>
+			</div>
+			<Dialog
+				open={confirm !== null}
+				onOpenChange={(open) => {
+					if (!open) closeReview();
+				}}
+			>
+				<DialogContent size="sm">
+					<DialogHeader
+						title={hiding ? "Hide this source?" : "Publish this article?"}
+						description={
+							<>
+								{title} · {steps.organizationName}
+							</>
+						}
+						closable={!saving}
+					/>
+					<DialogBody>
+						<p className="mt-1.5 mb-1.5 text-sm font-medium text-ink">
+							{hiding ? "You can publish this source again later." : "Readers of this wiki will see this version."}
+						</p>
+						<ul className={hiding ? "list-disc pl-5 leading-[1.7]" : "flex flex-col gap-2"}>
+							{details.map((detail, i) => (
+								<li className={hiding ? undefined : "rounded-card bg-surface-2 px-3 py-2.5"} key={i}>
+									{detail}
+								</li>
+							))}
+						</ul>
+						<InlineAlert>{notice.error}</InlineAlert>
+					</DialogBody>
+					<DialogFooter>
+						<Button type="button" variant="ghost" disabled={saving} onClick={closeReview}>
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							variant={hiding ? "danger" : "primary"}
+							loading={saving}
+							onClick={() => {
+								if (confirm)
+									startSave(async () => {
+										const error = await commit(confirm);
+										if (error) setNotice((current) => ({ ...current, error }));
+										else setConfirm(null);
+									});
+							}}
+						>
+							{hiding ? (
+								<>
+									<Icon icon={ViewOffSlashIcon} size={18} />
+									Hide this source
+								</>
+							) : (
+								"Publish article"
+							)}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 }

@@ -176,7 +176,13 @@ function OrderPrompt({ fallback }: { fallback: ArticleVersion | null }) {
 	);
 }
 
-export function WikiScreen({ data, source }: { data: WikiPageData; source: string | null }) {
+type ScreenProps = { data: WikiPageData; source: string | null };
+
+export function WikiScreen(props: ScreenProps) {
+	return <WikiPage {...props} />;
+}
+
+function WikiPage({ data, source, backdrop = false }: ScreenProps & { backdrop?: boolean }) {
 	const article = data.article;
 	const headings =
 		!data.editing && article?.article.body
@@ -214,6 +220,11 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 	if (data.editing && article && data.draft && !data.draftLost && !data.missing)
 		return (
 			<WikiEditor
+				reader={
+					article.article.body && !article.block ? (
+						<WikiPage data={{ ...data, editing: false, draft: null }} source={source} backdrop />
+					) : null
+				}
 				breadcrumb={breadcrumb}
 				back={back}
 				subtitle={editorSubtitle}
@@ -444,6 +455,7 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 	);
 	return article && !data.editing ? (
 		<ArticleSession
+			backdrop={backdrop}
 			key={article.article.articleId}
 			articleId={article.article.articleId}
 			slug={article.article.slug}

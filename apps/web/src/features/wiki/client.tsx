@@ -84,15 +84,19 @@ function useSession(): Session {
 
 const SESSION_PORT: SessionPort = { recordView: recordArticleView, saveProgress, saveBookmark, downloadPdf, printCopy };
 
-export function ArticleSession({ children, ...seed }: SessionSeed & { children: ReactNode }) {
+export function ArticleSession({
+	children,
+	backdrop,
+	...seed
+}: SessionSeed & { children: ReactNode; backdrop: boolean }) {
 	const store = useLocalStore(() => createArticleSessionStore(seed, SESSION_PORT));
 	const [exporting, startExport] = useTransition();
 	useEffect(() => {
-		store.getState().actions.recordView();
-	}, [store]);
+		if (!backdrop) store.getState().actions.recordView();
+	}, [store, backdrop]);
 	const track = useCallback(
-		(column: HTMLElement | null) => (column ? store.getState().actions.track(column) : undefined),
-		[store],
+		(column: HTMLElement | null) => (column && !backdrop ? store.getState().actions.track(column) : undefined),
+		[store, backdrop],
 	);
 	const session = useMemo(
 		() => ({
@@ -106,7 +110,7 @@ export function ArticleSession({ children, ...seed }: SessionSeed & { children: 
 	return (
 		<SessionContext value={session}>
 			{children}
-			<ProgressBeacon store={store} />
+			{!backdrop ? <ProgressBeacon store={store} /> : null}
 		</SessionContext>
 	);
 }
