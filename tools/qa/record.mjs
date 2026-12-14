@@ -59,6 +59,7 @@ async function capture(browser) {
 	const page = await context.newPage();
 	page.setDefaultTimeout(20000);
 	const video = page.video();
+	const start = performance.now();
 	const index = timeline(name);
 	const hold = () => wait(pause);
 	async function click(target) {
@@ -102,8 +103,9 @@ async function capture(browser) {
 			await hold();
 		},
 	});
+	const elapsedMs = performance.now() - start;
 	await context.close();
-	return { source: await video.path(), markdown: index.markdown() };
+	return { source: await video.path(), index, elapsedMs };
 }
 
 try {
@@ -129,7 +131,7 @@ try {
 	} finally {
 		await browser.close();
 	}
-	const { source, markdown } = recording;
+	const { source, index, elapsedMs } = recording;
 	const output = join(scratch, name + ".mp4");
 	execFileSync("ffmpeg", [
 		"-loglevel",
@@ -148,7 +150,13 @@ try {
 		"+faststart",
 		output,
 	]);
-	writeFileSync(join(scratch, name + ".md"), markdown);
+	const seconds = Number(
+		execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", output], {
+			encoding: "utf8",
+		}),
+	);
+	if (!(seconds > 0)) throw Error("Missing video duration");
+	writeFileSync(join(scratch, name + ".md"), index.markdown(elapsedMs, seconds));
 	for (const ext of [".mp4", ".md"]) {
 		const path = join(directory, name + ext);
 		renameSync(join(scratch, name + ext), path);

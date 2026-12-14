@@ -6,16 +6,16 @@ test("INV-qa: index links the recording and timestamps steps and problems from i
 	let clock = 57000;
 	const index = timeline("seat3-people-edit-G12", () => clock);
 	index.step("Open People");
-	clock += 59999;
+	clock += 54000;
 	index.problem("Save is disabled");
-	clock += 2001;
+	clock += 1800;
 	index.step("Retry");
 	assert.equal(
-		index.markdown(),
+		index.markdown(90000, 100),
 		`# [seat3-people-edit-G12.mp4](seat3-people-edit-G12.mp4)
 
 - 00:00  Open People
-- 00:59  **Problem** — Save is disabled
+- 01:00  **Problem** — Save is disabled
 - 01:02  Retry
 `,
 	);

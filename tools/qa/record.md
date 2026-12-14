@@ -2,7 +2,7 @@
 
 1. From the worktree root, run `bin/app up` and check the printed build and QA seed.
    This uses the local app and scripted Evry. Use only seeded personas and masked password fields.
-   You need the repo's Playwright Chromium and ffmpeg installation plus `ffmpeg` on PATH
+   You need the repo's Playwright Chromium and ffmpeg installation plus `ffprobe` and `ffmpeg` on PATH
    with VP8 and libx264. On macOS the recorder temporarily points Playwright at the PATH
    encoder in its own scratch directory.
 2. Try the walkthrough. The desktop run edits Mia Hall's summary and asks Evry about tasks.
@@ -33,5 +33,6 @@
    Use `wait(ms)` for extra reading time. Wait for slow results before moving on.
 5. Open the printed MP4 and matching Markdown index in the main checkout's
    `.notes/qa-videos/`. A repeat with the same seat, scenario and check ID replaces both.
-   Review at normal speed and add any problems spotted on playback with their mm:ss.
+   Times are estimates scaled to the encoded duration. Check each mark at normal speed,
+   correct any drift and add any problems spotted on playback with their mm:ss.
    Run `bin/app close` and, when finished with this local build, `bin/app down`.
