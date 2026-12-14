@@ -1,6 +1,6 @@
 import { addDays, churchMinute, dayText, localDate, weekdayOf, zoneAbbr } from "@everyfield/contracts/common";
 import { z } from "zod";
-import { calendarContext, resolveLocal } from "./resolve.ts";
+import { calendarContext, resolveLocal, type Resolved } from "./resolve.ts";
 import { captured } from "../runtime/captured.ts";
 
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -117,15 +117,7 @@ export function resumeReminder(request: Reminder, choice: Choice, response: stri
 			? { ...request, time: wallTime(time), eastern: request.eastern || !!time[4] }
 			: null;
 	}
-	if (choice.kind === "time") {
-		const value = answer.replace(/^(?:use|the) /, "");
-		const related =
-			ordinal(answer) >= 0 ||
-			/^(?:(?:earlier|later) )?[a-z]{1,3}[ds]t$/.test(value) ||
-			clock.exec(value)?.[0] === value ||
-			/^which (?:one|is) (?:best|better|earlier|later)$/.test(value);
-		return related ? request : null;
-	}
+	if (choice.kind === "time") return request;
 	const value = dateAnswer(answer);
 	const date = schedule(value);
 	const plainDate = date?.day && !date.subject && !date.time ? date.day : null;
@@ -146,6 +138,25 @@ export function resumeReminder(request: Reminder, choice: Choice, response: stri
 	return choice.kind === "date" ? { ...request, day: plainDate } : request;
 }
 
+function timeChoiceIndex(result: Resolved, answer: string) {
+	const labels =
+		result.status === "ambiguous"
+			? result.options.map((option) => option.label)
+			: result.status === "nonexistent"
+				? [result.before, result.after]
+				: [];
+	const selected = labels.findIndex((label) => label.toLowerCase() === answer);
+	if (selected >= 0) return selected;
+	const index = ordinal(answer);
+	const value = answer.replace(/^(?:use|the) /, "");
+	const related =
+		index >= 0 ||
+		/^(?:(?:earlier|later) )?[a-z]{1,3}[ds]t$/.test(value) ||
+		clock.exec(value)?.[0] === value ||
+		/^which (?:one|is) (?:best|better|earlier|later)$/.test(value);
+	return related ? index : null;
+}
+
 export function deadline(
 	request: Reminder,
 	zone: string,
@@ -153,7 +164,7 @@ export function deadline(
 	launch: string | null,
 	choice?: Choice,
 	response = "",
-): Deadline {
+): Deadline | null {
 	const { today, time: current, zoneName } = calendarContext(zone, now);
 	const time = choice?.kind === "time" ? (choice.time ?? request.time) : request.time;
 	const { day } = request;
@@ -187,10 +198,11 @@ export function deadline(
 	if (!time) return { due: date };
 
 	const result = resolveLocal(zone, date, time);
+	const timeAnswer = choice?.kind === "time" ? answer : "";
+	const index = choice?.kind === "time" ? timeChoiceIndex(result, answer) : -1;
+	if (index === null) return null;
 	if (result.status === "exact") return { due: result.local };
 	const retry = { kind: "time", day: localDate.parse(date), time } as const;
-	const timeAnswer = choice?.kind === "time" ? answer : "";
-	const index = ordinal(timeAnswer);
 	if (result.status === "ambiguous") {
 		const occurrence = timeAnswer.replace(/^(?:the|use) /, "");
 		const supplied = clock.exec(occurrence);

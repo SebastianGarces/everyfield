@@ -42,6 +42,7 @@ export async function reminderTurn(
 		launch = plan.value.plan.launch?.targetDate ?? null;
 	}
 	const when = deadline(request, zone, now, launch, pending?.choice, pending ? message.body.text : "");
+	if (!when) return null;
 	if ("question" in when)
 		return { text: when.question, ...(when.choice && { pending: { sequence, choice: when.choice } }) };
 	const { due, offsetSeconds } = when;

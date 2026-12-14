@@ -98,6 +98,48 @@ test("INV-dst: neither skipped nor repeated times go to review until chosen, and
 	}
 });
 
+test("BUG-dcf9b3eaf: copied DST choices preserve the original subject and approved instant", async () => {
+	for (const prefix of ["Remind me to call the venue", "Follow up with Jordan Lee"]) {
+		const { ask, owner, person, plant } = await church();
+		for (const [request, choices, other] of [
+			[
+				" on March 14, 2027 at 2:30 AM Eastern",
+				[
+					["Sun, Mar 14, 2027, 1:59 AM EST", "2027-03-14 1:59 AM ET", "2027-03-14T06:59Z"],
+					["Sun, Mar 14, 2027, 3:00 AM EDT", "2027-03-14 3:00 AM ET", "2027-03-14T07:00Z"],
+				],
+				"Sun, Mar 21, 2027, 3:00 AM EDT",
+			],
+			[
+				" on November 7, 2027 at 1:30 AM Eastern",
+				[
+					["Sun, Nov 7, 2027, 1:30 AM EDT", "2027-11-07 1:30 AM EDT", "2027-11-07T05:30Z"],
+					["Sun, Nov 7, 2027, 1:30 AM EST", "2027-11-07 1:30 AM EST", "2027-11-07T06:30Z"],
+				],
+				"Sun, Nov 14, 2027, 1:30 AM EST",
+			],
+		] as const) {
+			const unrelated = await ask(prefix + request);
+			assert.deepEqual((await ask(other, unrelated.conversation)).proposals, []);
+			for (const [label, expected, instant] of choices) {
+				const question = await ask(prefix + request);
+				assert.deepEqual(question.proposals, []);
+				assert.ok(question.text.includes(label), question.text);
+				const selected = await ask(label, question.conversation);
+				assert.equal(due(selected), expected);
+				const proposal = selected.proposals[0]!;
+				if (prefix.startsWith("Follow")) assert.equal(proposal.review.target?.id, person);
+				else assert.equal(proposal.review.changes.find((c) => c.field === "title")?.after, "Call the venue");
+				assert.equal((await w.approve(owner, proposal)).review.outcome, "completed");
+				assert.equal(
+					await w.count(sql`SELECT count(*) AS n FROM task WHERE plant_id=${plant} AND due_at=${instant}::timestamptz`),
+					1,
+				);
+			}
+		}
+	}
+});
+
 test("INV-calendar: the saved launch anchors the existing owner's task without changing it before approval", async () => {
 	const { ask, plant, owner } = await church();
 	await w.apply(owner, "tasks.create", { title: "Confirm chairs", due: "2026-12-16", assigneeIds: ["me"] });
