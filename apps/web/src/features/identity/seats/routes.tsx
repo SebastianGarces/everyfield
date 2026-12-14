@@ -6,6 +6,7 @@ import { NotAvailable } from "../../access/AccessStates";
 import { AFTER_SIGN_IN } from "../SignInScreen";
 import { loadSeats, workspaceViewer } from "./server";
 import { parseSeats } from "./model";
+import { SettingsPageDialog } from "../../settings/SettingsDialogSlot";
 import { SeatsScreen } from "./SeatsScreen";
 
 export const seatsMetadata: Metadata = { title: "Seats and invitations", robots: { index: false, follow: false } };
@@ -39,5 +40,17 @@ export async function SeatsPage() {
 				</Card>
 			</div>
 		);
-	return <SeatsScreen initial={parseSeats(read)} />;
+	const data = parseSeats(read);
+	return (
+		<SettingsPageDialog
+			section="seats"
+			description={
+				data.canManage
+					? `People who can sign in to ${data.workspaceName}. People in your directory do not need a seat.`
+					: `People who can sign in to ${data.workspaceName}. Owners and Admins manage seats.`
+			}
+		>
+			<SeatsScreen initial={data} />
+		</SettingsPageDialog>
+	);
 }

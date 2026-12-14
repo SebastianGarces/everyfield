@@ -1,5 +1,6 @@
 "use client";
 
+import { Tag } from "@everyfield/ui/display";
 import { InlineAlert } from "@everyfield/ui/controls";
 import { useViewerNow } from "@everyfield/ui/foundations";
 import Link from "next/link";
@@ -58,6 +59,14 @@ export const fresh = () => crypto.randomUUID();
 export const isConflict = <T,>(o: Outcome<T> | null) => o?.status === "refused" && o.code === "conflict";
 export const problemOf = <T,>(o: Outcome<T> | ReadFailure | null): string | undefined =>
 	!o || o.status === "ok" ? undefined : o.status === "refused" ? o.code : o.status;
+
+export function ministryTag(name: string) {
+	return (
+		<Tag key={name} tone="green" className="h-auto min-h-[26px] max-w-full px-2.5 wrap-anywhere whitespace-normal">
+			{name}
+		</Tag>
+	);
+}
 
 const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const dayLabel = (day: string) => {

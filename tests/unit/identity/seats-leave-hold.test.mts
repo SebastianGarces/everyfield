@@ -305,3 +305,46 @@ test("after an Owner or Admin sends a Member invitation from a church plant's Se
 		console.error = errored;
 	}
 });
+
+test("INV-seats: Send again creates an invitation with the workspace revision and replaces the expired row", async () => {
+	const root = createRoot(container);
+	const expired = {
+		status: "expired",
+		invitationId: "00000000-0000-4000-8000-000000000003",
+		subject: { purpose: "seat", workspace: WORKSPACE, role: "admin" },
+		recipientEmail: "renew@example.test",
+		revision: "7",
+		expiresAt: "2026-09-30T09:00:00.000Z",
+		code: null,
+		delivery: { state: "not_sent", reason: "failed" },
+	};
+	const before = sent.length;
+	try {
+		await act(async () =>
+			root.render(
+				createElement(SeatsScreen, {
+					initial: { ...initial, invitations: { ...initial.invitations, items: [expired] } },
+				}),
+			),
+		);
+		const again = container.all().find((n) => n.tagName === "BUTTON" && n.textContent === "Send again");
+		assert.ok(again);
+		await act(async () => {
+			(propsOf(again).onClick as () => void)();
+			await settled();
+		});
+		assert.equal(sent.length, before + 1);
+		const call = sent[before]!;
+		assert.equal(call.op, "invite");
+		assert.deepEqual(call.command, {
+			requestKey: (call.command as { requestKey: string }).requestKey,
+			expectedRevision: "1",
+			input: { workspace: WORKSPACE, recipientEmail: "renew@example.test", role: "admin" },
+		});
+		assert.doesNotMatch(container.textContent, /Send again|expired/);
+		assert.match(container.textContent, /K7M2QX/);
+		assert.match(container.textContent, /Sending/);
+	} finally {
+		await act(async () => root.unmount());
+	}
+});

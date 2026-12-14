@@ -220,10 +220,10 @@ function Frame({
 			askEvryShortcut="Meta+J Control+J"
 			banner={banner}
 		>
-			<SettingsOpenerContext value={dialog.open}>
-				<EvryOpenerContext value={privatePage ? null : openEvry}>{children}</EvryOpenerContext>
-			</SettingsOpenerContext>
 			<SettingsDialogContext value={dialog.parts}>
+				<SettingsOpenerContext value={dialog.open}>
+					<EvryOpenerContext value={privatePage ? null : openEvry}>{children}</EvryOpenerContext>
+				</SettingsOpenerContext>
 				{settingsDialog ?? <ProductSettingsDialog seed={null} />}
 			</SettingsDialogContext>
 			{evry.element}

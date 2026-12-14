@@ -1134,7 +1134,11 @@ const ENDED_ROWS = [
 			try {
 				await beforeAndAfter(as, "member2", ["savedFile", "churchFormat", "photo"], state, async () => {
 					const owner = await (await as("owner")).go("/settings/seats");
-					await confirmIn(owner, owner.main().getByRole("button", { name: "Remove Owen Price's seat" }), "Remove seat");
+					await confirmIn(
+						owner,
+						owner.page.getByRole("dialog").getByRole("button", { name: "Remove Owen Price's seat" }),
+						"Remove seat",
+					);
 				});
 			} finally {
 				putBack(app, "seat", seats);
@@ -1152,7 +1156,11 @@ const ENDED_ROWS = [
 			try {
 				await beforeAndAfter(as, "graceDirector", ["avatar"], state, async () => {
 					const owner = await (await as("owner")).go("/settings/sharing");
-					await confirmIn(owner, owner.main().getByRole("button", { name: "Leave Grace Austin (QA)" }), "Leave");
+					await confirmIn(
+						owner,
+						owner.page.getByRole("dialog").getByRole("button", { name: "Leave Grace Austin (QA)" }),
+						"Leave",
+					);
 				});
 			} finally {
 				putBack(app, "affiliation", links);

@@ -5,6 +5,7 @@ import { invitationListResult } from "../../../packages/contracts/src/identity/i
 import { deliveryView } from "../../../apps/web/src/features/identity/seats/delivery.ts";
 import {
 	awaitingDelivery,
+	freshInvite,
 	invitationText,
 	withDeliveries,
 	type SeatsData,
@@ -94,4 +95,17 @@ test("a pending or expired row gives its expiry in church-local time with the zo
 		invitationText({ ...pending!, status: "expired" } as never, zone),
 		"Member · expired Jan 3, 2027, 11:00 PM CT",
 	);
+});
+
+test("INV-seats: a fresh invitation requires a manager and an expired row", () => {
+	const invitations = list({
+		...item("1", "3", { state: "sent", at: "2026-12-05T05:08:00.000Z" }),
+		status: "expired",
+	});
+	const current = { ...data(invitations), canManage: true };
+	const [row] = invitations.items;
+	assert.ok(row);
+	assert.ok(freshInvite(current, row));
+	assert.equal(freshInvite({ ...current, canManage: false }, row), null);
+	assert.equal(freshInvite(current, { ...row, status: "pending" }), null);
 });
