@@ -176,6 +176,9 @@ const WIKI_WORDING = {
 	checklists: {
 		"discernment-and-preparation":
 			"The work that happens before anyone is gathered — prayer, ground work and the commitments this church plant will ask for.",
+		"vision-meeting-preparation": "Everything between setting a Vision Meeting date and standing up to give the talk.",
+		"post-meeting-follow-up":
+			"The week after a Vision Meeting, where interest either becomes a core group or evaporates.",
 		"ministry-team-setup":
 			"Putting a leader on each of the eight ministry areas and Prayer, and getting every team meeting.",
 		"peak-performance-classes": "Booking, filling and running the Peak Performance series with the Launch Team.",
@@ -208,6 +211,7 @@ const WIKI_WORDING = {
 			title: "Write your vision and core values on one page and save it in Documents",
 		},
 		"discernment-and-preparation/walk-the-ground": { title: "Walk your target area and write down what you see" },
+		"vision-meeting-preparation/set-date": { title: "Set the Vision Meeting date and time" },
 		"vision-meeting-preparation/invite-list": {
 			title: "Ask each core group member to personally invite at least five people",
 		},

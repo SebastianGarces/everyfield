@@ -2,7 +2,7 @@
 	"format": "everyfield.doc/1",
 	"kind": "template",
 	"id": "follow-up-letter",
-	"version": 1,
+	"version": 2,
 	"title": "Vision Meeting Follow-up Letter",
 	"description": "A thank-you letter to a guest of a Vision Meeting.",
 	"class": "outward-facing",

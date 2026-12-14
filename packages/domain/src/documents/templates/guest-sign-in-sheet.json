@@ -2,7 +2,7 @@
 	"format": "everyfield.doc/1",
 	"kind": "template",
 	"id": "guest-sign-in-sheet",
-	"version": 1,
+	"version": 2,
 	"title": "Guest Sign-in Sheet",
 	"description": "A sign-in sheet for a Vision Meeting, with rows to write in.",
 	"class": "operational",
