@@ -37,13 +37,15 @@ export function useNotificationBell() {
 			<PopoverContent
 				label="Notifications"
 				align="end"
-				className="flex w-[380px] flex-col p-2"
+				sideOffset={10}
+				alignOffset={-8}
+				className="flex w-[360px] flex-col"
 				onCloseAutoFocus={(e) => {
 					e.preventDefault();
 					anchor.current?.focus();
 				}}
 			>
-				<div className="flex items-center justify-between gap-3 py-1 pr-1 pl-2.5">
+				<div className="flex items-center justify-between gap-3 px-2.5 pt-2.5 pb-2">
 					<h2 className="font-sans text-md font-semibold text-ink">Notifications</h2>
 					<Button
 						variant="ghost"

@@ -1,5 +1,4 @@
 export const BELOW_WIDE_ONLY = "min-[1280px]:hidden";
-export const HEADER_GAP = "min-[1280px]:mb-4";
 export const SOURCE_BAR_GAP = "mb-6 min-[1280px]:mb-4";
 export const HEADING_STOP = "min-[1280px]:[&_h2]:scroll-mt-3 min-[1280px]:[&_h3]:scroll-mt-3";
 export const FRAME =

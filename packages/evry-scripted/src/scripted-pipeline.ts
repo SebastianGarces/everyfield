@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import { captured, PIPELINE_RULES } from "@everyfield/evry";
@@ -13,16 +14,13 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 
 function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
+	return afterUser(prompt).flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) =>
+					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
+				)
+			: [],
+	);
 }
 const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 

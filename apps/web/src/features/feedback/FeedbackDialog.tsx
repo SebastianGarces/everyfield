@@ -18,12 +18,13 @@ import {
 	DialogContent,
 	DialogFooter,
 	DialogHeader,
+	DialogTitle,
 	InlineAlert,
 	Textarea,
 } from "@everyfield/ui/controls";
 import { cn, EvryBot, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
-import { Dialog as DialogPrimitive } from "radix-ui";
-import { useId, useState, useTransition, type ReactNode } from "react";
+
+import { useId, useState, useTransition } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
 import { sendFeedback, type DialogContext, type Run } from "./actions.ts";
 import { loadSendContext } from "./fetch.ts";
@@ -94,10 +95,10 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 
 	if (sent)
 		return (
-			<DialogContent style={{ maxWidth: 620 }} aria-describedby={undefined}>
+			<DialogContent size="sm" aria-describedby={undefined}>
 				<div className="flex flex-col items-center gap-2.5 px-[30px] pt-[34px] pb-[30px] text-center">
 					<EvryBot size="xl" mood="happy" />
-					<DialogTitleText>Thank you, {first}</DialogTitleText>
+					<DialogTitle className="mt-2">Thank you, {first}</DialogTitle>
 					<p className="m-0 max-w-[380px] text-md text-text-2">
 						Your feedback is saved, together with the details from <b className="font-semibold text-ink">{page}</b>.
 						Only the Everyfield team sees it, not your church. If we have a question, we reply to {sent.replyTo}.
@@ -202,19 +203,19 @@ function FeedbackForm({
 	];
 
 	return (
-		<DialogContent style={{ maxWidth: 620 }}>
+		<DialogContent size="sm">
 			<DialogHeader
 				title="Send feedback"
 				description="Tell us what went wrong or what would help. The Everyfield team reads every message."
 			/>
-			<DialogBody className="flex flex-col gap-4 pb-1">
+			<DialogBody className="flex flex-col gap-4">
 				<div className="flex flex-col gap-1.5">
 					<div
 						role="radiogroup"
 						aria-label="Type"
 						aria-invalid={noType || undefined}
 						aria-describedby={noType ? `${ids.type}-problem` : undefined}
-						className="grid grid-cols-4 gap-2"
+						className="grid grid-cols-4 gap-2 max-app-sm:grid-cols-2"
 					>
 						{CATEGORIES.map((c) => (
 							<label
@@ -314,13 +315,5 @@ function FeedbackForm({
 				</Button>
 			</DialogFooter>
 		</DialogContent>
-	);
-}
-
-function DialogTitleText({ children }: { children: ReactNode }) {
-	return (
-		<DialogPrimitive.Title className="mt-2 font-title text-title-md leading-[1.2] tracking-[-0.02em] text-balance text-ink">
-			{children}
-		</DialogPrimitive.Title>
 	);
 }

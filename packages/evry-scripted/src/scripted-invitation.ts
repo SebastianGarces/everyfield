@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser, previousUser, messageText } from "./scripted-turn.ts";
 import { addDays, churchDay, counted, weekdayOf } from "@everyfield/contracts/common";
 import { randomUUID } from "node:crypto";
 import { captured } from "@everyfield/evry";
@@ -29,19 +30,14 @@ const GROUP: Record<string, string> = {
 };
 const OWNER_ONLY = "An Owner or Admin has to make that change. Your seat can't, so I didn't prepare it.";
 
-const lastUser = (prompt: Prompt) => prompt.findLastIndex((m) => m.role === "user");
-const textOf = (m: Prompt[number]) =>
-	m.role === "user" ? m.content.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ") : "";
 function turnOutputs(prompt: Prompt): Output[] {
-	return prompt
-		.slice(lastUser(prompt) + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
+	return afterUser(prompt).flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) =>
+					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
+				)
+			: [],
+	);
 }
 const rowsOf = (o: Output | undefined, kind: string) => (o?.rows ?? []).filter((r) => r.kind === kind);
 function churchToday(prompt: Prompt) {
@@ -78,9 +74,8 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 	const has = (name: string) => tools.some((t) => t.name === name);
 	const propose = tools.find((t) => t.name === "propose_change");
 	const can = (operation: string) => !!propose && JSON.stringify(propose).includes(`"${operation}"`);
-	const start = lastUser(prompt);
-	const before = prompt.slice(0, start).findLast((m) => m.role === "user");
-	const pickedFor = before && !SET_UP.test(text) && text.trim().length <= 60 ? SET_UP.exec(textOf(before)) : null;
+	const before = previousUser(prompt);
+	const pickedFor = before && !SET_UP.test(text) && text.trim().length <= 60 ? SET_UP.exec(messageText(before)) : null;
 	if (/show me the invitation for (?:the )?vision (?:night|meeting)/i.test(text)) {
 		const outputs = turnOutputs(prompt);
 		const unavailable =

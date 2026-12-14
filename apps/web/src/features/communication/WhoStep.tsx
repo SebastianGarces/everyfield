@@ -311,7 +311,7 @@ function ToField({
 				<Box
 					htmlFor={locked ? undefined : inputId}
 					className={cn(
-						"flex min-h-11 flex-wrap items-center gap-2 rounded-md bg-surface-raised px-3 py-2 shadow-[0_0_0_1px_var(--ef-line-2)] focus-within:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
+						"flex min-h-11 flex-wrap items-center gap-2 rounded-md bg-surface-raised px-3.5 py-2 shadow-control focus-within:shadow-control-focus",
 						!locked && "cursor-text",
 					)}
 				>

@@ -6,7 +6,7 @@ import { useState, type ReactNode, type Ref } from "react";
 import { cn, Icon, type IconSvgElement } from "../foundations";
 import { Button, IconButton } from "./Button";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, usePhone } from "./Dialog";
-import { inputBox, inputInvalid, useFieldControl } from "./Field";
+import { inputBox, inputFocus, inputInvalid, useFieldControl } from "./Field";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { Spinner } from "./Spinner";
 
@@ -159,9 +159,8 @@ export function Combobox({
 		...control,
 		className: cn(
 			inputBox,
-			control["aria-invalid"]
-				? inputInvalid
-				: "focus-visible:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)] focus-visible:outline-none",
+			control["aria-invalid"] && inputInvalid,
+			inputFocus,
 			"justify-between text-left",
 			className,
 		),
@@ -238,7 +237,7 @@ export function FilterChip({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-10 flex-none items-center rounded-md font-medium whitespace-nowrap transition-[background-color,box-shadow] duration-150",
+				"inline-flex h-10 flex-none items-center rounded-pill font-medium whitespace-nowrap transition-[background-color,box-shadow] duration-150",
 				active
 					? "bg-amber-100 text-amber-600 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-amber-500)_35%,transparent)]"
 					: "bg-surface-raised text-ink shadow-[inset_0_0_0_1px_var(--ef-line)] hover:shadow-[inset_0_0_0_1px_var(--ef-line-2)]",

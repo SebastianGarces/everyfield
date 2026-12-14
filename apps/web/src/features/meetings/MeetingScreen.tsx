@@ -563,6 +563,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 	return (
 		<>
 			<PageHeader
+				size="xl"
 				breadcrumb={[{ label: "Meetings", href: "/meetings" }, { label: m.displayTitle }]}
 				title={
 					<span className="inline-flex flex-wrap items-center gap-3">

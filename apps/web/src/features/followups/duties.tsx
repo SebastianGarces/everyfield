@@ -393,7 +393,7 @@ export function AddFollowUpDialog({
 									: `A follow-up with ${person.label}. It has no date unless you choose one.`
 							}
 						/>
-						<DialogBody className="flex flex-col gap-5 pb-1">
+						<DialogBody className="flex flex-col gap-5">
 							<DialogNotice />
 							<Field label="Title" optional hint={`Leave blank for “Follow up with ${person.label}”.`}>
 								<Input value={draft.title} maxLength={TITLE_MAX} onChange={(e) => set({ title: e.target.value })} />

@@ -32,7 +32,8 @@ export async function ProductFrameLayout({
 			churchZone={v.status === "active" ? v.zone : "UTC"}
 			discovery={v.discovery}
 			evryAvailable={evryAvailable(serverEnv())}
-			unconfirmedEmail={v.verified ? null : v.email}
+			email={v.email}
+			verified={v.verified}
 		>
 			{children}
 		</ProductFrame>

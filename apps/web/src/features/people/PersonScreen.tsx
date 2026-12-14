@@ -193,9 +193,9 @@ export function PersonScreen({
 
 	return (
 		<>
-			<header className="mb-[26px] flex items-end justify-between gap-6 max-app-md:flex-col max-app-md:items-start max-app-md:gap-4">
+			<Breadcrumb items={[{ label: "People", href: "/people" }, { label: p.displayName }]} className="mb-2.5" />
+			<header className="mb-[26px] flex items-center justify-between gap-6 max-app-md:flex-col max-app-md:items-start max-app-md:gap-4">
 				<div className="max-w-full min-w-0 flex-1">
-					<Breadcrumb items={[{ label: "People", href: "/people" }, { label: p.displayName }]} className="mb-4" />
 					<div className="flex items-center gap-6 max-app-sm:gap-4">
 						<PersonPhoto
 							key={generation}

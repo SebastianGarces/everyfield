@@ -79,7 +79,7 @@ function ViewTabs({ kind, current }: { kind: OrganizationKind; current: Organiza
 	const tab = (active: boolean) =>
 		cn(
 			"inline-flex items-center gap-2 rounded-md px-3.5 py-2 font-medium text-ink-2 transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)]",
-			active && "bg-surface-raised shadow-[var(--ef-shadow-raised)]",
+			active && "bg-surface-raised text-ink shadow-[var(--ef-shadow-raised)]",
 		);
 	const { label, tabs } = VIEWS[kind];
 	return (
@@ -199,6 +199,7 @@ export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory
 	return (
 		<div className="flex flex-col">
 			<PageHeader
+				size="xl"
 				title={organizationName}
 				subtitle={
 					plants.length
@@ -262,6 +263,7 @@ export function PlantScreen({ view, settingsLink }: { view: PlantView; settingsL
 	return (
 		<div className="flex flex-col">
 			<PageHeader
+				size="xl"
 				breadcrumb={[{ label: "Church plants", href: "/network" }, { label: plant.name }]}
 				title={plant.name}
 				subtitle={
@@ -538,6 +540,7 @@ export function IntelligenceScreen({ view, kind }: { view: IntelligenceView; kin
 	return (
 		<div className="flex flex-col">
 			<PageHeader
+				size="xl"
 				title={words.title}
 				subtitle="Patterns across your church plants, from what each one shares with you. A pattern needs at least 2 church plants."
 			/>

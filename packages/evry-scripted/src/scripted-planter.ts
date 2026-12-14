@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { captured, LAUNCH_RULES } from "@everyfield/evry";
 
@@ -18,16 +19,13 @@ const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }]
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
 
 function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
+	return afterUser(prompt).flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) =>
+					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
+				)
+			: [],
+	);
 }
 
 const NAME = "([A-Z][\\w'’-]*(?:\\s+[A-Z][\\w'’-]*)*)";

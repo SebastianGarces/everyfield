@@ -510,7 +510,7 @@ function AnswerDialog({
 
 	return (
 		<Dialog open onOpenChange={(next) => (next || busy ? null : onClose())}>
-			<DialogContent size="md">
+			<DialogContent size="sm">
 				<DialogHeader title={def.label} description={`${group.title} · ${def.description}`} />
 				<form
 					className="contents"
