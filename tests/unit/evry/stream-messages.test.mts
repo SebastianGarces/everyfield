@@ -62,7 +62,9 @@ const finished = {
 
 async function following() {
 	const reads: number[] = [];
+	const frames: (() => void)[] = [];
 	const port = {
+		scheduleLive: (publish: () => void) => frames.push(publish),
 		openLatest: async () => ({ status: "ok", value: { ...(running as object), pipeline: false, churchName: null } }),
 		readConversation: async (_id: string, after = 0) => (
 			reads.push(after),
@@ -84,7 +86,7 @@ async function following() {
 	const source = FakeSource.made.at(-1)!;
 	assert.equal(source.url, `/stream/${CONVERSATION_ID}?after=1`);
 	assert.equal(store.getState().chat.activeTurnId, TURN_ID);
-	return { store, source, reads, off };
+	return { store, source, reads, off, paint: () => frames.splice(0).forEach((publish) => publish()) };
 }
 
 test("a valid streamed event and live text merge into the turn", async () => {
@@ -99,6 +101,29 @@ test("a valid streamed event and live text merge into the turn", async () => {
 		[1, 2, 3],
 	);
 	assert.deepEqual(chat.events[1], answered);
+	off();
+});
+
+test("BUG-0cd82f695: live words appear immediately, then in ordered batches that cannot overwrite the saved answer", async () => {
+	const { store, source, paint, off } = await following();
+	const send = (offset: number, text: string) => source.send("live", JSON.stringify({ turnId: TURN_ID, offset, text }));
+	const shown: string[] = [];
+	store.subscribe(({ chat }) => {
+		const text = chat.live[TURN_ID];
+		if (text) shown.push(text);
+	});
+	send(0, "Two");
+	send(3, " people");
+	send(4, "people are");
+	paint();
+	assert.deepEqual(shown, ["Two", "Two people are"]);
+
+	send(14, " new.");
+	source.send("assistant_text", JSON.stringify(answered));
+	source.send("status", JSON.stringify(finished));
+	paint();
+	assert.deepEqual(store.getState().chat.live, {});
+	assert.deepEqual(store.getState().chat.events, [asked, answered, finished]);
 	off();
 });
 

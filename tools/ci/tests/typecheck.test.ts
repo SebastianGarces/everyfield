@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
 	accessSync,
 	constants,
@@ -121,6 +122,34 @@ function typecheck(f: Fixture, extra: Record<string, string | undefined> = {}, s
 }
 
 const PASS = "exit 0";
+
+test("INV-typecheck: a failed package fixture keeps inherited values out of the test report", (t) => {
+	const bin = mkdtempSync(join(tmpdir(), "typecheck-report-"));
+	t.after(() => rmSync(bin, { recursive: true, force: true }));
+	const marker = randomUUID();
+	writeFileSync(
+		join(bin, "sh"),
+		`#!/bin/sh
+case "$PWD" in
+  */packages/p) echo unexpected-compiler-diagnostic; exit 1 ;;
+  */packages/q) [ "$FIXTURE_LABEL" = "${marker}" ] && touch "$(dirname "$0")/received" ;;
+esac
+exec /bin/sh "$@"
+`,
+		{ mode: 0o755 },
+	);
+	const report = spawnSync(
+		process.execPath,
+		["--test", "--test-reporter=spec", "--test-name-pattern=^INV-typecheck: a package ", import.meta.filename],
+		{ encoding: "utf8", env: { PATH: [bin, "/usr/bin", "/bin"].join(delimiter), FIXTURE_LABEL: marker } },
+	);
+	assert.equal(existsSync(join(bin, "received")), true, "the probe inherited the marker");
+	assert.equal(report.status, 1);
+	assert.ok(report.stdout.includes("INV-typecheck: a package "));
+	assert.ok(report.stdout.includes("TS2322"), "the expected compiler diagnostic was missing");
+	assert.equal(report.stdout.includes(marker), false, "marker in reporter stdout");
+	assert.equal(report.stderr.includes(marker), false, "marker in reporter stderr");
+});
 
 test("INV-typecheck: pnpm typecheck exits 1 when any package's tsc finds errors, crashes, times out or is missing", (t) => {
 	const cases: Array<[string, string, RegExp]> = [
@@ -446,17 +475,19 @@ test("INV-typecheck: typecheck:bun at the root and in a package never starts a c
 
 test("INV-typecheck: a package .env reaches no checker, child process or output", (t) => {
 	const sentinel = "t53-sentinel-4f1c9e";
+	const packageEnv = `T53_SENTINEL=${sentinel}\nFORCE_COLOR=1\n`;
 	const f = workspace({
 		"packages/p": {
 			scripts: { "typecheck:bun": bunScript },
 			files: {
-				".env": `T53_SENTINEL=${sentinel}\nFORCE_COLOR=1\n`,
-				".env.local": `T53_SENTINEL=${sentinel}\nFORCE_COLOR=1\n`,
+				".env": packageEnv,
+				".env.local": packageEnv,
+				"runtime.vars": packageEnv,
 				"src/a.ts": "export const a: number = 'one';\n",
 				"print.ts": "console.log(String(process.env.T53_SENTINEL));\n",
 			},
 		},
-		"packages/q": { scripts: { "typecheck:bun": "env" } },
+		"packages/q": { scripts: { "typecheck:bun": 'test -z "${T53_SENTINEL+x}" && echo sentinel-absent' } },
 	});
 	t.after(f.close);
 	checkable(f.root, "packages/p");
@@ -465,8 +496,11 @@ test("INV-typecheck: a package .env reaches no checker, child process or output"
 	const run = typecheck(f, env0, "typecheck:bun");
 	assert.equal(run.status, 1);
 	assert.equal((run.stdout + run.stderr).includes(sentinel), false, "the sentinel reaches no output");
-	assert.match(run.stdout, /packages\/q typecheck:bun: PATH=/, "control: the child did print its environment");
-	assert.match(run.stdout, /packages\/p typecheck:bun: src\/a\.ts\(1,14\): error TS2322/);
+	assert.ok(run.stdout.includes("packages/q typecheck:bun: sentinel-absent"), "packages/q must see no sentinel");
+	assert.ok(
+		run.stdout.includes("packages/p typecheck:bun: src/a.ts(1,14): error TS2322"),
+		"packages/p typecheck:bun expected TS2322 at src/a.ts(1,14)",
+	);
 	assert.equal(run.stdout.includes("\x1b["), false, "bun check did not take FORCE_COLOR from .env");
 	const coloured = spawnSync("pnpm", ["run", "typecheck:bun"], {
 		cwd: join(f.root, "packages/p"),
@@ -474,12 +508,13 @@ test("INV-typecheck: a package .env reaches no checker, child process or output"
 		env: env({ ...env0, FORCE_COLOR: "1" }),
 	});
 	assert.equal((coloured.stdout + coloured.stderr).includes("\x1b["), true);
-	const runtime = spawnSync(join(repo, "node_modules/.bin/bun"), ["./print.ts"], {
+	const runtime = spawnSync(join(repo, "node_modules/.bin/bun"), ["--env-file=runtime.vars", "./print.ts"], {
 		cwd: join(f.root, "packages/p"),
 		encoding: "utf8",
 		env: env(env0),
 	});
-	assert.equal(runtime.stdout.trim(), sentinel);
+	assert.equal(runtime.status, 0, "Bun runtime failed");
+	assert.equal(runtime.stdout.trim() === sentinel, true, "Bun runtime did not print exactly the file marker");
 });
 
 test("INV-typecheck: a type error seeded in any one of the 8 packages fails pnpm typecheck, and typecheck:bun too", (t) => {

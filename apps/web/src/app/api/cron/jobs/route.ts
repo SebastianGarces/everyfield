@@ -1,3 +1,4 @@
+import { sendPhone } from "@/features/notifications/push";
 import { privateStorage } from "@everyfield/db/schema";
 import { cleanupDatabase, jobDatabase } from "@/server/database";
 import { digestMailPass, digestsMount } from "@/server/jobs/digest-mount";
@@ -33,6 +34,7 @@ export const GET = loggedRoute(async function GET(request: Request): Promise<Res
 			effects: evryEffectPorts(),
 			digests: digestsMount(db),
 			notifications: notificationsMount(db),
+			phone: sendPhone,
 			feedbackPublication: feedbackPublicationMount(db),
 			wikiEmbedding: wikiEmbeddingMount(db),
 			assessments: await assessmentsMount(db),
