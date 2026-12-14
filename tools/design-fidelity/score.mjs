@@ -1,114 +1,101 @@
 const equal = (a, b, i) => a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2];
 
-const noise = 3;
-const rgb = (pixels, i) => (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2];
+// Build summed areas so every candidate rectangle costs four lookups per field.
+// Keep signed offsets, sample count and the number of changes between neighbors.
+function offsetTable(a, b, width, height, ignored, matches) {
+	const previous = new Uint16Array(width);
 
-function near(a, i, b, j, limit = noise) {
-	return (
-		Math.abs(a[i] - b[j]) <= limit && Math.abs(a[i + 1] - b[j + 1]) <= limit && Math.abs(a[i + 2] - b[j + 2]) <= limit
-	);
-}
-
-function surfaceShift(a, b, width, height, ignored) {
-	const radius = Math.min(36, Math.floor(Math.min(width, height) / 6));
 	const stride = (width + 1) * 5;
-	const summedArea = new Int32Array(stride * (height + 1));
+	const sums = new Int32Array(stride * (height + 1));
 	for (let y = 0; y < height; y++) {
-		let red = 0,
-			green = 0,
+		let r = 0,
+			g = 0,
 			blue = 0,
-			small = 0,
-			n = 0;
+			n = 0,
+			transitions = 0;
 		for (let x = 0; x < width; x++) {
 			const p = y * width + x,
 				i = p * 3;
-			if (!ignored[p] && near(a, i, b, i, noise + 1)) {
-				red += a[i] - b[i];
-				green += a[i + 1] - b[i + 1];
-				blue += a[i + 2] - b[i + 2];
+			const dr = a[i] - b[i],
+				dg = a[i + 1] - b[i + 1],
+				db = a[i + 2] - b[i + 2];
+			const above = previous[x];
+			previous[x] = 0;
+			const peak = Math.max(Math.abs(dr), Math.abs(dg), Math.abs(db));
+			// Include one level of surface shift on top of three levels of noise.
+			if (!ignored[p] && peak <= 4) {
+				r += dr;
+				g += dg;
+				blue += db;
 				n++;
-				if (near(a, i, b, i, 1)) small++;
+				// Encode three signed digits in [-4,4]. Zero denotes an unavailable neighbor.
+				const delta = 1000 + dr * 100 + dg * 10 + db;
+				previous[x] = delta;
+				if (x && previous[x - 1] && previous[x - 1] !== delta) transitions++;
+				if (above && above !== delta) transitions++;
+				matches[p] = peak <= 3;
 			}
 			const j = y * stride + (x + 1) * 5;
-			summedArea[j + stride] = summedArea[j] + red;
-			summedArea[j + stride + 1] = summedArea[j + 1] + green;
-			summedArea[j + stride + 2] = summedArea[j + 2] + blue;
-			summedArea[j + stride + 3] = summedArea[j + 3] + n;
-			summedArea[j + stride + 4] = summedArea[j + 4] + small;
+			sums[j + stride] = sums[j] + r;
+			sums[j + stride + 1] = sums[j + 1] + g;
+			sums[j + stride + 2] = sums[j + 2] + blue;
+			sums[j + stride + 3] = sums[j + 3] + n;
+			sums[j + stride + 4] = sums[j + 4] + transitions;
 		}
 	}
-	return (x, y) => {
-		const top = Math.max(0, y - radius) * stride,
-			bottom = Math.min(height, y + radius + 1) * stride;
-		const left = Math.max(0, x - radius) * 5,
-			right = Math.min(width, x + radius + 1) * 5;
-		const sum = (c) =>
-			Math.abs(
-				summedArea[bottom + right + c] -
-					summedArea[top + right + c] -
-					summedArea[bottom + left + c] +
-					summedArea[top + left + c],
-			);
-		const count = sum(3);
-		if (count < (((bottom - top) / stride) * (right - left)) / 5) return false;
-		const red = sum(0) / count,
-			green = sum(1) / count,
-			blue = sum(2) / count;
-		const total = red + green + blue,
-			peak = Math.max(red, green, blue);
-		if (peak === total && sum(4) === count) return peak > 0.75;
-		return total / 3 > 0.5 || (peak > 0.5 && Math.min(red, green, blue) < 0.25);
+	return function stats(x, y, w, h) {
+		const tl = y * stride + x * 5,
+			tr = tl + w * 5,
+			bl = tl + h * stride,
+			br = bl + w * 5;
+		const sum = (c) => sums[br + c] - sums[bl + c] - sums[tr + c] + sums[tl + c];
+		const r = sum(0),
+			g = sum(1),
+			blue = sum(2),
+			n = sum(3);
+		// Fitting the mean instead of zero reduces squared error by n * |mean|².
+		return {
+			transitions: sum(4),
+			gain: n ? (r * r + g * g + blue * blue) / n : 0,
+			offset: n ? Math.max(Math.abs(r), Math.abs(g), Math.abs(blue)) / n : 0,
+		};
 	};
 }
 
-function matches(a, b, i, width, height, ignored, shifted) {
-	if (!near(a, i, b, i)) return false;
-	const x = (i / 3) % width;
-	const y = Math.floor(i / 3 / width);
-	const exact = equal(a, b, i);
-	if (shifted(x, y)) {
-		const row = width * 3;
-		return (
-			exact &&
-			x > 0 &&
-			x + 1 < width &&
-			y > 0 &&
-			y + 1 < height &&
-			equal(a, b, i - 3) &&
-			equal(a, b, i + 3) &&
-			equal(a, b, i - row) &&
-			equal(a, b, i + row)
-		);
-	}
-	if (exact) return true;
-	const delta = rgb(a, i) - rgb(b, i);
-	let variedDelta = false;
-	const pairs = new Set();
-	let left = false,
-		right = false,
-		above = false,
-		below = false;
-
-	for (let row = Math.max(0, y - 6); row <= Math.min(height - 1, y + 6); row++) {
-		for (let col = Math.max(0, x - 6); col <= Math.min(width - 1, x + 6); col++) {
-			const j = (row * width + col) * 3;
-			if (ignored[j / 3] || !near(a, j, b, j) || !near(a, i, a, j, 2 * noise) || !near(b, i, b, j, 2 * noise)) continue;
-			const appColor = rgb(a, j),
-				designColor = rgb(b, j);
-			if (appColor === designColor) {
-				left ||= col <= x;
-				right ||= col >= x;
-				above ||= row <= y;
-				below ||= row >= y;
-				if (left && right && above && below) return true;
+function agreements(a, b, width, height, ignored) {
+	const matches = new Uint8Array(width * height);
+	const stats = offsetTable(a, b, width, height, ignored, matches);
+	// Binary segmentation fits a separate mean on each side of a strong edge.
+	// Charge one level squared along a line spanning the equivalent square.
+	const splitCost = Math.sqrt(width * height);
+	function classify(x, y, w, h) {
+		const region = stats(x, y, w, h);
+		let best = region.gain + splitCost;
+		let children;
+		function consider(first, second) {
+			const gain = stats(...first).gain + stats(...second).gain;
+			if (gain > best) {
+				best = gain;
+				children = [first, second];
 			}
-			if (Math.abs(col - x) > 4 || Math.abs(row - y) > 4) continue;
-			variedDelta ||= delta !== appColor - designColor;
-			pairs.add(appColor * 0x1000000 + designColor);
-			if (variedDelta && pairs.size >= 6) return true;
 		}
+		for (let i = 1; i < w; i++) consider([x, y, i, h], [x + i, y, w - i, h]);
+		for (let i = 1; i < h; i++) consider([x, y, w, i], [x, y + i, w, h - i]);
+		if (children) {
+			for (const child of children) classify(...child);
+			return;
+		}
+		// A rectangle alone has at most two crossings per row and column.
+		// Without evidence of repeated variation keep exact pixel comparison.
+		const fluctuates = region.transitions > 2 * (w + h);
+		for (let j = y; j < y + h; j++)
+			for (let i = x; i < x + w; i++) {
+				const p = j * width + i;
+				matches[p] &&= fluctuates ? region.offset < 0.7 : equal(a, b, p * 3);
+			}
 	}
-	return false;
+	classify(0, 0, width, height);
+	return matches;
 }
 
 export function score(width, height, { app, design, appLayout, designLayout }, exclusions, comparable) {
@@ -128,8 +115,8 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			throw Error("Unbuilt area outside viewport.");
 		for (let row = y; row < y + h; row++) ignored.fill(1, row * width + x, row * width + x + w);
 	}
-	const rawShift = surfaceShift(app, design, width, height, ignored),
-		layoutShift = surfaceShift(appLayout, designLayout, width, height, ignored);
+	const rawMatches = agreements(app, design, width, height, ignored),
+		layoutMatches = agreements(appLayout, designLayout, width, height, ignored);
 	const diff = Buffer.alloc(total * 3);
 	let eligible = 0,
 		raw = 0,
@@ -142,8 +129,8 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			continue;
 		}
 		eligible++;
-		const original = matches(app, design, i, width, height, ignored, rawShift);
-		const layout = matches(appLayout, designLayout, i, width, height, ignored, layoutShift);
+		const original = rawMatches[p];
+		const layout = layoutMatches[p];
 		const text = !equal(app, appLayout, i) || !equal(design, designLayout, i);
 		if (original) raw++;
 		if (layout) structural++;
@@ -169,7 +156,7 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			? "Caller confirmed matching content. Include glyphs."
 			: "QA records and prototype examples differ. Compare surfaces beneath text.",
 		calculation:
-			"100 * matching pixels / eligible pixels. Exact RGB or local gradient noise (up to 3 levels per channel, see README). Exclude union of unbuilt rectangles. Structural uses layout PNGs. Mask is union of pixels changed by suppressing glyphs on either side.",
+			"100 * matching pixels / eligible pixels. Exact RGB in quiet regions. In fluctuating regions require a near-zero fitted offset and RGB differences within 3 levels (see README). Exclude union of unbuilt rectangles. Structural uses layout PNGs. Mask is union of pixels changed by suppressing glyphs on either side.",
 		exclusions,
 	};
 	return { result, diff };

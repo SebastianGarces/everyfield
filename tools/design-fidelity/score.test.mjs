@@ -55,6 +55,11 @@ test("BUG-09b44df89: gradient noise on either side preserves existing mismatches
 		const shifted = gradient.map((value, i) => (i < gradient.length / 5 && i % 3 < channels ? value + 1 : value));
 		assertNoiseScore(shifted, gradient, 80, 0);
 		assertNoiseScore(shifted, noisy, 80);
+
+		// A contrasting divider inside the shifted fifth must not erase its penalty.
+		shifted.fill(128, 9 * 300, 10 * 300);
+		assertNoiseScore(shifted, gradient, 80, 0);
+		assertNoiseScore(shifted, noisy, 80);
 	}
 	const sparseGreen = Buffer.from(gradient);
 	for (let i = 1; i < sparseGreen.length; i += 7 * 3) sparseGreen[i]++;
