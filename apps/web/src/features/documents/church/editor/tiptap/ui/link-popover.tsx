@@ -1,6 +1,6 @@
 "use client";
 
-import { InlineAlert } from "@everyfield/ui/controls";
+import { Button as ActionButton, InlineAlert } from "@everyfield/ui/controls";
 import { posToDOMRect } from "@tiptap/core";
 import { Popover as RadixPopover } from "radix-ui";
 import * as React from "react";
@@ -97,29 +97,38 @@ const LinkMain: React.FC<LinkMainProps> = ({
 					/>
 				</InputGroup>
 
-				<ButtonGroup orientation="horizontal">
-					<Button
-						className={labelled ? "h-[34px] px-3 bg-ink text-on-ink hover:bg-ink-2 disabled:hover:bg-ink" : undefined}
-						type="button"
-						onClick={setLink}
-						title="Apply link"
-						disabled={!url && !isActive}
-					>
-						{labelled ? "Apply link" : <CornerDownLeftIcon className={BUTTON_ICON} />}
-					</Button>
-				</ButtonGroup>
-
-				<Separator />
-
-				<ButtonGroup orientation="horizontal">
-					<Button type="button" onClick={openLink} title="Open in new window" disabled={!url && !isActive}>
-						<ExternalLinkIcon className={BUTTON_ICON} />
-					</Button>
-
-					<Button type="button" onClick={removeLink} title="Remove link" disabled={!url && !isActive}>
-						{labelled ? "Remove link" : <TrashIcon className={BUTTON_ICON} />}
-					</Button>
-				</ButtonGroup>
+				{labelled ? (
+					<>
+						<Button type="button" onClick={openLink} title="Open in new window" disabled={!url && !isActive}>
+							<ExternalLinkIcon className={BUTTON_ICON} />
+						</Button>
+						<div className="flex flex-1 justify-end gap-2">
+							<ActionButton variant="ghost" size="sm" onClick={removeLink} disabled={!url && !isActive}>
+								Remove link
+							</ActionButton>
+							<ActionButton variant="primary" size="sm" onClick={setLink} disabled={!url && !isActive}>
+								Apply link
+							</ActionButton>
+						</div>
+					</>
+				) : (
+					<>
+						<ButtonGroup orientation="horizontal">
+							<Button type="button" onClick={setLink} title="Apply link" disabled={!url && !isActive}>
+								<CornerDownLeftIcon className={BUTTON_ICON} />
+							</Button>
+						</ButtonGroup>
+						<Separator />
+						<ButtonGroup orientation="horizontal">
+							<Button type="button" onClick={openLink} title="Open in new window" disabled={!url && !isActive}>
+								<ExternalLinkIcon className={BUTTON_ICON} />
+							</Button>
+							<Button type="button" onClick={removeLink} title="Remove link" disabled={!url && !isActive}>
+								<TrashIcon className={BUTTON_ICON} />
+							</Button>
+						</ButtonGroup>
+					</>
+				)}
 			</div>
 			<InlineAlert className="px-1 pb-1">{error}</InlineAlert>
 		</div>
