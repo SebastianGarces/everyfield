@@ -236,7 +236,13 @@ export function BlockList({
 			<>
 				{block.kind === "fixed" ? null : (
 					<Field
-						className={toolbar ? "w-44 [&>label]:sr-only" : title ? "lg:hidden" : undefined}
+						className={
+							toolbar
+								? "w-44 [&>label]:sr-only"
+								: title
+									? "lg:scroll-mt-44 lg:[&:not(:focus-within,:has([aria-expanded=true]))]:sr-only"
+									: undefined
+						}
 						label={`Block ${index + 1} type`}
 					>
 						<Select
@@ -248,7 +254,13 @@ export function BlockList({
 					</Field>
 				)}
 				{body}
-				<div className={!toolbar && title ? "flex flex-wrap gap-2 lg:hidden" : "flex flex-wrap gap-2"}>
+				<div
+					className={
+						!toolbar && title
+							? "flex flex-wrap gap-2 lg:scroll-mt-44 lg:not-focus-within:sr-only"
+							: "flex flex-wrap gap-2"
+					}
+				>
 					<Button
 						type="button"
 						variant="ghost"
