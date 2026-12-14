@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "project_id": "everyfield-v3",
-  "revision": 172,
-  "updated_at": "2026-12-13T15:08:10.000Z",
+  "revision": 174,
+  "updated_at": "2026-12-13T23:49:02.794Z",
   "packages": {
     "WP-001": {
       "status": "in_progress",
@@ -3168,12 +3168,19 @@
           "test": "T-974 QA walkthrough, focused Evry tests and python3 docs/package-context.py --check-case-actions WP-085",
           "result": "passed",
           "note": "REQ-EVR-017 passed EVRY-FAMILY-RUNTIME-CONVERSATION, INH-MEETINGS-08 and INH-REGRESSION-DST-GAP/FOLD. The nine package gates include both DST cases, GAP-EVR-400/422/424/425/428/429 and INH-EDGES-14. All nine case actions passed. T-974 holds the paired Owner captures and effects for checks 1\u20139."
+        },
+        {
+          "path": "tests/evry/runtime/",
+          "commit": "3f1396e9739010e71904fd0cac8a8547e0cc6c6a",
+          "test": "T-991 ran cases-people, cases-knowledge, cases-clock and honest (.test.mts) on scratch Postgres and checked WP-085 with docs/package-context.py --check-case-actions.",
+          "result": "passed",
+          "note": "34 tests passed. All nine evry.submitTurn actions passed, including foreign access and source outage checks. GAP-EVR-400 preserved the selection count and rejected team rows. GAP-EVR-422 previewed CSV rows without importing. INH-EDGES-14 left people, files and messages unchanged. GAP-EVR-424 used the plant date and phase. GAP-EVR-425 required valid times and resolved explicit offsets. INH-REGRESSION-DST-GAP and INH-REGRESSION-DST-FOLD asked before scheduling. GAP-EVR-428 read the saved template without sending. GAP-EVR-429 distinguished pending review, acceptance and delivery across reconnects."
         }
       ],
-      "notes": "T-991 tracks closure after confirmation of WP-051, WP-013, WP-019, WP-020, WP-037 and WP-053, review and merge of every part including T-974, and a WP-056/WP-057 integration report naming WP-085. T-991 also verifies the PREP-08 recording against the next Thursday review rubric.",
+      "notes": "T-991 leaves WP-085 in progress under docs/build-agent-workflow.md. The DAG folds WP-086 into one part. T-974 passed review R-15396 and landed as #1724 (3f1396e97). Its Owner walkthrough proves Done 1\u20138 at 390 and 1440 px, including team review under D-4040. T-983 (task and follow-up dates) and T-984 (Plant Intelligence helpers) are later slices. PREP-08 uses the Dec 13 Eastern Owner clock and verifies one Dec 17 Coffee shop review before any meeting save. The recorded answer says 7:00 PM ET and the card shows 7:00 PM EST (00:00 UTC). Open prerequisites remain in_progress. WP-051 (#180, #197 and T-15), WP-013 (#190, #198), WP-019 (#280, #293), WP-020 (#179, #184 through #398), WP-037 (#288, #295, #389 and T-9, T-284) and WP-053 (#194, #209 through #223) each need package closure evidence beyond merged milestones. The WP-085 integration gate remains open for T-974. WP-056 (T-645) and WP-057 (T-721) predate #1724. T-1000 depends on T-991 and tracks full-target WP-056/WP-057 verification including #1724. Its verifier report must name WP-085 and T-974 and record a pass or fail. Reassess closure only after a pass and all six prerequisite closures.",
       "owner": null,
-      "revision": 1,
-      "updated_at": "2026-12-13T15:08:10.000Z"
+      "revision": 3,
+      "updated_at": "2026-12-13T23:49:02.794Z"
     },
     "WP-086": {
       "status": "retired",

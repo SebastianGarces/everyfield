@@ -1,11 +1,11 @@
 {
 	"model": "gpt-6-luna",
-	"recordedAt": "2026-11-09T15:00:21.667Z",
+	"recordedAt": "2026-11-09T15:01:09.948Z",
 	"spend": {
-		"newCalls": 4,
-		"newMicroUsd": 1120,
-		"allCalls": 2590,
-		"allMicroUsd": 9723912
+		"newCalls": 1,
+		"newMicroUsd": 141,
+		"allCalls": 2596,
+		"allMicroUsd": 9750431
 	},
 	"calls": {
 		"0018ee5230c64f70": {
@@ -32749,6 +32749,110 @@
 				"output": 12
 			}
 		},
+		"2ceb557b7ab678e4": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_09d75b3020948883016b1ee5e8fde487d2a80a890f0959ee19",
+					"timestamp": "2026-12-13T18:37:29.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_09d75b3020948883016b1ee5e9784487d28a859e9fa2f700b4:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_09d75b3020948883016b1ee5e9784487d28a859e9fa2f700b4"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_09d75b3020948883016b1ee5e9784487d28a859e9fa2f700b4:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_09d75b3020948883016b1ee5e9784487d28a859e9fa2f700b4"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_d3eb71a676e44d17a169b595d829b2e1",
+					"toolName": "propose_change"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_d3eb71a676e44d17a169b595d829b2e1",
+					"delta": "{\"operation\":\"meetings.schedule\",\"input\":{\"type\":\"vision_meeting\",\"date\":\"2026-12-17\",\"time\":\"19:00\",\"offset\":\"-05:00\",\"venueId\":\"5b6d1f0e-0000-4000-8000-000000000a01\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_d3eb71a676e44d17a169b595d829b2e1"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_d3eb71a676e44d17a169b595d829b2e1",
+					"toolName": "propose_change",
+					"input": "{\"operation\":\"meetings.schedule\",\"input\":{\"type\":\"vision_meeting\",\"date\":\"2026-12-17\",\"time\":\"19:00\",\"offset\":\"-05:00\",\"venueId\":\"5b6d1f0e-0000-4000-8000-000000000a01\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_09d75b3020948883016b1ee5e9b09087d29fe64f8cfef6ef4a"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65447,
+							"noCache": 3,
+							"cacheRead": 65238,
+							"cacheWrite": 206
+						},
+						"outputTokens": {
+							"total": 112,
+							"text": 80,
+							"reasoning": 32
+						},
+						"raw": {
+							"input_tokens": 65447,
+							"input_tokens_details": {
+								"cached_tokens": 65238,
+								"cache_write_tokens": 206,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 206,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 112,
+							"output_tokens_details": {
+								"reasoning_tokens": 32
+							},
+							"total_tokens": 65559
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_09d75b3020948883016b1ee5e8fde487d2a80a890f0959ee19",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65447,
+				"output": 112
+			}
+		},
 		"2cee43c20134fe24": {
 			"kind": "stream",
 			"parts": [
@@ -56884,6 +56988,25 @@
 				"output": 36
 			}
 		},
+		"5133209a2a1d83c2": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"tone\":{\"grade\":\"strong\",\"reason\":\"It is clear, brief, and matter-of-fact, without pressure or unnecessary flourish.\"},\"usefulness\":{\"grade\":\"strong\",\"reason\":\"It gives the resolved date, timezone, and matched venue, explains that the meeting is not scheduled yet, and directs the user to approve the review in the app.\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_07c09c1eaa156210016b1ee69ecbd487d2b71b5c849e34e4b1",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 356,
+				"output": 210
+			}
+		},
 		"5135f1a0aac4c15b": {
 			"kind": "generate",
 			"content": [
@@ -69306,6 +69429,92 @@
 				"output": 32
 			}
 		},
+		"62a21927a06662be": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_09d75b3020948883016b1ee5eac5c087d2aeb478efdcecaeed",
+					"timestamp": "2026-12-13T18:37:31.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "text-start",
+					"id": "msg_09d75b3020948883016b1ee5eb7c1c87d29713bc0494b52646",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_09d75b3020948883016b1ee5eb7c1c87d29713bc0494b52646",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "text-delta",
+					"id": "msg_09d75b3020948883016b1ee5eb7c1c87d29713bc0494b52646",
+					"delta": "I prepared a review to schedule **Vision Meeting #6** for **Thursday, December 17, 2026 at 7:00 PM ET** at the saved **Coffee shop** venue (1100 S Lamar Blvd, Austin, TX). The review includes a suggested agenda and a 23-item preparation checklist.\n\nNothing is scheduled until you approve the review in the app."
+				},
+				{
+					"type": "text-end",
+					"id": "msg_09d75b3020948883016b1ee5eb7c1c87d29713bc0494b52646",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_09d75b3020948883016b1ee5eb7c1c87d29713bc0494b52646",
+							"phase": "final_answer"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "stop"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65795,
+							"noCache": 3,
+							"cacheRead": 65444,
+							"cacheWrite": 348
+						},
+						"outputTokens": {
+							"total": 80,
+							"text": 80,
+							"reasoning": 0
+						},
+						"raw": {
+							"input_tokens": 65795,
+							"input_tokens_details": {
+								"cached_tokens": 65444,
+								"cache_write_tokens": 348,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 348,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 80,
+							"output_tokens_details": {
+								"reasoning_tokens": 0
+							},
+							"total_tokens": 65875
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_09d75b3020948883016b1ee5eac5c087d2aeb478efdcecaeed",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65795,
+				"output": 80
+			}
+		},
 		"62d07e685b2e094d": {
 			"kind": "stream",
 			"parts": [
@@ -75845,6 +76054,110 @@
 			"usage": {
 				"input": 282,
 				"output": 12
+			}
+		},
+		"6a0a4e36fe03cf33": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_09d75b3020948883016b1ee5e7a85087d283bace69d8b97a47",
+					"timestamp": "2026-12-13T18:37:27.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_09d75b3020948883016b1ee5e826cc87d2b42da2acc4df530b:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_09d75b3020948883016b1ee5e826cc87d2b42da2acc4df530b"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_09d75b3020948883016b1ee5e826cc87d2b42da2acc4df530b:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_09d75b3020948883016b1ee5e826cc87d2b42da2acc4df530b"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_8ac9412805ba4ce18fabcaf1c7003c96",
+					"toolName": "calendar_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_8ac9412805ba4ce18fabcaf1c7003c96",
+					"delta": "{\"operation\":\"calendar.resolve\",\"input\":{\"date\":\"2026-12-17\",\"time\":\"19:00\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_8ac9412805ba4ce18fabcaf1c7003c96"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_8ac9412805ba4ce18fabcaf1c7003c96",
+					"toolName": "calendar_read",
+					"input": "{\"operation\":\"calendar.resolve\",\"input\":{\"date\":\"2026-12-17\",\"time\":\"19:00\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_09d75b3020948883016b1ee5e83c8087d2825d7d52c0bd4deb"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 65241,
+							"noCache": 3,
+							"cacheRead": 64861,
+							"cacheWrite": 377
+						},
+						"outputTokens": {
+							"total": 61,
+							"text": 38,
+							"reasoning": 23
+						},
+						"raw": {
+							"input_tokens": 65241,
+							"input_tokens_details": {
+								"cached_tokens": 64861,
+								"cache_write_tokens": 377,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 377,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 61,
+							"output_tokens_details": {
+								"reasoning_tokens": 23
+							},
+							"total_tokens": 65302
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_09d75b3020948883016b1ee5e7a85087d283bace69d8b97a47",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 65241,
+				"output": 61
 			}
 		},
 		"6a78b01d68c888a9": {
@@ -92771,6 +93084,25 @@
 			],
 			"usage": {
 				"input": 278,
+				"output": 12
+			}
+		},
+		"837cf306f44a6db3": {
+			"kind": "generate",
+			"content": [
+				{
+					"type": "text",
+					"text": "{\"kind\":\"application\"}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "msg_0d4cca11f4968ffb016b1ee5e3c4a487d2a4134bec86d37d49",
+							"phase": "final_answer"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 284,
 				"output": 12
 			}
 		},
@@ -150660,6 +150992,135 @@
 			"usage": {
 				"input": 65042,
 				"output": 73
+			}
+		},
+		"d8d8a38faa733235": {
+			"kind": "stream",
+			"parts": [
+				{
+					"type": "stream-start",
+					"warnings": []
+				},
+				{
+					"type": "response-metadata",
+					"id": "resp_09d75b3020948883016b1ee5e46c9c87d2af3319287689e9a2",
+					"timestamp": "2026-12-13T18:37:24.000Z",
+					"modelId": "gpt-6-luna"
+				},
+				{
+					"type": "reasoning-start",
+					"id": "rs_09d75b3020948883016b1ee5e4e1e487d28f7443915385b42d:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_09d75b3020948883016b1ee5e4e1e487d28f7443915385b42d"
+						}
+					}
+				},
+				{
+					"type": "reasoning-end",
+					"id": "rs_09d75b3020948883016b1ee5e4e1e487d28f7443915385b42d:0",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "rs_09d75b3020948883016b1ee5e4e1e487d28f7443915385b42d"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_4b47f7360cae4951b2948654d3c70038",
+					"toolName": "calendar_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_4b47f7360cae4951b2948654d3c70038",
+					"delta": "{\"operation\": \"calendar.getContext\", \"input\": {}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_4b47f7360cae4951b2948654d3c70038"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_4b47f7360cae4951b2948654d3c70038",
+					"toolName": "calendar_read",
+					"input": "{\"operation\": \"calendar.getContext\", \"input\": {}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_09d75b3020948883016b1ee5e5573087d2863cc83a39d0b9f2"
+						}
+					}
+				},
+				{
+					"type": "tool-input-start",
+					"id": "call_cbeb9cdae6924efcb15fbbf11fad47a4",
+					"toolName": "meetings_read"
+				},
+				{
+					"type": "tool-input-delta",
+					"id": "call_cbeb9cdae6924efcb15fbbf11fad47a4",
+					"delta": "{\"operation\": \"venues.list\", \"input\": {\"search\": \"coffee shop\"}}"
+				},
+				{
+					"type": "tool-input-end",
+					"id": "call_cbeb9cdae6924efcb15fbbf11fad47a4"
+				},
+				{
+					"type": "tool-call",
+					"toolCallId": "call_cbeb9cdae6924efcb15fbbf11fad47a4",
+					"toolName": "meetings_read",
+					"input": "{\"operation\": \"venues.list\", \"input\": {\"search\": \"coffee shop\"}}",
+					"providerMetadata": {
+						"openai": {
+							"itemId": "fc_09d75b3020948883016b1ee5e596ec87d2bc8bf3a456b7087b"
+						}
+					}
+				},
+				{
+					"type": "finish",
+					"finishReason": {
+						"unified": "tool-calls"
+					},
+					"usage": {
+						"inputTokens": {
+							"total": 64864,
+							"noCache": 3,
+							"cacheRead": 64843,
+							"cacheWrite": 18
+						},
+						"outputTokens": {
+							"total": 161,
+							"text": 67,
+							"reasoning": 94
+						},
+						"raw": {
+							"input_tokens": 64864,
+							"input_tokens_details": {
+								"cached_tokens": 64843,
+								"cache_write_tokens": 18,
+								"cache_write_tokens_details": {
+									"ttl_30m_tokens": 18,
+									"ttl_12h_tokens": 0
+								}
+							},
+							"output_tokens": 161,
+							"output_tokens_details": {
+								"reasoning_tokens": 94
+							},
+							"total_tokens": 65025
+						}
+					},
+					"providerMetadata": {
+						"openai": {
+							"responseId": "resp_09d75b3020948883016b1ee5e46c9c87d2af3319287689e9a2",
+							"serviceTier": "default",
+							"reasoningContext": "all_turns"
+						}
+					}
+				}
+			],
+			"usage": {
+				"input": 64864,
+				"output": 161
 			}
 		},
 		"d8ecab1c599f1668": {
