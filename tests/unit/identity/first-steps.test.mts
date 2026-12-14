@@ -122,6 +122,7 @@ test("the invitation join form shows the invited address read-only and creates t
 	});
 	const joined: string[] = [];
 	const at = await mount(JoinForm, {
+		compact: true,
 		proof: "proof",
 		email: invited,
 		submitLabel: "Create account and join",
@@ -131,6 +132,13 @@ test("the invitation join form shows the invited address read-only and creates t
 	const field = at.byTag("INPUT").find((i) => propsOf(i).name === "email") ?? assert.fail("no email field");
 	assert.equal(propsOf(field).value, invited);
 	assert.equal(propsOf(field).readOnly, true);
+	const password = () =>
+		at.byTag("INPUT").find((i) => propsOf(i).name === "password") ?? assert.fail("no password field");
+	assert.equal(propsOf(password()).type, "password");
+	await at.click("Show password");
+	assert.equal(propsOf(password()).type, "text");
+	await at.click("Show password");
+	assert.equal(propsOf(password()).type, "password");
 	await pressSubmit(at, { name: "Uma Lee", email: "typed@example.test", password: "a long password" });
 	assert.deepEqual(
 		sent.map((s) => [s.path, s.body.email]),
