@@ -91,13 +91,13 @@ export function Connections({
 	const titleId = `${side}-connections-title`;
 
 	return (
-		<Card as="section" id="connections" aria-labelledby={titleId} className="scroll-mt-24">
+		<section id="connections" aria-labelledby={titleId} className="scroll-mt-24">
 			<div className="flex flex-wrap items-start gap-x-4 gap-y-3">
 				<div className="min-w-0 flex-1 basis-64">
-					<h2 id={titleId} className="font-title text-title-sm tracking-[-0.02em] text-ink">
+					<h2 id={titleId} className="font-semibold text-ink">
 						Connections
 					</h2>
-					<p className="mt-1 text-text-2">
+					<p className="mt-1 text-sm leading-[1.45] text-text-2">
 						{subject
 							? "Sending churches and networks you work with. Each one sees only what you choose to share with it."
 							: "Churches, networks and people connected with you. You see only what each one shares."}
@@ -238,7 +238,7 @@ export function Connections({
 					)
 				}
 			</LoadableView>
-		</Card>
+		</section>
 	);
 }
 
@@ -342,7 +342,7 @@ function ActiveList({
 						<h3 id={id} className="font-semibold text-ink">
 							{label}
 						</h3>
-						<ul className="mt-1 flex flex-col">
+						<ul className="mt-2 flex flex-col gap-4">
 							{list.map((relationship) => (
 								<ActiveRow
 									key={relationship.id}
@@ -412,65 +412,66 @@ function ActiveRow({
 	const kind =
 		other.kind === "organization" ? kindLabel(other) : other.kind === "plant" ? "Church plant" : "Exploring planting";
 	return (
-		<li className="border-t border-line py-3.5 first:border-t-0">
-			<div className="flex items-center gap-3">
-				<CardIcon
-					icon={other.kind === "organization" ? HierarchyIcon : other.kind === "plant" ? ChurchIcon : UserIcon}
-					tone="blue"
-					size={36}
-				/>
-				<div className="min-w-0 flex-1">
-					<p className="font-semibold text-ink">{name}</p>
-					<p className="text-sm text-text-3">
-						{kind} · connected{" "}
-						<time dateTime={relationship.acceptedAt}>{formatDay(relationship.acceptedAt, zone)}</time>
-					</p>
-				</div>
-				{canManage ? (
-					<EndDialog
-						side={side}
-						relationship={relationship}
-						otherName={name}
-						end={end}
-						onEnded={(history) => onEnded(name, history)}
-						trigger={
-							<Button
-								variant="ghost"
-								size="sm"
-								disabled={stale}
-								aria-label={subject ? `Leave ${name}` : `End connection with ${name}`}
-							>
-								{subject ? "Leave" : "End connection"}
-							</Button>
-						}
+		<li>
+			<Card size="sm">
+				<div className="flex items-center gap-3">
+					<CardIcon
+						icon={other.kind === "organization" ? HierarchyIcon : other.kind === "plant" ? ChurchIcon : UserIcon}
+						tone="blue"
 					/>
+					<div className="min-w-0 flex-1">
+						<p className="font-semibold text-ink">{name}</p>
+						<p className="text-sm leading-[1.45] text-text-3">
+							{kind} · connected{" "}
+							<time dateTime={relationship.acceptedAt}>{formatDay(relationship.acceptedAt, zone)}</time>
+						</p>
+					</div>
+					{canManage ? (
+						<EndDialog
+							side={side}
+							relationship={relationship}
+							otherName={name}
+							end={end}
+							onEnded={(history) => onEnded(name, history)}
+							trigger={
+								<Button
+									variant="ghost"
+									size="sm"
+									disabled={stale}
+									aria-label={subject ? `Leave ${name}` : `End connection with ${name}`}
+								>
+									{subject ? "Leave" : "End connection"}
+								</Button>
+							}
+						/>
+					) : null}
+				</div>
+				{subject && readSharing && relationship.pair.kind === "plant" ? (
+					<div className="mt-4">
+						{aside?.(relationship)}
+						<SharingChoices
+							key={sharing?.relationshipRevision}
+							relationship={relationship}
+							organizationName={name}
+							initial={sharing}
+							read={readSharing.read}
+							save={readSharing.save}
+							onChanged={(revision) => onRevision(relationship.id, revision)}
+						/>
+					</div>
 				) : null}
-			</div>
-			{subject && readSharing && relationship.pair.kind === "plant" ? (
-				<div className="mt-2 pl-12 max-app-sm:pl-0">
-					{aside?.(relationship)}
-					<SharingChoices
-						key={sharing?.relationshipRevision}
-						relationship={relationship}
-						organizationName={name}
-						initial={sharing}
-						read={readSharing.read}
-						save={readSharing.save}
-						onChanged={(revision) => onRevision(relationship.id, revision)}
-					/>
-				</div>
-			) : null}
-			{relationship.pair.kind === "discovery" ? (
-				<div className="pl-12 max-app-sm:pl-0">
-					{subject ? (
-						discovery && saveDiscovery ? (
-							<FoundationsSwitch row={discovery} organizationName={name} save={saveDiscovery} onSaved={onDiscovery} />
-						) : null
-					) : (
-						<FoundationsView shared={foundations} />
-					)}
-				</div>
-			) : null}
+				{relationship.pair.kind === "discovery" ? (
+					<div className="pl-12 max-app-sm:pl-0">
+						{subject ? (
+							discovery && saveDiscovery ? (
+								<FoundationsSwitch row={discovery} organizationName={name} save={saveDiscovery} onSaved={onDiscovery} />
+							) : null
+						) : (
+							<FoundationsView shared={foundations} />
+						)}
+					</div>
+				) : null}
+			</Card>
 		</li>
 	);
 }

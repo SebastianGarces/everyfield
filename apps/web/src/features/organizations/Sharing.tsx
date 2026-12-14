@@ -71,7 +71,7 @@ export function SharingChoices({
 				"status" in data || data.view === "organization" ? (
 					<NotAvailable scope="section" />
 				) : data.view === "plant_member" ? (
-					<p className="mt-2 text-sm text-text-3">
+					<p className="mt-2 text-sm leading-[1.45] text-text-3">
 						Owners and Admins choose what {data.organizationDisplayName} can see. Personal details are never shared.
 					</p>
 				) : (
@@ -141,15 +141,15 @@ function Switches({
 
 	return (
 		<>
-			<ul className="mt-2 flex flex-col" aria-label={`What ${data.organizationDisplayName} can see`}>
+			<ul className="flex flex-col" aria-label={`What ${data.organizationDisplayName} can see`}>
 				{CATEGORIES.map((category) => {
 					const busy = next?.category === category;
 					const checked = busy ? next.value : data.choices[category];
 					return (
-						<li key={category} className="flex items-center gap-3 border-t border-line py-2.5 first:border-t-0">
+						<li key={category} className="flex items-center gap-3 border-t border-line py-3.5 first:border-t-0">
 							<div className="min-w-0 flex-1">
-								<p className="text-sm font-medium text-ink">{CATEGORY_TEXT[category].label}</p>
-								<p className="text-sm text-text-3">{CATEGORY_TEXT[category].description}</p>
+								<p className="font-medium text-ink">{CATEGORY_TEXT[category].label}</p>
+								<p className="text-sm leading-[1.45] text-text-3">{CATEGORY_TEXT[category].description}</p>
 							</div>
 							{busy ? (
 								<>
