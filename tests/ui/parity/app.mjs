@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { cookieFor } from "../../../tools/app/local.ts";
 import { readLocalApp, repoAt } from "../../../tools/app/state.ts";
+import { one, quoted } from "./evry.mjs";
 
 const MADE_UP_ID = "00000000-0000-4000-8000-00000000abcd";
 const WIDE = { width: 1440, height: 900 };
@@ -12,7 +13,15 @@ export function localApp() {
 	const repo = repoAt(process.cwd());
 	const app = readLocalApp(repo);
 	assert.ok(app?.phase === "ready", "No local app is up for this worktree. Run bin/app up first.");
-	return { repo, base: app.origin, outbox: join(repo.common, "evf-app", repo.name, "outbox") };
+	return { repo, base: app.origin };
+}
+
+export async function inOutbox(s, app, subject) {
+	const deadline = Date.now() + 60_000;
+	while (!one(app, `SELECT 1 FROM dev_outbox WHERE subject = ${quoted(subject)} AND NOT cancelled LIMIT 1`)) {
+		assert.ok(Date.now() < deadline, `no mail with "${subject}" reached dev_outbox`);
+		await s.page.waitForTimeout(1_000);
+	}
 }
 
 export function sessions(browser, { repo, base }, shots) {
