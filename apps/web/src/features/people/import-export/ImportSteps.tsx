@@ -28,10 +28,7 @@ import {
 } from "@everyfield/ui/controls";
 import { Avatar, Pagination } from "@everyfield/ui/display";
 import { cn, Icon, useFocusRequest } from "@everyfield/ui/foundations";
-import { reloadPerson, findDuplicates } from "../fetch.ts";
-import { STAGE_LABEL } from "../model.ts";
-import { listText } from "../corrections/model.ts";
-import { createRead, useRead } from "../../../components/read.tsx";
+import { matchReason, previewMatches, usePreviewMatch } from "./preview-matches.ts";
 import { useRef, useState, type ReactNode } from "react";
 import {
 	addCount,
@@ -290,6 +287,7 @@ export function ReviewStep({
 	onCheckAgain: () => void;
 }) {
 	const { preview, choices } = review;
+	const [matches] = useState(previewMatches);
 	const { counts } = preview;
 	const [group, setGroup] = useState<Group>(() => firstGroup(preview));
 	const [page, setPage] = useState(1);
@@ -410,6 +408,7 @@ export function ReviewStep({
 								<RowItem
 									key={r.row}
 									row={r}
+									matches={matches}
 									choice={r.status === "valid" ? choiceFor(choices, r.row) : null}
 									reviewable={r.status === "valid" && canReview(r, choices)}
 									onChoice={(c) => choose(new Map(choices).set(r.row, c))}
@@ -443,36 +442,20 @@ function contact(r: ValidRow): string {
 	return [r.values.email, r.values.phone].filter(Boolean).join(" · ") || "No email or phone";
 }
 
-const matchStage = createRead(
-	(personId: string) =>
-		reloadPerson(personId).then((result) => (result.status === "ok" ? STAGE_LABEL[result.value.person.stage] : null)),
-	{ failed: () => null },
-);
-const matchSignals = createRead(
-	(displayName: string, email: string, phone: string) =>
-		findDuplicates({ displayName, email, phone }).then((result) =>
-			result.status === "ok" ? result.value.items : null,
-		),
-	{ failed: () => null },
-);
+type Matches = ReturnType<typeof previewMatches>;
 
-function Matches({ row }: { row: ValidRow }) {
-	const { displayName, email, phone } = row.values;
-	const hints = useRead(email && phone ? matchSignals : null, displayName, email ?? "", phone ?? "").value;
-	return row.existingDuplicates.map((person) => {
-		const hint = hints?.find((h) => h.personId === person.personId);
-		const reason =
-			email && phone
-				? hint && listText(hint.signals.filter((signal) => signal === "email" || signal === "phone"))
-				: email
-					? "email"
-					: "phone";
-		return <Match key={person.personId} person={person} reason={reason} />;
-	});
-}
-
-function Match({ person, reason }: { person: ValidRow["existingDuplicates"][number]; reason: string | undefined }) {
-	const stage = useRead(matchStage, person.personId).value;
+function Match({
+	person,
+	values,
+	matches,
+}: {
+	person: ValidRow["existingDuplicates"][number];
+	values: ValidRow["values"];
+	matches: Matches;
+}) {
+	const match = usePreviewMatch(matches, person.personId);
+	const reason = matchReason(values, match);
+	const stage = match?.stage;
 	return (
 		<div className="flex items-center gap-3">
 			<Avatar name={person.displayName} size="sm" decorative />
@@ -488,12 +471,14 @@ function Match({ person, reason }: { person: ValidRow["existingDuplicates"][numb
 }
 
 function RowItem({
+	matches,
 	row,
 	choice,
 	reviewable,
 	onChoice,
 	nameOf,
 }: {
+	matches: Matches;
 	row: PreviewRow;
 	choice: Choice | null;
 	reviewable: boolean;
@@ -535,7 +520,9 @@ function RowItem({
 						<p className="sr-only max-app-md:not-sr-only max-app-md:text-xs max-app-md:text-text-3">
 							Already in Everyfield
 						</p>
-						<Matches row={row} />
+						{row.existingDuplicates.map((person) => (
+							<Match key={person.personId} person={person} values={row.values} matches={matches} />
+						))}
 					</>
 				) : row.withinFileDuplicateOf !== null ? (
 					<>
