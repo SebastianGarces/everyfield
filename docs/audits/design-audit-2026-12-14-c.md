@@ -2,7 +2,7 @@
 
 Audited a448cef921650fe8d58ef44a0ff26e45384383a4 against the same revision of `design/everyfield-ui.html`. All paths starting with `shots/` resolve under `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/audit-c/`. This is a baseline. D-4126 assigns the 90% iteration loop to the fix tasks.
 
-1447 app and email captures, 81 HTML captures and 183 side-by-side comparisons with an equal number of diffs. All single views and diffs are 1440 × 900. Pairs are 2880 × 900. Across 94 scored states, no theme results were at or above 90%. 16056 finding rows include 15917 drift, 24 wiring-only and 115 deferred observations. Counts include repeated theme and role findings.
+1503 app and email captures, 81 HTML captures and 199 side-by-side comparisons with an equal number of diffs. All single views and diffs are 1440 × 900. Pairs are 2880 × 900. Across 102 scored states, no theme results were at or above 90%. 19115 finding rows include 18962 drift, 38 wiring-only and 115 deferred observations. Counts include repeated theme and role findings.
 
 ## What Sebastian should look at first
 
@@ -85,7 +85,7 @@ Read the frame's `settings/page.tsx`, `settings/[section]/page.tsx`, `@settings/
 | /settings/account | Owner → Email → Change → Send link. Try malformed, empty, unchanged and new addresses. From either notice choose Use a different address, Cancel or Dismiss. | no design screen | change-email-format, change-email-invalid, change-email-unchanged, change-email-sending, change-email-temporary, change-email-refused, change-email-lost, change-email-delayed, change-email-sent, change-email-replace, change-email-cancel, change-email-dismiss and their -delay variants |
 | /settings/account | Owner directly or via Overview, admin, network and resident → scroll to end before or after editing Name. Signup fits without scrolling. | #/settings/account continuation | owner-account-lower, entry-account-lower, admin-account-lower, network-account-lower, resident-account-lower and their -dirty variants |
 | /settings/account | Choose Your account or enter directly. Profile, avatar, email change, password dialog, zone, session controls, preferred Wiki and eligible deletion. | #/settings/account | owner-settings-account, entry-account, bottom-account, open-password, open-change, dialog-sessions, dialog-personal, admin-account, network-settings-account, resident-settings-account, signup-settings-account |
-| /settings/seats | Dedicated page via settings list or direct. Admin invites by email, chooses role and opens removal with duty reassignment. Member encounters a lock panel. | #/settings/seats | owner-settings-seats, admin-seats, network-settings-seats, bottom-seats, seat-invalid, open-remove, member-settings-seats |
+| /settings/seats | Dedicated page via settings list or direct. Admin invites by email, chooses role and opens removal with duty reassignment. Member encounters a lock panel. | #/settings/seats | owner-settings-seats, admin-seats, network-settings-seats, bottom-seats, seats-populated, seats-list-*, seats-submit-* and seats-remove-* (see Seats below), seat-invalid, open-remove, member-settings-seats |
 | /settings/sharing | Dedicated page. Plant admin opens Connect, sharing toggles or Leave. Member sees read-only groups. Organization context does not offer the plant editor. | #/settings/sharing | owner-settings-sharing, admin-sharing, member-settings-sharing, network-sharing, bottom-sharing, open-connect, open-leave |
 | /settings/[section] | Unknown section invokes `notFound`. Known disallowed section shows an unavailable message. | no design screen | owner-settings-bad, network-denied, member-settings-church |
 
@@ -140,6 +140,48 @@ Checked the HTML page registry, settings links, both rows of #/mobile and all si
 
 `mail.mjs` builds the five previews without sending. `em` captures the resulting documents. For `mail3` the reminder source is intercepted before persistence, using its overdue title and text and the plant name. For `mail4` the date interval is October 5–11, 2026. With no suggested steps the action goes to notifications. Both include optional delivery links through render, Unsubscribe before Notification settings. The scheduled worker and mail transport were not run. The week is part of the subject. Dated items are joined with newlines inside one paragraph. Counts for visible tasks, the core column and meeting responses are wiring candidates only where recipient permissions already allow those reads. No aggregate guest escalation, new cohort statistic or Evry analysis is assumed. These are renderer examples. Differences in the authored paragraphs, subject lines or modeled payloads need checking against a real message before changing a template. The prototype's From, To, explanatory text and browser-like mail header are outside the emitted body. The white card and its typography, action, branding and footer are in scope. A layout omission is distinct from a missing mail job.
 
+### Seats and invitations at /settings/seats
+
+From Settings as Daniel Reyes, choose Seats and invitations. The owner can manage the roster. The HTML at lines 5095–5096 places both emails in the dialog. In the app the roster pushes the rows below the fold. Compare **seats-populated** at the top, then scroll to the end for **seats-list-sent**. Resend and Revoke remain beside Chris. Rosa gets an amber Expired tag and directions to start over. The Send again gap concerns a fresh invitation through the existing invite command, never reuse of an expired link. T-1042 should retain role checks and delivery feedback.
+
+At 914ace217 the app, packages and HTML still match a448cef92. In headed Chrome, run `evf run -- bin/dev browser run --timeout 240 -- node "$A/run4.mjs" seat4` and repeat with `admin4`. The first script supplies synthetic listed invitations in the local navigation response. It matches both reference addresses and roles, using dated fixtures and one joined account with a different email. The app shows absolute times. The same HTML view fits both rows without scrolling. Each lower comparison uses that view, retaining viewport offsets and comparing the shell and invitation rows. Additional properties of app-only surfaces in these matches count as separate observations in score.py alongside notes.py. All eight pairs per theme were reviewed on the `review4` contact sheets. The list suffix varies only the delivery result.
+
+| List suffix | Visible outcome |
+|---|---|
+| sent | Green dot and sent time |
+| sending | Blue dot and delivery in progress |
+| delayed | Orange dot and resend advice after ten minutes |
+| refused | Pink dot and provider refusal |
+| failed | Pink dot and general send failure |
+| bounced | Pink dot and bounce |
+| blocked | Pink dot and previous bounce or complaint |
+
+**App-only outcomes.** Both scripts intercept local actions. No mail was sent and no seat was removed. These are rendering checks, with no claim of server completion. The HTML has no corresponding result or duty dialog, so there is no pair, diff or score for these states. Prefix each suffix with seats- and see the capture register for both themes.
+
+| Action | Suffix | Visible result |
+|---|---|---|
+| Enter a Member email and send | submit-pending | Busy button and locked role |
+| Return invitation rate limit | submit-refused | Three invitations in 30 days and next attempt time |
+| Submit again and lose the reply | submit-uncertain | Unconfirmed warning, Try again and Reload the list |
+| Choose Try again and hold the response | retry | Busy retry with retained email |
+| Complete retry with delayed mail | delayed | Saved notice, Copy code, Copy link and first task action |
+| Send from a fresh form | sent | Created notice with email on its way and both copy controls. This does not confirm delivery. |
+| Change Owen from Member to Admin and return conflict | role-refused | Original role and refusal under roster |
+| Resend Chris’s invitation during cooldown | cooldown | Retry time and Reload the list |
+| Choose Remove beside Owen and hold the review read | remove-loading | Two skeletons and disabled Remove seat |
+| Fail the review read | remove-failed | Error, Try again and disabled removal |
+| Choose Try again | remove-retry | Loading skeletons return |
+| Return no duties | remove-zero | No handoff needed and removal enabled |
+| Reopen with removal above the 2,000 item limit | remove-limit | Reassign work first and disabled removal |
+| Reopen with a task and follow-up | remove-duties | Bulk selector above two unfilled selectors |
+| Submit without assignments | remove-invalid | Two red fields each say “Choose who takes this.” |
+| Open Give every duty to | remove-options | Daniel Reyes and Needs owner choices |
+| Select Daniel | remove-bulk | Both individual selectors show Daniel |
+| Submit and hold | remove-disabled | Busy removal, dimmed choices and disabled Cancel |
+| Lose that reply | remove-uncertain | Unconfirmed warning and retry action |
+| Retry with a conflict | remove-conflict | Refreshed duties, cleared choices and review warning |
+
+
 ## How the differences arose
 
 * **Resends, delivery and feedback.** Recovery was present in 408437345 (Oct 18, #113). The separate RSVP preview answer reset appears in 7f4b46608 (Dec 4). c501e8f58 (Dec 5) introduced the paused address form with a required reason, so the restore action moves outside the callout. 3c990cd37 (Dec 10) added the feedback reference line, increasing the space needed above the actions. These are implementation dates from patch searches. They do not establish an intentional visual redesign.
@@ -148,6 +190,7 @@ Dates and PR numbers below come from file history, patch searches and blame at t
 
 * **Background, corners and controls.** 6bef438c4 (Oct 7) put the light gray frame in the HTML. 37733bc59 (Oct 18, #83) introduced `AppShell` foundations. a8bc6f622 (Oct 18, #99) added shared controls and overlays. Blame still attributes controls.css line 176 to it. e7fa0046c (Oct 20, #171) set zero corner tokens in the HTML. The current white raised fills, faint edges and square corners are consistent with that reference. The captured build does not establish what made earlier QA frames appear white.
 * **Entry and setup.** 408437345 (Oct 18, #113) already used the larger 460px mark in `AuthFrame`.tsx. 0b7d02d9b (Oct 18, #122) added onboarding and conversion. 76ee65934 (Oct 19, #127) added real invitation acceptance. b89d7ce8b and ba3be17d5 (Dec 9) added short codes and organization entry paths. Real account and resume states explain the additional forms and choices.
+* **Invitation rows.** 894af89337 (Dec 5, #1627) surfaced delivery failures. a9663108de (Dec 8, #1635) distinguished expired links, excluded them from the waiting count and removed their pending actions. b89d7ce8bb (Dec 9, #1664) added short-code sharing, use history and explicit expiry times. These changes explain the taller pending row and extra history card. The HTML offers no space for those details.
 * **Settings and shell.** 275f624d4 (Oct 18, #114) introduced account settings. 99ff53dd2 (Oct 20, #157) already contains separate Seats and Sharing page files. 808577efb (Nov 21, #1210) moved the first-paint seed to the Settings segment. The direct-page heading and parallel slot explain the different backdrop. ce2f817bb (Nov 30) added personal Wiki preference, 0904bc934 (Dec 5) account and organization deletion, and 263372518 (Dec 13) reminder nudges. The prototype's five sections no longer describe all settings.
 * **Empty, error and dialog layouts.** 37313a5c7 (Oct 19, #124) added the People boundary. ba4c98ea4 and 8a14d8f54 (Nov 14) landed dashboard and intelligence work. e31925efc (Nov 13) added feedback and its own status UI. The resulting live retry panels, permission states and empty checklists use different compositions from the static examples.
 * **RSVP, opt-outs and delivered mail.** 172e21018 (Oct 21, #184) added meeting RSVP. fe8677e5b (Oct 23, #276) added personal notification preferences. c0cd3c9e9 (Oct 28, #345) supplied communication email rendering and 1e15befb8 (Nov 9) added per-church message opt-out. c0ff8f08e (Nov 19, #1050) moved outbox code. aebaa8ebf (Dec 4), 4a0086151 (Dec 8) and b89d7ce8b (Dec 9) changed invitation expiry, notification mail and codes. The generic renderer and independently composed church letters account for much of the email variation.
@@ -252,6 +295,1348 @@ Dates and PR numbers below come from file history, patch searches and blame at t
 | delivery-pending | ref-notifications | 35.58 | 35.48 | 35.53 | below | 561336 / 348835 |
 | delivery-failed | ref-notifications | 36.96 | 36.86 | 36.91 | below | 561324 / 350036 |
 | bottom-notifications | ref-notifications | 44.13 | 43.83 | 43.98 | below | 536129 / 333068 |
+| seats-populated | ref-seats | 43.12 | 43.03 | 43.08 | below | 680016 / 578113 |
+| seats-list-sent | ref-seats | 25.74 | 25.65 | 25.7 | below | 730291 / 572836 |
+| seats-list-sending | ref-seats | 25.74 | 25.65 | 25.7 | below | 730267 / 572871 |
+| seats-list-delayed | ref-seats | 25.74 | 25.65 | 25.7 | below | 731218 / 573812 |
+| seats-list-refused | ref-seats | 25.74 | 25.65 | 25.7 | below | 730421 / 573019 |
+| seats-list-failed | ref-seats | 25.74 | 25.65 | 25.7 | below | 730364 / 572880 |
+| seats-list-bounced | ref-seats | 25.74 | 25.65 | 25.7 | below | 730251 / 572842 |
+| seats-list-blocked | ref-seats | 25.74 | 25.65 | 25.7 | below | 731240 / 573832 |
+
+## Capture register
+
+Each filename includes its state. Supplement means supporting interaction or viewer context without a separately scored HTML state. The visit series names the requested destination, including any redirect or permission gate. The HTML-only entry for `mail5` is `shots/ref-mail5.png`. The email overview is `shots/ref-emails.png`.
+
+| State or trigger | Light | Dark | Comparison |
+|---|---|---|---|
+| 404 | `shots/404.png` | `shots/dark-404.png` | no design screen |
+| account-cancelled | `shots/account-cancelled.png` | `shots/dark-account-cancelled.png` | no design screen |
+| account-deletion | `shots/account-deletion.png` | `shots/dark-account-deletion.png` | no design screen |
+| account-dirty | `shots/account-dirty.png` | `shots/dark-account-dirty.png` | ref-account |
+| account-keep | `shots/account-keep.png` | `shots/dark-account-keep.png` | no design screen |
+| account-late | `shots/account-late.png` | `shots/dark-account-late.png` | no design screen |
+| account-pending | `shots/account-pending.png` | `shots/dark-account-pending.png` | no design screen |
+| account-proof | `shots/account-proof.png` | `shots/dark-account-proof.png` | no design screen |
+| account-purged | `shots/account-purged.png` | `shots/dark-account-purged.png` | no design screen |
+| account-purging | `shots/account-purging.png` | `shots/dark-account-purging.png` | no design screen |
+| account-skew | `shots/account-skew.png` | `shots/dark-account-skew.png` | no design screen |
+| active-checkbox | `shots/active-checkbox.png` | `shots/dark-active-checkbox.png` | supplement |
+| active-email | `shots/active-email.png` | `shots/dark-active-email.png` | supplement |
+| active-note | `shots/active-note.png` | `shots/dark-active-note.png` | supplement |
+| active-radio | `shots/active-radio.png` | `shots/dark-active-radio.png` | supplement |
+| active-search | `shots/active-search.png` | `shots/dark-active-search.png` | supplement |
+| active-select | `shots/active-select.png` | `shots/dark-active-select.png` | supplement |
+| active-switch | `shots/active-switch.png` | `shots/dark-active-switch.png` | supplement |
+| active-tel | `shots/active-tel.png` | `shots/dark-active-tel.png` | supplement |
+| active-text | `shots/active-text.png` | `shots/dark-active-text.png` | supplement |
+| network → /settings/sharing → Review | `shots/actual-codes-review.png` | `shots/dark-actual-codes-review.png` | no design screen |
+| owner → /documents/church → New from template | `shots/actual-documents-new-from-template.png` | `shots/dark-actual-documents-new-from-template.png` | no design screen |
+| owner → /documents/church → Upload a file | `shots/actual-documents-upload-a-file.png` | `shots/dark-actual-documents-upload-a-file.png` | no design screen |
+| owner → /meetings/[id] → Add guest | `shots/actual-meeting-add-guest.png` | `shots/dark-actual-meeting-add-guest.png` | no design screen |
+| owner → /meetings/[id] → Edit agenda | `shots/actual-meeting-edit-agenda.png` | `shots/dark-actual-meeting-edit-agenda.png` | no design screen |
+| owner → /meetings/[id] → Edit | `shots/actual-meeting-edit.png` | `shots/dark-actual-meeting-edit.png` | no design screen |
+| owner → /meetings/[id] → Kit | `shots/actual-meeting-kit.png` | `shots/dark-actual-meeting-kit.png` | no design screen |
+| owner → /meetings/[id] → More actions | `shots/actual-meeting-more-actions.png` | `shots/dark-actual-meeting-more-actions.png` | no design screen |
+| owner → /meetings/[id] → Results | `shots/actual-meeting-results.png` | `shots/dark-actual-meeting-results.png` | no design screen |
+| owner → /communication → New message | `shots/actual-messages-new-message.png` | `shots/dark-actual-messages-new-message.png` | no design screen |
+| owner → /people/[id] → Add a skill | `shots/actual-person-add-a-skill.png` | `shots/dark-actual-person-add-a-skill.png` | no design screen |
+| owner → /people/[id] → Add follow-up | `shots/actual-person-add-follow-up.png` | `shots/dark-actual-person-add-follow-up.png` | no design screen |
+| owner → /people/[id] → Add photo of Mia Hall | `shots/actual-person-add-photo-of-mia-hall.png` | `shots/dark-actual-person-add-photo-of-mia-hall.png` | no design screen |
+| owner → /people/[id] → Add tag | `shots/actual-person-add-tag.png` | `shots/dark-actual-person-add-tag.png` | no design screen |
+| owner → /people/[id] → Add to a household | `shots/actual-person-add-to-a-household.png` | `shots/dark-actual-person-add-to-a-household.png` | no design screen |
+| owner → /people/[id] → Change stage | `shots/actual-person-change-stage.png` | `shots/dark-actual-person-change-stage.png` | no design screen |
+| owner → /people/[id] → Edit profile | `shots/actual-person-edit-profile.png` | `shots/dark-actual-person-edit-profile.png` | no design screen |
+| owner → /people/[id] → More actions | `shots/actual-person-more-actions.png` | `shots/dark-actual-person-more-actions.png` | no design screen |
+| owner → /people/[id] → Record an interview | `shots/actual-person-record-an-interview.png` | `shots/dark-actual-person-record-an-interview.png` | no design screen |
+| owner → /people/[id] → Record commitment | `shots/actual-person-record-commitment.png` | `shots/dark-actual-person-record-commitment.png` | no design screen |
+| owner → /people/[id] → Record contact | `shots/actual-person-record-contact.png` | `shots/dark-actual-person-record-contact.png` | no design screen |
+| owner → /people/[id] → Record the 4 C’s | `shots/actual-person-record-the-4-c-s.png` | `shots/dark-actual-person-record-the-4-c-s.png` | no design screen |
+| owner → /people/[id] → Start a household | `shots/actual-person-start-a-household.png` | `shots/dark-actual-person-start-a-household.png` | no design screen |
+| network → /organization/pipeline → Add goal | `shots/actual-pipeline-add-goal.png` | `shots/dark-actual-pipeline-add-goal.png` | no design screen |
+| network → /organization/pipeline → Add person | `shots/actual-pipeline-add-person.png` | `shots/dark-actual-pipeline-add-person.png` | no design screen |
+| network → /organization/pipeline → Edit stages | `shots/actual-pipeline-edit-stages.png` | `shots/dark-actual-pipeline-edit-stages.png` | no design screen |
+| network → /organization/pipeline → Export | `shots/actual-pipeline-export.png` | `shots/dark-actual-pipeline-export.png` | no design screen |
+| owner → /settings/sharing → Connect | `shots/actual-sharing-connect.png` | `shots/dark-actual-sharing-connect.png` | no design screen |
+| owner → /tasks → Confirm the launch Sunday sound check | `shots/actual-tasks-confirm-the-launch-sunday-sound-ch.png` | `shots/dark-actual-tasks-confirm-the-launch-sunday-sound-ch.png` | no design screen |
+| owner → /tasks → More for Confirm the launch Sunday sound check | `shots/actual-tasks-more-for-confirm-the-launch-sunday.png` | `shots/dark-actual-tasks-more-for-confirm-the-launch-sunday.png` | no design screen |
+| owner → /tasks → New task | `shots/actual-tasks-new-task.png` | `shots/dark-actual-tasks-new-task.png` | no design screen |
+| owner → /ministries/[id] → Add role | `shots/actual-team-add-role.png` | `shots/dark-actual-team-add-role.png` | no design screen |
+| owner → /ministries/[id] → History | `shots/actual-team-history.png` | `shots/dark-actual-team-history.png` | no design screen |
+| owner → /ministries/[id] → More actions | `shots/actual-team-more-actions.png` | `shots/dark-actual-team-more-actions.png` | no design screen |
+| owner → /ministries/[id] → Plan team meeting | `shots/actual-team-plan-team-meeting.png` | `shots/dark-actual-team-plan-team-meeting.png` | no design screen |
+| owner → /ministries/[id] → Responsibilities | `shots/actual-team-responsibilities.png` | `shots/dark-actual-team-responsibilities.png` | no design screen |
+| owner → /ministries/[id] → Training | `shots/actual-team-training.png` | `shots/dark-actual-team-training.png` | no design screen |
+| admin-account-dirty | `shots/admin-account-dirty.png` | `shots/dark-admin-account-dirty.png` | ref-account |
+| admin → /settings/account → edit Name → scroll pane to end | `shots/admin-account-lower-dirty.png` | `shots/dark-admin-account-lower-dirty.png` | ref-account continuation |
+| admin → /settings/account → scroll pane to end | `shots/admin-account-lower.png` | `shots/dark-admin-account-lower.png` | ref-account continuation |
+| admin-account | `shots/admin-account.png` | `shots/dark-admin-account.png` | ref-account |
+| admin-church-bottom | `shots/admin-church-bottom.png` | `shots/dark-admin-church-bottom.png` | ref-church |
+| admin-church-dirty | `shots/admin-church-dirty.png` | `shots/dark-admin-church-dirty.png` | ref-church |
+| admin-church | `shots/admin-church.png` | `shots/dark-admin-church.png` | ref-church |
+| admin-seats | `shots/admin-seats.png` | `shots/dark-admin-seats.png` | ref-seats |
+| admin-sharing | `shots/admin-sharing.png` | `shots/dark-admin-sharing.png` | ref-sharing |
+| agenda-duration | `shots/agenda-duration.png` | `shots/dark-agenda-duration.png` | no design screen |
+| agenda-edit | `shots/agenda-edit.png` | `shots/dark-agenda-edit.png` | no design screen |
+| agenda-empty | `shots/agenda-empty.png` | `shots/dark-agenda-empty.png` | no design screen |
+| agenda-fields | `shots/agenda-fields.png` | `shots/dark-agenda-fields.png` | no design screen |
+| agenda-limit | `shots/agenda-limit.png` | `shots/dark-agenda-limit.png` | no design screen |
+| agenda-order | `shots/agenda-order.png` | `shots/dark-agenda-order.png` | no design screen |
+| agenda-required | `shots/agenda-required.png` | `shots/dark-agenda-required.png` | no design screen |
+| app-buttons | `shots/app-buttons.png` | `shots/dark-app-buttons.png` | ref-buttons |
+| app-feedback | `shots/app-feedback.png` | `shots/dark-app-feedback.png` | ref-empty |
+| app-inputs | `shots/app-inputs.png` | `shots/dark-app-inputs.png` | ref-inputs |
+| app-overlays | `shots/app-overlays.png` | `shots/dark-app-overlays.png` | no design screen |
+| app-selection | `shots/app-selection.png` | `shots/dark-app-selection.png` | ref-inputs |
+| attest-yes | `shots/attest-yes.png` | `shots/dark-attest-yes.png` | ref-attest |
+| attest | `shots/attest.png` | `shots/dark-attest.png` | ref-attest |
+| bottom-account | `shots/bottom-account.png` | `shots/dark-bottom-account.png` | supplement |
+| bottom-brand | `shots/bottom-brand.png` | `shots/dark-bottom-brand.png` | supplement |
+| bottom-church | `shots/bottom-church.png` | `shots/dark-bottom-church.png` | supplement |
+| bottom-notifications | `shots/bottom-notifications.png` | `shots/dark-bottom-notifications.png` | ref-notifications |
+| bottom-seats | `shots/bottom-seats.png` | `shots/dark-bottom-seats.png` | supplement |
+| bottom-sharing | `shots/bottom-sharing.png` | `shots/dark-bottom-sharing.png` | supplement |
+| /meetings/[`meetingId`] → Agenda → No agenda yet | `shots/branch-agenda-105.png` | `shots/dark-branch-agenda-105.png` | no design screen |
+| /documents/church/archived → No archived documents | `shots/branch-archivedlibrary-49.png` | `shots/dark-branch-archivedlibrary-49.png` | no design screen |
+| /notifications → No notifications yet | `shots/branch-bell-80.png` | `shots/dark-branch-bell-80.png` | no design screen |
+| /documents/church → No church documents yet | `shots/branch-churchlibrary-117.png` | `shots/dark-branch-churchlibrary-117.png` | no design screen |
+| /documents → No templates for "zzzzz" | `shots/branch-documentsscreen-503.png` | `shots/dark-branch-documentsscreen-503.png` | no design screen |
+| /documents → No templates match this article | `shots/branch-documentsscreen-518.png` | `shots/dark-branch-documentsscreen-518.png` | no design screen |
+| /documents → No templates in this category | `shots/branch-documentsscreen-536.png` | `shots/dark-branch-documentsscreen-536.png` | no design screen |
+| /documents → Select a template | `shots/branch-documentsscreen-643.png` | `shots/dark-branch-documentsscreen-643.png` | no design screen |
+| /people/duplicates → Nothing dismissed | `shots/branch-duplicatepairs-172.png` | `shots/dark-branch-duplicatepairs-172.png` | no design screen |
+| /people/duplicates → Nothing to review | `shots/branch-duplicatepairs-96.png` | `shots/dark-branch-duplicatepairs-96.png` | no design screen |
+| /organization/pipeline/duplicates → No possible duplicates | `shots/branch-duplicatesscreen-64.png` | `shots/dark-branch-duplicatesscreen-64.png` | no design screen |
+| /communication → No messages match | `shots/branch-historypanel-879-filtered.png` | `shots/dark-branch-historypanel-879-filtered.png` | no design screen |
+| /communication → filter by meeting → No email for this meeting | `shots/branch-historypanel-879-meeting.png` | `shots/dark-branch-historypanel-879-meeting.png` | no design screen |
+| /communication → filter by person → No email for this person | `shots/branch-historypanel-879-person.png` | `shots/dark-branch-historypanel-879-person.png` | no design screen |
+| /communication → No messages yet | `shots/branch-historypanel-879.png` | `shots/dark-branch-historypanel-879.png` | no design screen |
+| /communication → Choose a message | `shots/branch-historypanel-940.png` | `shots/dark-branch-historypanel-940.png` | no design screen |
+| /network/intelligence → No church plants in this run | `shots/branch-intelligence-119.png` | `shots/dark-branch-intelligence-119.png` | no design screen |
+| /network/intelligence → Network Intelligence hasn't run yet | `shots/branch-intelligence-128.png` | `shots/dark-branch-intelligence-128.png` | no design screen |
+| /meetings/[`meetingId`] → No kit for this meeting | `shots/branch-kit-89.png` | `shots/dark-branch-kit-89.png` | no design screen |
+| /ministries/[`teamId`] → No team meetings yet | `shots/branch-meetingscard-68.png` | `shots/dark-branch-meetingscard-68.png` | no design screen |
+| /meetings → No meetings yet | `shots/branch-meetingsscreen-109.png` | `shots/dark-branch-meetingsscreen-109.png` | no design screen |
+| /my-residency → No active program | `shots/branch-myresidencyscreen-135.png` | `shots/dark-branch-myresidencyscreen-135.png` | no design screen |
+| /my-residency → You’re no longer linked to a residency | `shots/branch-myresidencyscreen-89.png` | `shots/dark-branch-myresidencyscreen-89.png` | no design screen |
+| /documents → Written documents did not load | `shots/branch-native-175.png` | `shots/dark-branch-native-175.png` | no design screen |
+| /documents → No written documents yet | `shots/branch-native-200.png` | `shots/dark-branch-native-200.png` | no design screen |
+| /documents → Your documents did not load | `shots/branch-native-93.png` | `shots/dark-branch-native-93.png` | no design screen |
+| /ministries → Organization view → No ministries to draw | `shots/branch-orgchart-130.png` | `shots/dark-branch-orgchart-130.png` | no design screen |
+| /wiki → Search → No articles match | `shots/branch-overlays-217.png` | `shots/dark-branch-overlays-217.png` | no design screen |
+| /feedback → You have not sent feedback yet | `shots/branch-ownfeedback-52.png` | `shots/dark-branch-ownfeedback-52.png` | no design screen |
+| /people → No people yet | `shots/branch-peoplescreen-141.png` | `shots/dark-branch-peoplescreen-141.png` | isolated duplicate of empty-people |
+| /people → No one matches | `shots/branch-peoplescreen-385.png` | `shots/dark-branch-peoplescreen-385.png` | no design screen |
+| /organization/pipeline → No one in your pipeline yet | `shots/branch-pipelinescreen-110.png` | `shots/dark-branch-pipelinescreen-110.png` | no design screen |
+| /organization/pipeline → No retired person matches | `shots/branch-pipelinescreen-282-search.png` | `shots/dark-branch-pipelinescreen-282-search.png` | no design screen |
+| /organization/pipeline → No one is retired | `shots/branch-pipelinescreen-282.png` | `shots/dark-branch-pipelinescreen-282.png` | no design screen |
+| /organization/pipeline/programs → No programs yet | `shots/branch-programsscreen-24.png` | `shots/dark-branch-programsscreen-24.png` | no design screen |
+| /my-residency/reading/[`readingId`] → This reading isn’t available | `shots/branch-residentreadingscreen-17.png` | `shots/dark-branch-residentreadingscreen-17.png` | no design screen |
+| /ministries/[`teamId`] → Responsibilities → archived → No responsibilities yet | `shots/branch-responsibilities-374-archived.png` | `shots/dark-branch-responsibilities-374-archived.png` | no design screen |
+| /ministries/[`teamId`] → Responsibilities → declined → No responsibilities yet | `shots/branch-responsibilities-374-declined.png` | `shots/dark-branch-responsibilities-374-declined.png` | no design screen |
+| /ministries/[`teamId`] → Responsibilities → active → No responsibilities yet | `shots/branch-responsibilities-374.png` | `shots/dark-branch-responsibilities-374.png` | no design screen |
+| /organization/reviews → Nothing sent to you yet | `shots/branch-reviewscreens-55.png` | `shots/dark-branch-reviewscreens-55.png` | no design screen |
+| /meetings/[`meetingId`] → This meeting is not here | `shots/branch-routes-125.png` | `shots/dark-branch-routes-125.png` | no design screen |
+| /people/[`personId`] → This person is not here | `shots/branch-routes-134.png` | `shots/dark-branch-routes-134.png` | no design screen |
+| /assessment-review → Nothing is held | `shots/branch-routes-62.png` | `shots/dark-branch-routes-62.png` | no design screen |
+| /ministries/[`teamId`] → This ministry is not here | `shots/branch-routes-83.png` | `shots/dark-branch-routes-83.png` | no design screen |
+| /documents → Nothing saved for your church yet. | `shots/branch-saved-58.png` | `shots/dark-branch-saved-58.png` | no design screen |
+| /documents → Saved documents did not load | `shots/branch-saved-76.png` | `shots/dark-branch-saved-76.png` | no design screen |
+| /documents → Nothing saved for your church yet. | `shots/branch-saved-89.png` | `shots/dark-branch-saved-89.png` | no design screen |
+| /documents/church/[`documentId`] → No saved exports yet | `shots/branch-savedexports-39.png` | `shots/dark-branch-savedexports-39.png` | no design screen |
+| /wiki → No articles yet | `shots/branch-screen-395.png` | `shots/dark-branch-screen-395.png` | no design screen |
+| /network → No church plants are linked yet | `shots/branch-screens-222.png` | `shots/dark-branch-screens-222.png` | no design screen |
+| /network/sending-churches → No sending churches are linked yet | `shots/branch-screens-844.png` | `shots/dark-branch-screens-844.png` | no design screen |
+| /network/sending-churches/[`churchId`] → No shared church plants yet | `shots/branch-screens-868.png` | `shots/dark-branch-screens-868.png` | no design screen |
+| /design/access/staff-notes → No staff notes yet | `shots/branch-staffnotes-143.png` | `shots/dark-branch-staffnotes-143.png` | no design screen |
+| /tasks → No tasks match | `shots/branch-tasksscreen-1307.png` | `shots/dark-branch-tasksscreen-1307.png` | no design screen |
+| /tasks → Nothing on your list | `shots/branch-tasksscreen-1326.png` | `shots/dark-branch-tasksscreen-1326.png` | no design screen |
+| /tasks → No open tasks | `shots/branch-tasksscreen-1343.png` | `shots/dark-branch-tasksscreen-1343.png` | no design screen |
+| /ministries/[`teamId`] → archived → No one serves while it is archived | `shots/branch-teamscreen-1019-archived.png` | `shots/dark-branch-teamscreen-1019-archived.png` | no design screen |
+| /ministries/[`teamId`] → No one serves here yet | `shots/branch-teamscreen-1019.png` | `shots/dark-branch-teamscreen-1019.png` | no design screen |
+| /ministries/[`teamId`] → No roles yet | `shots/branch-teamscreen-869.png` | `shots/dark-branch-teamscreen-869.png` | no design screen |
+| /ministries → No ministries yet | `shots/branch-teamsscreen-160.png` | `shots/dark-branch-teamsscreen-160.png` | no design screen |
+| /ministries → Every ministry is archived | `shots/branch-teamsscreen-227.png` | `shots/dark-branch-teamsscreen-227.png` | no design screen |
+| /communication → Templates → No templates yet | `shots/branch-templates-77.png` | `shots/dark-branch-templates-77.png` | no design screen |
+| /ministries/[`teamId`] → Training → No training programs yet | `shots/branch-trainingtab-344.png` | `shots/dark-branch-trainingtab-344.png` | no design screen |
+| /feedback/triage → No feedback matches | `shots/branch-triage-148.png` | `shots/dark-branch-triage-148.png` | no design screen |
+| /meetings → Places → No places match | `shots/branch-venuessheet-174-search.png` | `shots/dark-branch-venuessheet-174-search.png` | no design screen |
+| /meetings → Places → No places yet | `shots/branch-venuessheet-174.png` | `shots/dark-branch-venuessheet-174.png` | no design screen |
+| brand-file-error | `shots/brand-file-error.png` | `shots/dark-brand-file-error.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Cancel replacement after delay → notice now says sent | `shots/change-email-cancel-delay.png` | `shots/dark-change-email-cancel-delay.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Cancel replacement after sent → sent notice returns | `shots/change-email-cancel.png` | `shots/dark-change-email-cancel.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Retry → delayed notice with 24-hour limit | `shots/change-email-delayed.png` | `shots/dark-change-email-delayed.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Dismiss restored notice after delay → Change returns | `shots/change-email-dismiss-delay.png` | `shots/dark-change-email-dismiss-delay.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Dismiss restored sent notice → Change returns | `shots/change-email-dismiss.png` | `shots/dark-change-email-dismiss.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Malformed address without @ → Chrome validation bubble | `shots/change-email-format.png` | `shots/dark-change-email-format.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Empty input → inline full address error | `shots/change-email-invalid.png` | `shots/dark-change-email-invalid.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Retry → lose reply → replacement link guidance | `shots/change-email-lost.png` | `shots/dark-change-email-lost.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Retry → access denied | `shots/change-email-refused.png` | `shots/dark-change-email-refused.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Delayed notice → Use a different address | `shots/change-email-replace-delay.png` | `shots/dark-change-email-replace-delay.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Sent notice → Use a different address | `shots/change-email-replace.png` | `shots/dark-change-email-replace.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Different valid address → hold reply → spinner and disabled Cancel | `shots/change-email-sending.png` | `shots/dark-change-email-sending.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → New request → sent notice with 24-hour limit | `shots/change-email-sent.png` | `shots/dark-change-email-sent.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Release temporary refusal → three links per hour warning | `shots/change-email-temporary.png` | `shots/dark-change-email-temporary.png` | no design screen |
+| Owner → /settings/account → Change beside Email → Send link → Current address → already yours | `shots/change-email-unchanged.png` | `shots/dark-change-email-unchanged.png` | no design screen |
+| church-dirty | `shots/church-dirty.png` | `shots/dark-church-dirty.png` | ref-church |
+| church-discard | `shots/church-discard.png` | `shots/dark-church-discard.png` | supplement |
+| church-done-late | `shots/church-done-late.png` | `shots/dark-church-done-late.png` | no design screen |
+| church-done | `shots/church-done.png` | `shots/dark-church-done.png` | no design screen |
+| church-off | `shots/church-off.png` | `shots/dark-church-off.png` | no design screen |
+| church-open | `shots/church-open.png` | `shots/dark-church-open.png` | `ref-mobile2` |
+| church-restore-late | `shots/church-restore-late.png` | `shots/dark-church-restore-late.png` | no design screen |
+| church-restore | `shots/church-restore.png` | `shots/dark-church-restore.png` | no design screen |
+| church-start | `shots/church-start.png` | `shots/dark-church-start.png` | no design screen |
+| church-unavailable | `shots/church-unavailable.png` | `shots/dark-church-unavailable.png` | no design screen |
+| church-undo | `shots/church-undo.png` | `shots/dark-church-undo.png` | no design screen |
+| code-access | `shots/code-access.png` | `shots/dark-code-access.png` | no design screen |
+| /documents/church/archived → Restore "Vision meeting"? | `shots/confirm-archivedlibrary-126-file.png` | `shots/dark-confirm-archivedlibrary-126-file.png` | no design screen |
+| /documents/church/archived → Restore "Vision meeting"? | `shots/confirm-archivedlibrary-126.png` | `shots/dark-confirm-archivedlibrary-126.png` | no design screen |
+| /settings/brand → Remove the logo? | `shots/confirm-assetsgroup-68.png` | `shots/dark-confirm-assetsgroup-68.png` | no design screen |
+| /settings/brand → Reset the brand kit? | `shots/confirm-brandsection-254.png` | `shots/dark-confirm-brandsection-254.png` | no design screen |
+| /documents/church/[`documentId`] → Archive "Vision meeting"? | `shots/confirm-churchdocumentscreen-177.png` | `shots/dark-confirm-churchdocumentscreen-177.png` | no design screen |
+| /documents/church/[`documentId`] → Delete "Vision meeting"? | `shots/confirm-churchdocumentscreen-194.png` | `shots/dark-confirm-churchdocumentscreen-194.png` | no design screen |
+| /documents/church/[`documentId`] → Delete all content? | `shots/confirm-churcheditor-242.png` | `shots/dark-confirm-churcheditor-242.png` | no design screen |
+| /documents/church → Delete the template "Vision meeting"? | `shots/confirm-churchlibrary-455.png` | `shots/dark-confirm-churchlibrary-455.png` | no design screen |
+| /early-access → Revoke this invitation? | `shots/confirm-coderow-66-invitation.png` | `shots/dark-confirm-coderow-66-invitation.png` | no design screen |
+| /settings/sharing → Revoke this code? | `shots/confirm-coderow-66.png` | `shots/dark-confirm-coderow-66.png` | no design screen |
+| /communication → Leave without saving? | `shots/confirm-compose-396.png` | `shots/dark-confirm-compose-396.png` | no design screen |
+| /communication → Delete this draft? | `shots/confirm-compose-559.png` | `shots/dark-confirm-compose-559.png` | no design screen |
+| /communication → Schedule for Sat Jan 2 · 8:00 AM CT? | `shots/confirm-compose-597-schedule.png` | `shots/dark-confirm-compose-597-schedule.png` | no design screen |
+| /communication → Send to 3 people now? | `shots/confirm-compose-597.png` | `shots/dark-confirm-compose-597.png` | no design screen |
+| /settings/sharing → Withdraw the invitation to Maria Lopez? | `shots/confirm-connections-592.png` | `shots/dark-confirm-connections-592.png` | no design screen |
+| /settings/account → Delete your account? | `shots/confirm-deletiondialogs-227.png` | `shots/dark-confirm-deletiondialogs-227.png` | no design screen |
+| /wiki/[...slug]/edit → Review and publish → Publish this article? | `shots/confirm-editor-425.png` | `shots/dark-confirm-editor-425.png` | ref-publish |
+| /wiki/[...slug]/edit → Hide this source → Hide this source? | `shots/confirm-editor-437.png` | `shots/dark-confirm-editor-437.png` | ref-hide |
+| confirm-email | `shots/confirm-email.png` | `shots/dark-confirm-email.png` | no design screen |
+| confirm-expired | `shots/confirm-expired.png` | `shots/dark-confirm-expired.png` | no design screen |
+| /meetings/[`meetingId`] → Guest actions → Remove Maria Lopez? | `shots/confirm-guestlist-677.png` | `shots/dark-confirm-guestlist-677.png` | no design screen |
+| /communication → Cancel the scheduled email? | `shots/confirm-historypanel-1007.png` | `shots/dark-confirm-historypanel-1007.png` | no design screen |
+| /communication → Save a follow-up for people who did not open it? | `shots/confirm-historypanel-946.png` | `shots/dark-confirm-historypanel-946.png` | no design screen |
+| /communication → Send this email now? | `shots/confirm-historypanel-982.png` | `shots/dark-confirm-historypanel-982.png` | no design screen |
+| /people/[`personId`] → Remove Maria Lopez as Mia's contact? | `shots/confirm-householdcard-327.png` | `shots/dark-confirm-householdcard-327.png` | no design screen |
+| confirm-invalid | `shots/confirm-invalid.png` | `shots/dark-confirm-invalid.png` | no design screen |
+| /connections/respond → Decline this request? | `shots/confirm-invitationresponse-187.png` | `shots/dark-confirm-invitationresponse-187.png` | no design screen |
+| /invitation → Decline this invitation? | `shots/confirm-invitationscreen-888.png` | `shots/dark-confirm-invitationscreen-888.png` | no design screen |
+| /people/[`personId`] → Delete Guest? | `shots/confirm-managetagsdialog-251.png` | `shots/dark-confirm-managetagsdialog-251.png` | no design screen |
+| /documents/written/[`documentId`] → Archive this document? | `shots/confirm-nativeeditor-346.png` | `shots/dark-confirm-nativeeditor-346.png` | no design screen |
+| /wiki/new → Publish to your church plants? | `shots/confirm-original-214.png` | `shots/dark-confirm-original-214.png` | ref-publish |
+| /people/[`personId`] → Discard your changes? | `shots/confirm-persondialogs-309.png` | `shots/dark-confirm-persondialogs-309.png` | no design screen |
+| /people/[`personId`] → Restore Maria Lopez? | `shots/confirm-persondialogs-585.png` | `shots/dark-confirm-persondialogs-585.png` | no design screen |
+| /organization/pipeline/[`personId`] → Restore Maria Lopez? | `shots/confirm-personrecord-212-restore.png` | `shots/dark-confirm-personrecord-212-restore.png` | no design screen |
+| /organization/pipeline/[`personId`] → Retire Maria Lopez? | `shots/confirm-personrecord-212.png` | `shots/dark-confirm-personrecord-212.png` | no design screen |
+| /organization/pipeline/[`personId`] → Remove this note? | `shots/confirm-personrecord-611.png` | `shots/dark-confirm-personrecord-611.png` | no design screen |
+| /organization/pipeline/programs/[`programId`] → Publish Version 4? | `shots/confirm-programscreen-89.png` | `shots/dark-confirm-programscreen-89.png` | no design screen |
+| /intelligence/journey → Retract the worship leader? | `shots/confirm-readinesssection-166.png` | `shots/dark-confirm-readinesssection-166.png` | no design screen |
+| /settings/sharing → Decline this request? | `shots/confirm-received-145.png` | `shots/dark-confirm-received-145.png` | no design screen |
+| /settings/sharing → Leave the residency at Grace Fellowship? | `shots/confirm-residency-289.png` | `shots/dark-confirm-residency-289.png` | no design screen |
+| /organization/pipeline/[`personId`] → Revoke this invitation? | `shots/confirm-residencylink-135.png` | `shots/dark-confirm-residencylink-135.png` | no design screen |
+| /ministries/[`teamId`] → Responsibilities → active → Delete this responsibility? | `shots/confirm-responsibilities-420.png` | `shots/dark-confirm-responsibilities-420.png` | no design screen |
+| /ministries/[`teamId`] → Responsibilities → active → Decline Playbook lines? | `shots/confirm-responsibilities-569.png` | `shots/dark-confirm-responsibilities-569.png` | no design screen |
+| /documents/church/[`documentId`] → Delete the saved PDF? | `shots/confirm-savedexports-99.png` | `shots/dark-confirm-savedexports-99.png` | no design screen |
+| /settings/seats → Discard unsaved changes? | `shots/confirm-seatsscreen-425.png` | `shots/dark-confirm-seatsscreen-425.png` | no design screen |
+| /settings/seats → Revoke this invitation? | `shots/confirm-seatsscreen-815.png` | `shots/dark-confirm-seatsscreen-815.png` | no design screen |
+| /organization/pipeline/[`personId`] → Withdraw from Maria Lopez? | `shots/confirm-sendforreview-174.png` | `shots/dark-confirm-sendforreview-174.png` | no design screen |
+| /settings/church → Discard unsaved changes? | `shots/confirm-settingsdialog-247.png` | `shots/dark-confirm-settingsdialog-247.png` | no design screen |
+| /tasks → Delete “Call Maria”? | `shots/confirm-tasksscreen-1004.png` | `shots/dark-confirm-tasksscreen-1004.png` | no design screen |
+| /ministries/[`teamId`] → Remove Maria Lopez from Worship? | `shots/confirm-teamscreen-657-leave.png` | `shots/dark-confirm-teamscreen-657-leave.png` | no design screen |
+| /ministries/[`teamId`] → Retire the role Leader? | `shots/confirm-teamscreen-657-retire.png` | `shots/dark-confirm-teamscreen-657-retire.png` | no design screen |
+| /ministries/[`teamId`] → Archive Worship? | `shots/confirm-teamscreen-657.png` | `shots/dark-confirm-teamscreen-657.png` | no design screen |
+| /communication → Templates → Archive this template? | `shots/confirm-templates-374-archive.png` | `shots/dark-confirm-templates-374-archive.png` | no design screen |
+| /communication → Templates → Delete this template? | `shots/confirm-templates-374.png` | `shots/dark-confirm-templates-374.png` | no design screen |
+| /documents/church/[`documentId`] → Archive "Vision meeting"? | `shots/confirm-uploadedfilescreen-46.png` | `shots/dark-confirm-uploadedfilescreen-46.png` | no design screen |
+| /documents/church/[`documentId`] → Delete "Vision meeting"? | `shots/confirm-uploadedfilescreen-60.png` | `shots/dark-confirm-uploadedfilescreen-60.png` | no design screen |
+| confirm-valid | `shots/confirm-valid.png` | `shots/dark-confirm-valid.png` | no design screen |
+| /meetings → Places → Archive The Reyes home? | `shots/confirm-venuessheet-321.png` | `shots/dark-confirm-venuessheet-321.png` | no design screen |
+| connect-connected | `shots/connect-connected.png` | `shots/dark-connect-connected.png` | no design screen |
+| connect-decline | `shots/connect-decline.png` | `shots/dark-connect-decline.png` | no design screen |
+| connect-none | `shots/connect-none.png` | `shots/dark-connect-none.png` | no design screen |
+| connect-offline-once | `shots/connect-offline-once.png` | `shots/dark-connect-offline-once.png` | no design screen |
+| connect-refused | `shots/connect-refused.png` | `shots/dark-connect-refused.png` | no design screen |
+| connect-result-connected | `shots/connect-result-connected.png` | `shots/dark-connect-result-connected.png` | no design screen |
+| connect-result-decline | `shots/connect-result-decline.png` | `shots/dark-connect-result-decline.png` | no design screen |
+| connect-result-offline-once | `shots/connect-result-offline-once.png` | `shots/dark-connect-result-offline-once.png` | no design screen |
+| connect-result-refused | `shots/connect-result-refused.png` | `shots/dark-connect-result-refused.png` | no design screen |
+| connections-respond | `shots/connections-respond.png` | `shots/dark-connections-respond.png` | no design screen |
+| control-command | `shots/control-command.png` | `shots/dark-control-command.png` | ref-overlays |
+| control-hide | `shots/control-hide.png` | `shots/dark-control-hide.png` | ref-hide |
+| control-more | `shots/control-more.png` | `shots/dark-control-more.png` | ref-overlays |
+| control-move | `shots/control-move.png` | `shots/dark-control-move.png` | ref-overlays |
+| control-open | `shots/control-open.png` | `shots/dark-control-open.png` | supplement |
+| control-plaindialog | `shots/control-plaindialog.png` | `shots/dark-control-plaindialog.png` | supplement |
+| control-plainpopover | `shots/control-plainpopover.png` | `shots/dark-control-plainpopover.png` | supplement |
+| control-success | `shots/control-success.png` | `shots/dark-control-success.png` | ref-overlays |
+| control-who | `shots/control-who.png` | `shots/dark-control-who.png` | supplement |
+| date-open | `shots/date-open.png` | `shots/dark-date-open.png` | no design screen |
+| Owner → Settings → Notifications → scroll to Church email to you → Opted out and bounced | `shots/delivery-both.png` | `shots/dark-delivery-both.png` | ref-notifications |
+| Owner → Settings → Notifications → scroll to Church email to you → Read in progress | `shots/delivery-checking.png` | `shots/dark-delivery-checking.png` | no design screen |
+| Owner → Settings → Notifications → scroll to Church email to you → Submit with stale paused state → zero changes → already clear | `shots/delivery-clear.png` | `shots/dark-delivery-clear.png` | no design screen |
+| Owner → Settings → Notifications → scroll to Church email to you → Read fails → Try again | `shots/delivery-error.png` | `shots/dark-delivery-error.png` | no design screen |
+| Owner → Settings → Notifications → scroll to Church email to you → Lose reply → restore error | `shots/delivery-failed.png` | `shots/dark-delivery-failed.png` | ref-notifications |
+| Owner → Settings → Notifications → scroll to Church email to you → Enter a reason after validation | `shots/delivery-filled.png` | `shots/dark-delivery-filled.png` | ref-notifications |
+| Owner → Settings → Notifications → scroll to Church email to you → Turn church email back on with empty Reason | `shots/delivery-invalid.png` | `shots/dark-delivery-invalid.png` | ref-notifications |
+| Owner → Settings → Notifications → scroll to Church email to you → Opted out without bounce | `shots/delivery-opt.png` | `shots/dark-delivery-opt.png` | ref-notifications |
+| Owner → Settings → Notifications → scroll to Church email to you → Try again → bounce reported | `shots/delivery-paused.png` | `shots/dark-delivery-paused.png` | ref-notifications |
+| Owner → Settings → Notifications → scroll to Church email to you → Submit reason → restoration pending | `shots/delivery-pending.png` | `shots/dark-delivery-pending.png` | ref-notifications |
+| Owner → Settings → Notifications → scroll to Church email to you → Retry → one suppression cleared → reread delivery on | `shots/delivery-restored.png` | `shots/dark-delivery-restored.png` | no design screen |
+| design-controls | `shots/design-controls.png` | `shots/dark-design-controls.png` | ref-components |
+| design-foundations | `shots/design-foundations.png` | `shots/dark-design-foundations.png` | ref-foundations |
+| detail-meeting | `shots/detail-meeting.png` | `shots/dark-detail-meeting.png` | no design screen |
+| detail-person | `shots/detail-person.png` | `shots/dark-detail-person.png` | no design screen |
+| detail-team | `shots/detail-team.png` | `shots/dark-detail-team.png` | no design screen |
+| dialog-org | `shots/dialog-org.png` | `shots/dark-dialog-org.png` | no design screen |
+| dialog-personal | `shots/dialog-personal.png` | `shots/dark-dialog-personal.png` | no design screen |
+| dialog-plant | `shots/dialog-plant.png` | `shots/dark-dialog-plant.png` | no design screen |
+| dialog-sessions | `shots/dialog-sessions.png` | `shots/dark-dialog-sessions.png` | no design screen |
+| dirty-conflict | `shots/dirty-conflict.png` | `shots/dark-dirty-conflict.png` | supplement |
+| dirty-offline | `shots/dirty-offline.png` | `shots/dark-dirty-offline.png` | supplement |
+| dirty-temporary | `shots/dirty-temporary.png` | `shots/dark-dirty-temporary.png` | supplement |
+| email-preferences-bad | `shots/email-preferences-bad.png` | `shots/dark-email-preferences-bad.png` | no design screen |
+| email-preferences-church-bad | `shots/email-preferences-church-bad.png` | `shots/dark-email-preferences-church-bad.png` | no design screen |
+| email-preferences-done-late | `shots/email-preferences-done-late.png` | `shots/dark-email-preferences-done-late.png` | no design screen |
+| email-preferences-done | `shots/email-preferences-done.png` | `shots/dark-email-preferences-done.png` | no design screen |
+| email-preferences-expired | `shots/email-preferences-expired.png` | `shots/dark-email-preferences-expired.png` | no design screen |
+| email-preferences-off | `shots/email-preferences-off.png` | `shots/dark-email-preferences-off.png` | no design screen |
+| email-preferences-open | `shots/email-preferences-open.png` | `shots/dark-email-preferences-open.png` | no design screen |
+| email-preferences-restore | `shots/email-preferences-restore.png` | `shots/dark-email-preferences-restore.png` | no design screen |
+| email-preferences-start | `shots/email-preferences-start.png` | `shots/dark-email-preferences-start.png` | no design screen |
+| email-preferences-unavailable | `shots/email-preferences-unavailable.png` | `shots/dark-email-preferences-unavailable.png` | no design screen |
+| `hopeEmpty` → communication (seed context) | `shots/empty-communication.png` | `shots/dark-empty-communication.png` | supplement |
+| `hopeEmpty` → documents-church-archived (seed context) | `shots/empty-documents-church-archived.png` | `shots/dark-empty-documents-church-archived.png` | supplement |
+| `hopeEmpty` → documents (seed context) | `shots/empty-documents.png` | `shots/dark-empty-documents.png` | supplement |
+| `hopeEmpty` → meetings (seed context) | `shots/empty-meetings.png` | `shots/dark-empty-meetings.png` | supplement |
+| `hopeEmpty` → ministries (seed context) | `shots/empty-ministries.png` | `shots/dark-empty-ministries.png` | supplement |
+| `hopeEmpty` → notifications (seed context) | `shots/empty-notifications.png` | `shots/dark-empty-notifications.png` | supplement |
+| `hopeEmpty` → overview (seed context) | `shots/empty-overview.png` | `shots/dark-empty-overview.png` | ref-empty-overview |
+| `hopeEmpty` → people-duplicates (seed context) | `shots/empty-people-duplicates.png` | `shots/dark-empty-people-duplicates.png` | supplement |
+| `hopeEmpty` → people (seed context) | `shots/empty-people.png` | `shots/dark-empty-people.png` | ref-empty-people |
+| `hopeEmpty` → /settings/seats | `shots/empty-settings-seats.png` | `shots/dark-empty-settings-seats.png` | ref-seats |
+| `hopeEmpty` → /settings/sharing | `shots/empty-settings-sharing.png` | `shots/dark-empty-settings-sharing.png` | ref-sharing |
+| `hopeEmpty` → tasks-follow-ups (seed context) | `shots/empty-tasks-follow-ups.png` | `shots/dark-empty-tasks-follow-ups.png` | supplement |
+| `hopeEmpty` → tasks (seed context) | `shots/empty-tasks.png` | `shots/dark-empty-tasks.png` | supplement |
+| entry-account-dirty | `shots/entry-account-dirty.png` | `shots/dark-entry-account-dirty.png` | ref-account |
+| Owner → Overview → Settings → Your account → edit Name → scroll pane to end | `shots/entry-account-lower-dirty.png` | `shots/dark-entry-account-lower-dirty.png` | ref-account continuation |
+| Owner → Overview → Settings → Your account → scroll pane to end | `shots/entry-account-lower.png` | `shots/dark-entry-account-lower.png` | ref-account continuation |
+| entry-account | `shots/entry-account.png` | `shots/dark-entry-account.png` | ref-account |
+| entry-brand | `shots/entry-brand.png` | `shots/dark-entry-brand.png` | supplement |
+| entry-church-dirty | `shots/entry-church-dirty.png` | `shots/dark-entry-church-dirty.png` | ref-church |
+| entry-church | `shots/entry-church.png` | `shots/dark-entry-church.png` | ref-church |
+| entry-notifications | `shots/entry-notifications.png` | `shots/dark-entry-notifications.png` | ref-notifications |
+| entry-organization | `shots/entry-organization.png` | `shots/dark-entry-organization.png` | supplement |
+| entry-wiki | `shots/entry-wiki.png` | `shots/dark-entry-wiki.png` | supplement |
+| Owner → Overview → Send feedback → Context read denies access | `shots/feedback-access_denied.png` | `shots/dark-feedback-access_denied.png` | no design screen |
+| Owner → Overview → Send feedback → Choose Something broke | `shots/feedback-bug.png` | `shots/dark-feedback-bug.png` | ref-fb-bug |
+| Owner → Overview → Send feedback → Choose Idea → expand Sent with your feedback | `shots/feedback-details.png` | `shots/dark-feedback-details.png` | ref-details |
+| Owner → Overview → Send feedback → Context read requires email confirmation | `shots/feedback-email_unconfirmed.png` | `shots/dark-feedback-email_unconfirmed.png` | no design screen |
+| Owner → Overview → Send feedback → Choose Idea | `shots/feedback-idea.png` | `shots/dark-feedback-idea.png` | ref-idea |
+| Owner → Overview → Send feedback → Send → input refused | `shots/feedback-invalid_input.png` | `shots/dark-feedback-invalid_input.png` | no design screen |
+| Owner → Overview → Send feedback → Enter 5,001 characters | `shots/feedback-limit.png` | `shots/dark-feedback-limit.png` | no design screen |
+| Owner → Overview → Send feedback → Send → interrupt request | `shots/feedback-lost.png` | `shots/dark-feedback-lost.png` | no design screen |
+| Owner → Overview → Send feedback → Confirmation → Send more | `shots/feedback-more.png` | `shots/dark-feedback-more.png` | ref-more |
+| Owner → Overview → Send feedback → Choose Other | `shots/feedback-other.png` | `shots/dark-feedback-other.png` | ref-fb-other |
+| Owner → Overview → Send feedback → Choose Question | `shots/feedback-question.png` | `shots/dark-feedback-question.png` | ref-fb-question |
+| Owner → Overview → Send feedback → Enter 34 characters under Idea | `shots/feedback-ready.png` | `shots/dark-feedback-ready.png` | ref-ready |
+| Owner → Overview → Send feedback → Enter text without choosing a category → Send | `shots/feedback-required.png` | `shots/dark-feedback-required.png` | no design screen |
+| Owner → Overview → Send feedback → Retry → pending | `shots/feedback-sending.png` | `shots/dark-feedback-sending.png` | no design screen |
+| Owner → Overview → Send feedback → Open after session expires | `shots/feedback-signed_out.png` | `shots/dark-feedback-signed_out.png` | no design screen |
+| Owner → Overview → Send feedback → Retry succeeds → confirmation | `shots/feedback-thanks.png` | `shots/dark-feedback-thanks.png` | ref-thanks |
+| Owner → Overview → Send feedback → Send → service unavailable | `shots/feedback-unavailable.png` | `shots/dark-feedback-unavailable.png` | no design screen |
+| fixture-documents | `shots/fixture-documents.png` | `shots/dark-fixture-documents.png` | no design screen |
+| fixture-frame | `shots/fixture-frame.png` | `shots/dark-fixture-frame.png` | ref-overview-error |
+| fixture-global | `shots/fixture-global.png` | `shots/dark-fixture-global.png` | no design screen |
+| fixture-meetings | `shots/fixture-meetings.png` | `shots/dark-fixture-meetings.png` | no design screen |
+| fixture-ministries | `shots/fixture-ministries.png` | `shots/dark-fixture-ministries.png` | no design screen |
+| fixture-naming-network | `shots/fixture-naming-network.png` | `shots/dark-fixture-naming-network.png` | no design screen |
+| fixture-naming-sending_church | `shots/fixture-naming-sending_church.png` | `shots/dark-fixture-naming-sending_church.png` | no design screen |
+| fixture-offer-church | `shots/fixture-offer-church.png` | `shots/dark-fixture-offer-church.png` | no design screen |
+| fixture-offer-discovery | `shots/fixture-offer-discovery.png` | `shots/dark-fixture-offer-discovery.png` | no design screen |
+| fixture-oload | `shots/fixture-oload.png` | `shots/dark-fixture-oload.png` | ref-overview-loading |
+| fixture-olock | `shots/fixture-olock.png` | `shots/dark-fixture-olock.png` | ref-overview-noaccess |
+| fixture-org-cancelled | `shots/fixture-org-cancelled.png` | `shots/dark-fixture-org-cancelled.png` | no design screen |
+| fixture-org-late | `shots/fixture-org-late.png` | `shots/dark-fixture-org-late.png` | no design screen |
+| fixture-org-pending_deletion | `shots/fixture-org-pending_deletion.png` | `shots/dark-fixture-org-pending_deletion.png` | no design screen |
+| fixture-org-purged | `shots/fixture-org-purged.png` | `shots/dark-fixture-org-purged.png` | no design screen |
+| fixture-org-purging | `shots/fixture-org-purging.png` | `shots/dark-fixture-org-purging.png` | no design screen |
+| fixture-people | `shots/fixture-people.png` | `shots/dark-fixture-people.png` | ref-people-error |
+| fixture-pload | `shots/fixture-pload.png` | `shots/dark-fixture-pload.png` | ref-people-loading |
+| fixture-plock | `shots/fixture-plock.png` | `shots/dark-fixture-plock.png` | ref-people-noaccess |
+| fixture-root | `shots/fixture-root.png` | `shots/dark-fixture-root.png` | no design screen |
+| flow-accept | `shots/flow-accept.png` | `shots/dark-flow-accept.png` | no design screen |
+| flow-after-accept | `shots/flow-after-accept.png` | `shots/dark-flow-after-accept.png` | no design screen |
+| flow-after-reject | `shots/flow-after-reject.png` | `shots/dark-flow-after-reject.png` | no design screen |
+| seat acceptance replay, joined | `shots/flow-after-wrong.png` | `shots/dark-flow-after-wrong.png` | no design screen |
+| flow-link | `shots/flow-link.png` | `shots/dark-flow-link.png` | no design screen |
+| flow-reject | `shots/flow-reject.png` | `shots/dark-flow-reject.png` | no design screen |
+| flow-resident-signedout | `shots/flow-resident-signedout.png` | `shots/dark-flow-resident-signedout.png` | no design screen |
+| flow-resident | `shots/flow-resident.png` | `shots/dark-flow-resident.png` | no design screen |
+| seat acceptance replay | `shots/flow-wrong.png` | `shots/dark-flow-wrong.png` | no design screen |
+| focus-checkbox | `shots/focus-checkbox.png` | `shots/dark-focus-checkbox.png` | supplement |
+| focus-email | `shots/focus-email.png` | `shots/dark-focus-email.png` | ref-inputs |
+| focus-note | `shots/focus-note.png` | `shots/dark-focus-note.png` | supplement |
+| focus-radio | `shots/focus-radio.png` | `shots/dark-focus-radio.png` | supplement |
+| focus-search | `shots/focus-search.png` | `shots/dark-focus-search.png` | supplement |
+| focus-select | `shots/focus-select.png` | `shots/dark-focus-select.png` | supplement |
+| focus-switch | `shots/focus-switch.png` | `shots/dark-focus-switch.png` | supplement |
+| focus-tel | `shots/focus-tel.png` | `shots/dark-focus-tel.png` | supplement |
+| focus-text | `shots/focus-text.png` | `shots/dark-focus-text.png` | supplement |
+| hover-checkbox | `shots/hover-checkbox.png` | `shots/dark-hover-checkbox.png` | supplement |
+| hover-email | `shots/hover-email.png` | `shots/dark-hover-email.png` | supplement |
+| hover-note | `shots/hover-note.png` | `shots/dark-hover-note.png` | supplement |
+| hover-radio | `shots/hover-radio.png` | `shots/dark-hover-radio.png` | supplement |
+| hover-search | `shots/hover-search.png` | `shots/dark-hover-search.png` | supplement |
+| hover-select | `shots/hover-select.png` | `shots/dark-hover-select.png` | supplement |
+| hover-switch | `shots/hover-switch.png` | `shots/dark-hover-switch.png` | supplement |
+| hover-tel | `shots/hover-tel.png` | `shots/dark-hover-tel.png` | supplement |
+| hover-text | `shots/hover-text.png` | `shots/dark-hover-text.png` | supplement |
+| import-file-error | `shots/import-file-error.png` | `shots/dark-import-file-error.png` | no design screen |
+| invitation-offer | `shots/invitation-offer.png` | `shots/dark-invitation-offer.png` | no design screen |
+| invitation | `shots/invitation.png` | `shots/dark-invitation.png` | no design screen |
+| invite-expired | `shots/invite-expired.png` | `shots/dark-invite-expired.png` | no design screen |
+| invite-linked | `shots/invite-linked.png` | `shots/dark-invite-linked.png` | no design screen |
+| invite-login | `shots/invite-login.png` | `shots/dark-invite-login.png` | ref-signin |
+| invite-other_account | `shots/invite-other_account.png` | `shots/dark-invite-other_account.png` | no design screen |
+| invite-pending_domain | `shots/invite-pending_domain.png` | `shots/dark-invite-pending_domain.png` | no design screen |
+| invite-recipient | `shots/invite-recipient.png` | `shots/dark-invite-recipient.png` | no design screen |
+| invite-seated | `shots/invite-seated.png` | `shots/dark-invite-seated.png` | no design screen |
+| invite-signed_out | `shots/invite-signed_out.png` | `shots/dark-invite-signed_out.png` | `ref-mobile2` |
+| invite-unavailable | `shots/invite-unavailable.png` | `shots/dark-invite-unavailable.png` | no design screen |
+| join-bad | `shots/join-bad.png` | `shots/dark-join-bad.png` | no design screen |
+| join-early_access | `shots/join-early_access.png` | `shots/dark-join-early_access.png` | no design screen |
+| join-organization | `shots/join-organization.png` | `shots/dark-join-organization.png` | no design screen |
+| join-rate_limited | `shots/join-rate_limited.png` | `shots/dark-join-rate_limited.png` | no design screen |
+| launch-move | `shots/launch-move.png` | `shots/dark-launch-move.png` | no design screen |
+| launch-postpone | `shots/launch-postpone.png` | `shots/dark-launch-postpone.png` | no design screen |
+| `mail0` | `shots/mail0.png` | — | `ref-mail0` |
+| `mail1` | `shots/mail1.png` | — | `ref-mail1` |
+| `mail2` | `shots/mail2.png` | — | `ref-mail2` |
+| `mail3` | `shots/mail3.png` | — | `ref-mail3` |
+| `mail4` | `shots/mail4.png` | — | `ref-mail4` |
+| member-settings-church | `shots/member-settings-church.png` | `shots/dark-member-settings-church.png` | no design screen |
+| member-settings-seats | `shots/member-settings-seats.png` | `shots/dark-member-settings-seats.png` | no design screen |
+| member-settings-sharing | `shots/member-settings-sharing.png` | `shots/dark-member-settings-sharing.png` | ref-sharing |
+| member-settings | `shots/member-settings.png` | `shots/dark-member-settings.png` | ref-notifications |
+| owner → /communication → Templates | `shots/nested-communication-templates.png` | `shots/dark-nested-communication-templates.png` | no design screen |
+| owner → /communication → Your address | `shots/nested-communication-your-address.png` | `shots/dark-nested-communication-your-address.png` | no design screen |
+| owner → /intelligence/journey → Change phase | `shots/nested-intelligence-change-phase.png` | `shots/dark-nested-intelligence-change-phase.png` | no design screen |
+| owner → /intelligence/journey → Declare phase | `shots/nested-intelligence-declare-phase.png` | `shots/dark-nested-intelligence-declare-phase.png` | no design screen |
+| owner → /intelligence/journey → Record: Chosen community | `shots/nested-intelligence-record-chosen-community.png` | `shots/dark-nested-intelligence-record-chosen-community.png` | no design screen |
+| owner → /intelligence/journey → Record: Sending relationship | `shots/nested-intelligence-record-sending-relationship.png` | `shots/dark-nested-intelligence-record-sending-relationship.png` | no design screen |
+| owner → /intelligence/journey → Record: Worship leader | `shots/nested-intelligence-record-worship-leader.png` | `shots/dark-nested-intelligence-record-worship-leader.png` | no design screen |
+| owner → /launch → Set goal | `shots/nested-launch-set-goal.png` | `shots/dark-nested-launch-set-goal.png` | no design screen |
+| owner → /launch → Set Launch Sunday | `shots/nested-launch-set-launch-sunday.png` | `shots/dark-nested-launch-set-launch-sunday.png` | no design screen |
+| owner → /launch → Show history | `shots/nested-launch-show-history.png` | `shots/dark-nested-launch-show-history.png` | no design screen |
+| owner → /meetings/[id] → Actions for James Okafor | `shots/nested-meetings-actions-for-james-okafor.png` | `shots/dark-nested-meetings-actions-for-james-okafor.png` | no design screen |
+| owner → /meetings → Places → Add a place | `shots/nested-meetings-add-a-place.png` | `shots/dark-nested-meetings-add-a-place.png` | no design screen |
+| owner → /meetings/[id] → Actions for James Okafor → Change who invited them | `shots/nested-meetings-change-who-invited-them.png` | `shots/dark-nested-meetings-change-who-invited-them.png` | no design screen |
+| owner → /meetings/[id] → More actions → Delete meeting | `shots/nested-meetings-delete-meeting.png` | `shots/dark-nested-meetings-delete-meeting.png` | no design screen |
+| owner → /meetings/[id] → Results → Finalize attendance | `shots/nested-meetings-finalize-attendance.png` | `shots/dark-nested-meetings-finalize-attendance.png` | no design screen |
+| owner → /meetings/[id] → Actions for James Okafor → Record response card | `shots/nested-meetings-record-response-card.png` | `shots/dark-nested-meetings-record-response-card.png` | no design screen |
+| owner → /meetings/[id] → Actions for James Okafor → Remove from guest list | `shots/nested-meetings-remove-from-guest-list.png` | `shots/dark-nested-meetings-remove-from-guest-list.png` | no design screen |
+| owner → /ministries/[id] → Training → Add a program | `shots/nested-ministries-add-a-program.png` | `shots/dark-nested-ministries-add-a-program.png` | no design screen |
+| owner → /ministries/[id] → Appoint leader | `shots/nested-ministries-appoint-leader.png` | `shots/dark-nested-ministries-appoint-leader.png` | no design screen |
+| owner → /ministries/[id] → More actions → Edit details | `shots/nested-ministries-edit-details.png` | `shots/dark-nested-ministries-edit-details.png` | no design screen |
+| owner → /ministries/[id] → Training → Record attendance and serving | `shots/nested-ministries-record-attendance-and-serving.png` | `shots/dark-nested-ministries-record-attendance-and-serving.png` | no design screen |
+| owner → /ministries/[id] → Responsibilities → Responsibility | `shots/nested-ministries-responsibility.png` | `shots/dark-nested-ministries-responsibility.png` | no design screen |
+| owner → /ministries → Set up from templates | `shots/nested-ministries-set-up-from-templates.png` | `shots/dark-nested-ministries-set-up-from-templates.png` | no design screen |
+| owner → /people/[id] → Communication | `shots/nested-people-communication.png` | `shots/dark-nested-people-communication.png` | no design screen |
+| owner → /people/[id] → More actions → Edit a record | `shots/nested-people-edit-a-record.png` | `shots/dark-nested-people-edit-a-record.png` | no design screen |
+| owner → /people → Export CSV | `shots/nested-people-export-csv.png` | `shots/dark-nested-people-export-csv.png` | no design screen |
+| owner → /people/[id] → Add tag → Manage church tags | `shots/nested-people-manage-church-tags.png` | `shots/dark-nested-people-manage-church-tags.png` | no design screen |
+| owner → /people/[id] → More actions → Record adult or child | `shots/nested-people-record-adult-or-child.png` | `shots/dark-nested-people-record-adult-or-child.png` | no design screen |
+| owner → /people/[id] → More actions → Retire person | `shots/nested-people-retire-person.png` | `shots/dark-nested-people-retire-person.png` | no design screen |
+| owner → /settings/church → Choose Region | `shots/nested-settings-choose-region.png` | `shots/dark-nested-settings-choose-region.png` | no design screen |
+| admin → /settings/account → Choose your time zone | `shots/nested-settings-choose-your-time-zone.png` | `shots/dark-nested-settings-choose-your-time-zone.png` | no design screen |
+| network → /settings/sharing → End connection | `shots/nested-settings-end-connection.png` | `shots/dark-nested-settings-end-connection.png` | no design screen |
+| owner → /tasks → Confirm the launch Sunday sound check → Add a step | `shots/nested-tasks-add-a-step.png` | `shots/dark-nested-tasks-add-a-step.png` | no design screen |
+| owner → /tasks → Confirm the launch Sunday sound check → Add a task | `shots/nested-tasks-add-a-task.png` | `shots/dark-nested-tasks-add-a-task.png` | no design screen |
+| owner → /tasks → Confirm the launch Sunday sound check → Change status | `shots/nested-tasks-change-status.png` | `shots/dark-nested-tasks-change-status.png` | no design screen |
+| owner → /tasks → New task → Daniel Reyes (you) | `shots/nested-tasks-daniel-reyes-you.png` | `shots/dark-nested-tasks-daniel-reyes-you.png` | no design screen |
+| owner → /tasks → Confirm the launch Sunday sound check → Edit | `shots/nested-tasks-edit.png` | `shots/dark-nested-tasks-edit.png` | no design screen |
+| owner → /tasks → New task → General | `shots/nested-tasks-general.png` | `shots/dark-nested-tasks-general.png` | no design screen |
+| owner → /tasks → Confirm the launch Sunday sound check → Make it repeat | `shots/nested-tasks-make-it-repeat.png` | `shots/dark-nested-tasks-make-it-repeat.png` | no design screen |
+| owner → /tasks → New task → Medium | `shots/nested-tasks-medium.png` | `shots/dark-nested-tasks-medium.png` | no design screen |
+| owner → /tasks → New task → No due date | `shots/nested-tasks-no-due-date.png` | `shots/dark-nested-tasks-no-due-date.png` | no design screen |
+| owner → /tasks → New task → Nothing | `shots/nested-tasks-nothing.png` | `shots/dark-nested-tasks-nothing.png` | no design screen |
+| network-account-dirty | `shots/network-account-dirty.png` | `shots/dark-network-account-dirty.png` | ref-account |
+| network → /settings/account → edit Name → scroll pane to end | `shots/network-account-lower-dirty.png` | `shots/dark-network-account-lower-dirty.png` | ref-account continuation |
+| network → /settings/account → scroll pane to end | `shots/network-account-lower.png` | `shots/dark-network-account-lower.png` | ref-account continuation |
+| network-denied | `shots/network-denied.png` | `shots/dark-network-denied.png` | no design screen |
+| network-organization-deletion | `shots/network-organization-deletion.png` | `shots/dark-network-organization-deletion.png` | no design screen |
+| network-settings-account | `shots/network-settings-account.png` | `shots/dark-network-settings-account.png` | ref-account |
+| network-settings-notifications | `shots/network-settings-notifications.png` | `shots/dark-network-settings-notifications.png` | ref-notifications |
+| network-settings-organization | `shots/network-settings-organization.png` | `shots/dark-network-settings-organization.png` | no design screen |
+| network-settings-seats | `shots/network-settings-seats.png` | `shots/dark-network-settings-seats.png` | ref-seats |
+| network-settings | `shots/network-settings.png` | `shots/dark-network-settings.png` | no design screen |
+| network-sharing | `shots/network-sharing.png` | `shots/dark-network-sharing.png` | ref-sharing |
+| open-change | `shots/open-change.png` | `shots/dark-open-change.png` | supplement |
+| open-connect | `shots/open-connect.png` | `shots/dark-open-connect.png` | supplement |
+| open-entry | `shots/open-entry.png` | `shots/dark-open-entry.png` | ref-church |
+| open-feedback | `shots/open-feedback.png` | `shots/dark-open-feedback.png` | ref-feedback |
+| People → Stage trigger | `shots/open-filter.png` | `shots/dark-open-filter.png` | supplement |
+| open-leave | `shots/open-leave.png` | `shots/dark-open-leave.png` | supplement |
+| open-meeting | `shots/open-meeting.png` | `shots/dark-open-meeting.png` | supplement |
+| open-ministry | `shots/open-ministry.png` | `shots/dark-open-ministry.png` | supplement |
+| open-password | `shots/open-password.png` | `shots/dark-open-password.png` | supplement |
+| open-person | `shots/open-person.png` | `shots/dark-open-person.png` | supplement |
+| open-remove | `shots/open-remove.png` | `shots/dark-open-remove.png` | supplement |
+| open-task | `shots/open-task.png` | `shots/dark-open-task.png` | supplement |
+| open-zone | `shots/open-zone.png` | `shots/dark-open-zone.png` | supplement |
+| organization-deletion | `shots/organization-deletion.png` | `shots/dark-organization-deletion.png` | no design screen |
+| owner-account-deletion | `shots/owner-account-deletion.png` | `shots/dark-owner-account-deletion.png` | no design screen |
+| owner → /settings/account → edit Name → scroll pane to end | `shots/owner-account-lower-dirty.png` | `shots/dark-owner-account-lower-dirty.png` | ref-account continuation |
+| owner → /settings/account → scroll pane to end | `shots/owner-account-lower.png` | `shots/dark-owner-account-lower.png` | ref-account continuation |
+| owner-church-bottom | `shots/owner-church-bottom.png` | `shots/dark-owner-church-bottom.png` | ref-church |
+| owner-communication | `shots/owner-communication.png` | `shots/dark-owner-communication.png` | no design screen |
+| owner-confirm-email-check | `shots/owner-confirm-email-check.png` | `shots/dark-owner-confirm-email-check.png` | no design screen |
+| owner-connections-respond-check | `shots/owner-connections-respond-check.png` | `shots/dark-owner-connections-respond-check.png` | no design screen |
+| owner-connections-respond | `shots/owner-connections-respond.png` | `shots/dark-owner-connections-respond.png` | no design screen |
+| owner-documents | `shots/owner-documents.png` | `shots/dark-owner-documents.png` | no design screen |
+| owner-invitation-offer-check | `shots/owner-invitation-offer-check.png` | `shots/dark-owner-invitation-offer-check.png` | no design screen |
+| owner-me-check-in | `shots/owner-me-check-in.png` | `shots/dark-owner-me-check-in.png` | no design screen |
+| owner-meetings-bad | `shots/owner-meetings-bad.png` | `shots/dark-owner-meetings-bad.png` | no design screen |
+| owner-meetings | `shots/owner-meetings.png` | `shots/dark-owner-meetings.png` | no design screen |
+| owner-ministries-bad | `shots/owner-ministries-bad.png` | `shots/dark-owner-ministries-bad.png` | no design screen |
+| owner-ministries | `shots/owner-ministries.png` | `shots/dark-owner-ministries.png` | no design screen |
+| owner-missing | `shots/owner-missing.png` | `shots/dark-owner-missing.png` | no design screen |
+| owner-notifications | `shots/owner-notifications.png` | `shots/dark-owner-notifications.png` | no design screen |
+| owner-overview | `shots/owner-overview.png` | `shots/dark-owner-overview.png` | no design screen |
+| owner-people-bad | `shots/owner-people-bad.png` | `shots/dark-owner-people-bad.png` | no design screen |
+| owner-people-import | `shots/owner-people-import.png` | `shots/dark-owner-people-import.png` | no design screen |
+| owner-people | `shots/owner-people.png` | `shots/dark-owner-people.png` | no design screen |
+| owner-settings-account | `shots/owner-settings-account.png` | `shots/dark-owner-settings-account.png` | ref-account |
+| owner-settings-bad | `shots/owner-settings-bad.png` | `shots/dark-owner-settings-bad.png` | no design screen |
+| owner-settings-brand | `shots/owner-settings-brand.png` | `shots/dark-owner-settings-brand.png` | no design screen |
+| owner-settings-church | `shots/owner-settings-church.png` | `shots/dark-owner-settings-church.png` | ref-church |
+| owner-settings-notifications | `shots/owner-settings-notifications.png` | `shots/dark-owner-settings-notifications.png` | ref-notifications |
+| owner-settings-seats | `shots/owner-settings-seats.png` | `shots/dark-owner-settings-seats.png` | ref-seats |
+| owner-settings-sharing | `shots/owner-settings-sharing.png` | `shots/dark-owner-settings-sharing.png` | ref-sharing |
+| owner-settings-wiki | `shots/owner-settings-wiki.png` | `shots/dark-owner-settings-wiki.png` | no design screen |
+| owner-settings | `shots/owner-settings.png` | `shots/dark-owner-settings.png` | ref-church |
+| owner-tasks | `shots/owner-tasks.png` | `shots/dark-owner-tasks.png` | no design screen |
+| owner-workspace-deletion | `shots/owner-workspace-deletion.png` | `shots/dark-owner-workspace-deletion.png` | no design screen |
+| Owner → /settings/account → Change password → Submit all three fields empty → current and minimum length errors | `shots/password-blank.png` | `shots/dark-password-blank.png` | no design screen |
+| Owner → /settings/account → Change password → Enter current and valid new value with different repeat → mismatch | `shots/password-mismatch.png` | `shots/dark-password-mismatch.png` | no design screen |
+| Owner → /settings/account → Change password → Supply current and matching 1,025-character values → maximum length | `shots/password-overlong.png` | `shots/dark-password-overlong.png` | no design screen |
+| Owner → /settings/account → Change password → Release refusal → current cleared, new and repeat retained | `shots/password-refused.png` | `shots/dark-password-refused.png` | no design screen |
+| Owner → /settings/account → Change password → Submit valid values → hold reply → spinner and disabled Cancel | `shots/password-saving.png` | `shots/dark-password-saving.png` | no design screen |
+| Owner → /settings/account → Change password → Supply current and matching three-character values → minimum length | `shots/password-short.png` | `shots/dark-password-short.png` | no design screen |
+| Owner → /settings/account → Change password → Cancel, reopen and submit → success closes dialog and adds status beside action | `shots/password-success.png` | `shots/dark-password-success.png` | no design screen |
+| Owner → /settings/account → Change password → Retry → lose reply → fields cleared, submit disabled | `shots/password-unknown.png` | `shots/dark-password-unknown.png` | no design screen |
+| paused | `shots/paused.png` | `shots/dark-paused.png` | no design screen |
+| phase-finish | `shots/phase-finish.png` | `shots/dark-phase-finish.png` | no design screen |
+| phase-journey | `shots/phase-journey.png` | `shots/dark-phase-journey.png` | supplement |
+| phase-launch | `shots/phase-launch.png` | `shots/dark-phase-launch.png` | no design screen |
+| phase-team | `shots/phase-team.png` | `shots/dark-phase-team.png` | no design screen |
+| preference-focus | `shots/preference-focus.png` | `shots/dark-preference-focus.png` | supplement |
+| preview-conflict | `shots/preview-conflict.png` | `shots/dark-preview-conflict.png` | supplement |
+| preview-empty | `shots/preview-empty.png` | `shots/dark-preview-empty.png` | supplement |
+| preview-failure | `shots/preview-failure.png` | `shots/dark-preview-failure.png` | supplement |
+| preview-loading | `shots/preview-loading.png` | `shots/dark-preview-loading.png` | supplement |
+| preview-offline | `shots/preview-offline.png` | `shots/dark-preview-offline.png` | supplement |
+| preview-ordered | `shots/preview-ordered.png` | `shots/dark-preview-ordered.png` | supplement |
+| preview-pale | `shots/preview-pale.png` | `shots/dark-preview-pale.png` | supplement |
+| preview-saved | `shots/preview-saved.png` | `shots/dark-preview-saved.png` | supplement |
+| preview-temporary | `shots/preview-temporary.png` | `shots/dark-preview-temporary.png` | supplement |
+| recover-password | `shots/recover-password.png` | `shots/dark-recover-password.png` | no design screen |
+| recover-sent | `shots/recover-sent.png` | `shots/dark-recover-sent.png` | no design screen |
+| Forgot password → accepted request → Send another link → delivery delayed | `shots/recovery-again-delay.png` | `shots/dark-recovery-again-delay.png` | no design screen |
+| Forgot password → accepted request → Send another link → request refused | `shots/recovery-again-fail.png` | `shots/dark-recovery-again-fail.png` | no design screen |
+| Forgot password → accepted request → Send another link → new link sent | `shots/recovery-again-ok.png` | `shots/dark-recovery-again-ok.png` | no design screen |
+| Forgot password → accepted request → Send another link → sending | `shots/recovery-again-wait.png` | `shots/dark-recovery-again-wait.png` | no design screen |
+| recovery-busy | `shots/recovery-busy.png` | `shots/dark-recovery-busy.png` | no design screen |
+| recovery-delayed | `shots/recovery-delayed.png` | `shots/dark-recovery-delayed.png` | no design screen |
+| Forgot password → submit malformed email | `shots/recovery-invalid.png` | `shots/dark-recovery-invalid.png` | no design screen |
+| Forgot password → submit valid email → service refuses request | `shots/recovery-refused.png` | `shots/dark-recovery-refused.png` | no design screen |
+| register-invalid | `shots/register-invalid.png` | `shots/dark-register-invalid.png` | no design screen |
+| register-network | `shots/register-network.png` | `shots/dark-register-network.png` | no design screen |
+| register-next | `shots/register-next.png` | `shots/dark-register-next.png` | no design screen |
+| register-ready | `shots/register-ready.png` | `shots/dark-register-ready.png` | no design screen |
+| register-sender | `shots/register-sender.png` | `shots/dark-register-sender.png` | no design screen |
+| register-unavailable | `shots/register-unavailable.png` | `shots/dark-register-unavailable.png` | no design screen |
+| register | `shots/register.png` | `shots/dark-register.png` | no design screen |
+| renew | `shots/renew.png` | `shots/dark-renew.png` | ref-renew |
+| reply-no-checked | `shots/reply-no-checked.png` | `shots/dark-reply-no-checked.png` | no design screen |
+| reply-no-lost | `shots/reply-no-lost.png` | `shots/dark-reply-no-lost.png` | no design screen |
+| reply-no-saving | `shots/reply-no-saving.png` | `shots/dark-reply-no-saving.png` | no design screen |
+| reply-recovered | `shots/reply-recovered.png` | `shots/dark-reply-recovered.png` | same confirmed outcome as response-confirmed |
+| reply-refused | `shots/reply-refused.png` | `shots/dark-reply-refused.png` | no design screen |
+| reply-yes-checked | `shots/reply-yes-checked.png` | `shots/dark-reply-yes-checked.png` | no design screen |
+| reply-yes-lost | `shots/reply-yes-lost.png` | `shots/dark-reply-yes-lost.png` | no design screen |
+| reply-yes-saving | `shots/reply-yes-saving.png` | `shots/dark-reply-yes-saving.png` | no design screen |
+| reset-complete | `shots/reset-complete.png` | `shots/dark-reset-complete.png` | no design screen |
+| reset-invalid_input | `shots/reset-invalid_input.png` | `shots/dark-reset-invalid_input.png` | no design screen |
+| reset-invalid_proof | `shots/reset-invalid_proof.png` | `shots/dark-reset-invalid_proof.png` | no design screen |
+| reset-linked | `shots/reset-linked.png` | `shots/dark-reset-linked.png` | no design screen |
+| reset-loading | `shots/reset-loading.png` | `shots/dark-reset-loading.png` | no design screen |
+| reset-lost | `shots/reset-lost.png` | `shots/dark-reset-lost.png` | no design screen |
+| reset-mismatch | `shots/reset-mismatch.png` | `shots/dark-reset-mismatch.png` | no design screen |
+| reset-overlong | `shots/reset-overlong.png` | `shots/dark-reset-overlong.png` | no design screen |
+| reset-password | `shots/reset-password.png` | `shots/dark-reset-password.png` | no design screen |
+| reset-rate_limited | `shots/reset-rate_limited.png` | `shots/dark-reset-rate_limited.png` | no design screen |
+| reset-ready | `shots/reset-ready.png` | `shots/dark-reset-ready.png` | no design screen |
+| reset-short | `shots/reset-short.png` | `shots/dark-reset-short.png` | no design screen |
+| reset-unavailable | `shots/reset-unavailable.png` | `shots/dark-reset-unavailable.png` | no design screen |
+| resident-accepted | `shots/resident-accepted.png` | `shots/dark-resident-accepted.png` | no design screen |
+| resident-account-dirty | `shots/resident-account-dirty.png` | `shots/dark-resident-account-dirty.png` | ref-account |
+| resident → /settings/account → edit Name → scroll pane to end | `shots/resident-account-lower-dirty.png` | `shots/dark-resident-account-lower-dirty.png` | ref-account continuation |
+| resident → /settings/account → scroll pane to end | `shots/resident-account-lower.png` | `shots/dark-resident-account-lower.png` | ref-account continuation |
+| resident-already_linked | `shots/resident-already_linked.png` | `shots/dark-resident-already_linked.png` | no design screen |
+| resident-confirm | `shots/resident-confirm.png` | `shots/dark-resident-confirm.png` | no design screen |
+| resident-declined | `shots/resident-declined.png` | `shots/dark-resident-declined.png` | no design screen |
+| resident-settings-account | `shots/resident-settings-account.png` | `shots/dark-resident-settings-account.png` | ref-account |
+| resident-settings-notifications | `shots/resident-settings-notifications.png` | `shots/dark-resident-settings-notifications.png` | ref-notifications |
+| resident-settings | `shots/resident-settings.png` | `shots/dark-resident-settings.png` | ref-notifications |
+| response-cleared | `shots/response-cleared.png` | `shots/dark-response-cleared.png` | no design screen |
+| response-closed | `shots/response-closed.png` | `shots/dark-response-closed.png` | no design screen |
+| response-confirmed | `shots/response-confirmed.png` | `shots/dark-response-confirmed.png` | `ref-mobile2` |
+| response-declined | `shots/response-declined.png` | `shots/dark-response-declined.png` | no design screen |
+| response-expired | `shots/response-expired.png` | `shots/dark-response-expired.png` | no design screen |
+| response-pending | `shots/response-pending.png` | `shots/dark-response-pending.png` | ref-mobile |
+| result-expired | `shots/result-expired.png` | `shots/dark-result-expired.png` | no design screen |
+| result-invalid | `shots/result-invalid.png` | `shots/dark-result-invalid.png` | no design screen |
+| result-valid | `shots/result-valid.png` | `shots/dark-result-valid.png` | no design screen |
+| rsvp-bad | `shots/rsvp-bad.png` | `shots/dark-rsvp-bad.png` | no design screen |
+| rsvp-preview-no | `shots/rsvp-preview-no.png` | `shots/dark-rsvp-preview-no.png` | no design screen |
+| rsvp-preview-yes | `shots/rsvp-preview-yes.png` | `shots/dark-rsvp-preview-yes.png` | `ref-mobile2` |
+| rsvp-preview | `shots/rsvp-preview.png` | `shots/dark-rsvp-preview.png` | ref-mobile |
+| save-conflict | `shots/save-conflict.png` | `shots/dark-save-conflict.png` | supplement |
+| save-offline | `shots/save-offline.png` | `shots/dark-save-offline.png` | supplement |
+| save-temporary | `shots/save-temporary.png` | `shots/dark-save-temporary.png` | supplement |
+| search-none | `shots/search-none.png` | `shots/dark-search-none.png` | no design screen |
+| seat-invalid | `shots/seat-invalid.png` | `shots/dark-seat-invalid.png` | supplement |
+| seats-cooldown | `shots/seats-cooldown.png` | `shots/dark-seats-cooldown.png` | no design screen |
+| seats-delayed | `shots/seats-delayed.png` | `shots/dark-seats-delayed.png` | no design screen |
+| seats-list-blocked | `shots/seats-list-blocked.png` | `shots/dark-seats-list-blocked.png` | ref-seats |
+| seats-list-bounced | `shots/seats-list-bounced.png` | `shots/dark-seats-list-bounced.png` | ref-seats |
+| seats-list-delayed | `shots/seats-list-delayed.png` | `shots/dark-seats-list-delayed.png` | ref-seats |
+| seats-list-failed | `shots/seats-list-failed.png` | `shots/dark-seats-list-failed.png` | ref-seats |
+| seats-list-refused | `shots/seats-list-refused.png` | `shots/dark-seats-list-refused.png` | ref-seats |
+| seats-list-sending | `shots/seats-list-sending.png` | `shots/dark-seats-list-sending.png` | ref-seats |
+| seats-list-sent | `shots/seats-list-sent.png` | `shots/dark-seats-list-sent.png` | ref-seats |
+| seats-populated | `shots/seats-populated.png` | `shots/dark-seats-populated.png` | ref-seats |
+| seats-remove-bulk | `shots/seats-remove-bulk.png` | `shots/dark-seats-remove-bulk.png` | no design screen |
+| seats-remove-conflict | `shots/seats-remove-conflict.png` | `shots/dark-seats-remove-conflict.png` | no design screen |
+| seats-remove-disabled | `shots/seats-remove-disabled.png` | `shots/dark-seats-remove-disabled.png` | no design screen |
+| seats-remove-duties | `shots/seats-remove-duties.png` | `shots/dark-seats-remove-duties.png` | no design screen |
+| seats-remove-failed | `shots/seats-remove-failed.png` | `shots/dark-seats-remove-failed.png` | no design screen |
+| seats-remove-invalid | `shots/seats-remove-invalid.png` | `shots/dark-seats-remove-invalid.png` | no design screen |
+| seats-remove-limit | `shots/seats-remove-limit.png` | `shots/dark-seats-remove-limit.png` | no design screen |
+| seats-remove-loading | `shots/seats-remove-loading.png` | `shots/dark-seats-remove-loading.png` | no design screen |
+| seats-remove-options | `shots/seats-remove-options.png` | `shots/dark-seats-remove-options.png` | no design screen |
+| seats-remove-retry | `shots/seats-remove-retry.png` | `shots/dark-seats-remove-retry.png` | no design screen |
+| seats-remove-uncertain | `shots/seats-remove-uncertain.png` | `shots/dark-seats-remove-uncertain.png` | no design screen |
+| seats-remove-zero | `shots/seats-remove-zero.png` | `shots/dark-seats-remove-zero.png` | no design screen |
+| seats-retry | `shots/seats-retry.png` | `shots/dark-seats-retry.png` | no design screen |
+| seats-role-refused | `shots/seats-role-refused.png` | `shots/dark-seats-role-refused.png` | no design screen |
+| seats-sent | `shots/seats-sent.png` | `shots/dark-seats-sent.png` | no design screen |
+| seats-submit-pending | `shots/seats-submit-pending.png` | `shots/dark-seats-submit-pending.png` | no design screen |
+| seats-submit-refused | `shots/seats-submit-refused.png` | `shots/dark-seats-submit-refused.png` | no design screen |
+| seats-submit-uncertain | `shots/seats-submit-uncertain.png` | `shots/dark-seats-submit-uncertain.png` | no design screen |
+| selected-checkbox | `shots/selected-checkbox.png` | `shots/dark-selected-checkbox.png` | supplement |
+| selected-email | `shots/selected-email.png` | `shots/dark-selected-email.png` | supplement |
+| selected-note | `shots/selected-note.png` | `shots/dark-selected-note.png` | supplement |
+| selected-phase | `shots/selected-phase.png` | `shots/dark-selected-phase.png` | ref-onboarding |
+| selected-radio | `shots/selected-radio.png` | `shots/dark-selected-radio.png` | supplement |
+| selected-search | `shots/selected-search.png` | `shots/dark-selected-search.png` | supplement |
+| selected-select | `shots/selected-select.png` | `shots/dark-selected-select.png` | supplement |
+| selected-switch | `shots/selected-switch.png` | `shots/dark-selected-switch.png` | supplement |
+| selected-tel | `shots/selected-tel.png` | `shots/dark-selected-tel.png` | supplement |
+| selected-text | `shots/selected-text.png` | `shots/dark-selected-text.png` | supplement |
+| session-active | `shots/session-active.png` | `shots/dark-session-active.png` | no design screen |
+| session-invited | `shots/session-invited.png` | `shots/dark-session-invited.png` | no design screen |
+| session-pending_church | `shots/session-pending_church.png` | `shots/dark-session-pending_church.png` | no design screen |
+| session-pending_discovery | `shots/session-pending_discovery.png` | `shots/dark-session-pending_discovery.png` | no design screen |
+| signin-failed | `shots/signin-failed.png` | `shots/dark-signin-failed.png` | supplement |
+| signin-focus | `shots/signin-focus.png` | `shots/dark-signin-focus.png` | supplement |
+| signin-hover | `shots/signin-hover.png` | `shots/dark-signin-hover.png` | supplement |
+| signin-invalid | `shots/signin-invalid.png` | `shots/dark-signin-invalid.png` | supplement |
+| signin-return | `shots/signin-return.png` | `shots/dark-signin-return.png` | supplement |
+| signin | `shots/signin.png` | `shots/dark-signin.png` | ref-signin |
+| signup-onboarding | `shots/signup-onboarding.png` | `shots/dark-signup-onboarding.png` | no design screen |
+| signup-settings-account | `shots/signup-settings-account.png` | `shots/dark-signup-settings-account.png` | ref-account |
+| signup-settings | `shots/signup-settings.png` | `shots/dark-signup-settings.png` | ref-account |
+| state-intelligence | `shots/state-intelligence.png` | `shots/dark-state-intelligence.png` | no design screen |
+| state-journey | `shots/state-journey.png` | `shots/dark-state-journey.png` | no design screen |
+| state-launch | `shots/state-launch.png` | `shots/dark-state-launch.png` | no design screen |
+| state-meetings | `shots/state-meetings.png` | `shots/dark-state-meetings.png` | no design screen |
+| state-staff-notes | `shots/state-staff-notes.png` | `shots/dark-state-staff-notes.png` | no design screen |
+| step-created | `shots/step-created.png` | `shots/dark-step-created.png` | supplement |
+| step-declared | `shots/step-declared.png` | `shots/dark-step-declared.png` | no design screen |
+| step-discovery-new | `shots/step-discovery-new.png` | `shots/dark-step-discovery-new.png` | no design screen |
+| step-discovery | `shots/step-discovery.png` | `shots/dark-step-discovery.png` | no design screen |
+| step-either | `shots/step-either.png` | `shots/dark-step-either.png` | no design screen |
+| step-email-delayed | `shots/step-email-delayed.png` | `shots/dark-step-email-delayed.png` | no design screen |
+| step-email | `shots/step-email.png` | `shots/dark-step-email.png` | no design screen |
+| step-finished | `shots/step-finished.png` | `shots/dark-step-finished.png` | no design screen |
+| step-member | `shots/step-member.png` | `shots/dark-step-member.png` | no design screen |
+| step-organization | `shots/step-organization.png` | `shots/dark-step-organization.png` | no design screen |
+| step-pastor-held | `shots/step-pastor-held.png` | `shots/dark-step-pastor-held.png` | no design screen |
+| step-resume | `shots/step-resume.png` | `shots/dark-step-resume.png` | no design screen |
+| step-unavailable | `shots/step-unavailable.png` | `shots/dark-step-unavailable.png` | no design screen |
+| unsubscribe-bad | `shots/unsubscribe-bad.png` | `shots/dark-unsubscribe-bad.png` | no design screen |
+| unsubscribe-done-late | `shots/unsubscribe-done-late.png` | `shots/dark-unsubscribe-done-late.png` | no design screen |
+| unsubscribe-done | `shots/unsubscribe-done.png` | `shots/dark-unsubscribe-done.png` | no design screen |
+| unsubscribe-off | `shots/unsubscribe-off.png` | `shots/dark-unsubscribe-off.png` | no design screen |
+| unsubscribe-open | `shots/unsubscribe-open.png` | `shots/dark-unsubscribe-open.png` | no design screen |
+| unsubscribe-restore-late | `shots/unsubscribe-restore-late.png` | `shots/dark-unsubscribe-restore-late.png` | no design screen |
+| unsubscribe-restore | `shots/unsubscribe-restore.png` | `shots/dark-unsubscribe-restore.png` | no design screen |
+| unsubscribe-start | `shots/unsubscribe-start.png` | `shots/dark-unsubscribe-start.png` | no design screen |
+| unsubscribe-unavailable | `shots/unsubscribe-unavailable.png` | `shots/dark-unsubscribe-unavailable.png` | no design screen |
+| unsubscribe-undo | `shots/unsubscribe-undo.png` | `shots/dark-unsubscribe-undo.png` | no design screen |
+| validation-meeting | `shots/validation-meeting.png` | `shots/dark-validation-meeting.png` | supplement |
+| validation-person | `shots/validation-person.png` | `shots/dark-validation-person.png` | supplement |
+| Expired email link with address → Send the link again → delivery delayed | `shots/verify-again-delay.png` | `shots/dark-verify-again-delay.png` | no design screen |
+| Expired email link with address → Send the link again → request refused | `shots/verify-again-fail.png` | `shots/dark-verify-again-fail.png` | no design screen |
+| Expired email link with address → Send the link again → new link sent | `shots/verify-again-ok.png` | `shots/dark-verify-again-ok.png` | no design screen |
+| Expired email link with address → Send the link again → sending | `shots/verify-again-wait.png` | `shots/dark-verify-again-wait.png` | no design screen |
+| verify-already_confirmed | `shots/verify-already_confirmed.png` | `shots/dark-verify-already_confirmed.png` | no design screen |
+| verify-complete | `shots/verify-complete.png` | `shots/dark-verify-complete.png` | no design screen |
+| verify-email | `shots/verify-email.png` | `shots/dark-verify-email.png` | no design screen |
+| verify-expired | `shots/verify-expired.png` | `shots/dark-verify-expired.png` | no design screen |
+| verify-loading | `shots/verify-loading.png` | `shots/dark-verify-loading.png` | no design screen |
+| Expired verification without address → Sign in only | `shots/verify-no-address.png` | `shots/dark-verify-no-address.png` | no design screen |
+| verify-ready | `shots/verify-ready.png` | `shots/dark-verify-ready.png` | no design screen |
+| Expired verification with address → resend available | `shots/verify-retry.png` | `shots/dark-verify-retry.png` | no design screen |
+| verify-unreadable | `shots/verify-unreadable.png` | `shots/dark-verify-unreadable.png` | no design screen |
+| verify-valid | `shots/verify-valid.png` | `shots/dark-verify-valid.png` | no design screen |
+| discovery /documents | `shots/visit-discovery-documents.png` | `shots/dark-visit-discovery-documents.png` | supplement |
+| discovery /my-discovery | `shots/visit-discovery-my-discovery.png` | `shots/dark-visit-discovery-my-discovery.png` | supplement |
+| discovery /settings | `shots/visit-discovery-settings.png` | `shots/dark-visit-discovery-settings.png` | supplement |
+| `hopeEmpty` /documents/church | `shots/visit-hopeEmpty-documents-church.png` | `shots/dark-visit-hopeEmpty-documents-church.png` | supplement |
+| `hopeEmpty` /feedback | `shots/visit-hopeEmpty-feedback.png` | `shots/dark-visit-hopeEmpty-feedback.png` | supplement |
+| `hopeEmpty` /intelligence/attestations | `shots/visit-hopeEmpty-intelligence-attestations.png` | `shots/dark-visit-hopeEmpty-intelligence-attestations.png` | supplement |
+| `hopeEmpty` /intelligence/trends | `shots/visit-hopeEmpty-intelligence-trends.png` | `shots/dark-visit-hopeEmpty-intelligence-trends.png` | supplement |
+| `hopeEmpty` /intelligence | `shots/visit-hopeEmpty-intelligence.png` | `shots/dark-visit-hopeEmpty-intelligence.png` | supplement |
+| `hopeEmpty` /launch | `shots/visit-hopeEmpty-launch.png` | `shots/dark-visit-hopeEmpty-launch.png` | supplement |
+| `hopeEmpty` /me/check-in | `shots/visit-hopeEmpty-me-check-in.png` | `shots/dark-visit-hopeEmpty-me-check-in.png` | supplement |
+| `hopeEmpty` /overview/catch-up | `shots/visit-hopeEmpty-overview-catch-up.png` | `shots/dark-visit-hopeEmpty-overview-catch-up.png` | supplement |
+| `hopeEmpty` /people/import | `shots/visit-hopeEmpty-people-import.png` | `shots/dark-visit-hopeEmpty-people-import.png` | supplement |
+| `hopeEmpty` /tasks/follow-ups | `shots/visit-hopeEmpty-tasks-follow-ups.png` | `shots/dark-visit-hopeEmpty-tasks-follow-ups.png` | supplement |
+| `hopeEmpty` /wiki | `shots/visit-hopeEmpty-wiki.png` | `shots/dark-visit-hopeEmpty-wiki.png` | supplement |
+| network /network/intelligence | `shots/visit-network-network-intelligence.png` | `shots/dark-visit-network-network-intelligence.png` | supplement |
+| network /network/sending-churches | `shots/visit-network-network-sending-churches.png` | `shots/dark-visit-network-network-sending-churches.png` | supplement |
+| network /network | `shots/visit-network-network.png` | `shots/dark-visit-network-network.png` | supplement |
+| network /organization/pipeline → Edit stages | `shots/visit-network-organization-pipeline-1.png` | `shots/dark-visit-network-organization-pipeline-1.png` | supplement |
+| network /organization/pipeline → Add person | `shots/visit-network-organization-pipeline-2.png` | `shots/dark-visit-network-organization-pipeline-2.png` | supplement |
+| network /organization/pipeline/duplicates | `shots/visit-network-organization-pipeline-duplicates.png` | `shots/dark-visit-network-organization-pipeline-duplicates.png` | supplement |
+| network /organization/pipeline/import | `shots/visit-network-organization-pipeline-import.png` | `shots/dark-visit-network-organization-pipeline-import.png` | supplement |
+| network /organization/pipeline/programs-new | `shots/visit-network-organization-pipeline-programs-new.png` | `shots/dark-visit-network-organization-pipeline-programs-new.png` | supplement |
+| network /organization/pipeline/programs | `shots/visit-network-organization-pipeline-programs.png` | `shots/dark-visit-network-organization-pipeline-programs.png` | supplement |
+| network /organization/pipeline | `shots/visit-network-organization-pipeline.png` | `shots/dark-visit-network-organization-pipeline.png` | supplement |
+| network /organization/reviews | `shots/visit-network-organization-reviews.png` | `shots/dark-visit-network-organization-reviews.png` | supplement |
+| owner /assessment-review | `shots/visit-owner-assessment-review.png` | `shots/dark-visit-owner-assessment-review.png` | supplement |
+| owner /communication → New message | `shots/visit-owner-communication-1.png` | `shots/dark-visit-owner-communication-1.png` | supplement |
+| owner /communication | `shots/visit-owner-communication.png` | `shots/dark-visit-owner-communication.png` | supplement |
+| owner /documents/church → Upload a file | `shots/visit-owner-documents-church-1.png` | `shots/dark-visit-owner-documents-church-1.png` | supplement |
+| owner /documents/church → New from template | `shots/visit-owner-documents-church-2.png` | `shots/dark-visit-owner-documents-church-2.png` | supplement |
+| owner /documents/church | `shots/visit-owner-documents-church.png` | `shots/dark-visit-owner-documents-church.png` | supplement |
+| owner /feedback | `shots/visit-owner-feedback.png` | `shots/dark-visit-owner-feedback.png` | supplement |
+| owner /intelligence/attestations | `shots/visit-owner-intelligence-attestations.png` | `shots/dark-visit-owner-intelligence-attestations.png` | supplement |
+| owner /meetings → Places | `shots/visit-owner-meetings-1.png` | `shots/dark-visit-owner-meetings-1.png` | supplement |
+| owner /meetings → Plan a meeting | `shots/visit-owner-meetings-2.png` | `shots/dark-visit-owner-meetings-2.png` | supplement |
+| owner /meetings | `shots/visit-owner-meetings.png` | `shots/dark-visit-owner-meetings.png` | supplement |
+| owner /ministries → Set up from templates | `shots/visit-owner-ministries-1.png` | `shots/dark-visit-owner-ministries-1.png` | supplement |
+| owner /ministries → New ministry | `shots/visit-owner-ministries-2.png` | `shots/dark-visit-owner-ministries-2.png` | supplement |
+| owner /ministries | `shots/visit-owner-ministries.png` | `shots/dark-visit-owner-ministries.png` | supplement |
+| owner /people → Ask Evry | `shots/visit-owner-people-0.png` | `shots/dark-visit-owner-people-0.png` | supplement |
+| owner /people → Export CSV | `shots/visit-owner-people-1.png` | `shots/dark-visit-owner-people-1.png` | supplement |
+| owner /people → Add person | `shots/visit-owner-people-2.png` | `shots/dark-visit-owner-people-2.png` | supplement |
+| owner /people/duplicates | `shots/visit-owner-people-duplicates.png` | `shots/dark-visit-owner-people-duplicates.png` | supplement |
+| owner /people | `shots/visit-owner-people.png` | `shots/dark-visit-owner-people.png` | supplement |
+| owner /tasks → New task | `shots/visit-owner-tasks-1.png` | `shots/dark-visit-owner-tasks-1.png` | supplement |
+| owner /tasks/follow-ups | `shots/visit-owner-tasks-follow-ups.png` | `shots/dark-visit-owner-tasks-follow-ups.png` | supplement |
+| owner /tasks | `shots/visit-owner-tasks.png` | `shots/dark-visit-owner-tasks.png` | supplement |
+| owner /wiki | `shots/visit-owner-wiki.png` | `shots/dark-visit-owner-wiki.png` | supplement |
+| resident /documents | `shots/visit-resident-documents.png` | `shots/dark-visit-resident-documents.png` | supplement |
+| resident /meetings | `shots/visit-resident-meetings.png` | `shots/dark-visit-resident-meetings.png` | supplement |
+| resident /ministries | `shots/visit-resident-ministries.png` | `shots/dark-visit-resident-ministries.png` | supplement |
+| resident /my-residency | `shots/visit-resident-my-residency.png` | `shots/dark-visit-resident-my-residency.png` | supplement |
+| resident /people | `shots/visit-resident-people.png` | `shots/dark-visit-resident-people.png` | supplement |
+| resident /tasks | `shots/visit-resident-tasks.png` | `shots/dark-visit-resident-tasks.png` | supplement |
+| triage /early-access | `shots/visit-triage-early-access.png` | `shots/dark-visit-triage-early-access.png` | supplement |
+| triage /feedback/triage | `shots/visit-triage-feedback-triage.png` | `shots/dark-visit-triage-feedback-triage.png` | supplement |
+| wiki-reorder | `shots/wiki-reorder.png` | `shots/dark-wiki-reorder.png` | no design screen |
+| workspace-cancelled | `shots/workspace-cancelled.png` | `shots/dark-workspace-cancelled.png` | no design screen |
+| workspace-deletion | `shots/workspace-deletion.png` | `shots/dark-workspace-deletion.png` | no design screen |
+| workspace-keep | `shots/workspace-keep.png` | `shots/dark-workspace-keep.png` | no design screen |
+| workspace-late | `shots/workspace-late.png` | `shots/dark-workspace-late.png` | no design screen |
+| workspace-pending | `shots/workspace-pending.png` | `shots/dark-workspace-pending.png` | no design screen |
+| workspace-purged | `shots/workspace-purged.png` | `shots/dark-workspace-purged.png` | no design screen |
+| workspace-purging | `shots/workspace-purging.png` | `shots/dark-workspace-purging.png` | no design screen |
+| workspace-skew | `shots/workspace-skew.png` | `shots/dark-workspace-skew.png` | no design screen |
+
+## Router file cross-check
+
+| URL | Router file relative to apps/web/src/app | Entry export or import |
+|---|---|---|
+| `/settings/[section]` | `(product)/(frame)/@settings/settings/[section]/page.tsx` | @/features/settings/dialog-routes |
+| `/settings` | `(product)/(frame)/@settings/settings/page.tsx` | @/features/settings/dialog-routes |
+| `/assessment-review/[runId]` | `(product)/(frame)/assessment-review/[runId]/page.tsx` | @/features/assessment-review/routes |
+| `/assessment-review` | `(product)/(frame)/assessment-review/page.tsx` | @/features/assessment-review/routes |
+| `/communication` | `(product)/(frame)/communication/layout.tsx` | @/features/shell/locked |
+| `/communication` | `(product)/(frame)/communication/page.tsx` | @/features/communication/routes |
+| `/documents/church/[documentId]` | `(product)/(frame)/documents/church/[documentId]/page.tsx` | @/features/documents/church/routes |
+| `/documents/church/archived` | `(product)/(frame)/documents/church/archived/page.tsx` | @/features/documents/church/routes |
+| `/documents/church` | `(product)/(frame)/documents/church/layout.tsx` | @/features/shell/locked |
+| `/documents/church` | `(product)/(frame)/documents/church/loading.tsx` | @/features/documents/church/routes |
+| `/documents/church` | `(product)/(frame)/documents/church/page.tsx` | @/features/documents/church/routes |
+| `/documents` | `(product)/(frame)/documents/error.tsx` | @/features/documents/errors |
+| `/documents` | `(product)/(frame)/documents/loading.tsx` | @/features/documents/routes |
+| `/documents` | `(product)/(frame)/documents/page.tsx` | @/features/documents/routes |
+| `/documents/written/[documentId]` | `(product)/(frame)/documents/written/[documentId]/loading.tsx` | @/features/documents/written/routes |
+| `/documents/written/[documentId]` | `(product)/(frame)/documents/written/[documentId]/page.tsx` | @/features/documents/written/routes |
+| `/early-access` | `(product)/(frame)/early-access/page.tsx` | @/features/early-access/routes |
+| `/feedback/[feedbackId]` | `(product)/(frame)/feedback/[feedbackId]/page.tsx` | @/features/feedback/routes |
+| `/feedback` | `(product)/(frame)/feedback/page.tsx` | @/features/feedback/routes |
+| `/feedback/triage/[feedbackId]` | `(product)/(frame)/feedback/triage/[feedbackId]/page.tsx` | @/features/feedback/routes |
+| `/feedback/triage` | `(product)/(frame)/feedback/triage/page.tsx` | @/features/feedback/routes |
+| `/follow-ups/[taskId]` | `(product)/(frame)/follow-ups/[taskId]/page.tsx` | @/features/followups/routes |
+| `/follow-ups` | `(product)/(frame)/follow-ups/layout.tsx` | @/features/shell/locked |
+| `/intelligence/attestations` | `(product)/(frame)/intelligence/attestations/loading.tsx` | @/features/intelligence/routes |
+| `/intelligence/attestations` | `(product)/(frame)/intelligence/attestations/page.tsx` | @/features/intelligence/routes |
+| `/intelligence/journey` | `(product)/(frame)/intelligence/journey/loading.tsx` | @/features/phases/routes |
+| `/intelligence/journey` | `(product)/(frame)/intelligence/journey/page.tsx` | @/features/phases/routes |
+| `/intelligence` | `(product)/(frame)/intelligence/layout.tsx` | @/features/shell/locked |
+| `/intelligence` | `(product)/(frame)/intelligence/loading.tsx` | @/features/intelligence/routes |
+| `/intelligence` | `(product)/(frame)/intelligence/page.tsx` | @/features/intelligence/routes |
+| `/intelligence/trends` | `(product)/(frame)/intelligence/trends/loading.tsx` | @/features/intelligence/routes |
+| `/intelligence/trends` | `(product)/(frame)/intelligence/trends/page.tsx` | @/features/intelligence/routes |
+| `/launch` | `(product)/(frame)/launch/layout.tsx` | @/features/shell/locked |
+| `/launch` | `(product)/(frame)/launch/loading.tsx` | @/features/launch/routes |
+| `/launch` | `(product)/(frame)/launch/page.tsx` | @/features/launch/routes |
+| `/me/check-in` | `(product)/(frame)/me/check-in/loading.tsx` | @/features/intelligence/routes |
+| `/me/check-in` | `(product)/(frame)/me/check-in/page.tsx` | @/features/intelligence/routes |
+| `/meetings` | `(product)/(frame)/meetings/(list)/loading.tsx` | @/features/meetings/routes |
+| `/meetings` | `(product)/(frame)/meetings/(list)/page.tsx` | @/features/meetings/routes |
+| `/meetings/[meetingId]` | `(product)/(frame)/meetings/[meetingId]/not-found.tsx` | @/features/meetings/routes |
+| `/meetings/[meetingId]` | `(product)/(frame)/meetings/[meetingId]/page.tsx` | @/features/meetings/routes |
+| `/meetings` | `(product)/(frame)/meetings/error.tsx` | @/features/meetings/errors |
+| `/meetings` | `(product)/(frame)/meetings/layout.tsx` | @/features/shell/locked |
+| `/ministries` | `(product)/(frame)/ministries/(list)/loading.tsx` | @/features/teams/routes |
+| `/ministries` | `(product)/(frame)/ministries/(list)/page.tsx` | @/features/teams/routes |
+| `/ministries/[teamId]` | `(product)/(frame)/ministries/[teamId]/not-found.tsx` | @/features/teams/routes |
+| `/ministries/[teamId]` | `(product)/(frame)/ministries/[teamId]/page.tsx` | @/features/teams/routes |
+| `/ministries` | `(product)/(frame)/ministries/error.tsx` | @/features/teams/errors |
+| `/ministries` | `(product)/(frame)/ministries/layout.tsx` | @/features/shell/locked |
+| `/missing` | `(product)/(frame)/missing/page.tsx` | @/features/boundaries/`NotFound` |
+| `/my-discovery` | `(product)/(frame)/my-discovery/page.tsx` | @/features/onboarding/discovery-routes |
+| `/my-residency` | `(product)/(frame)/my-residency/page.tsx` | @/features/residency/routes |
+| `/my-residency/reading/[readingId]` | `(product)/(frame)/my-residency/reading/[readingId]/page.tsx` | @/features/residency/routes |
+| `/network/intelligence` | `(product)/(frame)/network/intelligence/page.tsx` | @/features/oversight/routes |
+| `/network` | `(product)/(frame)/network/page.tsx` | @/features/oversight/routes |
+| `/network/plants/[plantId]` | `(product)/(frame)/network/plants/[plantId]/page.tsx` | @/features/oversight/routes |
+| `/network/sending-churches/[churchId]` | `(product)/(frame)/network/sending-churches/[churchId]/page.tsx` | @/features/oversight/routes |
+| `/network/sending-churches` | `(product)/(frame)/network/sending-churches/page.tsx` | @/features/oversight/routes |
+| `/notifications` | `(product)/(frame)/notifications/page.tsx` | @/features/notifications/routes |
+| `/overview/catch-up` | `(product)/(frame)/overview/catch-up/loading.tsx` | @/features/overview/routes |
+| `/overview/catch-up` | `(product)/(frame)/overview/catch-up/page.tsx` | @/features/overview/routes |
+| `/overview` | `(product)/(frame)/overview/loading.tsx` | @/features/overview/routes |
+| `/overview` | `(product)/(frame)/overview/page.tsx` | @/features/overview/routes |
+| `/people` | `(product)/(frame)/people/(list)/loading.tsx` | @/features/people/routes |
+| `/people` | `(product)/(frame)/people/(list)/page.tsx` | @/features/people/routes |
+| `/people/[personId]` | `(product)/(frame)/people/[personId]/not-found.tsx` | @/features/people/routes |
+| `/people/[personId]` | `(product)/(frame)/people/[personId]/page.tsx` | @/features/people/routes |
+| `/people/duplicates` | `(product)/(frame)/people/duplicates/page.tsx` | @/features/people/corrections/routes |
+| `/people` | `(product)/(frame)/people/error.tsx` | @/features/people/errors |
+| `/people/import` | `(product)/(frame)/people/import/page.tsx` | @/features/people/import-export/routes |
+| `/people` | `(product)/(frame)/people/layout.tsx` | @/features/shell/locked |
+| `/settings/[section]` | `(product)/(frame)/settings/[section]/page.tsx` | @/features/settings/dialog-routes |
+| `/settings` | `(product)/(frame)/settings/page.tsx` | @/features/settings/dialog-routes |
+| `/settings/seats` | `(product)/(frame)/settings/seats/page.tsx` | @/features/identity/seats/routes |
+| `/settings/sharing` | `(product)/(frame)/settings/sharing/page.tsx` | @/features/organizations/routes |
+| `/tasks/follow-ups` | `(product)/(frame)/tasks/follow-ups/layout.tsx` | @/features/shell/locked |
+| `/tasks/follow-ups` | `(product)/(frame)/tasks/follow-ups/loading.tsx` | @/features/followups/routes |
+| `/tasks/follow-ups` | `(product)/(frame)/tasks/follow-ups/page.tsx` | @/features/followups/routes |
+| `/tasks` | `(product)/(frame)/tasks/loading.tsx` | @/features/tasks/routes |
+| `/tasks` | `(product)/(frame)/tasks/page.tsx` | @/features/tasks/routes |
+| `/invitation/offer` | `(product)/(identity)/invitation/offer/page.tsx` | @/features/identity/routes |
+| `/invitation` | `(product)/(identity)/invitation/page.tsx` | @/features/identity/routes |
+| `/join/[code]` | `(product)/(identity)/join/[code]/page.tsx` | @/features/identity/routes |
+| `/recover-password` | `(product)/(identity)/recover-password/page.tsx` | @/features/identity/routes |
+| `/register` | `(product)/(identity)/register/page.tsx` | @/features/identity/routes |
+| `/reset-password` | `(product)/(identity)/reset-password/page.tsx` | @/features/identity/routes |
+| `/signin` | `(product)/(identity)/signin/page.tsx` | @/features/identity/routes |
+| `/verify-email` | `(product)/(identity)/verify-email/page.tsx` | @/features/identity/routes |
+| `/account-deletion` | `(product)/account-deletion/page.tsx` | @/features/settings/routes |
+| `/confirm-email` | `(product)/confirm-email/page.tsx` | @/features/settings/routes |
+| `/connections/respond` | `(product)/connections/respond/layout.tsx` | @/features/shell/routes |
+| `/connections/respond` | `(product)/connections/respond/page.tsx` | @/features/organizations/routes |
+| `/design/access/[flow]` | `(product)/design/access/[flow]/page.tsx` | @/features/access/preview/routes |
+| `/design/controls` | `(product)/design/controls/page.tsx` | @/features/shell/preview/controls |
+| `/design/display` | `(product)/design/display/page.tsx` | @/features/shell/preview/display |
+| `/design/documents/templates` | `(product)/design/documents/templates/page.tsx` | @/features/documents/church/preview/routes |
+| `/design/foundations` | `(product)/design/foundations/page.tsx` | @/features/shell/preview/foundations |
+| `/design` | `(product)/design/layout.tsx` | @/features/shell/preview/design |
+| `/design/onboarding` | `(product)/design/onboarding/page.tsx` | @/features/onboarding/preview/routes |
+| `/design/organizations/[flow]` | `(product)/design/organizations/[flow]/page.tsx` | @/features/organizations/preview/routes |
+| `/design` | `(product)/design/page.tsx` | @/features/shell/preview/design |
+| `/design/restricted/[flow]` | `(product)/design/restricted/[flow]/page.tsx` | @/features/settings/preview/restricted-route |
+| `/design/settings/[[...section]]` | `(product)/design/settings/[[...section]]/page.tsx` | @/features/settings/preview/routes |
+| `/design/settings` | `(product)/design/settings/layout.tsx` | @/features/settings/preview/routes |
+| `/design/shell/[role]/[[...page]]` | `(product)/design/shell/[role]/[[...page]]/page.tsx` | @/features/shell/preview/routes |
+| `/email-preferences/[token]` | `(product)/email-preferences/[token]/page.tsx` | @/features/notifications/routes |
+| `/email-preferences/church/[token]` | `(product)/email-preferences/church/[token]/page.tsx` | @/features/communication/`unsubscribeRoute` |
+| `/home` | `(product)/home/page.tsx` | @/features/identity/routes |
+| `/meetings/[meetingId]/check-in` | `(product)/meetings/[meetingId]/check-in/page.tsx` | @/features/meetings/routes |
+| `/meetings` | `(product)/meetings/layout.tsx` | @/features/shell/locked |
+| `/onboarding` | `(product)/onboarding/page.tsx` | @/features/onboarding/routes |
+| `/organization/pipeline/[personId]` | `(product)/organization/pipeline/[personId]/page.tsx` | @/features/organizations/board/routes |
+| `/organization/pipeline/duplicates` | `(product)/organization/pipeline/duplicates/page.tsx` | @/features/organizations/data/routes |
+| `/organization/pipeline/export/denied` | `(product)/organization/pipeline/export/denied/page.tsx` | @/features/organizations/data/routes |
+| `/organization/pipeline/import` | `(product)/organization/pipeline/import/page.tsx` | @/features/organizations/import/routes |
+| `/organization/pipeline` | `(product)/organization/pipeline/layout.tsx` | @/features/shell/routes |
+| `/organization/pipeline` | `(product)/organization/pipeline/page.tsx` | @/features/organizations/board/routes |
+| `/organization/pipeline/programs/[programId]` | `(product)/organization/pipeline/programs/[programId]/page.tsx` | @/features/organizations/programs/routes |
+| `/organization/pipeline/programs/enrollments/[enrollmentId]` | `(product)/organization/pipeline/programs/enrollments/[enrollmentId]/page.tsx` | @/features/organizations/programs/routes |
+| `/organization/pipeline/programs/new` | `(product)/organization/pipeline/programs/new/page.tsx` | @/features/organizations/programs/routes |
+| `/organization/pipeline/programs` | `(product)/organization/pipeline/programs/page.tsx` | @/features/organizations/programs/routes |
+| `/organization/reviews/[reviewId]` | `(product)/organization/reviews/[reviewId]/page.tsx` | @/features/organizations/reviews/routes |
+| `/organization/reviews` | `(product)/organization/reviews/layout.tsx` | @/features/shell/routes |
+| `/organization/reviews` | `(product)/organization/reviews/page.tsx` | @/features/organizations/reviews/routes |
+| `/organization-deletion` | `(product)/organization-deletion/page.tsx` | @/features/settings/routes |
+| `/rsvp/[token]` | `(product)/rsvp/[token]/page.tsx` | @/features/meetings/routes |
+| `/rsvp/preview` | `(product)/rsvp/preview/page.tsx` | @/features/meetings/routes |
+| `/unsubscribe/[token]` | `(product)/unsubscribe/[token]/page.tsx` | @/features/communication/`unsubscribeRoute` |
+| `/wiki/[[...slug]]` | `(product)/wiki/[[...slug]]/page.tsx` | @/features/wiki/routes |
+| `/workspace-deletion` | `(product)/workspace-deletion/page.tsx` | @/features/settings/routes |
+
+## Component occurrence cross-check
+
+Source paths and line numbers refer to the audited revision. Each row identifies the source branch, entry context and actual foreground capture. The source path begins under apps/web/src. For in-place forms see the register and the agenda steps above.
+
+| Source in apps/web/src | Entry and condition | Light evidence | Dark evidence |
+|---|---|---|---|
+| `features/meetings/Agenda.tsx:105` | /meetings/[`meetingId`] → Agenda → No agenda yet | `shots/branch-agenda-105.png` | `shots/dark-branch-agenda-105.png` |
+| `features/documents/church/ArchivedLibrary.tsx:49` | /documents/church/archived → No archived documents | `shots/branch-archivedlibrary-49.png` | `shots/dark-branch-archivedlibrary-49.png` |
+| `features/notifications/Bell.tsx:80` | /notifications → No notifications yet | `shots/branch-bell-80.png` | `shots/dark-branch-bell-80.png` |
+| `features/documents/church/ChurchLibrary.tsx:117` | /documents/church → No church documents yet | `shots/branch-churchlibrary-117.png` | `shots/dark-branch-churchlibrary-117.png` |
+| `features/documents/DocumentsScreen.tsx:503` | /documents → No templates for "zzzzz" | `shots/branch-documentsscreen-503.png` | `shots/dark-branch-documentsscreen-503.png` |
+| `features/documents/DocumentsScreen.tsx:518` | /documents → No templates match this article | `shots/branch-documentsscreen-518.png` | `shots/dark-branch-documentsscreen-518.png` |
+| `features/documents/DocumentsScreen.tsx:536` | /documents → No templates in this category | `shots/branch-documentsscreen-536.png` | `shots/dark-branch-documentsscreen-536.png` |
+| `features/documents/DocumentsScreen.tsx:643` | /documents → Select a template | `shots/branch-documentsscreen-643.png` | `shots/dark-branch-documentsscreen-643.png` |
+| `features/people/corrections/DuplicatePairs.tsx:172` | /people/duplicates → Nothing dismissed | `shots/branch-duplicatepairs-172.png` | `shots/dark-branch-duplicatepairs-172.png` |
+| `features/people/corrections/DuplicatePairs.tsx:96` | /people/duplicates → Nothing to review | `shots/branch-duplicatepairs-96.png` | `shots/dark-branch-duplicatepairs-96.png` |
+| `features/organizations/data/DuplicatesScreen.tsx:64` | /organization/pipeline/duplicates → No possible duplicates | `shots/branch-duplicatesscreen-64.png` | `shots/dark-branch-duplicatesscreen-64.png` |
+| `features/communication/HistoryPanel.tsx:879` | /communication → No messages yet | `shots/branch-historypanel-879.png` | `shots/dark-branch-historypanel-879.png` |
+| `features/communication/HistoryPanel.tsx:879` | /communication → No messages match | `shots/branch-historypanel-879-filtered.png` | `shots/dark-branch-historypanel-879-filtered.png` |
+| `features/communication/HistoryPanel.tsx:879` | /communication → filter by meeting → No email for this meeting | `shots/branch-historypanel-879-meeting.png` | `shots/dark-branch-historypanel-879-meeting.png` |
+| `features/communication/HistoryPanel.tsx:879` | /communication → filter by person → No email for this person | `shots/branch-historypanel-879-person.png` | `shots/dark-branch-historypanel-879-person.png` |
+| `features/communication/HistoryPanel.tsx:940` | /communication → Choose a message | `shots/branch-historypanel-940.png` | `shots/dark-branch-historypanel-940.png` |
+| `features/oversight/Intelligence.tsx:119` | /network/intelligence → No church plants in this run | `shots/branch-intelligence-119.png` | `shots/dark-branch-intelligence-119.png` |
+| `features/oversight/Intelligence.tsx:128` | /network/intelligence → Network Intelligence hasn't run yet | `shots/branch-intelligence-128.png` | `shots/dark-branch-intelligence-128.png` |
+| `features/meetings/Kit.tsx:89` | /meetings/[`meetingId`] → No kit for this meeting | `shots/branch-kit-89.png` | `shots/dark-branch-kit-89.png` |
+| `features/teams/MeetingsCard.tsx:68` | /ministries/[`teamId`] → No team meetings yet | `shots/branch-meetingscard-68.png` | `shots/dark-branch-meetingscard-68.png` |
+| `features/meetings/MeetingsScreen.tsx:109` | /meetings → No meetings yet | `shots/branch-meetingsscreen-109.png` | `shots/dark-branch-meetingsscreen-109.png` |
+| `features/residency/MyResidencyScreen.tsx:135` | /my-residency → No active program | `shots/branch-myresidencyscreen-135.png` | `shots/dark-branch-myresidencyscreen-135.png` |
+| `features/residency/MyResidencyScreen.tsx:89` | /my-residency → You’re no longer linked to a residency | `shots/branch-myresidencyscreen-89.png` | `shots/dark-branch-myresidencyscreen-89.png` |
+| `features/documents/native.tsx:175` | /documents → Written documents did not load | `shots/branch-native-175.png` | `shots/dark-branch-native-175.png` |
+| `features/documents/native.tsx:200` | /documents → No written documents yet | `shots/branch-native-200.png` | `shots/dark-branch-native-200.png` |
+| `features/documents/native.tsx:93` | /documents → Your documents did not load | `shots/branch-native-93.png` | `shots/dark-branch-native-93.png` |
+| `features/teams/OrgChart.tsx:130` | /ministries → Organization view → No ministries to draw | `shots/branch-orgchart-130.png` | `shots/dark-branch-orgchart-130.png` |
+| `features/wiki/overlays.tsx:217` | /wiki → Search → No articles match | `shots/branch-overlays-217.png` | `shots/dark-branch-overlays-217.png` |
+| `features/feedback/OwnFeedback.tsx:52` | /feedback → You have not sent feedback yet | `shots/branch-ownfeedback-52.png` | `shots/dark-branch-ownfeedback-52.png` |
+| `features/people/PeopleScreen.tsx:141` | /people → No people yet | `shots/branch-peoplescreen-141.png` | `shots/dark-branch-peoplescreen-141.png` |
+| `features/people/PeopleScreen.tsx:385` | /people → No one matches | `shots/branch-peoplescreen-385.png` | `shots/dark-branch-peoplescreen-385.png` |
+| `features/organizations/board/PipelineScreen.tsx:110` | /organization/pipeline → No one in your pipeline yet | `shots/branch-pipelinescreen-110.png` | `shots/dark-branch-pipelinescreen-110.png` |
+| `features/organizations/board/PipelineScreen.tsx:282` | /organization/pipeline → No one is retired | `shots/branch-pipelinescreen-282.png` | `shots/dark-branch-pipelinescreen-282.png` |
+| `features/organizations/board/PipelineScreen.tsx:282` | /organization/pipeline → No retired person matches | `shots/branch-pipelinescreen-282-search.png` | `shots/dark-branch-pipelinescreen-282-search.png` |
+| `features/organizations/programs/ProgramsScreen.tsx:24` | /organization/pipeline/programs → No programs yet | `shots/branch-programsscreen-24.png` | `shots/dark-branch-programsscreen-24.png` |
+| `features/residency/ResidentReadingScreen.tsx:17` | /my-residency/reading/[`readingId`] → This reading isn’t available | `shots/branch-residentreadingscreen-17.png` | `shots/dark-branch-residentreadingscreen-17.png` |
+| `features/teams/responsibilities/Responsibilities.tsx:374` | /ministries/[`teamId`] → Responsibilities → active → No responsibilities yet | `shots/branch-responsibilities-374.png` | `shots/dark-branch-responsibilities-374.png` |
+| `features/teams/responsibilities/Responsibilities.tsx:374` | /ministries/[`teamId`] → Responsibilities → archived → No responsibilities yet | `shots/branch-responsibilities-374-archived.png` | `shots/dark-branch-responsibilities-374-archived.png` |
+| `features/teams/responsibilities/Responsibilities.tsx:374` | /ministries/[`teamId`] → Responsibilities → declined → No responsibilities yet | `shots/branch-responsibilities-374-declined.png` | `shots/dark-branch-responsibilities-374-declined.png` |
+| `features/organizations/reviews/ReviewScreens.tsx:55` | /organization/reviews → Nothing sent to you yet | `shots/branch-reviewscreens-55.png` | `shots/dark-branch-reviewscreens-55.png` |
+| `features/meetings/routes.tsx:125` | /meetings/[`meetingId`] → This meeting is not here | `shots/branch-routes-125.png` | `shots/dark-branch-routes-125.png` |
+| `features/people/routes.tsx:134` | /people/[`personId`] → This person is not here | `shots/branch-routes-134.png` | `shots/dark-branch-routes-134.png` |
+| `features/assessment-review/routes.tsx:62` | /assessment-review → Nothing is held | `shots/branch-routes-62.png` | `shots/dark-branch-routes-62.png` |
+| `features/teams/routes.tsx:83` | /ministries/[`teamId`] → This ministry is not here | `shots/branch-routes-83.png` | `shots/dark-branch-routes-83.png` |
+| `features/documents/saved.tsx:58` | /documents → Nothing saved for your church yet. | `shots/branch-saved-58.png` | `shots/dark-branch-saved-58.png` |
+| `features/documents/saved.tsx:76` | /documents → Saved documents did not load | `shots/branch-saved-76.png` | `shots/dark-branch-saved-76.png` |
+| `features/documents/saved.tsx:89` | /documents → Nothing saved for your church yet. | `shots/branch-saved-89.png` | `shots/dark-branch-saved-89.png` |
+| `features/documents/church/SavedExports.tsx:39` | /documents/church/[`documentId`] → No saved exports yet | `shots/branch-savedexports-39.png` | `shots/dark-branch-savedexports-39.png` |
+| `features/wiki/screen.tsx:395` | /wiki → No articles yet | `shots/branch-screen-395.png` | `shots/dark-branch-screen-395.png` |
+| `features/oversight/screens.tsx:222` | /network → No church plants are linked yet | `shots/branch-screens-222.png` | `shots/dark-branch-screens-222.png` |
+| `features/oversight/screens.tsx:844` | /network/sending-churches → No sending churches are linked yet | `shots/branch-screens-844.png` | `shots/dark-branch-screens-844.png` |
+| `features/oversight/screens.tsx:868` | /network/sending-churches/[`churchId`] → No shared church plants yet | `shots/branch-screens-868.png` | `shots/dark-branch-screens-868.png` |
+| `features/access/StaffNotes.tsx:143` | /design/access/staff-notes → No staff notes yet | `shots/branch-staffnotes-143.png` | `shots/dark-branch-staffnotes-143.png` |
+| `features/tasks/TasksScreen.tsx:1307` | /tasks → No tasks match | `shots/branch-tasksscreen-1307.png` | `shots/dark-branch-tasksscreen-1307.png` |
+| `features/tasks/TasksScreen.tsx:1326` | /tasks → Nothing on your list | `shots/branch-tasksscreen-1326.png` | `shots/dark-branch-tasksscreen-1326.png` |
+| `features/tasks/TasksScreen.tsx:1343` | /tasks → No open tasks | `shots/branch-tasksscreen-1343.png` | `shots/dark-branch-tasksscreen-1343.png` |
+| `features/teams/TeamScreen.tsx:1019` | /ministries/[`teamId`] → No one serves here yet | `shots/branch-teamscreen-1019.png` | `shots/dark-branch-teamscreen-1019.png` |
+| `features/teams/TeamScreen.tsx:1019` | /ministries/[`teamId`] → archived → No one serves while it is archived | `shots/branch-teamscreen-1019-archived.png` | `shots/dark-branch-teamscreen-1019-archived.png` |
+| `features/teams/TeamScreen.tsx:869` | /ministries/[`teamId`] → No roles yet | `shots/branch-teamscreen-869.png` | `shots/dark-branch-teamscreen-869.png` |
+| `features/teams/TeamsScreen.tsx:160` | /ministries → No ministries yet | `shots/branch-teamsscreen-160.png` | `shots/dark-branch-teamsscreen-160.png` |
+| `features/teams/TeamsScreen.tsx:227` | /ministries → Every ministry is archived | `shots/branch-teamsscreen-227.png` | `shots/dark-branch-teamsscreen-227.png` |
+| `features/communication/Templates.tsx:77` | /communication → Templates → No templates yet | `shots/branch-templates-77.png` | `shots/dark-branch-templates-77.png` |
+| `features/teams/training/TrainingTab.tsx:344` | /ministries/[`teamId`] → Training → No training programs yet | `shots/branch-trainingtab-344.png` | `shots/dark-branch-trainingtab-344.png` |
+| `features/feedback/Triage.tsx:148` | /feedback/triage → No feedback matches | `shots/branch-triage-148.png` | `shots/dark-branch-triage-148.png` |
+| `features/meetings/VenuesSheet.tsx:174` | /meetings → Places → No places yet | `shots/branch-venuessheet-174.png` | `shots/dark-branch-venuessheet-174.png` |
+| `features/meetings/VenuesSheet.tsx:174` | /meetings → Places → No places match | `shots/branch-venuessheet-174-search.png` | `shots/dark-branch-venuessheet-174-search.png` |
+| `features/documents/church/ArchivedLibrary.tsx:126` | /documents/church/archived → Restore "Vision meeting"? | `shots/confirm-archivedlibrary-126.png` | `shots/dark-confirm-archivedlibrary-126.png` |
+| `features/documents/church/ArchivedLibrary.tsx:126` | /documents/church/archived → Restore "Vision meeting"? | `shots/confirm-archivedlibrary-126-file.png` | `shots/dark-confirm-archivedlibrary-126-file.png` |
+| `features/settings/brand/AssetsGroup.tsx:68` | /settings/brand → Remove the logo? | `shots/confirm-assetsgroup-68.png` | `shots/dark-confirm-assetsgroup-68.png` |
+| `features/settings/brand/BrandSection.tsx:254` | /settings/brand → Reset the brand kit? | `shots/confirm-brandsection-254.png` | `shots/dark-confirm-brandsection-254.png` |
+| `features/documents/church/ChurchDocumentScreen.tsx:177` | /documents/church/[`documentId`] → Archive "Vision meeting"? | `shots/confirm-churchdocumentscreen-177.png` | `shots/dark-confirm-churchdocumentscreen-177.png` |
+| `features/documents/church/ChurchDocumentScreen.tsx:194` | /documents/church/[`documentId`] → Delete "Vision meeting"? | `shots/confirm-churchdocumentscreen-194.png` | `shots/dark-confirm-churchdocumentscreen-194.png` |
+| `features/documents/church/editor/ChurchEditor.tsx:242` | /documents/church/[`documentId`] → Delete all content? | `shots/confirm-churcheditor-242.png` | `shots/dark-confirm-churcheditor-242.png` |
+| `features/documents/church/ChurchLibrary.tsx:455` | /documents/church → Delete the template "Vision meeting"? | `shots/confirm-churchlibrary-455.png` | `shots/dark-confirm-churchlibrary-455.png` |
+| `components/CodeRow.tsx:66` | /settings/sharing → Revoke this code? | `shots/confirm-coderow-66.png` | `shots/dark-confirm-coderow-66.png` |
+| `components/CodeRow.tsx:66` | /early-access → Revoke this invitation? | `shots/confirm-coderow-66-invitation.png` | `shots/dark-confirm-coderow-66-invitation.png` |
+| `features/communication/Compose.tsx:396` | /communication → Leave without saving? | `shots/confirm-compose-396.png` | `shots/dark-confirm-compose-396.png` |
+| `features/communication/Compose.tsx:559` | /communication → Delete this draft? | `shots/confirm-compose-559.png` | `shots/dark-confirm-compose-559.png` |
+| `features/communication/Compose.tsx:597` | /communication → Send to 3 people now? | `shots/confirm-compose-597.png` | `shots/dark-confirm-compose-597.png` |
+| `features/communication/Compose.tsx:597` | /communication → Schedule for Sat Jan 2 · 8:00 AM CT? | `shots/confirm-compose-597-schedule.png` | `shots/dark-confirm-compose-597-schedule.png` |
+| `features/organizations/Connections.tsx:592` | /settings/sharing → Withdraw the invitation to Maria Lopez? | `shots/confirm-connections-592.png` | `shots/dark-confirm-connections-592.png` |
+| `features/settings/flows/DeletionDialogs.tsx:227` | /settings/account → Delete your account? | `shots/confirm-deletiondialogs-227.png` | `shots/dark-confirm-deletiondialogs-227.png` |
+| `features/wiki/editor.tsx:425` | /wiki/[...slug]/edit → Review and publish → Publish this article? | `shots/confirm-editor-425.png` | `shots/dark-confirm-editor-425.png` |
+| `features/wiki/editor.tsx:437` | /wiki/[...slug]/edit → Hide this source → Hide this source? | `shots/confirm-editor-437.png` | `shots/dark-confirm-editor-437.png` |
+| `features/meetings/GuestList.tsx:677` | /meetings/[`meetingId`] → Guest actions → Remove Maria Lopez? | `shots/confirm-guestlist-677.png` | `shots/dark-confirm-guestlist-677.png` |
+| `features/communication/HistoryPanel.tsx:1007` | /communication → Cancel the scheduled email? | `shots/confirm-historypanel-1007.png` | `shots/dark-confirm-historypanel-1007.png` |
+| `features/communication/HistoryPanel.tsx:946` | /communication → Save a follow-up for people who did not open it? | `shots/confirm-historypanel-946.png` | `shots/dark-confirm-historypanel-946.png` |
+| `features/communication/HistoryPanel.tsx:982` | /communication → Send this email now? | `shots/confirm-historypanel-982.png` | `shots/dark-confirm-historypanel-982.png` |
+| `features/people/fields/HouseholdCard.tsx:327` | /people/[`personId`] → Remove Maria Lopez as Mia's contact? | `shots/confirm-householdcard-327.png` | `shots/dark-confirm-householdcard-327.png` |
+| `features/organizations/InvitationResponse.tsx:187` | /connections/respond → Decline this request? | `shots/confirm-invitationresponse-187.png` | `shots/dark-confirm-invitationresponse-187.png` |
+| `features/identity/invitation/InvitationScreen.tsx:888` | /invitation → Decline this invitation? | `shots/confirm-invitationscreen-888.png` | `shots/dark-confirm-invitationscreen-888.png` |
+| `features/people/fields/ManageTagsDialog.tsx:251` | /people/[`personId`] → Delete Guest? | `shots/confirm-managetagsdialog-251.png` | `shots/dark-confirm-managetagsdialog-251.png` |
+| `features/documents/written/NativeEditor.tsx:346` | /documents/written/[`documentId`] → Archive this document? | `shots/confirm-nativeeditor-346.png` | `shots/dark-confirm-nativeeditor-346.png` |
+| `features/wiki/original.tsx:214` | /wiki/new → Publish to your church plants? | `shots/confirm-original-214.png` | `shots/dark-confirm-original-214.png` |
+| `features/people/PersonDialogs.tsx:309` | /people/[`personId`] → Discard your changes? | `shots/confirm-persondialogs-309.png` | `shots/dark-confirm-persondialogs-309.png` |
+| `features/people/PersonDialogs.tsx:585` | /people/[`personId`] → Restore Maria Lopez? | `shots/confirm-persondialogs-585.png` | `shots/dark-confirm-persondialogs-585.png` |
+| `features/organizations/board/PersonRecord.tsx:212` | /organization/pipeline/[`personId`] → Retire Maria Lopez? | `shots/confirm-personrecord-212.png` | `shots/dark-confirm-personrecord-212.png` |
+| `features/organizations/board/PersonRecord.tsx:212` | /organization/pipeline/[`personId`] → Restore Maria Lopez? | `shots/confirm-personrecord-212-restore.png` | `shots/dark-confirm-personrecord-212-restore.png` |
+| `features/organizations/board/PersonRecord.tsx:611` | /organization/pipeline/[`personId`] → Remove this note? | `shots/confirm-personrecord-611.png` | `shots/dark-confirm-personrecord-611.png` |
+| `features/organizations/programs/ProgramScreen.tsx:89` | /organization/pipeline/programs/[`programId`] → Publish Version 4? | `shots/confirm-programscreen-89.png` | `shots/dark-confirm-programscreen-89.png` |
+| `features/intelligence/ReadinessSection.tsx:166` | /intelligence/journey → Retract the worship leader? | `shots/confirm-readinesssection-166.png` | `shots/dark-confirm-readinesssection-166.png` |
+| `features/organizations/Received.tsx:145` | /settings/sharing → Decline this request? | `shots/confirm-received-145.png` | `shots/dark-confirm-received-145.png` |
+| `features/organizations/Residency.tsx:289` | /settings/sharing → Leave the residency at Grace Fellowship? | `shots/confirm-residency-289.png` | `shots/dark-confirm-residency-289.png` |
+| `features/organizations/board/ResidencyLink.tsx:135` | /organization/pipeline/[`personId`] → Revoke this invitation? | `shots/confirm-residencylink-135.png` | `shots/dark-confirm-residencylink-135.png` |
+| `features/teams/responsibilities/Responsibilities.tsx:420` | /ministries/[`teamId`] → Responsibilities → active → Delete this responsibility? | `shots/confirm-responsibilities-420.png` | `shots/dark-confirm-responsibilities-420.png` |
+| `features/teams/responsibilities/Responsibilities.tsx:569` | /ministries/[`teamId`] → Responsibilities → active → Decline Playbook lines? | `shots/confirm-responsibilities-569.png` | `shots/dark-confirm-responsibilities-569.png` |
+| `features/documents/church/SavedExports.tsx:99` | /documents/church/[`documentId`] → Delete the saved PDF? | `shots/confirm-savedexports-99.png` | `shots/dark-confirm-savedexports-99.png` |
+| `features/identity/seats/SeatsScreen.tsx:425` | /settings/seats → Discard unsaved changes? | `shots/confirm-seatsscreen-425.png` | `shots/dark-confirm-seatsscreen-425.png` |
+| `features/identity/seats/SeatsScreen.tsx:815` | /settings/seats → Revoke this invitation? | `shots/confirm-seatsscreen-815.png` | `shots/dark-confirm-seatsscreen-815.png` |
+| `features/organizations/board/SendForReview.tsx:174` | /organization/pipeline/[`personId`] → Withdraw from Maria Lopez? | `shots/confirm-sendforreview-174.png` | `shots/dark-confirm-sendforreview-174.png` |
+| `features/settings/SettingsDialog.tsx:247` | /settings/church → Discard unsaved changes? | `shots/confirm-settingsdialog-247.png` | `shots/dark-confirm-settingsdialog-247.png` |
+| `features/tasks/TasksScreen.tsx:1004` | /tasks → Delete “Call Maria”? | `shots/confirm-tasksscreen-1004.png` | `shots/dark-confirm-tasksscreen-1004.png` |
+| `features/teams/TeamScreen.tsx:657` | /ministries/[`teamId`] → Archive Worship? | `shots/confirm-teamscreen-657.png` | `shots/dark-confirm-teamscreen-657.png` |
+| `features/teams/TeamScreen.tsx:657` | /ministries/[`teamId`] → Remove Maria Lopez from Worship? | `shots/confirm-teamscreen-657-leave.png` | `shots/dark-confirm-teamscreen-657-leave.png` |
+| `features/teams/TeamScreen.tsx:657` | /ministries/[`teamId`] → Retire the role Leader? | `shots/confirm-teamscreen-657-retire.png` | `shots/dark-confirm-teamscreen-657-retire.png` |
+| `features/communication/Templates.tsx:374` | /communication → Templates → Delete this template? | `shots/confirm-templates-374.png` | `shots/dark-confirm-templates-374.png` |
+| `features/communication/Templates.tsx:374` | /communication → Templates → Archive this template? | `shots/confirm-templates-374-archive.png` | `shots/dark-confirm-templates-374-archive.png` |
+| `features/documents/church/UploadedFileScreen.tsx:46` | /documents/church/[`documentId`] → Archive "Vision meeting"? | `shots/confirm-uploadedfilescreen-46.png` | `shots/dark-confirm-uploadedfilescreen-46.png` |
+| `features/documents/church/UploadedFileScreen.tsx:60` | /documents/church/[`documentId`] → Delete "Vision meeting"? | `shots/confirm-uploadedfilescreen-60.png` | `shots/dark-confirm-uploadedfilescreen-60.png` |
+| `features/meetings/VenuesSheet.tsx:321` | /meetings → Places → Archive The Reyes home? | `shots/confirm-venuessheet-321.png` | `shots/dark-confirm-venuessheet-321.png` |
+
+### Form and dialog evidence by rendered state
+
+Use the register for viewer and actions. Labels come from visible DOM boxes in the saved viewport. Counts include input, textarea and native select elements. Custom choices can be buttons. Where an ef-dialog boundary is present the index starts there. Prefix each stem with dark- for the other theme. See Cross-app patterns for the applicable Foundations and Controls examples.
+
+| Captured state | First heading | Labels and field prompts | Native fields |
+|---|---|---|---:|
+| `shots/account-deletion.png` | Your account deletion | Email, Password | 2 |
+| `shots/account-dirty.png` | Your account | — | 1 |
+| `shots/account-proof.png` | Your account deletion | Email, Password | 2 |
+| `shots/active-checkbox.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/active-email.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/active-note.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/active-radio.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/active-search.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/active-select.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/active-switch.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/active-tel.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/active-text.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/actual-documents-new-from-template.png` | New from template | Search templates | 1 |
+| `shots/actual-documents-upload-a-file.png` | Upload a file | File | 0 |
+| `shots/actual-meeting-add-guest.png` | Add guest | Guests, Search by name, email or phone | 1 |
+| `shots/actual-meeting-edit-agenda.png` | Edit agenda | Section 1 title, Section 1 minutes, Section 2 title, Section 2 minutes, Section 3 title, Section 3 minutes, Section 4 title, Section 4 minutes, Section 5 title, Section 5 minutes, Section 6 title, Section 6 minutes | 12 |
+| `shots/actual-meeting-edit.png` | Edit meeting | Title · Optional, Date, Start time, Place, Notes · Optional | 4 |
+| `shots/actual-meeting-kit.png` | QA vision meeting Planning | ESSENTIALS, Sign-in sheets (3-5), Name tags (50+), Welcome brochures (50+), Constitution brochures (25+), Response cards (50+), Business cards (100+), MATERIALS, 4 Pillars banner with stand, Worship/Walk/Work banner with stand, Mission Statement banner with stand, Yard signs with stakes | 0 |
+| `shots/actual-messages-new-message.png` | Messages | Groups and teams, To, Type a name | 1 |
+| `shots/actual-person-add-a-skill.png` | Add a skill for Mia | Skill, Category, Level · Optional, Notes · Optional | 2 |
+| `shots/actual-person-add-follow-up.png` | Add a follow-up | Title · Optional, Owners · Optional | 1 |
+| `shots/actual-person-add-tag.png` | Mia Hall | Find or create a tag | 1 |
+| `shots/actual-person-add-to-a-household.png` | Add Mia to a household | Search households, Santos household, Mia's role | 2 |
+| `shots/actual-person-change-stage.png` | Change Mia's stage | New stage, Reason | 1 |
+| `shots/actual-person-edit-profile.png` | Edit profile | Name, First name · Optional, Last name · Optional, Contact, Email · Optional, Phone · Optional, Street · Optional, City · Optional, State or province · Optional, Postal code · Optional, Country · Optional, How you met, Source, Birth date · Optional, Source details · Optional | 12 |
+| `shots/actual-person-record-an-interview.png` | Record an interview with Mia | Interviewed on, Maturity notes · Optional, Giftedness notes · Optional, Chemistry notes · Optional | 4 |
+| `shots/actual-person-record-commitment.png` | Record Mia's commitment | Signed on, No witness, Someone in your church, Someone else, Notes · Optional, Signed card · Optional | 5 |
+| `shots/actual-person-record-contact.png` | Record a contact | Contacted, Tried, no contact, Done without contact | 3 |
+| `shots/actual-person-record-the-4-c-s.png` | Record the 4 C's for Mia | Assessed on, Committed notes · Optional, Compelled notes · Optional, Contagious notes · Optional | 4 |
+| `shots/actual-person-start-a-household.png` | Start a household | Household name, Street · Optional, City · Optional, State or province · Optional, Postal code · Optional, Country · Optional | 6 |
+| `shots/actual-pipeline-add-goal.png` | Add a sending goal | Leaders to develop, Churches to plant, By the year, Why this goal, Counting from, What this goal counts | 5 |
+| `shots/actual-pipeline-add-person.png` | Add a person | Name, Email · Optional, Responsible staff, Stage | 2 |
+| `shots/actual-pipeline-edit-stages.png` | Edit stages | Stage 1 name, Stage 2 name, Stage 3 name, Stage 4 name, Stage 5 name | 5 |
+| `shots/actual-pipeline-export.png` | Export pipeline | — | 0 |
+| `shots/actual-sharing-connect.png` | Connect with an organization | Organization, Their Owner or Admin's email | 1 |
+| `shots/actual-tasks-confirm-the-launch-sunday-sound-ch.png` | Tasks | Search tasks | 1 |
+| `shots/actual-tasks-more-for-confirm-the-launch-sunday.png` | Tasks | Search tasks | 1 |
+| `shots/actual-tasks-new-task.png` | New task | Title, Description · Optional, Due, Assigned to, Priority, Category, Linked to · Optional | 2 |
+| `shots/actual-team-plan-team-meeting.png` | Plan a meeting | Kind of meeting, Ministry, Kind of team meeting, Title · Optional, Date, Start time, Place, Notes · Optional | 4 |
+| `shots/actual-team-training.png` | Worship | Search by name, email or phone | 1 |
+| `shots/admin-account-dirty.png` | Your account | — | 1 |
+| `shots/admin-account.png` | Your account | — | 1 |
+| `shots/admin-church-bottom.png` | — | Warning after (days), Inactive after (days) | 3 |
+| `shots/admin-church-dirty.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/admin-church.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/admin-seats.png` | Seats and invitations | Email address, Role | 1 |
+| `shots/agenda-duration.png` | Edit agenda | Section 1 title, Section 1 minutes | 2 |
+| `shots/agenda-edit.png` | Edit agenda | — | 0 |
+| `shots/agenda-fields.png` | Edit agenda | Section 1 title, Section 1 minutes | 2 |
+| `shots/agenda-limit.png` | Edit agenda | Section 1 title, Section 1 minutes | 2 |
+| `shots/agenda-order.png` | Edit agenda | Section 1 title, Section 1 minutes, Section 2 title, Section 2 minutes | 4 |
+| `shots/agenda-required.png` | Edit agenda | Section 1 title, Section 1 minutes | 2 |
+| `shots/app-buttons.png` | Buttons | Stage with a disabled option, Stage (disabled), Owner with a disabled option, Owner that failed to load, Disabled checkbox | 0 |
+| `shots/app-inputs.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/app-overlays.png` | Overlays | Every 14 days, Weekly, Monthly | 0 |
+| `shots/app-selection.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/attest-yes.png` | Prayer leader assigned | True as of, Detail · Optional, For example, who or when, Reference · Optional, A document, meeting or note that supports it | 5 |
+| `shots/attest.png` | Prayer leader assigned | True as of, Detail · Optional, For example, who or when, Reference · Optional, A document, meeting or note that supports it | 5 |
+| `shots/bottom-account.png` | Your account | Your default wiki source | 0 |
+| `shots/bottom-brand.png` | Brand kit | Website · Optional, https://example.org, Phone · Optional, Email · Optional, EIN · Optional, 12-3456789, Tagline · Optional, Signer name · Optional, Signer title · Optional | 8 |
+| `shots/bottom-church.png` | Church profile | Warning after (days), Inactive after (days) | 3 |
+| `shots/bottom-notifications.png` | Notifications | — | 0 |
+| `shots/bottom-seats.png` | Seats and invitations | Email address, Role | 1 |
+| `shots/brand-file-error.png` | Brand kit | — | 0 |
+| `shots/church-dirty.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/church-discard.png` | Discard unsaved changes? | — | 0 |
+| `shots/code-access.png` | Create your account | Invitation code, I’m planting a church, I’m exploring (Discovery, free), We’re a sending church, We’re a network, Your name, Email, Password | 8 |
+| `shots/confirm-email.png` | Welcome back | Email, Password | 2 |
+| `shots/connect-result-decline.png` | Decline this request? | — | 0 |
+| `shots/control-command.png` | — | Search people, meetings, articles | 1 |
+| `shots/control-hide.png` | Hide “Cast the vision”? | — | 0 |
+| `shots/control-more.png` | Overlays | Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Calendar sync, Weekly summary, SMS reminders | 0 |
+| `shots/control-move.png` | Move Maria to core group | Offer ministry roles | 0 |
+| `shots/control-open.png` | Overlays | Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Calendar sync, Weekly summary, SMS reminders | 0 |
+| `shots/control-plaindialog.png` | Plain dialog | — | 0 |
+| `shots/control-plainpopover.png` | Inputs | Stage with a disabled option, Stage (disabled), Owner with a disabled option, Owner that failed to load, Disabled checkbox | 0 |
+| `shots/control-success.png` | Overlays | Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Calendar sync, Weekly summary, SMS reminders | 0 |
+| `shots/control-who.png` | Overlays | Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Calendar sync, Weekly summary, SMS reminders | 0 |
+| `shots/date-open.png` | Plan a meeting | Kind of meeting, Title · Optional, Date, Start time, Place, Notes · Optional | 4 |
+| `shots/dialog-org.png` | Delete Grace Austin (QA)? | Type Grace Austin (QA) to confirm | 1 |
+| `shots/dialog-personal.png` | Delete your account? | — | 0 |
+| `shots/dialog-plant.png` | Delete Harvest Point (QA)'s account? | Type Harvest Point (QA) to confirm | 1 |
+| `shots/dialog-sessions.png` | Your account | — | 1 |
+| `shots/dirty-conflict.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/dirty-offline.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/dirty-temporary.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/empty-communication.png` | Messages | Subject or message, Launch Sunday, Status, Channel | 1 |
+| `shots/empty-documents.png` | Documents | Search templates | 1 |
+| `shots/empty-settings-seats.png` | Seats and invitations | Email address, Role | 1 |
+| `shots/empty-tasks.png` | Tasks | Search tasks | 1 |
+| `shots/entry-account-dirty.png` | Your account | — | 1 |
+| `shots/entry-account.png` | Your account | — | 1 |
+| `shots/entry-brand.png` | Brand kit | — | 0 |
+| `shots/entry-church-dirty.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/entry-church.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/entry-notifications.png` | Notifications | — | 0 |
+| `shots/entry-organization.png` | Organization profile | City, State or province, Country, Email, Phone | 8 |
+| `shots/entry-wiki.png` | Wiki sources | — | 0 |
+| `shots/fixture-naming-network.png` | Name your network | Network name | 1 |
+| `shots/fixture-naming-sending_church.png` | Name your church | Church name | 1 |
+| `shots/flow-resident-signedout.png` | Link your account to Harvest Point Church | Your name, Email, Create a password | 3 |
+| `shots/flow-resident.png` | Join the residency at Harvest Point Church | Share foundation progress, Share milestone progress | 0 |
+| `shots/focus-checkbox.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/focus-email.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/focus-note.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/focus-radio.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/focus-search.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/focus-select.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/focus-switch.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/focus-tel.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/focus-text.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/hover-checkbox.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/hover-email.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/hover-note.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/hover-radio.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/hover-search.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/hover-select.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/hover-switch.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/hover-tel.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/hover-text.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/import-file-error.png` | Import people | Drop a CSV file here, or choose one CSV UTF-8, up to 10 MB and 10 | 0 |
+| `shots/invitation-offer.png` | Welcome back | Email, Password | 2 |
+| `shots/invite-login.png` | Welcome back | Email, Password | 2 |
+| `shots/invite-signed_out.png` | Join Harvest Point Church | Your name, Email, Create a password | 3 |
+| `shots/join-bad.png` | Enter your invitation code | Invitation code | 1 |
+| `shots/join-early_access.png` | Create your account | Invitation code, I’m planting a church, I’m exploring (Discovery, free), We’re a sending church, We’re a network, Your name, Email, Password | 8 |
+| `shots/join-organization.png` | Create your account | Invitation code, I’m planting a church, I’m exploring (Discovery, free), Your name, Email, Password | 6 |
+| `shots/join-rate_limited.png` | Enter your invitation code | Invitation code | 1 |
+| `shots/launch-move.png` | Move Launch Sunday | Launch Sunday, Reason | 2 |
+| `shots/launch-postpone.png` | Postpone Launch Sunday | Reason | 1 |
+| `shots/member-settings-church.png` | Church profile | — | 0 |
+| `shots/member-settings.png` | Notifications | — | 0 |
+| `shots/nested-intelligence-change-phase.png` | Change phase | Move to, Reason | 1 |
+| `shots/nested-intelligence-declare-phase.png` | Declare your current phase | Current phase | 0 |
+| `shots/nested-intelligence-record-chosen-community.png` | Record the chosen community | Community, Plan reference · Optional, True as of | 3 |
+| `shots/nested-intelligence-record-sending-relationship.png` | Record the sending relationship | Organization, Mentor · Optional, True as of | 3 |
+| `shots/nested-intelligence-record-worship-leader.png` | Record the worship leader | Person, Statement · Optional, True as of | 2 |
+| `shots/nested-launch-set-goal.png` | Set launch-team goal | Launch-team goal | 1 |
+| `shots/nested-launch-set-launch-sunday.png` | Set Launch Sunday | Launch Sunday, Note (optional) | 2 |
+| `shots/nested-meetings-add-a-place.png` | Meetings | Name, Address, Contact · Optional, Phone · Optional, Email · Optional, Capacity · Optional, Cost · Optional, Notes · Optional | 8 |
+| `shots/nested-meetings-change-who-invited-them.png` | Who invited them? | Search by name, email or phone, Not recorded | 2 |
+| `shots/nested-meetings-delete-meeting.png` | Delete QA vision meeting? | Reason | 1 |
+| `shots/nested-meetings-finalize-attendance.png` | Finalize attendance | Follow-up calls go to, Evaluation task goes to | 0 |
+| `shots/nested-meetings-record-response-card.png` | Record response card | What they marked, Ready to commit, Interested, Prayer request, Stay informed, Not interested, Prayer requests or questions · Optional | 6 |
+| `shots/nested-meetings-remove-from-guest-list.png` | Remove James Okafor? | — | 0 |
+| `shots/nested-ministries-add-a-program.png` | Add a program | Name, People must finish this, Every ministry | 3 |
+| `shots/nested-ministries-appoint-leader.png` | Appoint a leader for Worship | Search by name, email or phone | 1 |
+| `shots/nested-ministries-edit-details.png` | Edit details | Name, What this ministry does · Optional, Icon, State, Forming, Active, Paused, Reason for change · Optional | 6 |
+| `shots/nested-ministries-record-attendance-and-serving.png` | Record attendance and serving | Search by name, email or phone, Attendance days, Serving days | 3 |
+| `shots/nested-ministries-responsibility.png` | Add a responsibility | Responsibility | 1 |
+| `shots/nested-ministries-set-up-from-templates.png` | Set up ministries | Leadership, Worship, Children's ministry, Assimilation, Small groups | 0 |
+| `shots/nested-people-edit-a-record.png` | Edit a record | — | 0 |
+| `shots/nested-people-export-csv.png` | Export people | — | 0 |
+| `shots/nested-people-manage-church-tags.png` | Church tags | New tag name | 1 |
+| `shots/nested-people-record-adult-or-child.png` | Record adult or child | Adult or child, As of, Reason | 2 |
+| `shots/nested-people-retire-person.png` | Retire Mia Hall? | Reason | 1 |
+| `shots/nested-settings-choose-region.png` | Reporting Region | City, State, Country, Austin-Round Rock-San Marcos, TX (metro area), Leave unresolved | 3 |
+| `shots/nested-settings-choose-your-time-zone.png` | Choose your time zone | Your time zone | 0 |
+| `shots/nested-settings-end-connection.png` | End the connection with Harvest Point (QA)? | Reason · Optional | 1 |
+| `shots/nested-tasks-add-a-step.png` | Tasks | Search tasks, New step, Assigned to | 2 |
+| `shots/nested-tasks-add-a-task.png` | Tasks | Search tasks, Find a task | 2 |
+| `shots/nested-tasks-change-status.png` | Tasks | Search tasks | 1 |
+| `shots/nested-tasks-daniel-reyes-you.png` | New task | Title, Description · Optional, Due, Assigned to, Priority, Category, Linked to · Optional, Search people | 3 |
+| `shots/nested-tasks-edit.png` | Edit task | Title, Description · Optional, Due, Day, Time, Assigned to, Priority, Category, Linked to · Optional | 4 |
+| `shots/nested-tasks-general.png` | New task | Title, Description · Optional, Due, Assigned to, Priority, Category, Linked to · Optional | 2 |
+| `shots/nested-tasks-make-it-repeat.png` | Tasks | Search tasks, How often, Ends | 1 |
+| `shots/nested-tasks-medium.png` | New task | Title, Description · Optional, Due, Assigned to, Priority, Category, Linked to · Optional | 2 |
+| `shots/nested-tasks-no-due-date.png` | New task | Title, Description · Optional, Due, Assigned to, Priority, Category, Linked to · Optional | 2 |
+| `shots/nested-tasks-nothing.png` | New task | Title, Description · Optional, Due, Assigned to, Priority, Category, Linked to · Optional | 2 |
+| `shots/network-account-dirty.png` | Your account | — | 1 |
+| `shots/network-denied.png` | Church profile | — | 0 |
+| `shots/network-organization-deletion.png` | Organization deletion | Email, Password | 2 |
+| `shots/network-settings-account.png` | Your account | — | 1 |
+| `shots/network-settings-notifications.png` | Notifications | — | 0 |
+| `shots/network-settings-organization.png` | Organization profile | City, State or province, Country, Email, Phone | 8 |
+| `shots/network-settings-seats.png` | Seats and invitations | Email address, Role | 1 |
+| `shots/network-settings.png` | Organization profile | City, State or province, Country, Email, Phone | 8 |
+| `shots/network-sharing.png` | Sharing and privacy | Uses, Expires after | 2 |
+| `shots/open-change.png` | Your account | New email | 2 |
+| `shots/open-connect.png` | Connect with an organization | Organization, Their Owner or Admin's email | 1 |
+| `shots/open-entry.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/open-feedback.png` | Send feedback | Something broke, Idea, Question, Other, What would you like to tell us?, Describe it in your own words. | 1 |
+| `shots/open-filter.png` | People | Search name, email or phone | 1 |
+| `shots/open-leave.png` | Leave Grace Austin (QA)? | Reason · Optional | 1 |
+| `shots/open-meeting.png` | Plan a meeting | Kind of meeting, Title · Optional, Date, Start time, Place, Notes · Optional | 4 |
+| `shots/open-ministry.png` | New ministry | Name, What this ministry does · Optional, Icon, State, Forming, Active, Paused | 5 |
+| `shots/open-password.png` | Change password | Current password, New password, Repeat new password | 3 |
+| `shots/open-person.png` | Add a person | Name, Email · Optional, Phone · Optional, Stage, How you met, Adult or child, Country · Optional | 4 |
+| `shots/open-remove.png` | Remove Lena Park's seat? | Give every duty to, Order welcome cards, Follow up with Leo Pratt, Book the school gym for launch Sunday, Follow up with James Okafor, Draft the first-year budget | 0 |
+| `shots/open-task.png` | New task | Title, Description · Optional, Due, Assigned to, Priority, Category, Linked to · Optional | 2 |
+| `shots/open-zone.png` | Change time zone | New time zone | 0 |
+| `shots/organization-deletion.png` | Organization deletion | Email, Password | 2 |
+| `shots/owner-account-deletion.png` | Your account deletion | Email, Password | 2 |
+| `shots/owner-church-bottom.png` | — | Warning after (days), Inactive after (days) | 3 |
+| `shots/owner-communication.png` | Messages | Subject or message, Launch Sunday, Status, Channel | 1 |
+| `shots/owner-documents.png` | Documents | Search templates, Church Name | 1 |
+| `shots/owner-me-check-in.png` | How are you, Daniel? Only you | A note for yourself · Optional, What is on your mind this week? | 1 |
+| `shots/owner-people-import.png` | Import people | Drop a CSV file here, or choose one CSV UTF-8, up to 10 MB and 10 | 0 |
+| `shots/owner-people.png` | People | Search name, email or phone | 1 |
+| `shots/owner-settings-account.png` | Your account | — | 1 |
+| `shots/owner-settings-brand.png` | Brand kit | — | 0 |
+| `shots/owner-settings-church.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/owner-settings-notifications.png` | Notifications | — | 0 |
+| `shots/owner-settings-seats.png` | Seats and invitations | Email address, Role | 1 |
+| `shots/owner-settings-wiki.png` | Wiki sources | — | 0 |
+| `shots/owner-settings.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/owner-tasks.png` | Tasks | Search tasks | 1 |
+| `shots/owner-workspace-deletion.png` | Church plant account deletion | Email, Password | 2 |
+| `shots/phase-journey.png` | Where is Harvest Point today? | 0 Discovery Discerning the call, values and readiness, 1 Core group development Vision meetings, follow-up, building com, 2 Launch team formation Launch date set, leaders filling roles, 3 Training and preparation Training teams and testing systems, 4 Pre-launch Pre-launch services and promotion, 5 Launch Sunday The first public service, 6 Post-launch Building rhythms after launch, I’m not sure yet Decide later. Nothing is declared., We’re still discerning Still testing the call. Nothing is declare | 0 |
+| `shots/phase-launch.png` | When do you plan to launch? | We have a target date, No date yet Set one when you are ready. | 0 |
+| `shots/phase-team.png` | Will you lead Harvest Point? | Yes, I lead it We add one lead role and assign it to you., No, someone else leads it No role is assigned. Add your lead from | 0 |
+| `shots/preference-focus.png` | Notifications | — | 0 |
+| `shots/preview-conflict.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/preview-empty.png` | Wiki sources | — | 0 |
+| `shots/preview-failure.png` | Church profile | — | 0 |
+| `shots/preview-loading.png` | Church profile | — | 0 |
+| `shots/preview-offline.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/preview-ordered.png` | Wiki sources | — | 0 |
+| `shots/preview-pale.png` | Brand kit | — | 0 |
+| `shots/preview-saved.png` | Brand kit | — | 0 |
+| `shots/preview-temporary.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/recover-password.png` | Reset your password | Email | 1 |
+| `shots/recovery-busy.png` | Reset your password | Email | 1 |
+| `shots/register-invalid.png` | Create your account | Invitation code, I’m planting a church, I’m exploring (Discovery, free), We’re a sending church, We’re a network, Your name, Email, Password | 8 |
+| `shots/register-network.png` | Create your account | Invitation code, I’m planting a church, I’m exploring (Discovery, free), We’re a sending church, We’re a network, Your name, Network name, Email, Password | 8 |
+| `shots/register-next.png` | Sign in to continue | Invitation code, Email, Password | 3 |
+| `shots/register-ready.png` | Enter your invitation code | Invitation code | 1 |
+| `shots/register-sender.png` | Create your account | Invitation code, I’m planting a church, I’m exploring (Discovery, free), We’re a sending church, We’re a network, Your name, Church name, Email, Password | 8 |
+| `shots/renew.png` | Renew your monthly answers | — | 6 |
+| `shots/reset-invalid_input.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-linked.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-loading.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-lost.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-mismatch.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-overlong.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-rate_limited.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-ready.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-short.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/reset-unavailable.png` | Choose a new password | New password, Confirm new password | 2 |
+| `shots/resident-account-dirty.png` | Your account | — | 1 |
+| `shots/resident-confirm.png` | Decline this invitation? | — | 0 |
+| `shots/resident-settings-account.png` | Your account | — | 1 |
+| `shots/resident-settings-notifications.png` | Notifications | — | 0 |
+| `shots/resident-settings.png` | Notifications | — | 0 |
+| `shots/save-conflict.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/save-offline.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/save-temporary.png` | Church profile | Street, City, State or province, Country | 6 |
+| `shots/search-none.png` | People | Search name, email or phone | 1 |
+| `shots/seat-invalid.png` | Seats and invitations | Email address, Role | 1 |
+| `shots/selected-checkbox.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/selected-email.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/selected-note.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/selected-phase.png` | Where is Harvest Point today? | 0 Discovery Discerning the call, values and readiness, 1 Core group development Vision meetings, follow-up, building com, 2 Launch team formation Launch date set, leaders filling roles, 3 Training and preparation Training teams and testing systems, 4 Pre-launch Pre-launch services and promotion, 5 Launch Sunday The first public service, 6 Post-launch Building rhythms after launch, I’m not sure yet Decide later. Nothing is declared., We’re still discerning Still testing the call. Nothing is declare | 0 |
+| `shots/selected-radio.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/selected-search.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/selected-select.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/selected-switch.png` | Selection | What people call her, Send RSVP reminder, All core group members, Round shape, Vision meeting rhythm, Every 14 days, Weekly, Monthly, Daily digest, Calendar sync, Weekly summary, SMS reminders | 1 |
+| `shots/selected-tel.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/selected-text.png` | Inputs | Full name, Email, Phone, Nickname · Optional, What people call her, Search, Search people, meetings, articles, Stage, Note, What did you talk about?, Follow-up owner, Send RSVP reminder, All core group members, Round shape, Daily digest, Calendar sync, Weekly summary, SMS reminders | 6 |
+| `shots/signin-failed.png` | Welcome back | Email, Password | 2 |
+| `shots/signin-focus.png` | Welcome back | Email, Password | 2 |
+| `shots/signin-hover.png` | Welcome back | Email, Password | 2 |
+| `shots/signin-invalid.png` | Welcome back | Email, Password | 2 |
+| `shots/signin-return.png` | Welcome back | Email, Password | 2 |
+| `shots/signin.png` | Welcome back | Email, Password | 2 |
+| `shots/signup-onboarding.png` | Start your church | Church name, Where it is (optional) Fill in any part. We never guess the rest., City, State or province, Country, Time zone, I’m setting up this church myself | 5 |
+| `shots/signup-settings-account.png` | Your account | — | 0 |
+| `shots/signup-settings.png` | Your account | — | 0 |
+| `shots/step-created.png` | Where is Harvest Point today? | 0 Discovery Discerning the call, values and readiness, 1 Core group development Vision meetings, follow-up, building com, 2 Launch team formation Launch date set, leaders filling roles, 3 Training and preparation Training teams and testing systems, 4 Pre-launch Pre-launch services and promotion, 5 Launch Sunday The first public service, 6 Post-launch Building rhythms after launch, I’m not sure yet Decide later. Nothing is declared., We’re still discerning Still testing the call. Nothing is declare | 0 |
+| `shots/step-declared.png` | Will you lead Harvest Point? | Yes, I lead it We add one lead role and assign it to you., No, someone else leads it No role is assigned. Add your lead from | 0 |
+| `shots/step-discovery.png` | Start your church | Church name, Where it is (optional) Fill in any part. We never guess the rest., City, State or province, Country, Time zone, Your sending church or network, End my connection with Sending church, End my connection with Sending network | 6 |
+| `shots/step-either.png` | How do you want to start? | Start a church Create it now. It starts in Phase 1., Explore in Discovery Read the foundations first. No church yet. | 0 |
+| `shots/step-pastor-held.png` | Will you lead Harvest Point? | Yes, I lead it We add one lead role and assign it to you., No, someone else leads it No role is assigned. Add your lead from | 0 |
+| `shots/step-resume.png` | Will you lead Harvest Point? | Yes, I lead it We add one lead role and assign it to you., No, someone else leads it No role is assigned. Add your lead from | 0 |
+| `shots/validation-meeting.png` | Plan a meeting | Kind of meeting, Title · Optional, Date, Start time, Place, Notes · Optional | 4 |
+| `shots/validation-person.png` | Add a person | Name, Email · Optional, Phone · Optional, Stage, How you met, Adult or child, Country · Optional | 4 |
+| `shots/visit-discovery-settings.png` | Notifications | — | 0 |
+| `shots/visit-hopeEmpty-me-check-in.png` | How are you, Owen? Only you | Your time zone | 0 |
+| `shots/visit-hopeEmpty-people-import.png` | Import people | Drop a CSV file here, or choose one CSV UTF-8, up to 10 MB and 10 | 0 |
+| `shots/visit-hopeEmpty-wiki.png` | Wiki | Search the wiki | 1 |
+| `shots/visit-network-organization-pipeline-1.png` | Edit stages | Stage 1 name, Stage 2 name, Stage 3 name, Stage 4 name, Stage 5 name | 5 |
+| `shots/visit-network-organization-pipeline-2.png` | Add a person | Name, Email · Optional, Responsible staff, Stage | 2 |
+| `shots/visit-network-organization-pipeline-import.png` | Import people | Drop a CSV or Excel file here, or choose one CSV or Excel (.xlsx) | 0 |
+| `shots/visit-network-organization-pipeline-programs-new.png` | New program | Kind, Residency, Apprenticeship, Start from, Residency template, Blank, Name, Church planting residency, Director, Meeting rhythm, Expected length, Stage 1 name, Assimilating: fewest months, Assimilating: most months | 9 |
+| `shots/visit-owner-communication-1.png` | Messages | Groups and teams, To, Type a name | 1 |
+| `shots/visit-owner-communication.png` | Messages | Subject or message, Launch Sunday, Status, Channel | 1 |
+| `shots/visit-owner-documents-church-1.png` | Upload a file | File | 0 |
+| `shots/visit-owner-documents-church-2.png` | New from template | Search templates | 1 |
+| `shots/visit-owner-meetings-1.png` | Meetings | Search name or address, Show archived places | 1 |
+| `shots/visit-owner-meetings-2.png` | Plan a meeting | Kind of meeting, Title · Optional, Date, Start time, Place, Notes · Optional | 4 |
+| `shots/visit-owner-ministries-1.png` | Set up ministries | Leadership, Worship, Children's ministry, Assimilation, Small groups | 0 |
+| `shots/visit-owner-ministries-2.png` | New ministry | Name, What this ministry does · Optional, Icon, State, Forming, Active, Paused | 5 |
+| `shots/visit-owner-people-0.png` | People | Search name, email or phone, Ask Evry… | 2 |
+| `shots/visit-owner-people-1.png` | Export people | — | 0 |
+| `shots/visit-owner-people-2.png` | Add a person | Name, Email · Optional, Phone · Optional, Stage, How you met, Adult or child, Country · Optional | 4 |
+| `shots/visit-owner-people.png` | People | Search name, email or phone | 1 |
+| `shots/visit-owner-tasks-1.png` | New task | Title, Description · Optional, Due, Assigned to, Priority, Category, Linked to · Optional | 2 |
+| `shots/visit-owner-tasks.png` | Tasks | Search tasks | 1 |
+| `shots/visit-owner-wiki.png` | Wiki | Search the wiki | 1 |
+| `shots/visit-resident-tasks.png` | Tasks | Write your vision and core values on one page and save it in Docu, List the people already praying for this church plant, Meet a potential coach, Walk your target area and write down what you see, Agree the commitments this church plant will ask of your family, Draft a budget for the first year | 0 |
+| `shots/visit-triage-early-access.png` | Early access | Uses, Expires after | 2 |
+| `shots/wiki-reorder.png` | Wiki sources | — | 0 |
+| `shots/workspace-deletion.png` | Church plant account deletion | Email, Password | 2 |
+
 
 ## Findings
 
@@ -16310,6 +17695,3065 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-bottom-notifications` | Address layout | within example callout | standalone address above delivery status | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
 | `dark-bottom-notifications` | Status treatment | raised card | plain paragraphs for enabled delivery | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
 | `dark-bottom-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-bottom-notifications-pair.png` | drift | T-1037 |
+| `seats-populated` | canvas · w | `1425` | `1440` | `shots/seats-populated-pair.png` | drift | T-1037 |
+| `seats-populated` | canvas · h | `1739.17` | `1523.63` | `shots/seats-populated-pair.png` | drift | T-1037 |
+| `seats-populated` | top · w | `1425` | `1440` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | logo · gap | `12px` | `0px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | tabs · x | `344.75` | `328.98` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | tabs · w | `490.3` | `586.84` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | tabs · gap | `2px` | `0px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | overview · x | `352.75` | `336.98` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | overview · w | `90.36` | `90.38` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | overview · line height | `21.75px` | `18px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | people · x | `445.11` | `429.37` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | people · w | `72.97` | `72.94` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | people · line height | `21.75px` | `18px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | meetings · x | `520.08` | `504.3` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | meetings · w | `89.38` | `89.39` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | meetings · line height | `21.75px` | `18px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | tasks · x | `611.45` | `692.17` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | tasks · line height | `21.75px` | `18px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | ministries · x | `677.11` | `757.83` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | ministries · w | `92.67` | `92.71` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | ministries · line height | `21.75px` | `18px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | wiki · x | `771.78` | `852.54` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | wiki · w | `55.27` | `55.28` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | wiki · line height | `21.75px` | `18px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | utilities · x | `968.69` | `1033.7` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | utilities · w | `227.52` | `177.51` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | sections · y | `325` | `344.5` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | sections · h | `222` | `170` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | support · x | `22` | `31` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | support · y | `690` | `700` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | support · w | `64` | `46` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | support · h | `170` | `46` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | support · padding | `10px 0px` | `0px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | support · gap | `6px` | `0px` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | support · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | support · box shadow | `rgba(24, 29, 25, 0.04) 0px 0px 0px 1px, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.07) 0px 2px 6px -3px` | `none` | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | content · x | `432.5` | `320` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | content · y | `90` | `108` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | content · w | `800` | `880` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | content · h | `720` | `1319.63` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | content · gap | `0px` | `24px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | title · x | `464.5` | `320` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | title · y | `116` | `108` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | title · w | `721` | `880` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | title · h | `37.69` | `42` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | title · font size | `26px` | `40px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | title · line height | `37.7px` | `42px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | title · letter spacing | `-0.52px` | `-0.8px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | subtitle · x | `464.5` | `320` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | subtitle · y | `161.69` | `158` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | subtitle · w | `721` | `760` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | subtitle · h | `20.3` | `21.75` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | subtitle · font size | `14px` | `15px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | subtitle · line height | `20.3px` | `21.75px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · x | `464.5` | `320` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · y | `205.98` | `229.75` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · w | `721` | `880` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · h | `80` | `184.46` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · padding | `18px 20px` | `26px 28px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · background color | `rgb(237, 240, 244)` | `rgb(250, 251, 252)` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · border top | `none` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · border bottom | `none` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | invite · box shadow | `rgba(24, 29, 25, 0.04) 0px 1px 2px 0px` | `rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | email · x | `484.5` | `349` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | email · y | `223.98` | `343.21` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | email · w | `365.22` | `506.13` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | envelope · x | `498.5` | `363` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | envelope · y | `236.98` | `356.21` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | envelope · font size | `18px` | `14px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | envelope · line height | `18px` | `20.3px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | text · x | `526.5` | `391` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | text · y | `234.83` | `343.21` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | text · w | `309.22` | `450.13` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | text · h | `22.3` | `44` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | text · padding | `1px 2px` | `0px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | role · x | `861.72` | `867.13` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | role · y | `223.98` | `343.21` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | send · x | `1023.72` | `1029.13` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | send · y | `223.98` | `340.64` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | send · w | `141.78` | `141.87` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | avatar · x | `464.5` | `349` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | avatar · y | `324` | `516.71` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | avatar · border radius | `50%` | `1.67772e+07px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | avatar · line height | `17.4px` | `16px` | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | Profile disclosure | prototype glyph | SVG chevron | `shots/seats-populated-pair.png` | drift | T-1038 |
+| `seats-populated` | Viewport layering | scrim over Overview | dedicated page | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Section navigation | 240px section column | absent on full page | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Close button | top right | absent | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Footer | persistent change status | absent | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Cancel | footer action | absent | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Save | footer action | per-action updates | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Invite heading | none | Invite someone | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Invite description | none | duration guidance | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Field caption | placeholder only | email address label | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Role caption | no caption | Role | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Seat grouping | continuous list | separate card | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Seat count | implicit | count in header | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Remove | no inline control | one per eligible row | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Pending | inline rows | Waiting for an answer card below fold | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `seats-populated` | Expired visibility | Second row above footer | Scroll past roster to see the expired entry | `shots/seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | canvas · w | `1425` | `1440` | `shots/dark-seats-populated-pair.png` | drift | T-1037 |
+| `dark-seats-populated` | canvas · h | `1739.17` | `1523.63` | `shots/dark-seats-populated-pair.png` | drift | T-1037 |
+| `dark-seats-populated` | top · w | `1425` | `1440` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | logo · gap | `12px` | `0px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | tabs · x | `344.75` | `328.98` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | tabs · w | `490.3` | `586.84` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | tabs · gap | `2px` | `0px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | overview · x | `352.75` | `336.98` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | overview · w | `90.36` | `90.38` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | overview · line height | `21.75px` | `18px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | people · x | `445.11` | `429.37` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | people · w | `72.97` | `72.94` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | people · line height | `21.75px` | `18px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | meetings · x | `520.08` | `504.3` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | meetings · w | `89.38` | `89.39` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | meetings · line height | `21.75px` | `18px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | tasks · x | `611.45` | `692.17` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | tasks · line height | `21.75px` | `18px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | ministries · x | `677.11` | `757.83` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | ministries · w | `92.67` | `92.71` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | ministries · line height | `21.75px` | `18px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | wiki · x | `771.78` | `852.54` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | wiki · w | `55.27` | `55.28` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | wiki · line height | `21.75px` | `18px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | utilities · x | `968.69` | `1033.7` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | utilities · w | `227.52` | `177.51` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | sections · y | `325` | `344.5` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | sections · h | `222` | `170` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | support · x | `22` | `31` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | support · y | `690` | `700` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | support · w | `64` | `46` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | support · h | `170` | `46` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | support · padding | `10px 0px` | `0px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | support · gap | `6px` | `0px` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | support · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | support · box shadow | `rgba(255, 255, 255, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 6px -3px` | `none` | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | content · x | `432.5` | `320` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | content · y | `90` | `108` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | content · w | `800` | `880` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | content · h | `720` | `1319.63` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | content · gap | `0px` | `24px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | title · x | `464.5` | `320` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | title · y | `116` | `108` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | title · w | `721` | `880` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | title · h | `37.69` | `42` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | title · font size | `26px` | `40px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | title · line height | `37.7px` | `42px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | title · letter spacing | `-0.52px` | `-0.8px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | title · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | subtitle · x | `464.5` | `320` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | subtitle · y | `161.69` | `158` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | subtitle · w | `721` | `760` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | subtitle · h | `20.3` | `21.75` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | subtitle · font size | `14px` | `15px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | subtitle · line height | `20.3px` | `21.75px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · x | `464.5` | `320` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · y | `205.98` | `229.75` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · w | `721` | `880` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · h | `80` | `184.46` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · padding | `18px 20px` | `26px 28px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · background color | `rgb(33, 38, 45)` | `rgb(22, 26, 31)` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · border top | `none` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · border bottom | `none` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | invite · box shadow | `rgba(24, 29, 25, 0.04) 0px 1px 2px 0px` | `rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | email · x | `484.5` | `349` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | email · y | `223.98` | `343.21` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | email · w | `365.22` | `506.13` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | envelope · x | `498.5` | `363` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | envelope · y | `236.98` | `356.21` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | envelope · font size | `18px` | `14px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | envelope · line height | `18px` | `20.3px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | text · x | `526.5` | `391` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | text · y | `234.83` | `343.21` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | text · w | `309.22` | `450.13` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | text · h | `22.3` | `44` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | text · padding | `1px 2px` | `0px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | role · x | `861.72` | `867.13` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | role · y | `223.98` | `343.21` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | send · x | `1023.72` | `1029.13` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | send · y | `223.98` | `340.64` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | send · w | `141.78` | `141.87` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | avatar · x | `464.5` | `349` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | avatar · y | `324` | `516.71` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | avatar · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | avatar · line height | `17.4px` | `16px` | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-seats-populated-pair.png` | drift | T-1038 |
+| `dark-seats-populated` | Viewport layering | scrim over Overview | dedicated page | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Section navigation | 240px section column | absent on full page | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Close button | top right | absent | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Footer | persistent change status | absent | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Cancel | footer action | absent | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Save | footer action | per-action updates | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Invite heading | none | Invite someone | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Invite description | none | duration guidance | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Field caption | placeholder only | email address label | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Role caption | no caption | Role | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Seat grouping | continuous list | separate card | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Seat count | implicit | count in header | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Remove | no inline control | one per eligible row | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Pending | inline rows | Waiting for an answer card below fold | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `dark-seats-populated` | Expired visibility | Second row above footer | Scroll past roster to see the expired entry | `shots/dark-seats-populated-pair.png` | drift | T-1042 |
+| `seats-list-sent` | canvas · y | `0` | `-623.5` | `shots/seats-list-sent-pair.png` | drift | T-1037 |
+| `seats-list-sent` | canvas · w | `1425` | `1440` | `shots/seats-list-sent-pair.png` | drift | T-1037 |
+| `seats-list-sent` | canvas · h | `1739.17` | `1523.63` | `shots/seats-list-sent-pair.png` | drift | T-1037 |
+| `seats-list-sent` | top · w | `1425` | `1440` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | logo · gap | `12px` | `0px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | tabs · x | `344.75` | `328.98` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | tabs · w | `490.3` | `586.84` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | tabs · gap | `2px` | `0px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | overview · x | `352.75` | `336.98` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | overview · w | `90.36` | `90.38` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | overview · line height | `21.75px` | `18px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | people · x | `445.11` | `429.37` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | people · w | `72.97` | `72.94` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | people · line height | `21.75px` | `18px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | meetings · x | `520.08` | `504.3` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | meetings · w | `89.38` | `89.39` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | meetings · line height | `21.75px` | `18px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | tasks · x | `611.45` | `692.17` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | tasks · line height | `21.75px` | `18px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | ministries · x | `677.11` | `757.83` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | ministries · w | `92.67` | `92.71` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | ministries · line height | `21.75px` | `18px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | wiki · x | `771.78` | `852.54` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | wiki · w | `55.27` | `55.28` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | wiki · line height | `21.75px` | `18px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | utilities · x | `968.69` | `1033.7` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | utilities · w | `227.52` | `177.51` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | sections · y | `325` | `344.5` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | sections · h | `222` | `170` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | support · x | `22` | `31` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | support · y | `690` | `700` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | support · w | `64` | `46` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | support · h | `170` | `46` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | support · padding | `10px 0px` | `0px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | support · gap | `6px` | `0px` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | support · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | support · box shadow | `rgba(24, 29, 25, 0.04) 0px 0px 0px 1px, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.07) 0px 2px 6px -3px` | `none` | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | heading · x | `464.5` | `349` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · y | `532.12` | `224.25` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · w | `721` | `165.42` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · h | `44.84` | `21.59` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · gap | `10px` | `0px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · font size | `13px` | `18px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · font weight | `600` | `400` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · line height | `18.85px` | `21.6px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · letter spacing | `0px` | `-0.36px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | heading · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | count · x | `1173.95` | `1166.94` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | count · y | `550.12` | `227.75` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | count · w | `7.55` | `4.06` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | count · h | `18.84` | `18.57` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | count · font weight | `600` | `400` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | count · line height | `18.85px` | `18.5714px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | list · x | `464.5` | `349` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | list · y | `576.97` | `258.32` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | list · w | `721` | `822` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | list · h | `153.09` | `278.44` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending row · x | `464.5` | `349` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending row · y | `576.97` | `258.32` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending row · w | `721` | `822` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending row · h | `76.05` | `200.87` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending row · gap | `14px` | `8px 12px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending badge · x | `464.5` | `349` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending badge · y | `598.98` | `272.32` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending envelope · x | `474` | `357` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending envelope · y | `608.48` | `280.32` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending envelope · w | `13` | `16` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending envelope · h | `13` | `16` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending envelope · font size | `13px` | `14px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending envelope · font weight | `600` | `400` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending envelope · line height | `13px` | `20.3px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending body · x | `510.5` | `393` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending body · y | `592.97` | `272.32` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending body · w | `510.72` | `621.82` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending body · h | `44.05` | `172.87` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending email · x | `510.5` | `393` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending email · y | `592.97` | `272.32` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending email · w | `510.72` | `621.82` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending email · h | `21.75` | `20.3` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending email · font size | `15px` | `14px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending email · font weight | `500` | `600` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending email · line height | `21.75px` | `20.3px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending detail · x | `510.5` | `393` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending detail · y | `616.72` | `292.62` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending detail · w | `510.72` | `621.82` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending detail · h | `20.3` | `18.57` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending detail · font size | `14px` | `13px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | pending detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | resend · x | `1035.22` | `1026.82` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | resend · y | `597.98` | `272.32` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | resend · w | `69.11` | `69.08` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | resend · line height | `18.85px` | `18.5714px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | revoke · x | `1118.33` | `1103.9` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | revoke · y | `597.98` | `272.32` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | revoke · w | `67.17` | `67.1` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | revoke · line height | `18.85px` | `18.5714px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired row · x | `464.5` | `349` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired row · y | `653.02` | `459.19` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired row · w | `721` | `822` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired row · h | `77.05` | `77.57` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired row · gap | `14px` | `8px 12px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired badge · x | `464.5` | `349` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired badge · y | `676.03` | `474.19` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired envelope · x | `474` | `357` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired envelope · y | `685.53` | `482.19` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired envelope · w | `13` | `16` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired envelope · h | `13` | `16` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired envelope · font size | `13px` | `14px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired envelope · font weight | `600` | `400` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired envelope · line height | `13px` | `20.3px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired body · x | `510.5` | `393` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired body · y | `670.02` | `474.19` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired body · w | `569.7` | `509.34` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired body · h | `44.05` | `38.87` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired email · x | `510.5` | `393` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired email · y | `670.02` | `474.19` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired email · w | `569.7` | `509.34` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired email · h | `21.75` | `20.3` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired email · font size | `15px` | `14px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired email · font weight | `500` | `600` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired email · line height | `21.75px` | `20.3px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired detail · x | `510.5` | `393` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired detail · y | `693.77` | `494.48` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired detail · w | `569.7` | `509.34` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired detail · h | `20.3` | `18.57` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired detail · font size | `14px` | `13px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired detail · color | `rgb(176, 42, 74)` | `rgb(102, 108, 120)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | invitation card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | share block · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired tag · color | `No separate element` | `rgb(154, 74, 12)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | expired tag · background color | `No separate element` | `rgb(255, 235, 214)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | history card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | history card · padding | `No separate element` | `26px 28px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | history card · border radius | `No separate element` | `0px` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | history icon disc · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | Profile disclosure | prototype glyph | SVG chevron | `shots/seats-list-sent-pair.png` | drift | T-1038 |
+| `seats-list-sent` | Viewport layering | scrim over Overview | dedicated page | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Section navigation | 240px section column | absent on full page | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Close button | top right | absent | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Footer | persistent change status | absent | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Cancel | footer action | absent | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Save | footer action | per-action updates | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Roster tail | No inline Remove | Remove beside role selector | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Invitation corners | No separate surface | Square card | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Section label | Pending | Waiting for an answer | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Pending envelope | Mail font icon | SVG with two paths | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Sent format | Month and day | Time and zone added | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Delivery tag | None | Sent in 12 px type | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Delivery indicator | None | Dot in rgb(26, 241, 151) | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Delivery detail | None | Email sent Dec 14, 3:00 AM CT. | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Share surface | None | Inset block 96 px high | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Invitation code | None | Six characters under delivery | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Code action | None | Copy code | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Link display | None | Local join URL under code | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Link action | None | Copy link | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Resend alignment | Centered on row | Aligned with email at top | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Revoke alignment | Centered on row | Aligned with email at top | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Expired envelope | Mail font icon | SVG with two paths | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Expired date format | Month and day | Year, time and zone added | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Expired hint | None | Invite them again above to send a new link. | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/seats-list-sent-pair.png` | wiring-only | T-1042 |
+| `seats-list-sent` | History surface | No history section | Separate 880 px card | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History spacing | None | 24 px after waiting card | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History heading | None | Joined with an invitation | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History count | None | 1 at right | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History description | None | 30 day window | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History icon | None | 16 px user check inside 32 px disc | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History name | None | Semibold account name | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History address | None | Account email under name | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History role | None | Admin before join date | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History date | None | Join timestamp with zone | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sent` | History alias | None | Invited as line when addresses differ | `shots/seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | canvas · y | `0` | `-623.5` | `shots/dark-seats-list-sent-pair.png` | drift | T-1037 |
+| `dark-seats-list-sent` | canvas · w | `1425` | `1440` | `shots/dark-seats-list-sent-pair.png` | drift | T-1037 |
+| `dark-seats-list-sent` | canvas · h | `1739.17` | `1523.63` | `shots/dark-seats-list-sent-pair.png` | drift | T-1037 |
+| `dark-seats-list-sent` | top · w | `1425` | `1440` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | logo · gap | `12px` | `0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | tabs · x | `344.75` | `328.98` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | tabs · w | `490.3` | `586.84` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | tabs · gap | `2px` | `0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | overview · x | `352.75` | `336.98` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | overview · w | `90.36` | `90.38` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | overview · line height | `21.75px` | `18px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | people · x | `445.11` | `429.37` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | people · w | `72.97` | `72.94` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | people · line height | `21.75px` | `18px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | meetings · x | `520.08` | `504.3` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | meetings · w | `89.38` | `89.39` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | meetings · line height | `21.75px` | `18px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | tasks · x | `611.45` | `692.17` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | tasks · line height | `21.75px` | `18px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | ministries · x | `677.11` | `757.83` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | ministries · w | `92.67` | `92.71` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | ministries · line height | `21.75px` | `18px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | wiki · x | `771.78` | `852.54` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | wiki · w | `55.27` | `55.28` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | wiki · line height | `21.75px` | `18px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | utilities · x | `968.69` | `1033.7` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | utilities · w | `227.52` | `177.51` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | sections · y | `325` | `344.5` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | sections · h | `222` | `170` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | support · x | `22` | `31` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | support · y | `690` | `700` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | support · w | `64` | `46` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | support · h | `170` | `46` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | support · padding | `10px 0px` | `0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | support · gap | `6px` | `0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | support · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | support · box shadow | `rgba(255, 255, 255, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 6px -3px` | `none` | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | heading · x | `464.5` | `349` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · y | `532.12` | `224.25` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · w | `721` | `165.42` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · h | `44.84` | `21.59` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · gap | `10px` | `0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · font size | `13px` | `18px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · font weight | `600` | `400` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · line height | `18.85px` | `21.6px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · letter spacing | `0px` | `-0.36px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | heading · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | count · x | `1173.95` | `1166.94` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | count · y | `550.12` | `227.75` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | count · w | `7.55` | `4.06` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | count · h | `18.84` | `18.57` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | count · font weight | `600` | `400` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | count · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | list · x | `464.5` | `349` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | list · y | `576.97` | `258.32` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | list · w | `721` | `822` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | list · h | `153.09` | `278.44` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending row · x | `464.5` | `349` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending row · y | `576.97` | `258.32` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending row · w | `721` | `822` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending row · h | `76.05` | `200.87` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending badge · x | `464.5` | `349` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending badge · y | `598.98` | `272.32` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending envelope · x | `474` | `357` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending envelope · y | `608.48` | `280.32` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending envelope · w | `13` | `16` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending envelope · h | `13` | `16` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending envelope · font size | `13px` | `14px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending envelope · font weight | `600` | `400` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending body · x | `510.5` | `393` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending body · y | `592.97` | `272.32` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending body · w | `510.72` | `621.82` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending body · h | `44.05` | `172.87` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending email · x | `510.5` | `393` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending email · y | `592.97` | `272.32` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending email · w | `510.72` | `621.82` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending email · h | `21.75` | `20.3` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending email · font size | `15px` | `14px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending email · font weight | `500` | `600` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending detail · x | `510.5` | `393` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending detail · y | `616.72` | `292.62` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending detail · w | `510.72` | `621.82` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending detail · h | `20.3` | `18.57` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending detail · font size | `14px` | `13px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | pending detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | resend · x | `1035.22` | `1026.82` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | resend · y | `597.98` | `272.32` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | resend · w | `69.11` | `69.08` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | resend · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | revoke · x | `1118.33` | `1103.9` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | revoke · y | `597.98` | `272.32` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | revoke · w | `67.17` | `67.1` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | revoke · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired row · x | `464.5` | `349` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired row · y | `653.02` | `459.19` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired row · w | `721` | `822` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired row · h | `77.05` | `77.57` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired badge · x | `464.5` | `349` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired badge · y | `676.03` | `474.19` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired envelope · x | `474` | `357` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired envelope · y | `685.53` | `482.19` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired envelope · w | `13` | `16` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired envelope · h | `13` | `16` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired envelope · font size | `13px` | `14px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired envelope · font weight | `600` | `400` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired body · x | `510.5` | `393` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired body · y | `670.02` | `474.19` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired body · w | `569.7` | `509.34` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired body · h | `44.05` | `38.87` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired email · x | `510.5` | `393` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired email · y | `670.02` | `474.19` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired email · w | `569.7` | `509.34` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired email · h | `21.75` | `20.3` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired email · font size | `15px` | `14px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired email · font weight | `500` | `600` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired detail · x | `510.5` | `393` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired detail · y | `693.77` | `494.48` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired detail · w | `569.7` | `509.34` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired detail · h | `20.3` | `18.57` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired detail · font size | `14px` | `13px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired detail · color | `rgb(255, 169, 182)` | `rgb(138, 145, 158)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | invitation card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | share block · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired tag · color | `No separate element` | `rgb(255, 198, 143)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | expired tag · background color | `No separate element` | `rgb(54, 36, 26)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | history card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | history card · padding | `No separate element` | `26px 28px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | history card · border radius | `No separate element` | `0px` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | history icon disc · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-seats-list-sent-pair.png` | drift | T-1038 |
+| `dark-seats-list-sent` | Viewport layering | scrim over Overview | dedicated page | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Section navigation | 240px section column | absent on full page | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Close button | top right | absent | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Footer | persistent change status | absent | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Cancel | footer action | absent | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Save | footer action | per-action updates | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Roster tail | No inline Remove | Remove beside role selector | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Invitation corners | No separate surface | Square card | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Section label | Pending | Waiting for an answer | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Pending envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Sent format | Month and day | Time and zone added | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Delivery tag | None | Sent in 12 px type | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Delivery indicator | None | Dot in rgb(26, 241, 151) | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Delivery detail | None | Email sent Dec 14, 3:00 AM CT. | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Share surface | None | Inset block 96 px high | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Invitation code | None | Six characters under delivery | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Code action | None | Copy code | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Link display | None | Local join URL under code | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Link action | None | Copy link | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Resend alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Revoke alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Expired envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Expired date format | Month and day | Year, time and zone added | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Expired hint | None | Invite them again above to send a new link. | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/dark-seats-list-sent-pair.png` | wiring-only | T-1042 |
+| `dark-seats-list-sent` | History surface | No history section | Separate 880 px card | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History spacing | None | 24 px after waiting card | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History heading | None | Joined with an invitation | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History count | None | 1 at right | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History description | None | 30 day window | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History icon | None | 16 px user check inside 32 px disc | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History name | None | Semibold account name | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History address | None | Account email under name | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History role | None | Admin before join date | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History date | None | Join timestamp with zone | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `dark-seats-list-sent` | History alias | None | Invited as line when addresses differ | `shots/dark-seats-list-sent-pair.png` | drift | T-1042 |
+| `seats-list-sending` | canvas · y | `0` | `-623.5` | `shots/seats-list-sending-pair.png` | drift | T-1037 |
+| `seats-list-sending` | canvas · w | `1425` | `1440` | `shots/seats-list-sending-pair.png` | drift | T-1037 |
+| `seats-list-sending` | canvas · h | `1739.17` | `1523.63` | `shots/seats-list-sending-pair.png` | drift | T-1037 |
+| `seats-list-sending` | top · w | `1425` | `1440` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | logo · gap | `12px` | `0px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | tabs · x | `344.75` | `328.98` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | tabs · w | `490.3` | `586.84` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | tabs · gap | `2px` | `0px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | overview · x | `352.75` | `336.98` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | overview · w | `90.36` | `90.38` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | overview · line height | `21.75px` | `18px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | people · x | `445.11` | `429.37` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | people · w | `72.97` | `72.94` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | people · line height | `21.75px` | `18px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | meetings · x | `520.08` | `504.3` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | meetings · w | `89.38` | `89.39` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | meetings · line height | `21.75px` | `18px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | tasks · x | `611.45` | `692.17` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | tasks · line height | `21.75px` | `18px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | ministries · x | `677.11` | `757.83` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | ministries · w | `92.67` | `92.71` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | ministries · line height | `21.75px` | `18px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | wiki · x | `771.78` | `852.54` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | wiki · w | `55.27` | `55.28` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | wiki · line height | `21.75px` | `18px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | utilities · x | `968.69` | `1033.7` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | utilities · w | `227.52` | `177.51` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | sections · y | `325` | `344.5` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | sections · h | `222` | `170` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | support · x | `22` | `31` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | support · y | `690` | `700` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | support · w | `64` | `46` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | support · h | `170` | `46` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | support · padding | `10px 0px` | `0px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | support · gap | `6px` | `0px` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | support · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | support · box shadow | `rgba(24, 29, 25, 0.04) 0px 0px 0px 1px, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.07) 0px 2px 6px -3px` | `none` | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | heading · x | `464.5` | `349` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · y | `532.12` | `224.25` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · w | `721` | `165.42` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · h | `44.84` | `21.59` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · gap | `10px` | `0px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · font size | `13px` | `18px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · font weight | `600` | `400` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · line height | `18.85px` | `21.6px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · letter spacing | `0px` | `-0.36px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | heading · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | count · x | `1173.95` | `1166.94` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | count · y | `550.12` | `227.75` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | count · w | `7.55` | `4.06` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | count · h | `18.84` | `18.57` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | count · font weight | `600` | `400` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | count · line height | `18.85px` | `18.5714px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | list · x | `464.5` | `349` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | list · y | `576.97` | `258.32` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | list · w | `721` | `822` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | list · h | `153.09` | `278.44` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending row · x | `464.5` | `349` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending row · y | `576.97` | `258.32` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending row · w | `721` | `822` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending row · h | `76.05` | `200.87` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending row · gap | `14px` | `8px 12px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending badge · x | `464.5` | `349` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending badge · y | `598.98` | `272.32` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending envelope · x | `474` | `357` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending envelope · y | `608.48` | `280.32` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending envelope · w | `13` | `16` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending envelope · h | `13` | `16` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending envelope · font size | `13px` | `14px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending envelope · font weight | `600` | `400` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending envelope · line height | `13px` | `20.3px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending body · x | `510.5` | `393` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending body · y | `592.97` | `272.32` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending body · w | `510.72` | `621.82` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending body · h | `44.05` | `172.87` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending email · x | `510.5` | `393` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending email · y | `592.97` | `272.32` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending email · w | `510.72` | `621.82` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending email · h | `21.75` | `20.3` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending email · font size | `15px` | `14px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending email · font weight | `500` | `600` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending email · line height | `21.75px` | `20.3px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending detail · x | `510.5` | `393` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending detail · y | `616.72` | `292.62` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending detail · w | `510.72` | `621.82` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending detail · h | `20.3` | `18.57` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending detail · font size | `14px` | `13px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | pending detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | resend · x | `1035.22` | `1026.82` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | resend · y | `597.98` | `272.32` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | resend · w | `69.11` | `69.08` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | resend · line height | `18.85px` | `18.5714px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | revoke · x | `1118.33` | `1103.9` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | revoke · y | `597.98` | `272.32` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | revoke · w | `67.17` | `67.1` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | revoke · line height | `18.85px` | `18.5714px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired row · x | `464.5` | `349` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired row · y | `653.02` | `459.19` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired row · w | `721` | `822` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired row · h | `77.05` | `77.57` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired row · gap | `14px` | `8px 12px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired badge · x | `464.5` | `349` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired badge · y | `676.03` | `474.19` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired envelope · x | `474` | `357` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired envelope · y | `685.53` | `482.19` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired envelope · w | `13` | `16` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired envelope · h | `13` | `16` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired envelope · font size | `13px` | `14px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired envelope · font weight | `600` | `400` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired envelope · line height | `13px` | `20.3px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired body · x | `510.5` | `393` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired body · y | `670.02` | `474.19` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired body · w | `569.7` | `509.34` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired body · h | `44.05` | `38.87` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired email · x | `510.5` | `393` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired email · y | `670.02` | `474.19` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired email · w | `569.7` | `509.34` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired email · h | `21.75` | `20.3` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired email · font size | `15px` | `14px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired email · font weight | `500` | `600` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired email · line height | `21.75px` | `20.3px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired detail · x | `510.5` | `393` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired detail · y | `693.77` | `494.48` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired detail · w | `569.7` | `509.34` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired detail · h | `20.3` | `18.57` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired detail · font size | `14px` | `13px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired detail · color | `rgb(176, 42, 74)` | `rgb(102, 108, 120)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | invitation card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | share block · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired tag · color | `No separate element` | `rgb(154, 74, 12)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | expired tag · background color | `No separate element` | `rgb(255, 235, 214)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | history card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | history card · padding | `No separate element` | `26px 28px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | history card · border radius | `No separate element` | `0px` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | history icon disc · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | Profile disclosure | prototype glyph | SVG chevron | `shots/seats-list-sending-pair.png` | drift | T-1038 |
+| `seats-list-sending` | Viewport layering | scrim over Overview | dedicated page | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Section navigation | 240px section column | absent on full page | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Close button | top right | absent | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Footer | persistent change status | absent | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Cancel | footer action | absent | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Save | footer action | per-action updates | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Roster tail | No inline Remove | Remove beside role selector | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Invitation corners | No separate surface | Square card | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Section label | Pending | Waiting for an answer | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Pending envelope | Mail font icon | SVG with two paths | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Sent format | Month and day | Time and zone added | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Delivery tag | None | Sending in 12 px type | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Delivery indicator | None | Dot in rgb(110, 159, 207) | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Delivery detail | None | The email is on its way. | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Share surface | None | Inset block 96 px high | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Invitation code | None | Six characters under delivery | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Code action | None | Copy code | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Link display | None | Local join URL under code | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Link action | None | Copy link | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Resend alignment | Centered on row | Aligned with email at top | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Revoke alignment | Centered on row | Aligned with email at top | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Expired envelope | Mail font icon | SVG with two paths | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Expired date format | Month and day | Year, time and zone added | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Expired hint | None | Invite them again above to send a new link. | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/seats-list-sending-pair.png` | wiring-only | T-1042 |
+| `seats-list-sending` | History surface | No history section | Separate 880 px card | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History spacing | None | 24 px after waiting card | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History heading | None | Joined with an invitation | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History count | None | 1 at right | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History description | None | 30 day window | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History icon | None | 16 px user check inside 32 px disc | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History name | None | Semibold account name | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History address | None | Account email under name | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History role | None | Admin before join date | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History date | None | Join timestamp with zone | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-sending` | History alias | None | Invited as line when addresses differ | `shots/seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | canvas · y | `0` | `-623.5` | `shots/dark-seats-list-sending-pair.png` | drift | T-1037 |
+| `dark-seats-list-sending` | canvas · w | `1425` | `1440` | `shots/dark-seats-list-sending-pair.png` | drift | T-1037 |
+| `dark-seats-list-sending` | canvas · h | `1739.17` | `1523.63` | `shots/dark-seats-list-sending-pair.png` | drift | T-1037 |
+| `dark-seats-list-sending` | top · w | `1425` | `1440` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | logo · gap | `12px` | `0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | tabs · x | `344.75` | `328.98` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | tabs · w | `490.3` | `586.84` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | tabs · gap | `2px` | `0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | overview · x | `352.75` | `336.98` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | overview · w | `90.36` | `90.38` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | overview · line height | `21.75px` | `18px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | people · x | `445.11` | `429.37` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | people · w | `72.97` | `72.94` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | people · line height | `21.75px` | `18px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | meetings · x | `520.08` | `504.3` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | meetings · w | `89.38` | `89.39` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | meetings · line height | `21.75px` | `18px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | tasks · x | `611.45` | `692.17` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | tasks · line height | `21.75px` | `18px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | ministries · x | `677.11` | `757.83` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | ministries · w | `92.67` | `92.71` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | ministries · line height | `21.75px` | `18px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | wiki · x | `771.78` | `852.54` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | wiki · w | `55.27` | `55.28` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | wiki · line height | `21.75px` | `18px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | utilities · x | `968.69` | `1033.7` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | utilities · w | `227.52` | `177.51` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | sections · y | `325` | `344.5` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | sections · h | `222` | `170` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | support · x | `22` | `31` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | support · y | `690` | `700` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | support · w | `64` | `46` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | support · h | `170` | `46` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | support · padding | `10px 0px` | `0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | support · gap | `6px` | `0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | support · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | support · box shadow | `rgba(255, 255, 255, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 6px -3px` | `none` | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | heading · x | `464.5` | `349` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · y | `532.12` | `224.25` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · w | `721` | `165.42` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · h | `44.84` | `21.59` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · gap | `10px` | `0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · font size | `13px` | `18px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · font weight | `600` | `400` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · line height | `18.85px` | `21.6px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · letter spacing | `0px` | `-0.36px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | heading · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | count · x | `1173.95` | `1166.94` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | count · y | `550.12` | `227.75` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | count · w | `7.55` | `4.06` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | count · h | `18.84` | `18.57` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | count · font weight | `600` | `400` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | count · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | list · x | `464.5` | `349` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | list · y | `576.97` | `258.32` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | list · w | `721` | `822` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | list · h | `153.09` | `278.44` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending row · x | `464.5` | `349` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending row · y | `576.97` | `258.32` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending row · w | `721` | `822` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending row · h | `76.05` | `200.87` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending badge · x | `464.5` | `349` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending badge · y | `598.98` | `272.32` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending envelope · x | `474` | `357` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending envelope · y | `608.48` | `280.32` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending envelope · w | `13` | `16` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending envelope · h | `13` | `16` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending envelope · font size | `13px` | `14px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending envelope · font weight | `600` | `400` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending body · x | `510.5` | `393` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending body · y | `592.97` | `272.32` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending body · w | `510.72` | `621.82` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending body · h | `44.05` | `172.87` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending email · x | `510.5` | `393` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending email · y | `592.97` | `272.32` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending email · w | `510.72` | `621.82` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending email · h | `21.75` | `20.3` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending email · font size | `15px` | `14px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending email · font weight | `500` | `600` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending detail · x | `510.5` | `393` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending detail · y | `616.72` | `292.62` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending detail · w | `510.72` | `621.82` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending detail · h | `20.3` | `18.57` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending detail · font size | `14px` | `13px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | pending detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | resend · x | `1035.22` | `1026.82` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | resend · y | `597.98` | `272.32` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | resend · w | `69.11` | `69.08` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | resend · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | revoke · x | `1118.33` | `1103.9` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | revoke · y | `597.98` | `272.32` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | revoke · w | `67.17` | `67.1` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | revoke · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired row · x | `464.5` | `349` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired row · y | `653.02` | `459.19` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired row · w | `721` | `822` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired row · h | `77.05` | `77.57` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired badge · x | `464.5` | `349` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired badge · y | `676.03` | `474.19` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired envelope · x | `474` | `357` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired envelope · y | `685.53` | `482.19` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired envelope · w | `13` | `16` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired envelope · h | `13` | `16` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired envelope · font size | `13px` | `14px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired envelope · font weight | `600` | `400` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired body · x | `510.5` | `393` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired body · y | `670.02` | `474.19` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired body · w | `569.7` | `509.34` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired body · h | `44.05` | `38.87` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired email · x | `510.5` | `393` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired email · y | `670.02` | `474.19` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired email · w | `569.7` | `509.34` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired email · h | `21.75` | `20.3` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired email · font size | `15px` | `14px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired email · font weight | `500` | `600` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired detail · x | `510.5` | `393` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired detail · y | `693.77` | `494.48` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired detail · w | `569.7` | `509.34` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired detail · h | `20.3` | `18.57` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired detail · font size | `14px` | `13px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired detail · color | `rgb(255, 169, 182)` | `rgb(138, 145, 158)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | invitation card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | share block · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired tag · color | `No separate element` | `rgb(255, 198, 143)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | expired tag · background color | `No separate element` | `rgb(54, 36, 26)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | history card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | history card · padding | `No separate element` | `26px 28px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | history card · border radius | `No separate element` | `0px` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | history icon disc · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-seats-list-sending-pair.png` | drift | T-1038 |
+| `dark-seats-list-sending` | Viewport layering | scrim over Overview | dedicated page | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Section navigation | 240px section column | absent on full page | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Close button | top right | absent | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Footer | persistent change status | absent | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Cancel | footer action | absent | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Save | footer action | per-action updates | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Roster tail | No inline Remove | Remove beside role selector | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Invitation corners | No separate surface | Square card | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Section label | Pending | Waiting for an answer | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Pending envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Sent format | Month and day | Time and zone added | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Delivery tag | None | Sending in 12 px type | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Delivery indicator | None | Dot in rgb(110, 159, 207) | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Delivery detail | None | The email is on its way. | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Share surface | None | Inset block 96 px high | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Invitation code | None | Six characters under delivery | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Code action | None | Copy code | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Link display | None | Local join URL under code | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Link action | None | Copy link | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Resend alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Revoke alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Expired envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Expired date format | Month and day | Year, time and zone added | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Expired hint | None | Invite them again above to send a new link. | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/dark-seats-list-sending-pair.png` | wiring-only | T-1042 |
+| `dark-seats-list-sending` | History surface | No history section | Separate 880 px card | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History spacing | None | 24 px after waiting card | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History heading | None | Joined with an invitation | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History count | None | 1 at right | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History description | None | 30 day window | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History icon | None | 16 px user check inside 32 px disc | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History name | None | Semibold account name | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History address | None | Account email under name | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History role | None | Admin before join date | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History date | None | Join timestamp with zone | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `dark-seats-list-sending` | History alias | None | Invited as line when addresses differ | `shots/dark-seats-list-sending-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | canvas · y | `0` | `-623.5` | `shots/seats-list-delayed-pair.png` | drift | T-1037 |
+| `seats-list-delayed` | canvas · w | `1425` | `1440` | `shots/seats-list-delayed-pair.png` | drift | T-1037 |
+| `seats-list-delayed` | canvas · h | `1739.17` | `1523.63` | `shots/seats-list-delayed-pair.png` | drift | T-1037 |
+| `seats-list-delayed` | top · w | `1425` | `1440` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | logo · gap | `12px` | `0px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | tabs · x | `344.75` | `328.98` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | tabs · w | `490.3` | `586.84` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | tabs · gap | `2px` | `0px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | overview · x | `352.75` | `336.98` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | overview · w | `90.36` | `90.38` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | overview · line height | `21.75px` | `18px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | people · x | `445.11` | `429.37` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | people · w | `72.97` | `72.94` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | people · line height | `21.75px` | `18px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | meetings · x | `520.08` | `504.3` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | meetings · w | `89.38` | `89.39` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | meetings · line height | `21.75px` | `18px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | tasks · x | `611.45` | `692.17` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | tasks · line height | `21.75px` | `18px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | ministries · x | `677.11` | `757.83` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | ministries · w | `92.67` | `92.71` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | ministries · line height | `21.75px` | `18px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | wiki · x | `771.78` | `852.54` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | wiki · w | `55.27` | `55.28` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | wiki · line height | `21.75px` | `18px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | utilities · x | `968.69` | `1033.7` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | utilities · w | `227.52` | `177.51` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | sections · y | `325` | `344.5` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | sections · h | `222` | `170` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | support · x | `22` | `31` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | support · y | `690` | `700` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | support · w | `64` | `46` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | support · h | `170` | `46` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | support · padding | `10px 0px` | `0px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | support · gap | `6px` | `0px` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | support · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | support · box shadow | `rgba(24, 29, 25, 0.04) 0px 0px 0px 1px, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.07) 0px 2px 6px -3px` | `none` | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | heading · x | `464.5` | `349` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · y | `532.12` | `224.25` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · w | `721` | `165.42` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · h | `44.84` | `21.59` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · gap | `10px` | `0px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · font size | `13px` | `18px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · font weight | `600` | `400` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · line height | `18.85px` | `21.6px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · letter spacing | `0px` | `-0.36px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | heading · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | count · x | `1173.95` | `1166.94` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | count · y | `550.12` | `227.75` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | count · w | `7.55` | `4.06` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | count · h | `18.84` | `18.57` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | count · font weight | `600` | `400` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | count · line height | `18.85px` | `18.5714px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | list · x | `464.5` | `349` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | list · y | `576.97` | `258.32` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | list · w | `721` | `822` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | list · h | `153.09` | `278.44` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending row · x | `464.5` | `349` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending row · y | `576.97` | `258.32` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending row · w | `721` | `822` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending row · h | `76.05` | `200.87` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending row · gap | `14px` | `8px 12px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending badge · x | `464.5` | `349` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending badge · y | `598.98` | `272.32` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending envelope · x | `474` | `357` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending envelope · y | `608.48` | `280.32` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending envelope · w | `13` | `16` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending envelope · h | `13` | `16` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending envelope · font size | `13px` | `14px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending envelope · font weight | `600` | `400` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending envelope · line height | `13px` | `20.3px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending body · x | `510.5` | `393` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending body · y | `592.97` | `272.32` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending body · w | `510.72` | `621.82` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending body · h | `44.05` | `172.87` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending email · x | `510.5` | `393` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending email · y | `592.97` | `272.32` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending email · w | `510.72` | `621.82` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending email · h | `21.75` | `20.3` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending email · font size | `15px` | `14px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending email · font weight | `500` | `600` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending email · line height | `21.75px` | `20.3px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending detail · x | `510.5` | `393` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending detail · y | `616.72` | `292.62` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending detail · w | `510.72` | `621.82` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending detail · h | `20.3` | `18.57` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending detail · font size | `14px` | `13px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | pending detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | resend · x | `1035.22` | `1026.82` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | resend · y | `597.98` | `272.32` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | resend · w | `69.11` | `69.08` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | resend · line height | `18.85px` | `18.5714px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | revoke · x | `1118.33` | `1103.9` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | revoke · y | `597.98` | `272.32` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | revoke · w | `67.17` | `67.1` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | revoke · line height | `18.85px` | `18.5714px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired row · x | `464.5` | `349` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired row · y | `653.02` | `459.19` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired row · w | `721` | `822` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired row · h | `77.05` | `77.57` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired row · gap | `14px` | `8px 12px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired badge · x | `464.5` | `349` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired badge · y | `676.03` | `474.19` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired envelope · x | `474` | `357` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired envelope · y | `685.53` | `482.19` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired envelope · w | `13` | `16` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired envelope · h | `13` | `16` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired envelope · font size | `13px` | `14px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired envelope · font weight | `600` | `400` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired envelope · line height | `13px` | `20.3px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired body · x | `510.5` | `393` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired body · y | `670.02` | `474.19` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired body · w | `569.7` | `509.34` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired body · h | `44.05` | `38.87` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired email · x | `510.5` | `393` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired email · y | `670.02` | `474.19` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired email · w | `569.7` | `509.34` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired email · h | `21.75` | `20.3` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired email · font size | `15px` | `14px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired email · font weight | `500` | `600` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired email · line height | `21.75px` | `20.3px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired detail · x | `510.5` | `393` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired detail · y | `693.77` | `494.48` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired detail · w | `569.7` | `509.34` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired detail · h | `20.3` | `18.57` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired detail · font size | `14px` | `13px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired detail · color | `rgb(176, 42, 74)` | `rgb(102, 108, 120)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | invitation card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | share block · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired tag · color | `No separate element` | `rgb(154, 74, 12)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | expired tag · background color | `No separate element` | `rgb(255, 235, 214)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | history card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | history card · padding | `No separate element` | `26px 28px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | history card · border radius | `No separate element` | `0px` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | history icon disc · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | Profile disclosure | prototype glyph | SVG chevron | `shots/seats-list-delayed-pair.png` | drift | T-1038 |
+| `seats-list-delayed` | Viewport layering | scrim over Overview | dedicated page | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Section navigation | 240px section column | absent on full page | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Close button | top right | absent | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Footer | persistent change status | absent | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Cancel | footer action | absent | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Save | footer action | per-action updates | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Roster tail | No inline Remove | Remove beside role selector | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Invitation corners | No separate surface | Square card | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Section label | Pending | Waiting for an answer | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Pending envelope | Mail font icon | SVG with two paths | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Sent format | Month and day | Time and zone added | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Delivery tag | None | Delayed in 12 px type | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Delivery indicator | None | Dot in rgb(255, 165, 82) | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Delivery detail | None | The email has not gone out after 10 minutes. You can resend it. | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Share surface | None | Inset block 96 px high | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Invitation code | None | Six characters under delivery | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Code action | None | Copy code | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Link display | None | Local join URL under code | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Link action | None | Copy link | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Resend alignment | Centered on row | Aligned with email at top | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Revoke alignment | Centered on row | Aligned with email at top | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Expired envelope | Mail font icon | SVG with two paths | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Expired date format | Month and day | Year, time and zone added | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Expired hint | None | Invite them again above to send a new link. | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/seats-list-delayed-pair.png` | wiring-only | T-1042 |
+| `seats-list-delayed` | History surface | No history section | Separate 880 px card | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History spacing | None | 24 px after waiting card | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History heading | None | Joined with an invitation | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History count | None | 1 at right | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History description | None | 30 day window | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History icon | None | 16 px user check inside 32 px disc | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History name | None | Semibold account name | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History address | None | Account email under name | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History role | None | Admin before join date | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History date | None | Join timestamp with zone | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-delayed` | History alias | None | Invited as line when addresses differ | `shots/seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | canvas · y | `0` | `-623.5` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1037 |
+| `dark-seats-list-delayed` | canvas · w | `1425` | `1440` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1037 |
+| `dark-seats-list-delayed` | canvas · h | `1739.17` | `1523.63` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1037 |
+| `dark-seats-list-delayed` | top · w | `1425` | `1440` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | logo · gap | `12px` | `0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | tabs · x | `344.75` | `328.98` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | tabs · w | `490.3` | `586.84` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | tabs · gap | `2px` | `0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | overview · x | `352.75` | `336.98` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | overview · w | `90.36` | `90.38` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | overview · line height | `21.75px` | `18px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | people · x | `445.11` | `429.37` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | people · w | `72.97` | `72.94` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | people · line height | `21.75px` | `18px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | meetings · x | `520.08` | `504.3` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | meetings · w | `89.38` | `89.39` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | meetings · line height | `21.75px` | `18px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | tasks · x | `611.45` | `692.17` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | tasks · line height | `21.75px` | `18px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | ministries · x | `677.11` | `757.83` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | ministries · w | `92.67` | `92.71` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | ministries · line height | `21.75px` | `18px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | wiki · x | `771.78` | `852.54` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | wiki · w | `55.27` | `55.28` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | wiki · line height | `21.75px` | `18px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | utilities · x | `968.69` | `1033.7` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | utilities · w | `227.52` | `177.51` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | sections · y | `325` | `344.5` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | sections · h | `222` | `170` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | support · x | `22` | `31` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | support · y | `690` | `700` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | support · w | `64` | `46` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | support · h | `170` | `46` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | support · padding | `10px 0px` | `0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | support · gap | `6px` | `0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | support · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | support · box shadow | `rgba(255, 255, 255, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 6px -3px` | `none` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | heading · x | `464.5` | `349` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · y | `532.12` | `224.25` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · w | `721` | `165.42` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · h | `44.84` | `21.59` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · gap | `10px` | `0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · font size | `13px` | `18px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · font weight | `600` | `400` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · line height | `18.85px` | `21.6px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · letter spacing | `0px` | `-0.36px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | heading · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | count · x | `1173.95` | `1166.94` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | count · y | `550.12` | `227.75` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | count · w | `7.55` | `4.06` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | count · h | `18.84` | `18.57` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | count · font weight | `600` | `400` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | count · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | list · x | `464.5` | `349` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | list · y | `576.97` | `258.32` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | list · w | `721` | `822` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | list · h | `153.09` | `278.44` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending row · x | `464.5` | `349` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending row · y | `576.97` | `258.32` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending row · w | `721` | `822` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending row · h | `76.05` | `200.87` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending badge · x | `464.5` | `349` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending badge · y | `598.98` | `272.32` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending envelope · x | `474` | `357` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending envelope · y | `608.48` | `280.32` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending envelope · w | `13` | `16` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending envelope · h | `13` | `16` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending envelope · font size | `13px` | `14px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending envelope · font weight | `600` | `400` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending body · x | `510.5` | `393` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending body · y | `592.97` | `272.32` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending body · w | `510.72` | `621.82` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending body · h | `44.05` | `172.87` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending email · x | `510.5` | `393` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending email · y | `592.97` | `272.32` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending email · w | `510.72` | `621.82` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending email · h | `21.75` | `20.3` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending email · font size | `15px` | `14px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending email · font weight | `500` | `600` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending detail · x | `510.5` | `393` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending detail · y | `616.72` | `292.62` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending detail · w | `510.72` | `621.82` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending detail · h | `20.3` | `18.57` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending detail · font size | `14px` | `13px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | pending detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | resend · x | `1035.22` | `1026.82` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | resend · y | `597.98` | `272.32` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | resend · w | `69.11` | `69.08` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | resend · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | revoke · x | `1118.33` | `1103.9` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | revoke · y | `597.98` | `272.32` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | revoke · w | `67.17` | `67.1` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | revoke · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired row · x | `464.5` | `349` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired row · y | `653.02` | `459.19` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired row · w | `721` | `822` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired row · h | `77.05` | `77.57` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired badge · x | `464.5` | `349` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired badge · y | `676.03` | `474.19` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired envelope · x | `474` | `357` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired envelope · y | `685.53` | `482.19` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired envelope · w | `13` | `16` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired envelope · h | `13` | `16` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired envelope · font size | `13px` | `14px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired envelope · font weight | `600` | `400` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired body · x | `510.5` | `393` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired body · y | `670.02` | `474.19` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired body · w | `569.7` | `509.34` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired body · h | `44.05` | `38.87` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired email · x | `510.5` | `393` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired email · y | `670.02` | `474.19` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired email · w | `569.7` | `509.34` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired email · h | `21.75` | `20.3` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired email · font size | `15px` | `14px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired email · font weight | `500` | `600` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired detail · x | `510.5` | `393` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired detail · y | `693.77` | `494.48` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired detail · w | `569.7` | `509.34` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired detail · h | `20.3` | `18.57` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired detail · font size | `14px` | `13px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired detail · color | `rgb(255, 169, 182)` | `rgb(138, 145, 158)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | invitation card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | share block · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired tag · color | `No separate element` | `rgb(255, 198, 143)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | expired tag · background color | `No separate element` | `rgb(54, 36, 26)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | history card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | history card · padding | `No separate element` | `26px 28px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | history card · border radius | `No separate element` | `0px` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | history icon disc · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-seats-list-delayed-pair.png` | drift | T-1038 |
+| `dark-seats-list-delayed` | Viewport layering | scrim over Overview | dedicated page | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Section navigation | 240px section column | absent on full page | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Close button | top right | absent | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Footer | persistent change status | absent | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Cancel | footer action | absent | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Save | footer action | per-action updates | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Roster tail | No inline Remove | Remove beside role selector | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Invitation corners | No separate surface | Square card | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Section label | Pending | Waiting for an answer | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Pending envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Sent format | Month and day | Time and zone added | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Delivery tag | None | Delayed in 12 px type | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Delivery indicator | None | Dot in rgb(255, 165, 82) | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Delivery detail | None | The email has not gone out after 10 minutes. You can resend it. | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Share surface | None | Inset block 96 px high | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Invitation code | None | Six characters under delivery | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Code action | None | Copy code | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Link display | None | Local join URL under code | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Link action | None | Copy link | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Resend alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Revoke alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Expired envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Expired date format | Month and day | Year, time and zone added | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Expired hint | None | Invite them again above to send a new link. | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/dark-seats-list-delayed-pair.png` | wiring-only | T-1042 |
+| `dark-seats-list-delayed` | History surface | No history section | Separate 880 px card | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History spacing | None | 24 px after waiting card | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History heading | None | Joined with an invitation | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History count | None | 1 at right | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History description | None | 30 day window | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History icon | None | 16 px user check inside 32 px disc | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History name | None | Semibold account name | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History address | None | Account email under name | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History role | None | Admin before join date | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History date | None | Join timestamp with zone | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `dark-seats-list-delayed` | History alias | None | Invited as line when addresses differ | `shots/dark-seats-list-delayed-pair.png` | drift | T-1042 |
+| `seats-list-refused` | canvas · y | `0` | `-623.5` | `shots/seats-list-refused-pair.png` | drift | T-1037 |
+| `seats-list-refused` | canvas · w | `1425` | `1440` | `shots/seats-list-refused-pair.png` | drift | T-1037 |
+| `seats-list-refused` | canvas · h | `1739.17` | `1523.63` | `shots/seats-list-refused-pair.png` | drift | T-1037 |
+| `seats-list-refused` | top · w | `1425` | `1440` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | logo · gap | `12px` | `0px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | tabs · x | `344.75` | `328.98` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | tabs · w | `490.3` | `586.84` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | tabs · gap | `2px` | `0px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | overview · x | `352.75` | `336.98` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | overview · w | `90.36` | `90.38` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | overview · line height | `21.75px` | `18px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | people · x | `445.11` | `429.37` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | people · w | `72.97` | `72.94` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | people · line height | `21.75px` | `18px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | meetings · x | `520.08` | `504.3` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | meetings · w | `89.38` | `89.39` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | meetings · line height | `21.75px` | `18px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | tasks · x | `611.45` | `692.17` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | tasks · line height | `21.75px` | `18px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | ministries · x | `677.11` | `757.83` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | ministries · w | `92.67` | `92.71` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | ministries · line height | `21.75px` | `18px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | wiki · x | `771.78` | `852.54` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | wiki · w | `55.27` | `55.28` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | wiki · line height | `21.75px` | `18px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | utilities · x | `968.69` | `1033.7` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | utilities · w | `227.52` | `177.51` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | sections · y | `325` | `344.5` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | sections · h | `222` | `170` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | support · x | `22` | `31` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | support · y | `690` | `700` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | support · w | `64` | `46` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | support · h | `170` | `46` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | support · padding | `10px 0px` | `0px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | support · gap | `6px` | `0px` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | support · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | support · box shadow | `rgba(24, 29, 25, 0.04) 0px 0px 0px 1px, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.07) 0px 2px 6px -3px` | `none` | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | heading · x | `464.5` | `349` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · y | `532.12` | `224.25` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · w | `721` | `165.42` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · h | `44.84` | `21.59` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · gap | `10px` | `0px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · font size | `13px` | `18px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · font weight | `600` | `400` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · line height | `18.85px` | `21.6px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · letter spacing | `0px` | `-0.36px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | heading · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | count · x | `1173.95` | `1166.94` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | count · y | `550.12` | `227.75` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | count · w | `7.55` | `4.06` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | count · h | `18.84` | `18.57` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | count · font weight | `600` | `400` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | count · line height | `18.85px` | `18.5714px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | list · x | `464.5` | `349` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | list · y | `576.97` | `258.32` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | list · w | `721` | `822` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | list · h | `153.09` | `278.44` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending row · x | `464.5` | `349` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending row · y | `576.97` | `258.32` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending row · w | `721` | `822` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending row · h | `76.05` | `200.87` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending row · gap | `14px` | `8px 12px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending badge · x | `464.5` | `349` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending badge · y | `598.98` | `272.32` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending envelope · x | `474` | `357` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending envelope · y | `608.48` | `280.32` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending envelope · w | `13` | `16` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending envelope · h | `13` | `16` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending envelope · font size | `13px` | `14px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending envelope · font weight | `600` | `400` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending envelope · line height | `13px` | `20.3px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending body · x | `510.5` | `393` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending body · y | `592.97` | `272.32` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending body · w | `510.72` | `621.82` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending body · h | `44.05` | `172.87` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending email · x | `510.5` | `393` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending email · y | `592.97` | `272.32` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending email · w | `510.72` | `621.82` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending email · h | `21.75` | `20.3` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending email · font size | `15px` | `14px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending email · font weight | `500` | `600` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending email · line height | `21.75px` | `20.3px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending detail · x | `510.5` | `393` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending detail · y | `616.72` | `292.62` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending detail · w | `510.72` | `621.82` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending detail · h | `20.3` | `18.57` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending detail · font size | `14px` | `13px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | pending detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | resend · x | `1035.22` | `1026.82` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | resend · y | `597.98` | `272.32` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | resend · w | `69.11` | `69.08` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | resend · line height | `18.85px` | `18.5714px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | revoke · x | `1118.33` | `1103.9` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | revoke · y | `597.98` | `272.32` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | revoke · w | `67.17` | `67.1` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | revoke · line height | `18.85px` | `18.5714px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired row · x | `464.5` | `349` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired row · y | `653.02` | `459.19` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired row · w | `721` | `822` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired row · h | `77.05` | `77.57` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired row · gap | `14px` | `8px 12px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired badge · x | `464.5` | `349` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired badge · y | `676.03` | `474.19` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired envelope · x | `474` | `357` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired envelope · y | `685.53` | `482.19` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired envelope · w | `13` | `16` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired envelope · h | `13` | `16` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired envelope · font size | `13px` | `14px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired envelope · font weight | `600` | `400` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired envelope · line height | `13px` | `20.3px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired body · x | `510.5` | `393` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired body · y | `670.02` | `474.19` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired body · w | `569.7` | `509.34` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired body · h | `44.05` | `38.87` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired email · x | `510.5` | `393` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired email · y | `670.02` | `474.19` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired email · w | `569.7` | `509.34` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired email · h | `21.75` | `20.3` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired email · font size | `15px` | `14px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired email · font weight | `500` | `600` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired email · line height | `21.75px` | `20.3px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired detail · x | `510.5` | `393` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired detail · y | `693.77` | `494.48` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired detail · w | `569.7` | `509.34` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired detail · h | `20.3` | `18.57` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired detail · font size | `14px` | `13px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired detail · color | `rgb(176, 42, 74)` | `rgb(102, 108, 120)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | invitation card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | share block · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired tag · color | `No separate element` | `rgb(154, 74, 12)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | expired tag · background color | `No separate element` | `rgb(255, 235, 214)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | history card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | history card · padding | `No separate element` | `26px 28px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | history card · border radius | `No separate element` | `0px` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | history icon disc · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | Profile disclosure | prototype glyph | SVG chevron | `shots/seats-list-refused-pair.png` | drift | T-1038 |
+| `seats-list-refused` | Viewport layering | scrim over Overview | dedicated page | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Section navigation | 240px section column | absent on full page | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Close button | top right | absent | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Footer | persistent change status | absent | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Cancel | footer action | absent | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Save | footer action | per-action updates | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Roster tail | No inline Remove | Remove beside role selector | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Invitation corners | No separate surface | Square card | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Section label | Pending | Waiting for an answer | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Pending envelope | Mail font icon | SVG with two paths | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Sent format | Month and day | Time and zone added | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Delivery tag | None | Not sent in 12 px type | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Delivery indicator | None | Dot in rgb(242, 114, 138) | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Delivery detail | None | The email provider refused it. | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Share surface | None | Inset block 96 px high | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Invitation code | None | Six characters under delivery | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Code action | None | Copy code | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Link display | None | Local join URL under code | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Link action | None | Copy link | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Resend alignment | Centered on row | Aligned with email at top | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Revoke alignment | Centered on row | Aligned with email at top | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Expired envelope | Mail font icon | SVG with two paths | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Expired date format | Month and day | Year, time and zone added | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Expired hint | None | Invite them again above to send a new link. | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/seats-list-refused-pair.png` | wiring-only | T-1042 |
+| `seats-list-refused` | History surface | No history section | Separate 880 px card | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History spacing | None | 24 px after waiting card | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History heading | None | Joined with an invitation | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History count | None | 1 at right | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History description | None | 30 day window | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History icon | None | 16 px user check inside 32 px disc | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History name | None | Semibold account name | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History address | None | Account email under name | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History role | None | Admin before join date | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History date | None | Join timestamp with zone | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-refused` | History alias | None | Invited as line when addresses differ | `shots/seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | canvas · y | `0` | `-623.5` | `shots/dark-seats-list-refused-pair.png` | drift | T-1037 |
+| `dark-seats-list-refused` | canvas · w | `1425` | `1440` | `shots/dark-seats-list-refused-pair.png` | drift | T-1037 |
+| `dark-seats-list-refused` | canvas · h | `1739.17` | `1523.63` | `shots/dark-seats-list-refused-pair.png` | drift | T-1037 |
+| `dark-seats-list-refused` | top · w | `1425` | `1440` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | logo · gap | `12px` | `0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | tabs · x | `344.75` | `328.98` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | tabs · w | `490.3` | `586.84` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | tabs · gap | `2px` | `0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | overview · x | `352.75` | `336.98` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | overview · w | `90.36` | `90.38` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | overview · line height | `21.75px` | `18px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | people · x | `445.11` | `429.37` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | people · w | `72.97` | `72.94` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | people · line height | `21.75px` | `18px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | meetings · x | `520.08` | `504.3` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | meetings · w | `89.38` | `89.39` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | meetings · line height | `21.75px` | `18px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | tasks · x | `611.45` | `692.17` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | tasks · line height | `21.75px` | `18px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | ministries · x | `677.11` | `757.83` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | ministries · w | `92.67` | `92.71` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | ministries · line height | `21.75px` | `18px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | wiki · x | `771.78` | `852.54` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | wiki · w | `55.27` | `55.28` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | wiki · line height | `21.75px` | `18px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | utilities · x | `968.69` | `1033.7` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | utilities · w | `227.52` | `177.51` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | sections · y | `325` | `344.5` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | sections · h | `222` | `170` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | support · x | `22` | `31` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | support · y | `690` | `700` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | support · w | `64` | `46` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | support · h | `170` | `46` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | support · padding | `10px 0px` | `0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | support · gap | `6px` | `0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | support · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | support · box shadow | `rgba(255, 255, 255, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 6px -3px` | `none` | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | heading · x | `464.5` | `349` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · y | `532.12` | `224.25` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · w | `721` | `165.42` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · h | `44.84` | `21.59` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · gap | `10px` | `0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · font size | `13px` | `18px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · font weight | `600` | `400` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · line height | `18.85px` | `21.6px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · letter spacing | `0px` | `-0.36px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | heading · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | count · x | `1173.95` | `1166.94` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | count · y | `550.12` | `227.75` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | count · w | `7.55` | `4.06` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | count · h | `18.84` | `18.57` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | count · font weight | `600` | `400` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | count · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | list · x | `464.5` | `349` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | list · y | `576.97` | `258.32` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | list · w | `721` | `822` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | list · h | `153.09` | `278.44` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending row · x | `464.5` | `349` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending row · y | `576.97` | `258.32` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending row · w | `721` | `822` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending row · h | `76.05` | `200.87` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending badge · x | `464.5` | `349` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending badge · y | `598.98` | `272.32` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending envelope · x | `474` | `357` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending envelope · y | `608.48` | `280.32` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending envelope · w | `13` | `16` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending envelope · h | `13` | `16` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending envelope · font size | `13px` | `14px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending envelope · font weight | `600` | `400` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending body · x | `510.5` | `393` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending body · y | `592.97` | `272.32` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending body · w | `510.72` | `621.82` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending body · h | `44.05` | `172.87` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending email · x | `510.5` | `393` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending email · y | `592.97` | `272.32` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending email · w | `510.72` | `621.82` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending email · h | `21.75` | `20.3` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending email · font size | `15px` | `14px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending email · font weight | `500` | `600` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending detail · x | `510.5` | `393` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending detail · y | `616.72` | `292.62` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending detail · w | `510.72` | `621.82` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending detail · h | `20.3` | `18.57` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending detail · font size | `14px` | `13px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | pending detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | resend · x | `1035.22` | `1026.82` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | resend · y | `597.98` | `272.32` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | resend · w | `69.11` | `69.08` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | resend · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | revoke · x | `1118.33` | `1103.9` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | revoke · y | `597.98` | `272.32` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | revoke · w | `67.17` | `67.1` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | revoke · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired row · x | `464.5` | `349` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired row · y | `653.02` | `459.19` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired row · w | `721` | `822` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired row · h | `77.05` | `77.57` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired badge · x | `464.5` | `349` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired badge · y | `676.03` | `474.19` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired envelope · x | `474` | `357` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired envelope · y | `685.53` | `482.19` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired envelope · w | `13` | `16` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired envelope · h | `13` | `16` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired envelope · font size | `13px` | `14px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired envelope · font weight | `600` | `400` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired body · x | `510.5` | `393` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired body · y | `670.02` | `474.19` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired body · w | `569.7` | `509.34` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired body · h | `44.05` | `38.87` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired email · x | `510.5` | `393` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired email · y | `670.02` | `474.19` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired email · w | `569.7` | `509.34` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired email · h | `21.75` | `20.3` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired email · font size | `15px` | `14px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired email · font weight | `500` | `600` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired detail · x | `510.5` | `393` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired detail · y | `693.77` | `494.48` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired detail · w | `569.7` | `509.34` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired detail · h | `20.3` | `18.57` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired detail · font size | `14px` | `13px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired detail · color | `rgb(255, 169, 182)` | `rgb(138, 145, 158)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | invitation card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | share block · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired tag · color | `No separate element` | `rgb(255, 198, 143)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | expired tag · background color | `No separate element` | `rgb(54, 36, 26)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | history card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | history card · padding | `No separate element` | `26px 28px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | history card · border radius | `No separate element` | `0px` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | history icon disc · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-seats-list-refused-pair.png` | drift | T-1038 |
+| `dark-seats-list-refused` | Viewport layering | scrim over Overview | dedicated page | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Section navigation | 240px section column | absent on full page | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Close button | top right | absent | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Footer | persistent change status | absent | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Cancel | footer action | absent | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Save | footer action | per-action updates | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Roster tail | No inline Remove | Remove beside role selector | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Invitation corners | No separate surface | Square card | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Section label | Pending | Waiting for an answer | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Pending envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Sent format | Month and day | Time and zone added | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Delivery tag | None | Not sent in 12 px type | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Delivery indicator | None | Dot in rgb(242, 114, 138) | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Delivery detail | None | The email provider refused it. | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Share surface | None | Inset block 96 px high | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Invitation code | None | Six characters under delivery | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Code action | None | Copy code | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Link display | None | Local join URL under code | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Link action | None | Copy link | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Resend alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Revoke alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Expired envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Expired date format | Month and day | Year, time and zone added | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Expired hint | None | Invite them again above to send a new link. | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/dark-seats-list-refused-pair.png` | wiring-only | T-1042 |
+| `dark-seats-list-refused` | History surface | No history section | Separate 880 px card | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History spacing | None | 24 px after waiting card | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History heading | None | Joined with an invitation | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History count | None | 1 at right | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History description | None | 30 day window | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History icon | None | 16 px user check inside 32 px disc | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History name | None | Semibold account name | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History address | None | Account email under name | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History role | None | Admin before join date | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History date | None | Join timestamp with zone | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `dark-seats-list-refused` | History alias | None | Invited as line when addresses differ | `shots/dark-seats-list-refused-pair.png` | drift | T-1042 |
+| `seats-list-failed` | canvas · y | `0` | `-623.5` | `shots/seats-list-failed-pair.png` | drift | T-1037 |
+| `seats-list-failed` | canvas · w | `1425` | `1440` | `shots/seats-list-failed-pair.png` | drift | T-1037 |
+| `seats-list-failed` | canvas · h | `1739.17` | `1523.63` | `shots/seats-list-failed-pair.png` | drift | T-1037 |
+| `seats-list-failed` | top · w | `1425` | `1440` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | logo · gap | `12px` | `0px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | tabs · x | `344.75` | `328.98` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | tabs · w | `490.3` | `586.84` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | tabs · gap | `2px` | `0px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | overview · x | `352.75` | `336.98` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | overview · w | `90.36` | `90.38` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | overview · line height | `21.75px` | `18px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | people · x | `445.11` | `429.37` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | people · w | `72.97` | `72.94` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | people · line height | `21.75px` | `18px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | meetings · x | `520.08` | `504.3` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | meetings · w | `89.38` | `89.39` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | meetings · line height | `21.75px` | `18px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | tasks · x | `611.45` | `692.17` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | tasks · line height | `21.75px` | `18px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | ministries · x | `677.11` | `757.83` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | ministries · w | `92.67` | `92.71` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | ministries · line height | `21.75px` | `18px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | wiki · x | `771.78` | `852.54` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | wiki · w | `55.27` | `55.28` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | wiki · line height | `21.75px` | `18px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | utilities · x | `968.69` | `1033.7` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | utilities · w | `227.52` | `177.51` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | sections · y | `325` | `344.5` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | sections · h | `222` | `170` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | support · x | `22` | `31` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | support · y | `690` | `700` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | support · w | `64` | `46` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | support · h | `170` | `46` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | support · padding | `10px 0px` | `0px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | support · gap | `6px` | `0px` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | support · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | support · box shadow | `rgba(24, 29, 25, 0.04) 0px 0px 0px 1px, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.07) 0px 2px 6px -3px` | `none` | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | heading · x | `464.5` | `349` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · y | `532.12` | `224.25` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · w | `721` | `165.42` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · h | `44.84` | `21.59` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · gap | `10px` | `0px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · font size | `13px` | `18px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · font weight | `600` | `400` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · line height | `18.85px` | `21.6px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · letter spacing | `0px` | `-0.36px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | heading · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | count · x | `1173.95` | `1166.94` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | count · y | `550.12` | `227.75` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | count · w | `7.55` | `4.06` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | count · h | `18.84` | `18.57` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | count · font weight | `600` | `400` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | count · line height | `18.85px` | `18.5714px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | list · x | `464.5` | `349` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | list · y | `576.97` | `258.32` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | list · w | `721` | `822` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | list · h | `153.09` | `278.44` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending row · x | `464.5` | `349` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending row · y | `576.97` | `258.32` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending row · w | `721` | `822` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending row · h | `76.05` | `200.87` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending row · gap | `14px` | `8px 12px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending badge · x | `464.5` | `349` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending badge · y | `598.98` | `272.32` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending envelope · x | `474` | `357` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending envelope · y | `608.48` | `280.32` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending envelope · w | `13` | `16` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending envelope · h | `13` | `16` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending envelope · font size | `13px` | `14px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending envelope · font weight | `600` | `400` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending envelope · line height | `13px` | `20.3px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending body · x | `510.5` | `393` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending body · y | `592.97` | `272.32` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending body · w | `510.72` | `621.82` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending body · h | `44.05` | `172.87` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending email · x | `510.5` | `393` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending email · y | `592.97` | `272.32` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending email · w | `510.72` | `621.82` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending email · h | `21.75` | `20.3` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending email · font size | `15px` | `14px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending email · font weight | `500` | `600` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending email · line height | `21.75px` | `20.3px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending detail · x | `510.5` | `393` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending detail · y | `616.72` | `292.62` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending detail · w | `510.72` | `621.82` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending detail · h | `20.3` | `18.57` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending detail · font size | `14px` | `13px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | pending detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | resend · x | `1035.22` | `1026.82` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | resend · y | `597.98` | `272.32` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | resend · w | `69.11` | `69.08` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | resend · line height | `18.85px` | `18.5714px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | revoke · x | `1118.33` | `1103.9` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | revoke · y | `597.98` | `272.32` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | revoke · w | `67.17` | `67.1` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | revoke · line height | `18.85px` | `18.5714px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired row · x | `464.5` | `349` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired row · y | `653.02` | `459.19` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired row · w | `721` | `822` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired row · h | `77.05` | `77.57` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired row · gap | `14px` | `8px 12px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired badge · x | `464.5` | `349` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired badge · y | `676.03` | `474.19` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired envelope · x | `474` | `357` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired envelope · y | `685.53` | `482.19` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired envelope · w | `13` | `16` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired envelope · h | `13` | `16` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired envelope · font size | `13px` | `14px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired envelope · font weight | `600` | `400` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired envelope · line height | `13px` | `20.3px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired body · x | `510.5` | `393` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired body · y | `670.02` | `474.19` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired body · w | `569.7` | `509.34` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired body · h | `44.05` | `38.87` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired email · x | `510.5` | `393` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired email · y | `670.02` | `474.19` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired email · w | `569.7` | `509.34` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired email · h | `21.75` | `20.3` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired email · font size | `15px` | `14px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired email · font weight | `500` | `600` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired email · line height | `21.75px` | `20.3px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired detail · x | `510.5` | `393` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired detail · y | `693.77` | `494.48` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired detail · w | `569.7` | `509.34` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired detail · h | `20.3` | `18.57` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired detail · font size | `14px` | `13px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired detail · color | `rgb(176, 42, 74)` | `rgb(102, 108, 120)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | invitation card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | share block · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired tag · color | `No separate element` | `rgb(154, 74, 12)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | expired tag · background color | `No separate element` | `rgb(255, 235, 214)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | history card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | history card · padding | `No separate element` | `26px 28px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | history card · border radius | `No separate element` | `0px` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | history icon disc · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | Profile disclosure | prototype glyph | SVG chevron | `shots/seats-list-failed-pair.png` | drift | T-1038 |
+| `seats-list-failed` | Viewport layering | scrim over Overview | dedicated page | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Section navigation | 240px section column | absent on full page | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Close button | top right | absent | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Footer | persistent change status | absent | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Cancel | footer action | absent | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Save | footer action | per-action updates | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Roster tail | No inline Remove | Remove beside role selector | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Invitation corners | No separate surface | Square card | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Section label | Pending | Waiting for an answer | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Pending envelope | Mail font icon | SVG with two paths | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Sent format | Month and day | Time and zone added | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Delivery tag | None | Not sent in 12 px type | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Delivery indicator | None | Dot in rgb(242, 114, 138) | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Delivery detail | None | The email could not be sent. | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Share surface | None | Inset block 96 px high | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Invitation code | None | Six characters under delivery | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Code action | None | Copy code | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Link display | None | Local join URL under code | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Link action | None | Copy link | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Resend alignment | Centered on row | Aligned with email at top | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Revoke alignment | Centered on row | Aligned with email at top | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Expired envelope | Mail font icon | SVG with two paths | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Expired date format | Month and day | Year, time and zone added | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Expired hint | None | Invite them again above to send a new link. | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/seats-list-failed-pair.png` | wiring-only | T-1042 |
+| `seats-list-failed` | History surface | No history section | Separate 880 px card | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History spacing | None | 24 px after waiting card | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History heading | None | Joined with an invitation | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History count | None | 1 at right | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History description | None | 30 day window | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History icon | None | 16 px user check inside 32 px disc | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History name | None | Semibold account name | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History address | None | Account email under name | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History role | None | Admin before join date | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History date | None | Join timestamp with zone | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-failed` | History alias | None | Invited as line when addresses differ | `shots/seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | canvas · y | `0` | `-623.5` | `shots/dark-seats-list-failed-pair.png` | drift | T-1037 |
+| `dark-seats-list-failed` | canvas · w | `1425` | `1440` | `shots/dark-seats-list-failed-pair.png` | drift | T-1037 |
+| `dark-seats-list-failed` | canvas · h | `1739.17` | `1523.63` | `shots/dark-seats-list-failed-pair.png` | drift | T-1037 |
+| `dark-seats-list-failed` | top · w | `1425` | `1440` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | logo · gap | `12px` | `0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | tabs · x | `344.75` | `328.98` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | tabs · w | `490.3` | `586.84` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | tabs · gap | `2px` | `0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | overview · x | `352.75` | `336.98` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | overview · w | `90.36` | `90.38` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | overview · line height | `21.75px` | `18px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | people · x | `445.11` | `429.37` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | people · w | `72.97` | `72.94` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | people · line height | `21.75px` | `18px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | meetings · x | `520.08` | `504.3` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | meetings · w | `89.38` | `89.39` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | meetings · line height | `21.75px` | `18px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | tasks · x | `611.45` | `692.17` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | tasks · line height | `21.75px` | `18px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | ministries · x | `677.11` | `757.83` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | ministries · w | `92.67` | `92.71` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | ministries · line height | `21.75px` | `18px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | wiki · x | `771.78` | `852.54` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | wiki · w | `55.27` | `55.28` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | wiki · line height | `21.75px` | `18px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | utilities · x | `968.69` | `1033.7` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | utilities · w | `227.52` | `177.51` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | sections · y | `325` | `344.5` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | sections · h | `222` | `170` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | support · x | `22` | `31` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | support · y | `690` | `700` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | support · w | `64` | `46` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | support · h | `170` | `46` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | support · padding | `10px 0px` | `0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | support · gap | `6px` | `0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | support · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | support · box shadow | `rgba(255, 255, 255, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 6px -3px` | `none` | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | heading · x | `464.5` | `349` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · y | `532.12` | `224.25` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · w | `721` | `165.42` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · h | `44.84` | `21.59` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · gap | `10px` | `0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · font size | `13px` | `18px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · font weight | `600` | `400` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · line height | `18.85px` | `21.6px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · letter spacing | `0px` | `-0.36px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | heading · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | count · x | `1173.95` | `1166.94` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | count · y | `550.12` | `227.75` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | count · w | `7.55` | `4.06` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | count · h | `18.84` | `18.57` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | count · font weight | `600` | `400` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | count · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | list · x | `464.5` | `349` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | list · y | `576.97` | `258.32` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | list · w | `721` | `822` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | list · h | `153.09` | `278.44` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending row · x | `464.5` | `349` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending row · y | `576.97` | `258.32` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending row · w | `721` | `822` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending row · h | `76.05` | `200.87` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending badge · x | `464.5` | `349` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending badge · y | `598.98` | `272.32` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending envelope · x | `474` | `357` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending envelope · y | `608.48` | `280.32` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending envelope · w | `13` | `16` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending envelope · h | `13` | `16` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending envelope · font size | `13px` | `14px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending envelope · font weight | `600` | `400` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending body · x | `510.5` | `393` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending body · y | `592.97` | `272.32` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending body · w | `510.72` | `621.82` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending body · h | `44.05` | `172.87` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending email · x | `510.5` | `393` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending email · y | `592.97` | `272.32` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending email · w | `510.72` | `621.82` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending email · h | `21.75` | `20.3` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending email · font size | `15px` | `14px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending email · font weight | `500` | `600` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending detail · x | `510.5` | `393` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending detail · y | `616.72` | `292.62` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending detail · w | `510.72` | `621.82` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending detail · h | `20.3` | `18.57` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending detail · font size | `14px` | `13px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | pending detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | resend · x | `1035.22` | `1026.82` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | resend · y | `597.98` | `272.32` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | resend · w | `69.11` | `69.08` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | resend · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | revoke · x | `1118.33` | `1103.9` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | revoke · y | `597.98` | `272.32` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | revoke · w | `67.17` | `67.1` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | revoke · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired row · x | `464.5` | `349` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired row · y | `653.02` | `459.19` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired row · w | `721` | `822` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired row · h | `77.05` | `77.57` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired badge · x | `464.5` | `349` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired badge · y | `676.03` | `474.19` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired envelope · x | `474` | `357` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired envelope · y | `685.53` | `482.19` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired envelope · w | `13` | `16` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired envelope · h | `13` | `16` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired envelope · font size | `13px` | `14px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired envelope · font weight | `600` | `400` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired body · x | `510.5` | `393` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired body · y | `670.02` | `474.19` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired body · w | `569.7` | `509.34` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired body · h | `44.05` | `38.87` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired email · x | `510.5` | `393` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired email · y | `670.02` | `474.19` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired email · w | `569.7` | `509.34` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired email · h | `21.75` | `20.3` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired email · font size | `15px` | `14px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired email · font weight | `500` | `600` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired detail · x | `510.5` | `393` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired detail · y | `693.77` | `494.48` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired detail · w | `569.7` | `509.34` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired detail · h | `20.3` | `18.57` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired detail · font size | `14px` | `13px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired detail · color | `rgb(255, 169, 182)` | `rgb(138, 145, 158)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | invitation card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | share block · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired tag · color | `No separate element` | `rgb(255, 198, 143)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | expired tag · background color | `No separate element` | `rgb(54, 36, 26)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | history card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | history card · padding | `No separate element` | `26px 28px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | history card · border radius | `No separate element` | `0px` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | history icon disc · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-seats-list-failed-pair.png` | drift | T-1038 |
+| `dark-seats-list-failed` | Viewport layering | scrim over Overview | dedicated page | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Section navigation | 240px section column | absent on full page | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Close button | top right | absent | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Footer | persistent change status | absent | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Cancel | footer action | absent | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Save | footer action | per-action updates | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Roster tail | No inline Remove | Remove beside role selector | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Invitation corners | No separate surface | Square card | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Section label | Pending | Waiting for an answer | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Pending envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Sent format | Month and day | Time and zone added | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Delivery tag | None | Not sent in 12 px type | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Delivery indicator | None | Dot in rgb(242, 114, 138) | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Delivery detail | None | The email could not be sent. | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Share surface | None | Inset block 96 px high | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Invitation code | None | Six characters under delivery | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Code action | None | Copy code | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Link display | None | Local join URL under code | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Link action | None | Copy link | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Resend alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Revoke alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Expired envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Expired date format | Month and day | Year, time and zone added | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Expired hint | None | Invite them again above to send a new link. | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/dark-seats-list-failed-pair.png` | wiring-only | T-1042 |
+| `dark-seats-list-failed` | History surface | No history section | Separate 880 px card | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History spacing | None | 24 px after waiting card | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History heading | None | Joined with an invitation | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History count | None | 1 at right | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History description | None | 30 day window | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History icon | None | 16 px user check inside 32 px disc | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History name | None | Semibold account name | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History address | None | Account email under name | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History role | None | Admin before join date | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History date | None | Join timestamp with zone | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `dark-seats-list-failed` | History alias | None | Invited as line when addresses differ | `shots/dark-seats-list-failed-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | canvas · y | `0` | `-623.5` | `shots/seats-list-bounced-pair.png` | drift | T-1037 |
+| `seats-list-bounced` | canvas · w | `1425` | `1440` | `shots/seats-list-bounced-pair.png` | drift | T-1037 |
+| `seats-list-bounced` | canvas · h | `1739.17` | `1523.63` | `shots/seats-list-bounced-pair.png` | drift | T-1037 |
+| `seats-list-bounced` | top · w | `1425` | `1440` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | logo · gap | `12px` | `0px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | tabs · x | `344.75` | `328.98` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | tabs · w | `490.3` | `586.84` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | tabs · gap | `2px` | `0px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | overview · x | `352.75` | `336.98` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | overview · w | `90.36` | `90.38` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | overview · line height | `21.75px` | `18px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | people · x | `445.11` | `429.37` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | people · w | `72.97` | `72.94` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | people · line height | `21.75px` | `18px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | meetings · x | `520.08` | `504.3` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | meetings · w | `89.38` | `89.39` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | meetings · line height | `21.75px` | `18px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | tasks · x | `611.45` | `692.17` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | tasks · line height | `21.75px` | `18px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | ministries · x | `677.11` | `757.83` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | ministries · w | `92.67` | `92.71` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | ministries · line height | `21.75px` | `18px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | wiki · x | `771.78` | `852.54` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | wiki · w | `55.27` | `55.28` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | wiki · line height | `21.75px` | `18px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | utilities · x | `968.69` | `1033.7` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | utilities · w | `227.52` | `177.51` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | sections · y | `325` | `344.5` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | sections · h | `222` | `170` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | support · x | `22` | `31` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | support · y | `690` | `700` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | support · w | `64` | `46` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | support · h | `170` | `46` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | support · padding | `10px 0px` | `0px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | support · gap | `6px` | `0px` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | support · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | support · box shadow | `rgba(24, 29, 25, 0.04) 0px 0px 0px 1px, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.07) 0px 2px 6px -3px` | `none` | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | heading · x | `464.5` | `349` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · y | `532.12` | `224.25` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · w | `721` | `165.42` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · h | `44.84` | `21.59` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · gap | `10px` | `0px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · font size | `13px` | `18px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · font weight | `600` | `400` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · line height | `18.85px` | `21.6px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · letter spacing | `0px` | `-0.36px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | heading · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | count · x | `1173.95` | `1166.94` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | count · y | `550.12` | `227.75` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | count · w | `7.55` | `4.06` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | count · h | `18.84` | `18.57` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | count · font weight | `600` | `400` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | count · line height | `18.85px` | `18.5714px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | list · x | `464.5` | `349` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | list · y | `576.97` | `258.32` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | list · w | `721` | `822` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | list · h | `153.09` | `278.44` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending row · x | `464.5` | `349` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending row · y | `576.97` | `258.32` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending row · w | `721` | `822` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending row · h | `76.05` | `200.87` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending row · gap | `14px` | `8px 12px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending badge · x | `464.5` | `349` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending badge · y | `598.98` | `272.32` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending envelope · x | `474` | `357` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending envelope · y | `608.48` | `280.32` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending envelope · w | `13` | `16` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending envelope · h | `13` | `16` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending envelope · font size | `13px` | `14px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending envelope · font weight | `600` | `400` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending envelope · line height | `13px` | `20.3px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending body · x | `510.5` | `393` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending body · y | `592.97` | `272.32` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending body · w | `510.72` | `621.82` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending body · h | `44.05` | `172.87` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending email · x | `510.5` | `393` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending email · y | `592.97` | `272.32` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending email · w | `510.72` | `621.82` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending email · h | `21.75` | `20.3` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending email · font size | `15px` | `14px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending email · font weight | `500` | `600` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending email · line height | `21.75px` | `20.3px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending detail · x | `510.5` | `393` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending detail · y | `616.72` | `292.62` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending detail · w | `510.72` | `621.82` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending detail · h | `20.3` | `18.57` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending detail · font size | `14px` | `13px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | pending detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | resend · x | `1035.22` | `1026.82` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | resend · y | `597.98` | `272.32` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | resend · w | `69.11` | `69.08` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | resend · line height | `18.85px` | `18.5714px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | revoke · x | `1118.33` | `1103.9` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | revoke · y | `597.98` | `272.32` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | revoke · w | `67.17` | `67.1` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | revoke · line height | `18.85px` | `18.5714px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired row · x | `464.5` | `349` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired row · y | `653.02` | `459.19` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired row · w | `721` | `822` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired row · h | `77.05` | `77.57` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired row · gap | `14px` | `8px 12px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired badge · x | `464.5` | `349` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired badge · y | `676.03` | `474.19` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired envelope · x | `474` | `357` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired envelope · y | `685.53` | `482.19` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired envelope · w | `13` | `16` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired envelope · h | `13` | `16` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired envelope · font size | `13px` | `14px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired envelope · font weight | `600` | `400` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired envelope · line height | `13px` | `20.3px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired body · x | `510.5` | `393` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired body · y | `670.02` | `474.19` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired body · w | `569.7` | `509.34` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired body · h | `44.05` | `38.87` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired email · x | `510.5` | `393` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired email · y | `670.02` | `474.19` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired email · w | `569.7` | `509.34` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired email · h | `21.75` | `20.3` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired email · font size | `15px` | `14px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired email · font weight | `500` | `600` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired email · line height | `21.75px` | `20.3px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired detail · x | `510.5` | `393` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired detail · y | `693.77` | `494.48` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired detail · w | `569.7` | `509.34` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired detail · h | `20.3` | `18.57` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired detail · font size | `14px` | `13px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired detail · color | `rgb(176, 42, 74)` | `rgb(102, 108, 120)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | invitation card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | share block · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired tag · color | `No separate element` | `rgb(154, 74, 12)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | expired tag · background color | `No separate element` | `rgb(255, 235, 214)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | history card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | history card · padding | `No separate element` | `26px 28px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | history card · border radius | `No separate element` | `0px` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | history icon disc · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | Profile disclosure | prototype glyph | SVG chevron | `shots/seats-list-bounced-pair.png` | drift | T-1038 |
+| `seats-list-bounced` | Viewport layering | scrim over Overview | dedicated page | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Section navigation | 240px section column | absent on full page | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Close button | top right | absent | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Footer | persistent change status | absent | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Cancel | footer action | absent | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Save | footer action | per-action updates | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Roster tail | No inline Remove | Remove beside role selector | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Invitation corners | No separate surface | Square card | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Section label | Pending | Waiting for an answer | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Pending envelope | Mail font icon | SVG with two paths | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Sent format | Month and day | Time and zone added | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Delivery tag | None | Not sent in 12 px type | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Delivery indicator | None | Dot in rgb(242, 114, 138) | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Delivery detail | None | The email bounced. | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Share surface | None | Inset block 96 px high | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Invitation code | None | Six characters under delivery | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Code action | None | Copy code | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Link display | None | Local join URL under code | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Link action | None | Copy link | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Resend alignment | Centered on row | Aligned with email at top | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Revoke alignment | Centered on row | Aligned with email at top | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Expired envelope | Mail font icon | SVG with two paths | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Expired date format | Month and day | Year, time and zone added | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Expired hint | None | Invite them again above to send a new link. | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/seats-list-bounced-pair.png` | wiring-only | T-1042 |
+| `seats-list-bounced` | History surface | No history section | Separate 880 px card | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History spacing | None | 24 px after waiting card | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History heading | None | Joined with an invitation | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History count | None | 1 at right | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History description | None | 30 day window | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History icon | None | 16 px user check inside 32 px disc | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History name | None | Semibold account name | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History address | None | Account email under name | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History role | None | Admin before join date | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History date | None | Join timestamp with zone | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-bounced` | History alias | None | Invited as line when addresses differ | `shots/seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | canvas · y | `0` | `-623.5` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1037 |
+| `dark-seats-list-bounced` | canvas · w | `1425` | `1440` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1037 |
+| `dark-seats-list-bounced` | canvas · h | `1739.17` | `1523.63` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1037 |
+| `dark-seats-list-bounced` | top · w | `1425` | `1440` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | logo · gap | `12px` | `0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | tabs · x | `344.75` | `328.98` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | tabs · w | `490.3` | `586.84` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | tabs · gap | `2px` | `0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | overview · x | `352.75` | `336.98` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | overview · w | `90.36` | `90.38` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | overview · line height | `21.75px` | `18px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | people · x | `445.11` | `429.37` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | people · w | `72.97` | `72.94` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | people · line height | `21.75px` | `18px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | meetings · x | `520.08` | `504.3` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | meetings · w | `89.38` | `89.39` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | meetings · line height | `21.75px` | `18px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | tasks · x | `611.45` | `692.17` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | tasks · line height | `21.75px` | `18px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | ministries · x | `677.11` | `757.83` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | ministries · w | `92.67` | `92.71` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | ministries · line height | `21.75px` | `18px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | wiki · x | `771.78` | `852.54` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | wiki · w | `55.27` | `55.28` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | wiki · line height | `21.75px` | `18px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | utilities · x | `968.69` | `1033.7` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | utilities · w | `227.52` | `177.51` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | sections · y | `325` | `344.5` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | sections · h | `222` | `170` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | support · x | `22` | `31` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | support · y | `690` | `700` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | support · w | `64` | `46` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | support · h | `170` | `46` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | support · padding | `10px 0px` | `0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | support · gap | `6px` | `0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | support · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | support · box shadow | `rgba(255, 255, 255, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 6px -3px` | `none` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | heading · x | `464.5` | `349` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · y | `532.12` | `224.25` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · w | `721` | `165.42` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · h | `44.84` | `21.59` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · gap | `10px` | `0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · font size | `13px` | `18px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · font weight | `600` | `400` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · line height | `18.85px` | `21.6px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · letter spacing | `0px` | `-0.36px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | heading · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | count · x | `1173.95` | `1166.94` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | count · y | `550.12` | `227.75` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | count · w | `7.55` | `4.06` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | count · h | `18.84` | `18.57` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | count · font weight | `600` | `400` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | count · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | list · x | `464.5` | `349` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | list · y | `576.97` | `258.32` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | list · w | `721` | `822` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | list · h | `153.09` | `278.44` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending row · x | `464.5` | `349` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending row · y | `576.97` | `258.32` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending row · w | `721` | `822` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending row · h | `76.05` | `200.87` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending badge · x | `464.5` | `349` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending badge · y | `598.98` | `272.32` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending envelope · x | `474` | `357` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending envelope · y | `608.48` | `280.32` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending envelope · w | `13` | `16` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending envelope · h | `13` | `16` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending envelope · font size | `13px` | `14px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending envelope · font weight | `600` | `400` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending body · x | `510.5` | `393` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending body · y | `592.97` | `272.32` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending body · w | `510.72` | `621.82` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending body · h | `44.05` | `172.87` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending email · x | `510.5` | `393` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending email · y | `592.97` | `272.32` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending email · w | `510.72` | `621.82` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending email · h | `21.75` | `20.3` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending email · font size | `15px` | `14px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending email · font weight | `500` | `600` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending detail · x | `510.5` | `393` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending detail · y | `616.72` | `292.62` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending detail · w | `510.72` | `621.82` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending detail · h | `20.3` | `18.57` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending detail · font size | `14px` | `13px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | pending detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | resend · x | `1035.22` | `1026.82` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | resend · y | `597.98` | `272.32` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | resend · w | `69.11` | `69.08` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | resend · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | revoke · x | `1118.33` | `1103.9` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | revoke · y | `597.98` | `272.32` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | revoke · w | `67.17` | `67.1` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | revoke · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired row · x | `464.5` | `349` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired row · y | `653.02` | `459.19` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired row · w | `721` | `822` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired row · h | `77.05` | `77.57` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired badge · x | `464.5` | `349` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired badge · y | `676.03` | `474.19` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired envelope · x | `474` | `357` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired envelope · y | `685.53` | `482.19` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired envelope · w | `13` | `16` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired envelope · h | `13` | `16` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired envelope · font size | `13px` | `14px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired envelope · font weight | `600` | `400` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired body · x | `510.5` | `393` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired body · y | `670.02` | `474.19` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired body · w | `569.7` | `509.34` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired body · h | `44.05` | `38.87` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired email · x | `510.5` | `393` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired email · y | `670.02` | `474.19` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired email · w | `569.7` | `509.34` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired email · h | `21.75` | `20.3` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired email · font size | `15px` | `14px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired email · font weight | `500` | `600` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired detail · x | `510.5` | `393` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired detail · y | `693.77` | `494.48` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired detail · w | `569.7` | `509.34` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired detail · h | `20.3` | `18.57` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired detail · font size | `14px` | `13px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired detail · color | `rgb(255, 169, 182)` | `rgb(138, 145, 158)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | invitation card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | share block · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired tag · color | `No separate element` | `rgb(255, 198, 143)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | expired tag · background color | `No separate element` | `rgb(54, 36, 26)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | history card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | history card · padding | `No separate element` | `26px 28px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | history card · border radius | `No separate element` | `0px` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | history icon disc · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-seats-list-bounced-pair.png` | drift | T-1038 |
+| `dark-seats-list-bounced` | Viewport layering | scrim over Overview | dedicated page | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Section navigation | 240px section column | absent on full page | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Close button | top right | absent | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Footer | persistent change status | absent | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Cancel | footer action | absent | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Save | footer action | per-action updates | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Roster tail | No inline Remove | Remove beside role selector | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Invitation corners | No separate surface | Square card | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Section label | Pending | Waiting for an answer | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Pending envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Sent format | Month and day | Time and zone added | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Delivery tag | None | Not sent in 12 px type | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Delivery indicator | None | Dot in rgb(242, 114, 138) | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Delivery detail | None | The email bounced. | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Share surface | None | Inset block 96 px high | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Invitation code | None | Six characters under delivery | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Code action | None | Copy code | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Link display | None | Local join URL under code | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Link action | None | Copy link | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Resend alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Revoke alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Expired envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Expired date format | Month and day | Year, time and zone added | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Expired hint | None | Invite them again above to send a new link. | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/dark-seats-list-bounced-pair.png` | wiring-only | T-1042 |
+| `dark-seats-list-bounced` | History surface | No history section | Separate 880 px card | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History spacing | None | 24 px after waiting card | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History heading | None | Joined with an invitation | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History count | None | 1 at right | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History description | None | 30 day window | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History icon | None | 16 px user check inside 32 px disc | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History name | None | Semibold account name | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History address | None | Account email under name | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History role | None | Admin before join date | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History date | None | Join timestamp with zone | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `dark-seats-list-bounced` | History alias | None | Invited as line when addresses differ | `shots/dark-seats-list-bounced-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | canvas · y | `0` | `-623.5` | `shots/seats-list-blocked-pair.png` | drift | T-1037 |
+| `seats-list-blocked` | canvas · w | `1425` | `1440` | `shots/seats-list-blocked-pair.png` | drift | T-1037 |
+| `seats-list-blocked` | canvas · h | `1739.17` | `1523.63` | `shots/seats-list-blocked-pair.png` | drift | T-1037 |
+| `seats-list-blocked` | top · w | `1425` | `1440` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | logo · gap | `12px` | `0px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | tabs · x | `344.75` | `328.98` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | tabs · w | `490.3` | `586.84` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | tabs · gap | `2px` | `0px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | overview · x | `352.75` | `336.98` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | overview · w | `90.36` | `90.38` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | overview · background color | `rgb(24, 29, 25)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | overview · box shadow | `rgba(24, 29, 25, 0.14) 0px 1px 2px 0px, rgba(24, 29, 25, 0.16) 0px 2px 5px -2px` | `none` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | overview · line height | `21.75px` | `18px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | overview · color | `rgb(255, 255, 255)` | `rgb(52, 56, 67)` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | people · x | `445.11` | `429.37` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | people · w | `72.97` | `72.94` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | people · line height | `21.75px` | `18px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | meetings · x | `520.08` | `504.3` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | meetings · w | `89.38` | `89.39` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | meetings · line height | `21.75px` | `18px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | tasks · x | `611.45` | `692.17` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | tasks · line height | `21.75px` | `18px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | ministries · x | `677.11` | `757.83` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | ministries · w | `92.67` | `92.71` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | ministries · line height | `21.75px` | `18px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | wiki · x | `771.78` | `852.54` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | wiki · w | `55.27` | `55.28` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | wiki · line height | `21.75px` | `18px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | utilities · x | `968.69` | `1033.7` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | utilities · w | `227.52` | `177.51` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | sections · y | `325` | `344.5` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | sections · h | `222` | `170` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | support · x | `22` | `31` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | support · y | `690` | `700` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | support · w | `64` | `46` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | support · h | `170` | `46` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | support · padding | `10px 0px` | `0px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | support · gap | `6px` | `0px` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | support · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | support · box shadow | `rgba(24, 29, 25, 0.04) 0px 0px 0px 1px, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.07) 0px 2px 6px -3px` | `none` | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | heading · x | `464.5` | `349` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · y | `532.12` | `224.25` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · w | `721` | `165.42` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · h | `44.84` | `21.59` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · gap | `10px` | `0px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · font size | `13px` | `18px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · font weight | `600` | `400` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · line height | `18.85px` | `21.6px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · letter spacing | `0px` | `-0.36px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | heading · color | `rgb(77, 83, 97)` | `rgb(24, 29, 25)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | count · x | `1173.95` | `1166.94` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | count · y | `550.12` | `227.75` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | count · w | `7.55` | `4.06` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | count · h | `18.84` | `18.57` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | count · font weight | `600` | `400` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | count · line height | `18.85px` | `18.5714px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | list · x | `464.5` | `349` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | list · y | `576.97` | `258.32` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | list · w | `721` | `822` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | list · h | `153.09` | `278.44` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending row · x | `464.5` | `349` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending row · y | `576.97` | `258.32` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending row · w | `721` | `822` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending row · h | `76.05` | `200.87` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending row · gap | `14px` | `8px 12px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending badge · x | `464.5` | `349` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending badge · y | `598.98` | `272.32` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending envelope · x | `474` | `357` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending envelope · y | `608.48` | `280.32` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending envelope · w | `13` | `16` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending envelope · h | `13` | `16` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending envelope · font size | `13px` | `14px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending envelope · font weight | `600` | `400` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending envelope · line height | `13px` | `20.3px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending body · x | `510.5` | `393` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending body · y | `592.97` | `272.32` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending body · w | `510.72` | `621.82` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending body · h | `44.05` | `172.87` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending email · x | `510.5` | `393` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending email · y | `592.97` | `272.32` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending email · w | `510.72` | `621.82` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending email · h | `21.75` | `20.3` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending email · font size | `15px` | `14px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending email · font weight | `500` | `600` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending email · line height | `21.75px` | `20.3px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending detail · x | `510.5` | `393` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending detail · y | `616.72` | `292.62` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending detail · w | `510.72` | `621.82` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending detail · h | `20.3` | `18.57` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending detail · font size | `14px` | `13px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | pending detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | resend · x | `1035.22` | `1026.82` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | resend · y | `597.98` | `272.32` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | resend · w | `69.11` | `69.08` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | resend · line height | `18.85px` | `18.5714px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | revoke · x | `1118.33` | `1103.9` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | revoke · y | `597.98` | `272.32` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | revoke · w | `67.17` | `67.1` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | revoke · line height | `18.85px` | `18.5714px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired row · x | `464.5` | `349` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired row · y | `653.02` | `459.19` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired row · w | `721` | `822` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired row · h | `77.05` | `77.57` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired row · padding | `16px 0px` | `14px 0px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired row · gap | `14px` | `8px 12px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired badge · x | `464.5` | `349` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired badge · y | `676.03` | `474.19` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired badge · border top | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired badge · border bottom | `1px dashed rgba(22, 30, 46, 0.13)` | `1.5px dashed rgba(22, 30, 46, 0.13)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired envelope · x | `474` | `357` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired envelope · y | `685.53` | `482.19` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired envelope · w | `13` | `16` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired envelope · h | `13` | `16` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired envelope · font size | `13px` | `14px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired envelope · font weight | `600` | `400` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired envelope · line height | `13px` | `20.3px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired body · x | `510.5` | `393` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired body · y | `670.02` | `474.19` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired body · w | `569.7` | `509.34` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired body · h | `44.05` | `38.87` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired email · x | `510.5` | `393` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired email · y | `670.02` | `474.19` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired email · w | `569.7` | `509.34` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired email · h | `21.75` | `20.3` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired email · font size | `15px` | `14px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired email · font weight | `500` | `600` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired email · line height | `21.75px` | `20.3px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired detail · x | `510.5` | `393` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired detail · y | `693.77` | `494.48` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired detail · w | `569.7` | `509.34` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired detail · h | `20.3` | `18.57` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired detail · font size | `14px` | `13px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired detail · line height | `20.3px` | `18.5714px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired detail · color | `rgb(176, 42, 74)` | `rgb(102, 108, 120)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | invitation card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | share block · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired tag · color | `No separate element` | `rgb(154, 74, 12)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | expired tag · background color | `No separate element` | `rgb(255, 235, 214)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | history card · background color | `No separate element` | `rgb(250, 251, 252)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.85)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | history card · padding | `No separate element` | `26px 28px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(24, 29, 25, 0.04) 0px 1px 2px 0px, rgba(24, 29, 25, 0.1) 0px 6px 18px -10px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | history card · border radius | `No separate element` | `0px` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | history icon disc · background color | `No separate element` | `rgb(237, 240, 244)` | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | Profile disclosure | prototype glyph | SVG chevron | `shots/seats-list-blocked-pair.png` | drift | T-1038 |
+| `seats-list-blocked` | Viewport layering | scrim over Overview | dedicated page | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Section navigation | 240px section column | absent on full page | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Close button | top right | absent | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Footer | persistent change status | absent | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Cancel | footer action | absent | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Save | footer action | per-action updates | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Roster tail | No inline Remove | Remove beside role selector | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Invitation corners | No separate surface | Square card | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Section label | Pending | Waiting for an answer | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Pending envelope | Mail font icon | SVG with two paths | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Sent format | Month and day | Time and zone added | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Delivery tag | None | Not sent in 12 px type | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Delivery indicator | None | Dot in rgb(242, 114, 138) | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Delivery detail | None | This address is blocked after an earlier bounce or complaint. | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Share surface | None | Inset block 96 px high | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Invitation code | None | Six characters under delivery | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Code action | None | Copy code | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Link display | None | Local join URL under code | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Link action | None | Copy link | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Resend alignment | Centered on row | Aligned with email at top | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Revoke alignment | Centered on row | Aligned with email at top | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Expired envelope | Mail font icon | SVG with two paths | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Expired date format | Month and day | Year, time and zone added | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Expired hint | None | Invite them again above to send a new link. | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/seats-list-blocked-pair.png` | wiring-only | T-1042 |
+| `seats-list-blocked` | History surface | No history section | Separate 880 px card | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History spacing | None | 24 px after waiting card | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History heading | None | Joined with an invitation | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History count | None | 1 at right | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History description | None | 30 day window | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History icon | None | 16 px user check inside 32 px disc | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History name | None | Semibold account name | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History address | None | Account email under name | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History role | None | Admin before join date | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History date | None | Join timestamp with zone | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `seats-list-blocked` | History alias | None | Invited as line when addresses differ | `shots/seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | canvas · y | `0` | `-623.5` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1037 |
+| `dark-seats-list-blocked` | canvas · w | `1425` | `1440` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1037 |
+| `dark-seats-list-blocked` | canvas · h | `1739.17` | `1523.63` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1037 |
+| `dark-seats-list-blocked` | top · w | `1425` | `1440` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | logo · gap | `12px` | `0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | tabs · x | `344.75` | `328.98` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | tabs · w | `490.3` | `586.84` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | tabs · gap | `2px` | `0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | overview · x | `352.75` | `336.98` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | overview · w | `90.36` | `90.38` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | overview · background color | `rgb(238, 240, 244)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | overview · box shadow | `rgba(0, 0, 0, 0.45) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 5px -2px` | `none` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | overview · line height | `21.75px` | `18px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | overview · color | `rgb(17, 19, 24)` | `rgb(205, 210, 218)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | people · x | `445.11` | `429.37` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | people · w | `72.97` | `72.94` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | people · line height | `21.75px` | `18px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | meetings · x | `520.08` | `504.3` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | meetings · w | `89.38` | `89.39` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | meetings · line height | `21.75px` | `18px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | tasks · x | `611.45` | `692.17` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | tasks · line height | `21.75px` | `18px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | ministries · x | `677.11` | `757.83` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | ministries · w | `92.67` | `92.71` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | ministries · line height | `21.75px` | `18px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | wiki · x | `771.78` | `852.54` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | wiki · w | `55.27` | `55.28` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | wiki · line height | `21.75px` | `18px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | utilities · x | `968.69` | `1033.7` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | utilities · w | `227.52` | `177.51` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | sections · y | `325` | `344.5` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | sections · h | `222` | `170` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | support · x | `22` | `31` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | support · y | `690` | `700` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | support · w | `64` | `46` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | support · h | `170` | `46` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | support · padding | `10px 0px` | `0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | support · gap | `6px` | `0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | support · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | support · box shadow | `rgba(255, 255, 255, 0.06) 0px 0px 0px 1px, rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.4) 0px 2px 6px -3px` | `none` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | heading · x | `464.5` | `349` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · y | `532.12` | `224.25` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · w | `721` | `165.42` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · h | `44.84` | `21.59` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · padding | `18px 4px 8px 0px` | `0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · gap | `10px` | `0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · font family | `DM Sans` | `DM Serif Text` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · font size | `13px` | `18px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · font weight | `600` | `400` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · line height | `18.85px` | `21.6px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · letter spacing | `0px` | `-0.36px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | heading · color | `rgb(177, 183, 194)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | count · x | `1173.95` | `1166.94` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | count · y | `550.12` | `227.75` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | count · w | `7.55` | `4.06` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | count · h | `18.84` | `18.57` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | count · font weight | `600` | `400` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | count · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | list · x | `464.5` | `349` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | list · y | `576.97` | `258.32` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | list · w | `721` | `822` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | list · h | `153.09` | `278.44` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending row · x | `464.5` | `349` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending row · y | `576.97` | `258.32` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending row · w | `721` | `822` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending row · h | `76.05` | `200.87` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending badge · x | `464.5` | `349` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending badge · y | `598.98` | `272.32` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending envelope · x | `474` | `357` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending envelope · y | `608.48` | `280.32` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending envelope · w | `13` | `16` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending envelope · h | `13` | `16` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending envelope · font size | `13px` | `14px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending envelope · font weight | `600` | `400` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending body · x | `510.5` | `393` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending body · y | `592.97` | `272.32` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending body · w | `510.72` | `621.82` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending body · h | `44.05` | `172.87` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending email · x | `510.5` | `393` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending email · y | `592.97` | `272.32` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending email · w | `510.72` | `621.82` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending email · h | `21.75` | `20.3` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending email · font size | `15px` | `14px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending email · font weight | `500` | `600` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending detail · x | `510.5` | `393` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending detail · y | `616.72` | `292.62` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending detail · w | `510.72` | `621.82` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending detail · h | `20.3` | `18.57` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending detail · font size | `14px` | `13px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | pending detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | resend · x | `1035.22` | `1026.82` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | resend · y | `597.98` | `272.32` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | resend · w | `69.11` | `69.08` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | resend · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | revoke · x | `1118.33` | `1103.9` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | revoke · y | `597.98` | `272.32` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | revoke · w | `67.17` | `67.1` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | revoke · line height | `18.85px` | `18.5714px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired row · x | `464.5` | `349` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired row · y | `653.02` | `459.19` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired row · w | `721` | `822` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired row · h | `77.05` | `77.57` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired row · padding | `16px 0px` | `14px 0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired row · gap | `14px` | `8px 12px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired badge · x | `464.5` | `349` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired badge · y | `676.03` | `474.19` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired badge · border top | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired badge · border bottom | `1px dashed rgba(255, 255, 255, 0.13)` | `1.5px dashed rgba(255, 255, 255, 0.13)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired badge · border radius | `50%` | `1.67772e+07px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired envelope · x | `474` | `357` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired envelope · y | `685.53` | `482.19` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired envelope · w | `13` | `16` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired envelope · h | `13` | `16` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired envelope · font family | `hugeicons-stroke-rounded` | `DM Sans` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired envelope · font size | `13px` | `14px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired envelope · font weight | `600` | `400` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired envelope · line height | `13px` | `20.3px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired body · x | `510.5` | `393` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired body · y | `670.02` | `474.19` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired body · w | `569.7` | `509.34` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired body · h | `44.05` | `38.87` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired email · x | `510.5` | `393` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired email · y | `670.02` | `474.19` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired email · w | `569.7` | `509.34` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired email · h | `21.75` | `20.3` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired email · font size | `15px` | `14px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired email · font weight | `500` | `600` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired email · line height | `21.75px` | `20.3px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired detail · x | `510.5` | `393` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired detail · y | `693.77` | `494.48` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired detail · w | `569.7` | `509.34` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired detail · h | `20.3` | `18.57` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired detail · font size | `14px` | `13px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired detail · line height | `20.3px` | `18.5714px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired detail · color | `rgb(255, 169, 182)` | `rgb(138, 145, 158)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | invitation card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | invitation card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | share block · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired tag · color | `No separate element` | `rgb(255, 198, 143)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | expired tag · background color | `No separate element` | `rgb(54, 36, 26)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | history card · background color | `No separate element` | `rgb(22, 26, 31)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | history card · border top | `No separate element` | `1px solid rgba(255, 255, 255, 0.05)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | history card · padding | `No separate element` | `26px 28px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | history card · box shadow | `No separate element` | `rgba(255, 255, 255, 0.04) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px, rgba(0, 0, 0, 0.6) 0px 8px 20px -12px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | history card · border radius | `No separate element` | `0px` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | history icon disc · background color | `No separate element` | `rgb(33, 38, 45)` | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | Sidebar icons | Hugeicons font | SVG paths in icon wrapper | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | Profile disclosure | prototype glyph | SVG chevron | `shots/dark-seats-list-blocked-pair.png` | drift | T-1038 |
+| `dark-seats-list-blocked` | Viewport layering | scrim over Overview | dedicated page | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Section navigation | 240px section column | absent on full page | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Close button | top right | absent | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Footer | persistent change status | absent | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Cancel | footer action | absent | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Save | footer action | per-action updates | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Roster tail | No inline Remove | Remove beside role selector | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Invitation grouping | Inside settings body | Separate 880 px card | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Invitation inset | Continuous list | 26 px vertical and 28 px horizontal card padding | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Invitation corners | No separate surface | Square card | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Invitation shadow | No separate elevation | Inset highlight and layered card shadow | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Section label | Pending | Waiting for an answer | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Count scope | 2 including expired | 1 waiting, expired excluded | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Pending envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Sent format | Month and day | Time and zone added | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Expiry format | Relative days remaining | Absolute date, time and zone | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Delivery tag | None | Not sent in 12 px type | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Delivery indicator | None | Dot in rgb(242, 114, 138) | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Delivery detail | None | This address is blocked after an earlier bounce or complaint. | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Share surface | None | Inset block 96 px high | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Share padding | None | 10 px vertical and 12 px horizontal | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Invitation code | None | Six characters under delivery | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Code action | None | Copy code | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Link display | None | Local join URL under code | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Link action | None | Copy link | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Resend alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Revoke alignment | Centered on row | Aligned with email at top | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Expired envelope | Mail font icon | SVG with two paths | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Expired date format | Month and day | Year, time and zone added | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Expired status | Magenta detail only | Amber Expired tag at right | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Expired hint | None | Invite them again above to send a new link. | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | Expired action | Send again on row | No inline fresh invite. Listed `recipientEmail` and subject.role plus workspace and revision feed `runSeatCommand`("invite") → service.invite in identity/seats/actions.ts. Do not resend expired code. | `shots/dark-seats-list-blocked-pair.png` | wiring-only | T-1042 |
+| `dark-seats-list-blocked` | History surface | No history section | Separate 880 px card | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History spacing | None | 24 px after waiting card | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History heading | None | Joined with an invitation | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History count | None | 1 at right | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History description | None | 30 day window | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History icon | None | 16 px user check inside 32 px disc | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History name | None | Semibold account name | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History address | None | Account email under name | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History role | None | Admin before join date | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History date | None | Join timestamp with zone | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
+| `dark-seats-list-blocked` | History alias | None | Invited as line when addresses differ | `shots/dark-seats-list-blocked-pair.png` | drift | T-1042 |
 | `mail5` | Confirmation message | dedicated post-answer mail | no corresponding template found in jobs/templates, jobs/notifications or communication | `shots/ref-mail5.png` | not built yet | deferred |
 | `lens` | Plant list by lens | Leader development modal | No lens dialog. Shared concern rows expose assessment.concerns[].lens in oversight/Intelligence.tsx and model.ts `concernLenses` | `shots/ref-lens.png` | wiring-only | T-1042 |
 | `lens` | Strong group | per-lens strength classification | No per-lens strength for each plant in released concerns | `shots/ref-lens.png` | not built yet | deferred |
