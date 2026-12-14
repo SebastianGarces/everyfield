@@ -198,6 +198,7 @@ function openingRequest(
 const choicesOf = (reply: DocumentOutcome<MeetingChoices> | ReadFailure | undefined) =>
 	reply?.status === "ok" ? reply.value : null;
 
+const FORMAT_TAG = "h-5 px-1.5 text-xs font-bold";
 const PANEL_ID = "selected-template";
 
 const showPanel = (panel: HTMLElement | null) => {
@@ -452,7 +453,7 @@ export function DocumentsScreen({
 		<>
 			<PageHeader
 				size="xl"
-				className={written === "church" && !canEdit ? "lg:pt-[13px]" : undefined}
+				className={written === "church" && !canEdit ? "lg:pt-3.5" : undefined}
 				title="Documents"
 				subtitle="Print-ready templates from the Playbook, filled in with your church's details."
 				actions={
@@ -578,7 +579,7 @@ export function DocumentsScreen({
 											className="min-w-0 flex flex-col items-stretch gap-3 text-left outline-none after:absolute after:inset-0"
 										>
 											<Thumbnail template={template} />
-											<span className="min-w-0 flex flex-col gap-1">
+											<span className="min-w-0 flex flex-col">
 												<span
 													id={`template-${template.id}-meta`}
 													className="flex flex-wrap items-center justify-between gap-1 text-xs text-text-3"
@@ -588,15 +589,15 @@ export function DocumentsScreen({
 														{phase ? ` · ${phase}` : ""}
 													</span>
 													{template.formats.map((item) => (
-														<Tag key={item} tone={item === "pdf" ? "magenta" : "blue"}>
+														<Tag key={item} className={FORMAT_TAG} tone={item === "pdf" ? "magenta" : "blue"}>
 															{FORMAT_LABEL[item]}
 														</Tag>
 													))}
 												</span>
-												<span id={`template-${template.id}-name`} className="text-md font-semibold text-ink">
+												<span id={`template-${template.id}-name`} className="mt-1.5 text-md font-semibold text-ink">
 													{template.name}
 												</span>
-												<span className="line-clamp-2 text-sm text-text-2">{template.description}</span>
+												<span className="mt-2 line-clamp-2 text-sm text-text-2">{template.description}</span>
 											</span>
 										</button>
 									</Card>
@@ -719,8 +720,14 @@ function TemplatePanel({
 					</p>
 				</div>
 				<div className="flex shrink-0 flex-col items-end gap-1">
-					<Tag tone={format === "pdf" ? "magenta" : "blue"}>{FORMAT_LABEL[format]}</Tag>
-					{template.fillable ? <Tag tone="green">Fillable</Tag> : null}
+					<Tag className={FORMAT_TAG} tone={format === "pdf" ? "magenta" : "blue"}>
+						{FORMAT_LABEL[format]}
+					</Tag>
+					{template.fillable ? (
+						<Tag className={FORMAT_TAG} tone="green">
+							Fillable
+						</Tag>
+					) : null}
 				</div>
 			</div>
 			{format === "pdf" && template.pageSize ? (
@@ -730,7 +737,7 @@ function TemplatePanel({
 							<div
 								className={cn(
 									"w-full",
-									template.pageSize.width < template.pageSize.height ? "max-w-[120px]" : "max-w-[196px]",
+									template.pageSize.width < template.pageSize.height ? "max-w-[104px]" : "max-w-[196px]",
 								)}
 							>
 								<PdfPreview
@@ -781,7 +788,13 @@ function TemplatePanel({
 							<Input
 								value={value}
 								boxClassName="h-10"
-								trailing={shown ? <Tag tone="green">{shown}</Tag> : null}
+								trailing={
+									shown ? (
+										<Tag className="h-[22px] text-xs" tone="green">
+											{shown}
+										</Tag>
+									) : null
+								}
 								maxLength={MERGE_VALUE_MAX}
 								onChange={(event) => onDraft(field.key, event.target.value)}
 							/>
@@ -808,6 +821,7 @@ function TemplatePanel({
 			{canPreview && make === "save" ? (
 				<Button
 					className="self-start"
+					size="sm"
 					variant="outline"
 					loading={saving}
 					disabled={!ready || !canStore}
