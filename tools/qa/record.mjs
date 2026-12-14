@@ -32,7 +32,6 @@ const scratch = mkdtempSync(join(directory, ".capture-"));
 const viewport = { width, height: width === 390 ? 844 : 900 };
 const caption = join(scratch, "caption.png");
 
-// Burn the caption into every frame, including redirects, without covering app controls.
 async function makeCaption(browser) {
 	const strip = await browser.newPage({ viewport: { width, height: 48 } });
 	await strip.setContent(
@@ -109,8 +108,6 @@ async function capture(browser) {
 }
 
 try {
-	// The bundled macOS encoder can have an invalid signature. Use PATH's ffmpeg
-	// in a private Playwright cache without changing other seats' installations.
 	if (process.platform === "darwin") {
 		const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), "Library/Caches/ms-playwright");
 		for (const entry of readdirSync(cache)) {

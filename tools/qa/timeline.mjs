@@ -7,8 +7,6 @@ export function timeline(name, now = () => performance.now()) {
 	return {
 		step: add,
 		problem: (description) => add("**Problem** — " + description),
-		// Playwright rounds each frame to a whole number of video ticks. Align
-		// the two clocks at both ends so that rounding doesn't accumulate.
 		markdown(elapsedMs, videoSeconds) {
 			const lines = marks.map(({ elapsed, label }) => {
 				const seconds = Math.floor((elapsed * videoSeconds) / elapsedMs);
