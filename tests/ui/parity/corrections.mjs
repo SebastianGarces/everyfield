@@ -123,9 +123,14 @@ async function listed(s, filter, name) {
 
 async function committedAdults(s) {
 	await s.go("/intelligence");
-	const text = await s.text();
-	const found = /Committed adults known so far:? (\d+)/.exec(text) ?? /(\d+) committed adults? known so far/.exec(text);
-	assert.ok(found, "Plant Intelligence shows no committed-adult count");
+	const evidence = s.main().locator('[data-criterion="committed_adults"] [data-citation="committedAdults.atLeast"]');
+	const firstAssessment = s.main().getByRole("link", { name: /^Record commitments as people join/ });
+	const metric = evidence.or(firstAssessment);
+	await metric.waitFor({ timeout: 10_000 });
+	const text = (await metric.innerText()).trim();
+	const found =
+		/^Committed adults known so far: (\d+)$/.exec(text) ?? /^(\d+) committed adults? known so far\./m.exec(text);
+	assert.ok(found, "Plant Intelligence shows no readable committed-adult count");
 	return Number(found[1]);
 }
 
@@ -186,7 +191,7 @@ const ADULT_ROW = act(
 		assert.ok(after.childExport.includes(kid.name), "the Child people export misses the person");
 		const kept = mailKept(mail, outbox(app), []);
 		report([
-			"screens: the person's page (Adult or child, household card), People filtered Adult and Child, Plant Intelligence committed adults",
+			`screens: the person's page (Adult or child, household card), People filtered Adult and Child, Plant Intelligence committed adults ${before.intelligence} → ${after.intelligence}`,
 			"files: people export CSV filtered Adult and Child (the CSV has no adult column; the filter decides who is in it)",
 			"not carried: Overview shows no adult count (its text and dashboard read hold none)",
 			kept,
