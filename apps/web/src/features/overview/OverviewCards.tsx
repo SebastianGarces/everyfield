@@ -29,7 +29,6 @@ import { loadPlaybook, loadFacts, loadMetrics, loadStages, loadUpNext } from "./
 import { CardFailed } from "./cards.tsx";
 import { momentum, METRICS } from "./model.ts";
 
-// The Playbook drawing marks 50 at five sixths of the scale, separate from phase readiness.
 const benchmark = 50;
 const aim = "The Playbook aims for 50 to 100 adults who share the vision before launch.";
 
