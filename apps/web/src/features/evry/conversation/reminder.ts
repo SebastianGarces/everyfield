@@ -3,10 +3,11 @@ import { countdown } from "@everyfield/contracts/launch";
 import type { Database } from "@everyfield/db/client";
 import type { RequestActor } from "@everyfield/domain/access";
 import { createLaunchReader } from "@everyfield/domain/launch";
+import { readVisionReminders } from "@everyfield/domain/meetings";
 import { teamsReader } from "@everyfield/domain/teams";
 import "server-only";
 
-export async function readLeaderReminder(db: Database, authority: RequestActor, context: string, clock?: Clock) {
+export async function readReminders(db: Database, authority: RequestActor, context: string, clock?: Clock) {
 	const seat = authority.actor.context;
 	if (
 		seat.kind !== "seat" ||
@@ -16,6 +17,14 @@ export async function readLeaderReminder(db: Database, authority: RequestActor, 
 	)
 		return null;
 
+	const [leaders, vision] = await Promise.all([
+		readLeaderReminder(db, authority, clock),
+		seat.role === "owner" ? readVisionReminders(db, authority, clock) : null,
+	]);
+	return { leaders, meetings: vision?.status === "ok" ? vision.value : [] };
+}
+
+async function readLeaderReminder(db: Database, authority: RequestActor, clock?: Clock) {
 	const result = await createLaunchReader(clock).readPlan(db, authority);
 	if (result.status !== "ok") return null;
 	const { launch, today } = result.value.plan;
