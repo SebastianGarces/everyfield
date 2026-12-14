@@ -12,10 +12,12 @@ tools/design-fidelity/run /people/import import
 tools/design-fidelity/run /settings/account settings/account
 ```
 
-Run `bin/app up` again after app changes. Only this worktree’s scratch app is used. Supply a final local path including any query, then a listed name or quoted hash such as `'#/people/import'`. Redirects, errors and unknown names fail without a score. A placeholder opens for inspection only.
+Run `bin/app up` again after app changes. Only this worktree’s scratch app is used. Supply a final local path including any query, then a listed name or quoted hash such as `'#/people/import'`. Redirects, page locks, errors and unknown names fail without a score. A placeholder opens for inspection only.
 
 - `bin/app personas` lists QA identities. Use `--persona none` for public pages. Seed selects an existing QA church through its persona, without reseeding. Defaults are harvest (owner), hope (hopeOwner), empty (hopeEmpty) and riverside (riverside). Without options you get Harvest Point’s owner. A persona alone selects its own data.
 - Both views use 1440 × 900 at 1×, top left, reduced motion and light mode. Use `--theme dark` only on supported pages. The tool checks fonts, idle network and repeated frames. It opens the file router, checks active navigation, uses the Member preview for member seats, First week for that Overview checklist and Empty for hopeEmpty People. Other states default to Owner and Live. Only the prototype’s floating design toolbar is hidden during capture.
+
+With the seeded app running, `node --test tools/design-fidelity/*.test.mjs` checks scoring and route refusals.
 
 ## Read the evidence
 

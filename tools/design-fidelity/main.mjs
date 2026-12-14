@@ -59,6 +59,21 @@ async function openApp(browser, options, route, persona) {
 async function checkRoute(page, target) {
 	const url = new URL(page.url());
 	if (url.href !== target.href) throw Error("App redirected. Check the route and sign-in for this persona.");
+	const locked = await page.locator('[data-tone="lock"]:visible').evaluateAll((panels) =>
+		panels.some((panel) => {
+			if (panel.querySelector("h1")) return true;
+			const main = panel.closest("main");
+			const heading = panel.querySelector("h2");
+			if (!main || !heading || heading.innerText === "This is not available") return false;
+			const header = main.querySelector("header:has(h1)");
+			const content = header?.parentElement ?? main;
+			return (
+				content.contains(panel) &&
+				content.innerText.replace(header?.innerText ?? "", "").trim() === panel.innerText.trim()
+			);
+		}),
+	);
+	if (locked) throw Error("App route unavailable for this persona. Check the route and seat.");
 	const failure =
 		/not found$|page not found|is not part of your seat|you do not have access|did not load|something went wrong|application error|access denied|not authorized/i;
 	if (
