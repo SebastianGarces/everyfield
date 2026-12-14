@@ -2,6 +2,7 @@
 
 import type { OrganizationCode } from "@everyfield/contracts/identity";
 import type { pipelineAggregateAccessResult, pipelineConsentResult } from "@everyfield/contracts/organizations";
+import { SettingsPageDialog } from "../settings/SettingsDialogSlot";
 import { PageHeader } from "@everyfield/ui/controls";
 import { useMemo } from "react";
 import type { z } from "zod";
@@ -56,9 +57,10 @@ export function RealSharing({ data }: { data: SharingPageData }) {
 		[data.names, data.targets],
 	);
 	const subject = data.kind === "plant" || data.kind === "discovery";
-	return (
+	const inSettings = data.kind === "plant" || data.kind === "sending_network";
+	const content = (
 		<div className="mx-auto flex max-w-[880px] flex-col gap-6">
-			<PageHeader title="Sharing and privacy" subtitle={INTRO[data.kind]} />
+			{inSettings ? null : <PageHeader title="Sharing and privacy" subtitle={INTRO[data.kind]} />}
 			{data.kind === "account" ? null : (
 				<Connections
 					side={subject ? "subject" : "organization"}
@@ -123,5 +125,12 @@ export function RealSharing({ data }: { data: SharingPageData }) {
 				/>
 			))}
 		</div>
+	);
+	return inSettings ? (
+		<SettingsPageDialog section="sharing" description={INTRO[data.kind]}>
+			{content}
+		</SettingsPageDialog>
+	) : (
+		content
 	);
 }

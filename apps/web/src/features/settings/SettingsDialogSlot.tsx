@@ -33,7 +33,15 @@ export function ProductSettingsDialog({ seed }: { seed: SectionSeed | null }) {
 	);
 }
 
-export function SeatsDialog({ children, description }: { children: ReactNode; description: string }) {
+export function SettingsPageDialog({
+	section,
+	children,
+	description,
+}: {
+	section: "seats" | "sharing";
+	children: ReactNode;
+	description: string;
+}) {
 	const parts = use(SettingsDialogContext);
 	const router = useRouter();
 	if (!parts) return children;
@@ -43,10 +51,13 @@ export function SeatsDialog({ children, description }: { children: ReactNode; de
 		<SettingsProvider store={storeFor(null)} viewer={viewer}>
 			<LazySettingsDialog
 				{...dialog}
-				section="seats"
-				seatsDescription={description}
-				slots={{ seats: <SectionBody className="app-sm:scroll-pt-28">{children}</SectionBody> }}
-
+				section={section}
+				pageDescription={description}
+				slots={{
+					[section]: (
+						<SectionBody className={section === "seats" ? "app-sm:scroll-pt-28" : undefined}>{children}</SectionBody>
+					),
+				}}
 				onNavigate={(key) => leavePage(() => router.push(key ? dialog.hrefFor(key) : home))}
 			/>
 		</SettingsProvider>
