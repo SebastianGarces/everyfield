@@ -1,3 +1,4 @@
+import { afterUser, lastUserText, userMessages } from "./scripted-turn.ts";
 import type {
 	LanguageModelV4,
 	LanguageModelV4CallOptions,
@@ -33,14 +34,6 @@ import { phaseStep, SIGNAL } from "./scripted-phases.ts";
 import { captured, present } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
-const lastUserText = (prompt: Prompt) => {
-	const m = prompt.findLast((message) => message.role === "user");
-	if (!m) return "";
-	return m.content
-		.filter((p) => p.type === "text")
-		.map((p) => p.text)
-		.join(" ");
-};
 const lastToolOutput = (prompt: Prompt): Record<string, unknown> | null => {
 	const m = prompt.at(-1);
 	if (m?.role !== "tool") return null;
@@ -604,7 +597,7 @@ function notificationStep(
 type Row = { id: string; kind: string; label: string; fields: Record<string, unknown> };
 function turnOutputs(prompt: Prompt): Record<string, unknown>[] {
 	const out: Record<string, unknown>[] = [];
-	for (const m of prompt.slice(prompt.findLastIndex((message) => message.role === "user") + 1)) {
+	for (const m of afterUser(prompt)) {
 		if (m.role !== "tool") continue;
 		const parts = m.content.flatMap((p) =>
 			p.type === "tool-result" && p.output.type === "json" ? [p.output.value] : [],
@@ -749,9 +742,7 @@ function peopleOrganizationStep(
 }
 
 function earlierUserTexts(prompt: Prompt) {
-	const texts = prompt
-		.filter((m) => m.role === "user")
-		.map((m) => (m.content as { type: string; text?: string }[]).map((p) => p.text ?? "").join(" "));
+	const texts = userMessages(prompt).map((m) => m.content.map((p) => (p.type === "text" ? p.text : "")).join(" "));
 	return texts.slice(0, -1);
 }
 const read = (operation: string, input: unknown) => [toolCall("meetings_read", { operation, input })];

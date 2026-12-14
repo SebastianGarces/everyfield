@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser, lastAssistantText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted } from "@everyfield/contracts/common";
 import { ZONE_NAME } from "@everyfield/evry/labels";
@@ -15,25 +16,13 @@ const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }]
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
 
 function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
-}
-function lastAssistantText(prompt: Prompt) {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	const m = start < 0 ? undefined : prompt.slice(0, start).findLast((message) => message.role === "assistant");
-	if (!m) return "";
-	return m.content
-		.filter((p) => p.type === "text")
-		.map((p) => p.text)
-		.join(" ");
+	return afterUser(prompt).flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) =>
+					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
+				)
+			: [],
+	);
 }
 const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 

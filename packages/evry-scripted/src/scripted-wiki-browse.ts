@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser } from "./scripted-turn.ts";
 import { counted } from "@everyfield/contracts/common";
 import { APP_PAGES } from "@everyfield/contracts/wiki";
 import { captured } from "@everyfield/evry";
@@ -42,16 +43,13 @@ const bare = (title: string) => title.toLowerCase().replace(/^the /, "");
 const bullets = (rows: Row[], line: (row: Row) => string) => rows.map((row) => `- ${line(row)}`).join("\n");
 
 function outputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
+	return afterUser(prompt).flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) =>
+					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
+				)
+			: [],
+	);
 }
 function pageReference(prompt: Prompt, kind: string): Reference | null {
 	const system = prompt.find((m) => m.role === "system")?.content;
