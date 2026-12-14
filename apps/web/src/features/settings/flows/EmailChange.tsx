@@ -5,6 +5,7 @@ import { normalizedEmail } from "@everyfield/contracts/identity";
 import { Button, Field, Input } from "@everyfield/ui/controls";
 import { Icon } from "@everyfield/ui/foundations";
 import { useRef, useSyncExternalStore } from "react";
+import { ReadOnlyValue } from "../SectionParts";
 import { refusalOf } from "../save";
 import type { PendingEmailChange, SettingsError } from "../port";
 import { useFlowState, useFlows } from "../store";
@@ -90,9 +91,9 @@ export function EmailChange({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-3">
-				<span className="font-medium [overflow-wrap:anywhere] text-ink" data-current-email>
-					{currentEmail}
-				</span>
+				<ReadOnlyValue>
+					<span data-current-email>{currentEmail}</span>
+				</ReadOnlyValue>
 				{state.step === "idle" && !notice ? (
 					<Button size="sm" variant="secondary" onClick={start}>
 						Change
