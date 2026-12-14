@@ -8,6 +8,7 @@ import {
 	interviews,
 	peopleMerge,
 	peopleReader,
+	readDirectory,
 	personFields,
 } from "@everyfield/domain/people";
 import "server-only";
@@ -62,10 +63,11 @@ export const GET = defineReads(plantSeat, "access_denied", (get) => ({
 	column: get(column, async (viewer, v) => {
 		const request = c.listPeopleRequest.safeParse({ ...v.query, view: "pipeline", page: v.page, column: v.column });
 		if (!request.success) return invalid;
-		return outcome(await read(viewer, (tx, ctx) => peopleReader.getPipelineData(tx, ctx, request.data)), (r) => {
-			const group = r.groups.find((g) => g.column === v.column);
+		return outcome(await read(viewer, (tx, ctx) => readDirectory(tx, ctx, request.data)), (r) => {
+			if (r.kind !== "pipeline") throw new Error("Expected pipeline");
+			const group = r.pipeline.groups.find((g) => g.column === v.column);
 			if (!group) throw new Error(`The pipeline read has no ${v.column} column`);
-			return group;
+			return { ...group, details: r.details };
 		});
 	}),
 	assessments: get(records, async (viewer, v) =>
