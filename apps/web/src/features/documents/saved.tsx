@@ -55,7 +55,12 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 					Saved for your church
 				</h2>
 				{!enabled ? (
-					<EmptyState icon={Clock01Icon} title="Nothing saved for your church yet." headingLevel="h3">
+					<EmptyState
+						className="lg:py-6"
+						icon={Clock01Icon}
+						title="Nothing saved for your church yet."
+						headingLevel="h3"
+					>
 						A preview download stays on this device. It is not saved here.
 					</EmptyState>
 				) : (
@@ -86,7 +91,12 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 									{loadProblem(entries, "This is a loading problem. Nothing was changed.")}
 								</EmptyState>
 							) : entries.value.length === 0 ? (
-								<EmptyState icon={Clock01Icon} title="Nothing saved for your church yet." headingLevel="h3">
+								<EmptyState
+									className="lg:py-6"
+									icon={Clock01Icon}
+									title="Nothing saved for your church yet."
+									headingLevel="h3"
+								>
 									Save a template to keep a copy here. A preview download stays on this device.
 								</EmptyState>
 							) : (

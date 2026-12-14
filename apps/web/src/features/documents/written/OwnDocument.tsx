@@ -192,7 +192,7 @@ function OwnVersions({ documentId }: { documentId: string }) {
 	const shown = chosen ?? current;
 	return (
 		<section aria-label="Version history" className="grid min-h-full lg:h-full lg:grid-cols-[minmax(0,1fr)_300px]">
-			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:self-start lg:bg-surface lg:p-3 lg:[&_button[aria-current]]:bg-surface-2">
+			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:self-stretch lg:border-l lg:border-line lg:bg-surface lg:px-2.5 lg:py-3 lg:[&_button[aria-current]]:bg-surface-2">
 				<VersionList
 					heading="Saved versions"
 					noun="Version"

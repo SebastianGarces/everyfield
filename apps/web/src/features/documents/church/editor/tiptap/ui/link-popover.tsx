@@ -1,6 +1,8 @@
 "use client";
 
 import { InlineAlert } from "@everyfield/ui/controls";
+import { posToDOMRect } from "@tiptap/core";
+import { Popover as RadixPopover } from "radix-ui";
 import * as React from "react";
 import { BUTTON_ICON } from "../styles.ts";
 
@@ -71,10 +73,17 @@ const LinkMain: React.FC<LinkMainProps> = ({
 
 	return (
 		<div className="flex flex-col gap-1.5">
-			{labelled ? <span className="text-sm font-medium text-ink">Link</span> : null}
 			<div className="flex flex-wrap items-center gap-1">
-				<InputGroup className={labelled ? "basis-full" : undefined}>
+				<InputGroup
+					className={
+						labelled
+							? "basis-full gap-1 px-2 bg-surface rounded-sm ring-1 ring-line-2 focus-within:ring-2 focus-within:ring-focus"
+							: undefined
+					}
+				>
+					{labelled ? <LinkIcon className="size-4 shrink-0 text-text-3" /> : null}
 					<Input
+						className={labelled ? "h-[38px] bg-transparent shadow-none" : undefined}
 						aria-label="Link"
 						type="url"
 						placeholder="Paste a link..."
@@ -89,7 +98,13 @@ const LinkMain: React.FC<LinkMainProps> = ({
 				</InputGroup>
 
 				<ButtonGroup orientation="horizontal">
-					<Button type="button" onClick={setLink} title="Apply link" disabled={!url && !isActive}>
+					<Button
+						className={labelled ? "h-[34px] px-3 bg-ink text-on-ink hover:bg-ink-2 disabled:hover:bg-ink" : undefined}
+						type="button"
+						onClick={setLink}
+						title="Apply link"
+						disabled={!url && !isActive}
+					>
 						{labelled ? "Apply link" : <CornerDownLeftIcon className={BUTTON_ICON} />}
 					</Button>
 				</ButtonGroup>
@@ -114,6 +129,18 @@ const LinkMain: React.FC<LinkMainProps> = ({
 export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>(
 	({ labelled, editor: providedEditor, onOpenChange, onClick, children, ...buttonProps }, ref) => {
 		const { editor } = useTiptapEditor(providedEditor);
+		const anchor = React.useMemo(
+			() =>
+				editor && {
+					current: {
+						getBoundingClientRect: () => {
+							const { from, to } = editor.state.selection;
+							return posToDOMRect(editor.view, from, to);
+						},
+					},
+				},
+			[editor],
+		);
 		const [isOpen, setIsOpen] = React.useState(false);
 
 		const { isVisible, canSet, isActive, url, error, setUrl, setLink, removeLink, openLink, label, Icon } =
@@ -146,6 +173,7 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 
 		return (
 			<Popover open={isOpen} onOpenChange={handleOnOpenChange}>
+				{labelled && anchor ? <RadixPopover.Anchor virtualRef={anchor} /> : null}
 				<PopoverTrigger asChild>
 					<LinkButton
 						disabled={!canSet}
@@ -161,7 +189,12 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 					</LinkButton>
 				</PopoverTrigger>
 
-				<PopoverContent className={labelled ? "w-[360px]" : undefined}>
+				<PopoverContent
+					align={labelled ? "start" : "center"}
+					sideOffset={labelled ? 8 : 4}
+					collisionPadding={labelled ? 12 : 0}
+					className={labelled ? "w-[360px] p-2.5" : undefined}
+				>
 					<LinkMain
 						labelled={labelled}
 						url={url}

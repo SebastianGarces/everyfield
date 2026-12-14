@@ -180,7 +180,7 @@ export default function NativeEditor({
 			<div className="flex flex-col gap-4 lg:gap-[18px]" {...leaveHoldMark(changed)}>
 				<OwnDocument
 					heading={
-						<h2 className="min-h-[34px] font-display text-title-lg leading-[1.15] text-ink wrap-anywhere">
+						<h2 className="flex min-h-[34px] flex-wrap items-center gap-2 font-display text-title-lg leading-[1.15] text-ink wrap-anywhere">
 							{title.trim() || (saved.id ? saved.title : "New document")}{" "}
 							{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
 						</h2>
@@ -287,7 +287,7 @@ export default function NativeEditor({
 									<MenuTrigger asChild>
 										<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
 									</MenuTrigger>
-									<MenuContent align="end" className="min-w-[236px]">
+									<MenuContent align="end" sideOffset={6} className="min-w-[236px] [&_[role=menuitem]]:min-h-[38px]">
 										<MenuItem
 											icon={FileImportIcon}
 											disabled={!canStore || busy || changed}

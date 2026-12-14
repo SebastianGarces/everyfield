@@ -246,7 +246,7 @@ export function EditorToolbar({
 						portal
 						align="start"
 						aria-label="Text style"
-						className={church ? undefined : "min-w-[236px] [&_[role=menuitem]]:h-[38px]"}
+						className={church ? undefined : "min-w-[230px] [&_[role=menuitem]]:h-9"}
 						sideOffset={church ? 4 : 6}
 					>
 						{styles.map((t) => (
@@ -260,16 +260,24 @@ export function EditorToolbar({
 								}}
 							>
 								{t.label}
+								{!church && s.style === t.style ? (
+									<span aria-hidden="true" className="ml-auto">
+										✓
+									</span>
+								) : null}
 							</DropdownMenuItem>
 						))}
 						{!church ? (
-							<DropdownMenuItem
-								className={MENU_ITEM}
-								disabled={!s.insertable.divider}
-								onSelect={() => insertBlock(editor, "divider")}
-							>
-								Divider
-							</DropdownMenuItem>
+							<>
+								<div role="separator" className="mx-1 my-1.5 h-px bg-line" />
+								<DropdownMenuItem
+									className={MENU_ITEM}
+									disabled={!s.insertable.divider}
+									onSelect={() => insertBlock(editor, "divider")}
+								>
+									Divider
+								</DropdownMenuItem>
+							</>
 						) : null}
 					</DropdownMenuContent>
 				</DropdownMenu>

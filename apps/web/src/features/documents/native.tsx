@@ -97,14 +97,14 @@ export function WrittenSidebar({
 				</div>
 				<SearchInput
 					aria-label="Documents"
-					boxClassName="h-6"
+					boxClassName="lg:h-[22px]"
 					placeholder="Title"
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}
 				/>
 				{filtered ? (
-					<div className="flex max-h-48 flex-col gap-3 overflow-auto p-1 lg:gap-10 lg:-mx-1 lg:max-h-none lg:shrink-0 lg:overflow-visible">
-						<p className="bg-surface-2 px-3 py-3 text-xs font-medium text-text-3" role="status">
+					<div className="flex max-h-48 flex-col gap-3 overflow-auto p-1 lg:gap-11 lg:-mx-1 lg:py-0 lg:max-h-none lg:shrink-0 lg:overflow-visible">
+						<p className="bg-surface-2 px-3 py-3 text-xs lg:min-h-[42px] font-medium text-text-3" role="status">
 							{SECTION[scope]} · {filtered.length}
 						</p>
 						<DocumentRows documents={filtered} active={active} sidebar />
@@ -139,7 +139,8 @@ function DocumentRows({ documents, active, sidebar }: { documents: OwnedView[]; 
 							aria-current={active === document.id ? "page" : undefined}
 							className={cn(
 								ROW,
-								sidebar && "min-h-16 bg-transparent px-3 py-2.5 shadow-none lg:min-h-20",
+								sidebar &&
+									"min-h-16 bg-transparent px-3 py-2.5 shadow-none lg:min-h-20 lg:text-[15px] lg:leading-[1.3]",
 								active === document.id && "bg-surface-raised ring-1 ring-inset ring-line-2 shadow-raised",
 							)}
 						>

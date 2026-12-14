@@ -453,7 +453,7 @@ export function DocumentsScreen({
 		<>
 			<PageHeader
 				size="xl"
-				className={written === "church" && !canEdit ? "lg:pt-3.5" : undefined}
+				className={written === "church" && !canEdit ? "lg:pt-[13px]" : undefined}
 				title="Documents"
 				subtitle="Print-ready templates from the Playbook, filled in with your church's details."
 				actions={
@@ -565,7 +565,7 @@ export function DocumentsScreen({
 										key={template.id}
 										size="sm"
 										className={cn(
-											"sm:min-h-[296px] gap-3 transition-shadow hover:shadow-md",
+											"gap-3 transition-shadow hover:shadow-md",
 											pressed && "ring-2 ring-ink",
 											"has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus",
 										)}
@@ -594,10 +594,7 @@ export function DocumentsScreen({
 														</Tag>
 													))}
 												</span>
-												<span
-													id={`template-${template.id}-name`}
-													className="mt-1.5 text-md font-semibold leading-5 text-ink"
-												>
+												<span id={`template-${template.id}-name`} className="mt-1.5 text-md font-semibold text-ink">
 													{template.name}
 												</span>
 												<span className="mt-2 line-clamp-2 text-sm text-text-2">{template.description}</span>
@@ -609,11 +606,11 @@ export function DocumentsScreen({
 						</div>
 					)}
 				</div>
-				{/* Allow the preview, gap and saved list (600 + 20 + 336) to scroll above an 80px bottom gutter. */}
+				{/* Allow the preview, gap and saved list (599 + 20 + 336) to scroll above an 80px bottom gutter. */}
 				<aside
 					ref={landWhenLinked}
 					id={PANEL_ID}
-					className="scroll-mt-20 min-w-0 lg:sticky lg:top-[min(100px,calc(100dvh-1036px))]"
+					className="scroll-mt-20 min-w-0 lg:sticky lg:top-[min(100px,calc(100dvh-955px-5rem))]"
 				>
 					<Card className="gap-4">
 						{selected && activeFormat ? (
@@ -718,7 +715,7 @@ function TemplatePanel({
 }) {
 	return (
 		<div className={cn("flex flex-col gap-4", format === "pdf" && canPreview && "lg:min-h-[545px]")}>
-			<div className="grid min-h-[55px] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
+			<div className="grid min-h-[54px] grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
 				<h2 className="col-span-2 font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink wrap-anywhere">
 					{template.name}
 				</h2>
@@ -808,6 +805,18 @@ function TemplatePanel({
 					);
 				})}
 			</div>
+			{canPreview && make === "save" ? (
+				<Button
+					className="h-10 w-full"
+					size="sm"
+					variant="outline"
+					loading={saving}
+					disabled={!ready || !canStore}
+					onClick={onSave}
+				>
+					Save for your church
+				</Button>
+			) : null}
 			{preview.kind === "pdf" && (stale || !preview.brandKit) ? (
 				<p className="text-sm text-text-2">
 					{stale ? "The fields changed. Update the preview to see them. " : ""}
@@ -824,18 +833,6 @@ function TemplatePanel({
 					Preview uses the church name, the pastor, and the launch date. This account has no current church seat.
 				</p>
 			)}
-			{canPreview && make === "save" ? (
-				<Button
-					className="self-start"
-					size="sm"
-					variant="outline"
-					loading={saving}
-					disabled={!ready || !canStore}
-					onClick={onSave}
-				>
-					Save for your church
-				</Button>
-			) : null}
 			<div className="mt-auto flex flex-wrap justify-between gap-2 pt-3">
 				<Button size="sm" variant="secondary" loading={busy} disabled={!ready} onClick={onPreview}>
 					{preview.kind === "pdf" ? "Update preview" : "Preview"}
