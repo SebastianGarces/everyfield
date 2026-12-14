@@ -2,7 +2,7 @@
 
 Audited a448cef921650fe8d58ef44a0ff26e45384383a4 against the same revision of `design/everyfield-ui.html`. All paths starting with `shots/` resolve under `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/audit-c/`. This is a baseline. D-4126 assigns the 90% iteration loop to the fix tasks.
 
-1381 app and email captures, 81 HTML captures and 183 side-by-side comparisons with an equal number of diffs. All single views and diffs are 1440 × 900. Pairs are 2880 × 900. Across 94 scored states, no theme results were at or above 90%. 15318 finding rows include 15179 drift, 24 wiring-only and 115 deferred observations. Counts include repeated theme and role findings.
+1447 app and email captures, 81 HTML captures and 183 side-by-side comparisons with an equal number of diffs. All single views and diffs are 1440 × 900. Pairs are 2880 × 900. Across 94 scored states, no theme results were at or above 90%. 16056 finding rows include 15917 drift, 24 wiring-only and 115 deferred observations. Counts include repeated theme and role findings.
 
 ## What Sebastian should look at first
 
@@ -27,6 +27,12 @@ Captures used the local seeded production **build** from `bin/app up` on its own
 Each match contributes its group mean. Each additional actionable observation in `notes.py` contributes one zero, including wiring-only omissions. Divide the sum by matches plus those observations and multiply by 100. The property rows describe the matched elements, with no additional penalty per printed property. A missing feature is never assigned a zero. Seed names, count values, timestamps and fixture copy are not compared as text. Wrapping can still affect geometry. Scores are conservative structural estimates for these views, not percentages of identical pixels. The matched elements are a sample and the separately weighted observations make the scores sensitive to the chosen list. The component and phone scores describe pattern similarity across different hosts, not desktop designs of those phones.
 
 **Revision checks.** The additional local captures ran against b705e2840. The diff from a448cef92 is empty for apps, packages and design. The new comparison sheets and original pairs were reviewed as contact sheets, including both themes. For the edited Church and Account matches the footer contains Unsaved changes, Closing asks before discarding, Cancel and an enabled Save on both sides. Clean views compare only the shared body and shell. The disabled Save and lack of a warning before editing carry no penalty. Owner and admin bottom views align the inactive and digest rows by scrolling the app panel. The reference fits without scrolling. Viewport displacement remains in the geometry diagnostic. Deletion is visible in shots/bottom-church.png and its dark equivalent. Supplementary shots of the same component state are indexed once per distinct comparison.
+
+**Account review.** At 20c7dc727 the app and design still match a448cef92 in git. Local Chrome scripts `account3`, `email3` and `lower3` exercise the actual forms with intercepted action replies, including pending requests and aborted replies. They demonstrate what the user sees without changing a real password or sending mail. Both themes appear in the register. The HTML at lines 5132–5134 stops at the two buttons. The forms, notices and results have no reference state, pair, diff or score. After a delayed notice, choosing a different address and cancelling returns to sent wording even without another submission.
+
+The lower Account images continue each comparison below the fold. Scroll just the app pane to the end. The HTML fits in one view. Sessions, deletion and plant Wiki controls have no corresponding HTML rows. Each observation counts once against its parent view, with its own lower screenshot. The signup branch in `AccountSection.tsx` is deliberately read-only for profile details. Its missing controls and footer are visual differences from the generic example. T-1042 should preserve viewer restrictions and ownership rules.
+
+For each full modal, the HTML `.modal` rule at line 1558 applies 3 px of backdrop blur. The shared desktop overlay in `Dialog.tsx` lines 67 and 92 applies 2 px. Both themes show that class in the saved snapshots. The computed Account value was 2 px for each viewer with a lower pane. The blur difference counts once per comparison as an additional observation. The embedded Foundations example uses 2 px at line 893 and has no such difference. Review sheets `shots/review3-pair*.png` and `shots/review3-state*.png` cover the overlay comparisons and new states.
 
 **Second review.** The additional captures used the same seeded build procedure at 19967e0ed. Only this audit document differs from a448cef92. Scripts `retry2`, `pause2`, `dialog2`, `types2` and `fail2` ran in headed local Chrome through the same browser wrapper. Recovery and verification use local API responses and an expired link fixture. Delivery uses the suppression read and restore result shapes, including a lost reply and both successful restore counts. Feedback success used the scratch app after an interrupted request. Access and send refusals used local fixtures. The HTML Feedback dialog opened over Overview. Both sides use the same 34-character message for the enabled Send view. The bot can change shape during animation. The version, role, page title, time format and reference line are visible in the expanded or success views. No real mailbox was changed.
 
@@ -75,6 +81,9 @@ Read the frame's `settings/page.tsx`, `settings/[section]/page.tsx`, `@settings/
 | /settings/organization | Network or sending church. Edit profile. Owner may request deletion. | no design screen | network-settings-organization, entry-organization, dialog-org |
 | /settings/notifications | Toggle an in-app or email channel. Roles determine rows. Scroll below the categories to Church email to you. A bounce or opt-out exposes Reason. Submit blank, enter a reason and retry after a failure. | #/settings/notifications | owner-settings-notifications, entry-notifications, network-settings-notifications, resident-settings-notifications, member-settings, preference-focus, bottom-notifications, delivery-* |
 | /settings/wiki | Plant admin. Change source precedence, including empty and ordered groups. | no design screen | owner-settings-wiki, entry-wiki, wiki-reorder, preview-empty, preview-ordered |
+| /settings/account | Owner → Change password → submit blank, short, overlong or mismatched values. Submit valid values for pending, refusal, unknown or success. | no design screen | password-blank, password-short, password-overlong, password-mismatch, password-saving, password-refused, password-unknown, password-success |
+| /settings/account | Owner → Email → Change → Send link. Try malformed, empty, unchanged and new addresses. From either notice choose Use a different address, Cancel or Dismiss. | no design screen | change-email-format, change-email-invalid, change-email-unchanged, change-email-sending, change-email-temporary, change-email-refused, change-email-lost, change-email-delayed, change-email-sent, change-email-replace, change-email-cancel, change-email-dismiss and their -delay variants |
+| /settings/account | Owner directly or via Overview, admin, network and resident → scroll to end before or after editing Name. Signup fits without scrolling. | #/settings/account continuation | owner-account-lower, entry-account-lower, admin-account-lower, network-account-lower, resident-account-lower and their -dirty variants |
 | /settings/account | Choose Your account or enter directly. Profile, avatar, email change, password dialog, zone, session controls, preferred Wiki and eligible deletion. | #/settings/account | owner-settings-account, entry-account, bottom-account, open-password, open-change, dialog-sessions, dialog-personal, admin-account, network-settings-account, resident-settings-account, signup-settings-account |
 | /settings/seats | Dedicated page via settings list or direct. Admin invites by email, chooses role and opens removal with duty reassignment. Member encounters a lock panel. | #/settings/seats | owner-settings-seats, admin-seats, network-settings-seats, bottom-seats, seat-invalid, open-remove, member-settings-seats |
 | /settings/sharing | Dedicated page. Plant admin opens Connect, sharing toggles or Leave. Member sees read-only groups. Organization context does not offer the plant editor. | #/settings/sharing | owner-settings-sharing, admin-sharing, member-settings-sharing, network-sharing, bottom-sharing, open-connect, open-leave |
@@ -152,13 +161,13 @@ Dates and PR numbers below come from file history, patch searches and blame at t
 | invite-login | ref-signin | 72.4 | 72.11 | 72.25 | below | 63601 / 70541 |
 | signin | ref-signin | 67.71 | 67.41 | 67.56 | below | 140642 / 161496 |
 | selected-phase | ref-onboarding | 78.05 | 76.78 | 77.41 | below | 215471 / 221562 |
-| owner-settings-church | ref-church | 52.02 | 51.73 | 51.88 | below | 529396 / 316703 |
-| open-entry | ref-church | 53.0 | 52.7 | 52.85 | below | 593120 / 310689 |
-| owner-settings-account | ref-account | 60.32 | 59.93 | 60.12 | below | 526885 / 316195 |
-| owner-settings-notifications | ref-notifications | 57.96 | 57.37 | 57.66 | below | 538766 / 331367 |
+| owner-settings-church | ref-church | 51.14 | 50.86 | 51.0 | below | 529396 / 316703 |
+| open-entry | ref-church | 52.08 | 51.8 | 51.94 | below | 593120 / 310689 |
+| owner-settings-account | ref-account | 49.54 | 49.23 | 49.38 | below | 526885 / 316195 |
+| owner-settings-notifications | ref-notifications | 57.07 | 56.49 | 56.78 | below | 538766 / 331367 |
 | owner-settings-seats | ref-seats | 46.21 | 46.12 | 46.16 | below | 677328 / 570074 |
 | owner-settings-sharing | ref-sharing | 42.9 | 42.71 | 42.8 | below | 633996 / 547734 |
-| open-feedback | ref-feedback | 55.44 | 55.26 | 55.35 | below | 970228 / 484318 |
+| open-feedback | ref-feedback | 54.64 | 54.46 | 54.55 | below | 970228 / 484318 |
 | empty-people | ref-empty-people | 67.54 | 67.11 | 67.33 | below | 125649 / 204404 |
 | empty-overview | ref-empty-overview | 50.26 | 49.91 | 50.08 | below | 579096 / 610996 |
 | fixture-people | ref-people-error | 59.75 | 59.51 | 59.63 | below | 134025 / 224822 |
@@ -184,65 +193,65 @@ Dates and PR numbers below come from file history, patch searches and blame at t
 | fixture-plock | ref-people-noaccess | 66.83 | 66.19 | 66.51 | below | 131532 / 288205 |
 | fixture-olock | ref-overview-noaccess | 63.83 | 63.45 | 63.64 | below | 114408 / 625891 |
 | fixture-frame | ref-overview-error | 53.87 | 53.61 | 53.74 | below | 139340 / 383255 |
-| owner-settings | ref-church | 52.02 | 51.73 | 51.88 | below | 529363 / 316595 |
-| admin-church | ref-church | 52.93 | 52.64 | 52.78 | below | 527976 / 321849 |
-| admin-account | ref-account | 59.2 | 58.82 | 59.01 | below | 529872 / 324863 |
+| owner-settings | ref-church | 51.14 | 50.86 | 51.0 | below | 529363 / 316595 |
+| admin-church | ref-church | 52.02 | 51.73 | 51.88 | below | 527976 / 321849 |
+| admin-account | ref-account | 48.1 | 47.8 | 47.95 | below | 529872 / 324863 |
 | admin-seats | ref-seats | 46.04 | 45.94 | 45.99 | below | 677334 / 573809 |
 | admin-sharing | ref-sharing | 42.9 | 42.71 | 42.8 | below | 633999 / 551428 |
-| entry-account | ref-account | 62.76 | 62.35 | 62.55 | below | 590753 / 310312 |
-| entry-church | ref-church | 53.0 | 52.7 | 52.85 | below | 593183 / 310714 |
-| entry-notifications | ref-notifications | 59.88 | 59.28 | 59.58 | below | 603035 / 325884 |
-| member-settings | ref-notifications | 58.71 | 57.54 | 58.12 | below | 534946 / 344054 |
+| entry-account | ref-account | 51.12 | 50.8 | 50.96 | below | 590753 / 310312 |
+| entry-church | ref-church | 52.08 | 51.8 | 51.94 | below | 593183 / 310714 |
+| entry-notifications | ref-notifications | 58.93 | 58.34 | 58.64 | below | 603035 / 325884 |
+| member-settings | ref-notifications | 57.8 | 56.78 | 57.29 | below | 534946 / 344054 |
 | member-settings-sharing | ref-sharing | 45.83 | 45.51 | 45.67 | below | 625695 / 585007 |
-| network-settings-account | ref-account | 65.92 | 65.3 | 65.61 | below | 525226 / 318961 |
-| network-settings-notifications | ref-notifications | 56.24 | 55.22 | 55.73 | below | 515254 / 317337 |
+| network-settings-account | ref-account | 47.15 | 46.75 | 46.95 | below | 525226 / 318961 |
+| network-settings-notifications | ref-notifications | 55.45 | 54.48 | 54.97 | below | 515254 / 317337 |
 | network-settings-seats | ref-seats | 51.15 | 50.89 | 51.02 | below | 684065 / 651392 |
-| resident-settings | ref-notifications | 56.75 | 56.6 | 56.67 | below | 521214 / 322937 |
-| resident-settings-account | ref-account | 64.37 | 63.72 | 64.05 | below | 530843 / 324787 |
-| resident-settings-notifications | ref-notifications | 56.94 | 56.6 | 56.77 | below | 521252 / 322923 |
-| signup-settings | ref-account | 63.11 | 62.62 | 62.86 | below | 497491 / 314950 |
-| signup-settings-account | ref-account | 63.11 | 62.62 | 62.86 | below | 497578 / 314954 |
+| resident-settings | ref-notifications | 55.22 | 55.27 | 55.25 | below | 521214 / 322937 |
+| resident-settings-account | ref-account | 45.71 | 45.3 | 45.5 | below | 530843 / 324787 |
+| resident-settings-notifications | ref-notifications | 55.59 | 55.27 | 55.43 | below | 521252 / 322923 |
+| signup-settings | ref-account | 31.99 | 31.75 | 31.87 | below | 497491 / 314950 |
+| signup-settings-account | ref-account | 31.99 | 31.75 | 31.87 | below | 497578 / 314954 |
 | control-more | ref-overlays | 74.49 | 72.59 | 73.54 | below | 643897 / 607474 |
 | control-command | ref-overlays | 75.75 | 74.09 | 74.92 | below | 1071060 / 637962 |
 | control-success | ref-overlays | 61.61 | 61.61 | 61.61 | below | 626253 / 607260 |
 | rsvp-preview-yes | `ref-mobile2` | 13.55 | 13.55 | 13.55 | below | 567788 / 499523 |
 | focus-email | ref-inputs | 80.26 | 80.26 | 80.26 | below | 348327 / 610769 |
-| renew | ref-renew | 53.48 | 52.96 | 53.22 | below | 1013948 / 348584 |
-| attest | ref-attest | 52.0 | 51.6 | 51.8 | below | 934023 / 288309 |
-| attest-yes | ref-attest | 52.71 | 52.31 | 52.51 | below | 930436 / 287091 |
-| church-dirty | ref-church | 53.3 | 52.91 | 53.1 | below | 542612 / 320847 |
-| account-dirty | ref-account | 60.89 | 60.39 | 60.64 | below | 539042 / 319147 |
-| entry-church-dirty | ref-church | 53.3 | 52.91 | 53.1 | below | 604343 / 317667 |
-| entry-account-dirty | ref-account | 61.96 | 61.45 | 61.7 | below | 600834 / 315988 |
-| admin-church-dirty | ref-church | 54.16 | 53.76 | 53.96 | below | 542228 / 321704 |
-| admin-account-dirty | ref-account | 59.86 | 59.36 | 59.61 | below | 543428 / 323231 |
-| network-account-dirty | ref-account | 65.08 | 64.32 | 64.7 | below | 538648 / 321071 |
-| resident-account-dirty | ref-account | 63.99 | 63.21 | 63.6 | below | 542906 / 323353 |
-| owner-church-bottom | ref-church | 58.78 | 56.7 | 57.74 | below | 565396 / 376992 |
-| admin-church-bottom | ref-church | 58.78 | 56.7 | 57.74 | below | 559537 / 374248 |
+| renew | ref-renew | 51.9 | 51.44 | 51.67 | below | 1013948 / 348584 |
+| attest | ref-attest | 50.89 | 50.53 | 50.71 | below | 934023 / 288309 |
+| attest-yes | ref-attest | 51.54 | 51.18 | 51.36 | below | 930436 / 287091 |
+| church-dirty | ref-church | 52.47 | 52.08 | 52.27 | below | 542612 / 320847 |
+| account-dirty | ref-account | 50.66 | 50.25 | 50.45 | below | 539042 / 319147 |
+| entry-church-dirty | ref-church | 52.47 | 52.08 | 52.27 | below | 604343 / 317667 |
+| entry-account-dirty | ref-account | 51.37 | 50.96 | 51.16 | below | 600834 / 315988 |
+| admin-church-dirty | ref-church | 53.3 | 52.91 | 53.1 | below | 542228 / 321704 |
+| admin-account-dirty | ref-account | 49.29 | 48.89 | 49.09 | below | 543428 / 323231 |
+| network-account-dirty | ref-account | 48.62 | 48.1 | 48.36 | below | 538648 / 321071 |
+| resident-account-dirty | ref-account | 47.52 | 46.99 | 47.26 | below | 542906 / 323353 |
+| owner-church-bottom | ref-church | 55.4 | 53.61 | 54.5 | below | 565396 / 376992 |
+| admin-church-bottom | ref-church | 55.4 | 53.61 | 54.5 | below | 559537 / 374248 |
 | network-sharing | ref-sharing | 45.19 | 44.87 | 45.03 | below | 629566 / 540453 |
 | empty-settings-sharing | ref-sharing | 45.19 | 44.87 | 45.03 | below | 619921 / 733633 |
 | empty-settings-seats | ref-seats | 28.22 | 28.08 | 28.15 | below | 684710 / 650921 |
-| confirm-editor-425 | ref-publish | 29.7 | 29.04 | 29.37 | below | 931477 / 419425 |
-| confirm-original-214 | ref-publish | 37.08 | 36.04 | 36.56 | below | 955533 / 399367 |
-| confirm-editor-437 | ref-hide | 37.74 | 36.96 | 37.35 | below | 859878 / 402118 |
-| control-hide | ref-hide | 43.04 | 42.26 | 42.65 | below | 930284 / 429544 |
-| feedback-idea | ref-idea | 59.2 | 59.01 | 59.11 | below | 959955 / 465407 |
-| feedback-details | ref-details | 60.0 | 59.85 | 59.92 | below | 832422 / 428957 |
-| feedback-ready | ref-ready | 58.24 | 58.04 | 58.14 | below | 969949 / 474744 |
-| feedback-thanks | ref-thanks | 62.12 | 61.9 | 62.01 | below | 1029307 / 514271 |
-| feedback-more | ref-more | 58.24 | 58.04 | 58.14 | below | 969365 / 474229 |
-| feedback-bug | ref-fb-bug | 59.2 | 59.01 | 59.11 | below | 960829 / 466455 |
-| feedback-question | ref-fb-question | 59.2 | 59.01 | 59.11 | below | 959861 / 465331 |
-| feedback-other | ref-fb-other | 59.2 | 59.01 | 59.11 | below | 959643 / 465073 |
-| delivery-paused | ref-notifications | 36.96 | 36.86 | 36.91 | below | 559829 / 347937 |
-| delivery-opt | ref-notifications | 36.99 | 36.89 | 36.94 | below | 562930 / 351595 |
-| delivery-both | ref-notifications | 36.99 | 36.89 | 36.94 | below | 564195 / 352846 |
-| delivery-filled | ref-notifications | 36.5 | 36.4 | 36.45 | below | 561880 / 350012 |
-| delivery-invalid | ref-notifications | 36.96 | 36.86 | 36.91 | below | 562839 / 351986 |
-| delivery-pending | ref-notifications | 36.02 | 35.91 | 35.97 | below | 561336 / 348835 |
-| delivery-failed | ref-notifications | 37.43 | 37.32 | 37.38 | below | 561324 / 350036 |
-| bottom-notifications | ref-notifications | 44.78 | 44.47 | 44.62 | below | 536129 / 333068 |
+| confirm-editor-425 | ref-publish | 30.61 | 30.02 | 30.31 | below | 931477 / 419425 |
+| confirm-original-214 | ref-publish | 37.39 | 36.5 | 36.95 | below | 955533 / 399367 |
+| confirm-editor-437 | ref-hide | 37.91 | 37.22 | 37.56 | below | 859878 / 402118 |
+| control-hide | ref-hide | 41.24 | 40.54 | 40.89 | below | 930284 / 429544 |
+| feedback-idea | ref-idea | 58.29 | 58.1 | 58.2 | below | 959955 / 465407 |
+| feedback-details | ref-details | 59.33 | 59.19 | 59.26 | below | 832422 / 428957 |
+| feedback-ready | ref-ready | 57.35 | 57.17 | 57.26 | below | 969949 / 474744 |
+| feedback-thanks | ref-thanks | 60.53 | 60.32 | 60.42 | below | 1029307 / 514271 |
+| feedback-more | ref-more | 57.35 | 57.17 | 57.26 | below | 969365 / 474229 |
+| feedback-bug | ref-fb-bug | 58.29 | 58.1 | 58.2 | below | 960829 / 466455 |
+| feedback-question | ref-fb-question | 58.29 | 58.1 | 58.2 | below | 959861 / 465331 |
+| feedback-other | ref-fb-other | 58.29 | 58.1 | 58.2 | below | 959643 / 465073 |
+| delivery-paused | ref-notifications | 36.5 | 36.4 | 36.45 | below | 559829 / 347937 |
+| delivery-opt | ref-notifications | 36.54 | 36.43 | 36.48 | below | 562930 / 351595 |
+| delivery-both | ref-notifications | 36.54 | 36.43 | 36.48 | below | 564195 / 352846 |
+| delivery-filled | ref-notifications | 36.06 | 35.96 | 36.01 | below | 561880 / 350012 |
+| delivery-invalid | ref-notifications | 36.5 | 36.4 | 36.45 | below | 562839 / 351986 |
+| delivery-pending | ref-notifications | 35.58 | 35.48 | 35.53 | below | 561336 / 348835 |
+| delivery-failed | ref-notifications | 36.96 | 36.86 | 36.91 | below | 561324 / 350036 |
+| bottom-notifications | ref-notifications | 44.13 | 43.83 | 43.98 | below | 536129 / 333068 |
 
 ## Findings
 
@@ -710,6 +719,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `owner-settings-church` | Warning threshold | absent | extra numeric input | `shots/bottom-church.png` | drift | T-1042 |
 | `owner-settings-church` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/bottom-church.png` | drift | T-1042 |
 | `owner-settings-church` | Danger zone | absent | owner deletion action at bottom | `shots/bottom-church.png` | drift | T-1042 |
+| `owner-settings-church` | Backdrop blur | blur(3px) | blur(2px) | `shots/owner-settings-church-pair.png` | drift | T-1037 |
 | `dark-owner-settings-church` | canvas · h | `1739.17` | `900` | `shots/dark-owner-settings-church-pair.png` | drift | T-1037 |
 | `dark-owner-settings-church` | logo · gap | `12px` | `0px` | `shots/dark-owner-settings-church-pair.png` | drift | T-1042 |
 | `dark-owner-settings-church` | tabs · x | `344.75` | `321.47` | `shots/dark-owner-settings-church-pair.png` | drift | T-1038 |
@@ -800,6 +810,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-owner-settings-church` | Warning threshold | absent | extra numeric input | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-owner-settings-church` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-owner-settings-church` | Danger zone | absent | owner deletion action at bottom | `shots/dark-bottom-church.png` | drift | T-1042 |
+| `dark-owner-settings-church` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-owner-settings-church-pair.png` | drift | T-1037 |
 | `open-entry` | canvas · h | `1739.17` | `2751.02` | `shots/open-entry-pair.png` | drift | T-1037 |
 | `open-entry` | logo · gap | `12px` | `0px` | `shots/open-entry-pair.png` | drift | T-1042 |
 | `open-entry` | tabs · x | `344.75` | `321.47` | `shots/open-entry-pair.png` | drift | T-1038 |
@@ -884,6 +895,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `open-entry` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/bottom-church.png` | drift | T-1042 |
 | `open-entry` | Danger zone | absent | owner deletion action at bottom | `shots/bottom-church.png` | drift | T-1042 |
 | `open-entry` | Backdrop | live populated dashboard | seeded first-week checklist remains visible | `shots/open-entry-pair.png` | drift | T-1042 |
+| `open-entry` | Backdrop blur | blur(3px) | blur(2px) | `shots/open-entry-pair.png` | drift | T-1037 |
 | `dark-open-entry` | canvas · h | `1739.17` | `2751.02` | `shots/dark-open-entry-pair.png` | drift | T-1037 |
 | `dark-open-entry` | logo · gap | `12px` | `0px` | `shots/dark-open-entry-pair.png` | drift | T-1042 |
 | `dark-open-entry` | tabs · x | `344.75` | `321.47` | `shots/dark-open-entry-pair.png` | drift | T-1038 |
@@ -972,6 +984,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-open-entry` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-open-entry` | Danger zone | absent | owner deletion action at bottom | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-open-entry` | Backdrop | live populated dashboard | seeded first-week checklist remains visible | `shots/dark-open-entry-pair.png` | drift | T-1042 |
+| `dark-open-entry` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-open-entry-pair.png` | drift | T-1037 |
 | `owner-settings-account` | canvas · h | `1739.17` | `900` | `shots/owner-settings-account-pair.png` | drift | T-1037 |
 | `owner-settings-account` | logo · gap | `12px` | `0px` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
 | `owner-settings-account` | tabs · x | `344.75` | `321.47` | `shots/owner-settings-account-pair.png` | drift | T-1038 |
@@ -1041,6 +1054,18 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `owner-settings-account` | name field · x | `788.5` | `708.5` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
 | `owner-settings-account` | name field · y | `233.98` | `336.02` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
 | `owner-settings-account` | name field · w | `285.62` | `477` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | photo action · x | `1090.12` | `784.5` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | photo action · y | `238.98` | `216.19` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | photo action · w | `110.38` | `88.64` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | email value · y | `324.98` | `423.86` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | email value · w | `409.33` | `221.41` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | email value · h | `44` | `20.3` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | email value · padding | `0px 14px` | `0px` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | email value · gap | `10px` | `0px` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | email value · font weight | `400` | `500` | `shots/owner-settings-account-pair.png` | drift | T-1042 |
 | `owner-settings-account` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/owner-settings-account-pair.png` | drift | T-1038 |
 | `owner-settings-account` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/owner-settings-account-pair.png` | drift | T-1038 |
 | `owner-settings-account` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/owner-settings-account-pair.png` | drift | T-1038 |
@@ -1052,12 +1077,24 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `owner-settings-account` | Dismiss icon | font cross | SVG cross | `shots/owner-settings-account-pair.png` | drift | T-1042 |
 | `owner-settings-account` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/owner-settings-account-pair.png` | drift | T-1042 |
 | `owner-settings-account` | Current section outline | raised white tab only | keyboard focus stroke also visible | `shots/owner-settings-account-pair.png` | drift | T-1042 |
-| `owner-settings-account` | Profile arrangement | photo and name share a line | two separate rows | `shots/owner-settings-account-pair.png` | drift | T-1042 |
-| `owner-settings-account` | Avatar action | Change photo | Add photo with format guidance | `shots/owner-settings-account-pair.png` | drift | T-1042 |
-| `owner-settings-account` | Email value | boxed field | plain text | `shots/owner-settings-account-pair.png` | drift | T-1042 |
-| `owner-settings-account` | Time zone | absent | personal zone row | `shots/owner-settings-account-pair.png` | drift | T-1042 |
-| `owner-settings-account` | Sessions | absent | sign out controls | `shots/owner-settings-account-pair.png` | drift | T-1042 |
-| `owner-settings-account` | Wiki | absent | default source control below fold | `shots/bottom-account.png` | drift | T-1042 |
+| `owner-settings-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/owner-settings-account-pair.png` | drift | T-1037 |
+| `owner-settings-account` | Profile arrangement | photo and name share one line | separate rows | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | Photo guidance | none | visibility explanation under Photo | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | Photo action | Change photo | Add photo | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | Photo size limit | none | 3 MB below button | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | Email value | boxed input | plain text | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | Personal time zone | absent | own row below Password | `shots/owner-settings-account-pair.png` | drift | T-1042 |
+| `owner-settings-account` | Sessions | absent | row with local and remote session explanation | `shots/owner-account-lower.png` | drift | T-1042 |
+| `owner-settings-account` | Current session | absent | Sign out | `shots/owner-account-lower.png` | drift | T-1042 |
+| `owner-settings-account` | Other sessions | absent | Sign out other devices | `shots/owner-account-lower.png` | drift | T-1042 |
+| `owner-settings-account` | Delete your account | absent | row after Sessions | `shots/owner-account-lower.png` | drift | T-1042 |
+| `owner-settings-account` | Ownership guidance | absent | another Owner needed first, support instructions in place of a button | `shots/owner-account-lower.png` | drift | T-1042 |
+| `owner-settings-account` | Wiki | absent | section below deletion | `shots/owner-account-lower.png` | drift | T-1042 |
+| `owner-settings-account` | Default source | absent | source selector | `shots/owner-account-lower.png` | drift | T-1042 |
+| `owner-settings-account` | Source guidance | absent | explanation beside selector | `shots/owner-account-lower.png` | drift | T-1042 |
+| `owner-settings-account` | Source save | absent | separate Save below selector | `shots/owner-account-lower.png` | drift | T-1042 |
 | `dark-owner-settings-account` | canvas · h | `1739.17` | `900` | `shots/dark-owner-settings-account-pair.png` | drift | T-1037 |
 | `dark-owner-settings-account` | logo · gap | `12px` | `0px` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
 | `dark-owner-settings-account` | tabs · x | `344.75` | `321.47` | `shots/dark-owner-settings-account-pair.png` | drift | T-1038 |
@@ -1132,6 +1169,18 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-owner-settings-account` | name field · x | `788.5` | `708.5` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
 | `dark-owner-settings-account` | name field · y | `233.98` | `336.02` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
 | `dark-owner-settings-account` | name field · w | `285.62` | `477` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | photo action · x | `1090.12` | `784.5` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | photo action · y | `238.98` | `216.19` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | photo action · w | `110.38` | `88.64` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | email value · y | `324.98` | `423.86` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | email value · w | `409.33` | `221.41` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | email value · h | `44` | `20.3` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | email value · padding | `0px 14px` | `0px` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | email value · gap | `10px` | `0px` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | email value · font weight | `400` | `500` | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
 | `dark-owner-settings-account` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-owner-settings-account-pair.png` | drift | T-1038 |
 | `dark-owner-settings-account` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-owner-settings-account-pair.png` | drift | T-1038 |
 | `dark-owner-settings-account` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-owner-settings-account-pair.png` | drift | T-1038 |
@@ -1143,12 +1192,24 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-owner-settings-account` | Dismiss icon | font cross | SVG cross | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
 | `dark-owner-settings-account` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
 | `dark-owner-settings-account` | Current section outline | raised white tab only | keyboard focus stroke also visible | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
-| `dark-owner-settings-account` | Profile arrangement | photo and name share a line | two separate rows | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
-| `dark-owner-settings-account` | Avatar action | Change photo | Add photo with format guidance | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
-| `dark-owner-settings-account` | Email value | boxed field | plain text | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
-| `dark-owner-settings-account` | Time zone | absent | personal zone row | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
-| `dark-owner-settings-account` | Sessions | absent | sign out controls | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
-| `dark-owner-settings-account` | Wiki | absent | default source control below fold | `shots/dark-bottom-account.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-owner-settings-account-pair.png` | drift | T-1037 |
+| `dark-owner-settings-account` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Photo guidance | none | visibility explanation under Photo | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Photo action | Change photo | Add photo | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Photo size limit | none | 3 MB below button | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Email value | boxed input | plain text | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Personal time zone | absent | own row below Password | `shots/dark-owner-settings-account-pair.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Sessions | absent | row with local and remote session explanation | `shots/dark-owner-account-lower.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Current session | absent | Sign out | `shots/dark-owner-account-lower.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Other sessions | absent | Sign out other devices | `shots/dark-owner-account-lower.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Delete your account | absent | row after Sessions | `shots/dark-owner-account-lower.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Ownership guidance | absent | another Owner needed first, support instructions in place of a button | `shots/dark-owner-account-lower.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Wiki | absent | section below deletion | `shots/dark-owner-account-lower.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Default source | absent | source selector | `shots/dark-owner-account-lower.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Source guidance | absent | explanation beside selector | `shots/dark-owner-account-lower.png` | drift | T-1042 |
+| `dark-owner-settings-account` | Source save | absent | separate Save below selector | `shots/dark-owner-account-lower.png` | drift | T-1042 |
 | `owner-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/owner-settings-notifications-pair.png` | drift | T-1037 |
 | `owner-settings-notifications` | logo · gap | `12px` | `0px` | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
 | `owner-settings-notifications` | tabs · x | `344.75` | `321.47` | `shots/owner-settings-notifications-pair.png` | drift | T-1038 |
@@ -1276,6 +1337,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `owner-settings-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
 | `owner-settings-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/owner-settings-notifications-pair.png` | drift | T-1042 |
 | `owner-settings-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/owner-settings-notifications-pair.png` | not built yet | deferred |
+| `owner-settings-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/owner-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-owner-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-owner-settings-notifications` | logo · gap | `12px` | `0px` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | tabs · x | `344.75` | `321.47` | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1038 |
@@ -1412,6 +1474,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-owner-settings-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-owner-settings-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/dark-owner-settings-notifications-pair.png` | not built yet | deferred |
+| `dark-owner-settings-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-owner-settings-notifications-pair.png` | drift | T-1037 |
 | `owner-settings-seats` | canvas · h | `1739.17` | `1020.59` | `shots/owner-settings-seats-pair.png` | drift | T-1037 |
 | `owner-settings-seats` | logo · gap | `12px` | `0px` | `shots/owner-settings-seats-pair.png` | drift | T-1042 |
 | `owner-settings-seats` | tabs · x | `344.75` | `321.5` | `shots/owner-settings-seats-pair.png` | drift | T-1038 |
@@ -1979,6 +2042,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `open-feedback` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/open-feedback-pair.png` | drift | T-1042 |
 | `open-feedback` | Prompt | What would make this better? | What would you like to tell us? | `shots/open-feedback-pair.png` | drift | T-1042 |
 | `open-feedback` | Missing category | Idea preselected | requires a selection on submit, see feedback-required | `shots/open-feedback-pair.png` | drift | T-1042 |
+| `open-feedback` | Backdrop blur | blur(3px) | blur(2px) | `shots/open-feedback-pair.png` | drift | T-1037 |
 | `dark-open-feedback` | canvas · h | `1739.17` | `2751.02` | `shots/dark-open-feedback-pair.png` | drift | T-1037 |
 | `dark-open-feedback` | logo · gap | `12px` | `0px` | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | tabs · x | `344.75` | `321.5` | `shots/dark-open-feedback-pair.png` | drift | T-1038 |
@@ -2178,6 +2242,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-open-feedback` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | Prompt | What would make this better? | What would you like to tell us? | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
 | `dark-open-feedback` | Missing category | Idea preselected | requires a selection on submit, see feedback-required | `shots/dark-open-feedback-pair.png` | drift | T-1042 |
+| `dark-open-feedback` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-open-feedback-pair.png` | drift | T-1037 |
 | `empty-people` | tabs · x | `344.75` | `294.78` | `shots/empty-people-pair.png` | drift | T-1038 |
 | `empty-people` | tabs · w | `490.3` | `586.8` | `shots/empty-people-pair.png` | drift | T-1038 |
 | `empty-people` | tabs · gap | `2px` | `0px` | `shots/empty-people-pair.png` | drift | T-1038 |
@@ -4281,6 +4346,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `owner-settings` | Warning threshold | absent | extra numeric input | `shots/bottom-church.png` | drift | T-1042 |
 | `owner-settings` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/bottom-church.png` | drift | T-1042 |
 | `owner-settings` | Danger zone | absent | owner deletion action at bottom | `shots/bottom-church.png` | drift | T-1042 |
+| `owner-settings` | Backdrop blur | blur(3px) | blur(2px) | `shots/owner-settings-pair.png` | drift | T-1037 |
 | `dark-owner-settings` | canvas · h | `1739.17` | `900` | `shots/dark-owner-settings-pair.png` | drift | T-1037 |
 | `dark-owner-settings` | logo · gap | `12px` | `0px` | `shots/dark-owner-settings-pair.png` | drift | T-1042 |
 | `dark-owner-settings` | tabs · x | `344.75` | `321.47` | `shots/dark-owner-settings-pair.png` | drift | T-1038 |
@@ -4371,6 +4437,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-owner-settings` | Warning threshold | absent | extra numeric input | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-owner-settings` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-owner-settings` | Danger zone | absent | owner deletion action at bottom | `shots/dark-bottom-church.png` | drift | T-1042 |
+| `dark-owner-settings` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-owner-settings-pair.png` | drift | T-1037 |
 | `admin-church` | canvas · h | `1739.17` | `900` | `shots/admin-church-pair.png` | drift | T-1037 |
 | `admin-church` | logo · gap | `12px` | `0px` | `shots/admin-church-pair.png` | drift | T-1042 |
 | `admin-church` | tabs · x | `344.75` | `332.05` | `shots/admin-church-pair.png` | drift | T-1038 |
@@ -4456,6 +4523,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `admin-church` | Inactive threshold | four segmented choices | numeric days below fold | `shots/admin-church-bottom.png` | drift | T-1042 |
 | `admin-church` | Warning threshold | absent | extra numeric input | `shots/admin-church-bottom.png` | drift | T-1042 |
 | `admin-church` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/admin-church-bottom.png` | drift | T-1042 |
+| `admin-church` | Backdrop blur | blur(3px) | blur(2px) | `shots/admin-church-pair.png` | drift | T-1037 |
 | `dark-admin-church` | canvas · h | `1739.17` | `900` | `shots/dark-admin-church-pair.png` | drift | T-1037 |
 | `dark-admin-church` | logo · gap | `12px` | `0px` | `shots/dark-admin-church-pair.png` | drift | T-1042 |
 | `dark-admin-church` | tabs · x | `344.75` | `332.05` | `shots/dark-admin-church-pair.png` | drift | T-1038 |
@@ -4545,6 +4613,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-admin-church` | Inactive threshold | four segmented choices | numeric days below fold | `shots/dark-admin-church-bottom.png` | drift | T-1042 |
 | `dark-admin-church` | Warning threshold | absent | extra numeric input | `shots/dark-admin-church-bottom.png` | drift | T-1042 |
 | `dark-admin-church` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/dark-admin-church-bottom.png` | drift | T-1042 |
+| `dark-admin-church` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-admin-church-pair.png` | drift | T-1037 |
 | `admin-account` | canvas · h | `1739.17` | `900` | `shots/admin-account-pair.png` | drift | T-1037 |
 | `admin-account` | logo · gap | `12px` | `0px` | `shots/admin-account-pair.png` | drift | T-1042 |
 | `admin-account` | tabs · x | `344.75` | `332.05` | `shots/admin-account-pair.png` | drift | T-1038 |
@@ -4614,6 +4683,18 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `admin-account` | name field · x | `788.5` | `708.5` | `shots/admin-account-pair.png` | drift | T-1042 |
 | `admin-account` | name field · y | `233.98` | `336.02` | `shots/admin-account-pair.png` | drift | T-1042 |
 | `admin-account` | name field · w | `285.62` | `477` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | photo action · x | `1090.12` | `784.5` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | photo action · y | `238.98` | `216.19` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | photo action · w | `110.38` | `88.64` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | email value · y | `324.98` | `423.86` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | email value · w | `409.33` | `221.8` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | email value · h | `44` | `20.3` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | email value · padding | `0px 14px` | `0px` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | email value · gap | `10px` | `0px` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | email value · font weight | `400` | `500` | `shots/admin-account-pair.png` | drift | T-1042 |
 | `admin-account` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/admin-account-pair.png` | drift | T-1038 |
 | `admin-account` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/admin-account-pair.png` | drift | T-1038 |
 | `admin-account` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/admin-account-pair.png` | drift | T-1038 |
@@ -4625,13 +4706,26 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `admin-account` | Dismiss icon | font cross | SVG cross | `shots/admin-account-pair.png` | drift | T-1042 |
 | `admin-account` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/admin-account-pair.png` | drift | T-1042 |
 | `admin-account` | Current section outline | raised white tab only | keyboard focus stroke also visible | `shots/admin-account-pair.png` | drift | T-1042 |
-| `admin-account` | Profile arrangement | photo and name share a line | two separate rows | `shots/admin-account-pair.png` | drift | T-1042 |
-| `admin-account` | Avatar action | Change photo | Add photo with format guidance | `shots/admin-account-pair.png` | drift | T-1042 |
-| `admin-account` | Email value | boxed field | plain text | `shots/admin-account-pair.png` | drift | T-1042 |
-| `admin-account` | Time zone | absent | personal zone row | `shots/admin-account-pair.png` | drift | T-1042 |
-| `admin-account` | Sessions | absent | sign out controls | `shots/admin-account-pair.png` | drift | T-1042 |
-| `admin-account` | Wiki | absent | default source control below fold | `shots/bottom-account.png` | drift | T-1042 |
 | `admin-account` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/admin-account-pair.png` | drift | T-1037 |
+| `admin-account` | Profile arrangement | photo and name share one line | separate rows | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Photo guidance | none | visibility explanation under Photo | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Photo action | Change photo | Add photo | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Photo size limit | none | 3 MB below button | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Email value | boxed input | plain text | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Personal time zone | absent | own row below Password | `shots/admin-account-pair.png` | drift | T-1042 |
+| `admin-account` | Sessions | absent | row with local and remote session explanation | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Current session | absent | Sign out | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Other sessions | absent | Sign out other devices | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Delete your account | absent | row after Sessions | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Deletion action | absent | red Delete your account button | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Wiki | absent | section below deletion | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Default source | absent | source selector | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Source guidance | absent | explanation beside selector | `shots/admin-account-lower.png` | drift | T-1042 |
+| `admin-account` | Source save | absent | separate Save below selector | `shots/admin-account-lower.png` | drift | T-1042 |
 | `dark-admin-account` | canvas · h | `1739.17` | `900` | `shots/dark-admin-account-pair.png` | drift | T-1037 |
 | `dark-admin-account` | logo · gap | `12px` | `0px` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
 | `dark-admin-account` | tabs · x | `344.75` | `332.05` | `shots/dark-admin-account-pair.png` | drift | T-1038 |
@@ -4706,6 +4800,18 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-admin-account` | name field · x | `788.5` | `708.5` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
 | `dark-admin-account` | name field · y | `233.98` | `336.02` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
 | `dark-admin-account` | name field · w | `285.62` | `477` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | photo action · x | `1090.12` | `784.5` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | photo action · y | `238.98` | `216.19` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | photo action · w | `110.38` | `88.64` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | email value · y | `324.98` | `423.86` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | email value · w | `409.33` | `221.8` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | email value · h | `44` | `20.3` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | email value · padding | `0px 14px` | `0px` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | email value · gap | `10px` | `0px` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | email value · font weight | `400` | `500` | `shots/dark-admin-account-pair.png` | drift | T-1042 |
 | `dark-admin-account` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-admin-account-pair.png` | drift | T-1038 |
 | `dark-admin-account` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-admin-account-pair.png` | drift | T-1038 |
 | `dark-admin-account` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-admin-account-pair.png` | drift | T-1038 |
@@ -4717,13 +4823,26 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-admin-account` | Dismiss icon | font cross | SVG cross | `shots/dark-admin-account-pair.png` | drift | T-1042 |
 | `dark-admin-account` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-admin-account-pair.png` | drift | T-1042 |
 | `dark-admin-account` | Current section outline | raised white tab only | keyboard focus stroke also visible | `shots/dark-admin-account-pair.png` | drift | T-1042 |
-| `dark-admin-account` | Profile arrangement | photo and name share a line | two separate rows | `shots/dark-admin-account-pair.png` | drift | T-1042 |
-| `dark-admin-account` | Avatar action | Change photo | Add photo with format guidance | `shots/dark-admin-account-pair.png` | drift | T-1042 |
-| `dark-admin-account` | Email value | boxed field | plain text | `shots/dark-admin-account-pair.png` | drift | T-1042 |
-| `dark-admin-account` | Time zone | absent | personal zone row | `shots/dark-admin-account-pair.png` | drift | T-1042 |
-| `dark-admin-account` | Sessions | absent | sign out controls | `shots/dark-admin-account-pair.png` | drift | T-1042 |
-| `dark-admin-account` | Wiki | absent | default source control below fold | `shots/dark-bottom-account.png` | drift | T-1042 |
 | `dark-admin-account` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-admin-account-pair.png` | drift | T-1037 |
+| `dark-admin-account` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Photo guidance | none | visibility explanation under Photo | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Photo action | Change photo | Add photo | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Photo size limit | none | 3 MB below button | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Email value | boxed input | plain text | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Personal time zone | absent | own row below Password | `shots/dark-admin-account-pair.png` | drift | T-1042 |
+| `dark-admin-account` | Sessions | absent | row with local and remote session explanation | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Current session | absent | Sign out | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Other sessions | absent | Sign out other devices | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Delete your account | absent | row after Sessions | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Deletion action | absent | red Delete your account button | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Wiki | absent | section below deletion | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Default source | absent | source selector | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Source guidance | absent | explanation beside selector | `shots/dark-admin-account-lower.png` | drift | T-1042 |
+| `dark-admin-account` | Source save | absent | separate Save below selector | `shots/dark-admin-account-lower.png` | drift | T-1042 |
 | `admin-seats` | canvas · h | `1739.17` | `1020.59` | `shots/admin-seats-pair.png` | drift | T-1037 |
 | `admin-seats` | logo · gap | `12px` | `0px` | `shots/admin-seats-pair.png` | drift | T-1042 |
 | `admin-seats` | tabs · x | `344.75` | `332.09` | `shots/admin-seats-pair.png` | drift | T-1038 |
@@ -5167,6 +5286,18 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-account` | name field · x | `788.5` | `708.5` | `shots/entry-account-pair.png` | drift | T-1042 |
 | `entry-account` | name field · y | `233.98` | `336.02` | `shots/entry-account-pair.png` | drift | T-1042 |
 | `entry-account` | name field · w | `285.62` | `477` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | photo action · x | `1090.12` | `784.5` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | photo action · y | `238.98` | `216.19` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | photo action · w | `110.38` | `88.64` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | email value · y | `324.98` | `423.86` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | email value · w | `409.33` | `221.41` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | email value · h | `44` | `20.3` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | email value · padding | `0px 14px` | `0px` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | email value · gap | `10px` | `0px` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | email value · font weight | `400` | `500` | `shots/entry-account-pair.png` | drift | T-1042 |
 | `entry-account` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/entry-account-pair.png` | drift | T-1038 |
 | `entry-account` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/entry-account-pair.png` | drift | T-1038 |
 | `entry-account` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/entry-account-pair.png` | drift | T-1038 |
@@ -5176,12 +5307,24 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-account` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/entry-account-pair.png` | drift | T-1042 |
 | `entry-account` | Secondary header action | none | Guide beside close | `shots/entry-account-pair.png` | drift | T-1042 |
 | `entry-account` | Dismiss icon | font cross | SVG cross | `shots/entry-account-pair.png` | drift | T-1042 |
-| `entry-account` | Profile arrangement | photo and name share a line | two separate rows | `shots/entry-account-pair.png` | drift | T-1042 |
-| `entry-account` | Avatar action | Change photo | Add photo with format guidance | `shots/entry-account-pair.png` | drift | T-1042 |
-| `entry-account` | Email value | boxed field | plain text | `shots/entry-account-pair.png` | drift | T-1042 |
-| `entry-account` | Time zone | absent | personal zone row | `shots/entry-account-pair.png` | drift | T-1042 |
-| `entry-account` | Sessions | absent | sign out controls | `shots/entry-account-pair.png` | drift | T-1042 |
-| `entry-account` | Wiki | absent | default source control below fold | `shots/bottom-account.png` | drift | T-1042 |
+| `entry-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/entry-account-pair.png` | drift | T-1037 |
+| `entry-account` | Profile arrangement | photo and name share one line | separate rows | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | Photo guidance | none | visibility explanation under Photo | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | Photo action | Change photo | Add photo | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | Photo size limit | none | 3 MB below button | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | Email value | boxed input | plain text | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | Personal time zone | absent | own row below Password | `shots/entry-account-pair.png` | drift | T-1042 |
+| `entry-account` | Sessions | absent | row with local and remote session explanation | `shots/entry-account-lower.png` | drift | T-1042 |
+| `entry-account` | Current session | absent | Sign out | `shots/entry-account-lower.png` | drift | T-1042 |
+| `entry-account` | Other sessions | absent | Sign out other devices | `shots/entry-account-lower.png` | drift | T-1042 |
+| `entry-account` | Delete your account | absent | row after Sessions | `shots/entry-account-lower.png` | drift | T-1042 |
+| `entry-account` | Ownership guidance | absent | another Owner needed first, support instructions in place of a button | `shots/entry-account-lower.png` | drift | T-1042 |
+| `entry-account` | Wiki | absent | section below deletion | `shots/entry-account-lower.png` | drift | T-1042 |
+| `entry-account` | Default source | absent | source selector | `shots/entry-account-lower.png` | drift | T-1042 |
+| `entry-account` | Source guidance | absent | explanation beside selector | `shots/entry-account-lower.png` | drift | T-1042 |
+| `entry-account` | Source save | absent | separate Save below selector | `shots/entry-account-lower.png` | drift | T-1042 |
 | `dark-entry-account` | canvas · h | `1739.17` | `2751.02` | `shots/dark-entry-account-pair.png` | drift | T-1037 |
 | `dark-entry-account` | logo · gap | `12px` | `0px` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
 | `dark-entry-account` | tabs · x | `344.75` | `321.47` | `shots/dark-entry-account-pair.png` | drift | T-1038 |
@@ -5255,6 +5398,18 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-account` | name field · x | `788.5` | `708.5` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
 | `dark-entry-account` | name field · y | `233.98` | `336.02` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
 | `dark-entry-account` | name field · w | `285.62` | `477` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | photo action · x | `1090.12` | `784.5` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | photo action · y | `238.98` | `216.19` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | photo action · w | `110.38` | `88.64` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | email value · y | `324.98` | `423.86` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | email value · w | `409.33` | `221.41` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | email value · h | `44` | `20.3` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | email value · padding | `0px 14px` | `0px` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | email value · gap | `10px` | `0px` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | email value · font weight | `400` | `500` | `shots/dark-entry-account-pair.png` | drift | T-1042 |
 | `dark-entry-account` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-entry-account-pair.png` | drift | T-1038 |
 | `dark-entry-account` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-entry-account-pair.png` | drift | T-1038 |
 | `dark-entry-account` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-entry-account-pair.png` | drift | T-1038 |
@@ -5264,12 +5419,24 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-account` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-entry-account-pair.png` | drift | T-1042 |
 | `dark-entry-account` | Secondary header action | none | Guide beside close | `shots/dark-entry-account-pair.png` | drift | T-1042 |
 | `dark-entry-account` | Dismiss icon | font cross | SVG cross | `shots/dark-entry-account-pair.png` | drift | T-1042 |
-| `dark-entry-account` | Profile arrangement | photo and name share a line | two separate rows | `shots/dark-entry-account-pair.png` | drift | T-1042 |
-| `dark-entry-account` | Avatar action | Change photo | Add photo with format guidance | `shots/dark-entry-account-pair.png` | drift | T-1042 |
-| `dark-entry-account` | Email value | boxed field | plain text | `shots/dark-entry-account-pair.png` | drift | T-1042 |
-| `dark-entry-account` | Time zone | absent | personal zone row | `shots/dark-entry-account-pair.png` | drift | T-1042 |
-| `dark-entry-account` | Sessions | absent | sign out controls | `shots/dark-entry-account-pair.png` | drift | T-1042 |
-| `dark-entry-account` | Wiki | absent | default source control below fold | `shots/dark-bottom-account.png` | drift | T-1042 |
+| `dark-entry-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-entry-account-pair.png` | drift | T-1037 |
+| `dark-entry-account` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | Photo guidance | none | visibility explanation under Photo | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | Photo action | Change photo | Add photo | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | Photo size limit | none | 3 MB below button | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | Email value | boxed input | plain text | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | Personal time zone | absent | own row below Password | `shots/dark-entry-account-pair.png` | drift | T-1042 |
+| `dark-entry-account` | Sessions | absent | row with local and remote session explanation | `shots/dark-entry-account-lower.png` | drift | T-1042 |
+| `dark-entry-account` | Current session | absent | Sign out | `shots/dark-entry-account-lower.png` | drift | T-1042 |
+| `dark-entry-account` | Other sessions | absent | Sign out other devices | `shots/dark-entry-account-lower.png` | drift | T-1042 |
+| `dark-entry-account` | Delete your account | absent | row after Sessions | `shots/dark-entry-account-lower.png` | drift | T-1042 |
+| `dark-entry-account` | Ownership guidance | absent | another Owner needed first, support instructions in place of a button | `shots/dark-entry-account-lower.png` | drift | T-1042 |
+| `dark-entry-account` | Wiki | absent | section below deletion | `shots/dark-entry-account-lower.png` | drift | T-1042 |
+| `dark-entry-account` | Default source | absent | source selector | `shots/dark-entry-account-lower.png` | drift | T-1042 |
+| `dark-entry-account` | Source guidance | absent | explanation beside selector | `shots/dark-entry-account-lower.png` | drift | T-1042 |
+| `dark-entry-account` | Source save | absent | separate Save below selector | `shots/dark-entry-account-lower.png` | drift | T-1042 |
 | `entry-church` | canvas · h | `1739.17` | `2751.02` | `shots/entry-church-pair.png` | drift | T-1037 |
 | `entry-church` | logo · gap | `12px` | `0px` | `shots/entry-church-pair.png` | drift | T-1042 |
 | `entry-church` | tabs · x | `344.75` | `321.47` | `shots/entry-church-pair.png` | drift | T-1038 |
@@ -5354,6 +5521,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-church` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/bottom-church.png` | drift | T-1042 |
 | `entry-church` | Danger zone | absent | owner deletion action at bottom | `shots/bottom-church.png` | drift | T-1042 |
 | `entry-church` | Backdrop | live populated dashboard | seeded first-week checklist remains visible | `shots/entry-church-pair.png` | drift | T-1042 |
+| `entry-church` | Backdrop blur | blur(3px) | blur(2px) | `shots/entry-church-pair.png` | drift | T-1037 |
 | `dark-entry-church` | canvas · h | `1739.17` | `2751.02` | `shots/dark-entry-church-pair.png` | drift | T-1037 |
 | `dark-entry-church` | logo · gap | `12px` | `0px` | `shots/dark-entry-church-pair.png` | drift | T-1042 |
 | `dark-entry-church` | tabs · x | `344.75` | `321.47` | `shots/dark-entry-church-pair.png` | drift | T-1038 |
@@ -5442,6 +5610,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-church` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-entry-church` | Danger zone | absent | owner deletion action at bottom | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-entry-church` | Backdrop | live populated dashboard | seeded first-week checklist remains visible | `shots/dark-entry-church-pair.png` | drift | T-1042 |
+| `dark-entry-church` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-entry-church-pair.png` | drift | T-1037 |
 | `entry-notifications` | canvas · h | `1739.17` | `2751.02` | `shots/entry-notifications-pair.png` | drift | T-1037 |
 | `entry-notifications` | logo · gap | `12px` | `0px` | `shots/entry-notifications-pair.png` | drift | T-1042 |
 | `entry-notifications` | tabs · x | `344.75` | `321.47` | `shots/entry-notifications-pair.png` | drift | T-1038 |
@@ -5566,6 +5735,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/entry-notifications-pair.png` | drift | T-1042 |
 | `entry-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/entry-notifications-pair.png` | drift | T-1042 |
 | `entry-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/entry-notifications-pair.png` | not built yet | deferred |
+| `entry-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/entry-notifications-pair.png` | drift | T-1037 |
 | `dark-entry-notifications` | canvas · h | `1739.17` | `2751.02` | `shots/dark-entry-notifications-pair.png` | drift | T-1037 |
 | `dark-entry-notifications` | logo · gap | `12px` | `0px` | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | tabs · x | `344.75` | `321.47` | `shots/dark-entry-notifications-pair.png` | drift | T-1038 |
@@ -5699,6 +5869,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-notifications` | Due explanation | own follow-up tasks | own tasks on the day due | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | Reminder explanation | day before and morning of | before meetings you are part of | `shots/dark-entry-notifications-pair.png` | drift | T-1042 |
 | `dark-entry-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/dark-entry-notifications-pair.png` | not built yet | deferred |
+| `dark-entry-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-entry-notifications-pair.png` | drift | T-1037 |
 | `member-settings` | canvas · h | `1739.17` | `900` | `shots/member-settings-pair.png` | drift | T-1037 |
 | `member-settings` | tabs · x | `344.75` | `378.41` | `shots/member-settings-pair.png` | drift | T-1038 |
 | `member-settings` | tabs · w | `490.3` | `490.38` | `shots/member-settings-pair.png` | drift | T-1038 |
@@ -5788,6 +5959,9 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `member-settings` | milestone email · x | `1106.5` | `1089.5` | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | milestone email · y | `507.31` | `710.83` | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | milestone email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | scrim · padding | `40px` | `0px` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | scrim · opacity | `1` | `0.997865` | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | Heading actions | close only | Guide and Close | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | Sidebar | five universal items | restricted section set for viewer | `shots/member-settings-pair.png` | drift | T-1042 |
 | `member-settings` | Background | populated Overview | direct route shell | `shots/member-settings-pair.png` | drift | T-1042 |
@@ -5804,6 +5978,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `member-settings` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/member-settings-pair.png` | not built yet | deferred |
 | `member-settings` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/member-settings-pair.png` | not built yet | deferred |
 | `member-settings` | Launch description | completed or reopened | expanded launch Sunday explanation | `shots/member-settings-pair.png` | drift | T-1042 |
+| `member-settings` | Backdrop blur | blur(3px) | blur(2px) | `shots/member-settings-pair.png` | drift | T-1037 |
 | `dark-member-settings` | canvas · h | `1739.17` | `900` | `shots/dark-member-settings-pair.png` | drift | T-1037 |
 | `dark-member-settings` | tabs · x | `344.75` | `378.41` | `shots/dark-member-settings-pair.png` | drift | T-1038 |
 | `dark-member-settings` | tabs · w | `490.3` | `490.38` | `shots/dark-member-settings-pair.png` | drift | T-1038 |
@@ -5906,6 +6081,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-member-settings` | milestone email · y | `507.31` | `710.83` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | milestone email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | milestone email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | scrim · padding | `40px` | `0px` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | Heading actions | close only | Guide and Close | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-member-settings-pair.png` | drift | T-1042 |
 | `dark-member-settings` | Background | populated Overview | direct route shell | `shots/dark-member-settings-pair.png` | drift | T-1042 |
@@ -5922,6 +6099,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-member-settings` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/dark-member-settings-pair.png` | not built yet | deferred |
 | `dark-member-settings` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/dark-member-settings-pair.png` | not built yet | deferred |
 | `dark-member-settings` | Launch description | completed or reopened | expanded launch Sunday explanation | `shots/dark-member-settings-pair.png` | drift | T-1042 |
+| `dark-member-settings` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-member-settings-pair.png` | drift | T-1037 |
 | `member-settings-sharing` | canvas · h | `1739.17` | `1412.44` | `shots/member-settings-sharing-pair.png` | drift | T-1037 |
 | `member-settings-sharing` | tabs · x | `344.75` | `378.47` | `shots/member-settings-sharing-pair.png` | drift | T-1038 |
 | `member-settings-sharing` | tabs · gap | `2px` | `0px` | `shots/member-settings-sharing-pair.png` | drift | T-1038 |
@@ -6020,13 +6198,39 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `network-settings-account` | name field · x | `788.5` | `708.5` | `shots/network-settings-account-pair.png` | drift | T-1042 |
 | `network-settings-account` | name field · y | `233.98` | `336.02` | `shots/network-settings-account-pair.png` | drift | T-1042 |
 | `network-settings-account` | name field · w | `285.62` | `477` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | scrim · padding | `40px` | `0px` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | photo action · x | `1090.12` | `784.5` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | photo action · y | `238.98` | `216.19` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | photo action · w | `110.38` | `88.64` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | email value · y | `324.98` | `423.86` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | email value · w | `409.33` | `283.11` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | email value · h | `44` | `20.3` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | email value · padding | `0px 14px` | `0px` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | email value · gap | `10px` | `0px` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | email value · font weight | `400` | `500` | `shots/network-settings-account-pair.png` | drift | T-1042 |
 | `network-settings-account` | Heading actions | close only | Guide and Close | `shots/network-settings-account-pair.png` | drift | T-1042 |
 | `network-settings-account` | Sidebar | five universal items | restricted section set for viewer | `shots/network-settings-account-pair.png` | drift | T-1042 |
 | `network-settings-account` | Background | populated Overview | direct route shell | `shots/network-settings-account-pair.png` | drift | T-1042 |
-| `network-settings-account` | Profile | combined photo and name | separate rows | `shots/network-settings-account-pair.png` | drift | T-1042 |
-| `network-settings-account` | Personal time zone | absent | change control | `shots/network-settings-account-pair.png` | drift | T-1042 |
-| `network-settings-account` | Session actions | absent | sign-out choices | `shots/network-settings-account-pair.png` | drift | T-1042 |
 | `network-settings-account` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/network-settings-account-pair.png` | drift | T-1037 |
+| `network-settings-account` | Profile arrangement | photo and name share one line | separate rows | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Photo guidance | none | visibility explanation under Photo | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Photo action | Change photo | Add photo | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Photo size limit | none | 3 MB below button | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Email value | boxed input | plain text | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Personal time zone | absent | own row below Password | `shots/network-settings-account-pair.png` | drift | T-1042 |
+| `network-settings-account` | Sessions | absent | row with local and remote session explanation | `shots/network-account-lower.png` | drift | T-1042 |
+| `network-settings-account` | Current session | absent | Sign out | `shots/network-account-lower.png` | drift | T-1042 |
+| `network-settings-account` | Other sessions | absent | Sign out other devices | `shots/network-account-lower.png` | drift | T-1042 |
+| `network-settings-account` | Delete your account | absent | row after Sessions | `shots/network-account-lower.png` | drift | T-1042 |
+| `network-settings-account` | Deletion action | absent | red Delete your account button | `shots/network-account-lower.png` | drift | T-1042 |
+| `network-settings-account` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/network-account-lower.png` | drift | T-1042 |
 | `dark-network-settings-account` | canvas · h | `1739.17` | `900` | `shots/dark-network-settings-account-pair.png` | drift | T-1037 |
 | `dark-network-settings-account` | tabs · x | `344.75` | `442.22` | `shots/dark-network-settings-account-pair.png` | drift | T-1038 |
 | `dark-network-settings-account` | tabs · w | `490.3` | `353.25` | `shots/dark-network-settings-account-pair.png` | drift | T-1038 |
@@ -6066,13 +6270,39 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-network-settings-account` | name field · x | `788.5` | `708.5` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
 | `dark-network-settings-account` | name field · y | `233.98` | `336.02` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
 | `dark-network-settings-account` | name field · w | `285.62` | `477` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | scrim · padding | `40px` | `0px` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | photo action · x | `1090.12` | `784.5` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | photo action · y | `238.98` | `216.19` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | photo action · w | `110.38` | `88.64` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | email value · y | `324.98` | `423.86` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | email value · w | `409.33` | `283.11` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | email value · h | `44` | `20.3` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | email value · padding | `0px 14px` | `0px` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | email value · gap | `10px` | `0px` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | email value · font weight | `400` | `500` | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
 | `dark-network-settings-account` | Heading actions | close only | Guide and Close | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
 | `dark-network-settings-account` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
 | `dark-network-settings-account` | Background | populated Overview | direct route shell | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
-| `dark-network-settings-account` | Profile | combined photo and name | separate rows | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
-| `dark-network-settings-account` | Personal time zone | absent | change control | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
-| `dark-network-settings-account` | Session actions | absent | sign-out choices | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
 | `dark-network-settings-account` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-network-settings-account-pair.png` | drift | T-1037 |
+| `dark-network-settings-account` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Photo guidance | none | visibility explanation under Photo | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Photo action | Change photo | Add photo | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Photo size limit | none | 3 MB below button | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Email value | boxed input | plain text | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Personal time zone | absent | own row below Password | `shots/dark-network-settings-account-pair.png` | drift | T-1042 |
+| `dark-network-settings-account` | Sessions | absent | row with local and remote session explanation | `shots/dark-network-account-lower.png` | drift | T-1042 |
+| `dark-network-settings-account` | Current session | absent | Sign out | `shots/dark-network-account-lower.png` | drift | T-1042 |
+| `dark-network-settings-account` | Other sessions | absent | Sign out other devices | `shots/dark-network-account-lower.png` | drift | T-1042 |
+| `dark-network-settings-account` | Delete your account | absent | row after Sessions | `shots/dark-network-account-lower.png` | drift | T-1042 |
+| `dark-network-settings-account` | Deletion action | absent | red Delete your account button | `shots/dark-network-account-lower.png` | drift | T-1042 |
+| `dark-network-settings-account` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/dark-network-account-lower.png` | drift | T-1042 |
 | `network-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/network-settings-notifications-pair.png` | drift | T-1037 |
 | `network-settings-notifications` | tabs · x | `344.75` | `442.22` | `shots/network-settings-notifications-pair.png` | drift | T-1038 |
 | `network-settings-notifications` | tabs · w | `490.3` | `353.25` | `shots/network-settings-notifications-pair.png` | drift | T-1038 |
@@ -6142,6 +6372,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `network-settings-notifications` | reminder email · x | `1106.5` | `1089.5` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | reminder email · y | `314.89` | `446.11` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(11, 92, 56) 0px 0px 0px 1px inset` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | scrim · padding | `40px` | `0px` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
+| `network-settings-notifications` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | Heading actions | close only | Guide and Close | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | Sidebar | five universal items | restricted section set for viewer | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | Background | populated Overview | direct route shell | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
@@ -6158,6 +6390,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `network-settings-notifications` | Oversight digest | absent | cadence and channel controls | `shots/network-settings-notifications-pair.png` | drift | T-1042 |
 | `network-settings-notifications` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/network-settings-notifications-pair.png` | not built yet | deferred |
 | `network-settings-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/network-settings-notifications-pair.png` | not built yet | deferred |
+| `network-settings-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/network-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-network-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-network-settings-notifications` | tabs · x | `344.75` | `442.22` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1038 |
 | `dark-network-settings-notifications` | tabs · w | `490.3` | `353.25` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1038 |
@@ -6237,6 +6470,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-network-settings-notifications` | reminder email · y | `314.89` | `446.11` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | reminder email · box shadow | `rgba(24, 29, 25, 0.08) 0px 1px 2px 0px inset` | `rgb(178, 247, 205) 0px 0px 0px 1px inset` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | reminder email · color | `rgb(236, 238, 242)` | `rgb(238, 240, 244)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | scrim · padding | `40px` | `0px` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-network-settings-notifications` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | Heading actions | close only | Guide and Close | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | Background | populated Overview | direct route shell | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
@@ -6253,6 +6488,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-network-settings-notifications` | Oversight digest | absent | cadence and channel controls | `shots/dark-network-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-network-settings-notifications` | New guests | single RSVP and guest category | no equivalent category in CATEGORY_TEXT | `shots/dark-network-settings-notifications-pair.png` | not built yet | deferred |
 | `dark-network-settings-notifications` | Plant Intelligence | assessment-ready channel pair | no assessment category in settings/model.ts CATEGORY_TEXT | `shots/dark-network-settings-notifications-pair.png` | not built yet | deferred |
+| `dark-network-settings-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-network-settings-notifications-pair.png` | drift | T-1037 |
 | `network-settings-seats` | canvas · h | `1739.17` | `900` | `shots/network-settings-seats-pair.png` | drift | T-1037 |
 | `network-settings-seats` | tabs · x | `344.75` | `442.3` | `shots/network-settings-seats-pair.png` | drift | T-1038 |
 | `network-settings-seats` | tabs · w | `490.3` | `353.11` | `shots/network-settings-seats-pair.png` | drift | T-1038 |
@@ -6377,6 +6613,9 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `resident-settings` | email · h | `29.34` | `28.56` | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | email · padding | `0px 8px 10px` | `0px 0px 10px` | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | email · line height | `18.85px` | `18.5714px` | `shots/resident-settings-pair.png` | drift | T-1042 |
+| `resident-settings` | scrim · padding | `40px` | `0px` | `shots/resident-settings-pair.png` | drift | T-1042 |
+| `resident-settings` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/resident-settings-pair.png` | drift | T-1042 |
+| `resident-settings` | scrim · opacity | `1` | `0.999576` | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | Heading actions | close only | Guide and Close | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | Sidebar | five universal items | restricted section set for viewer | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | Background | populated Overview | direct route shell | `shots/resident-settings-pair.png` | drift | T-1042 |
@@ -6385,6 +6624,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `resident-settings` | Milestone confirmations | absent | first row with two switches | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | Feedback | absent | second row with two switches | `shots/resident-settings-pair.png` | drift | T-1042 |
 | `resident-settings` | Delivery area | paused callout | heading without callout | `shots/resident-settings-pair.png` | drift | T-1042 |
+| `resident-settings` | Backdrop blur | blur(3px) | blur(2px) | `shots/resident-settings-pair.png` | drift | T-1037 |
 | `dark-resident-settings` | canvas · h | `1739.17` | `900` | `shots/dark-resident-settings-pair.png` | drift | T-1037 |
 | `dark-resident-settings` | tabs · x | `344.75` | `438.28` | `shots/dark-resident-settings-pair.png` | drift | T-1038 |
 | `dark-resident-settings` | tabs · w | `490.3` | `369.91` | `shots/dark-resident-settings-pair.png` | drift | T-1038 |
@@ -6423,6 +6663,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-resident-settings` | email · h | `29.34` | `28.56` | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | email · padding | `0px 8px 10px` | `0px 0px 10px` | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | email · line height | `18.85px` | `18.5714px` | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
+| `dark-resident-settings` | scrim · padding | `40px` | `0px` | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
+| `dark-resident-settings` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | Heading actions | close only | Guide and Close | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | Background | populated Overview | direct route shell | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
@@ -6431,6 +6673,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-resident-settings` | Milestone confirmations | absent | first row with two switches | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | Feedback | absent | second row with two switches | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
 | `dark-resident-settings` | Delivery area | paused callout | heading without callout | `shots/dark-resident-settings-pair.png` | drift | T-1042 |
+| `dark-resident-settings` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-resident-settings-pair.png` | drift | T-1037 |
 | `resident-settings-account` | canvas · h | `1739.17` | `900` | `shots/resident-settings-account-pair.png` | drift | T-1037 |
 | `resident-settings-account` | tabs · x | `344.75` | `438.28` | `shots/resident-settings-account-pair.png` | drift | T-1038 |
 | `resident-settings-account` | tabs · w | `490.3` | `369.91` | `shots/resident-settings-account-pair.png` | drift | T-1038 |
@@ -6467,13 +6710,39 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `resident-settings-account` | name field · x | `788.5` | `708.5` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
 | `resident-settings-account` | name field · y | `233.98` | `336.02` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
 | `resident-settings-account` | name field · w | `285.62` | `477` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | scrim · padding | `40px` | `0px` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | photo action · x | `1090.12` | `784.5` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | photo action · y | `238.98` | `216.19` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | photo action · w | `110.38` | `88.64` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | email value · y | `324.98` | `423.86` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | email value · w | `409.33` | `235.47` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | email value · h | `44` | `20.3` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | email value · padding | `0px 14px` | `0px` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | email value · gap | `10px` | `0px` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | email value · font weight | `400` | `500` | `shots/resident-settings-account-pair.png` | drift | T-1042 |
 | `resident-settings-account` | Heading actions | close only | Guide and Close | `shots/resident-settings-account-pair.png` | drift | T-1042 |
 | `resident-settings-account` | Sidebar | five universal items | restricted section set for viewer | `shots/resident-settings-account-pair.png` | drift | T-1042 |
 | `resident-settings-account` | Background | populated Overview | direct route shell | `shots/resident-settings-account-pair.png` | drift | T-1042 |
-| `resident-settings-account` | Profile | combined photo and name | separate rows | `shots/resident-settings-account-pair.png` | drift | T-1042 |
-| `resident-settings-account` | Personal time zone | absent | change control | `shots/resident-settings-account-pair.png` | drift | T-1042 |
-| `resident-settings-account` | Session actions | absent | sign-out choices | `shots/resident-settings-account-pair.png` | drift | T-1042 |
 | `resident-settings-account` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/resident-settings-account-pair.png` | drift | T-1037 |
+| `resident-settings-account` | Profile arrangement | photo and name share one line | separate rows | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Photo guidance | none | visibility explanation under Photo | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Photo action | Change photo | Add photo | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Photo size limit | none | 3 MB below button | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Email value | boxed input | plain text | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Personal time zone | absent | own row below Password | `shots/resident-settings-account-pair.png` | drift | T-1042 |
+| `resident-settings-account` | Sessions | absent | row with local and remote session explanation | `shots/resident-account-lower.png` | drift | T-1042 |
+| `resident-settings-account` | Current session | absent | Sign out | `shots/resident-account-lower.png` | drift | T-1042 |
+| `resident-settings-account` | Other sessions | absent | Sign out other devices | `shots/resident-account-lower.png` | drift | T-1042 |
+| `resident-settings-account` | Delete your account | absent | row after Sessions | `shots/resident-account-lower.png` | drift | T-1042 |
+| `resident-settings-account` | Deletion action | absent | red Delete your account button | `shots/resident-account-lower.png` | drift | T-1042 |
+| `resident-settings-account` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/resident-account-lower.png` | drift | T-1042 |
 | `dark-resident-settings-account` | canvas · h | `1739.17` | `900` | `shots/dark-resident-settings-account-pair.png` | drift | T-1037 |
 | `dark-resident-settings-account` | tabs · x | `344.75` | `438.28` | `shots/dark-resident-settings-account-pair.png` | drift | T-1038 |
 | `dark-resident-settings-account` | tabs · w | `490.3` | `369.91` | `shots/dark-resident-settings-account-pair.png` | drift | T-1038 |
@@ -6514,13 +6783,39 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-resident-settings-account` | name field · x | `788.5` | `708.5` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
 | `dark-resident-settings-account` | name field · y | `233.98` | `336.02` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
 | `dark-resident-settings-account` | name field · w | `285.62` | `477` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | scrim · padding | `40px` | `0px` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | photo action · x | `1090.12` | `784.5` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | photo action · y | `238.98` | `216.19` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | photo action · w | `110.38` | `88.64` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | email value · y | `324.98` | `423.86` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | email value · w | `409.33` | `235.47` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | email value · h | `44` | `20.3` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | email value · padding | `0px 14px` | `0px` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | email value · gap | `10px` | `0px` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | email value · font weight | `400` | `500` | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
 | `dark-resident-settings-account` | Heading actions | close only | Guide and Close | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
 | `dark-resident-settings-account` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
 | `dark-resident-settings-account` | Background | populated Overview | direct route shell | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
-| `dark-resident-settings-account` | Profile | combined photo and name | separate rows | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
-| `dark-resident-settings-account` | Personal time zone | absent | change control | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
-| `dark-resident-settings-account` | Session actions | absent | sign-out choices | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
 | `dark-resident-settings-account` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-resident-settings-account-pair.png` | drift | T-1037 |
+| `dark-resident-settings-account` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Photo guidance | none | visibility explanation under Photo | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Photo action | Change photo | Add photo | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Photo size limit | none | 3 MB below button | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Email value | boxed input | plain text | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Personal time zone | absent | own row below Password | `shots/dark-resident-settings-account-pair.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Sessions | absent | row with local and remote session explanation | `shots/dark-resident-account-lower.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Current session | absent | Sign out | `shots/dark-resident-account-lower.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Other sessions | absent | Sign out other devices | `shots/dark-resident-account-lower.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Delete your account | absent | row after Sessions | `shots/dark-resident-account-lower.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Deletion action | absent | red Delete your account button | `shots/dark-resident-account-lower.png` | drift | T-1042 |
+| `dark-resident-settings-account` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/dark-resident-account-lower.png` | drift | T-1042 |
 | `resident-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/resident-settings-notifications-pair.png` | drift | T-1037 |
 | `resident-settings-notifications` | tabs · x | `344.75` | `438.28` | `shots/resident-settings-notifications-pair.png` | drift | T-1038 |
 | `resident-settings-notifications` | tabs · w | `490.3` | `369.91` | `shots/resident-settings-notifications-pair.png` | drift | T-1038 |
@@ -6557,6 +6852,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `resident-settings-notifications` | email · h | `29.34` | `28.56` | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | email · padding | `0px 8px 10px` | `0px 0px 10px` | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | email · line height | `18.85px` | `18.5714px` | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
+| `resident-settings-notifications` | scrim · padding | `40px` | `0px` | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
+| `resident-settings-notifications` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | Heading actions | close only | Guide and Close | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | Sidebar | five universal items | restricted section set for viewer | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | Background | populated Overview | direct route shell | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
@@ -6565,6 +6862,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `resident-settings-notifications` | Milestone confirmations | absent | first row with two switches | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | Feedback | absent | second row with two switches | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
 | `resident-settings-notifications` | Delivery area | paused callout | heading without callout | `shots/resident-settings-notifications-pair.png` | drift | T-1042 |
+| `resident-settings-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/resident-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-resident-settings-notifications` | canvas · h | `1739.17` | `900` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1037 |
 | `dark-resident-settings-notifications` | tabs · x | `344.75` | `438.28` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1038 |
 | `dark-resident-settings-notifications` | tabs · w | `490.3` | `369.91` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1038 |
@@ -6603,6 +6901,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-resident-settings-notifications` | email · h | `29.34` | `28.56` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | email · padding | `0px 8px 10px` | `0px 0px 10px` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | email · line height | `18.85px` | `18.5714px` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-resident-settings-notifications` | scrim · padding | `40px` | `0px` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-resident-settings-notifications` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | Heading actions | close only | Guide and Close | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | Background | populated Overview | direct route shell | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
@@ -6611,6 +6911,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-resident-settings-notifications` | Milestone confirmations | absent | first row with two switches | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | Feedback | absent | second row with two switches | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
 | `dark-resident-settings-notifications` | Delivery area | paused callout | heading without callout | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1042 |
+| `dark-resident-settings-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-resident-settings-notifications-pair.png` | drift | T-1037 |
 | `signup-settings` | canvas · h | `1739.17` | `900` | `shots/signup-settings-pair.png` | drift | T-1037 |
 | `signup-settings` | tabs · x | `344.75` | `578.95` | `shots/signup-settings-pair.png` | drift | T-1038 |
 | `signup-settings` | tabs · w | `490.3` | `71.28` | `shots/signup-settings-pair.png` | drift | T-1038 |
@@ -6629,11 +6930,31 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `signup-settings` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/signup-settings-pair.png` | drift | T-1042 |
 | `signup-settings` | your account · y | `339.89` | `163.89` | `shots/signup-settings-pair.png` | drift | T-1042 |
 | `signup-settings` | your account · outline | `none` | `2px solid rgb(28, 91, 181)` | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | scrim · padding | `40px` | `0px` | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/signup-settings-pair.png` | drift | T-1042 |
 | `signup-settings` | Heading actions | close only | Guide and Close | `shots/signup-settings-pair.png` | drift | T-1042 |
 | `signup-settings` | Sidebar | five universal items | restricted section set for viewer | `shots/signup-settings-pair.png` | drift | T-1042 |
 | `signup-settings` | Background | populated Overview | direct route shell | `shots/signup-settings-pair.png` | drift | T-1042 |
-| `signup-settings` | Account details | editable fields | pending sign-up readouts | `shots/signup-settings-pair.png` | drift | T-1042 |
-| `signup-settings` | Deletion | absent | personal deletion action | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Backdrop blur | blur(3px) | blur(2px) | `shots/signup-settings-pair.png` | drift | T-1037 |
+| `signup-settings` | Avatar | initials beside name | absent during signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Photo action | Change photo | absent during signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Name | editable input | read-only text | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Email | boxed input | read-only text | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Email guidance | confirmation link explanation | sign-in reminder only | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Email action | Change | absent during signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Password row | label and device explanation | absent during signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Password action | Change password | absent during signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Footer | bottom bar | absent from read-only signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Footer status | Unsaved changes | no form changes possible | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Footer guidance | discard warning | absent during signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Footer cancel | Cancel | absent during signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Footer save | Save | absent during signup | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Sessions | absent | row with local and remote session explanation | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Current session | absent | Sign out | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Other sessions | absent | Sign out other devices | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Delete your account | absent | row after Sessions | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Deletion action | absent | red Delete your account button | `shots/signup-settings-pair.png` | drift | T-1042 |
+| `signup-settings` | Deletion guidance | absent | cancels signup and deletes login with 30 days to reconsider | `shots/signup-settings-pair.png` | drift | T-1042 |
 | `dark-signup-settings` | canvas · h | `1739.17` | `900` | `shots/dark-signup-settings-pair.png` | drift | T-1037 |
 | `dark-signup-settings` | tabs · x | `344.75` | `578.95` | `shots/dark-signup-settings-pair.png` | drift | T-1038 |
 | `dark-signup-settings` | tabs · w | `490.3` | `71.28` | `shots/dark-signup-settings-pair.png` | drift | T-1038 |
@@ -6654,11 +6975,31 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-signup-settings` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
 | `dark-signup-settings` | your account · y | `339.89` | `163.89` | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
 | `dark-signup-settings` | your account · outline | `none` | `2px solid rgb(169, 207, 255)` | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | scrim · padding | `40px` | `0px` | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
 | `dark-signup-settings` | Heading actions | close only | Guide and Close | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
 | `dark-signup-settings` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
 | `dark-signup-settings` | Background | populated Overview | direct route shell | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
-| `dark-signup-settings` | Account details | editable fields | pending sign-up readouts | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
-| `dark-signup-settings` | Deletion | absent | personal deletion action | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-signup-settings-pair.png` | drift | T-1037 |
+| `dark-signup-settings` | Avatar | initials beside name | absent during signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Photo action | Change photo | absent during signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Name | editable input | read-only text | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Email | boxed input | read-only text | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Email guidance | confirmation link explanation | sign-in reminder only | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Email action | Change | absent during signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Password row | label and device explanation | absent during signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Password action | Change password | absent during signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Footer | bottom bar | absent from read-only signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Footer status | Unsaved changes | no form changes possible | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Footer guidance | discard warning | absent during signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Footer cancel | Cancel | absent during signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Footer save | Save | absent during signup | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Sessions | absent | row with local and remote session explanation | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Current session | absent | Sign out | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Other sessions | absent | Sign out other devices | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Delete your account | absent | row after Sessions | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Deletion action | absent | red Delete your account button | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
+| `dark-signup-settings` | Deletion guidance | absent | cancels signup and deletes login with 30 days to reconsider | `shots/dark-signup-settings-pair.png` | drift | T-1042 |
 | `signup-settings-account` | canvas · h | `1739.17` | `900` | `shots/signup-settings-account-pair.png` | drift | T-1037 |
 | `signup-settings-account` | tabs · x | `344.75` | `578.95` | `shots/signup-settings-account-pair.png` | drift | T-1038 |
 | `signup-settings-account` | tabs · w | `490.3` | `71.28` | `shots/signup-settings-account-pair.png` | drift | T-1038 |
@@ -6677,11 +7018,31 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `signup-settings-account` | subtitle · color | `rgb(77, 83, 97)` | `rgb(102, 108, 120)` | `shots/signup-settings-account-pair.png` | drift | T-1042 |
 | `signup-settings-account` | your account · y | `339.89` | `163.89` | `shots/signup-settings-account-pair.png` | drift | T-1042 |
 | `signup-settings-account` | your account · outline | `none` | `2px solid rgb(28, 91, 181)` | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | scrim · padding | `40px` | `0px` | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/signup-settings-account-pair.png` | drift | T-1042 |
 | `signup-settings-account` | Heading actions | close only | Guide and Close | `shots/signup-settings-account-pair.png` | drift | T-1042 |
 | `signup-settings-account` | Sidebar | five universal items | restricted section set for viewer | `shots/signup-settings-account-pair.png` | drift | T-1042 |
 | `signup-settings-account` | Background | populated Overview | direct route shell | `shots/signup-settings-account-pair.png` | drift | T-1042 |
-| `signup-settings-account` | Account details | editable fields | pending sign-up readouts | `shots/signup-settings-account-pair.png` | drift | T-1042 |
-| `signup-settings-account` | Deletion | absent | personal deletion action | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/signup-settings-account-pair.png` | drift | T-1037 |
+| `signup-settings-account` | Avatar | initials beside name | absent during signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Photo action | Change photo | absent during signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Name | editable input | read-only text | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Email | boxed input | read-only text | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Email guidance | confirmation link explanation | sign-in reminder only | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Email action | Change | absent during signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Password row | label and device explanation | absent during signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Password action | Change password | absent during signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Footer | bottom bar | absent from read-only signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Footer status | Unsaved changes | no form changes possible | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Footer guidance | discard warning | absent during signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Footer cancel | Cancel | absent during signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Footer save | Save | absent during signup | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Sessions | absent | row with local and remote session explanation | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Current session | absent | Sign out | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Other sessions | absent | Sign out other devices | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Delete your account | absent | row after Sessions | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Deletion action | absent | red Delete your account button | `shots/signup-settings-account-pair.png` | drift | T-1042 |
+| `signup-settings-account` | Deletion guidance | absent | cancels signup and deletes login with 30 days to reconsider | `shots/signup-settings-account-pair.png` | drift | T-1042 |
 | `dark-signup-settings-account` | canvas · h | `1739.17` | `900` | `shots/dark-signup-settings-account-pair.png` | drift | T-1037 |
 | `dark-signup-settings-account` | tabs · x | `344.75` | `578.95` | `shots/dark-signup-settings-account-pair.png` | drift | T-1038 |
 | `dark-signup-settings-account` | tabs · w | `490.3` | `71.28` | `shots/dark-signup-settings-account-pair.png` | drift | T-1038 |
@@ -6702,11 +7063,31 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-signup-settings-account` | subtitle · color | `rgb(177, 183, 194)` | `rgb(138, 145, 158)` | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
 | `dark-signup-settings-account` | your account · y | `339.89` | `163.89` | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
 | `dark-signup-settings-account` | your account · outline | `none` | `2px solid rgb(169, 207, 255)` | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | scrim · padding | `40px` | `0px` | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
 | `dark-signup-settings-account` | Heading actions | close only | Guide and Close | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
 | `dark-signup-settings-account` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
 | `dark-signup-settings-account` | Background | populated Overview | direct route shell | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
-| `dark-signup-settings-account` | Account details | editable fields | pending sign-up readouts | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
-| `dark-signup-settings-account` | Deletion | absent | personal deletion action | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-signup-settings-account-pair.png` | drift | T-1037 |
+| `dark-signup-settings-account` | Avatar | initials beside name | absent during signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Photo action | Change photo | absent during signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Name | editable input | read-only text | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Email | boxed input | read-only text | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Email guidance | confirmation link explanation | sign-in reminder only | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Email action | Change | absent during signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Password row | label and device explanation | absent during signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Password action | Change password | absent during signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Footer | bottom bar | absent from read-only signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Footer status | Unsaved changes | no form changes possible | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Footer guidance | discard warning | absent during signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Footer cancel | Cancel | absent during signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Footer save | Save | absent during signup | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Sessions | absent | row with local and remote session explanation | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Current session | absent | Sign out | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Other sessions | absent | Sign out other devices | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Delete your account | absent | row after Sessions | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Deletion action | absent | red Delete your account button | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
+| `dark-signup-settings-account` | Deletion guidance | absent | cancels signup and deletes login with 30 days to reconsider | `shots/dark-signup-settings-account-pair.png` | drift | T-1042 |
 | `control-more` | menu · h | `244.39` | `243` | `shots/control-more-pair.png` | drift | T-1037 |
 | `control-more` | person · h | `29.39` | `28` | `shots/control-more-pair.png` | drift | T-1037 |
 | `control-more` | person · line height | `17.4px` | `16px` | `shots/control-more-pair.png` | drift | T-1037 |
@@ -7135,9 +7516,12 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `renew` | save · x | `871.31` | `773.31` | `shots/renew-pair.png` | drift | T-1042 |
 | `renew` | save · y | `608.41` | `679.44` | `shots/renew-pair.png` | drift | T-1042 |
 | `renew` | save · opacity | `1` | `0.45` | `shots/renew-pair.png` | drift | T-1042 |
+| `renew` | scrim · padding | `40px` | `0px` | `shots/renew-pair.png` | drift | T-1042 |
+| `renew` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/renew-pair.png` | drift | T-1042 |
 | `renew` | Third response | Not sure | `signalValue` only permits yes and not_yet in contracts/intelligence/signals.ts | `shots/renew-pair.png` | not built yet | deferred |
 | `renew` | Row order | corporate prayer first | core group first | `shots/renew-pair.png` | drift | T-1042 |
 | `renew` | Helper | current dates in each row | not answered seed and extra selection prompt | `shots/renew-pair.png` | drift | T-1042 |
+| `renew` | Backdrop blur | blur(3px) | blur(2px) | `shots/renew-pair.png` | drift | T-1037 |
 | `dark-renew` | dialog · x | `402.5` | `492.5` | `shots/dark-renew-pair.png` | drift | T-1042 |
 | `dark-renew` | dialog · y | `233.59` | `150.56` | `shots/dark-renew-pair.png` | drift | T-1042 |
 | `dark-renew` | dialog · w | `620` | `440` | `shots/dark-renew-pair.png` | drift | T-1042 |
@@ -7227,9 +7611,12 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-renew` | save · x | `871.31` | `773.31` | `shots/dark-renew-pair.png` | drift | T-1042 |
 | `dark-renew` | save · y | `608.41` | `679.44` | `shots/dark-renew-pair.png` | drift | T-1042 |
 | `dark-renew` | save · opacity | `1` | `0.45` | `shots/dark-renew-pair.png` | drift | T-1042 |
+| `dark-renew` | scrim · padding | `40px` | `0px` | `shots/dark-renew-pair.png` | drift | T-1042 |
+| `dark-renew` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-renew-pair.png` | drift | T-1042 |
 | `dark-renew` | Third response | Not sure | `signalValue` only permits yes and not_yet in contracts/intelligence/signals.ts | `shots/dark-renew-pair.png` | not built yet | deferred |
 | `dark-renew` | Row order | corporate prayer first | core group first | `shots/dark-renew-pair.png` | drift | T-1042 |
 | `dark-renew` | Helper | current dates in each row | not answered seed and extra selection prompt | `shots/dark-renew-pair.png` | drift | T-1042 |
+| `dark-renew` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-renew-pair.png` | drift | T-1037 |
 | `attest` | dialog · x | `402.5` | `432.5` | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | dialog · y | `152.61` | `179.69` | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | dialog · w | `620` | `560` | `shots/attest-pair.png` | drift | T-1042 |
@@ -7315,12 +7702,15 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `attest` | save · x | `878.98` | `840.98` | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | save · y | `689.39` | `650.31` | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | save · opacity | `1` | `0.45` | `shots/attest-pair.png` | drift | T-1042 |
+| `attest` | scrim · padding | `40px` | `0px` | `shots/attest-pair.png` | drift | T-1042 |
+| `attest` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | Third response | Not sure | `signalValue` only permits yes and not_yet in contracts/intelligence/signals.ts | `shots/attest-pair.png` | not built yet | deferred |
 | `attest` | Response icons | each choice has a glyph | plain text radios | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | Date icon | calendar | native date input | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | Reference icon | leading icon | plain text | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | Recorded date | shown in footer | absent in initial answer | `shots/attest-pair.png` | drift | T-1042 |
 | `attest` | Heading detail | explanation | category and question | `shots/attest-pair.png` | drift | T-1042 |
+| `attest` | Backdrop blur | blur(3px) | blur(2px) | `shots/attest-pair.png` | drift | T-1037 |
 | `dark-attest` | dialog · x | `402.5` | `432.5` | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | dialog · y | `152.61` | `179.69` | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | dialog · w | `620` | `560` | `shots/dark-attest-pair.png` | drift | T-1042 |
@@ -7408,12 +7798,15 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-attest` | save · x | `878.98` | `840.98` | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | save · y | `689.39` | `650.31` | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | save · opacity | `1` | `0.45` | `shots/dark-attest-pair.png` | drift | T-1042 |
+| `dark-attest` | scrim · padding | `40px` | `0px` | `shots/dark-attest-pair.png` | drift | T-1042 |
+| `dark-attest` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | Third response | Not sure | `signalValue` only permits yes and not_yet in contracts/intelligence/signals.ts | `shots/dark-attest-pair.png` | not built yet | deferred |
 | `dark-attest` | Response icons | each choice has a glyph | plain text radios | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | Date icon | calendar | native date input | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | Reference icon | leading icon | plain text | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | Recorded date | shown in footer | absent in initial answer | `shots/dark-attest-pair.png` | drift | T-1042 |
 | `dark-attest` | Heading detail | explanation | category and question | `shots/dark-attest-pair.png` | drift | T-1042 |
+| `dark-attest` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-attest-pair.png` | drift | T-1037 |
 | `attest-yes` | dialog · x | `402.5` | `432.5` | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | dialog · y | `152.61` | `179.69` | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | dialog · w | `620` | `560` | `shots/attest-yes-pair.png` | drift | T-1042 |
@@ -7495,12 +7888,15 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `attest-yes` | cancel · background color | `rgba(0, 0, 0, 0)` | `rgb(237, 240, 244)` | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | save · x | `878.98` | `840.98` | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | save · y | `689.39` | `650.31` | `shots/attest-yes-pair.png` | drift | T-1042 |
+| `attest-yes` | scrim · padding | `40px` | `0px` | `shots/attest-yes-pair.png` | drift | T-1042 |
+| `attest-yes` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | Third response | Not sure | `signalValue` only permits yes and not_yet in contracts/intelligence/signals.ts | `shots/attest-yes-pair.png` | not built yet | deferred |
 | `attest-yes` | Response icons | each choice has a glyph | plain text radios | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | Date icon | calendar | native date input | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | Reference icon | leading icon | plain text | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | Recorded date | shown in footer | absent in initial answer | `shots/attest-yes-pair.png` | drift | T-1042 |
 | `attest-yes` | Heading detail | explanation | category and question | `shots/attest-yes-pair.png` | drift | T-1042 |
+| `attest-yes` | Backdrop blur | blur(3px) | blur(2px) | `shots/attest-yes-pair.png` | drift | T-1037 |
 | `dark-attest-yes` | dialog · x | `402.5` | `432.5` | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | dialog · y | `152.61` | `179.69` | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | dialog · w | `620` | `560` | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
@@ -7584,12 +7980,15 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-attest-yes` | cancel · background color | `rgba(0, 0, 0, 0)` | `rgb(33, 38, 45)` | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | save · x | `878.98` | `840.98` | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | save · y | `689.39` | `650.31` | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
+| `dark-attest-yes` | scrim · padding | `40px` | `0px` | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
+| `dark-attest-yes` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | Third response | Not sure | `signalValue` only permits yes and not_yet in contracts/intelligence/signals.ts | `shots/dark-attest-yes-pair.png` | not built yet | deferred |
 | `dark-attest-yes` | Response icons | each choice has a glyph | plain text radios | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | Date icon | calendar | native date input | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | Reference icon | leading icon | plain text | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | Recorded date | shown in footer | absent in initial answer | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
 | `dark-attest-yes` | Heading detail | explanation | category and question | `shots/dark-attest-yes-pair.png` | drift | T-1042 |
+| `dark-attest-yes` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-attest-yes-pair.png` | drift | T-1037 |
 | `church-dirty` | canvas · w | `1425` | `1440` | `shots/church-dirty-pair.png` | drift | T-1037 |
 | `church-dirty` | canvas · h | `1739.17` | `900` | `shots/church-dirty-pair.png` | drift | T-1037 |
 | `church-dirty` | top · w | `1425` | `1440` | `shots/church-dirty-pair.png` | drift | T-1038 |
@@ -7707,6 +8106,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `church-dirty` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/bottom-church.png` | drift | T-1042 |
 | `church-dirty` | Danger zone | absent | owner deletion action at bottom | `shots/bottom-church.png` | drift | T-1042 |
 | `church-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/church-dirty-pair.png` | drift | T-1042 |
+| `church-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/church-dirty-pair.png` | drift | T-1037 |
 | `dark-church-dirty` | canvas · w | `1425` | `1440` | `shots/dark-church-dirty-pair.png` | drift | T-1037 |
 | `dark-church-dirty` | canvas · h | `1739.17` | `900` | `shots/dark-church-dirty-pair.png` | drift | T-1037 |
 | `dark-church-dirty` | top · w | `1425` | `1440` | `shots/dark-church-dirty-pair.png` | drift | T-1038 |
@@ -7830,6 +8230,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-church-dirty` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-church-dirty` | Danger zone | absent | owner deletion action at bottom | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-church-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/dark-church-dirty-pair.png` | drift | T-1042 |
+| `dark-church-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-church-dirty-pair.png` | drift | T-1037 |
 | `account-dirty` | canvas · w | `1425` | `1440` | `shots/account-dirty-pair.png` | drift | T-1037 |
 | `account-dirty` | canvas · h | `1739.17` | `900` | `shots/account-dirty-pair.png` | drift | T-1037 |
 | `account-dirty` | top · w | `1425` | `1440` | `shots/account-dirty-pair.png` | drift | T-1038 |
@@ -7931,6 +8332,19 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/account-dirty-pair.png` | drift | T-1042 |
 | `account-dirty` | save · x | `1143.2` | `1150.69` | `shots/account-dirty-pair.png` | drift | T-1042 |
 | `account-dirty` | save · w | `69.3` | `69.31` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | photo action · x | `1090.12` | `792` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | photo action · y | `238.98` | `216.19` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | photo action · w | `110.38` | `88.64` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · x | `708.5` | `716` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · y | `324.98` | `423.86` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · w | `409.33` | `221.41` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · h | `44` | `20.3` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · gap | `10px` | `0px` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | email value · font weight | `400` | `500` | `shots/account-dirty-pair.png` | drift | T-1042 |
 | `account-dirty` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/account-dirty-pair.png` | drift | T-1038 |
 | `account-dirty` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/account-dirty-pair.png` | drift | T-1038 |
 | `account-dirty` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/account-dirty-pair.png` | drift | T-1038 |
@@ -7941,13 +8355,25 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `account-dirty` | Secondary header action | none | Guide beside close | `shots/account-dirty-pair.png` | drift | T-1042 |
 | `account-dirty` | Dismiss icon | font cross | SVG cross | `shots/account-dirty-pair.png` | drift | T-1042 |
 | `account-dirty` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/account-dirty-pair.png` | drift | T-1042 |
-| `account-dirty` | Profile arrangement | photo and name share a line | two separate rows | `shots/account-dirty-pair.png` | drift | T-1042 |
-| `account-dirty` | Avatar action | Change photo | Add photo with format guidance | `shots/account-dirty-pair.png` | drift | T-1042 |
-| `account-dirty` | Email value | boxed field | plain text | `shots/account-dirty-pair.png` | drift | T-1042 |
-| `account-dirty` | Time zone | absent | personal zone row | `shots/account-dirty-pair.png` | drift | T-1042 |
-| `account-dirty` | Sessions | absent | sign out controls | `shots/account-dirty-pair.png` | drift | T-1042 |
-| `account-dirty` | Wiki | absent | default source control below fold | `shots/bottom-account.png` | drift | T-1042 |
 | `account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/account-dirty-pair.png` | drift | T-1037 |
+| `account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Photo action | Change photo | Add photo | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Photo size limit | none | 3 MB below button | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Email value | boxed input | plain text | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Personal time zone | absent | own row below Password | `shots/account-dirty-pair.png` | drift | T-1042 |
+| `account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
+| `account-dirty` | Current session | absent | Sign out | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
+| `account-dirty` | Other sessions | absent | Sign out other devices | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
+| `account-dirty` | Delete your account | absent | row after Sessions | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
+| `account-dirty` | Ownership guidance | absent | another Owner needed first, support instructions in place of a button | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
+| `account-dirty` | Wiki | absent | section below deletion | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
+| `account-dirty` | Default source | absent | source selector | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
+| `account-dirty` | Source guidance | absent | explanation beside selector | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
+| `account-dirty` | Source save | absent | separate Save below selector | `shots/owner-account-lower-dirty.png` | drift | T-1042 |
 | `dark-account-dirty` | canvas · w | `1425` | `1440` | `shots/dark-account-dirty-pair.png` | drift | T-1037 |
 | `dark-account-dirty` | canvas · h | `1739.17` | `900` | `shots/dark-account-dirty-pair.png` | drift | T-1037 |
 | `dark-account-dirty` | top · w | `1425` | `1440` | `shots/dark-account-dirty-pair.png` | drift | T-1038 |
@@ -8056,6 +8482,19 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
 | `dark-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
 | `dark-account-dirty` | save · w | `69.3` | `69.31` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | photo action · x | `1090.12` | `792` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · x | `708.5` | `716` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · y | `324.98` | `423.86` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · w | `409.33` | `221.41` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · h | `44` | `20.3` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · gap | `10px` | `0px` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | email value · font weight | `400` | `500` | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
 | `dark-account-dirty` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-account-dirty-pair.png` | drift | T-1038 |
 | `dark-account-dirty` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-account-dirty-pair.png` | drift | T-1038 |
 | `dark-account-dirty` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-account-dirty-pair.png` | drift | T-1038 |
@@ -8066,13 +8505,25 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-account-dirty` | Secondary header action | none | Guide beside close | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
 | `dark-account-dirty` | Dismiss icon | font cross | SVG cross | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
 | `dark-account-dirty` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
-| `dark-account-dirty` | Profile arrangement | photo and name share a line | two separate rows | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
-| `dark-account-dirty` | Avatar action | Change photo | Add photo with format guidance | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
-| `dark-account-dirty` | Email value | boxed field | plain text | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
-| `dark-account-dirty` | Time zone | absent | personal zone row | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
-| `dark-account-dirty` | Sessions | absent | sign out controls | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
-| `dark-account-dirty` | Wiki | absent | default source control below fold | `shots/dark-bottom-account.png` | drift | T-1042 |
 | `dark-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-account-dirty-pair.png` | drift | T-1037 |
+| `dark-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Photo action | Change photo | Add photo | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Photo size limit | none | 3 MB below button | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Email value | boxed input | plain text | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Personal time zone | absent | own row below Password | `shots/dark-account-dirty-pair.png` | drift | T-1042 |
+| `dark-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
+| `dark-account-dirty` | Current session | absent | Sign out | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
+| `dark-account-dirty` | Other sessions | absent | Sign out other devices | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
+| `dark-account-dirty` | Delete your account | absent | row after Sessions | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
+| `dark-account-dirty` | Ownership guidance | absent | another Owner needed first, support instructions in place of a button | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
+| `dark-account-dirty` | Wiki | absent | section below deletion | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
+| `dark-account-dirty` | Default source | absent | source selector | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
+| `dark-account-dirty` | Source guidance | absent | explanation beside selector | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
+| `dark-account-dirty` | Source save | absent | separate Save below selector | `shots/dark-owner-account-lower-dirty.png` | drift | T-1042 |
 | `entry-church-dirty` | canvas · w | `1425` | `1440` | `shots/entry-church-dirty-pair.png` | drift | T-1037 |
 | `entry-church-dirty` | canvas · h | `1739.17` | `2751.02` | `shots/entry-church-dirty-pair.png` | drift | T-1037 |
 | `entry-church-dirty` | top · w | `1425` | `1440` | `shots/entry-church-dirty-pair.png` | drift | T-1038 |
@@ -8190,6 +8641,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-church-dirty` | Danger zone | absent | owner deletion action at bottom | `shots/bottom-church.png` | drift | T-1042 |
 | `entry-church-dirty` | Backdrop | live populated dashboard | seeded first-week checklist remains visible | `shots/entry-church-dirty-pair.png` | drift | T-1042 |
 | `entry-church-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/entry-church-dirty-pair.png` | drift | T-1042 |
+| `entry-church-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/entry-church-dirty-pair.png` | drift | T-1037 |
 | `dark-entry-church-dirty` | canvas · w | `1425` | `1440` | `shots/dark-entry-church-dirty-pair.png` | drift | T-1037 |
 | `dark-entry-church-dirty` | canvas · h | `1739.17` | `2751.02` | `shots/dark-entry-church-dirty-pair.png` | drift | T-1037 |
 | `dark-entry-church-dirty` | top · w | `1425` | `1440` | `shots/dark-entry-church-dirty-pair.png` | drift | T-1038 |
@@ -8313,6 +8765,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-church-dirty` | Danger zone | absent | owner deletion action at bottom | `shots/dark-bottom-church.png` | drift | T-1042 |
 | `dark-entry-church-dirty` | Backdrop | live populated dashboard | seeded first-week checklist remains visible | `shots/dark-entry-church-dirty-pair.png` | drift | T-1042 |
 | `dark-entry-church-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/dark-entry-church-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-church-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-entry-church-dirty-pair.png` | drift | T-1037 |
 | `entry-account-dirty` | canvas · w | `1425` | `1440` | `shots/entry-account-dirty-pair.png` | drift | T-1037 |
 | `entry-account-dirty` | canvas · h | `1739.17` | `2751.02` | `shots/entry-account-dirty-pair.png` | drift | T-1037 |
 | `entry-account-dirty` | top · w | `1425` | `1440` | `shots/entry-account-dirty-pair.png` | drift | T-1038 |
@@ -8414,6 +8867,19 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
 | `entry-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
 | `entry-account-dirty` | save · w | `69.3` | `69.31` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | photo action · x | `1090.12` | `792` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · x | `708.5` | `716` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · y | `324.98` | `423.86` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · w | `409.33` | `221.41` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · h | `44` | `20.3` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · gap | `10px` | `0px` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | email value · font weight | `400` | `500` | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
 | `entry-account-dirty` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/entry-account-dirty-pair.png` | drift | T-1038 |
 | `entry-account-dirty` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/entry-account-dirty-pair.png` | drift | T-1038 |
 | `entry-account-dirty` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/entry-account-dirty-pair.png` | drift | T-1038 |
@@ -8423,13 +8889,25 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `entry-account-dirty` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
 | `entry-account-dirty` | Secondary header action | none | Guide beside close | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
 | `entry-account-dirty` | Dismiss icon | font cross | SVG cross | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
-| `entry-account-dirty` | Profile arrangement | photo and name share a line | two separate rows | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
-| `entry-account-dirty` | Avatar action | Change photo | Add photo with format guidance | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
-| `entry-account-dirty` | Email value | boxed field | plain text | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
-| `entry-account-dirty` | Time zone | absent | personal zone row | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
-| `entry-account-dirty` | Sessions | absent | sign out controls | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
-| `entry-account-dirty` | Wiki | absent | default source control below fold | `shots/bottom-account.png` | drift | T-1042 |
 | `entry-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/entry-account-dirty-pair.png` | drift | T-1037 |
+| `entry-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Photo action | Change photo | Add photo | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Photo size limit | none | 3 MB below button | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Email value | boxed input | plain text | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Personal time zone | absent | own row below Password | `shots/entry-account-dirty-pair.png` | drift | T-1042 |
+| `entry-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
+| `entry-account-dirty` | Current session | absent | Sign out | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
+| `entry-account-dirty` | Other sessions | absent | Sign out other devices | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
+| `entry-account-dirty` | Delete your account | absent | row after Sessions | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
+| `entry-account-dirty` | Ownership guidance | absent | another Owner needed first, support instructions in place of a button | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
+| `entry-account-dirty` | Wiki | absent | section below deletion | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
+| `entry-account-dirty` | Default source | absent | source selector | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
+| `entry-account-dirty` | Source guidance | absent | explanation beside selector | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
+| `entry-account-dirty` | Source save | absent | separate Save below selector | `shots/entry-account-lower-dirty.png` | drift | T-1042 |
 | `dark-entry-account-dirty` | canvas · w | `1425` | `1440` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1037 |
 | `dark-entry-account-dirty` | canvas · h | `1739.17` | `2751.02` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1037 |
 | `dark-entry-account-dirty` | top · w | `1425` | `1440` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1038 |
@@ -8538,6 +9016,19 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
 | `dark-entry-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
 | `dark-entry-account-dirty` | save · w | `69.3` | `69.31` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | photo action · x | `1090.12` | `792` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · x | `708.5` | `716` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · y | `324.98` | `423.86` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · w | `409.33` | `221.41` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · h | `44` | `20.3` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · gap | `10px` | `0px` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | email value · font weight | `400` | `500` | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
 | `dark-entry-account-dirty` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-entry-account-dirty-pair.png` | drift | T-1038 |
 | `dark-entry-account-dirty` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-entry-account-dirty-pair.png` | drift | T-1038 |
 | `dark-entry-account-dirty` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-entry-account-dirty-pair.png` | drift | T-1038 |
@@ -8547,13 +9038,25 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-entry-account-dirty` | Sidebar before account | Sharing directly above | Wiki sources inserted | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
 | `dark-entry-account-dirty` | Secondary header action | none | Guide beside close | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
 | `dark-entry-account-dirty` | Dismiss icon | font cross | SVG cross | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
-| `dark-entry-account-dirty` | Profile arrangement | photo and name share a line | two separate rows | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
-| `dark-entry-account-dirty` | Avatar action | Change photo | Add photo with format guidance | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
-| `dark-entry-account-dirty` | Email value | boxed field | plain text | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
-| `dark-entry-account-dirty` | Time zone | absent | personal zone row | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
-| `dark-entry-account-dirty` | Sessions | absent | sign out controls | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
-| `dark-entry-account-dirty` | Wiki | absent | default source control below fold | `shots/dark-bottom-account.png` | drift | T-1042 |
 | `dark-entry-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-entry-account-dirty-pair.png` | drift | T-1037 |
+| `dark-entry-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Photo action | Change photo | Add photo | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Photo size limit | none | 3 MB below button | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Email value | boxed input | plain text | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Personal time zone | absent | own row below Password | `shots/dark-entry-account-dirty-pair.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Current session | absent | Sign out | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Other sessions | absent | Sign out other devices | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Delete your account | absent | row after Sessions | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Ownership guidance | absent | another Owner needed first, support instructions in place of a button | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Wiki | absent | section below deletion | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Default source | absent | source selector | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Source guidance | absent | explanation beside selector | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
+| `dark-entry-account-dirty` | Source save | absent | separate Save below selector | `shots/dark-entry-account-lower-dirty.png` | drift | T-1042 |
 | `admin-church-dirty` | canvas · w | `1425` | `1440` | `shots/admin-church-dirty-pair.png` | drift | T-1037 |
 | `admin-church-dirty` | canvas · h | `1739.17` | `900` | `shots/admin-church-dirty-pair.png` | drift | T-1037 |
 | `admin-church-dirty` | top · w | `1425` | `1440` | `shots/admin-church-dirty-pair.png` | drift | T-1038 |
@@ -8670,6 +9173,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `admin-church-dirty` | Warning threshold | absent | extra numeric input | `shots/admin-church-bottom.png` | drift | T-1042 |
 | `admin-church-dirty` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/admin-church-bottom.png` | drift | T-1042 |
 | `admin-church-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/admin-church-dirty-pair.png` | drift | T-1042 |
+| `admin-church-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/admin-church-dirty-pair.png` | drift | T-1037 |
 | `dark-admin-church-dirty` | canvas · w | `1425` | `1440` | `shots/dark-admin-church-dirty-pair.png` | drift | T-1037 |
 | `dark-admin-church-dirty` | canvas · h | `1739.17` | `900` | `shots/dark-admin-church-dirty-pair.png` | drift | T-1037 |
 | `dark-admin-church-dirty` | top · w | `1425` | `1440` | `shots/dark-admin-church-dirty-pair.png` | drift | T-1038 |
@@ -8792,6 +9296,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-admin-church-dirty` | Warning threshold | absent | extra numeric input | `shots/dark-admin-church-bottom.png` | drift | T-1042 |
 | `dark-admin-church-dirty` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls below fold | `shots/dark-admin-church-bottom.png` | drift | T-1042 |
 | `dark-admin-church-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/dark-admin-church-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-church-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-admin-church-dirty-pair.png` | drift | T-1037 |
 | `admin-account-dirty` | canvas · w | `1425` | `1440` | `shots/admin-account-dirty-pair.png` | drift | T-1037 |
 | `admin-account-dirty` | canvas · h | `1739.17` | `900` | `shots/admin-account-dirty-pair.png` | drift | T-1037 |
 | `admin-account-dirty` | top · w | `1425` | `1440` | `shots/admin-account-dirty-pair.png` | drift | T-1038 |
@@ -8893,6 +9398,19 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `admin-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
 | `admin-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
 | `admin-account-dirty` | save · w | `69.3` | `69.31` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | photo action · x | `1090.12` | `792` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · x | `708.5` | `716` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · y | `324.98` | `423.86` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · w | `409.33` | `221.8` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · h | `44` | `20.3` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · gap | `10px` | `0px` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | email value · font weight | `400` | `500` | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
 | `admin-account-dirty` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/admin-account-dirty-pair.png` | drift | T-1038 |
 | `admin-account-dirty` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/admin-account-dirty-pair.png` | drift | T-1038 |
 | `admin-account-dirty` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/admin-account-dirty-pair.png` | drift | T-1038 |
@@ -8903,14 +9421,27 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `admin-account-dirty` | Secondary header action | none | Guide beside close | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
 | `admin-account-dirty` | Dismiss icon | font cross | SVG cross | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
 | `admin-account-dirty` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
-| `admin-account-dirty` | Profile arrangement | photo and name share a line | two separate rows | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
-| `admin-account-dirty` | Avatar action | Change photo | Add photo with format guidance | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
-| `admin-account-dirty` | Email value | boxed field | plain text | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
-| `admin-account-dirty` | Time zone | absent | personal zone row | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
-| `admin-account-dirty` | Sessions | absent | sign out controls | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
-| `admin-account-dirty` | Wiki | absent | default source control below fold | `shots/bottom-account.png` | drift | T-1042 |
 | `admin-account-dirty` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
 | `admin-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/admin-account-dirty-pair.png` | drift | T-1037 |
+| `admin-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Photo action | Change photo | Add photo | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Photo size limit | none | 3 MB below button | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Email value | boxed input | plain text | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Personal time zone | absent | own row below Password | `shots/admin-account-dirty-pair.png` | drift | T-1042 |
+| `admin-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Current session | absent | Sign out | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Other sessions | absent | Sign out other devices | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Delete your account | absent | row after Sessions | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Deletion action | absent | red Delete your account button | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Wiki | absent | section below deletion | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Default source | absent | source selector | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Source guidance | absent | explanation beside selector | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
+| `admin-account-dirty` | Source save | absent | separate Save below selector | `shots/admin-account-lower-dirty.png` | drift | T-1042 |
 | `dark-admin-account-dirty` | canvas · w | `1425` | `1440` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1037 |
 | `dark-admin-account-dirty` | canvas · h | `1739.17` | `900` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1037 |
 | `dark-admin-account-dirty` | top · w | `1425` | `1440` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1038 |
@@ -9019,6 +9550,19 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-admin-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
 | `dark-admin-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
 | `dark-admin-account-dirty` | save · w | `69.3` | `69.31` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | photo action · x | `1090.12` | `792` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · x | `708.5` | `716` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · y | `324.98` | `423.86` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · w | `409.33` | `221.8` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · h | `44` | `20.3` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · gap | `10px` | `0px` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | email value · font weight | `400` | `500` | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
 | `dark-admin-account-dirty` | Top tab sequence | Meetings then Tasks | Messages inserted after Meetings | `shots/dark-admin-account-dirty-pair.png` | drift | T-1038 |
 | `dark-admin-account-dirty` | Utility search | magnifier before bell | no magnifier for this viewer | `shots/dark-admin-account-dirty-pair.png` | drift | T-1038 |
 | `dark-admin-account-dirty` | Left group order | Intelligence before Launch | Launch before Intelligence | `shots/dark-admin-account-dirty-pair.png` | drift | T-1038 |
@@ -9029,14 +9573,27 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-admin-account-dirty` | Secondary header action | none | Guide beside close | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
 | `dark-admin-account-dirty` | Dismiss icon | font cross | SVG cross | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
 | `dark-admin-account-dirty` | Backdrop content | Overview cards behind scrim | direct route leaves blank workspace | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
-| `dark-admin-account-dirty` | Profile arrangement | photo and name share a line | two separate rows | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
-| `dark-admin-account-dirty` | Avatar action | Change photo | Add photo with format guidance | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
-| `dark-admin-account-dirty` | Email value | boxed field | plain text | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
-| `dark-admin-account-dirty` | Time zone | absent | personal zone row | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
-| `dark-admin-account-dirty` | Sessions | absent | sign out controls | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
-| `dark-admin-account-dirty` | Wiki | absent | default source control below fold | `shots/dark-bottom-account.png` | drift | T-1042 |
 | `dark-admin-account-dirty` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
 | `dark-admin-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-admin-account-dirty-pair.png` | drift | T-1037 |
+| `dark-admin-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Photo action | Change photo | Add photo | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Photo size limit | none | 3 MB below button | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Email value | boxed input | plain text | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Personal time zone | absent | own row below Password | `shots/dark-admin-account-dirty-pair.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Current session | absent | Sign out | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Other sessions | absent | Sign out other devices | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Delete your account | absent | row after Sessions | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Deletion action | absent | red Delete your account button | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Wiki | absent | section below deletion | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Default source | absent | source selector | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Source guidance | absent | explanation beside selector | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
+| `dark-admin-account-dirty` | Source save | absent | separate Save below selector | `shots/dark-admin-account-lower-dirty.png` | drift | T-1042 |
 | `network-account-dirty` | canvas · w | `1425` | `1440` | `shots/network-account-dirty-pair.png` | drift | T-1037 |
 | `network-account-dirty` | canvas · h | `1739.17` | `900` | `shots/network-account-dirty-pair.png` | drift | T-1037 |
 | `network-account-dirty` | top · w | `1425` | `1440` | `shots/network-account-dirty-pair.png` | drift | T-1038 |
@@ -9099,14 +9656,42 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `network-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
 | `network-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
 | `network-account-dirty` | save · w | `69.3` | `69.31` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | scrim · w | `1425` | `1440` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | scrim · padding | `40px` | `0px` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | photo action · x | `1090.12` | `792` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · x | `708.5` | `716` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · y | `324.98` | `423.86` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · w | `409.33` | `283.11` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · h | `44` | `20.3` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · gap | `10px` | `0px` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | email value · font weight | `400` | `500` | `shots/network-account-dirty-pair.png` | drift | T-1042 |
 | `network-account-dirty` | Heading actions | close only | Guide and Close | `shots/network-account-dirty-pair.png` | drift | T-1042 |
 | `network-account-dirty` | Sidebar | five universal items | restricted section set for viewer | `shots/network-account-dirty-pair.png` | drift | T-1042 |
 | `network-account-dirty` | Background | populated Overview | direct route shell | `shots/network-account-dirty-pair.png` | drift | T-1042 |
-| `network-account-dirty` | Profile | combined photo and name | separate rows | `shots/network-account-dirty-pair.png` | drift | T-1042 |
-| `network-account-dirty` | Personal time zone | absent | change control | `shots/network-account-dirty-pair.png` | drift | T-1042 |
-| `network-account-dirty` | Session actions | absent | sign-out choices | `shots/network-account-dirty-pair.png` | drift | T-1042 |
 | `network-account-dirty` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/network-account-dirty-pair.png` | drift | T-1042 |
 | `network-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/network-account-dirty-pair.png` | drift | T-1037 |
+| `network-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Photo action | Change photo | Add photo | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Photo size limit | none | 3 MB below button | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Email value | boxed input | plain text | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Personal time zone | absent | own row below Password | `shots/network-account-dirty-pair.png` | drift | T-1042 |
+| `network-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/network-account-lower-dirty.png` | drift | T-1042 |
+| `network-account-dirty` | Current session | absent | Sign out | `shots/network-account-lower-dirty.png` | drift | T-1042 |
+| `network-account-dirty` | Other sessions | absent | Sign out other devices | `shots/network-account-lower-dirty.png` | drift | T-1042 |
+| `network-account-dirty` | Delete your account | absent | row after Sessions | `shots/network-account-lower-dirty.png` | drift | T-1042 |
+| `network-account-dirty` | Deletion action | absent | red Delete your account button | `shots/network-account-lower-dirty.png` | drift | T-1042 |
+| `network-account-dirty` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/network-account-lower-dirty.png` | drift | T-1042 |
 | `dark-network-account-dirty` | canvas · w | `1425` | `1440` | `shots/dark-network-account-dirty-pair.png` | drift | T-1037 |
 | `dark-network-account-dirty` | canvas · h | `1739.17` | `900` | `shots/dark-network-account-dirty-pair.png` | drift | T-1037 |
 | `dark-network-account-dirty` | top · w | `1425` | `1440` | `shots/dark-network-account-dirty-pair.png` | drift | T-1038 |
@@ -9175,14 +9760,42 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-network-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
 | `dark-network-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
 | `dark-network-account-dirty` | save · w | `69.3` | `69.31` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | scrim · w | `1425` | `1440` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | scrim · padding | `40px` | `0px` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | photo action · x | `1090.12` | `792` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · x | `708.5` | `716` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · y | `324.98` | `423.86` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · w | `409.33` | `283.11` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · h | `44` | `20.3` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · gap | `10px` | `0px` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | email value · font weight | `400` | `500` | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
 | `dark-network-account-dirty` | Heading actions | close only | Guide and Close | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
 | `dark-network-account-dirty` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
 | `dark-network-account-dirty` | Background | populated Overview | direct route shell | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
-| `dark-network-account-dirty` | Profile | combined photo and name | separate rows | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
-| `dark-network-account-dirty` | Personal time zone | absent | change control | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
-| `dark-network-account-dirty` | Session actions | absent | sign-out choices | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
 | `dark-network-account-dirty` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
 | `dark-network-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-network-account-dirty-pair.png` | drift | T-1037 |
+| `dark-network-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Photo action | Change photo | Add photo | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Photo size limit | none | 3 MB below button | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Email value | boxed input | plain text | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Personal time zone | absent | own row below Password | `shots/dark-network-account-dirty-pair.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/dark-network-account-lower-dirty.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Current session | absent | Sign out | `shots/dark-network-account-lower-dirty.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Other sessions | absent | Sign out other devices | `shots/dark-network-account-lower-dirty.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Delete your account | absent | row after Sessions | `shots/dark-network-account-lower-dirty.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Deletion action | absent | red Delete your account button | `shots/dark-network-account-lower-dirty.png` | drift | T-1042 |
+| `dark-network-account-dirty` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/dark-network-account-lower-dirty.png` | drift | T-1042 |
 | `resident-account-dirty` | canvas · w | `1425` | `1440` | `shots/resident-account-dirty-pair.png` | drift | T-1037 |
 | `resident-account-dirty` | canvas · h | `1739.17` | `900` | `shots/resident-account-dirty-pair.png` | drift | T-1037 |
 | `resident-account-dirty` | top · w | `1425` | `1440` | `shots/resident-account-dirty-pair.png` | drift | T-1038 |
@@ -9245,14 +9858,42 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `resident-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
 | `resident-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
 | `resident-account-dirty` | save · w | `69.3` | `69.31` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | scrim · w | `1425` | `1440` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | scrim · padding | `40px` | `0px` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | photo action · x | `1090.12` | `792` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · x | `708.5` | `716` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · y | `324.98` | `423.86` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · w | `409.33` | `235.47` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · h | `44` | `20.3` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · gap | `10px` | `0px` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · background color | `rgb(255, 255, 255)` | `rgba(0, 0, 0, 0)` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · box shadow | `rgba(22, 30, 46, 0.13) 0px 0px 0px 1px` | `none` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | email value · font weight | `400` | `500` | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
 | `resident-account-dirty` | Heading actions | close only | Guide and Close | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
 | `resident-account-dirty` | Sidebar | five universal items | restricted section set for viewer | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
 | `resident-account-dirty` | Background | populated Overview | direct route shell | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
-| `resident-account-dirty` | Profile | combined photo and name | separate rows | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
-| `resident-account-dirty` | Personal time zone | absent | change control | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
-| `resident-account-dirty` | Session actions | absent | sign-out choices | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
 | `resident-account-dirty` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
 | `resident-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/resident-account-dirty-pair.png` | drift | T-1037 |
+| `resident-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Photo action | Change photo | Add photo | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Photo size limit | none | 3 MB below button | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Email value | boxed input | plain text | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Personal time zone | absent | own row below Password | `shots/resident-account-dirty-pair.png` | drift | T-1042 |
+| `resident-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/resident-account-lower-dirty.png` | drift | T-1042 |
+| `resident-account-dirty` | Current session | absent | Sign out | `shots/resident-account-lower-dirty.png` | drift | T-1042 |
+| `resident-account-dirty` | Other sessions | absent | Sign out other devices | `shots/resident-account-lower-dirty.png` | drift | T-1042 |
+| `resident-account-dirty` | Delete your account | absent | row after Sessions | `shots/resident-account-lower-dirty.png` | drift | T-1042 |
+| `resident-account-dirty` | Deletion action | absent | red Delete your account button | `shots/resident-account-lower-dirty.png` | drift | T-1042 |
+| `resident-account-dirty` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/resident-account-lower-dirty.png` | drift | T-1042 |
 | `dark-resident-account-dirty` | canvas · w | `1425` | `1440` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1037 |
 | `dark-resident-account-dirty` | canvas · h | `1739.17` | `900` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1037 |
 | `dark-resident-account-dirty` | top · w | `1425` | `1440` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1038 |
@@ -9321,14 +9962,42 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-resident-account-dirty` | cancel · x | `1064.2` | `1071.69` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
 | `dark-resident-account-dirty` | save · x | `1143.2` | `1150.69` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
 | `dark-resident-account-dirty` | save · w | `69.3` | `69.31` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | scrim · w | `1425` | `1440` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | scrim · padding | `40px` | `0px` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | photo action · x | `1090.12` | `792` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | photo action · y | `238.98` | `216.19` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | photo action · w | `110.38` | `88.64` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | photo action · line height | `18.85px` | `18.5714px` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · x | `708.5` | `716` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · y | `324.98` | `423.86` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · w | `409.33` | `235.47` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · h | `44` | `20.3` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · padding | `0px 14px` | `0px` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · gap | `10px` | `0px` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · background color | `rgb(28, 32, 38)` | `rgba(0, 0, 0, 0)` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · box shadow | `rgba(255, 255, 255, 0.13) 0px 0px 0px 1px` | `none` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | email value · font weight | `400` | `500` | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
 | `dark-resident-account-dirty` | Heading actions | close only | Guide and Close | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
 | `dark-resident-account-dirty` | Sidebar | five universal items | restricted section set for viewer | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
 | `dark-resident-account-dirty` | Background | populated Overview | direct route shell | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
-| `dark-resident-account-dirty` | Profile | combined photo and name | separate rows | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
-| `dark-resident-account-dirty` | Personal time zone | absent | change control | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
-| `dark-resident-account-dirty` | Session actions | absent | sign-out choices | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
 | `dark-resident-account-dirty` | Zone state | no personal time row | no zone chosen, prompt beside button | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
 | `dark-resident-account-dirty` | Section status | active link without trailing status | unsaved marker inside active sidebar link | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-resident-account-dirty-pair.png` | drift | T-1037 |
+| `dark-resident-account-dirty` | Profile arrangement | photo and name share one line | separate rows | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Photo guidance | none | visibility explanation under Photo | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Photo action | Change photo | Add photo | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Photo formats | none | JPG, PNG or WebP below button | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Photo size limit | none | 3 MB below button | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Email value | boxed input | plain text | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Email guidance | confirmation link explanation | sign-in reminder precedes explanation | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Personal time zone | absent | own row below Password | `shots/dark-resident-account-dirty-pair.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Sessions | absent | row with local and remote session explanation | `shots/dark-resident-account-lower-dirty.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Current session | absent | Sign out | `shots/dark-resident-account-lower-dirty.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Other sessions | absent | Sign out other devices | `shots/dark-resident-account-lower-dirty.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Delete your account | absent | row after Sessions | `shots/dark-resident-account-lower-dirty.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Deletion action | absent | red Delete your account button | `shots/dark-resident-account-lower-dirty.png` | drift | T-1042 |
+| `dark-resident-account-dirty` | Deletion guidance | absent | login only, 30 days to reconsider | `shots/dark-resident-account-lower-dirty.png` | drift | T-1042 |
 | `owner-church-bottom` | inactive row · x | `464.5` | `472` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
 | `owner-church-bottom` | inactive row · y | `521.36` | `147.95` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
 | `owner-church-bottom` | inactive row · h | `98.98` | `117.83` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
@@ -9359,9 +10028,13 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `owner-church-bottom` | delivery time · x | `708.5` | `716` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
 | `owner-church-bottom` | delivery time · y | `639.34` | `394.78` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
 | `owner-church-bottom` | delivery time · w | `160` | `492` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
+| `owner-church-bottom` | scrim · w | `1425` | `1440` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
+| `owner-church-bottom` | scrim · padding | `40px` | `0px` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
+| `owner-church-bottom` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
 | `owner-church-bottom` | Inactive threshold | four segmented choices | numeric days | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
 | `owner-church-bottom` | Warning threshold | absent | extra numeric input | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
 | `owner-church-bottom` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls | `shots/owner-church-bottom-pair.png` | drift | T-1042 |
+| `owner-church-bottom` | Backdrop blur | blur(3px) | blur(2px) | `shots/owner-church-bottom-pair.png` | drift | T-1037 |
 | `dark-owner-church-bottom` | inactive row · x | `464.5` | `472` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
 | `dark-owner-church-bottom` | inactive row · y | `521.36` | `147.95` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
 | `dark-owner-church-bottom` | inactive row · h | `98.98` | `117.83` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
@@ -9398,9 +10071,13 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-owner-church-bottom` | delivery time · x | `708.5` | `716` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
 | `dark-owner-church-bottom` | delivery time · y | `639.34` | `394.78` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
 | `dark-owner-church-bottom` | delivery time · w | `160` | `492` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
+| `dark-owner-church-bottom` | scrim · w | `1425` | `1440` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
+| `dark-owner-church-bottom` | scrim · padding | `40px` | `0px` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
+| `dark-owner-church-bottom` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
 | `dark-owner-church-bottom` | Inactive threshold | four segmented choices | numeric days | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
 | `dark-owner-church-bottom` | Warning threshold | absent | extra numeric input | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
 | `dark-owner-church-bottom` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls | `shots/dark-owner-church-bottom-pair.png` | drift | T-1042 |
+| `dark-owner-church-bottom` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-owner-church-bottom-pair.png` | drift | T-1037 |
 | `admin-church-bottom` | inactive row · x | `464.5` | `472` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
 | `admin-church-bottom` | inactive row · y | `521.36` | `246.95` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
 | `admin-church-bottom` | inactive row · h | `98.98` | `117.83` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
@@ -9431,9 +10108,13 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `admin-church-bottom` | delivery time · x | `708.5` | `716` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
 | `admin-church-bottom` | delivery time · y | `639.34` | `493.78` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
 | `admin-church-bottom` | delivery time · w | `160` | `492` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
+| `admin-church-bottom` | scrim · w | `1425` | `1440` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
+| `admin-church-bottom` | scrim · padding | `40px` | `0px` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
+| `admin-church-bottom` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
 | `admin-church-bottom` | Inactive threshold | four segmented choices | numeric days | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
 | `admin-church-bottom` | Warning threshold | absent | extra numeric input | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
 | `admin-church-bottom` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls | `shots/admin-church-bottom-pair.png` | drift | T-1042 |
+| `admin-church-bottom` | Backdrop blur | blur(3px) | blur(2px) | `shots/admin-church-bottom-pair.png` | drift | T-1037 |
 | `dark-admin-church-bottom` | inactive row · x | `464.5` | `472` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
 | `dark-admin-church-bottom` | inactive row · y | `521.36` | `246.95` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
 | `dark-admin-church-bottom` | inactive row · h | `98.98` | `117.83` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
@@ -9470,9 +10151,13 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-admin-church-bottom` | delivery time · x | `708.5` | `716` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
 | `dark-admin-church-bottom` | delivery time · y | `639.34` | `493.78` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
 | `dark-admin-church-bottom` | delivery time · w | `160` | `492` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
+| `dark-admin-church-bottom` | scrim · w | `1425` | `1440` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
+| `dark-admin-church-bottom` | scrim · padding | `40px` | `0px` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
+| `dark-admin-church-bottom` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
 | `dark-admin-church-bottom` | Inactive threshold | four segmented choices | numeric days | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
 | `dark-admin-church-bottom` | Warning threshold | absent | extra numeric input | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
 | `dark-admin-church-bottom` | Digest delivery | time and cadence on one row | off, daily, weekly and weekday controls | `shots/dark-admin-church-bottom-pair.png` | drift | T-1042 |
+| `dark-admin-church-bottom` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-admin-church-bottom-pair.png` | drift | T-1037 |
 | `network-sharing` | canvas · h | `1739.17` | `1258.2` | `shots/network-sharing-pair.png` | drift | T-1037 |
 | `network-sharing` | tabs · x | `344.75` | `442.3` | `shots/network-sharing-pair.png` | drift | T-1038 |
 | `network-sharing` | tabs · w | `490.3` | `353.11` | `shots/network-sharing-pair.png` | drift | T-1038 |
@@ -9767,6 +10452,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `confirm-editor-425` | publish · x | `923.02` | `776.31` | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
 | `confirm-editor-425` | publish · y | `638.62` | `523.79` | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
 | `confirm-editor-425` | publish · w | `86.98` | `135.69` | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
+| `confirm-editor-425` | scrim · padding | `40px` | `0px` | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
+| `confirm-editor-425` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
 | `confirm-editor-425` | Heading | version number | question without version | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
 | `confirm-editor-425` | Dismiss | cross upper right | cancel only | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
 | `confirm-editor-425` | Changes heading | What changes | no separate heading | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
@@ -9780,6 +10467,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `confirm-editor-425` | Paragraph count | one changed paragraph under unchanged heading | `changedSectionLabels` compares heading names only, no paragraph change count | `shots/confirm-editor-425-pair.png` | not built yet | deferred |
 | `confirm-editor-425` | Unchanged sections | status row | only changed headings and reading notice shown | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
 | `confirm-editor-425` | Reader status | history note beside checkbox | updated reading notice in bullet list | `shots/confirm-editor-425-pair.png` | drift | T-1042 |
+| `confirm-editor-425` | Backdrop blur | blur(3px) | blur(2px) | `shots/confirm-editor-425-pair.png` | drift | T-1037 |
 | `dark-confirm-editor-425` | dialog · x | `410` | `500` | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-425` | dialog · y | `203.38` | `306.21` | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-425` | dialog · w | `620` | `440` | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
@@ -9834,6 +10522,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-confirm-editor-425` | publish · x | `923.02` | `776.31` | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-425` | publish · y | `638.62` | `523.79` | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-425` | publish · w | `86.98` | `135.69` | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
+| `dark-confirm-editor-425` | scrim · padding | `40px` | `0px` | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
+| `dark-confirm-editor-425` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-425` | Heading | version number | question without version | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-425` | Dismiss | cross upper right | cancel only | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-425` | Changes heading | What changes | no separate heading | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
@@ -9847,6 +10537,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-confirm-editor-425` | Paragraph count | one changed paragraph under unchanged heading | `changedSectionLabels` compares heading names only, no paragraph change count | `shots/dark-confirm-editor-425-pair.png` | not built yet | deferred |
 | `dark-confirm-editor-425` | Unchanged sections | status row | only changed headings and reading notice shown | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-425` | Reader status | history note beside checkbox | updated reading notice in bullet list | `shots/dark-confirm-editor-425-pair.png` | drift | T-1042 |
+| `dark-confirm-editor-425` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-confirm-editor-425-pair.png` | drift | T-1037 |
 | `confirm-original-214` | dialog · x | `410` | `500` | `shots/confirm-original-214-pair.png` | drift | T-1042 |
 | `confirm-original-214` | dialog · y | `203.38` | `336.36` | `shots/confirm-original-214-pair.png` | drift | T-1042 |
 | `confirm-original-214` | dialog · w | `620` | `440` | `shots/confirm-original-214-pair.png` | drift | T-1042 |
@@ -9886,6 +10577,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `confirm-original-214` | cancel · outline | `none` | `2px solid rgb(28, 91, 181)` | `shots/confirm-original-214-pair.png` | drift | T-1042 |
 | `confirm-original-214` | publish · x | `923.02` | `825.02` | `shots/confirm-original-214-pair.png` | drift | T-1042 |
 | `confirm-original-214` | publish · y | `638.62` | `493.64` | `shots/confirm-original-214-pair.png` | drift | T-1042 |
+| `confirm-original-214` | scrim · padding | `40px` | `0px` | `shots/confirm-original-214-pair.png` | drift | T-1042 |
+| `confirm-original-214` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/confirm-original-214-pair.png` | drift | T-1042 |
 | `confirm-original-214` | Heading | version number | question without version | `shots/confirm-original-214-pair.png` | drift | T-1042 |
 | `confirm-original-214` | Dismiss | cross upper right | cancel only | `shots/confirm-original-214-pair.png` | drift | T-1042 |
 | `confirm-original-214` | Changes heading | What changes | no separate heading | `shots/confirm-original-214-pair.png` | drift | T-1042 |
@@ -9894,6 +10587,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `confirm-original-214` | Review check | explicit acknowledgment required | direct confirmation, no review acknowledgment in publish action | `shots/confirm-original-214-pair.png` | not built yet | deferred |
 | `confirm-original-214` | Footer hint | republishing guidance | actions only | `shots/confirm-original-214-pair.png` | drift | T-1042 |
 | `confirm-original-214` | Change list | version comparison | new article has no previous published version | `shots/confirm-original-214-pair.png` | not built yet | deferred |
+| `confirm-original-214` | Backdrop blur | blur(3px) | blur(2px) | `shots/confirm-original-214-pair.png` | drift | T-1037 |
 | `dark-confirm-original-214` | dialog · x | `410` | `500` | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
 | `dark-confirm-original-214` | dialog · y | `203.38` | `336.36` | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
 | `dark-confirm-original-214` | dialog · w | `620` | `440` | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
@@ -9936,6 +10630,8 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-confirm-original-214` | cancel · outline | `none` | `2px solid rgb(169, 207, 255)` | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
 | `dark-confirm-original-214` | publish · x | `923.02` | `825.02` | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
 | `dark-confirm-original-214` | publish · y | `638.62` | `493.64` | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
+| `dark-confirm-original-214` | scrim · padding | `40px` | `0px` | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
+| `dark-confirm-original-214` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
 | `dark-confirm-original-214` | Heading | version number | question without version | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
 | `dark-confirm-original-214` | Dismiss | cross upper right | cancel only | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
 | `dark-confirm-original-214` | Changes heading | What changes | no separate heading | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
@@ -9944,6 +10640,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-confirm-original-214` | Review check | explicit acknowledgment required | direct confirmation, no review acknowledgment in publish action | `shots/dark-confirm-original-214-pair.png` | not built yet | deferred |
 | `dark-confirm-original-214` | Footer hint | republishing guidance | actions only | `shots/dark-confirm-original-214-pair.png` | drift | T-1042 |
 | `dark-confirm-original-214` | Change list | version comparison | new article has no previous published version | `shots/dark-confirm-original-214-pair.png` | not built yet | deferred |
+| `dark-confirm-original-214` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-confirm-original-214-pair.png` | drift | T-1037 |
 | `confirm-editor-437` | dialog · x | `410` | `500` | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | dialog · y | `286.22` | `306.21` | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | dialog · w | `620` | `440` | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
@@ -10003,12 +10700,15 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `confirm-editor-437` | hide · x | `805.2` | `761.33` | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | hide · y | `555.78` | `523.79` | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | hide · w | `204.8` | `150.67` | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
+| `confirm-editor-437` | scrim · padding | `40px` | `0px` | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
+| `confirm-editor-437` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | Warning | plain heading | danger icon tile | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | Close | upper-right cross | cancel in footer | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | Impact heading | What happens | untitled list | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | Context | article and source | description under question | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | Hide icon | eye icon on action | text alone | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
 | `confirm-editor-437` | Restore guidance | last bullet | moved to description | `shots/confirm-editor-437-pair.png` | drift | T-1042 |
+| `confirm-editor-437` | Backdrop blur | blur(3px) | blur(2px) | `shots/confirm-editor-437-pair.png` | drift | T-1037 |
 | `dark-confirm-editor-437` | dialog · x | `410` | `500` | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | dialog · y | `286.22` | `306.21` | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | dialog · w | `620` | `440` | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
@@ -10071,12 +10771,15 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-confirm-editor-437` | hide · x | `805.2` | `761.33` | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | hide · y | `555.78` | `523.79` | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | hide · w | `204.8` | `150.67` | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
+| `dark-confirm-editor-437` | scrim · padding | `40px` | `0px` | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
+| `dark-confirm-editor-437` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | Warning | plain heading | danger icon tile | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | Close | upper-right cross | cancel in footer | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | Impact heading | What happens | untitled list | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | Context | article and source | description under question | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | Hide icon | eye icon on action | text alone | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
 | `dark-confirm-editor-437` | Restore guidance | last bullet | moved to description | `shots/dark-confirm-editor-437-pair.png` | drift | T-1042 |
+| `dark-confirm-editor-437` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-confirm-editor-437-pair.png` | drift | T-1037 |
 | `control-hide` | dialog · w | `620` | `440` | `shots/control-hide-pair.png` | drift | T-1037 |
 | `control-hide` | dialog · h | `327.56` | `356.47` | `shots/control-hide-pair.png` | drift | T-1037 |
 | `control-hide` | dialog · background color | `rgb(250, 251, 252)` | `rgb(255, 255, 255)` | `shots/control-hide-pair.png` | drift | T-1037 |
@@ -10138,11 +10841,17 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `control-hide` | hide · x | `395.2` | `294.95` | `shots/control-hide-pair.png` | drift | T-1037 |
 | `control-hide` | hide · y | `269.56` | `286.47` | `shots/control-hide-pair.png` | drift | T-1037 |
 | `control-hide` | hide · w | `204.8` | `117.05` | `shots/control-hide-pair.png` | drift | T-1037 |
+| `control-hide` | scrim · x | `-410` | `-492.5` | `shots/control-hide-pair.png` | drift | T-1037 |
+| `control-hide` | scrim · y | `-286.22` | `-271.77` | `shots/control-hide-pair.png` | drift | T-1037 |
+| `control-hide` | scrim · w | `1440` | `1425` | `shots/control-hide-pair.png` | drift | T-1037 |
+| `control-hide` | scrim · padding | `40px` | `0px` | `shots/control-hide-pair.png` | drift | T-1037 |
+| `control-hide` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/control-hide-pair.png` | drift | T-1037 |
 | `control-hide` | Warning | plain heading | danger icon tile | `shots/control-hide-pair.png` | drift | T-1042 |
 | `control-hide` | Close | upper-right cross | cancel in footer | `shots/control-hide-pair.png` | drift | T-1042 |
 | `control-hide` | Impact heading | What happens | untitled list | `shots/control-hide-pair.png` | drift | T-1042 |
 | `control-hide` | Context | article and source | description under question | `shots/control-hide-pair.png` | drift | T-1042 |
 | `control-hide` | Hide icon | eye icon on action | text alone | `shots/control-hide-pair.png` | drift | T-1042 |
+| `control-hide` | Backdrop blur | blur(3px) | blur(2px) | `shots/control-hide-pair.png` | drift | T-1037 |
 | `dark-control-hide` | dialog · w | `620` | `440` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
 | `dark-control-hide` | dialog · h | `327.56` | `356.47` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
 | `dark-control-hide` | dialog · background color | `rgb(22, 26, 31)` | `rgb(28, 32, 38)` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
@@ -10207,11 +10916,17 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-control-hide` | hide · x | `395.2` | `294.95` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
 | `dark-control-hide` | hide · y | `269.56` | `286.47` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
 | `dark-control-hide` | hide · w | `204.8` | `117.05` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
+| `dark-control-hide` | scrim · x | `-410` | `-492.5` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
+| `dark-control-hide` | scrim · y | `-286.22` | `-271.77` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
+| `dark-control-hide` | scrim · w | `1440` | `1425` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
+| `dark-control-hide` | scrim · padding | `40px` | `0px` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
+| `dark-control-hide` | scrim · background color | `rgba(24, 29, 25, 0.32)` | `oklab(0.224023 -0.00936822 0.00514576 / 0.28)` | `shots/dark-control-hide-pair.png` | drift | T-1037 |
 | `dark-control-hide` | Warning | plain heading | danger icon tile | `shots/dark-control-hide-pair.png` | drift | T-1042 |
 | `dark-control-hide` | Close | upper-right cross | cancel in footer | `shots/dark-control-hide-pair.png` | drift | T-1042 |
 | `dark-control-hide` | Impact heading | What happens | untitled list | `shots/dark-control-hide-pair.png` | drift | T-1042 |
 | `dark-control-hide` | Context | article and source | description under question | `shots/dark-control-hide-pair.png` | drift | T-1042 |
 | `dark-control-hide` | Hide icon | eye icon on action | text alone | `shots/dark-control-hide-pair.png` | drift | T-1042 |
+| `dark-control-hide` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-control-hide-pair.png` | drift | T-1037 |
 | `feedback-idea` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-idea-pair.png` | drift | T-1037 |
 | `feedback-idea` | logo · gap | `12px` | `0px` | `shots/feedback-idea-pair.png` | drift | T-1042 |
 | `feedback-idea` | tabs · x | `352.27` | `329.02` | `shots/feedback-idea-pair.png` | drift | T-1038 |
@@ -10399,6 +11114,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `feedback-idea` | Details disclosure | font chevron | SVG chevron | `shots/feedback-idea-pair.png` | drift | T-1042 |
 | `feedback-idea` | Send glyph | font plane | SVG plane | `shots/feedback-idea-pair.png` | drift | T-1042 |
 | `feedback-idea` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-idea-pair.png` | drift | T-1042 |
+| `feedback-idea` | Backdrop blur | blur(3px) | blur(2px) | `shots/feedback-idea-pair.png` | drift | T-1037 |
 | `dark-feedback-idea` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-idea-pair.png` | drift | T-1037 |
 | `dark-feedback-idea` | logo · gap | `12px` | `0px` | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
 | `dark-feedback-idea` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-idea-pair.png` | drift | T-1038 |
@@ -10589,6 +11305,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-feedback-idea` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
 | `dark-feedback-idea` | Send glyph | font plane | SVG plane | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
 | `dark-feedback-idea` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-idea-pair.png` | drift | T-1042 |
+| `dark-feedback-idea` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-feedback-idea-pair.png` | drift | T-1037 |
 | `feedback-details` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-details-pair.png` | drift | T-1037 |
 | `feedback-details` | logo · gap | `12px` | `0px` | `shots/feedback-details-pair.png` | drift | T-1042 |
 | `feedback-details` | tabs · x | `352.27` | `329.02` | `shots/feedback-details-pair.png` | drift | T-1038 |
@@ -10875,6 +11592,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `feedback-details` | Version value | design preview release | Unknown on local build | `shots/feedback-details-pair.png` | drift | T-1042 |
 | `feedback-details` | Time format | month and date, comma, local clock | weekday and date, middle dot, church clock | `shots/feedback-details-pair.png` | drift | T-1042 |
 | `feedback-details` | Time zone | implicit | explicit CT suffix | `shots/feedback-details-pair.png` | drift | T-1042 |
+| `feedback-details` | Backdrop blur | blur(3px) | blur(2px) | `shots/feedback-details-pair.png` | drift | T-1037 |
 | `dark-feedback-details` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-details-pair.png` | drift | T-1037 |
 | `dark-feedback-details` | logo · gap | `12px` | `0px` | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
 | `dark-feedback-details` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-details-pair.png` | drift | T-1038 |
@@ -11164,6 +11882,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-feedback-details` | Version value | design preview release | Unknown on local build | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
 | `dark-feedback-details` | Time format | month and date, comma, local clock | weekday and date, middle dot, church clock | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
 | `dark-feedback-details` | Time zone | implicit | explicit CT suffix | `shots/dark-feedback-details-pair.png` | drift | T-1042 |
+| `dark-feedback-details` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-feedback-details-pair.png` | drift | T-1037 |
 | `feedback-ready` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-ready-pair.png` | drift | T-1037 |
 | `feedback-ready` | logo · gap | `12px` | `0px` | `shots/feedback-ready-pair.png` | drift | T-1042 |
 | `feedback-ready` | tabs · x | `352.27` | `329.02` | `shots/feedback-ready-pair.png` | drift | T-1038 |
@@ -11353,6 +12072,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `feedback-ready` | Send glyph | font plane | SVG plane | `shots/feedback-ready-pair.png` | drift | T-1042 |
 | `feedback-ready` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-ready-pair.png` | drift | T-1042 |
 | `feedback-ready` | Focused field | blue inner stroke | ink inner stroke | `shots/feedback-ready-pair.png` | drift | T-1037 |
+| `feedback-ready` | Backdrop blur | blur(3px) | blur(2px) | `shots/feedback-ready-pair.png` | drift | T-1037 |
 | `dark-feedback-ready` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-ready-pair.png` | drift | T-1037 |
 | `dark-feedback-ready` | logo · gap | `12px` | `0px` | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
 | `dark-feedback-ready` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-ready-pair.png` | drift | T-1038 |
@@ -11545,6 +12265,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-feedback-ready` | Send glyph | font plane | SVG plane | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
 | `dark-feedback-ready` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-ready-pair.png` | drift | T-1042 |
 | `dark-feedback-ready` | Focused field | blue inner stroke | ink inner stroke | `shots/dark-feedback-ready-pair.png` | drift | T-1037 |
+| `dark-feedback-ready` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-feedback-ready-pair.png` | drift | T-1037 |
 | `feedback-thanks` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-thanks-pair.png` | drift | T-1037 |
 | `feedback-thanks` | logo · gap | `12px` | `0px` | `shots/feedback-thanks-pair.png` | drift | T-1042 |
 | `feedback-thanks` | tabs · x | `352.27` | `329.02` | `shots/feedback-thanks-pair.png` | drift | T-1038 |
@@ -11612,6 +12333,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `feedback-thanks` | Message wrapping | three lines | four lines | `shots/feedback-thanks-pair.png` | drift | T-1042 |
 | `feedback-thanks` | Reference label | absent | separate small centered line | `shots/feedback-thanks-pair.png` | drift | T-1042 |
 | `feedback-thanks` | Reference number | absent | monospaced FB identifier below message | `shots/feedback-thanks-pair.png` | drift | T-1042 |
+| `feedback-thanks` | Backdrop blur | blur(3px) | blur(2px) | `shots/feedback-thanks-pair.png` | drift | T-1037 |
 | `dark-feedback-thanks` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-thanks-pair.png` | drift | T-1037 |
 | `dark-feedback-thanks` | logo · gap | `12px` | `0px` | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
 | `dark-feedback-thanks` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-thanks-pair.png` | drift | T-1038 |
@@ -11684,6 +12406,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-feedback-thanks` | Message wrapping | three lines | four lines | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
 | `dark-feedback-thanks` | Reference label | absent | separate small centered line | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
 | `dark-feedback-thanks` | Reference number | absent | monospaced FB identifier below message | `shots/dark-feedback-thanks-pair.png` | drift | T-1042 |
+| `dark-feedback-thanks` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-feedback-thanks-pair.png` | drift | T-1037 |
 | `feedback-more` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-more-pair.png` | drift | T-1037 |
 | `feedback-more` | logo · gap | `12px` | `0px` | `shots/feedback-more-pair.png` | drift | T-1042 |
 | `feedback-more` | tabs · x | `352.27` | `329.02` | `shots/feedback-more-pair.png` | drift | T-1038 |
@@ -11873,6 +12596,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `feedback-more` | Send glyph | font plane | SVG plane | `shots/feedback-more-pair.png` | drift | T-1042 |
 | `feedback-more` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-more-pair.png` | drift | T-1042 |
 | `feedback-more` | Focused field | blue inner stroke | ink inner stroke | `shots/feedback-more-pair.png` | drift | T-1037 |
+| `feedback-more` | Backdrop blur | blur(3px) | blur(2px) | `shots/feedback-more-pair.png` | drift | T-1037 |
 | `dark-feedback-more` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-more-pair.png` | drift | T-1037 |
 | `dark-feedback-more` | logo · gap | `12px` | `0px` | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
 | `dark-feedback-more` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-more-pair.png` | drift | T-1038 |
@@ -12065,6 +12789,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-feedback-more` | Send glyph | font plane | SVG plane | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
 | `dark-feedback-more` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-more-pair.png` | drift | T-1042 |
 | `dark-feedback-more` | Focused field | blue inner stroke | ink inner stroke | `shots/dark-feedback-more-pair.png` | drift | T-1037 |
+| `dark-feedback-more` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-feedback-more-pair.png` | drift | T-1037 |
 | `feedback-bug` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-bug-pair.png` | drift | T-1037 |
 | `feedback-bug` | logo · gap | `12px` | `0px` | `shots/feedback-bug-pair.png` | drift | T-1042 |
 | `feedback-bug` | tabs · x | `352.27` | `329.02` | `shots/feedback-bug-pair.png` | drift | T-1038 |
@@ -12252,6 +12977,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `feedback-bug` | Details disclosure | font chevron | SVG chevron | `shots/feedback-bug-pair.png` | drift | T-1042 |
 | `feedback-bug` | Send glyph | font plane | SVG plane | `shots/feedback-bug-pair.png` | drift | T-1042 |
 | `feedback-bug` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-bug-pair.png` | drift | T-1042 |
+| `feedback-bug` | Backdrop blur | blur(3px) | blur(2px) | `shots/feedback-bug-pair.png` | drift | T-1037 |
 | `dark-feedback-bug` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-bug-pair.png` | drift | T-1037 |
 | `dark-feedback-bug` | logo · gap | `12px` | `0px` | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
 | `dark-feedback-bug` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-bug-pair.png` | drift | T-1038 |
@@ -12442,6 +13168,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-feedback-bug` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
 | `dark-feedback-bug` | Send glyph | font plane | SVG plane | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
 | `dark-feedback-bug` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-bug-pair.png` | drift | T-1042 |
+| `dark-feedback-bug` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-feedback-bug-pair.png` | drift | T-1037 |
 | `feedback-question` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-question-pair.png` | drift | T-1037 |
 | `feedback-question` | logo · gap | `12px` | `0px` | `shots/feedback-question-pair.png` | drift | T-1042 |
 | `feedback-question` | tabs · x | `352.27` | `329.02` | `shots/feedback-question-pair.png` | drift | T-1038 |
@@ -12629,6 +13356,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `feedback-question` | Details disclosure | font chevron | SVG chevron | `shots/feedback-question-pair.png` | drift | T-1042 |
 | `feedback-question` | Send glyph | font plane | SVG plane | `shots/feedback-question-pair.png` | drift | T-1042 |
 | `feedback-question` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-question-pair.png` | drift | T-1042 |
+| `feedback-question` | Backdrop blur | blur(3px) | blur(2px) | `shots/feedback-question-pair.png` | drift | T-1037 |
 | `dark-feedback-question` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-question-pair.png` | drift | T-1037 |
 | `dark-feedback-question` | logo · gap | `12px` | `0px` | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
 | `dark-feedback-question` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-question-pair.png` | drift | T-1038 |
@@ -12819,6 +13547,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-feedback-question` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
 | `dark-feedback-question` | Send glyph | font plane | SVG plane | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
 | `dark-feedback-question` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-question-pair.png` | drift | T-1042 |
+| `dark-feedback-question` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-feedback-question-pair.png` | drift | T-1037 |
 | `feedback-other` | canvas · h | `1739.2` | `2751.82` | `shots/feedback-other-pair.png` | drift | T-1037 |
 | `feedback-other` | logo · gap | `12px` | `0px` | `shots/feedback-other-pair.png` | drift | T-1042 |
 | `feedback-other` | tabs · x | `352.27` | `329.02` | `shots/feedback-other-pair.png` | drift | T-1038 |
@@ -13006,6 +13735,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `feedback-other` | Details disclosure | font chevron | SVG chevron | `shots/feedback-other-pair.png` | drift | T-1042 |
 | `feedback-other` | Send glyph | font plane | SVG plane | `shots/feedback-other-pair.png` | drift | T-1042 |
 | `feedback-other` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/feedback-other-pair.png` | drift | T-1042 |
+| `feedback-other` | Backdrop blur | blur(3px) | blur(2px) | `shots/feedback-other-pair.png` | drift | T-1037 |
 | `dark-feedback-other` | canvas · h | `1739.2` | `2751.82` | `shots/dark-feedback-other-pair.png` | drift | T-1037 |
 | `dark-feedback-other` | logo · gap | `12px` | `0px` | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
 | `dark-feedback-other` | tabs · x | `352.27` | `329.02` | `shots/dark-feedback-other-pair.png` | drift | T-1038 |
@@ -13196,6 +13926,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-feedback-other` | Details disclosure | font chevron | SVG chevron | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
 | `dark-feedback-other` | Send glyph | font plane | SVG plane | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
 | `dark-feedback-other` | Length limit | native 5000 character cap | allows extra input with validation and disabled Send, see feedback-limit | `shots/dark-feedback-other-pair.png` | drift | T-1042 |
+| `dark-feedback-other` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-feedback-other-pair.png` | drift | T-1037 |
 | `delivery-paused` | canvas · w | `1425` | `1440` | `shots/delivery-paused-pair.png` | drift | T-1037 |
 | `delivery-paused` | canvas · h | `1739.17` | `900` | `shots/delivery-paused-pair.png` | drift | T-1037 |
 | `delivery-paused` | top · w | `1425` | `1440` | `shots/delivery-paused-pair.png` | drift | T-1038 |
@@ -13348,6 +14079,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `delivery-paused` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-paused-pair.png` | drift | T-1042 |
 | `delivery-paused` | Reason edge | no field | 1 px shadow edge | `shots/delivery-paused-pair.png` | drift | T-1037 |
 | `delivery-paused` | Reason width | no field | 254 px | `shots/delivery-paused-pair.png` | drift | T-1037 |
+| `delivery-paused` | Backdrop blur | blur(3px) | blur(2px) | `shots/delivery-paused-pair.png` | drift | T-1037 |
 | `dark-delivery-paused` | canvas · w | `1425` | `1440` | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
 | `dark-delivery-paused` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
 | `dark-delivery-paused` | top · w | `1425` | `1440` | `shots/dark-delivery-paused-pair.png` | drift | T-1038 |
@@ -13502,6 +14234,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-delivery-paused` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-paused-pair.png` | drift | T-1042 |
 | `dark-delivery-paused` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
 | `dark-delivery-paused` | Reason width | no field | 254 px | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
+| `dark-delivery-paused` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-delivery-paused-pair.png` | drift | T-1037 |
 | `delivery-opt` | canvas · w | `1425` | `1440` | `shots/delivery-opt-pair.png` | drift | T-1037 |
 | `delivery-opt` | canvas · h | `1739.17` | `900` | `shots/delivery-opt-pair.png` | drift | T-1037 |
 | `delivery-opt` | top · w | `1425` | `1440` | `shots/delivery-opt-pair.png` | drift | T-1038 |
@@ -13653,6 +14386,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `delivery-opt` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-opt-pair.png` | drift | T-1042 |
 | `delivery-opt` | Reason edge | no field | 1 px shadow edge | `shots/delivery-opt-pair.png` | drift | T-1037 |
 | `delivery-opt` | Reason width | no field | 254 px | `shots/delivery-opt-pair.png` | drift | T-1037 |
+| `delivery-opt` | Backdrop blur | blur(3px) | blur(2px) | `shots/delivery-opt-pair.png` | drift | T-1037 |
 | `dark-delivery-opt` | canvas · w | `1425` | `1440` | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
 | `dark-delivery-opt` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
 | `dark-delivery-opt` | top · w | `1425` | `1440` | `shots/dark-delivery-opt-pair.png` | drift | T-1038 |
@@ -13806,6 +14540,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-delivery-opt` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-opt-pair.png` | drift | T-1042 |
 | `dark-delivery-opt` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
 | `dark-delivery-opt` | Reason width | no field | 254 px | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
+| `dark-delivery-opt` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-delivery-opt-pair.png` | drift | T-1037 |
 | `delivery-both` | canvas · w | `1425` | `1440` | `shots/delivery-both-pair.png` | drift | T-1037 |
 | `delivery-both` | canvas · h | `1739.17` | `900` | `shots/delivery-both-pair.png` | drift | T-1037 |
 | `delivery-both` | top · w | `1425` | `1440` | `shots/delivery-both-pair.png` | drift | T-1038 |
@@ -13958,6 +14693,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `delivery-both` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-both-pair.png` | drift | T-1042 |
 | `delivery-both` | Reason edge | no field | 1 px shadow edge | `shots/delivery-both-pair.png` | drift | T-1037 |
 | `delivery-both` | Reason width | no field | 254 px | `shots/delivery-both-pair.png` | drift | T-1037 |
+| `delivery-both` | Backdrop blur | blur(3px) | blur(2px) | `shots/delivery-both-pair.png` | drift | T-1037 |
 | `dark-delivery-both` | canvas · w | `1425` | `1440` | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
 | `dark-delivery-both` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
 | `dark-delivery-both` | top · w | `1425` | `1440` | `shots/dark-delivery-both-pair.png` | drift | T-1038 |
@@ -14112,6 +14848,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-delivery-both` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-both-pair.png` | drift | T-1042 |
 | `dark-delivery-both` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
 | `dark-delivery-both` | Reason width | no field | 254 px | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
+| `dark-delivery-both` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-delivery-both-pair.png` | drift | T-1037 |
 | `delivery-filled` | canvas · w | `1425` | `1440` | `shots/delivery-filled-pair.png` | drift | T-1037 |
 | `delivery-filled` | canvas · h | `1739.17` | `900` | `shots/delivery-filled-pair.png` | drift | T-1037 |
 | `delivery-filled` | top · w | `1425` | `1440` | `shots/delivery-filled-pair.png` | drift | T-1038 |
@@ -14265,6 +15002,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `delivery-filled` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-filled-pair.png` | drift | T-1042 |
 | `delivery-filled` | Reason width | no field | 254 px | `shots/delivery-filled-pair.png` | drift | T-1037 |
 | `delivery-filled` | Reason focus width | no field | 1 px ink plus 4 px halo | `shots/delivery-filled-pair.png` | drift | T-1037 |
+| `delivery-filled` | Backdrop blur | blur(3px) | blur(2px) | `shots/delivery-filled-pair.png` | drift | T-1037 |
 | `dark-delivery-filled` | canvas · w | `1425` | `1440` | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
 | `dark-delivery-filled` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
 | `dark-delivery-filled` | top · w | `1425` | `1440` | `shots/dark-delivery-filled-pair.png` | drift | T-1038 |
@@ -14420,6 +15158,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-delivery-filled` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-filled-pair.png` | drift | T-1042 |
 | `dark-delivery-filled` | Reason width | no field | 254 px | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
 | `dark-delivery-filled` | Reason focus width | no field | 1 px ink plus 4 px halo | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
+| `dark-delivery-filled` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-delivery-filled-pair.png` | drift | T-1037 |
 | `delivery-invalid` | canvas · w | `1425` | `1440` | `shots/delivery-invalid-pair.png` | drift | T-1037 |
 | `delivery-invalid` | canvas · h | `1739.17` | `900` | `shots/delivery-invalid-pair.png` | drift | T-1037 |
 | `delivery-invalid` | top · w | `1425` | `1440` | `shots/delivery-invalid-pair.png` | drift | T-1038 |
@@ -14572,6 +15311,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `delivery-invalid` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-invalid-pair.png` | drift | T-1042 |
 | `delivery-invalid` | Reason width | no field | 258 px after validation | `shots/delivery-invalid-pair.png` | drift | T-1037 |
 | `delivery-invalid` | Validation stroke | no field | 1 px pink plus 3 px focus ring | `shots/delivery-invalid-pair.png` | drift | T-1037 |
+| `delivery-invalid` | Backdrop blur | blur(3px) | blur(2px) | `shots/delivery-invalid-pair.png` | drift | T-1037 |
 | `dark-delivery-invalid` | canvas · w | `1425` | `1440` | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
 | `dark-delivery-invalid` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
 | `dark-delivery-invalid` | top · w | `1425` | `1440` | `shots/dark-delivery-invalid-pair.png` | drift | T-1038 |
@@ -14726,6 +15466,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-delivery-invalid` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-invalid-pair.png` | drift | T-1042 |
 | `dark-delivery-invalid` | Reason width | no field | 258 px after validation | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
 | `dark-delivery-invalid` | Validation stroke | no field | 1 px pink plus 3 px focus ring | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
+| `dark-delivery-invalid` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-delivery-invalid-pair.png` | drift | T-1037 |
 | `delivery-pending` | canvas · w | `1425` | `1440` | `shots/delivery-pending-pair.png` | drift | T-1037 |
 | `delivery-pending` | canvas · h | `1739.17` | `900` | `shots/delivery-pending-pair.png` | drift | T-1037 |
 | `delivery-pending` | top · w | `1425` | `1440` | `shots/delivery-pending-pair.png` | drift | T-1038 |
@@ -14881,6 +15622,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `delivery-pending` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-pending-pair.png` | drift | T-1042 |
 | `delivery-pending` | Reason edge | no field | 1 px shadow edge | `shots/delivery-pending-pair.png` | drift | T-1037 |
 | `delivery-pending` | Reason width | no field | 254 px | `shots/delivery-pending-pair.png` | drift | T-1037 |
+| `delivery-pending` | Backdrop blur | blur(3px) | blur(2px) | `shots/delivery-pending-pair.png` | drift | T-1037 |
 | `dark-delivery-pending` | canvas · w | `1425` | `1440` | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
 | `dark-delivery-pending` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
 | `dark-delivery-pending` | top · w | `1425` | `1440` | `shots/dark-delivery-pending-pair.png` | drift | T-1038 |
@@ -15038,6 +15780,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-delivery-pending` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-pending-pair.png` | drift | T-1042 |
 | `dark-delivery-pending` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
 | `dark-delivery-pending` | Reason width | no field | 254 px | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
+| `dark-delivery-pending` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-delivery-pending-pair.png` | drift | T-1037 |
 | `delivery-failed` | canvas · w | `1425` | `1440` | `shots/delivery-failed-pair.png` | drift | T-1037 |
 | `delivery-failed` | canvas · h | `1739.17` | `900` | `shots/delivery-failed-pair.png` | drift | T-1037 |
 | `delivery-failed` | top · w | `1425` | `1440` | `shots/delivery-failed-pair.png` | drift | T-1038 |
@@ -15189,6 +15932,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `delivery-failed` | Restore separation | 12 px after explanation | 16 px after field group | `shots/delivery-failed-pair.png` | drift | T-1042 |
 | `delivery-failed` | Reason edge | no field | 1 px shadow edge | `shots/delivery-failed-pair.png` | drift | T-1037 |
 | `delivery-failed` | Reason width | no field | 254 px | `shots/delivery-failed-pair.png` | drift | T-1037 |
+| `delivery-failed` | Backdrop blur | blur(3px) | blur(2px) | `shots/delivery-failed-pair.png` | drift | T-1037 |
 | `dark-delivery-failed` | canvas · w | `1425` | `1440` | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
 | `dark-delivery-failed` | canvas · h | `1739.17` | `900` | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
 | `dark-delivery-failed` | top · w | `1425` | `1440` | `shots/dark-delivery-failed-pair.png` | drift | T-1038 |
@@ -15342,6 +16086,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-delivery-failed` | Restore separation | 12 px after explanation | 16 px after field group | `shots/dark-delivery-failed-pair.png` | drift | T-1042 |
 | `dark-delivery-failed` | Reason edge | no field | 1 px shadow edge | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
 | `dark-delivery-failed` | Reason width | no field | 254 px | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
+| `dark-delivery-failed` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-delivery-failed-pair.png` | drift | T-1037 |
 | `bottom-notifications` | canvas · h | `1739.17` | `900` | `shots/bottom-notifications-pair.png` | drift | T-1037 |
 | `bottom-notifications` | logo · gap | `12px` | `0px` | `shots/bottom-notifications-pair.png` | drift | T-1042 |
 | `bottom-notifications` | tabs · x | `344.75` | `321.47` | `shots/bottom-notifications-pair.png` | drift | T-1038 |
@@ -15450,6 +16195,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `bottom-notifications` | Launch description | completed or reopened | expanded launch Sunday explanation | `shots/bottom-notifications-pair.png` | drift | T-1042 |
 | `bottom-notifications` | Address layout | within example callout | standalone address above delivery status | `shots/bottom-notifications-pair.png` | drift | T-1042 |
 | `bottom-notifications` | Status treatment | raised card | plain paragraphs for enabled delivery | `shots/bottom-notifications-pair.png` | drift | T-1042 |
+| `bottom-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/bottom-notifications-pair.png` | drift | T-1037 |
 | `dark-bottom-notifications` | canvas · h | `1739.17` | `900` | `shots/dark-bottom-notifications-pair.png` | drift | T-1037 |
 | `dark-bottom-notifications` | logo · gap | `12px` | `0px` | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
 | `dark-bottom-notifications` | tabs · x | `344.75` | `321.47` | `shots/dark-bottom-notifications-pair.png` | drift | T-1038 |
@@ -15563,6 +16309,7 @@ All positions and sizes are CSS pixels unless units are shown. x and y give the 
 | `dark-bottom-notifications` | Launch description | completed or reopened | expanded launch Sunday explanation | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
 | `dark-bottom-notifications` | Address layout | within example callout | standalone address above delivery status | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
 | `dark-bottom-notifications` | Status treatment | raised card | plain paragraphs for enabled delivery | `shots/dark-bottom-notifications-pair.png` | drift | T-1042 |
+| `dark-bottom-notifications` | Backdrop blur | blur(3px) | blur(2px) | `shots/dark-bottom-notifications-pair.png` | drift | T-1037 |
 | `mail5` | Confirmation message | dedicated post-answer mail | no corresponding template found in jobs/templates, jobs/notifications or communication | `shots/ref-mail5.png` | not built yet | deferred |
 | `lens` | Plant list by lens | Leader development modal | No lens dialog. Shared concern rows expose assessment.concerns[].lens in oversight/Intelligence.tsx and model.ts `concernLenses` | `shots/ref-lens.png` | wiring-only | T-1042 |
 | `lens` | Strong group | per-lens strength classification | No per-lens strength for each plant in released concerns | `shots/ref-lens.png` | not built yet | deferred |
