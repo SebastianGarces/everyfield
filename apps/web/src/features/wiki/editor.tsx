@@ -465,12 +465,14 @@ export function WikiEditor({
 							<h2 className="font-display text-[38px] leading-[1.12] tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
 								{title}
 							</h2>
-							<BlockList
-								doc={doc}
-								dispatch={dispatch}
-								locked={locked}
-								error={formError === EMPTY_TEXT ? formError : undefined}
-							/>
+							<div className="flex flex-col gap-3.5 lg:min-h-[520px]">
+								<BlockList
+									doc={doc}
+									dispatch={dispatch}
+									locked={locked}
+									error={formError === EMPTY_TEXT ? formError : undefined}
+								/>
+							</div>
 						</div>
 					</div>
 					<aside className="contents lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-116px)] lg:flex-col lg:gap-4">
