@@ -9,22 +9,17 @@
 	background: var(--rule);
 }
 .ef-template-lines {
-	background: repeating-linear-gradient(#eef0f3 0 3px, transparent 3px 7px);
-}
-.ef-template-columns {
-	background:
-		linear-gradient(
-			90deg,
-			transparent 32%,
-			var(--rule) 32% 33%,
-			transparent 33% 66%,
-			var(--rule) 66% 67%,
-			transparent 67%
-		),
-		repeating-linear-gradient(#eef0f3 0 1px, transparent 1px 8px);
+	position: relative;
+	flex: 1;
+	overflow: hidden;
+	color: #eef0f3;
 }
 .ef-template-grid {
-	background:
-		repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 14px),
-		repeating-linear-gradient(var(--rule) 0 1px, transparent 1px 8px);
+	color: var(--rule);
+}
+.ef-template-columns::after {
+	content: "";
+	position: absolute;
+	inset: 0 33%;
+	border-inline: 1px solid var(--rule);
 }

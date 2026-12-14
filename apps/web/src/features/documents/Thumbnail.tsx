@@ -2,6 +2,21 @@ import "./thumbnail.css";
 import { cn } from "@everyfield/ui/foundations";
 import type { Template } from "./model.ts";
 
+function Rules({ sheet = false, grid = false }: { sheet?: boolean; grid?: boolean }) {
+	const ruled = sheet || grid;
+	return (
+		<span className={cn("ef-template-lines", sheet && "ef-template-columns", grid && "ef-template-grid")}>
+			<svg className="absolute inset-0 size-full" stroke="currentColor">
+				{Array.from({ length: 12 }, (_, index) => {
+					const y = ruled ? index * 8 + 0.5 : index * 7 + 1.5;
+					return <line key={y} x2="100%" y1={y} y2={y} strokeWidth={ruled ? 1 : 3} />;
+				})}
+				{grid ? [0, 14, 28, 42, 56, 70].map((x) => <line key={x} x1={x + 0.5} x2={x + 0.5} y2="100%" />) : null}
+			</svg>
+		</span>
+	);
+}
+
 export function Thumbnail({ template }: { template: Template }) {
 	const card = template.id === "response-card" || template.id === "commitment-card";
 	const sheet = template.id === "guest-sign-in-sheet";
@@ -14,7 +29,7 @@ export function Thumbnail({ template }: { template: Template }) {
 				>
 					<span className="h-[5px]" />
 					<span className="h-[3px]" />
-					<span className="ef-template-lines flex-1" />
+					<Rules />
 				</span>
 			) : null}
 			<span
@@ -39,13 +54,7 @@ export function Thumbnail({ template }: { template: Template }) {
 				/>
 				<span className="ef-template-rule h-[3px]" />
 				<span className="ef-template-rule h-[3px] w-[70%]" />
-				<span
-					className={cn(
-						"ef-template-lines flex-1",
-						sheet && "ef-template-columns",
-						template.formats.includes("xlsx") && "ef-template-grid",
-					)}
-				/>
+				<Rules sheet={sheet} grid={template.formats.includes("xlsx")} />
 			</span>
 		</span>
 	);
