@@ -30,6 +30,7 @@ const merge = extendTailwindMerge({
 				"nav-active",
 				"pill",
 				"pop",
+				"modal",
 				"raised",
 				"control",
 				"control-focus",

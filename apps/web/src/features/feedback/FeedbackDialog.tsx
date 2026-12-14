@@ -94,7 +94,7 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 
 	if (sent)
 		return (
-			<DialogContent style={{ maxWidth: 620 }} aria-describedby={undefined}>
+			<DialogContent size="sm" aria-describedby={undefined}>
 				<div className="flex flex-col items-center gap-2.5 px-[30px] pt-[34px] pb-[30px] text-center">
 					<EvryBot size="xl" mood="happy" />
 					<DialogTitleText>Thank you, {first}</DialogTitleText>
@@ -202,19 +202,19 @@ function FeedbackForm({
 	];
 
 	return (
-		<DialogContent style={{ maxWidth: 620 }}>
+		<DialogContent size="sm">
 			<DialogHeader
 				title="Send feedback"
 				description="Tell us what went wrong or what would help. The Everyfield team reads every message."
 			/>
-			<DialogBody className="flex flex-col gap-4 pb-1">
+			<DialogBody className="flex flex-col gap-4">
 				<div className="flex flex-col gap-1.5">
 					<div
 						role="radiogroup"
 						aria-label="Type"
 						aria-invalid={noType || undefined}
 						aria-describedby={noType ? `${ids.type}-problem` : undefined}
-						className="grid grid-cols-4 gap-2"
+						className="grid grid-cols-4 gap-2 max-app-sm:grid-cols-2"
 					>
 						{CATEGORIES.map((c) => (
 							<label

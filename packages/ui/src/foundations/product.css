@@ -9,6 +9,7 @@
 	--text-nav: 15px;
 	--text-nav--line-height: 1.2;
 
+	--shadow-modal: var(--ef-shadow-pop), inset 0 0 0 1px var(--ef-card-edge);
 	--shadow-control: 0 0 0 1px var(--ef-line-2);
 	--shadow-control-focus: 0 0 0 1.5px var(--ef-focus), 0 0 0 5px rgba(106, 174, 255, 0.25);
 	--shadow-control-invalid: 0 0 0 1px var(--ef-magenta-500), 0 0 0 4px rgba(242, 114, 138, 0.15);
