@@ -55,6 +55,7 @@ export async function OverviewPage() {
 	return (
 		<div className="flex flex-col gap-5">
 			<PageHeader
+				className="mb-1.5"
 				size="xl"
 				title="Overview"
 				subtitle={

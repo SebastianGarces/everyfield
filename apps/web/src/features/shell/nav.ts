@@ -147,8 +147,8 @@ export function shellNav(viewer: NavViewer): RailNav {
 	if (viewer.role === "member")
 		return { main: [OVERVIEW, PEOPLE, MEETINGS, TASKS, MINISTRIES, WIKI], pages: [LAUNCH, DOCUMENTS], guide: true };
 	return {
-		main: [OVERVIEW, PEOPLE, MEETINGS, MESSAGES, TASKS, MINISTRIES, WIKI],
-		pages: [LAUNCH, INTELLIGENCE, DOCUMENTS],
+		main: [OVERVIEW, PEOPLE, MEETINGS, TASKS, MINISTRIES, WIKI],
+		pages: [INTELLIGENCE, LAUNCH, MESSAGES, DOCUMENTS],
 		guide: true,
 	};
 }

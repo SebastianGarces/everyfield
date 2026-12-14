@@ -40,6 +40,7 @@ export function WrittenScreen({
 	return (
 		<div className="flex flex-col gap-4">
 			<PageHeader
+				className="mb-2.5"
 				breadcrumb={[{ label: "Documents", href: "/documents" }]}
 				title={doc.title}
 				subtitle={SECTION[scope]}

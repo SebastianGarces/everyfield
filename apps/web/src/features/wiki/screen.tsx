@@ -30,7 +30,7 @@ import {
 	WikiSearchButton,
 } from "./client.tsx";
 import { FixedFrame } from "../../components/frame/FixedFrame.tsx";
-import { FRAME, HEADER_GAP, SOURCE_BAR_GAP } from "./layout.ts";
+import { FRAME, SOURCE_BAR_GAP } from "./layout.ts";
 import { WikiEditor } from "./editor.tsx";
 import { ReadOnlySteps } from "./steps-editor.tsx";
 import { ArticleFeedback } from "./feedback.tsx";
@@ -181,9 +181,8 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 	const fixed = !data.editing;
 	const header = (
 		<PageHeader
-			className={fixed ? HEADER_GAP : undefined}
 			title={title}
-			size={article ? "default" : "xl"}
+			size={data.editing ? "default" : "xl"}
 			breadcrumb={
 				article
 					? [
