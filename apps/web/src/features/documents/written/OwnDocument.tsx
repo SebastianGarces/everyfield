@@ -2,8 +2,21 @@
 
 import { Clock01Icon, Download01Icon, Edit02Icon, File02Icon, ViewIcon } from "@hugeicons/core-free-icons";
 import { lost } from "@everyfield/contracts/common";
-import { Button, InlineAlert, SegmentedControl, Skeleton, StatePanel } from "@everyfield/ui/controls";
-import { startTransition, useActionState, useOptimistic, useState, type ReactNode } from "react";
+import {
+	Button,
+	InlineAlert,
+	Dialog,
+	DialogContent,
+	DialogBody,
+	DialogHeader,
+	Menu,
+	MenuTrigger,
+	MenuContent,
+	MenuItem,
+	Skeleton,
+	StatePanel,
+} from "@everyfield/ui/controls";
+import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { createRead, useRead } from "../../../components/read.tsx";
 import { loadProblem } from "../../../components/read-failed.ts";
 import { ChurchPdf } from "../church/ChurchPdf.tsx";
@@ -39,19 +52,28 @@ export function OwnDocument({
 			{saved ? (
 				<div className="flex w-full max-w-[816px] flex-col gap-3 self-center">
 					<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-						<SegmentedControl<OwnView>
-							label="Document view"
-							size="sm"
-							value={shown}
-							onValueChange={onView}
-							options={[
-								canEdit
-									? { value: "text", label: "Edit", icon: Edit02Icon }
-									: { value: "text", label: "Read", icon: File02Icon },
-								{ value: "preview", label: "Preview", icon: ViewIcon },
-								{ value: "history", label: "Version history", icon: Clock01Icon },
-							]}
-						/>
+						<Menu>
+							<MenuTrigger asChild>
+								<Button
+									variant="secondary"
+									size="sm"
+									icon={shown === "preview" ? ViewIcon : canEdit ? Edit02Icon : File02Icon}
+								>
+									Document view
+								</Button>
+							</MenuTrigger>
+							<MenuContent align="start">
+								<MenuItem icon={Clock01Icon} onSelect={() => onView("history")}>
+									Version history
+								</MenuItem>
+								<MenuItem icon={ViewIcon} onSelect={() => onView("preview")}>
+									Preview
+								</MenuItem>
+								<MenuItem icon={canEdit ? Edit02Icon : File02Icon} onSelect={() => onView("text")}>
+									{canEdit ? "Edit" : "Read"}
+								</MenuItem>
+							</MenuContent>
+						</Menu>
 						{shown === "history" ? null : <OwnDownloads documentId={saved.id} version={null} />}
 					</div>
 					{unsaved ? (
@@ -72,36 +94,53 @@ export function OwnDocument({
 					/>
 				</section>
 			) : null}
-			{saved && shown === "history" ? <OwnVersions key={saved.revision} documentId={saved.id} /> : null}
-			<div className={shown === "text" ? "flex flex-col gap-4" : "hidden"}>{children}</div>
+			{saved && shown === "history" ? (
+				<Dialog
+					open
+					onOpenChange={(open) => {
+						if (!open) onView("text");
+					}}
+				>
+					<DialogContent
+						size="settings"
+						className="right-3 left-auto h-[calc(100dvh-24px)] max-w-[1000px] translate-x-0"
+					>
+						<DialogHeader title="Version history" description={saved.title} />
+						<DialogBody className="px-0 pb-0">
+							<OwnVersions key={saved.revision} documentId={saved.id} />
+						</DialogBody>
+					</DialogContent>
+				</Dialog>
+			) : null}
+			<div className={shown !== "preview" ? "flex flex-col gap-4" : "hidden"}>{children}</div>
 		</>
 	);
 }
 
 function OwnDownloads({ documentId, version }: { documentId: string; version: number | null }) {
-	const [busy, showBusy] = useOptimistic<OwnFormat | null>(null);
 	const [failed, download, pending] = useActionState(async (_: boolean, format: OwnFormat) => {
-		showBusy(format);
 		return !(await downloadOwnFile(documentId, format, version));
 	}, false);
 	return (
 		<div className="flex flex-col gap-2">
-			<div className="flex flex-wrap items-center gap-2">
-				{FORMATS.map((format) => (
-					<Button
-						key={format}
-						variant="secondary"
-						size="sm"
-						icon={Download01Icon}
-						loading={busy === format}
-						disabled={pending && busy !== format}
-						aria-label={version === null ? undefined : `Download version ${version} as ${FORMAT_LABEL[format]}`}
-						onClick={() => startTransition(() => download(format))}
-					>
-						{`Download ${FORMAT_LABEL[format]}`}
+			<Menu>
+				<MenuTrigger asChild>
+					<Button variant="secondary" size="sm" icon={Download01Icon} loading={pending}>
+						Download
 					</Button>
-				))}
-			</div>
+				</MenuTrigger>
+				<MenuContent align="end">
+					{FORMATS.map((format) => (
+						<MenuItem
+							key={format}
+							icon={Download01Icon}
+							disabled={pending}
+							aria-label={version === null ? undefined : `Download version ${version} as ${FORMAT_LABEL[format]}`}
+							onSelect={() => startTransition(() => download(format))}
+						>{`Download ${FORMAT_LABEL[format]}`}</MenuItem>
+					))}
+				</MenuContent>
+			</Menu>
 			<InlineAlert>
 				{failed && !pending ? "The file did not download. Nothing was changed. Try again." : null}
 			</InlineAlert>
@@ -147,11 +186,8 @@ function OwnVersions({ documentId }: { documentId: string }) {
 	const { versions: rows, current, truncated } = list.value.value;
 	const shown = chosen ?? current;
 	return (
-		<section
-			aria-label="Version history"
-			className="grid gap-5 lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)] lg:items-start"
-		>
-			<div className="flex flex-col gap-2 lg:sticky lg:top-[calc(var(--ef-topbar-h)+28px)]">
+		<section aria-label="Version history" className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_300px]">
+			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:bg-surface lg:p-3">
 				<VersionList
 					heading="Saved versions"
 					noun="Version"
@@ -175,7 +211,7 @@ function OwnVersions({ documentId }: { documentId: string }) {
 function OwnVersion({ documentId, version, current }: { documentId: string; version: number; current: boolean }) {
 	const read = useRead(versions, documentId, version);
 	return (
-		<div className="flex min-w-0 flex-col gap-3">
+		<div className="flex min-w-0 flex-col gap-3 bg-canvas p-6 [&_.ef-paper]:min-h-[800px]">
 			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 				<p role="status" className="text-sm text-text-2">
 					<span className="font-semibold text-ink tabular-nums">Version {version}</span>

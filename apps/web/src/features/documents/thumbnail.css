@@ -1,0 +1,30 @@
+/* Printed paper stays light in either theme. */
+.ef-template-paper {
+	box-shadow:
+		0 1px 2px rgb(0 0 0 / 8%),
+		0 8px 18px -10px rgb(0 0 0 / 35%);
+	--rule: #e3e6eb;
+}
+.ef-template-rule {
+	background: var(--rule);
+}
+.ef-template-lines {
+	background: repeating-linear-gradient(#eef0f3 0 3px, transparent 3px 7px);
+}
+.ef-template-columns {
+	background:
+		linear-gradient(
+			90deg,
+			transparent 32%,
+			var(--rule) 32% 33%,
+			transparent 33% 66%,
+			var(--rule) 66% 67%,
+			transparent 67%
+		),
+		repeating-linear-gradient(#eef0f3 0 1px, transparent 1px 8px);
+}
+.ef-template-grid {
+	background:
+		repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 14px),
+		repeating-linear-gradient(var(--rule) 0 1px, transparent 1px 8px);
+}

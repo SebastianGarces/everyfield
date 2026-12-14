@@ -13,6 +13,7 @@ import {
 	InlineAlert,
 	IntentLink,
 	Skeleton,
+	SearchInput,
 } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
@@ -47,17 +48,97 @@ const copySources = createRead(() => loadCopySources(), {
 	failed: (): DocumentOutcome<CopySource[]> | ReadFailure => lost,
 });
 
-function DocumentRows({ documents }: { documents: OwnedView[] }) {
+export function WrittenLink({ written }: { written: Scope }) {
+	const listed = useRead(writtenDocuments);
+	const result = listed.value;
+	return (
+		<Button variant="secondary" asChild>
+			<a href="#written-heading" data-scroll="instant">
+				<Icon icon={File02Icon} size={18} />
+				{SECTION[written]}
+				{result?.status === "ok" ? (
+					<span className="bg-surface-raised px-1.5 text-xs tabular-nums">{result.value.documents.length}</span>
+				) : null}
+			</a>
+		</Button>
+	);
+}
+
+export function WrittenSidebar({
+	scope,
+	active,
+	canCreate,
+}: {
+	scope: Scope;
+	active: string | undefined;
+	canCreate: boolean;
+}) {
+	const listed = useLocalRead(neighbors, { failed: () => lost }, scope);
+	const [query, setQuery] = useState("");
+	const result = listed.value;
+	const docs = result?.status === "ok" ? result.value : undefined;
+	const filtered = docs?.filter((d) => d.title.toLowerCase().includes(query.trim().toLowerCase()));
+	return (
+		<aside className="min-w-0 lg:sticky lg:top-24 lg:mt-14">
+			<Card size="sm" className="gap-3 px-3.5 pt-[18px] lg:min-h-[calc(100dvh-7rem)]">
+				<div className="flex flex-wrap items-center justify-between gap-2 px-1">
+					<h2 className="font-title text-title-sm text-ink">Documents</h2>
+					{canCreate ? (
+						<Button asChild size="sm" variant="primary">
+							<IntentLink href="/documents/written/new">
+								<Icon icon={Add01Icon} size={16} />
+								New document
+							</IntentLink>
+						</Button>
+					) : null}
+				</div>
+				<SearchInput
+					aria-label="Documents"
+					boxClassName="h-6"
+					placeholder="Title"
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+				/>
+				{filtered ? (
+					<div className="flex max-h-48 flex-col gap-5 overflow-auto p-1 lg:max-h-[calc(100dvh-18rem)]">
+						<p className="bg-surface-2 px-3 py-3 text-xs font-medium text-text-3" role="status">
+							{SECTION[scope]} · {filtered.length}
+						</p>
+						<DocumentRows documents={filtered} active={active} />
+					</div>
+				) : result ? (
+					<Button variant="secondary" onClick={listed.retry}>
+						Try again
+					</Button>
+				) : (
+					<Skeleton className="h-14" />
+				)}
+			</Card>
+		</aside>
+	);
+}
+
+async function neighbors(scope: Scope) {
+	if (scope === "account") return loadMyDocuments();
+	const result = await loadWrittenDocuments();
+	return result.status === "ok" ? { status: "ok" as const, value: result.value.documents } : result;
+}
+
+function DocumentRows({ documents, active }: { documents: OwnedView[]; active?: string }) {
 	return (
 		<ul className="flex flex-col gap-2">
 			{documents.map((document) => {
 				const label = KIND_LABEL[document.kind];
 				return (
 					<li key={document.id}>
-						<IntentLink href={`/documents/written/${document.id}`} className={ROW}>
-							<span className="min-w-0 font-medium text-ink">{document.title}</span>
+						<IntentLink
+							href={`/documents/written/${document.id}`}
+							aria-current={active === document.id ? "page" : undefined}
+							className={cn(ROW, active === document.id && "ring-1 ring-line-2 shadow-raised")}
+						>
+							<span className="min-w-0 font-medium text-ink wrap-anywhere">{document.title}</span>
 							<span className="flex items-center gap-2">
-								{label ? <Tag>{label}</Tag> : null}
+								{label ? <Tag tone={document.kind === "core_values" ? "green" : undefined}>{label}</Tag> : null}
 								<Icon icon={ArrowRight01Icon} size={18} className="text-text-3" />
 							</span>
 						</IntentLink>
@@ -136,7 +217,7 @@ export function NativeDocuments({
 		<section aria-labelledby="written-heading" className={cn(className, "flex flex-col gap-4")}>
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="min-w-0">
-					<h2 id="written-heading" className="font-title text-title-sm tracking-[-0.02em] text-ink">
+					<h2 id="written-heading" className="scroll-mt-24 font-title text-title-sm tracking-[-0.02em] text-ink">
 						{SECTION[written]}
 					</h2>
 					{note ? <p className="mt-1 text-sm text-text-2 text-pretty">{note}</p> : null}
@@ -290,7 +371,7 @@ function UseForChurch({ onClose }: { onClose: () => void }) {
 												disabled={copying !== null}
 												onClick={() => void copy(source)}
 											>
-												<span className="min-w-0 font-medium text-ink">{source.title}</span>
+												<span className="min-w-0 font-medium text-ink wrap-anywhere">{source.title}</span>
 												<span className="text-sm text-text-2">{copying === source.id ? "Copying…" : "Copy"}</span>
 											</button>
 										</li>

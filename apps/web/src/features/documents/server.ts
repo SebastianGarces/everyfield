@@ -8,6 +8,7 @@ import { privateStorage } from "@everyfield/db/schema";
 import { documentsReader, documentsWriter } from "@everyfield/domain/documents";
 import "server-only";
 import {
+	libraryOrder,
 	choose,
 	filterTemplates,
 	offeredFormat,
@@ -101,7 +102,7 @@ export async function loadDocuments(authority: RequestActor, query: DocumentsQue
 	return readDb("documents", async (db): Promise<DocumentsLoad> => {
 		const list = await documentsReader["templates.list"](db, authority, {});
 		if (list.status !== "ok") return { status: "refused" };
-		const templates = list.value.templates;
+		const templates = libraryOrder(list.value.templates);
 		const chosen = choose(filterTemplates(templates, query), query.template);
 		const canPreview = hasPlantSeat(authority);
 		const mine = canPreview ? await mineOf(db, authority) : null;

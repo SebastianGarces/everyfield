@@ -18,6 +18,7 @@ import { Separator } from "../primitives/separator.tsx";
 import { Input, InputGroup } from "../primitives/input.tsx";
 
 interface LinkMainProps {
+	labelled?: boolean;
 	url: string;
 	error?: string | null;
 	setUrl: (url: string) => void;
@@ -28,6 +29,7 @@ interface LinkMainProps {
 }
 
 export interface LinkPopoverProps extends Omit<ButtonProps, "type">, UseLinkPopoverConfig {
+	labelled?: boolean;
 	onOpenChange?: (isOpen: boolean) => void;
 }
 
@@ -50,7 +52,16 @@ const LinkButton = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className
 
 LinkButton.displayName = "LinkButton";
 
-const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, removeLink, openLink, isActive }) => {
+const LinkMain: React.FC<LinkMainProps> = ({
+	labelled,
+	url,
+	error,
+	setUrl,
+	setLink,
+	removeLink,
+	openLink,
+	isActive,
+}) => {
 	const handleKeyDown = (event: React.KeyboardEvent) => {
 		if (event.key === "Enter") {
 			event.preventDefault();
@@ -60,9 +71,11 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, remove
 
 	return (
 		<div className="flex flex-col gap-1.5">
-			<div className="flex items-center gap-1">
-				<InputGroup>
+			{labelled ? <span className="text-sm font-medium text-ink">Link</span> : null}
+			<div className="flex flex-wrap items-center gap-1">
+				<InputGroup className={labelled ? "basis-full" : undefined}>
 					<Input
+						aria-label="Link"
 						type="url"
 						placeholder="Paste a link..."
 						value={url}
@@ -77,7 +90,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, remove
 
 				<ButtonGroup orientation="horizontal">
 					<Button type="button" onClick={setLink} title="Apply link" disabled={!url && !isActive}>
-						<CornerDownLeftIcon className={BUTTON_ICON} />
+						{labelled ? "Apply link" : <CornerDownLeftIcon className={BUTTON_ICON} />}
 					</Button>
 				</ButtonGroup>
 
@@ -89,7 +102,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, remove
 					</Button>
 
 					<Button type="button" onClick={removeLink} title="Remove link" disabled={!url && !isActive}>
-						<TrashIcon className={BUTTON_ICON} />
+						{labelled ? "Remove link" : <TrashIcon className={BUTTON_ICON} />}
 					</Button>
 				</ButtonGroup>
 			</div>
@@ -99,7 +112,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, error, setUrl, setLink, remove
 };
 
 export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>(
-	({ editor: providedEditor, onOpenChange, onClick, children, ...buttonProps }, ref) => {
+	({ labelled, editor: providedEditor, onOpenChange, onClick, children, ...buttonProps }, ref) => {
 		const { editor } = useTiptapEditor(providedEditor);
 		const [isOpen, setIsOpen] = React.useState(false);
 
@@ -150,6 +163,7 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 
 				<PopoverContent>
 					<LinkMain
+						labelled={labelled}
 						url={url}
 						error={error}
 						setUrl={setUrl}

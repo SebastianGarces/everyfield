@@ -1,5 +1,6 @@
 "use client";
 
+import { WrittenSidebar } from "../native.tsx";
 import { PageHeader, Skeleton } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
 import dynamic from "next/dynamic";
@@ -27,47 +28,54 @@ export function WrittenScreen({
 	doc,
 	scope,
 	canEdit,
+	canCreate,
 	canStore,
 }: {
 	doc: WrittenView | null;
 	scope: "church" | "account";
 	canEdit: boolean;
+	canCreate: boolean;
 	canStore: boolean;
 }) {
 	const [view, setView] = useState<OwnView>("text");
-	if (canEdit && !doc?.archived) return <NativeEditor doc={doc} scope={scope} canStore={canStore} />;
-	if (!doc) return null;
 	return (
-		<div className="flex flex-col gap-4">
-			<PageHeader
-				className="mb-2.5"
-				breadcrumb={[{ label: "Documents", href: "/documents" }]}
-				title={doc.title}
-				subtitle={SECTION[scope]}
-			/>
-			<OwnDocument
-				saved={scope === "account" ? { id: doc.id, title: doc.title, revision: doc.revision } : null}
-				canEdit={false}
-				unsaved={false}
-				view={view}
-				onView={setView}
-			>
-				<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
-					{doc.kind === "core_values" || doc.archived ? (
-						<div className="flex flex-wrap gap-1.5">
-							{doc.kind === "core_values" ? <Tag>Core values</Tag> : null}
-							{doc.archived ? <Tag>Archived</Tag> : null}
-						</div>
+		<>
+			<PageHeader breadcrumb={[{ label: "Documents", href: "/documents" }]} title={SECTION[scope]} />
+			<div className="grid items-start gap-5 lg:mt-12 lg:grid-cols-[340px_minmax(0,1fr)]">
+				<WrittenSidebar scope={scope} active={doc?.id} canCreate={canCreate} />
+				<div className="flex min-w-0 flex-col gap-4 max-lg:row-start-1">
+					{canEdit && !doc?.archived ? (
+						<NativeEditor key={doc?.id} doc={doc} scope={scope} canStore={canStore} />
+					) : doc ? (
+						<>
+							<h2 className="font-title text-title-md text-ink">{doc.title}</h2>
+							<OwnDocument
+								saved={scope === "account" ? { id: doc.id, title: doc.title, revision: doc.revision } : null}
+								canEdit={false}
+								unsaved={false}
+								view={view}
+								onView={setView}
+							>
+								<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
+									{doc.kind === "core_values" || doc.archived ? (
+										<div className="flex flex-wrap gap-1.5">
+											{doc.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
+											{doc.archived ? <Tag>Archived</Tag> : null}
+										</div>
+									) : null}
+									{doc.copied ? <CopiedNote /> : null}
+									<p className="text-sm text-text-2">
+										{doc.archived
+											? "This document is archived. Its text stays here to read."
+											: "You can read this document. Only an Owner or an Admin can change it."}
+									</p>
+								</div>
+								<NativeProse body={doc.body} label={doc.title} />
+							</OwnDocument>
+						</>
 					) : null}
-					{doc.copied ? <CopiedNote /> : null}
-					<p className="text-sm text-text-2">
-						{doc.archived
-							? "This document is archived. Its text stays here to read."
-							: "You can read this document. Only an Owner or an Admin can change it."}
-					</p>
 				</div>
-				<NativeProse body={doc.body} label={doc.title} />
-			</OwnDocument>
-		</div>
+			</div>
+		</>
 	);
 }

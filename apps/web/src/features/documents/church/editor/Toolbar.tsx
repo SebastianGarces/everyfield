@@ -212,18 +212,22 @@ export function EditorToolbar({
 	const styles = church ? TEXT_STYLES : TEXT_STYLES.filter((t) => NATIVE_STYLES.has(t.style));
 	return (
 		<Toolbar aria-label="Document formatting" data-editable={editable ? "" : undefined}>
-			<ToolbarGroup>
-				<UndoRedoButton editor={editor} action="undo" />
-				<UndoRedoButton editor={editor} action="redo" />
-			</ToolbarGroup>
-			<ToolbarSeparator />
+			{church ? (
+				<>
+					<ToolbarGroup>
+						<UndoRedoButton editor={editor} action="undo" />
+						<UndoRedoButton editor={editor} action="redo" />
+					</ToolbarGroup>
+					<ToolbarSeparator />
+				</>
+			) : null}
 			<ToolbarGroup>
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<Button
 							type="button"
 							aria-label="Text style"
-							tooltip="Text style"
+							tooltip={church ? "Text style" : undefined}
 							disabled={s.style === null}
 							onMouseDown={(event) => event.preventDefault()}
 							className="h-9 min-w-[104px] justify-between gap-1.5 px-2"
@@ -274,7 +278,7 @@ export function EditorToolbar({
 						run={() => editor.chain().setMeta("closeHistory", true).focus().toggleMark("tag").run()}
 					/>
 				) : null}
-				<LinkPopover editor={editor} />
+				<LinkPopover editor={editor} labelled={!church} />
 			</ToolbarGroup>
 			<ToolbarSeparator />
 			<ToolbarGroup>
@@ -282,6 +286,15 @@ export function EditorToolbar({
 				<ListButton editor={editor} type="orderedList" />
 				<BlockquoteButton editor={editor} />
 			</ToolbarGroup>
+			{!church ? (
+				<>
+					<ToolbarSeparator />
+					<ToolbarGroup>
+						<UndoRedoButton editor={editor} action="undo" />
+						<UndoRedoButton editor={editor} action="redo" />
+					</ToolbarGroup>
+				</>
+			) : null}
 			<ToolbarSeparator />
 			<ToolbarGroup>
 				<Action

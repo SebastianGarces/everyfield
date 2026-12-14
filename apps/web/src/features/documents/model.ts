@@ -150,6 +150,11 @@ export type TemplateFilter = {
 	q: string;
 };
 
+export function libraryOrder(templates: Template[]) {
+	const rank = (template: Template) => CATEGORIES.findIndex((item) => item.value === template.category);
+	return templates.toSorted((a, b) => rank(a) - rank(b));
+}
+
 export function filterTemplates(templates: Template[], filter: TemplateFilter) {
 	const q = filter.q.trim().toLowerCase();
 	return templates.filter((template) => {

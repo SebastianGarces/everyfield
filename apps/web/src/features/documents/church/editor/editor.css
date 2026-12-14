@@ -932,10 +932,14 @@
 	--tok-primary-text: #026b40;
 	--page-w: 816px;
 	--page-h: 640px;
-	--pad-x: 88px;
-	--pad-y: 72px;
+	--pad-x: 96px;
+	--pad-y: 64px;
 }
 .ef-native .ef-paper {
+	--ef-paper-pad: clamp(16px, var(--pad-x), 12cqi);
+	box-shadow:
+		0 1px 2px rgb(0 0 0 / 8%),
+		0 4px 12px rgb(0 0 0 / 6%);
 	--tok-ink: var(--paper-text);
 	--tok-muted: var(--paper-muted);
 	--on-muted: var(--paper-text);

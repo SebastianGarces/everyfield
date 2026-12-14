@@ -19,7 +19,7 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
-	PageHeader,
+	MenuSeparator,
 	ProblemText,
 } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
@@ -48,7 +48,7 @@ import { EditorToolbar } from "../church/editor/Toolbar.tsx";
 import { importWritten } from "../fetch.ts";
 import { documentProblem, type WrittenView } from "../model.ts";
 import { OwnDocument } from "./OwnDocument.tsx";
-import { CopiedNote, SECTION, TextRevisionNote } from "./notes.tsx";
+import { CopiedNote, TextRevisionNote } from "./notes.tsx";
 import {
 	EMPTY,
 	createNativeEditorStore,
@@ -178,12 +178,10 @@ export default function NativeEditor({
 	return (
 		<EditorContext.Provider value={editorContext}>
 			<div className="flex flex-col gap-4" {...leaveHoldMark(changed)}>
-				<PageHeader
-					className="mb-2.5"
-					breadcrumb={[{ label: "Documents", href: "/documents" }]}
-					title={title.trim() || (saved.id ? saved.title : "New document")}
-					subtitle={SECTION[scope]}
-				/>
+				<h2 className="font-title text-title-lg leading-[1.2] text-ink wrap-anywhere">
+					{title.trim() || (saved.id ? saved.title : "New document")}{" "}
+					{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
+				</h2>
 				<OwnDocument
 					saved={
 						scope === "account" && saved.id ? { id: saved.id, title: saved.title, revision: saved.revision } : null
@@ -193,31 +191,13 @@ export default function NativeEditor({
 					view={view}
 					onView={actions.show}
 				>
-					{saved.kind === "core_values" || doc?.copied || saved.textRevision ? (
+					{doc?.copied || saved.textRevision ? (
 						<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
-							{saved.kind === "core_values" ? (
-								<div>
-									<Tag>Core values</Tag>
-								</div>
-							) : null}
 							{doc?.copied ? <CopiedNote /> : null}
 							{saved.textRevision ? <TextRevisionNote /> : null}
 						</div>
 					) : null}
-					<div className="w-full max-w-[816px] self-center">
-						<Field label="Title" error={errors.title}>
-							<Input
-								ref={doc && !moved?.titleFocused ? undefined : focusOnMount}
-								value={title}
-								maxLength={200}
-								onChange={(event) => {
-									actions.typeTitle(event.target.value);
-									if (editor && actions.unsaved(editor)) armLeaveHold();
-								}}
-							/>
-						</Field>
-					</div>
-					<div className="flex w-full max-w-[816px] flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
+					<div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
 						{conflict ? (
 							<p
 								role="status"
@@ -250,15 +230,17 @@ export default function NativeEditor({
 								void save().then((ok) => ok && fromButton && editor?.view.focus());
 							}}
 						>
-							<Button
-								variant="secondary"
-								size="sm"
-								icon={FileImportIcon}
-								disabled={!canStore || busy || bodyChanged || (saved.id !== null && changed)}
-								onClick={() => fileInput.current?.click()}
-							>
-								Import a text or Word file
-							</Button>
+							{!saved.id ? (
+								<Button
+									variant="secondary"
+									size="sm"
+									icon={FileImportIcon}
+									disabled={!canStore || busy || bodyChanged}
+									onClick={() => fileInput.current?.click()}
+								>
+									Import a text or Word file
+								</Button>
+							) : null}
 							<input
 								ref={fileInput}
 								type="file"
@@ -272,30 +254,18 @@ export default function NativeEditor({
 									if (file && editor) actions.importFile(editor, file);
 								}}
 							/>
-							{saved.id ? (
-								<Menu>
-									<MenuTrigger asChild>
-										<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
-									</MenuTrigger>
-									<MenuContent align="end">
-										{saved.kind === "native" ? (
-											<MenuItem
-												icon={StarIcon}
-												disabled={busy || changed}
-												onSelect={() => void actions.designate(scope)}
-											>
-												Use as core values
-											</MenuItem>
-										) : null}
-										<MenuItem icon={Archive02Icon} onSelect={() => setArchiveOpen(true)}>
-											Archive document
-										</MenuItem>
-									</MenuContent>
-								</Menu>
+							{saved.id && saved.kind === "native" ? (
+								<Button
+									variant="primary"
+									icon={StarIcon}
+									disabled={busy || changed}
+									onClick={() => void actions.designate(scope)}
+								>
+									Use as core values
+								</Button>
 							) : null}
 							<Button
-								variant="primary"
-								size="sm"
+								variant={saved.id ? "secondary" : "primary"}
 								icon={FloppyDiskIcon}
 								loading={busy}
 								disabled={!changed && phase.kind !== "failed"}
@@ -303,6 +273,26 @@ export default function NativeEditor({
 							>
 								Save
 							</Button>
+							{saved.id ? (
+								<Menu>
+									<MenuTrigger asChild>
+										<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
+									</MenuTrigger>
+									<MenuContent align="end">
+										<MenuItem
+											icon={FileImportIcon}
+											disabled={!canStore || busy || changed}
+											onSelect={() => fileInput.current?.click()}
+										>
+											Import a text or Word file
+										</MenuItem>
+										<MenuSeparator />
+										<MenuItem icon={Archive02Icon} onSelect={() => setArchiveOpen(true)}>
+											Archive document
+										</MenuItem>
+									</MenuContent>
+								</Menu>
+							) : null}
 						</form>
 					</div>
 					{changed && saved.id ? (
@@ -320,25 +310,43 @@ export default function NativeEditor({
 							{note}
 						</p>
 					) : null}
-					<div className="sticky top-[calc(var(--ef-topbar-h)+28px)] z-20 w-full max-w-[816px] self-center overflow-hidden rounded-card bg-surface-raised shadow-[0_0_0_1px_var(--ef-line)]">
-						{editor ? (
-							<>
-								<EditorToolbar editor={editor} />
-								<BlockControls editor={editor} palette={null} />
-								{refused ? (
-									<div className="px-3 py-2">
-										<ProblemText data-table-refused="">{TABLE_REFUSED}</ProblemText>
-									</div>
-								) : null}
-							</>
-						) : (
-							<div className="h-[49px]" />
-						)}
-					</div>
-					<InlineAlert className="w-full max-w-[816px] self-center">{errors.body}</InlineAlert>
-					<div className="ef-sheet ef-native">
-						<div className="ef-paper" ref={moved ? settleMoved : undefined}>
-							<EditorContent editor={editor} />
+					<div className="flex min-w-0 flex-col gap-3.5 lg:shadow-[inset_0_0_0_1px_var(--ef-line)] lg:bg-canvas lg:px-[4%] lg:pt-3.5 lg:pb-14">
+						<div className="sticky top-[calc(var(--ef-topbar-h)+28px)] z-20 w-fit max-w-full self-center overflow-hidden rounded-card bg-surface-raised shadow-[0_0_0_1px_var(--ef-line)]">
+							{editor ? (
+								<>
+									<EditorToolbar editor={editor} />
+									<BlockControls editor={editor} palette={null} />
+									{refused ? (
+										<div className="px-3 py-2">
+											<ProblemText data-table-refused="">{TABLE_REFUSED}</ProblemText>
+										</div>
+									) : null}
+								</>
+							) : (
+								<div className="h-[49px]" />
+							)}
+						</div>
+						<InlineAlert className="w-full max-w-[816px] self-center">{errors.body}</InlineAlert>
+						<div className="ef-sheet ef-native">
+							<div className="ef-paper" ref={moved ? settleMoved : undefined}>
+								<div className="mb-4">
+									<Field label="Title" className="[&>label]:sr-only" error={errors.title}>
+										<Input
+											placeholder="New document"
+											boxClassName="bg-transparent px-0 shadow-none"
+											className="font-display text-[34px] font-medium text-ink-fixed"
+											ref={doc && !moved?.titleFocused ? undefined : focusOnMount}
+											value={title}
+											maxLength={200}
+											onChange={(event) => {
+												actions.typeTitle(event.target.value);
+												if (editor && actions.unsaved(editor)) armLeaveHold();
+											}}
+										/>
+									</Field>
+								</div>
+								<EditorContent editor={editor} />
+							</div>
 						</div>
 					</div>
 				</OwnDocument>
