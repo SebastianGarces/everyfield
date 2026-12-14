@@ -44,13 +44,11 @@
 	--ef-edge: #747b88;
 }
 
-/* Keep product contrast separate from the generated design handoff. */
 [data-product-root] {
 	--ef-text-3: #606674;
 	--ef-panel-rim: 0 0 0 1px rgba(22, 30, 46, 0.16);
 	--ef-line-2: rgba(22, 30, 46, 0.25);
 }
-/* Match the handoff’s :root:has(...) specificity after Tailwind groups the dark selectors. */
 :root [data-product-root][data-theme="dark"] {
 	--ef-text-3: #949ba8;
 	--ef-panel-rim: 0 0 0 1px rgba(255, 255, 255, 0.18);
@@ -58,7 +56,6 @@
 }
 
 @layer utilities {
-	/* Dim the content without fading the edge along with it. */
 	[data-product-root] .shadow-control:disabled {
 		color: var(--ef-text-3);
 		opacity: 1;
@@ -110,7 +107,6 @@
 		letter-spacing: -0.02em;
 	}
 
-	/* Native fields and composite choices outside the boxed field primitives. */
 	[data-product-root] :where(input, select, textarea) {
 		--ef-line-2: var(--ef-edge);
 	}
