@@ -8668,7 +8668,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantFull`-42|`plantFull`|Launch state|No badge|Scheduled with blue dot|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-43|`plantFull`|Milestone count|3 of 9 right of Milestones done|3 of 9 milestones completed under Readiness|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-44|`plantFull`|Milestone progress|437×6 track with green fill|Text only from `oversight.getPlant` → `launch.milestones.completed` and `total`|drift|T-1041|`shots/plantFull-light-pair.png`|
-|`plantFull`-45|`plantFull`|Findings position|After sharing cards at y1057|Health before sharing cards at y359|drift|T-1041|`shots/plantFull-light-pair.png`|
+|`plantFull`-45|`plantFull`|Findings position|After sharing cards at `y1057`|Health before sharing cards at `y359`|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-46|`plantFull`|Findings width|793|1308|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-47|`plantFull`|Findings columns|Two|One|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-48|`plantFull`|Finding surface|Raised tile|Inset tinted row|drift|T-1041|`shots/plantFull-light-pair.png`|
@@ -8676,7 +8676,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantFull`-50|`plantFull`|Finding evidence|Rating under each lens|Fact and value beneath each concern|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-51|`plantFull`|Assessment stamp|Plant, assessment date and rubric|Phase and date below Health|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-52|`plantFull`|Release notice|Below ratings|72-hour explanation below concerns|drift|T-1041|`shots/plantFull-light-pair.png`|
-|`plantFull`-53|`plantFull`|Region|In subtitle|Separate panel at y736|drift|T-1041|`shots/plantFull-light-pair.png`|
+|`plantFull`-53|`plantFull`|Region|In subtitle|Separate panel at `y736`|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-54|`plantFull`|Sharing heading y|528|859|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-55|`plantFull`|Category row y|566|897|drift|T-1041|`shots/plantFull-light-pair.png`|
 |`plantFull`-56|`plantFull`|Activity updates|Sixth category|No activity section in `plantSections`|not built yet|Deferred|`shots/plantFull-light-pair.png`|
@@ -8726,7 +8726,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`senderFull`-43|`senderFull`|Launch state|No badge|Scheduled with blue dot|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-44|`senderFull`|Milestone count|3 of 9 right of Milestones done|3 of 9 milestones completed under Readiness|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-45|`senderFull`|Milestone progress|437×6 track with green fill|Text only from `oversight.getPlant` → `launch.milestones.completed` and `total`|drift|T-1041|`shots/senderFull-light-pair.png`|
-|`senderFull`-46|`senderFull`|Findings position|After sharing cards at y1057|Health before sharing cards at y359|drift|T-1041|`shots/senderFull-light-pair.png`|
+|`senderFull`-46|`senderFull`|Findings position|After sharing cards at `y1057`|Health before sharing cards at `y359`|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-47|`senderFull`|Findings width|793|1308|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-48|`senderFull`|Findings columns|Two|One|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-49|`senderFull`|Finding surface|Raised tile|Inset tinted row|drift|T-1041|`shots/senderFull-light-pair.png`|
@@ -8734,7 +8734,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`senderFull`-51|`senderFull`|Finding evidence|Rating under each lens|Fact and value beneath each concern|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-52|`senderFull`|Assessment stamp|Plant, assessment date and rubric|Phase and date below Health|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-53|`senderFull`|Release notice|Below ratings|72-hour explanation below concerns|drift|T-1041|`shots/senderFull-light-pair.png`|
-|`senderFull`-54|`senderFull`|Region|In subtitle|Separate panel at y736|drift|T-1041|`shots/senderFull-light-pair.png`|
+|`senderFull`-54|`senderFull`|Region|In subtitle|Separate panel at `y736`|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-55|`senderFull`|Sharing heading y|528|859|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-56|`senderFull`|Category row y|566|897|drift|T-1041|`shots/senderFull-light-pair.png`|
 |`senderFull`-57|`senderFull`|Activity updates|Sixth category|No activity section in `plantSections`|not built yet|Deferred|`shots/senderFull-light-pair.png`|
@@ -8783,7 +8783,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`indirectFull`-42|`indirectFull`|Launch state|No badge|Scheduled with blue dot|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-43|`indirectFull`|Milestone count|3 of 9 right of Milestones done|3 of 9 milestones completed under Readiness|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-44|`indirectFull`|Milestone progress|437×6 track with green fill|Text only from `oversight.getPlant` → `launch.milestones.completed` and `total`|drift|T-1041|`shots/indirectFull-light-pair.png`|
-|`indirectFull`-45|`indirectFull`|Findings position|After sharing cards at y1057|Health before sharing cards at y359|drift|T-1041|`shots/indirectFull-light-pair.png`|
+|`indirectFull`-45|`indirectFull`|Findings position|After sharing cards at `y1057`|Health before sharing cards at `y359`|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-46|`indirectFull`|Findings width|793|1308|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-47|`indirectFull`|Findings columns|Two|One|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-48|`indirectFull`|Finding surface|Raised tile|Inset tinted row|drift|T-1041|`shots/indirectFull-light-pair.png`|
@@ -8791,7 +8791,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`indirectFull`-50|`indirectFull`|Finding evidence|Rating under each lens|Fact and value beneath each concern|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-51|`indirectFull`|Assessment stamp|Plant, assessment date and rubric|Phase and date below Health|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-52|`indirectFull`|Release notice|Below ratings|72-hour explanation below concerns|drift|T-1041|`shots/indirectFull-light-pair.png`|
-|`indirectFull`-53|`indirectFull`|Region|In subtitle|Separate panel at y736|drift|T-1041|`shots/indirectFull-light-pair.png`|
+|`indirectFull`-53|`indirectFull`|Region|In subtitle|Separate panel at `y736`|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-54|`indirectFull`|Sharing heading y|528|859|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-55|`indirectFull`|Category row y|566|897|drift|T-1041|`shots/indirectFull-light-pair.png`|
 |`indirectFull`-56|`indirectFull`|Activity updates|Sixth category|No activity section in `plantSections`|not built yet|Deferred|`shots/indirectFull-light-pair.png`|
@@ -8824,7 +8824,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantFullBelow`-26|`plantFullBelow`|Help panel|Offer help and Later|No scoped outreach workflow|not built yet|Deferred|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-27|`plantFullBelow`|Guided steps|Absent from card group|Additional full-width section|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-28|`plantFullBelow`|Wiki|Empty example card|Completion number and in-progress line|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
-|`plantFullBelow`-29|`plantFullBelow`|Attendance bars dark|#36506A|#1AF197|drift|T-1041|`shots/plantFullBelow-dark-pair.png`|
+|`plantFullBelow`-29|`plantFullBelow`|Attendance bars dark|`#36506A`|`#1AF197`|drift|T-1041|`shots/plantFullBelow-dark-pair.png`|
 |`plantFullBelow`-30|`plantFullBelow`|Category row y|21|352|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-31|`plantFullBelow`|Category gap|20px|16px|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-32|`plantFullBelow`|Shared badge|Green fill and check|Dot on neutral surface|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
@@ -8835,8 +8835,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantFullBelow`-37|`plantFullBelow`|Meeting interval scope|13 d between vision meetings|13 d across all held meetings|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-38|`plantFullBelow`|Meeting interval type|40px|32px|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-39|`plantFullBelow`|Meeting interval tracking|−0.8px|−0.64px|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
-|`plantFullBelow`-40|`plantFullBelow`|Attendance bars|Blue #BED7F0|Green #1AF197|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
-|`plantFullBelow`-41|`plantFullBelow`|Attendance highlight|Final bar #6E9FCF|Same green as previous bars|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
+|`plantFullBelow`-40|`plantFullBelow`|Attendance bars|Blue `#BED7F0`|Green `#1AF197`|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
+|`plantFullBelow`-41|`plantFullBelow`|Attendance highlight|Final bar `#6E9FCF`|Same green as previous bars|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-42|`plantFullBelow`|Attendance caption|12px|13px|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-43|`plantFullBelow`|Latest attendance|Latest 41|Only total 138. Last `oversight.getPlant` → `sections.meetings.counts.meetings` entry has `attended` (14)|wiring-only|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-44|`plantFullBelow`|Task totals|Labels below numerals|Labels alongside numerals|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
@@ -8844,8 +8844,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantFullBelow`-46|`plantFullBelow`|Ministry card height|227|157|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-47|`plantFullBelow`|Vacancies|Kids and Production named|`teamCounts` supplies aggregate roles without names|not built yet|Deferred|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-48|`plantFullBelow`|Training detail|No training caption|Ministry count and required training line|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
-|`plantFullBelow`-49|`plantFullBelow`|Findings|Two-column grid starts at y512|Tail of stacked concerns above Reporting Region|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
-|`plantFullBelow`-50|`plantFullBelow`|Guided steps position|No row below categories|Full-width card starts at y795|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
+|`plantFullBelow`-49|`plantFullBelow`|Findings|Two-column grid starts at `y512`|Tail of stacked concerns above Reporting Region|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
+|`plantFullBelow`-50|`plantFullBelow`|Guided steps position|No row below categories|Full-width card starts at `y795`|drift|T-1041|`shots/plantFullBelow-light-pair.png`|
 |`plantFullBelow`-51|`plantFullBelow`|Follow-up rate|78% within 48 h over 28 days|No timing or follow-up series in shared `taskCounts`|not built yet|Deferred|`shots/plantFullBelow-light-pair.png`|
 |`senderFullBelow`-01|`senderFullBelow`|Main nav x|352|440|drift|T-1038|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-02|`senderFullBelow`|Main nav width|490|353|drift|T-1038|`shots/senderFullBelow-light-pair.png`|
@@ -8876,7 +8876,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`senderFullBelow`-27|`senderFullBelow`|Help panel|Offer help and Later|No scoped outreach workflow|not built yet|Deferred|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-28|`senderFullBelow`|Guided steps|Absent from card group|Additional full-width section|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-29|`senderFullBelow`|Wiki|Empty example card|Completion number and in-progress line|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
-|`senderFullBelow`-30|`senderFullBelow`|Attendance bars dark|#36506A|#1AF197|drift|T-1041|`shots/senderFullBelow-dark-pair.png`|
+|`senderFullBelow`-30|`senderFullBelow`|Attendance bars dark|`#36506A`|`#1AF197`|drift|T-1041|`shots/senderFullBelow-dark-pair.png`|
 |`senderFullBelow`-31|`senderFullBelow`|Category row y|21|352|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-32|`senderFullBelow`|Category gap|20px|16px|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-33|`senderFullBelow`|Shared badge|Green fill and check|Dot on neutral surface|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
@@ -8887,8 +8887,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`senderFullBelow`-38|`senderFullBelow`|Meeting interval scope|13 d between vision meetings|13 d across all held meetings|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-39|`senderFullBelow`|Meeting interval type|40px|32px|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-40|`senderFullBelow`|Meeting interval tracking|−0.8px|−0.64px|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
-|`senderFullBelow`-41|`senderFullBelow`|Attendance bars|Blue #BED7F0|Green #1AF197|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
-|`senderFullBelow`-42|`senderFullBelow`|Attendance highlight|Final bar #6E9FCF|Same green as previous bars|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
+|`senderFullBelow`-41|`senderFullBelow`|Attendance bars|Blue `#BED7F0`|Green `#1AF197`|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
+|`senderFullBelow`-42|`senderFullBelow`|Attendance highlight|Final bar `#6E9FCF`|Same green as previous bars|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-43|`senderFullBelow`|Attendance caption|12px|13px|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-44|`senderFullBelow`|Latest attendance|Latest 41|Only total 138. Last `oversight.getPlant` → `sections.meetings.counts.meetings` entry has `attended` (14)|wiring-only|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-45|`senderFullBelow`|Task totals|Labels below numerals|Labels alongside numerals|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
@@ -8896,8 +8896,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`senderFullBelow`-47|`senderFullBelow`|Ministry card height|227|157|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-48|`senderFullBelow`|Vacancies|Kids and Production named|`teamCounts` supplies aggregate roles without names|not built yet|Deferred|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-49|`senderFullBelow`|Training detail|No training caption|Ministry count and required training line|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
-|`senderFullBelow`-50|`senderFullBelow`|Findings|Two-column grid starts at y512|Tail of stacked concerns above Reporting Region|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
-|`senderFullBelow`-51|`senderFullBelow`|Guided steps position|No row below categories|Full-width card starts at y795|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
+|`senderFullBelow`-50|`senderFullBelow`|Findings|Two-column grid starts at `y512`|Tail of stacked concerns above Reporting Region|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
+|`senderFullBelow`-51|`senderFullBelow`|Guided steps position|No row below categories|Full-width card starts at `y795`|drift|T-1041|`shots/senderFullBelow-light-pair.png`|
 |`senderFullBelow`-52|`senderFullBelow`|Follow-up rate|78% within 48 h over 28 days|No timing or follow-up series in shared `taskCounts`|not built yet|Deferred|`shots/senderFullBelow-light-pair.png`|
 |`indirectFullBelow`-01|`indirectFullBelow`|Main nav x|352|449|drift|T-1038|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-02|`indirectFullBelow`|Main nav width|490|353|drift|T-1038|`shots/indirectFullBelow-light-pair.png`|
@@ -8927,7 +8927,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`indirectFullBelow`-26|`indirectFullBelow`|Help panel|Offer help and Later|No scoped outreach workflow|not built yet|Deferred|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-27|`indirectFullBelow`|Guided steps|Absent from card group|Additional full-width section|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-28|`indirectFullBelow`|Wiki|Empty example card|Completion number and in-progress line|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
-|`indirectFullBelow`-29|`indirectFullBelow`|Attendance bars dark|#36506A|#1AF197|drift|T-1041|`shots/indirectFullBelow-dark-pair.png`|
+|`indirectFullBelow`-29|`indirectFullBelow`|Attendance bars dark|`#36506A`|`#1AF197`|drift|T-1041|`shots/indirectFullBelow-dark-pair.png`|
 |`indirectFullBelow`-30|`indirectFullBelow`|Category row y|21|352|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-31|`indirectFullBelow`|Category gap|20px|16px|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-32|`indirectFullBelow`|Shared badge|Green fill and check|Dot on neutral surface|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
@@ -8938,8 +8938,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`indirectFullBelow`-37|`indirectFullBelow`|Meeting interval scope|13 d between vision meetings|13 d across all held meetings|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-38|`indirectFullBelow`|Meeting interval type|40px|32px|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-39|`indirectFullBelow`|Meeting interval tracking|−0.8px|−0.64px|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
-|`indirectFullBelow`-40|`indirectFullBelow`|Attendance bars|Blue #BED7F0|Green #1AF197|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
-|`indirectFullBelow`-41|`indirectFullBelow`|Attendance highlight|Final bar #6E9FCF|Same green as previous bars|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
+|`indirectFullBelow`-40|`indirectFullBelow`|Attendance bars|Blue `#BED7F0`|Green `#1AF197`|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
+|`indirectFullBelow`-41|`indirectFullBelow`|Attendance highlight|Final bar `#6E9FCF`|Same green as previous bars|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-42|`indirectFullBelow`|Attendance caption|12px|13px|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-43|`indirectFullBelow`|Latest attendance|Latest 41|Only total 138. Last `oversight.getPlant` → `sections.meetings.counts.meetings` entry has `attended` (14)|wiring-only|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-44|`indirectFullBelow`|Task totals|Labels below numerals|Labels alongside numerals|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
@@ -8947,6 +8947,6 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`indirectFullBelow`-46|`indirectFullBelow`|Ministry card height|227|157|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-47|`indirectFullBelow`|Vacancies|Kids and Production named|`teamCounts` supplies aggregate roles without names|not built yet|Deferred|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-48|`indirectFullBelow`|Training detail|No training caption|Ministry count and required training line|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
-|`indirectFullBelow`-49|`indirectFullBelow`|Findings|Two-column grid starts at y512|Tail of stacked concerns above Reporting Region|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
-|`indirectFullBelow`-50|`indirectFullBelow`|Guided steps position|No row below categories|Full-width card starts at y795|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
+|`indirectFullBelow`-49|`indirectFullBelow`|Findings|Two-column grid starts at `y512`|Tail of stacked concerns above Reporting Region|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
+|`indirectFullBelow`-50|`indirectFullBelow`|Guided steps position|No row below categories|Full-width card starts at `y795`|drift|T-1041|`shots/indirectFullBelow-light-pair.png`|
 |`indirectFullBelow`-51|`indirectFullBelow`|Follow-up rate|78% within 48 h over 28 days|No timing or follow-up series in shared `taskCounts`|not built yet|Deferred|`shots/indirectFullBelow-light-pair.png`|
