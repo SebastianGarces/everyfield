@@ -71,7 +71,7 @@ import {
 	type PeopleQuery,
 	type ViewValue,
 } from "./model.ts";
-import { CardLink, PersonLink, When } from "./parts.tsx";
+import { CardLink, PersonLink, When, ministryTag } from "./parts.tsx";
 import { createPeopleViewsStore, shownOf, viewsOf } from "./PeopleScreen.store.ts";
 import { tagLook } from "./fields/model.ts";
 import { PipelineBoard } from "./PipelineBoard.tsx";
@@ -100,6 +100,7 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 	const [chosen, setChosen] = useOptimistic(view);
 	const current = shownOf(views);
 	const shown = current ?? loaded;
+	const summary = shown.data.kind === "failed" ? null : shown.data.summary;
 	const query: PeopleQuery = current ? { ...current.query, view } : loaded.query;
 
 	const go = (next: PeopleQuery, replace = false) =>
@@ -180,10 +181,10 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 				</Card>
 			) : (
 				<div className="flex min-w-0 flex-col gap-5">
-					{shown.data.kind !== "failed" ? <DirectorySummary summary={shown.data.summary} /> : null}
+					{summary ? <DirectorySummary summary={summary} /> : null}
 					<Card className="gap-6">
 						<Toolbar
-							tags={shown.data.kind === "failed" ? [] : shown.data.summary.tags}
+							tags={summary?.tags ?? []}
 							onExport={() => setExporting(true)}
 							query={query}
 							view={chosen}
@@ -658,17 +659,7 @@ const COLUMNS: Column<ListRow>[] = [
 		hideBelow: "app-sm",
 		cell: ({ detail }) =>
 			detail.teamNames.length ? (
-				<span className="flex flex-wrap gap-1">
-					{detail.teamNames.map((name) => (
-						<Tag
-							key={name}
-							tone="green"
-							className="h-auto min-h-[26px] max-w-full px-2.5 wrap-anywhere whitespace-normal"
-						>
-							{name}
-						</Tag>
-					))}
-				</span>
+				<span className="flex flex-wrap gap-1">{detail.teamNames.map(ministryTag)}</span>
 			) : (
 				<span className="text-text-3">None</span>
 			),

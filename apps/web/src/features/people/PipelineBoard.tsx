@@ -16,7 +16,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@everyfield/ui/controls";
-import { Avatar, PipelineColumn, StatusBadge, Tag } from "@everyfield/ui/display";
+import { Avatar, PipelineColumn, StatusBadge } from "@everyfield/ui/display";
 import { Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { useMemo, useState, type DragEvent } from "react";
 import type { z } from "zod";
@@ -47,6 +47,7 @@ import {
 	problemText,
 	usePersonState,
 	When,
+	ministryTag,
 } from "./parts.tsx";
 import { StageDialog, type PersonDraft } from "./StageDialog.tsx";
 
@@ -322,15 +323,7 @@ function Column({
 														</div>
 													</div>
 													<div className="flex flex-wrap items-center justify-between gap-1.5 empty:hidden">
-														{detail?.teamNames.map((name) => (
-															<Tag
-																key={name}
-																tone="green"
-																className="h-auto min-h-[26px] max-w-full px-2.5 wrap-anywhere whitespace-normal"
-															>
-																{name}
-															</Tag>
-														))}
+														{detail?.teamNames.map(ministryTag)}
 														<CardBadges card={card} />
 													</div>
 												</article>
