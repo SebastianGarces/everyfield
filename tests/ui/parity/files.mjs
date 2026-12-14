@@ -604,8 +604,6 @@ const CHURCH_DOC_ROWS = [
 ];
 
 async function storageLinkFrom(s, scope, click) {
-	// With noopener, window.open can start the download and still return null.
-	// Read the fallback URL without starting a second download.
 	const file = await download(s, click);
 	const anchor = scope.getByRole("link", { name: "Open the download" });
 	await anchor.waitFor({ timeout: 30_000 });
