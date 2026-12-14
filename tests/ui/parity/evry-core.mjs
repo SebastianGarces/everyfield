@@ -137,7 +137,6 @@ async function taskShows(s, title, done) {
 	await s.go("/tasks?view=all");
 	const status = s.main().getByRole("button", { name: "Remove Status filter" });
 	await status.click();
-	// Open tasks are already visible in the outgoing list while the filter changes.
 	await status.waitFor({ state: "hidden" });
 	await taskCheckbox(s, title, done).waitFor();
 }
