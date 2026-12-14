@@ -212,7 +212,7 @@ const wikiBookmark = (role) =>
 		},
 	);
 
-async function setLaunchSunday(s) {
+async function setLaunchSunday(s, plannedDate) {
 	await s.go("/launch");
 	const set = s.main().getByRole("button", { name: "Set Launch Sunday" });
 	if (!(await set.count())) return;
@@ -220,7 +220,10 @@ async function setLaunchSunday(s) {
 	const form = s.page.getByRole("dialog", { name: "Set Launch Sunday" });
 	const date = new Date(Date.now() + 120 * 86_400_000);
 	date.setUTCDate(date.getUTCDate() + ((7 - date.getUTCDay()) % 7));
-	await form.locator("input[type=date]").first().fill(date.toISOString().slice(0, 10));
+	await form
+		.locator("input[type=date]")
+		.first()
+		.fill(plannedDate ?? date.toISOString().slice(0, 10));
 	await button(form, "Set date").click();
 	await form.waitFor({ state: "hidden" });
 }
@@ -255,40 +258,77 @@ async function milestoneDone(s, title) {
 const RIVERSIDE = "Riverside (QA)";
 
 async function recordLaunch(s, app) {
-	await setLaunchSunday(s);
+	const today = one(app, `SELECT (now() AT TIME ZONE timezone)::date FROM plant WHERE name=${quoted(RIVERSIDE)}`);
+	await setLaunchSunday(s, today);
 	await s.go("/launch");
-	const record = s.main().getByRole("button", { name: "Record Launch Sunday" });
-	if (!(await record.count())) return;
-	await record.first().click();
+	await button(s.main(), "Record Launch Sunday").click();
 	const form = s.page.getByRole("dialog", { name: "Record Launch Sunday" });
-	const zone = one(app, `SELECT timezone FROM plant WHERE name=${quoted(RIVERSIDE)}`);
-	const today = new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date());
-	await form.locator("input[type=date]").first().fill(today);
+	await form.getByLabel("Date held").fill(today);
 	await form.getByRole("textbox", { name: /^Attendance/ }).fill("84");
 	await button(form, "Record").click();
 	await form.waitFor({ state: "hidden" });
+	await s.go("/launch");
+	const outcome = s.main().locator('[aria-labelledby="launch-outcome"]');
+	await outcome.getByText("Attendance", { exact: true }).locator("..").getByText("84", { exact: true }).waitFor();
+	assert.deepEqual(
+		sql(
+			app,
+			`SELECT actual_date, attendance FROM launch WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)})`,
+		),
+		[[today, "84"]],
+	);
+	console.log(`     Riverside held Launch Sunday ${today}, 84 attended`);
 }
 
-const debriefSaved = (app) => [
-	json(
-		app,
-		`SELECT version, submitted_at IS NULL, submitted_by IS NULL, (SELECT n.display_name FROM seat_identity(saved_by) n),
-			went_well IS NULL, to_change IS NULL, operations IS NULL, follow_up_plan IS NULL, support_needed IS NULL, missing_names
-		FROM launch_debrief WHERE plant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)})`,
-	),
-	json(
-		app,
-		`SELECT action, kind, subject_type, actor_id, metadata->>'event' FROM audit_event
-		WHERE tenant_id=(SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)}) AND subject_type='launch_debrief'
-		ORDER BY occurred_at DESC, id DESC LIMIT 1`,
-	),
-];
+function checkDebrief(app, revision, wentWell, toChange) {
+	const tenant = `SELECT id FROM plant WHERE name=${quoted(RIVERSIDE)}`;
+	const actor = accountOf(app, "riverside");
+	const rows = (query) => sql(app, `SELECT row_to_json(r) FROM (${query}) r`).map(([row]) => JSON.parse(row));
+	const drafts = rows(`SELECT id, version, revision, saved_by, submitted_at, submitted_by, went_well, to_change,
+		operations, follow_up_plan, support_needed, missing_names, missing_count
+		FROM launch_debrief WHERE plant_id=(${tenant})`);
+	assert.equal(drafts.length, 1, "one Riverside draft");
+	const id = drafts[0].id;
+	assert.deepEqual(drafts[0], {
+		id,
+		version: 1,
+		revision,
+		saved_by: actor,
+		submitted_at: null,
+		submitted_by: null,
+		went_well: wentWell,
+		to_change: toChange,
+		operations: null,
+		follow_up_plan: null,
+		support_needed: null,
+		missing_names: null,
+		missing_count: null,
+	});
+	const audit = rows(`SELECT subject_id, actor_id, action, kind, metadata->>'event' AS event, before_value, after_value
+		FROM audit_event WHERE tenant_id=(${tenant}) AND subject_type='launch_debrief' ORDER BY occurred_at, id`);
+	assert.deepEqual(
+		audit,
+		Array.from({ length: revision }, (_, i) => ({
+			subject_id: id,
+			actor_id: actor,
+			action: "launch.changed",
+			kind: i === 0 ? "create" : "edit",
+			event: "debrief_draft_saved",
+			before_value: null,
+			after_value: { version: 1, missingCount: null, missingNames: null },
+		})),
+	);
+	console.log(
+		`     Riverside draft revision ${revision}: ${wentWell} / ${toChange ?? "(blank)"}, audit entries: ${audit.length}`,
+	);
+}
 
-async function debriefShows(s, label, text) {
+const debriefArea = (s, label) => s.main().getByRole("textbox", { name: new RegExp(`^${label}`) });
+
+async function debriefShows(s, wentWell, toChange) {
 	await s.go("/launch");
-	const area = s.main().getByRole("textbox", { name: new RegExp(`^${label}`) });
-	await area.waitFor({ timeout: 15_000 });
-	assert.equal(await area.inputValue(), text, `${label} does not show the saved draft after a reload`);
+	assert.equal(await debriefArea(s, "What went well").inputValue(), wentWell, "What went well after reload");
+	assert.equal(await debriefArea(s, "What to change").inputValue(), toChange, "What to change after reload");
 }
 
 const LAUNCH_ROWS = [
@@ -328,29 +368,26 @@ const LAUNCH_ROWS = [
 				`Parity Evry went well ${RUN}`,
 			];
 			const saveDraft = async (label, text) => {
-				await s.go("/launch");
-				await s
-					.main()
-					.getByRole("textbox", { name: new RegExp(`^${label}`) })
-					.fill(text);
+				const area = debriefArea(s, label);
+				await area.fill(text);
+				assert.equal(await area.inputValue(), text);
+				console.log(`     ${label} accepted ${text}`);
 				await button(s.main(), "Save draft").click();
 				await s
 					.main()
 					.getByText(/^Draft saved /)
-					.first()
 					.waitFor({ timeout: 30_000 });
-				await debriefShows(s, label, text);
 			};
 			await saveDraft("What went well", first);
+			await debriefShows(s, first, "");
+			checkDebrief(app, 1, first, null);
 			await saveDraft("What to change", screen);
-			const afterScreen = debriefSaved(app);
+			await debriefShows(s, first, screen);
+			checkDebrief(app, 2, first, screen);
 			await asksAndApproves(s, `Save the debrief draft: what went well is ${evry}`, "/launch");
-			await debriefShows(s, "What went well", evry);
-			await debriefShows(s, "What to change", screen);
+			await debriefShows(s, evry, screen);
+			checkDebrief(app, 3, evry, screen);
 			await s.shot("evry-launch-debrief");
-			const afterEvry = debriefSaved(app);
-			assert.deepEqual(afterEvry, afterScreen, `Evry saved ${afterEvry}, the screen ${afterScreen}`);
-			console.log(`     saved debrief draft: screen = Evry ${afterScreen.join(" ")} / ${afterEvry.join(" ")}`);
 		},
 	),
 ];
