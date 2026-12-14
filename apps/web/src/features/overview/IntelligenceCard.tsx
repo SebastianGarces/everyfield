@@ -12,7 +12,7 @@ import {
 	IntentLink,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { cn, Icon } from "@everyfield/ui/foundations";
+import { cn, Icon, EvryBot } from "@everyfield/ui/foundations";
 import { firstAssessmentText, QUALITY, SEVERITY_LABEL, STANDING } from "../intelligence/assessment-model.ts";
 import { CardFailed } from "./cards.tsx";
 import type { Loaded } from "./model.ts";
@@ -26,16 +26,18 @@ export function IntelligenceCard({ loaded }: { loaded: Loaded<AssessmentView> })
 			<Card as="section" aria-labelledby="overview-intelligence">
 				<CardHeader>
 					<CardHeading>
-						<CardTitle id="overview-intelligence">Plant Intelligence</CardTitle>
+						<div className="flex flex-wrap items-center justify-between gap-x-3">
+							<CardTitle id="overview-intelligence">Plant Intelligence</CardTitle>
+							<IntentLink href="/intelligence" className="text-sm font-medium hover:underline">
+								Open Plant Intelligence
+							</IntentLink>
+						</div>
 						<CardDescription>{title}</CardDescription>
 					</CardHeading>
 				</CardHeader>
-				<p className="text-md text-text-2">{body}</p>
-				<div className="mt-4">
-					<IntentLink href="/intelligence" className={buttonVariants({ variant: "secondary", size: "sm" })}>
-						Open Plant Intelligence
-						<Icon icon={ArrowRight01Icon} size={16} />
-					</IntentLink>
+				<div className="flex items-center gap-3">
+					<EvryBot size="md" />
+					<p className="text-md text-text-2">{body}</p>
 				</div>
 			</Card>
 		);
@@ -67,7 +69,7 @@ export function IntelligenceCard({ loaded }: { loaded: Loaded<AssessmentView> })
 				</span>
 				<span className="mt-1.5 block font-title text-[19px] leading-snug text-ink text-balance">{a.focus.title}</span>
 			</IntentLink>
-			<ul aria-label="Eight critical success factors" className="mt-4 grid grid-cols-4 gap-2.5 max-app-lg:grid-cols-2">
+			<ul aria-label="Eight critical success factors" className="mt-4 grid grid-cols-2 gap-2.5">
 				{a.lenses.map((l) => {
 					const standing = STANDING[l.standing];
 					return (

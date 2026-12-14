@@ -210,15 +210,13 @@ export function SettingsDialog({
 							</p>
 						</nav>
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-							<DialogHeader
-								title={
-									<span className="font-display text-[26px] leading-[1.15] tracking-[-0.02em]">
-										{current ? SECTION_LABEL[current] : "Settings"}
-									</span>
-								}
-								description={allowed && current ? DESCRIPTION[current] : undefined}
-								actions={headerActions}
-							/>
+							<div className="shrink-0 app-sm:px-0.5">
+								<DialogHeader
+									title={current ? SECTION_LABEL[current] : "Settings"}
+									description={allowed && current ? DESCRIPTION[current] : undefined}
+									actions={headerActions}
+								/>
+							</div>
 							{current === null ? null : allowed ? (
 								<SectionContent
 									key={current}
