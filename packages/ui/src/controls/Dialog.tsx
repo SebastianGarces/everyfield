@@ -20,7 +20,6 @@ import { usePortalContainer, useReturnFocus } from "./overlay-portal";
 
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
-export const DialogTitle = DialogPrimitive.Title;
 
 const PHONE = "(width < 640px)";
 const DialogLayoutContext = createContext<"drawer" | "modal" | "dialog">("dialog");
@@ -127,19 +126,34 @@ const HEAD = "flex flex-none items-start gap-4 px-7 pb-4 max-app-sm:px-5";
 const headPadding = {
 	drawer: "pt-3",
 	dialog: "pt-[26px] max-app-sm:pt-5",
-	modal: "px-[30px] pt-[26px]",
+	modal: "gap-3 px-[30px] pt-[26px]",
 };
 
-export function DialogHeader({ title, description, icon, tone = "ink", closable = true, actions }: DialogHeaderProps) {
+const MODAL_TITLE = "font-display text-[26px] leading-[1.45] tracking-[-0.02em] text-ink text-balance";
+const DIALOG_TITLE = "font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance";
+
+export function DialogTitle({ className, ...props }: ComponentPropsWithRef<typeof DialogPrimitive.Title>) {
 	return (
-		<div className={cn(HEAD, headPadding[use(DialogLayoutContext)])}>
+		<DialogPrimitive.Title
+			className={cn(use(DialogLayoutContext) === "modal" ? MODAL_TITLE : DIALOG_TITLE, className)}
+			{...props}
+		/>
+	);
+}
+
+export function DialogHeader({ title, description, icon, tone = "ink", closable = true, actions }: DialogHeaderProps) {
+	const layout = use(DialogLayoutContext);
+	return (
+		<div className={cn(HEAD, headPadding[layout])}>
 			{icon ? <CardIcon icon={icon} tone={tone} /> : null}
 			<div className="min-w-0 flex-1">
-				<DialogPrimitive.Title className="font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance">
-					{title}
-				</DialogPrimitive.Title>
+				<DialogTitle>{title}</DialogTitle>
 				{description ? (
-					<DialogPrimitive.Description className="mt-1 text-md text-text-3">{description}</DialogPrimitive.Description>
+					<DialogPrimitive.Description
+						className={layout === "modal" ? "mt-2 text-md text-text-2" : "mt-1 text-md text-text-3"}
+					>
+						{description}
+					</DialogPrimitive.Description>
 				) : null}
 			</div>
 			{actions}
@@ -255,14 +269,14 @@ export function ConfirmDialog({
 			>
 				{tone === "danger" ? <CardIcon icon={Alert02Icon} tone="magenta" /> : null}
 				<div className="min-w-0 flex-1">
-					<P.Title className="font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance">
-						{title}
-					</P.Title>
-					{description ? <P.Description className="mt-1 text-md text-text-2">{description}</P.Description> : null}
+					<P.Title className={phone ? DIALOG_TITLE : MODAL_TITLE}>{title}</P.Title>
+					{description ? (
+						<P.Description className={cn("text-md text-text-2", phone ? "mt-1" : "mt-2")}>{description}</P.Description>
+					) : null}
 				</div>
 			</div>
 			{consequences?.length ? (
-				<DialogBody className="text-ink">
+				<DialogBody>
 					<ul className="flex flex-col gap-2 rounded-md bg-surface px-5 py-4 text-text-2">
 						{consequences.map((c, i) => (
 							<li key={i} className="flex gap-2.5">
@@ -276,7 +290,7 @@ export function ConfirmDialog({
 			<InlineAlert className={phone ? "px-5 pt-4" : "px-[30px] pb-[22px]"}>{error}</InlineAlert>
 			<DialogFooter>
 				<P.Cancel asChild>
-					<Button variant="secondary" disabled={pending}>
+					<Button variant={phone ? "secondary" : "ghost"} disabled={pending}>
 						{cancelLabel}
 					</Button>
 				</P.Cancel>
