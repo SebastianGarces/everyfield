@@ -1,7 +1,8 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, countWord, weekdayOf } from "@everyfield/contracts/common";
-import { guestCoverageQuestion, captured, LIMITS, present } from "@everyfield/evry";
+import { guestCoverageQuestion, guestCoverageSummary } from "@everyfield/contracts/followups";
+import { captured, LIMITS, present } from "@everyfield/evry";
 import { phaseLead } from "./scripted-launch.ts";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -137,23 +138,7 @@ export function taskStep(
 		if (current.completeness !== "complete" || current.total == null || current.truncatedRows) return say(unavailable);
 		if (current.next) return read("followups", "tasks.followUpCoverage", { page: current.next });
 		const guests = pages.flatMap(rows);
-		if (guests.length !== current.total || new Set(guests.map((g) => g.id)).size !== current.total)
-			return say(unavailable);
-		if (!guests.length) return say("Every guest in Assignments has someone assigned to follow up.");
-		const open = guests.filter((g) => g.fields.coverage === "needs_owner").length;
-		const none = guests.length - open;
-		return say(
-			[
-				open
-					? `${counted(open, "guest")} ${open === 1 ? "has" : "have"} an open follow-up with no eligible owner.`
-					: "",
-				none
-					? `${counted(none, "guest")} ${none === 1 ? "has" : "have"} no open follow-up. That alone doesn't mean follow-up is urgent.`
-					: "",
-			]
-				.filter(Boolean)
-				.join(" "),
-		);
+		return say(guestCoverageSummary(guests, current.total));
 	}
 	const asksTasks = /\b(overdue|tasks?|remind me|focus on|checklist)\b/i.test(text);
 	if (asksTasks && !tasks && !has("followups_read"))

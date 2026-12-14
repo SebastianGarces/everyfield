@@ -23,7 +23,8 @@ import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catal
 import { localTime, ownerZone } from "../../../packages/evry/src/adapters/clock.ts";
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
-import { guestCoverageQuestion, onlyCoverage } from "../../../packages/evry/src/adapters/followups/reads/index.ts";
+import { guestCoverageQuestion } from "../../../packages/contracts/src/followups/index.ts";
+import { onlyCoverage } from "../../../packages/evry/src/adapters/followups/reads/index.ts";
 import { resolveLeadsTeam } from "../../../packages/evry/src/context/self.ts";
 import { resolveEmptyChurch } from "../../../packages/evry/src/context/empty-church.ts";
 import {

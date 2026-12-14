@@ -92,12 +92,6 @@ export const listFollowUpOwners: ReadAdapter<z.infer<typeof ownersInput>> = {
 	},
 };
 
-export function guestCoverageQuestion(text: string) {
-	return /^(?:please )?(?:which|what) guests have (?:nobody|no one) (?:on them|following up(?: with them)?)[?.!]*$/i.test(
-		text.trim(),
-	);
-}
-
 export const onlyCoverage = (operation: string) => operation === followUpCoverage.operation;
 
 const coverageInput = z.strictObject({

@@ -1,3 +1,4 @@
+import { guestCoverageQuestion, guestCoverageSummary } from "@everyfield/contracts/followups";
 import { appPage } from "@everyfield/contracts/wiki";
 import { z } from "zod";
 import { plainText } from "../../../components/markdown.ts";
@@ -349,6 +350,21 @@ const strings = (value: unknown): string[] =>
 
 const CONTEXT_READS = new Set(["calendar.getContext", "calendar.resolve", "communication.templates.list"]);
 
+function guestCoverage(turn: Turn): Block[] {
+	if (!guestCoverageQuestion(turn.ask?.text ?? "")) return turn.blocks;
+	const cards = turn.blocks.filter((b) => b.kind === "result").filter((b) => b.operation === "tasks.followUpCoverage");
+	const last = cards.at(-1);
+	const reply = turn.blocks.find((b) => b.kind === "text");
+	if (!last || !reply || turn.blocks.some((b) => b.kind === "text" && b.withheld)) return turn.blocks;
+	const complete =
+		last.result.next === null && cards.every((b) => b.result.completeness === "complete" && !b.result.withheldRows);
+	const text = guestCoverageSummary(
+		cards.flatMap((b) => b.result.rows),
+		complete ? last.result.total : null,
+	);
+	return [...cards, { ...reply, text }];
+}
+
 function firstTimeFollowUps(turn: Turn): Block[] {
 	if (!/\bfirst[ -]time\b.*\bneeds? (?:a )?follow[ -]?up\b/i.test(turn.ask?.text ?? "")) return turn.blocks;
 	const meetingOf = (block: Block) => {
@@ -495,8 +511,10 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 		else
 			turn.blocks.push({ kind: "text", sequence: (events.at(-1)?.sequence ?? 0) + 0.5, text: tail, withheld: false });
 	}
-	for (const turn of turns.values())
+	for (const turn of turns.values()) {
+		turn.blocks = guestCoverage(turn);
 		for (const block of turn.blocks) if (block.kind === "text" && block.withheld) block.text = "";
+	}
 	return [...turns.values()];
 }
 

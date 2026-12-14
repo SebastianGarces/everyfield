@@ -1,5 +1,4 @@
 import "server-only";
-export { guestCoverageQuestion } from "./adapters/followups/reads/index.ts";
 export { evryActor, type EvryActor, type ContextKind } from "./context/actor.ts";
 export { EvryRefusal, projectError, type ProjectedError } from "./context/errors.ts";
 export { LIMITS, type StopReason } from "./context/limits.ts";

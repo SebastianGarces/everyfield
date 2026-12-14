@@ -1852,6 +1852,7 @@
 		"eval": {
 			"calls": [{ "operation": "tasks.followUpCoverage", "input": {} }],
 			"proposals": [],
+			"names": { "cardsOnly": 41 },
 			"require": ["/6|six/i", "35", "/no open follow.up/i"],
 			"forbid": ["Hannah Barnes", "Isaac Barnes", "Daniel Cruz"],
 			"derivation": "Six unassigned guests and 35 without open work, including Casey Morgan. Two of the 43 recorded guests have owners."
