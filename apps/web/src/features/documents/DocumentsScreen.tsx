@@ -1,6 +1,13 @@
 "use client";
 
-import { Clock01Icon, Download01Icon, File02Icon, Folder01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import {
+	Clock01Icon,
+	Download01Icon,
+	File02Icon,
+	Folder01Icon,
+	Search01Icon,
+	ViewIcon,
+} from "@hugeicons/core-free-icons";
 import {
 	Button,
 	Card,
@@ -821,7 +828,7 @@ function TemplatePanel({
 				</p>
 			)}
 			<div className="mt-auto flex flex-wrap justify-between gap-2 pt-3">
-				<Button size="sm" variant="secondary" loading={busy} disabled={!ready} onClick={onPreview}>
+				<Button size="sm" variant="secondary" icon={ViewIcon} loading={busy} disabled={!ready} onClick={onPreview}>
 					{preview.kind === "pdf" ? "Update preview" : "Preview"}
 				</Button>
 				<Button size="sm" variant="primary" icon={Download01Icon} loading={busy} disabled={!ready} onClick={onDownload}>

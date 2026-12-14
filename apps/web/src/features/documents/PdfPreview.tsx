@@ -129,7 +129,7 @@ export function PdfPreview({ title, pageSize, bytes }: Props) {
 				style={{ aspectRatio: `${pageSize.width} / ${pageSize.height}` }}
 				className={cn(
 					"ef-template-paper relative w-full self-center overflow-hidden bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-					pageSize.width < pageSize.height ? "max-w-[104px]" : "max-w-[196px]",
+					pageSize.width < pageSize.height ? "max-w-[118px]" : "max-w-[150px]",
 				)}
 			>
 				{pages > 0 ? null : <Skeleton shape="block" className="absolute inset-0 rounded-none" />}
