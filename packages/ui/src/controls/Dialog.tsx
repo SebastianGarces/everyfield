@@ -65,9 +65,15 @@ function DrawerContent({
 }
 
 const SCRIM = "ef-scrim fixed inset-0 z-50 bg-ink-fixed/28 backdrop-blur-[2px]";
+const MODAL_SCRIM = "ef-scrim fixed inset-0 z-50 bg-ink-fixed/32 backdrop-blur-[3px]";
 const PANEL =
 	"ef-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-card bg-surface-raised text-md text-ink shadow-pop outline-none wrap-anywhere";
-const WIDTH = { sm: "max-w-[440px]", md: "max-w-[560px]", lg: "max-w-[720px]" } as const;
+const WIDTH = {
+	sm: "max-w-[620px] bg-surface",
+	settings: "h-[min(720px,calc(100dvh-24px))] max-w-[1040px] overflow-hidden bg-surface",
+	md: "max-w-[560px]",
+	lg: "max-w-[720px]",
+} as const;
 
 type DialogContentProps = ComponentPropsWithRef<typeof DialogPrimitive.Content> & {
 	size?: keyof typeof WIDTH;
@@ -89,7 +95,7 @@ function CenteredContent({
 	const focus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
 	return (
 		<DialogPrimitive.Portal container={container}>
-			<DialogPrimitive.Overlay className={SCRIM} />
+			<DialogPrimitive.Overlay className={size === "settings" || size === "sm" ? MODAL_SCRIM : SCRIM} />
 			<DialogPrimitive.Content aria-modal="true" className={cn(PANEL, WIDTH[size], className)} {...props} {...focus}>
 				{children}
 			</DialogPrimitive.Content>
@@ -262,7 +268,7 @@ export function ConfirmDialog({
 		<AlertDialog.Root open={isOpen} onOpenChange={setOpen}>
 			{trigger ? <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger> : null}
 			<AlertDialog.Portal container={container}>
-				<AlertDialog.Overlay className={SCRIM} />
+				<AlertDialog.Overlay className={MODAL_SCRIM} />
 				<AlertDialog.Content aria-modal="true" className={cn(PANEL, WIDTH.sm)} {...focus}>
 					{body}
 				</AlertDialog.Content>

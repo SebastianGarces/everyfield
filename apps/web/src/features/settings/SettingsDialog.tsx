@@ -148,7 +148,7 @@ export function SettingsDialog({
 		<FrameContext value={frame}>
 			<Dialog open={current !== null} onOpenChange={(open) => (open ? undefined : requestClose())}>
 				<DialogContent
-					size="lg"
+					size="settings"
 					aria-describedby={undefined}
 					onOpenAutoFocus={(e) => {
 						const link = currentNavLink(e.currentTarget as HTMLElement);
@@ -156,7 +156,6 @@ export function SettingsDialog({
 						e.preventDefault();
 						link.focus();
 					}}
-					className="h-[min(720px,calc(100dvh-24px))] max-w-[1040px] overflow-hidden bg-surface"
 				>
 					<div
 						ref={panel}

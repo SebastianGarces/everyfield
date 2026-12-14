@@ -3,6 +3,9 @@
 	--radius-nav-item: var(--ef-nav-item-radius);
 	--spacing-topbar: var(--ef-topbar-h);
 	--duration-slide: var(--ef-slide-dur);
+	--text-xs--line-height: var(--ef-body-leading, calc(1 / 0.75));
+	--text-sm--line-height: var(--ef-body-leading, calc(1.25 / 0.875));
+	--text-lg--line-height: var(--ef-body-leading, calc(1.75 / 1.125));
 	--text-nav: 15px;
 	--text-nav--line-height: 1.2;
 
@@ -65,7 +68,8 @@
 	}
 
 	[data-product-root] {
-		line-height: 1.45;
+		--ef-body-leading: 1.45;
+		line-height: var(--ef-body-leading);
 		-webkit-font-smoothing: antialiased;
 	}
 	[data-product-root] :where(h1, h2, h3, h4) {

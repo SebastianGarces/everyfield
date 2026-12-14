@@ -182,7 +182,7 @@ export function DataTable<Row>({
 												className={cn(
 													TD,
 													c.align === "right" && "text-right",
-													c.numeric && "text-[16px] tabular-nums",
+													c.numeric && "text-lg tabular-nums",
 													c.hideBelow && HIDE_BELOW[c.hideBelow],
 												)}
 											>
