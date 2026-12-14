@@ -63,7 +63,7 @@ async function composeReads(
 export type ToolHandlers = {
 	read(adapter: ReadAdapter<unknown>, input: unknown): Promise<ModelReply>;
 	select(call: { resultId: number; ids: string[] }): Promise<ModelReply>;
-	propose(call: { operation: string; input: unknown }): Promise<ModelReply>;
+	propose(call: { operation: string; input: unknown; offsetSeconds?: number }): Promise<ModelReply>;
 	readNotes(): Promise<ModelReply>;
 	updateNotes(call: { notes: string; expectedRevision: number }): Promise<ModelReply>;
 	readReview(call: { proposalId?: string }): Promise<ModelReply>;
@@ -127,12 +127,23 @@ export function resultForModel(resultId: number, result: SourceResult): ModelRep
 	const value = { resultId, ...result };
 	const json = scrub(JSON.stringify(value));
 	if (json.length <= LIMITS.sectionChars) return JSON.parse(json) as ModelReply;
+	if (result.operation === "communication.templates.list" && result.facts?.preview) {
+		value.facts = {
+			preview: "This invitation is too long to show here. Open Templates in Messages to read the full wording.",
+		};
+		value.completeness = "partial";
+	}
 	const rows: SourceResult["rows"] = [];
 	for (const row of result.rows) {
 		if (JSON.stringify([...rows, row]).length > LIMITS.sectionChars - 1_000) break;
 		rows.push(row);
 	}
-	return JSON.parse(scrub(JSON.stringify({ ...value, rows, truncatedRows: result.rows.length - rows.length })));
+	for (;;) {
+		const bounded = scrub(JSON.stringify({ ...value, rows, truncatedRows: result.rows.length - rows.length }));
+		if (bounded.length <= LIMITS.sectionChars) return JSON.parse(bounded);
+		if (!rows.length) return { resultId, error: "result_too_large" };
+		rows.pop();
+	}
 }
 
 const REVIEW_STATUS: Record<Proposal["status"], string> = {
@@ -187,10 +198,13 @@ const recordedAudience = (value: unknown) =>
 		? Object.fromEntries(Object.entries(value).filter(([key]) => !ADDRESS_COUNTS.has(key)))
 		: value;
 type Change = Proposal["review"]["changes"][number];
-const recorded = (c: Change): Change =>
-	c.field === "audience"
+const recorded = (c: Change): Change => {
+	if (c.field === "when" && typeof c.after === "string")
+		return { ...c, after: c.after.replace(/^(\w{3}) (\w{3} \d{1,2}, \d{4}) · /, "$1, $2, ") };
+	return c.field === "audience"
 		? { ...c, before: recordedAudience(c.before), after: recordedAudience(c.after) }
 		: { ...c, before: shownInstant(c.before), after: shownInstant(c.after) };
+};
 function forModel(c: Change) {
 	if (c.field === "note") return { ...c, before: c.before === null ? null : "(the current note)" };
 	const open = c.field === "openCriteria" ? RECORDED_CRITERIA.safeParse(c.after) : null;

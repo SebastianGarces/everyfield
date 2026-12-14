@@ -38,7 +38,15 @@ export type Moment = { instant: string; offset: string; label: string };
 export type Resolved =
 	| { status: "exact"; local: string; zone: string; at: Moment }
 	| { status: "ambiguous"; local: string; zone: string; options: [Moment, Moment] }
-	| { status: "nonexistent"; local: string; zone: string; skippedMinutes: number }
+	| {
+			status: "nonexistent";
+			local: string;
+			zone: string;
+			skippedMinutes: number;
+			before: string;
+			after: string;
+			bounds: [string, string];
+	  }
 	| { status: "invalid_date"; local: string; zone: string };
 
 const LOCAL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -64,13 +72,28 @@ export function resolveLocal(zone: string, date: string, time: string, offset?: 
 			offset: offsetText(offsetAt(zone, at)),
 			label: localWhen(at.toISOString(), zone, all.length > 1 ? "specific" : "generic"),
 		}));
-	if (!moments.length)
+	if (!moments.length) {
+		const oldOffset = present(offsets[0]);
+		const newOffset = present(offsets.at(-1));
+		let low = wall / 60_000 - newOffset;
+		let high = wall / 60_000 - oldOffset;
+		while (high - low > 1) {
+			const middle = Math.floor((low + high) / 2);
+			if (offsetAt(zone, new Date(middle * 60_000)) === oldOffset) low = middle;
+			else high = middle;
+		}
+		const before = new Date(low * 60_000).toISOString();
+		const after = new Date(high * 60_000).toISOString();
 		return {
 			status: "nonexistent",
 			local,
 			zone,
-			skippedMinutes: Math.abs(present(offsets[offsets.length - 1]) - present(offsets[0])),
+			skippedMinutes: newOffset - oldOffset,
+			before: localWhen(before, zone, "specific"),
+			after: localWhen(after, zone, "specific"),
+			bounds: [before, after],
 		};
+	}
 	const chosen = moments.length > 1 ? moments.find((m) => m.offset === offset) : moments[0];
 	if (chosen) return { status: "exact", local, zone, at: chosen };
 	return { status: "ambiguous", local, zone, options: [present(moments[0]), present(moments[1])] };
@@ -79,6 +102,7 @@ export function resolveLocal(zone: string, date: string, time: string, offset?: 
 export function calendarContext(zone: string, now: Date) {
 	const p = parts(zone, now);
 	return {
+		time: `${p.hour}:${p.minute}`,
 		today: `${p.year}-${p.month}-${p.day}`,
 		weekday: new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "long" }).format(now),
 		offset: offsetText(offsetAt(zone, now)),

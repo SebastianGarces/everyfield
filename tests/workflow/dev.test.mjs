@@ -27,16 +27,19 @@ const alive = (pid) => {
 	try {
 		process.kill(pid, 0);
 		return true;
-	} catch {
+	} catch (error) {
+		if (error.code !== "ESRCH") throw error;
 		return false;
 	}
 };
 
-test("BUG-ops8-browser-run: bin/dev browser run leaves no browser process or temporary profile after a pass, a throw or a timeout", () => {
+test("BUG-ops8-browser-run: bin/dev browser run cleans up detached browsers and profiles without ps on pass, throw and timeout", () => {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "dev-browser-test-")));
 	const bin = join(dir, "ms-playwright/chromium_headless_shell-0/chrome-headless-shell");
 	mkdirSync(join(bin, ".."), { recursive: true });
 	symlinkSync(process.execPath, bin);
+	const psCalled = join(dir, "ps-called");
+	writeFileSync(join(dir, "ps"), '#!/bin/sh\ntouch "$PS_CALLED"\nexit 1\n', { mode: 0o755 });
 	const check = join(dir, "check.mjs");
 	writeFileSync(
 		check,
@@ -51,7 +54,7 @@ const browser = spawn(${JSON.stringify(bin)}, ["-e", "setInterval(() => {}, 1000
 await once(browser, "spawn");
 process.kill(browser.pid, 0);
 browser.unref();
-writeFileSync(out, JSON.stringify({ pid: browser.pid, profile }));
+writeFileSync(out, JSON.stringify({ pid: browser.pid, checkPid: process.pid, profile }));
 if (mode === "throw") throw new Error("check failed");
 if (mode === "hang") setInterval(() => {}, 1000);
 `,
@@ -63,12 +66,21 @@ if (mode === "hang") setInterval(() => {}, 1000);
 			["hang", 124, "3"],
 		]) {
 			const out = join(dir, `${mode}.json`);
-			const r = dev(["browser", "run", "--timeout", timeout, "--", process.execPath, check, mode, out]);
-			const { pid, profile } = JSON.parse(readFileSync(out, "utf8"));
+			const r = spawnSync(
+				fileURLToPath(new URL("../../bin/dev", import.meta.url)),
+				["browser", "run", "--timeout", timeout, "--", process.execPath, check, mode, out],
+				{
+					encoding: "utf8",
+					env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}`, PS_CALLED: psCalled, TMPDIR: dir },
+				},
+			);
+			const { pid, checkPid, profile } = JSON.parse(readFileSync(out, "utf8"));
 			const leaked = alive(pid);
 			if (leaked) process.kill(pid, "SIGKILL");
 			assert.equal(r.status, expected, `${mode}: ${r.stderr}`);
 			assert.equal(leaked, false, `${mode}: browser ${pid} is still running`);
+			assert.equal(alive(checkPid), false, `${mode}: check ${checkPid} is still running`);
+			assert.equal(existsSync(psCalled), false, `${mode}: cleanup called ps`);
 			assert.equal(existsSync(profile), false, `${mode}: temporary profile ${profile} remains`);
 			assert.match(r.stderr, /no browser process from this run is left/);
 		}

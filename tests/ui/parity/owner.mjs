@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { inOutbox } from "./app.mjs";
 import { act } from "./rows.mjs";
 
 export const RUN = Date.now().toString(36).slice(-5);
@@ -27,15 +26,6 @@ export async function writeMessage(s, subject) {
 	await s.page.waitForURL(/compose=[0-9a-f-]{36}&step=review/);
 	return new URL(s.page.url()).searchParams.get("compose");
 }
-
-const outboxHolds = (outbox, text) =>
-	readdirSync(outbox, { recursive: true }).some((file) => {
-		try {
-			return readFileSync(join(outbox, String(file)), "utf8").includes(text);
-		} catch {
-			return false;
-		}
-	});
 
 export const OWNER_ROWS = [
 	act("owner", "People", "add a person", "the person is in People after a reload", async ({ as, state }) => {
@@ -152,11 +142,7 @@ export const OWNER_ROWS = [
 				.main()
 				.getByRole("button", { name: new RegExp(`^${subject} Sent`) })
 				.waitFor();
-			const deadline = Date.now() + 60_000;
-			while (!outboxHolds(app.outbox, subject)) {
-				assert.ok(Date.now() < deadline, `no mail with "${subject}" reached ${app.outbox}`);
-				await s.page.waitForTimeout(1_000);
-			}
+			await inOutbox(s, app, subject);
 			await s.shot("message-sent");
 		},
 	),

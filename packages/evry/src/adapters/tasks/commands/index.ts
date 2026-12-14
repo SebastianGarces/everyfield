@@ -219,7 +219,19 @@ function ruleText(rule: Recurrence, first: string | null, zone: SQL) {
 }
 const churchZone = (actor: EvryActor) => sql`(SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid)`;
 const dueText = async (context: ReviewContext, actor: EvryActor, due: string | undefined) =>
-	json(due ? dueWords(due, await ownerZone(context.db, actor)) : null);
+	json(due ? dueWords(due, await ownerZone(context.db, actor), context.dueOffset) : null);
+
+function requestedReminder(actor: EvryActor, context: ReviewContext, taskTitle: string) {
+	return sql`EXISTS(
+		SELECT FROM conversation c JOIN conversation_event e ON e.conversation_id=c.id AND e.turn_id=c.active_turn_id
+		CROSS JOIN LATERAL regexp_split_to_table(lower(e.body->>'text'),
+			'(?:^|[.!?;,\\n]|\\m(?:and|then|but)\\M) *(?:(?:can|could|would) you )?(?:please )?remind me '
+			|| '(?:(?!\\m(?:and|then|but|to)\\M)[^.!?;,\\n])*\\mto '
+		) WITH ORDINALITY AS request(action, position)
+		WHERE c.id=${context.conversationId}::uuid AND c.account_id=${actor.accountId}::uuid AND e.kind='user_message'
+		AND request.position > 1 AND starts_with(request.action, lower(${taskTitle}::text))
+		AND substring(request.action from length(${taskTitle}::text)+1 for 1) ~ '^[ .!?;,\\n]?$')`;
+}
 
 const createInput = z
 	.strictObject({
@@ -240,7 +252,7 @@ const createTask = reviewed<z.infer<typeof createInput>>({
 	allowed: ownerOrAdmin,
 	async review(actor, v, context) {
 		const owners = await namedAccounts(context, actor, v.assigneeIds ?? [], "any");
-		const due = nativeDue(v.due);
+		const due = nativeDue(v.due, context.dueOffset);
 		const zone = churchZone(actor);
 		const input = {
 			title: v.title,
@@ -257,21 +269,34 @@ const createTask = reviewed<z.infer<typeof createInput>>({
 				${change("owners", null, json(owners.names.join(", ") || null))}
 				${v.recurrence ? sql`,${change("recurrence", null, ruleText(v.recurrence, dueDay(v.due), zone))}` : sql``}
 				${v.description ? sql`,${change("description", null, json(v.description))}` : sql``})) AS review,
-			jsonb_build_object('input',${json(input)},'recurrence',${json(v.recurrence ?? null)}) AS args`;
+			jsonb_build_object('input',${json(input)},'recurrence',${json(v.recurrence ?? null)},
+				'personal',${
+					actor.role === "owner" && owners.ids.length === 1 && owners.ids[0] === actor.accountId
+						? requestedReminder(actor, context, v.title)
+						: sql`false`
+				}) AS args`;
 	},
 	async run(tx, context, args, key, reminders) {
-		const a = z.strictObject({ input: z.unknown(), recurrence: recurrence.nullable() }).parse(args);
+		const a = z
+			.strictObject({ input: z.unknown(), recurrence: recurrence.nullable(), personal: z.boolean().optional() })
+			.parse(args);
 		const tasks = writer(reminders);
 		const created = await tasks.create(tx, context, { requestKey: key("create"), input: a.input });
-		if (created.status !== "ok" || !a.recurrence) return done(created);
-		const rule = { ...a.recurrence, localTime: null };
-		return done(
-			await tasks.configureRecurrence(tx, context, {
-				requestKey: key("recurrence"),
-				expectedRevision: created.value.task.revision,
-				input: { taskId: created.value.task.id, rule },
-			}),
-		);
+		if (created.status !== "ok") return done(created);
+		const taskId = created.value.task.id;
+		const result = a.recurrence
+			? await tasks.configureRecurrence(tx, context, {
+					requestKey: key("recurrence"),
+					expectedRevision: created.value.task.revision,
+					input: { taskId, rule: { ...a.recurrence, localTime: null } },
+				})
+			: created;
+		if (a.personal && result.status === "ok") {
+			await tx.execute(sql`INSERT INTO personal_reminder(task_id,plant_id,series_id,account_id)
+                SELECT t.id,t.plant_id,t.series_id,t.creator_id FROM task t WHERE t.id=${taskId} AND t.plant_id=${context.selected.id}
+                ON CONFLICT DO NOTHING`);
+		}
+		return done(result);
 	},
 });
 
@@ -327,21 +352,22 @@ const storedEdit = z.strictObject({
 		due: z
 			.discriminatedUnion("kind", [
 				z.strictObject({ kind: z.literal("local_date"), date: localDue }),
-				z.strictObject({ kind: z.literal("resolved_instant"), local: z.string() }),
+				z.strictObject({ kind: z.literal("resolved_instant"), local: z.string(), offsetSeconds: z.int().optional() }),
 			])
 			.optional(),
 	}),
 });
-const editTask = reviewed<z.infer<typeof editInput>>({
+const editTask = reviewed<z.infer<typeof editInput> & { offsetSeconds?: number }>({
 	operation: "tasks.edit",
 	description: "Propose changing one task's title, description, priority, category, due date, owners or link.",
 	input: editInput,
 	allowed: ownerOrAdmin,
-	async review(actor, v, context) {
+	async review(actor, v, ctx) {
+		const context = { ...ctx, dueOffset: v.offsetSeconds ?? ctx.dueOffset };
 		const owners = v.patch.assigneeIds ? await namedAccounts(context, actor, v.patch.assigneeIds, "any") : null;
 		const patch = {
 			...v.patch,
-			...(v.patch.due ? { due: nativeDue(v.patch.due) } : {}),
+			...(v.patch.due ? { due: nativeDue(v.patch.due, context.dueOffset) } : {}),
 			...(owners ? { assigneeIds: owners.ids } : {}),
 		};
 		const rows = [
@@ -363,10 +389,13 @@ const editTask = reviewed<z.infer<typeof editInput>>({
 	again(args) {
 		const { taskId: edited, patch } = storedEdit.parse(saved.parse(args).input);
 		const { due, ...rest } = patch;
-		return editInput.parse({
-			taskId: edited,
-			patch: { ...rest, ...(due && { due: due.kind === "local_date" ? due.date : due.local.slice(0, 16) }) },
-		});
+		return {
+			...(due?.kind === "resolved_instant" && { offsetSeconds: due.offsetSeconds }),
+			...editInput.parse({
+				taskId: edited,
+				patch: { ...rest, ...(due && { due: due.kind === "local_date" ? due.date : due.local.slice(0, 16) }) },
+			}),
+		};
 	},
 	async run(tx, context, args, key, reminders) {
 		const a = saved.parse(args);

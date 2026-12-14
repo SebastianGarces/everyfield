@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { pidAlive } from "./containers.ts";
 
 export type QaPreview = {
 	id: string;
@@ -73,7 +74,8 @@ export function drivePid(root: string): number | undefined {
 		return undefined;
 	}
 	if (!Number.isInteger(pid) || pid <= 0) return undefined;
-	const command = spawnSync("ps", ["-p", String(pid), "-o", "command="], { encoding: "utf8" }).stdout ?? "";
+	const command = spawnSync("ps", ["-p", String(pid), "-o", "command="], { encoding: "utf8" }).stdout?.trim();
+	if (!command) return pidAlive(pid) ? pid : undefined;
 	return /\bmain\.ts drive\b/.test(command) ? pid : undefined;
 }
 

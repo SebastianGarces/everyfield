@@ -140,6 +140,7 @@ export function ResultCard({
 		useChurchZone(),
 	);
 	const shown = rows.length;
+	const wrapName = operation === "launch.readWorkspace" || operation === "phases.readHistory";
 	const rowClass = "flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-ink";
 
 	return (
@@ -179,7 +180,7 @@ export function ResultCard({
 											"block font-medium",
 											operation === "meetings.listKit"
 												? "text-pretty break-words"
-												: view.signupCode
+												: view.signupCode || wrapName
 													? "text-pretty"
 													: "truncate",
 										)}

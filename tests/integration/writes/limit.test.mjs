@@ -6,10 +6,11 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { checkSamples } from "./budgets.mjs";
 import { limitFailure } from "./failures.mjs";
-import { CensusStopped, censusPhases, etimeMs, evfCheckDeadline, withinLimit } from "./limit.mjs";
+import { CensusStopped, censusPhases, etimeMs, evfCheckDeadline, killTree, sendSignal, withinLimit } from "./limit.mjs";
 import { CENSUS_TURNS, censusTurnsFolder, processStart, takeTurn } from "./turn.mjs";
 
 const fixture = (name) => fileURLToPath(new URL("./fixtures/" + name, import.meta.url));
@@ -27,32 +28,49 @@ async function census(t, suites, limit, { samples } = {}) {
 		},
 		stdio: ["ignore", "pipe", "inherit"],
 		detached: true,
-		signal: t.signal,
 	});
 	const pids = () => {
 		const file = join(directory, "pids.json");
-		return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
+		const recorded = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
+		assert.ok(recorded.every((pid) => Number.isSafeInteger(pid) && pid > 1));
+		return recorded;
 	};
-	t.after(() => spawnSync("kill", ["-KILL", ...remaining(pids())]));
+	const closed = once(child, "close");
+	let cleaned = false;
+	t.after(async () => {
+		if (cleaned || !child.pid) return;
+		try {
+			if (child.exitCode === null && child.signalCode === null) killTree(child.pid);
+		} finally {
+			const targets = [-child.pid, ...pids()];
+			for (const pid of targets) sendSignal(pid, "SIGKILL");
+			await closed;
+			assert.deepEqual(await remaining(targets), []);
+		}
+	});
 	let log = "";
 	child.stdout.on("data", (chunk) => {
 		log += chunk;
 		if (log.includes(RETRYING)) writeFileSync(join(directory, "release"), "");
 	});
-	const [exit, signal] = await once(child, "close");
-	return { directory, exit, signal, log, pids: pids() };
+	const [exit, signal] = await closed;
+	const recorded = pids();
+	assert.deepEqual(await remaining([-child.pid, ...recorded]), [], log);
+	cleaned = true;
+	return { directory, exit, signal, log, pids: recorded };
 }
 
 const causeOf = (log) => /^ +Error: ([^]*?)\n +at /m.exec(log)?.[1].replace(/^ {2}/gm, "") ?? log;
 const shapeOf = (text) => text.replace(/\d+ s\b/g, "N s").replace(/load average .*/, "load average N");
 const RETRYING = "Census retry: running the";
 
-function remaining(pids) {
-	let left = pids;
-	for (let look = 0; left.length && look < 100; look++) {
-		const { stdout } = spawnSync("ps", ["-o", "pid=,stat=", "-p", left.join(",")], { encoding: "utf8" });
-		const rows = stdout.split("\n").map((line) => line.trim().split(/\s+/));
-		left = rows.filter(([pid, stat]) => pid && !stat.startsWith("Z")).map(([pid]) => Number(pid));
+async function remaining(pids) {
+	const maxReapTurns = 1_000;
+	const alive = (pid) => sendSignal(pid, 0);
+	let left = pids.filter(alive);
+	for (let turn = 0; left.length && turn < maxReapTurns; turn++) {
+		await setImmediate();
+		left = left.filter(alive);
 	}
 	return left;
 }
@@ -64,7 +82,7 @@ test(
 		const { directory, exit, log, pids } = await census(t, "census-hanging.mjs", 12_000);
 		assert.equal(exit, 1, log);
 		assert.equal(pids.length, 6, "the hanging suite did not start on both attempts:\n" + log);
-		assert.deepEqual(remaining(pids), []);
+		assert.equal(new Set(pids).size, 6);
 		assert.match(log, /Census retry: running the 1 suite files that had not finished, once/);
 		assert.match(log, /Census retry: 1 suite files stopped in \d+ s/);
 		assert.doesNotMatch(log, /AssertionError|null !== 0/);
@@ -174,14 +192,14 @@ test(
 		assert.match(late.log, /The census stopped its behaviors-retry phase because it reached its \d+ s limit/);
 		assert.match(late.log, /Failed suite files:\n +.*census-released-failing\.mjs\n/);
 		assert.doesNotMatch(late.log, /Census timed out|null !== 0/);
-		assert.deepEqual(remaining(late.pids), []);
+		assert.equal(late.pids.length, 6, late.log);
 
 		const early = await census(t, "census-hanging.mjs,census-failing.mjs", 3_000);
 		assert.equal(early.exit, 1, early.log);
 		assert.doesNotMatch(early.log, /Census retry|Census timed out|null !== 0/);
 		assert.match(early.log, /The census stopped its behaviors phase because it reached its \d+ s limit/);
 		assert.match(early.log, /Failed suite files:\n +.*census-failing\.mjs\n/);
-		assert.deepEqual(remaining(early.pids), []);
+		assert.equal(early.pids.length, 3, early.log);
 	},
 );
 
@@ -210,7 +228,7 @@ test(
 	},
 );
 
-function fakeCensus(files, { deadline } = {}) {
+function fakeCensus(files, { deadline, limit = 30_000 } = {}) {
 	let clock = 0;
 	let reach;
 	let stopHang;
@@ -253,7 +271,7 @@ function fakeCensus(files, { deadline } = {}) {
 	const drive = (attempts) =>
 		withinLimit(
 			{
-				limit: 30_000,
+				limit,
 				deadline,
 				phases,
 				now: () => clock,
@@ -272,7 +290,7 @@ function fakeCensus(files, { deadline } = {}) {
 				return "passed";
 			},
 		);
-	return { drive, logs, counts, pendings };
+	return { drive, logs, counts, pendings, elapsed: () => clock };
 }
 
 test("INV-census: a limit reached with no failed file retries exactly the unfinished files, and the budget check reads the counts of both attempts", async () => {
@@ -318,6 +336,22 @@ test("INV-census: a limit reached again on the retry ends with a timeout error, 
 		].join("\n"),
 	);
 	assert.deepEqual(census.pendings, [["a", "b"], ["b"]]);
+});
+
+test("INV-census: the fourth check has a full attempt and retry even if both holders use theirs", async () => {
+	const toml = readFileSync(new URL("../../../evf.toml", import.meta.url), "utf8");
+	const minute = 60_000;
+	const limit = 30 * minute;
+	const setup = 10 * minute;
+	const cutoff = evfCheckDeadline({ toml, elapsed: setup, now: setup });
+	assert.ok(Number.isFinite(cutoff));
+	const hang = (run) => run.hangUntilTheLimit();
+	for (const wait of [0, 2 * limit]) {
+		const remainingAtAdmission = cutoff - setup - wait;
+		const census = fakeCensus(["slow"], { limit, deadline: remainingAtAdmission });
+		await assert.rejects(census.drive([hang, hang]), /timed out under load after its retry/);
+		assert.equal(census.elapsed(), 2 * limit);
+	}
 });
 
 test("INV-census: with no time left before evf's check timeout the census reports a timeout without a retry", async () => {

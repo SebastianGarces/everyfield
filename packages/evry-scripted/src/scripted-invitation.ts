@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { addDays, churchDay, weekdayOf } from "@everyfield/contracts/common";
+import { addDays, churchDay, counted, weekdayOf } from "@everyfield/contracts/common";
 import { randomUUID } from "node:crypto";
 import { captured } from "@everyfield/evry";
 
@@ -53,27 +53,22 @@ function nextWeekday(today: string, name: string) {
 	return addDays(today, (DAYS.indexOf(name.toLowerCase()) - weekdayOf(today) + 7) % 7 || 7);
 }
 
-function summary(o: Output, lead: string, extra: string[] = []) {
+function summary(o: Output, extra: string[] = []) {
 	const changes = (o.changes ?? (o.rows?.[0]?.fields.changes as Change[] | undefined) ?? []) as Change[];
 	const after = (field: string) => changes.find((c) => c.field === field)?.after;
 	if (o.status === "refused") return say(`I can't prepare that invitation: ${String(o.refusal)}`);
 	const m = after("meeting") as { title: string; when: string; venue: string | null; isNew: boolean } | undefined;
 	const list = (field: string) => (Array.isArray(after(field)) ? (after(field) as { name: string }[]) : []);
+	const guests = list("guests");
+	const recipients = list("recipients");
 	const left = list("leftOut");
 	return say(
-		`${lead} One review shows every step together:`,
+		`${m?.isNew ? "Create " : ""}${m?.title ?? "Meeting"}, ${m?.when ?? ""}${m?.venue ? ` at ${m.venue}` : ""}`,
 		"",
-		`- ${m?.isNew ? "Create" : "Meeting:"} ${m?.title ?? "the meeting"}, ${m?.when ?? ""}${m?.venue ? ` at ${m.venue}` : ""}`,
-		`- Add ${list("guests").length} guests: ${list("guests")
-			.map((g) => g.name)
-			.join(", ")}`,
-		`- Send the invitation to ${list("recipients").length}: ${list("recipients")
-			.map((g) => g.name)
-			.join(", ")}`,
+		`- Add ${counted(guests.length, "guest")}: ${guests.map((g) => g.name).join(", ")}`,
+		`- Email the invitation to ${recipients.map((g) => g.name).join(", ")}.`,
 		...(left.length ? [`- Left out of the email: ${left.map((g) => g.name).join(", ")}`] : []),
-		"",
 		...extra,
-		"Nothing is created, added or sent until you approve the review.",
 	);
 }
 
@@ -86,6 +81,29 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 	const start = lastUser(prompt);
 	const before = prompt.slice(0, start).findLast((m) => m.role === "user");
 	const pickedFor = before && !SET_UP.test(text) && text.trim().length <= 60 ? SET_UP.exec(textOf(before)) : null;
+	if (/show me the invitation for (?:the )?vision (?:night|meeting)/i.test(text)) {
+		const outputs = turnOutputs(prompt);
+		const unavailable =
+			"I can't preview that invitation yet. Check the meeting in Meetings and the wording in Messages.";
+		if (!has("meetings_read") || !has("communication_read") || outputs.at(-1)?.error) return say(unavailable);
+		if (!outputs.length)
+			return call("meetings_read", {
+				operation: "meetings.list",
+				input: { window: "upcoming", types: ["vision_meeting"], statuses: ["planning", "ready"], limit: 1 },
+			});
+		const next = rowsOf(outputs[0], "meeting")[0];
+		if (!next) return say(unavailable);
+		if (outputs.length === 1)
+			return call("communication_read", { operation: "communication.templates.list", input: { meetingId: next.id } });
+		const facts = outputs[1]?.facts as { preview?: string; chooseTemplate?: boolean } | undefined;
+		if (facts?.chooseTemplate)
+			return say(
+				`Which invitation do you mean? ${rowsOf(outputs[1], "template")
+					.map((t) => t.label)
+					.join(", ")}`,
+			);
+		return facts?.preview ? say(facts.preview, "", "No guests selected. Nothing sent.") : say(unavailable);
+	}
 	const invite = INVITE.exec(text);
 	const setUp = SET_UP.exec(text) ?? pickedFor;
 	const follow = FOLLOW.exec(text);
@@ -134,8 +152,7 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 		if (!can("evry.prepareMeetingInvitation")) return say(OWNER_ONLY);
 		const family = invite[1];
 		const group = invite[2];
-		if (typeof last?.proposalId === "string")
-			return summary(last, `I prepared the invitation for the ${family ? `${family} household` : group}.`);
+		if (typeof last?.proposalId === "string") return summary(last);
 		if (family && !outputs.length)
 			return call("peopleOrganization_read", { operation: "people.listHouseholds", input: { search: family } });
 		const homes = rowsOf(outputs[0], "household");
@@ -167,9 +184,7 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 		if (!can("evry.prepareMeetingInvitation")) return say(OWNER_ONLY);
 		const group = captured(setUp, 3);
 		if (typeof last?.proposalId === "string")
-			return summary(last, `I prepared the new vision meeting and the invitation for the ${group}.`, [
-				"I set it for 6:30 PM Central. Tell me if you want another time.",
-			]);
+			return summary(last, ["I set it for 6:30 PM Central. Tell me if you want another time."]);
 		const place = pickedFor ? text.trim().replace(/^the /i, "").replace(/\.$/, "") : captured(setUp, 2);
 		if (!outputs.length) return call("meetings_read", { operation: "venues.list", input: { search: place } });
 		const venues = rowsOf(last, "venue");
@@ -196,7 +211,7 @@ export function invitationStep(options: LanguageModelV4CallOptions, text: string
 
 	if (!can("evry.reuseRecipe")) return say(OWNER_ONLY);
 	if (typeof last?.proposalId === "string")
-		return summary(last, "I prepared this month's invitation the same way as last time.", [
+		return summary(last, [
 			"It's a new review with this month's meeting and today's people. Last month's approval doesn't carry over.",
 		]);
 	if (!outputs.length)

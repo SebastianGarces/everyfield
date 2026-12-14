@@ -1,7 +1,11 @@
 import type { Database } from "@everyfield/db/client";
+import { reminderTurn, type Pending } from "./reminder.ts";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
+import { guestCoverageQuestion } from "@everyfield/contracts/followups";
+import { onlyCoverage } from "../adapters/followups/reads/index.ts";
+import { teamComparison } from "../adapters/oversight/reads/index.ts";
 import { ownerZone } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
 import { stepPointer } from "../adapters/tasks/reads/upnext.ts";
@@ -31,7 +35,14 @@ import type { MailPort, NativePorts } from "../proposals/types.ts";
 import type { QualifiedModel } from "./model.ts";
 import { appendEvent, loadHistory, loadTurn, savedResult, type RunLease, type Turn } from "./run-store.ts";
 import { liveRoom } from "./live.ts";
-import { modelTools, proposalForModel, refusalForModel, resultForModel, reviewsRead } from "./tools.ts";
+import {
+	type ToolHandlers,
+	modelTools,
+	proposalForModel,
+	refusalForModel,
+	resultForModel,
+	reviewsRead,
+} from "./tools.ts";
 import { meteredModel } from "./spend.ts";
 import { traced, traceTurn, type Claimed } from "./trace.ts";
 import { isTransient } from "@everyfield/domain/log";
@@ -45,6 +56,15 @@ export type RunDeps = {
 	native?: NativePorts | null;
 	now?: () => Date;
 };
+function meetingRequest(text: string) {
+	return (
+		/\b(meetings?|orientation|invitations?|invites?|vision night|\d{1,2}:\d{2}(?:am|pm)?)\b/i.test(text) ||
+		/^(?:next )?(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday) (?:at )?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i.test(
+			text.trim(),
+		)
+	);
+}
+
 const WITHHELD_TEXT = "[An earlier part of this answer used a source that is no longer available.]";
 
 export type RunOutcome = "succeeded" | "failed" | "lost";
@@ -80,8 +100,10 @@ async function run(
 	let lost = false;
 	let stop: StopReason = "completed";
 	let failure: EvryRefusal | null = null;
+	let teamSharing: string | undefined;
 	let text = "";
 	let pending = "";
+	let deadline: Pending | undefined;
 	let toolCalls = 0;
 	let cards = 0;
 	const filesOf = (fresh: EvryActor) => ({
@@ -137,7 +159,7 @@ async function run(
 		stop = "failed";
 		abort.abort("failed");
 	};
-	const finish = async (): Promise<RunOutcome> => {
+	const finish = async (awaitingPlant?: boolean): Promise<RunOutcome> => {
 		if (lost) return "lost";
 		const failed = stop === "failed";
 		const sequence = await appendEvent(
@@ -148,6 +170,9 @@ async function run(
 			{
 				state: failed ? "failed" : stop === "completed" || stop === "policy_boundary" ? "completed" : "stopped",
 				reason: stop,
+				...(deadline && { deadline }),
+				awaitingPlant,
+				teamSharing,
 				text,
 				usage: { ...usage, toolCalls, ...(meter && { costMicroUsd: meter.charged() }) },
 				...(failed ? { error: projectError(failure) } : {}),
@@ -176,9 +201,30 @@ async function run(
 		if (deps.model.status !== "qualified") throw new EvryRefusal("model_unavailable");
 		if (deps.model.spend) meter = meteredModel(db, deps.model.model, deps.model.spend);
 		const model = meter?.model ?? deps.model.model;
-		const catalog = readCatalog(actor);
+
 		const request = turn.message.body.text;
 
+		const recent = async () => {
+			const history = await loadHistory(db, lease, turn.conversation_id, actor);
+			if (!history) throw new EvryRefusal("access_denied");
+			return history;
+		};
+		const networkHistory = actor.contextKind === "sending_network" && actor.role ? await recent() : undefined;
+		if (networkHistory) {
+			const answer = await teamComparison(
+				db,
+				actor,
+				request,
+				turn.message.body.references,
+				networkHistory.at(-1)?.body.awaitingPlant === true,
+			);
+			if (answer) {
+				text = answer.text;
+				teamSharing = answer.teamSharing;
+				await save("assistant_text", { text, teamSharing });
+				return await finish(answer.awaitingPlant);
+			}
+		}
 		const classified = await classifyRequest(model, request, abort.signal).catch((error) => {
 			throw abort.signal.aborted ? error : new EvryRefusal("model_unavailable");
 		});
@@ -191,7 +237,9 @@ async function run(
 				actor.role === "member" &&
 				(await traced("team leader", () => resolveLeadsTeam(db, actor)));
 			text =
-				classified.kind === "capabilities" ? capabilitiesAnswer(catalog, actor, leads) : BOUNDARY_TEXT[classified.kind];
+				classified.kind === "capabilities"
+					? capabilitiesAnswer(readCatalog(actor), actor, leads)
+					: BOUNDARY_TEXT[classified.kind];
 			const pointer = classified.kind === "pastoral_boundary" ? await stepPointer(db, actor, request) : null;
 			if (pointer) text = `${text} ${pointer}`;
 			const start =
@@ -207,19 +255,25 @@ async function run(
 		}
 
 		const zone = await traced("zone", () => ownerZone(db, actor));
-		const compile = async () => {
-			const history = await loadHistory(db, lease, turn.conversation_id, actor);
-			if (!history) throw new EvryRefusal("access_denied");
+		const now = deps.now?.() ?? new Date();
+		const initial = networkHistory ?? (await recent());
+		const previous = initial.findLast((e) => e.kind === "user_message")?.body.text;
+		const meetingPlanning = meetingRequest(request) || (typeof previous === "string" && meetingRequest(previous));
+		const guestCoverage = actor.contextKind === "plant" && guestCoverageQuestion(request);
+		const offered = guestCoverage ? onlyCoverage : undefined;
+		const turnActor = { ...actor, meetingPlanning, guestCoverage };
+		const catalog = readCatalog(turnActor, offered);
+		const compile = async (history: typeof initial) => {
 			const references = await resolveReferences(db, actor, turn.message.body.references);
 			const state = await conversationState(db, actor, turn.conversation_id);
 			if (!state) throw new EvryRefusal("access_denied");
 			return compileContext({
-				actor,
+				actor: turnActor,
 				catalog,
 				history,
 				text: request,
 				references,
-				now: deps.now?.() ?? new Date(),
+				now,
 				zone,
 				state,
 				residency,
@@ -227,7 +281,7 @@ async function run(
 				emptyChurch,
 			});
 		};
-		const context = await compile();
+		const context = await compile(initial);
 		let current = actor;
 		const withLiveRows = async (messages: ModelMessage[]) => {
 			type Row = { kind: string; id: string };
@@ -299,15 +353,24 @@ async function run(
 				fail(new EvryRefusal("access_denied"));
 				return null;
 			}
-			return (current = { ...fresh, ...held });
+			return (current = { ...fresh, ...held, meetingPlanning, guestCoverage });
 		};
-		const read = async <I>(adapter: ReadAdapter<I>, input: I) => {
+		const runRead = async <I>(adapter: ReadAdapter<I>, input: I) => {
 			const fresh = await admit();
 			if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
 			let result: SourceResult | undefined;
 			for (let attempt = 0; result === undefined; attempt++) {
 				try {
-					result = await invokeRead(db, fresh, adapter, input, deps.native ?? null, filesOf(fresh), deps.mail ?? null);
+					result = await invokeRead(
+						db,
+						fresh,
+						adapter,
+						input,
+						deps.native ?? null,
+						filesOf(fresh),
+						deps.mail ?? null,
+						now,
+					);
 				} catch (error) {
 					if (error instanceof EvryRefusal && ATTACHMENT_REFUSALS.has(error.code)) return { error: error.code };
 					if (error instanceof EvryRefusal && error.problem) return { error: error.code, problem: error.problem };
@@ -321,11 +384,14 @@ async function run(
 				}
 			}
 			const sequence = await save("tool_result", { operation: adapter.operation, input, result });
-			return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
+			return sequence === null ? { error: "cancelled" } : { sequence, result };
 		};
 
-		const tools = modelTools(actor, {
-			read,
+		const handlers: ToolHandlers = {
+			read: async (adapter, input) => {
+				const reply = await runRead(adapter, input);
+				return reply.result ? resultForModel(reply.sequence, reply.result) : reply;
+			},
 			select: async ({ resultId, ids }) => {
 				const fresh = await admit();
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
@@ -353,7 +419,7 @@ async function run(
 				});
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
-			propose: async (call) => {
+			propose: async ({ offsetSeconds, ...call }) => {
 				if (++cards > LIMITS.reviewCards) return { error: "review_limit" };
 				const fresh = await admit();
 				if (!fresh) return { error: stop === "tool_budget" ? "tool_budget" : "access_denied" };
@@ -366,6 +432,7 @@ async function run(
 					deps.mail,
 					deps.native ?? null,
 					filesOf(fresh),
+					offsetSeconds,
 				).catch((error: unknown) =>
 					error instanceof EvryRefusal
 						? { ...refusalForModel(error.code), ...(error.problem && { problem: error.problem }) }
@@ -420,8 +487,17 @@ async function run(
 				const sequence = await save("tool_result", { operation: result.operation, result });
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
-		});
-
+		};
+		const reminder = guestCoverage
+			? null
+			: await reminderTurn(db, actor, zone, now, turn.message, initial, runRead, handlers.propose);
+		if (reminder) {
+			text = reminder.text;
+			deadline = reminder.pending;
+			await save("assistant_text", { text });
+			return await finish();
+		}
+		const tools = modelTools(turnActor, handlers, offered);
 		const before = { ...usage };
 		const budget: StopCondition<ToolSet> = ({ steps }) => {
 			const input = before.inputTokens + Math.max(0, ...steps.map((s) => s.usage.inputTokens ?? 0));
@@ -440,7 +516,7 @@ async function run(
 			stopWhen: budget,
 			prepareStep: async ({ stepNumber, messages }) => {
 				if (stepNumber === 0) return {};
-				const current = await compile();
+				const current = await compile(await recent());
 				const thisTurn = messages.slice(context.messages.length);
 				return {
 					system: current.system,

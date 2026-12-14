@@ -23,6 +23,8 @@ import type { ReadAdapter, SourceResult } from "../../../packages/evry/src/catal
 import { localTime, ownerZone } from "../../../packages/evry/src/adapters/clock.ts";
 import { verifyPeople } from "../../../packages/evry/src/adapters/people/reads/index.ts";
 import type { EvryActor } from "../../../packages/evry/src/context/actor.ts";
+import { guestCoverageQuestion } from "../../../packages/contracts/src/followups/index.ts";
+import { onlyCoverage } from "../../../packages/evry/src/adapters/followups/reads/index.ts";
 import { resolveLeadsTeam } from "../../../packages/evry/src/context/self.ts";
 import { resolveEmptyChurch } from "../../../packages/evry/src/context/empty-church.ts";
 import {
@@ -513,11 +515,12 @@ type ConverseOptions = {
 	earlier?: Earlier;
 	pinIds?: boolean;
 	guidance?: boolean;
+	meetingPlanning?: boolean;
 };
 
 export type EvalActor =
 	ActorName | "ana" | Exclude<PipelineName, "hill"> | "director" | "networkMember" | "otherDirector" | "starter";
-export type EvalChurch = { db: GoldenChurch["db"]; actors: Partial<Record<EvalActor, EvryActor>> };
+export type EvalChurch = { now?: Date; db: GoldenChurch["db"]; actors: Partial<Record<EvalActor, EvryActor>> };
 export async function converse(
 	church: EvalChurch,
 	as: EvalActor,
@@ -528,20 +531,33 @@ export async function converse(
 	page?: string,
 	offer: readonly string[] = [],
 	repetition = 1,
-	{ recordings = golden, mail = MAIL, earlier, pinIds = false, guidance = false }: ConverseOptions = {},
+	{
+		recordings = golden,
+		mail = MAIL,
+		earlier,
+		pinIds = false,
+		guidance = false,
+		meetingPlanning = false,
+	}: ConverseOptions = {},
 ): Promise<Conversation> {
-	const { db } = church;
+	const { db, now = NOW } = church;
 	const native = nativePorts();
 	const writer = oneWriterAtATime(db);
-	const actor = church.actors[as];
-	if (!actor) throw Error(`no ${as} in this church`);
+	const seat = church.actors[as];
+	if (!seat) throw Error(`no ${as} in this church`);
+	const actor = {
+		...seat,
+		meetingPlanning,
+		guestCoverage: seat.contextKind === "plant" && guestCoverageQuestion(text),
+	};
 	const keys: string[] = [];
 	const inputs: string[] = [];
 	const recordedModel = recordings.model(keys, inputs, repetition);
 	const model = override ?? (pinIds ? withPinnedSeed(recordedModel) : recordedModel);
 	const recorded = override ? (op: string) => SCRIPTED_ONLY.has(op) || RECORDED(op) : RECORDED;
 	const held = (op: string) => actor.owner.kind === "organization" && ORGANIZATION_LATER.has(op);
-	const offered = (op: string) => offer.includes(op) || (recorded(op) && !held(op));
+	const offered = (op: string) =>
+		(!actor.guestCoverage || onlyCoverage(op)) && (offer.includes(op) || (recorded(op) && !held(op)));
 	const catalog = readCatalog(actor, offered);
 	const calls: ToolCall[] = [];
 	const proposals: Proposal[] = [];
@@ -568,7 +584,7 @@ export async function converse(
 			}) as unknown as ConversationEvent,
 	);
 	const files: Attached[] = attachments.map((f) => ({ ...f, bytes: bytesOf(f) }));
-	const attachedAt = new Date(NOW.getTime() - 5 * 60_000);
+	const attachedAt = new Date(now.getTime() - 5 * 60_000);
 	const conversationFiles = {
 		read: async (id: string) => {
 			const f = files.find((x) => x.id === id);
@@ -620,7 +636,7 @@ export async function converse(
 			actor,
 			page ? [page.startsWith("/") ? { kind: "page", route: page } : { kind: "article", slug: page }] : [],
 		),
-		now: NOW,
+		now,
 		zone: await ownerZone(db, actor),
 		state,
 		settingsGuidance: guidance,
@@ -656,7 +672,7 @@ export async function converse(
 				calls.push(call);
 				const resultId = ++sequence;
 				try {
-					call.result = pinnedAsOf(await invokeRead(db, actor, adapter, input, native, conversationFiles, MAIL));
+					call.result = pinnedAsOf(await invokeRead(db, actor, adapter, input, native, conversationFiles, MAIL, now));
 					return keep(resultId, call.result);
 				} catch (error) {
 					if (
@@ -726,7 +742,7 @@ export async function converse(
 					...proposal,
 					review: pinnedContactTime(proposal.review, call.input),
 					id: shownAs(proposal.id),
-					expiresAt: new Date(NOW.getTime() + REVIEW_MINUTES * 60_000),
+					expiresAt: new Date(now.getTime() + REVIEW_MINUTES * 60_000),
 				});
 			}),
 			readNotes: inOrder(async () => {

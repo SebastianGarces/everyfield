@@ -1,3 +1,4 @@
+import { guestCoverageQuestion, guestCoverageSummary } from "@everyfield/contracts/followups";
 import { appPage } from "@everyfield/contracts/wiki";
 import { z } from "zod";
 import { plainText } from "../../../components/markdown.ts";
@@ -349,6 +350,59 @@ const strings = (value: unknown): string[] =>
 
 const CONTEXT_READS = new Set(["calendar.getContext", "calendar.resolve", "communication.templates.list"]);
 
+function guestCoverage(turn: Turn): Block[] {
+	if (!guestCoverageQuestion(turn.ask?.text ?? "")) return turn.blocks;
+	const cards = turn.blocks.filter((b) => b.kind === "result").filter((b) => b.operation === "tasks.followUpCoverage");
+	const last = cards.at(-1);
+	const reply = turn.blocks.find((b) => b.kind === "text");
+	if (!last || !reply || turn.blocks.some((b) => b.kind === "text" && b.withheld)) return turn.blocks;
+	const complete =
+		last.result.next === null && cards.every((b) => b.result.completeness === "complete" && !b.result.withheldRows);
+	const text = guestCoverageSummary(
+		cards.flatMap((b) => b.result.rows),
+		complete ? last.result.total : null,
+	);
+	return [...cards, { ...reply, text }];
+}
+
+function firstTimeFollowUps(turn: Turn): Block[] {
+	if (!/\bfirst[ -]time\b.*\bneeds? (?:a )?follow[ -]?up\b/i.test(turn.ask?.text ?? "")) return turn.blocks;
+	const meetingOf = (block: Block) => {
+		if (block.kind !== "result") return null;
+		const { input, operation } = block;
+		if (!input || typeof input !== "object" || !("meetingId" in input) || typeof input.meetingId !== "string")
+			return null;
+		if (operation === "meetings.listAttendance") return input.meetingId;
+		if (operation === "followups.readObligations" && "state" in input && input.state === "open") return input.meetingId;
+		return null;
+	};
+	const guests = new Map<string, Set<string>>();
+	const open = new Set<string>();
+	for (const block of turn.blocks) {
+		const meeting = meetingOf(block);
+		if (!meeting || block.kind !== "result") continue;
+		if (block.operation === "followups.readObligations") {
+			open.add(meeting);
+			continue;
+		}
+		const first = guests.get(meeting) ?? new Set<string>();
+		for (const row of block.result.rows)
+			if (row.kind === "person" && row.fields.presence === "attended" && row.fields.visit === "first time")
+				first.add(row.id);
+		guests.set(meeting, first);
+	}
+	return turn.blocks.flatMap<Block>((block) => {
+		const meeting = meetingOf(block);
+		if (!meeting || block.kind !== "result" || !open.has(meeting)) return block;
+		if (block.operation === "meetings.listAttendance") return [];
+		const first = guests.get(meeting);
+		if (!first) return block;
+		const { result } = block;
+		const rows = result.rows.filter((r) => first.has(String(r.fields.personId)));
+		return { ...block, result: { ...result, rows, total: result.next ? null : rows.length } };
+	});
+}
+
 function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block[] {
 	const reads = blocks.filter((b) => b.kind === "result");
 	const rowKey = (r: SourceRow) => `${r.kind}:${r.id}`;
@@ -418,6 +472,7 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 			}
 			case "tool_result":
 				if (UNSHOWN.has(e.body.operation)) break;
+				if (e.body.operation === "tasks.followUpCoverage" && e.body.result.facts?.guestGaps === 0) break;
 				if (e.body.result.proposalId)
 					turn.blocks.push({
 						kind: "review",
@@ -442,7 +497,7 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 				break;
 		}
 	}
-	for (const turn of turns.values()) turn.blocks = answering(turn.blocks, inputs);
+	for (const turn of turns.values()) turn.blocks = answering(firstTimeFollowUps(turn), inputs);
 	for (const turn of turns.values()) {
 		const streamed = live[turn.id];
 		if (!streamed || turn.end) continue;
@@ -456,8 +511,10 @@ export function turnsOf(events: readonly ConversationEvent[], live: Readonly<Rec
 		else
 			turn.blocks.push({ kind: "text", sequence: (events.at(-1)?.sequence ?? 0) + 0.5, text: tail, withheld: false });
 	}
-	for (const turn of turns.values())
+	for (const turn of turns.values()) {
+		turn.blocks = guestCoverage(turn);
 		for (const block of turn.blocks) if (block.kind === "text" && block.withheld) block.text = "";
+	}
 	return [...turns.values()];
 }
 
@@ -624,6 +681,7 @@ const MEETING_PAGE = /^\/meetings\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 const ARTICLE_PAGE = /^\/wiki\/(.+?)\/?$/;
 
 export function pageReferences(pathname: string | null, inPlant: boolean): Reference[] {
+	if (pathname && /^\/network\/plants\/[\da-f-]{36}\/?$/i.test(pathname)) return [{ kind: "page", route: pathname }];
 	const route = pathname && inPlant ? appPage(pathname)?.route : undefined;
 	const page: Reference[] = route ? [{ kind: "page", route }] : [];
 	const id = pathname ? PERSON_PAGE.exec(pathname)?.[1] : undefined;

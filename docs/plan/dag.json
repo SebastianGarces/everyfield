@@ -2344,7 +2344,7 @@
       "depends_on": [
         "WP-004"
       ],
-      "estimate_engineer_days": 2.0,
+      "estimate_engineer_days": 2.5,
       "outputs": [
         "COM-012: Native drafts and reviewed scheduled email",
         "NTF-001: Tenant and organization notifications with duplicate suppression",
@@ -9061,8 +9061,8 @@
     "WP-057",
     "WP-058"
   ],
-  "critical_path_unconstrained_days": 90.0,
-  "total_engineer_days": 234.0,
+  "critical_path_unconstrained_days": 90.5,
+  "total_engineer_days": 234.5,
   "contract_milestones": {
     "C0": [
       "WP-002"

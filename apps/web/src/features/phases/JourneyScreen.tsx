@@ -9,7 +9,7 @@ import {
 	type PhaseNumber,
 	type Readiness,
 } from "@everyfield/contracts/phases";
-import { churchTime, dayText } from "@everyfield/contracts/common";
+import { churchTime, counted, dayText } from "@everyfield/contracts/common";
 import type { HistoryEntry } from "@everyfield/contracts/launch";
 import { ArrowRight01Icon, Calendar03Icon, Flag02Icon, Route02Icon, StartUp02Icon } from "@hugeicons/core-free-icons";
 import {
@@ -67,6 +67,7 @@ type Props = {
 	catalog: Catalog;
 	readiness: Readiness[];
 	facts: PlantFacts;
+	attendance: number | null;
 	launchDates: HistoryEntry[];
 	attested: ComponentProps<typeof ReadinessSection>["initial"];
 	viewer: Viewer;
@@ -79,7 +80,16 @@ const STATUS: Record<Readiness["criteria"][number]["status"], { status: Status; 
 	not_tracked: { status: "unknown", label: "Not tracked" },
 };
 
-export function JourneyScreen({ history, catalog, readiness, facts, launchDates, attested, viewer }: Props) {
+export function JourneyScreen({
+	history,
+	catalog,
+	readiness,
+	facts,
+	attendance,
+	launchDates,
+	attested,
+	viewer,
+}: Props) {
 	const [journey, setJourney] = useState<Journey>({ state: history.state, entries: history.entries });
 	const [dialog, setDialog] = useState<JourneyDialog>(null);
 	const [receipt, setReceipt] = useState<string | null>(null);
@@ -181,7 +191,13 @@ export function JourneyScreen({ history, catalog, readiness, facts, launchDates,
 					) : null}
 					<Signs readiness={currentReadiness} />
 				</Card>
-				<Timeline entries={journey.entries} launchDates={launchDates} timeZone={history.timeZone} />
+				<Timeline
+					attendance={attendance}
+					debrief={facts.debrief}
+					entries={journey.entries}
+					launchDates={launchDates}
+					timeZone={history.timeZone}
+				/>
 			</div>
 			<ReadinessSection initial={attested} viewerName={viewer.name} timeZone={history.timeZone} />
 			<FactsSection facts={facts} />
@@ -304,10 +320,14 @@ function launchDateTitle(e: HistoryEntry) {
 }
 
 function Timeline({
+	attendance,
+	debrief,
 	entries,
 	launchDates,
 	timeZone,
 }: {
+	attendance: number | null;
+	debrief: PlantFacts["debrief"];
 	entries: JourneyEntry[];
 	launchDates: HistoryEntry[];
 	timeZone: string;
@@ -371,6 +391,17 @@ function Timeline({
 							<div className="min-w-0 flex-1">
 								<p className="font-semibold text-ink">{entryTitle(e)}</p>
 								<p className="text-sm text-ink-2">{entryDetail(e)}</p>
+								{e.kind === "launch_sunday" ? (
+									<p className="text-sm text-ink-2">
+										{attendance === null
+											? "Attendance not recorded."
+											: `${attendance.toLocaleString("en-US")} attended.`}
+										{debrief?.submitted &&
+											(debrief.missingCount !== null
+												? ` ${counted(debrief.missingCount, "guest still needs", "guests still need")} to be entered in People.`
+												: " Every guest is in People.")}
+									</p>
+								) : null}
 								{e.kind === "movement" ? (
 									<p className="mt-1 text-sm break-words whitespace-pre-line text-text-2">{e.reason}</p>
 								) : null}

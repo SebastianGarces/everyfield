@@ -1,5 +1,6 @@
 "use client";
 
+import { ORGANIZATION_HOME } from "@everyfield/contracts/identity";
 import { respondInvitationRequest } from "@everyfield/contracts/organizations";
 import { CheckmarkCircle02Icon, Clock01Icon, HierarchyIcon, MailRemove01Icon } from "@hugeicons/core-free-icons";
 import { Button, Card, CardIcon, ConfirmDialog, StatePanel } from "@everyfield/ui/controls";
@@ -43,10 +44,27 @@ export function InvitationExpired({
 	);
 }
 
-export function InvitationWithdrawn({ inviterDescription }: { inviterDescription: string }) {
+export function InvitationWithdrawn({
+	inviterDescription,
+	organizationHome = false,
+}: {
+	inviterDescription: string;
+	organizationHome?: boolean;
+}) {
 	return (
 		<Card className="mx-auto w-full max-w-[560px]">
-			<StatePanel icon={MailRemove01Icon} title="This request was withdrawn" headingLevel="h1">
+			<StatePanel
+				icon={MailRemove01Icon}
+				title="This request was withdrawn"
+				headingLevel="h1"
+				actions={
+					organizationHome ? (
+						<Button asChild variant="primary">
+							<a href={ORGANIZATION_HOME}>Go to organization home</a>
+						</Button>
+					) : undefined
+				}
+			>
 				<span className="font-medium text-ink">{inviterDescription}</span> withdrew this request to connect, so there is
 				nothing to answer and nothing changed. To connect, ask them to send a new request.
 			</StatePanel>

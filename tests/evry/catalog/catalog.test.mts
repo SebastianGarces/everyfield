@@ -780,47 +780,52 @@ const idle = {
 	updateNotes: async () => ({}),
 	readReview: async () => ({}),
 };
-const everyToolSet = () =>
+const everyToolSet = (meetingPlanning = false) =>
 	[
 		as("plant", "owner"),
 		as("sending_church", "owner"),
 		as("sending_network", "owner"),
 		as("account", null),
 		{ ...as("account", null), discovery: true },
-	].map((actor) => modelTools(actor, idle));
+	].map((actor) => modelTools({ ...actor, meetingPlanning }, idle));
 
-test("INV-tool-schemas: the Evry catalog's model-facing JSON schemas stay within their byte budget", async () => {
-	const bytes = new Map<string, number>();
-	for (const tools of everyToolSet())
-		for (const [name, tool] of Object.entries(tools)) {
-			const schema = (await asSchema(tool.inputSchema as Parameters<typeof asSchema>[0]).jsonSchema) as {
-				oneOf?: unknown[];
-				anyOf?: unknown[];
-			};
-			assert.doesNotMatch(JSON.stringify(schema), /"\$ref"/, `${name}: the sizes below would miss a shared definition`);
-			for (const option of schema.oneOf ?? schema.anyOf ?? [schema]) {
-				const { properties } = option as { properties: { operation?: { const: string } } };
-				const tool = properties.operation?.const ?? name;
-				bytes.set(tool, Math.max(bytes.get(tool) ?? 0, Buffer.byteLength(JSON.stringify(option))));
+for (const planning of [false, true])
+	test(`INV-tool-schemas: the Evry catalog's model-facing JSON schemas stay within their byte budget (${planning ? "meeting planning" : "general"})`, async () => {
+		const bytes = new Map<string, number>();
+		for (const tools of everyToolSet(planning))
+			for (const [name, tool] of Object.entries(tools)) {
+				const schema = (await asSchema(tool.inputSchema as Parameters<typeof asSchema>[0]).jsonSchema) as {
+					oneOf?: unknown[];
+					anyOf?: unknown[];
+				};
+				assert.doesNotMatch(
+					JSON.stringify(schema),
+					/"\$ref"/,
+					`${name}: the sizes below would miss a shared definition`,
+				);
+				for (const option of schema.oneOf ?? schema.anyOf ?? [schema]) {
+					const { properties } = option as { properties: { operation?: { const: string } } };
+					const tool = properties.operation?.const ?? name;
+					bytes.set(tool, Math.max(bytes.get(tool) ?? 0, Buffer.byteLength(JSON.stringify(option))));
+				}
 			}
-		}
-	const installed = [
-		...Object.values(READ_DOMAINS).flatMap((adapters) => adapters.map((a) => a.operation as string)),
-		...Object.keys(REVIEWED_WRITES),
-		"select_returned_rows",
-		"compose_reads",
-		"read_planning_notes",
-		"update_planning_notes",
-		"read_review",
-	];
-	assert.deepEqual([...bytes.keys()].sort(), installed.sort(), "every installed tool is measured");
-	const total = [...bytes.values()].reduce((sum, size) => sum + size, 0);
-	const largest = [...bytes].sort((a, b) => b[1] - a[1]).slice(0, 5);
-	assert.ok(
-		total <= TOOL_SCHEMA_BUDGET,
-		`Evry tool schemas: ${total} bytes, budget ${TOOL_SCHEMA_BUDGET}; every Evry call sends them. Largest: ${largest.map(([name, size]) => `${name} ${size}`).join(", ")}`,
-	);
-});
+		const installed = [
+			...Object.values(READ_DOMAINS).flatMap((adapters) => adapters.map((a) => a.operation as string)),
+			...Object.keys(REVIEWED_WRITES),
+			"select_returned_rows",
+			"compose_reads",
+			"read_planning_notes",
+			"update_planning_notes",
+			"read_review",
+		];
+		assert.deepEqual([...bytes.keys()].sort(), installed.sort(), "every installed tool is measured");
+		const total = [...bytes.values()].reduce((sum, size) => sum + size, 0);
+		const largest = [...bytes].sort((a, b) => b[1] - a[1]).slice(0, 5);
+		assert.ok(
+			total <= TOOL_SCHEMA_BUDGET,
+			`Evry tool schemas: ${total} bytes, budget ${TOOL_SCHEMA_BUDGET}; every Evry call sends them. Largest: ${largest.map(([name, size]) => `${name} ${size}`).join(", ")}`,
+		);
+	});
 
 type JsonSchema = { [keyword: string]: unknown; properties?: Record<string, JsonSchema> };
 const beforeSdkClosesObjects = (input: unknown) =>

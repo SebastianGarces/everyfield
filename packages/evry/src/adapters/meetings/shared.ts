@@ -51,3 +51,6 @@ export function meetingRow(m: Summary, extra: Record<string, string | boolean | 
 		},
 	};
 }
+
+export const standardBody = (s: { title: string; when: string; venue: string | null }) =>
+	`Hi {{name}},\n\nYou're invited to ${s.title} on ${s.when}${s.venue ? ` at ${s.venue}` : ""}. We'd love to see you there.`;

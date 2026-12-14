@@ -125,8 +125,16 @@ export const readCommittedAdultCohort: ReadAdapter<Record<string, never>> = {
 	},
 };
 
-const currentOf = async (tx: Transaction, actor: EvryActor) =>
-	valueOf(await assessments.readAssessment(tx, actor.authority, {})).current;
+async function withCurrentAssessment(
+	tx: Transaction,
+	actor: EvryActor,
+	operation: string,
+	format: (assessment: c.Assessment, operation: string) => SourceResult | Promise<SourceResult>,
+): Promise<SourceResult> {
+	const { current } = valueOf(await assessments.readAssessment(tx, actor.authority, {}));
+	return current ? format(current, operation) : noAssessment(operation);
+}
+
 const assessedFacts = (a: c.Assessment) => ({
 	assessed: true,
 	measuredOn: dayText(a.measuredOn),
@@ -164,12 +172,12 @@ export const readScorecard: ReadAdapter<Record<string, never>> = {
 		"The latest assessment's scorecard as the Plant Intelligence screen shows it: the eight lens tiles (lens rows: Measured, Attested or Unknown, the assessment's standing and the facts behind it) and the assessed phase's exit criteria (criterion rows: Met, Not met, Unknown), with the date the assessment measured them. Quote the standings as the assessment gives them; give no opinion of health. Owners and Admins",
 	input: none,
 	allowed: plantAdmin,
-	async invoke(tx, actor): Promise<SourceResult> {
-		const a = await currentOf(tx, actor);
-		if (!a) return noAssessment("intelligence.readScorecard");
-		return result("intelligence.readScorecard", scorecardRows(a), {
-			...assessedFacts(a),
-			summary: a.summary,
+	invoke(tx, actor) {
+		return withCurrentAssessment(tx, actor, readScorecard.operation, (a, operation) => {
+			return result(operation, scorecardRows(a), {
+				...assessedFacts(a),
+				summary: a.summary,
+			});
 		});
 	},
 };
@@ -212,16 +220,11 @@ export const readAssessment: ReadAdapter<Record<string, never>> = {
 		"The latest published assessment as the Plant Intelligence screen shows it: its summary and its findings (item rows: the focus, two supporting points and the positives, each with its title, its words, its severity and the facts it cites with their values from the assessment's own snapshot), with the date it measured them. Quote the findings; never add a finding, a judgment of a person or an opinion of your own. Owners and Admins",
 	input: none,
 	allowed: plantAdmin,
-	async invoke(tx, actor): Promise<SourceResult> {
-		const a = await currentOf(tx, actor);
-		if (!a) return noAssessment("intelligence.readAssessment");
-		const rows = await findingRows(tx, actor, a);
-		return result(
-			"intelligence.readAssessment",
-			rows,
-			{ ...assessedFacts(a), runId: a.runId, summary: a.summary },
-			PRIVATE,
-		);
+	invoke(tx, actor) {
+		return withCurrentAssessment(tx, actor, readAssessment.operation, async (a, operation) => {
+			const rows = await findingRows(tx, actor, a);
+			return result(operation, rows, { ...assessedFacts(a), runId: a.runId, summary: a.summary }, PRIVATE);
+		});
 	},
 };
 
@@ -231,19 +234,19 @@ export const readAssessmentDelta: ReadAdapter<Record<string, never>> = {
 		"What moved between the latest published assessment and the one before it, as the assessment saved it: each changed fact (item rows: before and after) and both assessments' dates. The first assessment has nothing to compare with. Owners and Admins",
 	input: none,
 	allowed: plantAdmin,
-	async invoke(tx, actor): Promise<SourceResult> {
-		const a = await currentOf(tx, actor);
-		if (!a) return noAssessment("intelligence.readAssessmentDelta");
-		const rows: SourceRow[] = (a.delta?.changed ?? []).map((x) => ({
-			kind: "item",
-			id: `${a.runId}:${x.key}`,
-			label: x.label,
-			fields: { before: factText(x.before), after: factText(x.after) },
-		}));
-		return result("intelligence.readAssessmentDelta", rows, {
-			...assessedFacts(a),
-			previous: a.delta ? dayText(a.delta.previousAsOf.slice(0, 10)) : null,
-			firstAssessment: a.delta === null,
+	invoke(tx, actor) {
+		return withCurrentAssessment(tx, actor, readAssessmentDelta.operation, (a, operation) => {
+			const rows: SourceRow[] = (a.delta?.changed ?? []).map((x) => ({
+				kind: "item",
+				id: `${a.runId}:${x.key}`,
+				label: x.label,
+				fields: { before: factText(x.before), after: factText(x.after) },
+			}));
+			return result(operation, rows, {
+				...assessedFacts(a),
+				previous: a.delta ? dayText(a.delta.previousAsOf.slice(0, 10)) : null,
+				firstAssessment: a.delta === null,
+			});
 		});
 	},
 };

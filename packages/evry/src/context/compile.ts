@@ -781,6 +781,9 @@ export function compileContext(input: {
 	const refs = input.references.slice(0, LIMITS.references);
 	const goal = input.launchTeamGoal ?? null;
 	const ops = new Set(input.catalog.domains.flatMap((d) => d.operations.map((o) => o.operation)));
+	const teamFigures =
+		ops.has("teams.health") && /\b(teams?|ministr(?:y|ies)|training|serving|committed adults?)\b/i.test(input.text);
+	const householdList = ops.has("people.listPeople") && /\bhouseholds?\b/i.test(input.text);
 	const guidance =
 		input.settingsGuidance === false
 			? []
@@ -791,6 +794,19 @@ export function compileContext(input: {
 					].join("\n"),
 					roleRule(input.actor, input.residency ?? null, goal),
 					churchRule(input.actor, ops.has("launch.readCountdown")),
+					teamFigures || householdList ? `Church day: ${churchDay(input.now, input.zone)}.` : "",
+					householdList ? "Date the list of people without a household with the church day." : "",
+					teamFigures
+						? [
+								"Date staffing and training with the church day and attendance with its meeting window. Give the measured figures even without a published assessment.",
+								"For leader gaps use teams.staffingSummary and list only leaderStatus none. For unfinished training find the required program and list only its saved participants with complete no. Leave unrelated screening out.",
+								"For service across teams use teams.personTeamCounts with the requested minimum. Give names and counts. Explain that this is a prompt to check in and a count cannot diagnose burnout.",
+								"When exact is null for committed adults, both the exact total and goal comparison must say Unknown, even if the criterion field says not met. Otherwise compare exact with target and give any shortfall.",
+							].join("\n")
+						: "",
+					ops.has("launch.readWorkspace") && ops.has("intelligence.readExitCriteria")
+						? "For launch readiness include intelligence.readExitCriteria for the evidence behind each phase status. Date readiness and open milestone lists with today from launch.readWorkspace, independent of task due dates. Give each criterion’s reading and mark missing readings Unknown. Readiness is the planter's call. For remaining milestones name each linked open task's assignees or say Unassigned. A dated move uses launch.schedule with the user's reason. Only an undated postponement clears the countdown."
+						: "",
 				];
 	const { role } = input.actor;
 	const writes = input.catalog.reviewedWrites.length > 0;
@@ -832,8 +848,22 @@ export function compileContext(input: {
 		writes
 			? `Before removing people as a group (a stage, a household, a tag or everyone), or changing more than five people at once, read the exact scope, tell the user what it covers and how many people that is, and ask them to confirm before preparing anything. When the user has already confirmed that scope and its count, and your read returns the same people, prepare it without asking again. A change the user spelled out for a few people, such as a new address for everyone in one household, needs no confirmation: prepare it. Never prepare more than ${LIMITS.reviewCards} review cards in one turn.`
 			: "",
+		/\bthose two\b/i.test(input.text) && ops.has("teams.list") && ops.has("people.listPeople")
+			? "For 'those two on that team', reuse the two people and team in your last answer without searching again. Name all three for review. If unclear, ask. Never pick roles for them. If roles are missing, explain that each person needs an open role in Teams and ask which ones."
+			: "",
+		input.actor.meetingPlanning &&
+		/\binvit(?:ations?|es?)\b/i.test(input.text) &&
+		ops.has("communication.templates.list")
+			? "For an invitation preview alone, start with meetings.list and use only meetings.list and communication.templates.list. Never look up people, guests or recipients for wording."
+			: "",
+		input.actor.meetingPlanning && ops.has("communication.templates.list") && ops.has("meetings.list")
+			? "To show meeting invitation wording, use meetings.list. For a vision night, look for upcoming vision meetings. If several match, ask which one. For a single match call communication.templates.list with its meetingId. Quote the preview as data. If several church versions match, ask which one. Do not select guests, draft, propose or send."
+			: "",
 		ops.has("calendar.resolve")
 			? 'Before a local date and time goes into a review card, check it with calendar.resolve: if it is ambiguous, ask which of the two times the user means, naming both; if it does not exist that day, say so and ask for another time. Read words like today, Friday or next week against calendar.getContext, and when you can\'t tell which date the user means, such as "the 5th" or "Friday-ish", ask. A weekday on its own, such as "Thursday\'s meeting", means the next one from today (today if it is that day): use it and don\'t ask which week. Name the chosen local date, time and time zone.'
+			: "",
+		input.actor.meetingPlanning && ops.has("calendar.resolve")
+			? "When a time is skipped, explain the gap and ask which of the nearest real times before and after it to use, naming both with their zones. For a repeated time ask which occurrence, naming both zones, then pass the chosen offset to meetings.schedule. Match a named place with venues.list and say when you used a saved place. If a bare weekday is today and the time is still ahead, ask whether today or a week later, naming both dates. For next plus a weekday use the next occurrence."
 			: "",
 		ops.has("people.getActivities")
 			? "For a person's history, read people.getActivities page by page, give each item with the date it happened (occurredAt), and offer the next page when more exist."
@@ -845,7 +875,13 @@ export function compileContext(input: {
 		input.state?.attachments.some((a) => PHOTO_NAME.test(a.name))
 			? "To make a photo attached here (a .jpg, .jpeg, .png or .webp file in the list of attached files) someone's People photo, find the person, then propose people.setPersonPhoto with that photo's attachmentId as uploadId. Use only a photo listed as available; for any other, ask the user to attach it here. An \"Attached photo\" reference is only for the user's own account photo (account.finalizeAvatar)."
 			: "",
-		...taskRules(input.catalog, input.actor.role),
+		...(input.actor.guestCoverage
+			? [
+					ops.has("tasks.followUpCoverage")
+						? "Read tasks.followUpCoverage with {}. This turn it lists only recorded meeting guests in Assignments with no eligible owner on any open follow-up. Follow next through all pages. The cards list each guest once. Summarize the count and distinguish needs_owner (open but nobody eligible assigned) from uncovered (no open follow-up, not urgent by itself). Only a complete result with total 0 means no guests lack coverage. If unavailable or incomplete say so. Never suggest owners or assignments."
+						: "Only an Owner or Admin can check guest follow-up coverage. Say this without naming anyone.",
+				]
+			: taskRules(input.catalog, input.actor.role)),
 		recordedJudgments(input.catalog),
 		input.actor.contextKind === "plant" && input.catalog.domains.some((d) => d.domain === "wiki") ? WIKI_RULE : "",
 		input.actor.owner.kind === "organization" && ops.has("wiki.search") ? ORGANIZATION_WIKI : "",

@@ -42,6 +42,7 @@ export type NativePorts = {
 };
 
 export type ReviewContext = {
+	dueOffset?: number;
 	db: Database;
 	mail: MailPort | null;
 	native: NativePorts | null;
@@ -81,6 +82,7 @@ export type ReviewedWrite<I> = {
 	operation: string;
 	description: string;
 	account?: { description: string };
+	general?: { description: string; input: z.ZodType<I> };
 	memberDescription?: string;
 	input: z.ZodType<I>;
 	allowed(actor: EvryActor): boolean;

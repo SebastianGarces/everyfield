@@ -14,6 +14,8 @@ export type EvryActor = {
 	readonly selfPersonId: string | null;
 	readonly discovery?: boolean;
 	readonly browserZone?: string;
+	readonly meetingPlanning?: boolean;
+	readonly guestCoverage?: boolean;
 };
 
 export function evryActor(authority: RequestActor, discovery = false, browserZone: string | null = null): EvryActor {

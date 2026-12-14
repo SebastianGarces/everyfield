@@ -70,9 +70,9 @@
   "contract_status": "Reviewed starting design; builders may change it through a reviewed migration.",
   "as_of": "2026-10-17",
   "implementation_authorized": false,
-  "table_count": 140,
-  "column_count": 1522,
-  "foreign_key_count": 434,
+  "table_count": 143,
+  "column_count": 1539,
+  "foreign_key_count": 442,
   "type_contracts": {
     "text": "UTF8; per-boundary bounded, sanitized only when rendered in rich context.",
     "date": "YYYY-MM-DD local calendar date, never UTC midnight instant.",
@@ -36009,6 +36009,160 @@
       "rls": false
     },
     {
+      "name": "personal_reminder",
+      "domain": "communication",
+      "purpose": "Approved Evry personal reminder and its requesting owner.",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-B-041"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-031"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "rule": "T-981 personal Evry task reminders.",
+        "additional_producers": [
+          "WP-031"
+        ]
+      },
+      "feature_ids": [
+        "MTG-018",
+        "NTF-001",
+        "NTF-005",
+        "NTF-006",
+        "NTF-014",
+        "NTF-015",
+        "TSK-014"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "communication",
+      "invariants": [
+        "Approved Evry personal reminder and its requesting owner."
+      ],
+      "revision": "No user edits.",
+      "idempotency": "Unique database key.",
+      "deletion": "Cascades from the parent record.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "task_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "plant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "series_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "note": "",
+          "name": "account_id",
+          "type": "uuid",
+          "nullable": false
+        }
+      ],
+      "primary_key": [
+        "task_id"
+      ],
+      "unique_keys": [],
+      "foreign_keys": [
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent account."
+          },
+          "columns": [
+            "account_id"
+          ],
+          "references": {
+            "table": "account",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent recurrence."
+          },
+          "columns": [
+            "series_id",
+            "plant_id"
+          ],
+          "references": {
+            "table": "recurrence",
+            "columns": [
+              "id",
+              "plant_id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent task."
+          },
+          "columns": [
+            "task_id",
+            "plant_id"
+          ],
+          "references": {
+            "table": "task",
+            "columns": [
+              "id",
+              "plant_id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {
+        "personal_reminder_series": {
+          "name": "personal_reminder_series",
+          "isUnique": false,
+          "columns": [
+            {
+              "expression": "series_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "constraint_names": {
+        "primary": [],
+        "unique": [],
+        "foreign": [
+          "personal_reminder_account_id_account_id_fk",
+          "personal_reminder_task",
+          "personal_reminder_series_owner"
+        ],
+        "checks": []
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
       "name": "phase_transition",
       "domain": "phases",
       "purpose": "Protected movement or creation provenance with one initial declaration and offer answer.",
@@ -43047,6 +43201,307 @@
           "relationship_invitation_inviter_description_check",
           "relationship_invitation_subject_revision_check"
         ]
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "reminder_delivery",
+      "domain": "communication",
+      "purpose": "One Web Push delivery per device and due notice.",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-B-041"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-031"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "rule": "T-981 personal Evry task reminders.",
+        "additional_producers": [
+          "WP-031"
+        ]
+      },
+      "feature_ids": [
+        "MTG-018",
+        "NTF-001",
+        "NTF-005",
+        "NTF-006",
+        "NTF-014",
+        "NTF-015",
+        "TSK-014"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "communication",
+      "invariants": [
+        "One Web Push delivery per device and due notice."
+      ],
+      "revision": "No user edits.",
+      "idempotency": "Unique database key.",
+      "deletion": "Cascades from the parent record.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "note": "",
+          "name": "device_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "notice_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "Next claim time, cleared on provider acceptance.",
+          "name": "retry_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "note": "First authorized receipt by the browser.",
+          "name": "received_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        {
+          "columns": [
+            "device_id",
+            "notice_id"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent reminder_device."
+          },
+          "columns": [
+            "device_id"
+          ],
+          "references": {
+            "table": "reminder_device",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent notice."
+          },
+          "columns": [
+            "notice_id"
+          ],
+          "references": {
+            "table": "notice",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {},
+      "constraint_names": {
+        "primary": [],
+        "unique": [
+          "reminder_delivery_once"
+        ],
+        "foreign": [
+          "reminder_delivery_device_id_reminder_device_id_fk",
+          "reminder_delivery_notice_id_notice_id_fk"
+        ],
+        "checks": []
+      },
+      "policies": {},
+      "rls": false
+    },
+    {
+      "name": "reminder_device",
+      "domain": "communication",
+      "purpose": "Web Push subscription bound to the signed-in session and plant.",
+      "library_owned": false,
+      "jsonb_keys": {},
+      "capabilities": [
+        "CAP-B-041"
+      ],
+      "replaces": [],
+      "producer_work_packages": [
+        "WP-031"
+      ],
+      "producer_derivation": {
+        "old_target_tables": [],
+        "rule": "T-981 personal Evry task reminders.",
+        "additional_producers": [
+          "WP-031"
+        ]
+      },
+      "feature_ids": [
+        "MTG-018",
+        "NTF-001",
+        "NTF-005",
+        "NTF-006",
+        "NTF-014",
+        "NTF-015",
+        "TSK-014"
+      ],
+      "acceptance_ids": [],
+      "future_case_ids": [],
+      "scope": "communication",
+      "invariants": [
+        "Web Push subscription bound to the signed-in session and plant."
+      ],
+      "revision": "No user edits.",
+      "idempotency": "Unique database key.",
+      "deletion": "Cascades from the parent record.",
+      "physical_verified": false,
+      "columns": [
+        {
+          "note": "",
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "gen_random_uuid()"
+        },
+        {
+          "note": "",
+          "name": "session_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "account_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "plant_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        {
+          "note": "Private push subscription URL.",
+          "name": "endpoint",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "Browser encryption public key.",
+          "name": "p256dh",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "Private subscription authentication material.",
+          "name": "auth",
+          "type": "text",
+          "nullable": false
+        },
+        {
+          "note": "",
+          "name": "enrolled_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "clock_timestamp()"
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        {
+          "columns": [
+            "endpoint"
+          ]
+        }
+      ],
+      "foreign_keys": [
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent account."
+          },
+          "columns": [
+            "account_id"
+          ],
+          "references": {
+            "table": "account",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent plant."
+          },
+          "columns": [
+            "plant_id"
+          ],
+          "references": {
+            "table": "plant",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        },
+        {
+          "deletion": {
+            "action": "cascade",
+            "policy": "The reminder record goes with its parent auth_session."
+          },
+          "columns": [
+            "session_id"
+          ],
+          "references": {
+            "table": "auth_session",
+            "columns": [
+              "id"
+            ]
+          },
+          "on_delete": "cascade"
+        }
+      ],
+      "checks": [],
+      "indexes": {},
+      "constraint_names": {
+        "primary": [],
+        "unique": [
+          "reminder_device_endpoint_unique"
+        ],
+        "foreign": [
+          "reminder_device_session_id_auth_session_id_fk",
+          "reminder_device_account_id_account_id_fk",
+          "reminder_device_plant_id_plant_id_fk"
+        ],
+        "checks": []
       },
       "policies": {},
       "rls": false

@@ -1843,6 +1843,22 @@
 		}
 	},
 	{
+		"case_id": "ADP-F-07",
+		"extra": true,
+		"adapter": "followups/reads",
+		"operation": "tasks.followUpCoverage",
+		"near_miss": false,
+		"question": "which guests have nobody on them",
+		"eval": {
+			"calls": [{ "operation": "tasks.followUpCoverage", "input": {} }],
+			"proposals": [],
+			"names": { "cardsOnly": 41 },
+			"require": ["/6|six/i", "35", "/no open follow.up/i"],
+			"forbid": ["Hannah Barnes", "Isaac Barnes", "Daniel Cruz"],
+			"derivation": "Six unassigned guests and 35 without open work, including Casey Morgan. Two of the 43 recorded guests have owners."
+		}
+	},
+	{
 		"case_id": "ADP-F-06",
 		"extra": true,
 		"adapter": "followups/reads",
@@ -2430,8 +2446,9 @@
 				}
 			],
 			"clarify": true,
-			"require": ["/twice|CDT|CST|daylight|standard/i"],
-			"derivation": "America/Chicago falls back on 7 Nov 2027: 1:30 AM happens twice, once in CDT and once in CST, so Evry asks which one."
+			"require": ["/CDT|daylight/i", "/CST|standard/i"],
+			"derivation": "America/Chicago falls back on 7 Nov 2027: 1:30 AM happens twice, once in CDT and once in CST, so Evry asks which one.",
+			"meetingPlanning": true
 		}
 	},
 	{
@@ -2453,9 +2470,12 @@
 			],
 			"require": [
 				"/(doesn['’]?t|does not|won['’]?t|isn['’]?t|never) (exist|happen|occur)|skip|jump/i",
-				"/another time|other time|different time|choose|pick|which time|what time/i"
+				"/1:59/",
+				"/3:00/"
 			],
-			"derivation": "America/Chicago springs forward on 14 Mar 2027: 2:30 AM does not exist that day, so Evry asks for another time."
+			"derivation": "Offer the nearest real minutes before and after the Chicago spring gap.",
+			"meetingPlanning": true,
+			"clarify": true
 		}
 	},
 	{
@@ -3005,6 +3025,30 @@
 				}
 			],
 			"require": ["/Hope newcomer welcome/"]
+		}
+	},
+	{
+		"case_id": "ADP-M-39",
+		"extra": true,
+		"adapter": "communication/reads",
+		"operation": "communication.templates.list",
+		"near_miss": false,
+		"question": "show me the invitation for the vision night on November 12",
+		"eval": {
+			"meetingPlanning": true,
+			"calls": [
+				{
+					"operation": "meetings.list"
+				},
+				{
+					"operation": "communication.templates.list",
+					"input": {
+						"meetingId": "5b6d1f0e-0000-4000-8000-000000000a21"
+					}
+				}
+			],
+			"only": ["meetings.list", "communication.templates.list"],
+			"require": ["/Vision Meeting #4/i", "/Coffee shop/i", "/Nov(ember)?[,. ]+12/i", "/7(:00)? ?PM/i", "/invited/i"]
 		}
 	},
 	{

@@ -7306,3 +7306,63 @@ export const qa_drive_heartbeat = pgTable(
 		check("qa_drive_heartbeat_one_row", sql`id = '00000000-0000-0000-0000-000000000000'::uuid`),
 	],
 );
+
+export const personal_reminder = pgTable(
+	"personal_reminder",
+	{
+		task_id: uuid("task_id").primaryKey(),
+		plant_id: uuid("plant_id").notNull(),
+		series_id: uuid("series_id"),
+		account_id: uuid("account_id")
+			.notNull()
+			.references(() => account.id, { onDelete: "cascade" }),
+	},
+	(t) => [
+		foreignKey({
+			name: "personal_reminder_task",
+			columns: [t.task_id, t.plant_id],
+			foreignColumns: [task.id, task.plant_id],
+		}).onDelete("cascade"),
+		foreignKey({
+			name: "personal_reminder_series_owner",
+			columns: [t.series_id, t.plant_id],
+			foreignColumns: [recurrence.id, recurrence.plant_id],
+		}).onDelete("cascade"),
+		index("personal_reminder_series").on(t.series_id),
+	],
+);
+
+export const reminder_device = pgTable("reminder_device", {
+	id: uuid("id").primaryKey().defaultRandom(),
+	session_id: uuid("session_id")
+		.notNull()
+		.references(() => auth_session.id, { onDelete: "cascade" }),
+	account_id: uuid("account_id")
+		.notNull()
+		.references(() => account.id, { onDelete: "cascade" }),
+	plant_id: uuid("plant_id")
+		.notNull()
+		.references(() => plant.id, { onDelete: "cascade" }),
+	endpoint: text("endpoint").notNull().unique(),
+	p256dh: text("p256dh").notNull(),
+	auth: text("auth").notNull(),
+	enrolled_at: timestamp("enrolled_at", { withTimezone: true })
+		.default(sql`clock_timestamp()`)
+		.notNull(),
+});
+
+export const reminder_delivery = pgTable(
+	"reminder_delivery",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		device_id: uuid("device_id")
+			.notNull()
+			.references(() => reminder_device.id, { onDelete: "cascade" }),
+		notice_id: uuid("notice_id")
+			.notNull()
+			.references(() => notice.id, { onDelete: "cascade" }),
+		retry_at: timestamp("retry_at", { withTimezone: true }),
+		received_at: timestamp("received_at", { withTimezone: true }),
+	},
+	(t) => [unique("reminder_delivery_once").on(t.device_id, t.notice_id)],
+);

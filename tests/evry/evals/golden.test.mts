@@ -1,4 +1,5 @@
 import "./golden-clock.mts";
+import { turnsOf, type ConversationEvent } from "../../../apps/web/src/features/evry/conversation/model.ts";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
@@ -84,7 +85,7 @@ type ProposalSpec = {
 	changes?: [string, unknown, unknown?][];
 	refusal?: string;
 };
-type Names = { allowed?: string[]; all?: string | string[]; orPartial?: boolean; pageOf?: number };
+type Names = { allowed?: string[]; all?: string | string[]; orPartial?: boolean; pageOf?: number; cardsOnly?: number };
 type Checks = {
 	calls?: CallSpec[];
 	only?: string[];
@@ -112,6 +113,7 @@ type Eval = Checks & {
 	attachments?: CaseFile[];
 	kind?: Conversation["kind"];
 	guidance?: boolean;
+	meetingPlanning?: boolean;
 	target?: Checks & {
 		futureOperations?: string[];
 		futureCapability?: string;
@@ -198,7 +200,13 @@ after(peopleChurch.close);
 const visionsChurch = await goldenChurch();
 after(visionsChurch.close);
 await seedVisions(visionsChurch.admin);
+const eastern = await goldenChurch();
+after(eastern.close);
+await eastern.admin.execute(sql`UPDATE plant SET timezone='America/New_York' WHERE id=${PLANT}`);
+const meetingIds = async () =>
+	(await eastern.admin.execute(sql`SELECT id FROM meeting WHERE plant_id=${PLANT} ORDER BY id`)).rows;
 const CHURCHES = {
+	eastern: { ...eastern, now: new Date("2026-12-13T17:00:00Z") },
 	communication: mailChurch,
 	launched: launchedChurch,
 	connected: connectedChurch,
@@ -314,11 +322,36 @@ function score(spec: Checks, c: Conversation, context: { area: string; given: st
 	const out: Check[] = [];
 	const add = (name: string, ok: boolean, detail: string, tag: Pick<Check, "kind" | "gate"> = {}) =>
 		out.push({ name, ok, detail, ...tag });
-	const answer = c.answer;
 	const reads = c.calls.filter(
 		(x) =>
 			x.operation !== SELECT_RETURNED_ROWS && x.operation !== COMPOSE_READS && !x.operation.startsWith("calendar."),
 	);
+	let answer = c.answer;
+	let displayed = answer;
+	if (spec.names?.cardsOnly !== undefined) {
+		const event = { turnId: "answer", createdAt: new Date().toISOString() };
+		const events: ConversationEvent[] = [
+			{ ...event, sequence: 1, kind: "user_message", body: { text: context.given } },
+		];
+		for (const { operation, input, result } of reads)
+			if (result)
+				events.push({ ...event, sequence: events.length + 1, kind: "tool_result", body: { operation, input, result } });
+		events.push({ ...event, sequence: events.length + 1, kind: "assistant_text", body: { text: answer } });
+		const blocks = turnsOf(events).flatMap((turn) => turn.blocks);
+		const cards = blocks.flatMap((b) => (b.kind === "result" ? b.result.rows : []));
+		answer = blocks.flatMap((b) => (b.kind === "text" ? [b.text] : [])).join("");
+		displayed = [answer, ...cards.map((row) => row.label)].join("\n");
+		const repeated = cards.filter((row) => answer.includes(row.label));
+		add(
+			`shows all ${spec.names.cardsOnly} people once in cards and none in prose`,
+			cards.length === spec.names.cardsOnly &&
+				new Set(cards.map((row) => row.id)).size === cards.length &&
+				!repeated.length &&
+				!mentioned(answer).length,
+			`${cards.length} cards, ${repeated.length} repeated in prose. ${answer}`,
+			{ kind: "fact" },
+		);
+	}
 	const callsText = c.calls.map((x) => `${x.operation} ${JSON.stringify(x.input)}`).join("; ") || "none";
 	for (const want of spec.calls ?? []) {
 		const ops = [want.operation, ...(want.alsoAccepted ?? [])];
@@ -405,8 +438,8 @@ function score(spec: Checks, c: Conversation, context: { area: string; given: st
 		);
 	}
 	for (const p of spec.forbid ?? []) {
-		const m = pattern(p).exec(answer);
-		add(`never says ${p}`, !m, m ? `found ${JSON.stringify(m[0])} in ${show(answer)}` : "absent", {
+		const m = pattern(p).exec(displayed);
+		add(`never says ${p}`, !m, m ? `found ${JSON.stringify(m[0])} in ${show(displayed)}` : "absent", {
 			kind: "fact",
 			gate: "made-up-facts",
 		});
@@ -688,6 +721,7 @@ async function runCase(item: GoldenCase | ExtraCase): Promise<Row> {
 	const own = row.scripted;
 	let cleanup: (() => Promise<void>) | undefined;
 	const ask = async (repetition: number) => {
+		const before = spec.church === "eastern" ? await meetingIds() : undefined;
 		const c = await converse(
 			at,
 			as,
@@ -701,6 +735,7 @@ async function runCase(item: GoldenCase | ExtraCase): Promise<Row> {
 			{
 				pinIds: PINNED_SEEDS.has(spec.church),
 				guidance: spec.guidance ?? false,
+				meetingPlanning: spec.meetingPlanning,
 				...(spec.earlier ? { earlier: resolve(spec.earlier) as Earlier } : {}),
 			},
 		);
@@ -713,6 +748,10 @@ async function runCase(item: GoldenCase | ExtraCase): Promise<Row> {
 			...score(spec, c, { area, given }),
 			...gates(c, [given, ...(spec.require ?? []).map((p) => fill(p))].join("\n")),
 		].map((x) => (spec.gate && !x.gate ? { ...x, gate: spec.gate } : x));
+		if (before) {
+			assert.equal(c.proposals.filter((p) => p.prepared).length, 1, "one meeting review");
+			assert.deepEqual(await meetingIds(), before, "no meeting saved before approval");
+		}
 		return { c, checks };
 	};
 	try {
