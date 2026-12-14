@@ -27,6 +27,12 @@ export async function wikiSearch(s, query) {
 	return (await wikiSearchResults(s, query)).text;
 }
 
+export function wikiArticleLinks(locator) {
+	return locator.evaluateAll((links) =>
+		links.map((link) => ({ href: link.getAttribute("href"), title: link.innerText.split("\n")[0] })),
+	);
+}
+
 export async function wikiSearchResults(s, query) {
 	await s.go("/wiki");
 	await s.page.getByRole("searchbox", { name: "Search the wiki" }).click();
@@ -40,9 +46,9 @@ export async function wikiSearchResults(s, query) {
 		seen = now === text ? seen + 1 : 0;
 		text = now;
 	}
-	const hrefs = await results.getByRole("option").evaluateAll((rows) => rows.map((row) => row.getAttribute("href")));
+	const articles = await wikiArticleLinks(results.getByRole("option"));
 	await s.page.keyboard.press("Escape");
-	return { text: text.replaceAll(query, "<query>"), hrefs };
+	return { text: text.replaceAll(query, "<query>"), articles, hrefs: articles.map(({ href }) => href) };
 }
 
 const peopleSearchRow = (role) =>
