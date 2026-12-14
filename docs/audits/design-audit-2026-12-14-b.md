@@ -8,7 +8,7 @@ The largest structural differences start inside the frame. Documents gives a ful
 
 On Documents, the unfocused input has the same white fill and 1 px `rgba(22,30,46,.13)` edge on both sides. Compositing over white gives approximately `#E1E2E4`, about 1.3× against white. The weak edge is present in the reference too. Focus differs. The Attestations totals retain the reference `#FAFBFC` face, 1 px white at .85, inset edge and two drop shadows. Their dimensions and gutters differ. The dark card face there is `#161A1F`. The template cards use a different surface. See the individual rows before changing shared tokens.
 
-37 page patterns · 290 app captures per theme · 60 HTML captures per theme · 166 comparisons · 6458 rows (6327 drift, 55 wiring-only, 76 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
+37 page patterns · 343 app captures per theme · 63 HTML captures per theme · 154 comparisons · 7430 rows (7273 drift, 94 wiring-only, 63 deferred). None of the scored pairs reaches 90%. The highest measured score is 73.34%.
 
 ## Reading the evidence
 
@@ -16,31 +16,31 @@ All paths are relative to `~/dev/everyfield_v3/.notes/design-audit-2026-12-14/au
 
 I ran the worktree's local release build with bin/app up and the QA seed, then drove headed Google Chrome through bin/dev browser run at 1440 × 900, device scale 1. The reference used file:// and its hash router and controls. The app and reference each used their own ef-theme setting. No in-app gallery served as a reference. I inspected paired captures in light and dark contact sheets and checked the computed values. The better-interface suite informed the layout, contrast, icon, type and focus checks. No separate Impeccable skill was installed. The local HTML settled the visual questions without Mobbin.
 
-The scratch seed supplied real roles and records. I added local examples of feedback, selected review questions, a resident reading, an assessment operator grant and three deadline failures. I also exercised template creation, archiving, a network refresh, attestation and retraction. Reloading a saved state can change dates, progress and counts. Loading captures hold the route fallback by withholding client `JavaScript`. Search and refresh failure probes interrupt browser fetches. Missing IDs exercise unavailable states. No live assessment provider was invoked. A pending or failed assessment and a one-plant portfolio are explicitly different from the populated examples. Their scores describe those captured layouts only. Data-dependent absence alone does not establish a missing feature.
+The scratch seed supplied real roles and records. I added local examples of feedback, selected review questions, a resident reading, an assessment operator grant and three deadline failures. I also exercised template creation, archiving, a network refresh, attestation and retraction. Reloading a saved state can change dates, progress and counts. Loading captures hold the route fallback by withholding client `JavaScript`. Search and refresh failure probes interrupt browser fetches. Missing IDs exercise unavailable states. No live assessment provider was invoked. Only comparable results receive scores. Data-dependent absence alone does not establish a missing feature.
 
 ## Route inventory
 
 I followed page exports under `apps/web/src/app/(product)` into features, checked `features/shell/nav.ts`, `ProductFrame`, `AccountMenu`, locks, links, route gates and the HTML DETAIL and `showPage` switches. Parentheses in folder names do not appear in URLs. Organization and Wiki pages sit outside the (frame) folder. The other B pages use it. A dash means **no design screen**. Direct staff URLs are included even when there is no general navigation link. See the state register for the role and evidence for each variation.
 
+The additional Launch Sunday series from the open outcome through summary preview used a second local QA seed in development mode. The bottom-left development badge belongs to the framework. The HTML disables Record outcome and has no corresponding dialogs, guest entry or submitted debrief. These supplementary images carry no score. The December 13 example has 23 attendees and one named synthetic guest.
+
 |Route pattern|Entry and access|Page export|HTML hash after #/|State keys|
 |---|---|---|---|---|
-
-The additional Launch Sunday series from the open outcome through summary preview used a second local QA seed in development mode. The bottom-left development badge belongs to the framework. The HTML disables Record outcome and has no corresponding dialogs, guest entry or submitted debrief. These supplementary images carry no score. The December 13 example has 23 attendees and one named synthetic guest.
 |`/documents`|Plant rail → Documents. Discovery uses Home → Documents for private files. Account seats use their available Documents link.|`DocumentsPage`|documents|`composeDocs`, `docAdmin`, `docList`, docs, `docsBelow`, `docsEnd`, docsempty, docssearch, `errorSend`, `feedbackDetails`, `feedbackOpen`, `feedbackType`, filter, filtered, focus, history, hover, loadingdocs, mdocs, private, `privateEnd`, `privateHome`, response, template|
-|`/documents/church`|Plant Documents → Church documents. Members read. Discovery redirects back to Documents.|`ChurchLibraryPage`|–|choose, church, copies, `copiesEnd`, `hopeDocs`, `listAdmin`, loadingchurch, mchurch, refused, upload|
+|`/documents/church`|Plant Documents → Church documents. Members read. Discovery redirects back to Documents.|`ChurchLibraryPage`|–|choose, church, copies, `copiesEnd`, `hopeDocs`, `listAdmin`, loadingchurch, mchurch, refused, upload, `uploadCorrupt`, `uploadEmpty`, `uploadFail`, `uploadLarge`, `uploadMacro`, `uploadReady`, `uploadSaving`, `uploadType`, `uploadUnconfirmed`|
 |`/documents/church/archived`|Plant library → Archived documents. Read-only records.|`ChurchArchivedPage`|–|archive, `archiveFull`, archived, `hopeArchive`|
 |`/documents/church/[documentId]`|Open a library or archived row, or choose New from template. Owner or Admin edits an active copy.|`ChurchDocumentPage`|–|`badDoc`, card, `cardEnd`, compare, confirm, delete, insert, layout, legal, locked, mcard, preview, `readOnly`, tag, versions|
-|`/documents/written/[documentId]`|Documents → Written for your church or private list → title. New document uses literal new. Owner or Admin edits church text, author edits personal text.|`WrittenDocumentPage`|documents/written|`archWritten`, `badWrite`, blank, block, `deniedDoc`, draft, link, `linkEdit`, loadingwritten, more, `ownBlank`, `ownHistory`, `ownMenu`, `ownPreview`, `privateBlank`, `privateDoc`, `savedPreview`, style, use, written, `writtenBelow`, `writtenMember`|
-|`/wiki/[[...slug]]`|Wiki link or deep link. Empty slug opens index. Select an article, choose a source or press / for search. Organization Owner or Admin uses Edit article (suffix /edit) or Write a new article (/new). Crawlers get eligible excerpts.|`WikiPage`|wiki (article), wiki/edit (source editor)|article, `badSource`, `badWiki`, crawler, `discoveryWiki`, edit, `editBelow`, `editEnd`, edited, editor, editorial, `errorSearch`, hide, `memberArticle`, `memberWiki`, nwiki, `openWiki`, `orgEdit`, `orgWiki`, pinned, publish, read, sedit, source, swiki, wiki, `wikiEnd`, `wikiGlobal`, `wikiIndexError`, `wikiNew`, `wikiSteps`, wikiempty, wikiopen, wikisearch|
+|`/documents/written/[documentId]`|Documents → Written for your church or private list → title. New document uses literal new. Owner or Admin edits church text, author edits personal text.|`WrittenDocumentPage`|documents/written|`archWritten`, `badWrite`, blank, block, `deniedDoc`, draft, link, `linkEdit`, loadingwritten, more, `ownBlank`, `ownHistory`, `ownMenu`, `ownPreview`, `privateBlank`, `privateDoc`, `saveFail`, `savedPreview`, style, use, written, `writtenBelow`, `writtenMember`|
+|`/wiki/[[...slug]]`|Wiki link or deep link. Empty slug opens index. Select an article, choose a source or press / for search. Organization Owner or Admin uses Edit article (suffix /edit) or Write a new article (/new). Crawlers get eligible excerpts.|`WikiPage`|wiki (article), wiki/edit (source editor)|article, `badSource`, `badWiki`, crawler, `discoveryWiki`, edit, `editBelow`, `editEnd`, edited, editor, editorial, `errorSearch`, hide, `memberArticle`, `memberWiki`, nwiki, `openWiki`, `orgEdit`, `orgWiki`, pinned, publish, read, sedit, source, swiki, wiki, `wikiEnd`, `wikiGlobal`, `wikiIndexError`, `wikiNew`, `wikiSaveError`, `wikiSteps`, wikiempty, wikiopen, wikisearch|
 |`/launch`|Plant rail → Launch. Owner or Admin plans, Members view.|`LaunchPage`|launch|date, goal, launch, `launchAdmin`, `launchCorrect`, `launchCount`, `launchDebrief`, `launchDraft`, `launchDue`, `launchEnd`, `launchError`, `launchGuest`, `launchHistory`, `launchMatch`, `launchNamed`, `launchNoDate`, `launchPreview`, `launchRecord`, `launchRevise`, `launchSubmitted`, `launchSummary`, loadinglaunch, milestone, mlaunch, move, postpone, schedule, `scheduleBelow`, `scheduleEnd`, team|
-|`/intelligence`|Plant rail → Plant Intelligence → Assessment. Owner or Admin.|`PlantIntelligencePage`|intelligence|failure, intel, later, loadingintel, mintel|
+|`/intelligence`|Plant rail → Plant Intelligence → Assessment. Owner or Admin.|`PlantIntelligencePage`|intelligence|changes, citation, `citationError`, current, `currentCriteria`, `currentEnd`, `currentFactors`, `currentMember`, failure, intel, later, loadingintel, mintel, rating, `ratingError`, `ratingSave`|
 |`/intelligence/journey`|Plant Intelligence → Journey. Owner or Admin declares or changes phase.|`JourneyPage`|–|declare, journey, `journeyEnd`, loadingjourney, `memberJourney`, phase|
-|`/intelligence/trends`|Plant Intelligence → Trends. Owner or Admin.|`TrendsPage`|–|loadingtrends, `memberTrends`, trends|
-|`/intelligence/attestations`|Plant Intelligence → Attestations. Owner or Admin answers signals.|`AttestationsPage`|intelligence/attestations|answer, att, `attAdmin`, `attBelow`, candidate, loadingatt, matt, `memberAtt`, `ownerAtt`, renew, retracted, `signalHistory`, update, yes|
+|`/intelligence/trends`|Plant Intelligence → Trends. Owner or Admin.|`TrendsPage`|–|`historyEnd`, `historyResults`, loadingtrends, `memberTrends`, `trendAlerts`, trends|
+|`/intelligence/attestations`|Plant Intelligence → Attestations. Owner or Admin answers signals.|`AttestationsPage`|intelligence/attestations|answer, `answerEdit`, att, `attAdmin`, `attBelow`, candidate, `historySelected`, loadingatt, matt, `memberAtt`, `ownerAtt`, renew, retracted, `signalHistory`, update, yes|
 |`/assessment-review`|Staff direct URL, assessment_operator grant. A church seat or triage grant alone is insufficient.|`ReviewListPage`|–|assess, closed, held, operator|
 |`/assessment-review/[runId]`|Operator selects a held assessment row.|`ReviewRunPage`|–|`badRun`, `deniedRun`, mattend, run|
 |`/network`|Network or sending church landing page → Church plants. Directory is embedded, no separate /network/plants page.|`NetworkPage`|network|hill, net, ni, `noNet`, send|
-|`/network/intelligence`|Organization → Church plants → Network Intelligence (Intelligence for sender). Owner or Admin can refresh. level and run select grouping and history.|`IntelligencePage`|network/intelligence|active, country, `emptyAssess`, `errorRefresh`, `missingRun`, `niRun`, nintel, portfolio, `portfolioEnd`, region, scope, state|
+|`/network/intelligence`|Organization → Church plants → Network Intelligence (Intelligence for sender). Owner or Admin can refresh. level and run select grouping and history.|`IntelligencePage`|network/intelligence|active, country, `emptyAssess`, `errorRefresh`, `missingRun`, `niRun`, nintel, `patternCountry`, `patternEnd`, `patternRated`, `patternRegion`, `patternRows`, `patternSaveError`, `patternState`, patterns, portfolio, `portfolioEnd`, `previousPattern`, region, scope, state|
 |`/network/plants/[plantId]`|Organization seat selects a linked row from the directory or intelligence group.|`PlantPage`|network/plant|`badPlant`, plant, `plantBelow`, `plantEnd`, `plantIndirect`, `senderPlant`|
 |`/network/sending-churches`|Network seat → Church plants → Sending churches.|`RosterPage`|–|churches, `restrictedRoster`, roster|
 |`/network/sending-churches/[churchId]`|Network selects linked sender in roster to see common plants.|`SendingChurchPage`|–|`badLinked`, linked|
@@ -51,7 +51,7 @@ The additional Launch Sunday series from the open outcome through summary previe
 |`/organization/pipeline/programs/[programId]`|Select program name to see plan, versions and residents. Director and manager views differ.|`ProgramPage`|–|`badProgram`, `deniedProgram`, details, `enrollNew`, program, `programEnd`|
 |`/organization/pipeline/programs/enrollments/[enrollmentId]`|Open program → enrolled person. Authorized program staff see milestones and assignment feedback.|`EnrollmentPage`|–|`badEnroll`, `deniedEnroll`, enroll, `enrollEnd`, manage|
 |`/organization/pipeline/import`|Manager → Pipeline → Import → choose CSV.|`PipelineImportPage`|–|csv, decline, import, `importError`|
-|`/organization/pipeline/duplicates`|Manager → Pipeline → Possible duplicates.|`DuplicatesPage`|–|dup, duplicate, unavailable|
+|`/organization/pipeline/duplicates`|Manager → Pipeline → Possible duplicates.|`DuplicatesPage`|–|dup, `dupBlocked`, `dupCompare`, `dupEqual`, `dupError`, `dupMergeError`, `dupMerged`, `dupOpen`, `dupPairs`, `dupReady`, `dupUndo`, duplicate, unavailable|
 |`/organization/pipeline/export/denied`|Export refusal destination. Direct check after access loss. The Export control itself downloads a file.|`ExportDeniedPage`|–|denied|
 |`/organization/reviews`|Organization nav → Sent for review. Only the intended reviewer receives the selected questions.|`ReviewsPage`|–|inbox, `memberList`, reviewer, reviews, sent, `staffReview`|
 |`/organization/reviews/[reviewId]`|Open a question group from the review inbox or its notification.|`ReviewPage`|–|`badReview`, `deniedReview`, review, `wrongReview`|
@@ -62,7 +62,7 @@ The additional Launch Sunday series from the open outcome through summary previe
 |`/feedback/[feedbackId]`|Author selects an entry from Sent feedback.|`OwnFeedbackPage`|–|`badItem`, item, other|
 |`/feedback/triage`|Staff direct URL with feedback_triage grant. Filter by status or category.|`TriagePage`|–|`noTriage`, queue, triage, `triageDone`, `triageQuestion`|
 |`/feedback/triage/[feedbackId]`|Triager selects a queue row for status and history.|`TriageItemPage`|–|`badCase`, case, `noAccess`|
-|`/early-access`|Everyfield staff direct URL → invitation form. Regular owner sees the staff restriction.|`EarlyAccessPage`|–|early, `earlyInvalid`, `staffOnly`|
+|`/early-access`|Everyfield staff direct URL → invitation form. Regular owner sees the staff restriction.|`EarlyAccessPage`|–|early, `earlyAfterRetry`, `earlyConfirm`, `earlyCreated`, `earlyError`, `earlyInvalid`, `earlyList`, `earlyRevokeError`, `earlyRevoked`, `staffOnly`|
 
 ### Non-page handlers
 
@@ -94,15 +94,74 @@ The HTML has ten relevant page switches. Documents has one special written subro
 
 ## Scoring and ownership
 
-The score register doubles as the screenshot index. Pairs start at scroll 0 unless marked Below. Below offsets in CSS pixels are Documents 715, written 275, Wiki editor 380, Launch 1000, attestations 580 and plant 545, matched on both sides. End keys are supplemental views at each page's own end, outside the score. Some controls scroll themselves into view. Dialog comparisons use the foreground at its native position. The reference Link command scrolls to the selection, so Dlink records that state and `DlinkTop` records the matched top offset.
+The score register doubles as the screenshot index. Pairs start at scroll 0 except for the offsets listed here and under What is comparable. Below offsets in CSS pixels are Documents 715, written 275, Wiki editor 380, Launch 1000, attestations 580 and plant 545, matched on both sides. End keys are supplemental views at each page's own end, outside the score. Some controls scroll themselves into view. Dialog comparisons use the foreground at its native position. The reference Link command scrolls to the selection, so Dlink records that state and `DlinkTop` records the matched top offset.
 
-For reproducibility run `node "$E/score.cjs"` from the pinned worktree with E set to the evidence directory. The script uses sharp and the saved originals. For each non-overlapping 12 × 12 tile anchored at (0, 0), count exact RGB triples on each side after exclusions. Sum the smaller count for each color across all tiles, divide by the number of included pixels and multiply by 100. A partial tile uses its actual size. This structural pixel measure allows glyphs to move within a small tile, less than a typical body line, without forgiving a moved row or changed surface. Color tolerance is zero. Text, names and counts still affect the result. No data rectangle is erased. Strict raw agreement is 100 × same-coordinate exact RGB matches / included pixels. Red marks raw mismatches, charcoal matches, slate exclusions. A small scrim tint change can therefore depress the score across the entire viewport.
+For reproducibility run `node "$E/score.cjs"` from the pinned worktree with E set to the evidence directory. The script uses sharp and the saved originals. For each non-overlapping 12 × 12 tile anchored at (0,0), count exact RGB triples on each side after exclusions. Sum the smaller count for each color across all tiles, divide by the number of included pixels and multiply by 100. A partial tile uses its actual size. This structural pixel measure allows glyphs to move within a small tile, less than a typical body line, without forgiving a moved row or changed surface. Color tolerance is zero. Text, names and counts still affect the result. No data rectangle is erased. Strict raw agreement is 100 × same-coordinate exact RGB matches / included pixels. Red marks raw mismatches, charcoal matches, slate exclusions. A small scrim tint change can therefore depress the score across the entire viewport.
 
 The exclusions column gives exact shared rectangles as x, y, width, height in pixels, half-open, in addition to the prototype dock measured from the HTML nav.doc-dock box. The dock is usually `278,832,869,50` or `278,817,869,50`. The local scores.json lists every rectangle, included pixel count, raw matches and unmatched tile counts. Exclusions cover the prototype simulation strip, unavailable controls and unbacked elements listed below. No wiring gap is intentionally excluded. The score includes existing functions even when their presentation is conditional. At least 90% in both modes is the target. N/A means no corresponding rendered screen or state, a supplemental scroll, or a reference-only prototype, never a pass. There is no replacement score from an unrelated screen.
 
 T-1037 owns shared surfaces, typography and controls. T-1038 owns the shell, header and toolbar containers. T-1041 explicitly takes the remaining drift and wiring-only rows in this report after T-1035, T-1037 and T-1038. IDs are state-local. An extra item records a visual difference, not permission to delete it. Rows naming data are limited to the caller's existing authorized projection. A deferred item has no matching backing behavior in that context. No product or copy edits belong to this audit.
 
 > Reach at least 90% pixel fidelity to the matching design/everyfield-ui.html screen at 1440 wide for functionality that already exists; keep iterating (fix, screenshot, diff, look) until met or until the remaining gap is only 'not built yet' design elements.
+
+### What is comparable
+
+The follow-up used the same application code in a fresh local release build. The only branch change from the pinned revision was this report. The seed used the local Harvest Point facts snapshot with a synthetic Vision interval of 26, 33 and 40 days. Five linked plants shared released results. The ordinary network refresh found a shared Vision Casting concern across all five. The fixture exercises presentation only. The first three synthetic runs have no stored change delta or alerts. The first-assessment message under What changed reflects that missing delta. Trends shows all three dates in `historyResults`. A fourth synthetic assessment adds a positive finding and a measured change from 40 to 41 days in changes at 710 px. The domain `alertsOf` calculation produces the Vision and ministry alerts in `trendAlerts`. The HTML has no Trends switch.
+
+The populated baselines are current against Dintel and patterns against Dni. `currentFactors` and Dfactor both start at 710 px. `patternRows` and Dlenses start at 585 px. The same vision query is present in docssearch and Dquery. Response Card is first in both. The HTML keeps its illustration examples while the app filters and offers a clear control. The unfiltered response selection is second in the app.
+
+The following comparisons are context only. Their HTML sides have different interaction or data states. The same pair and diff naming applies, with N/A for score and target. Run context.cjs with the same environment to regenerate them. No missing result in these states is a defect by itself.
+
+|Keys|Reference|Reason for N/A|
+|---|---|---|
+|intel, failure, later|Dintel|First assessment pending or failed. No published result to compare.|
+|active, `niRun`, `emptyAssess`, nintel, portfolio, region, state, country, scope|Dni|No run, unresolved geography or insufficient shared results. No corresponding pattern in those captures.|
+|answer, update, `answerEdit`, `signalHistory`|Danswer|The prototype opens on Yes with Save enabled. The app requires a new choice. See yes and `historySelected` for aligned selections.|
+
+### Attestation interaction and fixture differences
+
+These rows describe inputs to the comparison. They require no visual fix. The findings table separately records control and layout drift. The gap between the two app choices is 8 px, equal to the first gap in the HTML. Their left edges are 256 px apart instead of 189 px because each choice is wider. History depth changes the vertical centering. Both selected-answer scores retain the history pixels.
+
+|State|Element|Danswer|App|Cause|Evidence|
+|---|---|---|---|---|---|
+|answer|Selection|Yes|Neither|Interaction|`shots/answer-light-pair.png`|
+|answer|Save answer|Enabled|Disabled|No changed answer|`shots/answer-light-pair.png`|
+|answer|History|One current Yes|No answers yet|Fixture|`shots/answer-light-pair.png`|
+|answer|True as of|Oct 11|Dec 14|Fixture|`shots/answer-light-pair.png`|
+|answer|Detail|Grace Kim|Empty|Fixture|`shots/answer-light-pair.png`|
+|yes|History|One current Yes|No answers yet|Fixture|`shots/yes-light-pair.png`|
+|yes|True as of|Oct 11|Dec 14|Fixture|`shots/yes-light-pair.png`|
+|yes|Detail|Grace Kim|Empty|Fixture|`shots/yes-light-pair.png`|
+|update|Save answer|Enabled|Disabled|No changed answer|`shots/update-light-pair.png`|
+|update|True as of|Oct 11|Dec 14|Fixture|`shots/update-light-pair.png`|
+|update|Detail|Grace Kim|Empty|Fixture|`shots/update-light-pair.png`|
+|update|History date|Sep 2|Dec 14|Fixture|`shots/update-light-pair.png`|
+|`answerEdit`|Save answer|Enabled|Disabled|No changed answer|`shots/answerEdit-light-pair.png`|
+|`answerEdit`|Toast|Absent|Answer saved|Recent save|`shots/answerEdit-light-pair.png`|
+|`answerEdit`|Earlier events|None|Dark replay includes prior retraction and Yes|Fixture|`shots/answerEdit-dark-pair.png`|
+|`answerEdit`|True as of|Oct 11|Dec 14|Fixture|`shots/answerEdit-light-pair.png`|
+|`answerEdit`|Detail|Grace Kim|Grace Kim, current leader|Fixture|`shots/answerEdit-light-pair.png`|
+|`answerEdit`|History date|Sep 2|Dec 14|Fixture|`shots/answerEdit-light-pair.png`|
+|`signalHistory`|Selection|Yes|Neither|Interaction|`shots/signalHistory-light-pair.png`|
+|`signalHistory`|Save answer|Enabled|Disabled|No changed answer|`shots/signalHistory-light-pair.png`|
+|`signalHistory`|Current entry|Yes|Retraction|Fixture|`shots/signalHistory-light-pair.png`|
+|`signalHistory`|Prior Yes|None|Replaced Yes|Fixture|`shots/signalHistory-light-pair.png`|
+|`signalHistory`|True as of|Oct 11|Dec 14|Fixture|`shots/signalHistory-light-pair.png`|
+|`signalHistory`|Detail|Grace Kim|Empty|Fixture|`shots/signalHistory-light-pair.png`|
+|`signalHistory`|History date|Sep 2|Dec 14|Fixture|`shots/signalHistory-light-pair.png`|
+|`historySelected`|Current entry|Yes|Retraction|Fixture|`shots/historySelected-light-pair.png`|
+|`historySelected`|Prior Yes|None|Two replaced Yes entries|Fixture|`shots/historySelected-light-pair.png`|
+|`historySelected`|Prior retraction|None|One replaced retraction|Fixture|`shots/historySelected-light-pair.png`|
+|`historySelected`|True as of|Oct 11|Dec 14|Fixture|`shots/historySelected-light-pair.png`|
+|`historySelected`|History date|Sep 2|Dec 14|Fixture|`shots/historySelected-light-pair.png`|
+
+### Permissions and follow-up
+
+The directory has a real wiring gap. In packages/contracts/src/oversight/index.ts, `plantDirectoryRow` has no stage totals. The authorized oversight.`getPlant` detail used by apps/web/src/features/oversight/server.ts returns sections.people.counts.`byStage`.core_group only for shared People. A shared zero is a valid count. Keep withheld, empty and unavailable distinct. A direct or indirect link alone does not authorize disclosure. The same guard applies to category coverage. Section status is available per authorized detail, while `listPlants` lacks a bulk projection. T-1041 covers presentation with already available data. Avoid one request per row. If the page lacks the projection, bulk access requires separate scope before wiring those values. The directory score retains the entire core group column. Committed adults remains excluded because stage membership does not establish adult classification and commitment.
+
+For duplicate review the two synthetic records share an email and disagree on name. The sequence is `dupPairs` → `dupOpen` → `dupCompare` → `dupReady` → `dupMerged` → `dupUndo`. `dupError` interrupts review and `dupMergeError` interrupts submission. `dupBlocked` uses two linked records. `dupEqual` shows equal fields. Staff creation and revocation follow `earlyCreated` → `earlyList` → `earlyConfirm` → `earlyRevoked`. `earlyRevokeError` interrupts confirmation before `earlyAfterRetry` completes the revoke. The local invitations were revoked. The second theme can show the earlier revoked row. These workflows have no organization or staff counterpart in the prototype.
+
+Upload validation covers unsupported extensions, macros, size, empty content and a damaged file. `uploadFail` interrupts signing. `uploadSaving` and `uploadUnconfirmed` follow a completed transfer with delayed and then lost confirmation. `saveFail` preserves the edited written title. `wikiSaveError` preserves the draft. The interrupted feedback and evidence reads use the actual failure UI. These are separate N/A states. The scripts exercise the visible outcomes with synthetic data and browser request interruption. They do not simulate every server refusal or race.
 
 ### Scores and paired evidence
 
@@ -114,10 +173,10 @@ Each score cell shows structural %, then raw %. Pass requires 90% structural. Ea
 |response|Ddocs|38.36 / 37.50|36.90 / 36.29|below|`1068,728,151,68`|
 |template|Ddocs|38.93 / 37.90|37.70 / 36.96|below|`1068,728,151,68`|
 |filtered|Ddocs|37.67 / 36.68|35.92 / 35.28|below|`1068,728,151,68`|
-|docssearch|Ddocs|37.69 / 36.81|35.36 / 34.82|below|`1068,728,151,68`|
 |`docAdmin`|Ddocs|37.08 / 36.02|35.33 / 34.62|below|`1068,728,151,68`|
 |`docList`|Ddocs|37.02 / 35.95|35.28 / 34.56|below|`1068,728,151,68`|
 |mdocs|Ddocs|34.75 / 33.76|32.94 / 32.32|below|`1068,728,151,68`|
+|docssearch|Dquery|36.30 / 35.12|34.04 / 33.24|below|`1083,728,151,68`|
 |focus|Dfocus|37.31 / 36.30|35.54 / 34.88|below|`1068,728,151,68`|
 |hover|Dhover|37.58 / 36.55|35.81 / 35.14|below|`1068,728,151,68`|
 |filter|Dfilter|37.67 / 36.63|35.99 / 35.32|below|`1068,728,151,68`|
@@ -155,34 +214,28 @@ Each score cell shows structural %, then raw %. Pass requires 90% structural. Ea
 |launch|Dlaunch|60.63 / 59.32|61.72 / 60.60|below|`136,528,171,44`|
 |mlaunch|Dlaunch|54.40 / 51.73|55.76 / 53.57|below|`136,528,171,44`|
 |team|Dlaunch|59.84 / 58.31|61.05 / 59.71|below|`136,528,171,44`|
-|intel|Dintel|46.85 / 46.25|47.95 / 47.32|below|`995,148,184,44`|
-|failure|Dintel|47.85 / 47.32|49.02 / 48.40|below|`995,148,184,44`|
-|later|Dintel|47.86 / 47.33|49.00 / 48.38|below|`995,148,184,44`|
+|current|Dintel|38.01 / 37.45|38.43 / 37.91|below|`995,148,184,44`|
+|`currentFactors`|Dfactor|30.53 / 29.79|32.05 / 31.42|below|dock only|
+|changes|Dfactor|44.65 / 43.81|46.11 / 45.26|below|dock only|
 |retracted|Datt|71.70 / 70.69|73.17 / 72.27|below|dock only|
 |att|Datt|71.97 / 70.66|73.34 / 72.19|below|dock only|
 |`ownerAtt`|Datt|71.68 / 70.59|73.02 / 72.14|below|dock only|
 |`attAdmin`|Datt|71.18 / 70.04|72.53 / 71.57|below|dock only|
-|`signalHistory`|Danswer|4.83 / 3.97|21.67 / 18.58|below|`811,310,181,44`|
-|answer|Danswer|4.88 / 4.07|22.55 / 19.33|below|`811,310,181,44`|
-|update|Danswer|4.62 / 3.82|22.70 / 19.23|below|`811,310,181,44`|
 |yes|Danswer|4.96 / 4.08|22.62 / 19.34|below|`811,310,181,44`|
+|`historySelected`|Danswer|4.72 / 3.81|20.23 / 17.30|below|`811,310,181,44`|
 |renew|Drenew|1.19 / 0.49|18.22 / 15.00|below|`909,377,80,34` + `909,448,80,34` + `909,519,80,34`|
-|ni|Dnet|44.32 / 43.54|45.23 / 44.46|below|`1246,148,153,44` + `763,283,308,139` + `814,581,156,319`|
-|net|Dnet|44.32 / 43.53|45.24 / 44.47|below|`1246,148,153,44` + `763,283,308,139` + `814,581,156,319`|
-|hill|Dnet|44.36 / 43.55|45.25 / 44.47|below|`1246,148,153,44` + `763,283,308,139` + `814,581,156,319`|
-|send|Dnet|44.94 / 44.20|45.86 / 45.12|below|`1246,148,153,44` + `763,283,308,139` + `814,581,156,319`|
+|ni|Dnet|42.78 / 42.02|43.65 / 42.91|below|`1246,148,153,44` + `763,283,308,139`|
+|net|Dnet|42.77 / 42.01|43.66 / 42.91|below|`1246,148,153,44` + `763,283,308,139`|
+|hill|Dnet|42.81 / 42.03|43.67 / 42.92|below|`1246,148,153,44` + `763,283,308,139`|
+|send|Dnet|43.37 / 42.66|44.27 / 43.55|below|`1246,148,153,44` + `763,283,308,139`|
 |plant|Dplant|61.56 / 60.28|63.02 / 61.92|below|`1261,179,138,44` + `106,249,783,259`|
 |`senderPlant`|Dplant|61.60 / 60.33|63.07 / 61.99|below|`1261,179,138,44` + `106,249,783,259`|
 |`plantIndirect`|Dplant|61.56 / 60.29|63.01 / 61.94|below|`1261,179,138,44` + `106,249,783,259`|
-|active|Dni|39.64 / 38.32|41.04 / 40.21|below|`1246,148,153,44` + `309,701,129,44`|
-|`niRun`|Dni|39.33 / 38.08|41.04 / 40.20|below|`1246,148,153,44` + `309,701,129,44`|
-|`emptyAssess`|Dni|41.21 / 40.35|42.61 / 41.90|below|`1246,148,153,44` + `309,701,129,44`|
-|nintel|Dni|41.16 / 40.28|42.57 / 41.83|below|`1246,148,153,44` + `309,701,129,44`|
-|portfolio|Dni|39.65 / 38.34|41.03 / 40.19|below|`1246,148,153,44` + `309,701,129,44`|
-|region|Dni|39.65 / 38.34|41.05 / 40.21|below|`1246,148,153,44` + `309,701,129,44`|
-|state|Dni|39.64 / 38.32|41.04 / 40.20|below|`1246,148,153,44` + `309,701,129,44`|
-|country|Dni|39.65 / 38.34|41.04 / 40.20|below|`1246,148,153,44` + `309,701,129,44`|
-|scope|Dni|41.98 / 41.00|43.35 / 42.53|below|`1246,148,153,44` + `309,701,129,44`|
+|patterns|Dni|36.37 / 35.34|37.83 / 36.99|below|`1246,148,153,44` + `309,701,129,44`|
+|`patternState`|Dni|36.38 / 35.35|37.82 / 36.98|below|`1246,148,153,44` + `309,701,129,44`|
+|`patternCountry`|Dni|36.39 / 35.36|37.83 / 36.99|below|`1246,148,153,44` + `309,701,129,44`|
+|`previousPattern`|Dni|36.38 / 35.35|37.82 / 36.98|below|`1246,148,153,44` + `309,701,129,44`|
+|`patternRows`|Dlenses|36.42 / 35.61|37.46 / 36.66|below|`309,116,129,44`|
 |`feedbackOpen`|Dfeedback|9.70 / 8.82|17.06 / 14.41|below|`1068,728,151,68`|
 |`composeDocs`|Dcompose|9.70 / 8.82|17.06 / 14.41|below|`1068,728,151,68`|
 |`feedbackType`|`DfeedbackType`|10.39 / 9.49|17.75 / 15.08|below|`1068,728,151,68`|
@@ -207,7 +260,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |`docsBelow`|`/documents`|owner|Scroll 715px|`DdocsBelow`|
 |`docsEnd`|`/documents`|owner|End of page|N/A · supplement|
 |docsempty|`/documents`|owner|Input "zzzzzz"|N/A · no matching state|
-|docssearch|`/documents`|owner|Input "vision"|Ddocs|
+|docssearch|`/documents`|owner|Search for vision with clear control|Dquery|
 |`errorSend`|`/documents`|owner|Fetch interrupted|N/A · no matching state|
 |`feedbackDetails`|`/documents`|owner|Context expanded|Ddetails|
 |`feedbackOpen`|`/documents`|owner|Send feedback|Dfeedback|
@@ -234,6 +287,15 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |mchurch|`/documents/church`|member|Church documents · No church documents yet|N/A · no design screen|
 |refused|`/documents/church`|discovery|Redirect to personal Documents|N/A · no design screen|
 |upload|`/documents/church`|owner|Upload a file|N/A · no design screen|
+|`uploadCorrupt`|`/documents/church`|owner|Invalid PNG content refused|N/A · no design screen|
+|`uploadEmpty`|`/documents/church`|owner|Zero-byte file refused|N/A · no design screen|
+|`uploadFail`|`/documents/church`|owner|Connection lost before upload, retry available|N/A · no design screen|
+|`uploadLarge`|`/documents/church`|owner|File larger than 10 MB refused|N/A · no design screen|
+|`uploadMacro`|`/documents/church`|owner|Macro-enabled extension refused|N/A · no design screen|
+|`uploadReady`|`/documents/church`|owner|PNG selected and document name offered|N/A · no design screen|
+|`uploadSaving`|`/documents/church`|owner|Checking and saving after transfer|N/A · no design screen|
+|`uploadType`|`/documents/church`|owner|Unsupported type|N/A · no design screen|
+|`uploadUnconfirmed`|`/documents/church`|owner|Confirmation interrupted after transfer, retry available|N/A · no design screen|
 |archive|`/documents/church/archived`|owner|Archived documents · No archived documents|N/A · no design screen|
 |`archiveFull`|`/documents/church/archived`|`hopeOwner`|Empty before archive action|N/A · no design screen|
 |archived|`/documents/church/archived`|owner|Archived documents|N/A · no design screen|
@@ -269,6 +331,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |`ownPreview`|`/documents/written/[documentId]`|discovery|Preview|N/A · no matching state|
 |`privateBlank`|`/documents/written/[documentId]`|discovery|New document|Dblank|
 |`privateDoc`|`/documents/written/[documentId]`|discovery|Notes on my calling|Ddraft|
+|`saveFail`|`/documents/written/[documentId]`|owner|Written title retained after lost save, Retry offered|N/A · no matching state|
 |`savedPreview`|`/documents/written/[documentId]`|discovery|Preview|N/A · no matching state|
 |style|`/documents/written/[documentId]`|owner|Text style|Dstyle|
 |use|`/documents/written/[documentId]`|owner|Core values designation|Dofficial|
@@ -305,6 +368,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |`wikiGlobal`|`/wiki/[[...slug]]`|owner|Planning Your Vision Meeting · Start with the End in Mind · ?source=global|Dwiki|
 |`wikiIndexError`|`/wiki/[[...slug]]`|sending|Wiki · This article is not available|N/A · no matching state|
 |`wikiNew`|`/wiki/[[...slug]]`|network|New article · Article|N/A · no matching state|
+|`wikiSaveError`|`/wiki/[[...slug]]`|sending|Article draft save interrupted|N/A · no matching state|
 |`wikiSteps`|`/wiki/[[...slug]]`|`graceOwner`|Planning Your Vision Meeting · Suggested tasks|N/A · no matching state|
 |wikiempty|`/wiki/[[...slug]]`|owner|Input "zzzzzz"|N/A · no matching state|
 |wikiopen|`/wiki/[[...slug]]`|owner|Input ""|N/A · no matching state|
@@ -339,33 +403,49 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |`scheduleBelow`|`/launch`|`hopeEmpty`|Scroll 1000px|`DlaunchBelow`|
 |`scheduleEnd`|`/launch`|`hopeEmpty`|End of page|N/A · supplement|
 |team|`/launch`|`hopeOwner`|Launch plan No date · No launch date yet|Dlaunch|
-|failure|`/intelligence`|owner|Plant Intelligence · Your first assessment couldn't be prepared ye|Dintel|
-|intel|`/intelligence`|owner|Plant Intelligence · Your first Phase 1 · Core group assessment is|Dintel|
-|later|`/intelligence`|owner|Plant Intelligence · Your first assessment couldn't be prepared ye|Dintel|
+|changes|`/intelligence`|owner|Strength, citation and change since previous run at 710 px|Dfactor|
+|citation|`/intelligence`|owner|Open saved Vision meeting evidence|N/A · no matching state|
+|`citationError`|`/intelligence`|owner|Evidence fetch interrupted|N/A · no matching state|
+|current|`/intelligence`|owner|Published assessment, main focus and two supporting findings|Dintel|
+|`currentCriteria`|`/intelligence`|owner|Lower factors and phase criteria|N/A · no matching state|
+|`currentEnd`|`/intelligence`|owner|Assessment end|N/A · supplement|
+|`currentFactors`|`/intelligence`|owner|Published assessment, strengths, changes and factors at 710 px|Dfactor|
+|`currentMember`|`/intelligence`|member|Member denial with a published assessment|N/A · no matching state|
+|failure|`/intelligence`|owner|Plant Intelligence · Your first assessment couldn't be prepared ye|N/A · context Dintel|
+|intel|`/intelligence`|owner|Plant Intelligence · Your first Phase 1 · Core group assessment is|N/A · context Dintel|
+|later|`/intelligence`|owner|Plant Intelligence · Your first assessment couldn't be prepared ye|N/A · context Dintel|
 |loadingintel|`/intelligence`|owner|Loading fallback|N/A · no matching state|
 |mintel|`/intelligence`|member|Plant Intelligence · Plant Intelligence is for Owners and Admins|N/A · no matching state|
+|rating|`/intelligence`|owner|Not useful selected, comment editor|N/A · no matching state|
+|`ratingError`|`/intelligence`|owner|Edited comment save interrupted|N/A · no matching state|
+|`ratingSave`|`/intelligence`|owner|Comment saved with Edit comment|N/A · no matching state|
 |declare|`/intelligence/journey`|owner|Declare phase|N/A · no design screen|
 |journey|`/intelligence/journey`|owner|Plant Intelligence · Phase 1|N/A · no design screen|
 |`journeyEnd`|`/intelligence/journey`|owner|End of page|N/A · supplement|
 |loadingjourney|`/intelligence/journey`|owner|Loading fallback|N/A · no design screen|
 |`memberJourney`|`/intelligence/journey`|member|Plant Intelligence · The journey is for Owners and Admins|N/A · no design screen|
 |phase|`/intelligence/journey`|owner|Change phase|N/A · no design screen|
+|`historyEnd`|`/intelligence/trends`|owner|Per-assessment alerts at end|N/A · supplement|
+|`historyResults`|`/intelligence/trends`|owner|Three published dates and a measured trend|N/A · no design screen|
 |loadingtrends|`/intelligence/trends`|owner|Loading fallback|N/A · no design screen|
 |`memberTrends`|`/intelligence/trends`|member|Plant Intelligence · Plant Intelligence is for Owners and Admins|N/A · no design screen|
+|`trendAlerts`|`/intelligence/trends`|owner|Two watch alerts with measured evidence|N/A · no design screen|
 |trends|`/intelligence/trends`|owner|Plant Intelligence · Trends|N/A · no design screen|
-|answer|`/intelligence/attestations`|owner|Answer: Prayer leader assigned|Danswer|
+|answer|`/intelligence/attestations`|owner|First answer, no selection|N/A · context Danswer|
+|`answerEdit`|`/intelligence/attestations`|owner|Current Yes with edited detail|N/A · context Danswer|
 |att|`/intelligence/attestations`|owner|Plant Intelligence · Prayer|Datt|
 |`attAdmin`|`/intelligence/attestations`|admin|Plant Intelligence · Prayer|Datt|
 |`attBelow`|`/intelligence/attestations`|owner|Scroll 580px|`DattBelow`|
 |candidate|`/intelligence/attestations`|owner|Record a candidate|N/A · no matching state|
+|`historySelected`|`/intelligence/attestations`|owner|Yes selected after retraction, detail filled|Danswer|
 |loadingatt|`/intelligence/attestations`|owner|Loading fallback|N/A · no matching state|
 |matt|`/intelligence/attestations`|member|Plant Intelligence · Attestations are for Owners and Admins|N/A · no matching state|
 |`memberAtt`|`/intelligence/attestations`|member|Plant Intelligence · Attestations are for Owners and Admins|N/A · no matching state|
 |`ownerAtt`|`/intelligence/attestations`|owner|Saved Yes|Datt|
 |renew|`/intelligence/attestations`|owner|Renew monthly answers|Drenew|
 |retracted|`/intelligence/attestations`|owner|Retracted|Datt|
-|`signalHistory`|`/intelligence/attestations`|owner|Prayer response|Danswer|
-|update|`/intelligence/attestations`|owner|Prayer response|Danswer|
+|`signalHistory`|`/intelligence/attestations`|owner|Retracted answer and superseded Yes, no selection|N/A · context Danswer|
+|update|`/intelligence/attestations`|owner|Current Yes unchanged|N/A · context Danswer|
 |yes|`/intelligence/attestations`|owner|Answer: Prayer leader assigned → Yes|Danswer|
 |assess|`/assessment-review`|owner|Assessment review · Assessment review needs an operator grant|N/A · no design screen|
 |closed|`/assessment-review`|triage|Operator list after failures|N/A · no design screen|
@@ -380,18 +460,27 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |ni|`/network`|network|Harvest Network (QA) · Church plants|Dnet|
 |`noNet`|`/network`|owner|This page is not available|N/A · no matching state|
 |send|`/network`|sending|Grace Church (QA) · Your church plants|Dnet|
-|active|`/network/intelligence`|network|Network Intelligence · Whole portfolio|Dni|
-|country|`/network/intelligence`|network|Network Intelligence · United States · ?level=country|Dni|
-|`emptyAssess`|`/network/intelligence`|`hillOwner`|Network Intelligence · Network Intelligence hasn't run yet · ?level=region|Dni|
+|active|`/network/intelligence`|network|Network Intelligence · Whole portfolio|N/A · context Dni|
+|country|`/network/intelligence`|network|Network Intelligence · United States · ?level=country|N/A · context Dni|
+|`emptyAssess`|`/network/intelligence`|`hillOwner`|Network Intelligence · Network Intelligence hasn't run yet · ?level=region|N/A · context Dni|
 |`errorRefresh`|`/network/intelligence`|network|Fetch interrupted|N/A · no matching state|
 |`missingRun`|`/network/intelligence`|network|Page not found · ?run=00000000-0000-4000-8000-000000000000|N/A · no matching state|
-|`niRun`|`/network/intelligence`|network|Refresh|Dni|
-|nintel|`/network/intelligence`|network|Network Intelligence · Network Intelligence hasn't run yet|Dni|
-|portfolio|`/network/intelligence`|network|Network Intelligence · Whole portfolio · ?level=portfolio|Dni|
+|`niRun`|`/network/intelligence`|network|Refresh|N/A · context Dni|
+|nintel|`/network/intelligence`|network|Network Intelligence · Network Intelligence hasn't run yet|N/A · context Dni|
+|`patternCountry`|`/network/intelligence`|network|United States group with shared concern · ?level=country|Dni|
+|`patternEnd`|`/network/intelligence`|network|Earlier runs selector · ?level=portfolio|N/A · supplement|
+|`patternRated`|`/network/intelligence`|network|Useful selected · ?level=portfolio|N/A · no matching state|
+|`patternRegion`|`/network/intelligence`|network|Unresolved geography with five linked rows · ?level=region|N/A · no matching state|
+|`patternRows`|`/network/intelligence`|network|Concern detail, rating and five plant links at 585 px · ?level=portfolio|Dlenses|
+|`patternSaveError`|`/network/intelligence`|network|Network rating interrupted · ?level=portfolio|N/A · no matching state|
+|`patternState`|`/network/intelligence`|network|Texas group with shared concern · ?level=state|Dni|
+|patterns|`/network/intelligence`|network|Five sharing plants, Vision Casting concern · ?level=portfolio|Dni|
+|portfolio|`/network/intelligence`|network|Network Intelligence · Whole portfolio · ?level=portfolio|N/A · context Dni|
 |`portfolioEnd`|`/network/intelligence`|network|End of page · ?level=portfolio|N/A · supplement|
-|region|`/network/intelligence`|network|Network Intelligence · Region unresolved · ?level=region|Dni|
-|scope|`/network/intelligence`|sending|Grace Church (QA) Intelligence · Grace Church (QA) Intelligence hasn't run yet|Dni|
-|state|`/network/intelligence`|network|Network Intelligence · Texas · ?level=state|Dni|
+|`previousPattern`|`/network/intelligence`|network|Earlier assessment run selected · ?level=portfolio&run=7c9f089b-1635-4c22-b23f-a7054b95b569|Dni|
+|region|`/network/intelligence`|network|Network Intelligence · Region unresolved · ?level=region|N/A · context Dni|
+|scope|`/network/intelligence`|sending|Grace Church (QA) Intelligence · Grace Church (QA) Intelligence hasn't run yet|N/A · context Dni|
+|state|`/network/intelligence`|network|Network Intelligence · Texas · ?level=state|N/A · context Dni|
 |`badPlant`|`/network/plants/[plantId]`|network|Missing or unavailable record|N/A · no matching state|
 |plant|`/network/plants/[plantId]`|network|Harvest Point (QA) · Health|Dplant|
 |`plantBelow`|`/network/plants/[plantId]`|network|Scroll 545px|`DplantBelow`|
@@ -447,6 +536,16 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |import|`/organization/pipeline/import`|`graceOwner`|Import people · Choose a file|N/A · no design screen|
 |`importError`|`/organization/pipeline/import`|`graceOwner`|CSV preview|N/A · no design screen|
 |dup|`/organization/pipeline/duplicates`|`graceOwner`|Possible duplicates · No possible duplicates|N/A · no design screen|
+|`dupBlocked`|`/organization/pipeline/duplicates`|`graceOwner`|Both records linked to accounts, merge blocked|N/A · no design screen|
+|`dupCompare`|`/organization/pipeline/duplicates`|`graceOwner`|Survivor chosen, conflicting name unresolved|N/A · no design screen|
+|`dupEqual`|`/organization/pipeline/duplicates`|`graceOwner`|No field differences, survivor selected|N/A · no design screen|
+|`dupError`|`/organization/pipeline/duplicates`|`graceOwner`|Review fetch interrupted|N/A · no design screen|
+|`dupMergeError`|`/organization/pipeline/duplicates`|`graceOwner`|Merge submission interrupted|N/A · no design screen|
+|`dupMerged`|`/organization/pipeline/duplicates`|`graceOwner`|Merge succeeded with Undo merge|N/A · no design screen|
+|`dupOpen`|`/organization/pipeline/duplicates`|`graceOwner`|Review open, compare stages and staff|N/A · no design screen|
+|`dupPairs`|`/organization/pipeline/duplicates`|`graceOwner`|Same email pair|N/A · no design screen|
+|`dupReady`|`/organization/pipeline/duplicates`|`graceOwner`|Survivor name chosen, merge enabled|N/A · no design screen|
+|`dupUndo`|`/organization/pipeline/duplicates`|`graceOwner`|Merge undone|N/A · no design screen|
 |duplicate|`/organization/pipeline/duplicates`|`graceOwner`|Possible duplicates · No possible duplicates|N/A · no design screen|
 |unavailable|`/organization/pipeline/duplicates`|`graceStaff`|This page is not available|N/A · no design screen|
 |denied|`/organization/pipeline/export/denied`|`graceOwner`|You don’t have access to export the pipeline|N/A · no design screen|
@@ -488,7 +587,14 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |case|`/feedback/triage/[feedbackId]`|triage|Feedback · Question|N/A · no design screen|
 |`noAccess`|`/feedback/triage/[feedbackId]`|owner|Feedback · Feedback triage needs a triage grant|N/A · no design screen|
 |early|`/early-access`|triage|Early access · Create an invitation|N/A · no design screen|
+|`earlyAfterRetry`|`/early-access`|triage|Revoked after retry|N/A · no design screen|
+|`earlyConfirm`|`/early-access`|triage|Revoke confirmation dialog|N/A · no design screen|
+|`earlyCreated`|`/early-access`|triage|Invitation created with share controls|N/A · no design screen|
+|`earlyError`|`/early-access`|triage|Invitation creation interrupted|N/A · no design screen|
 |`earlyInvalid`|`/early-access`|triage|Input "0"|N/A · no design screen|
+|`earlyList`|`/early-access`|triage|Active invitation after reload|N/A · no design screen|
+|`earlyRevokeError`|`/early-access`|triage|Revoke confirmation interrupted|N/A · no design screen|
+|`earlyRevoked`|`/early-access`|triage|Revoked invitation|N/A · no design screen|
 |`staffOnly`|`/early-access`|owner|Early access · Early access is for the Everyfield team|N/A · no design screen|
 
 ### HTML switch register
@@ -496,7 +602,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |HTML key|Hash|State|App keys or reason for N/A|
 |---|---|---|---|
 |Dactual|#/documents|First tile click|N/A · HTML interaction only|
-|Danswer|#/intelligence/attestations|Update|`signalHistory`, answer, update, yes|
+|Danswer|#/intelligence/attestations|Update|yes, `historySelected`, answer, update, `signalHistory`, `answerEdit`|
 |Darchive|#/documents/written|Archived filter|N/A · HTML interaction only|
 |Datt|#/intelligence/attestations|Plant Intelligence · Prayer|retracted, att, `ownerAtt`, `attAdmin`|
 |`DattBelow`|#/intelligence/attestations|Scroll 580px|`attBelow`|
@@ -507,7 +613,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |Dcompose|#/documents|Feedback dialog|`composeDocs`|
 |Dconfirm|#/documents/written|More actions → Archive|`archWritten`|
 |Ddetails|#/documents|Expanded metadata|`feedbackDetails`|
-|Ddocs|#/documents|Template grid|docs, response, template, filtered, docssearch, `docAdmin`, `docList`, mdocs|
+|Ddocs|#/documents|Template grid|docs, response, template, filtered, `docAdmin`, `docList`, mdocs|
 |`DdocsBelow`|#/documents|Scroll 715px|`docsBelow`|
 |`DdocsEnd`|#/documents|End of page|N/A · supplemental scroll|
 |Ddraft|#/documents/written|Welcome letter|`privateDoc`|
@@ -517,6 +623,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |`DeditEnd`|#/wiki/edit|End of page|N/A · supplemental scroll|
 |Dempty|#/documents/written|No documents|N/A · HTML interaction only|
 |Dexport|#/documents/written|Export menu|N/A · HTML interaction only|
+|Dfactor|#/intelligence|Scroll 710px|`currentFactors`, changes|
 |Dfeedback|#/documents|Send feedback|`feedbackOpen`|
 |`DfeedbackType`|#/documents|Input "Show a larger preview."|`feedbackType`|
 |Dfilter|#/documents|Commitment|filter|
@@ -524,18 +631,19 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |Dhide|#/wiki|Hide confirmation|hide|
 |Dhistory|#/documents/written|More actions → Version history|`ownHistory`|
 |Dhover|#/documents|Rail hover|hover|
-|Dintel|#/intelligence|Plant Intelligence · Eight critical success factors|intel, failure, later|
+|Dintel|#/intelligence|Plant Intelligence · Eight critical success factors|current, intel, failure, later|
 |`DintelEnd`|#/intelligence|End of page|N/A · supplemental scroll|
 |Dlaunch|#/launch|Scheduled launch|`launchAdmin`, schedule, launch, mlaunch, team|
 |`DlaunchBelow`|#/launch|Scroll 1000px|`scheduleBelow`|
 |`DlaunchEnd`|#/launch|End of page|N/A · supplemental scroll|
+|Dlenses|#/network/intelligence|Scroll 585px|`patternRows`|
 |Dlink|#/documents/written|Link auto-scroll|N/A · HTML interaction only|
 |`DlinkTop`|#/documents/written|Link action at top|link, `linkEdit`|
 |Dmore|#/documents/written|More actions|more|
 |Dnet|#/network|Plant directory|ni, net, hill, send|
 |`DnetEnd`|#/network|End of page|N/A · supplemental scroll|
 |Dnew|#/documents/written|New document menu|N/A · HTML interaction only|
-|Dni|#/network/intelligence|Network Intelligence · Network lenses|active, `niRun`, `emptyAssess`, nintel, portfolio, region, state, country, scope|
+|Dni|#/network/intelligence|Network Intelligence · Network lenses|patterns, `patternState`, `patternCountry`, `previousPattern`, active, `niRun`, `emptyAssess`, nintel, portfolio, region, state, country, scope|
 |`DniEnd`|#/network/intelligence|End of page|N/A · supplemental scroll|
 |Dnone|#/documents/written|None selected|N/A · HTML interaction only|
 |Dofficial|#/documents/written|Official document|use|
@@ -545,6 +653,7 @@ The key resolves to both PNGs under shots/. The role is the bin/app persona, inc
 |`DplantBelow`|#/network/plant|Scroll 545px|`plantBelow`|
 |`DplantEnd`|#/network/plant|End of page|N/A · supplemental scroll|
 |Dpublish|#/wiki/edit|Review and publish|publish|
+|Dquery|#/documents|Input 'vision'|docssearch|
 |Drenew|#/intelligence/attestations|Renew monthly answers|renew|
 |Dsearch|#/wiki|Typed query only|N/A · HTML interaction only|
 |Dselected|#/documents|Fifth tile click|N/A · HTML interaction only|
@@ -589,7 +698,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |docs-07|docs|Middle rail height|222|170|drift|T-1038|`shots/docs-light-pair.png`|
 |docs-08|docs|Utility group x|969|1019|drift|T-1038|`shots/docs-light-pair.png`|
 |docs-09|docs|Utility group width|228|178|drift|T-1038|`shots/docs-light-pair.png`|
-|docs-10|docs|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/docs-light-pair.png`|
+|docs-10|docs|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/docs-light-pair.png`|
 |docs-11|docs|Overview nav x|353|330|drift|T-1038|`shots/docs-light-pair.png`|
 |docs-12|docs|Overview nav line height|21.75px|18px|drift|T-1038|`shots/docs-light-pair.png`|
 |docs-13|docs|People nav x|445|422|drift|T-1038|`shots/docs-light-pair.png`|
@@ -656,7 +765,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |response-07|response|Middle rail height|222|170|drift|T-1038|`shots/response-light-pair.png`|
 |response-08|response|Utility group x|969|1019|drift|T-1038|`shots/response-light-pair.png`|
 |response-09|response|Utility group width|228|178|drift|T-1038|`shots/response-light-pair.png`|
-|response-10|response|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/response-light-pair.png`|
+|response-10|response|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/response-light-pair.png`|
 |response-11|response|Overview nav x|353|330|drift|T-1038|`shots/response-light-pair.png`|
 |response-12|response|Overview nav line height|21.75px|18px|drift|T-1038|`shots/response-light-pair.png`|
 |response-13|response|People nav x|445|422|drift|T-1038|`shots/response-light-pair.png`|
@@ -711,7 +820,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |response-62|response|Preview action|Inside first viewport|Below preview|drift|T-1041|`shots/response-light-pair.png`|
 |response-63|response|Download action|Inside first viewport|Below preview|drift|T-1041|`shots/response-light-pair.png`|
 |response-64|response|Saved history|Right column below options|Full-width after grid|drift|T-1041|`shots/response-light-pair.png`|
-|response-65|response|Selection column|First|Response Card after live ordering or search|drift|T-1041|`shots/response-light-pair.png`|
+|response-65|response|Selection column|First|Second after commitment card|drift|T-1041|`shots/response-light-pair.png`|
 |response-66|response|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/response-light-pair.png`|
 |template-01|template|Main nav x|345|322|drift|T-1038|`shots/template-light-pair.png`|
 |template-02|template|Main nav width|490|587|drift|T-1038|`shots/template-light-pair.png`|
@@ -722,7 +831,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |template-07|template|Middle rail height|222|170|drift|T-1038|`shots/template-light-pair.png`|
 |template-08|template|Utility group x|969|1019|drift|T-1038|`shots/template-light-pair.png`|
 |template-09|template|Utility group width|228|178|drift|T-1038|`shots/template-light-pair.png`|
-|template-10|template|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/template-light-pair.png`|
+|template-10|template|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/template-light-pair.png`|
 |template-11|template|Overview nav x|353|330|drift|T-1038|`shots/template-light-pair.png`|
 |template-12|template|Overview nav line height|21.75px|18px|drift|T-1038|`shots/template-light-pair.png`|
 |template-13|template|People nav x|445|422|drift|T-1038|`shots/template-light-pair.png`|
@@ -789,7 +898,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |filtered-07|filtered|Middle rail height|222|170|drift|T-1038|`shots/filtered-light-pair.png`|
 |filtered-08|filtered|Utility group x|969|1019|drift|T-1038|`shots/filtered-light-pair.png`|
 |filtered-09|filtered|Utility group width|228|178|drift|T-1038|`shots/filtered-light-pair.png`|
-|filtered-10|filtered|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/filtered-light-pair.png`|
+|filtered-10|filtered|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/filtered-light-pair.png`|
 |filtered-11|filtered|Overview nav x|353|330|drift|T-1038|`shots/filtered-light-pair.png`|
 |filtered-12|filtered|Overview nav line height|21.75px|18px|drift|T-1038|`shots/filtered-light-pair.png`|
 |filtered-13|filtered|People nav x|445|422|drift|T-1038|`shots/filtered-light-pair.png`|
@@ -845,72 +954,6 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |filtered-63|filtered|Download action|Inside first viewport|Below preview|drift|T-1041|`shots/filtered-light-pair.png`|
 |filtered-64|filtered|Saved history|Right column below options|Full-width after grid|drift|T-1041|`shots/filtered-light-pair.png`|
 |filtered-65|filtered|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/filtered-light-pair.png`|
-|docssearch-01|docssearch|Main nav x|345|322|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-02|docssearch|Main nav width|490|587|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-03|docssearch|Main nav gap|2px|normal|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-04|docssearch|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-05|docssearch|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-06|docssearch|Middle rail y|325|345|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-07|docssearch|Middle rail height|222|170|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-08|docssearch|Utility group x|969|1019|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-09|docssearch|Utility group width|228|178|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-10|docssearch|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-11|docssearch|Overview nav x|353|330|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-12|docssearch|Overview nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-13|docssearch|People nav x|445|422|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-14|docssearch|People nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-15|docssearch|Meetings nav x|520|497|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-16|docssearch|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-17|docssearch|Tasks nav x|611|685|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-18|docssearch|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-19|docssearch|Ministries nav x|677|750|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-20|docssearch|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-21|docssearch|Wiki nav x|772|845|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-22|docssearch|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-23|docssearch|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-24|docssearch|Launch nav y|387|355|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-25|docssearch|Plant Intelligence nav y|335|407|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-26|docssearch|Documents nav y|491|459|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-27|docssearch|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-28|docssearch|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-29|docssearch|Page title width|523|1000|drift|T-1037|`shots/docssearch-light-pair.png`|
-|docssearch-30|docssearch|Page title weight|500|400|drift|T-1037|`shots/docssearch-light-pair.png`|
-|docssearch-31|docssearch|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/docssearch-dark-pair.png`|
-|docssearch-32|docssearch|Subtitle width|523|760|drift|T-1038|`shots/docssearch-light-pair.png`|
-|docssearch-33|docssearch|Header destination|Written documents|Church documents, written list below templates|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-34|docssearch|Written count|9 badge|No header count from documents.`listOwned`|wiring-only|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-35|docssearch|Header file glyph|Outlined sheet|Text only|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-36|docssearch|History clock|Circular arrow|Text only|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-37|docssearch|Tabs container|Content width|Stretches across template column|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-38|docssearch|All count|White selected chip with count 11|Separate shaded badge for live count|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-39|docssearch|Search alignment|Right of tabs|Next row left|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-40|docssearch|Grid tracks|Three|Two|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-41|docssearch|Grid gutter to editor|20px|Narrow gap before independent scroller|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-42|docssearch|Card surface|`#FAFBFC` / `#161A1F`|`#FFFFFF` / `#1C2026` raised|drift|T-1037|`shots/docssearch-light-pair.png`|
-|docssearch-43|docssearch|Card stroke|1px translucent white|No border width, outline via shadow|drift|T-1037|`shots/docssearch-light-pair.png`|
-|docssearch-44|docssearch|Card inset|20px vertical|12px|drift|T-1037|`shots/docssearch-light-pair.png`|
-|docssearch-45|docssearch|Card side inset|22px|12px|drift|T-1037|`shots/docssearch-light-pair.png`|
-|docssearch-46|docssearch|Selected outline|Thin dark edge within card|2px external ink ring|drift|T-1037|`shots/docssearch-light-pair.png`|
-|docssearch-47|docssearch|Thumbnail stage|248×150|355×224|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-48|docssearch|Thumbnail scale|Small paper with generous margins|Near full-height form|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-49|docssearch|Thumbnail art|Schematic with colored rule|Rendered black and green document|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-50|docssearch|Stack rotation|Loose angled stack on cards|Upright page|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-51|docssearch|Card metadata|Category above title|Title first|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-52|docssearch|File format|Right aligned on category row|Separate row under category|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-53|docssearch|Fillable flag|Absent from grid|Green tag alongside PDF|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-54|docssearch|Description|One short line or two|Extended multiline summary|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-55|docssearch|Preview alignment|Below toolbar|Starts at toolbar height|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-56|docssearch|Preview width|360px|500px|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-57|docssearch|Preview format tag|Beside heading|Below heading|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-58|docssearch|Preview scroll|Compact sticky group|Inner vertical scrollbar|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-59|docssearch|Preview stage|Small stylized page|Full document with readable fields|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-60|docssearch|Church field|Immediately under miniature|Below tall preview|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-61|docssearch|Meeting selector|Visible under church name|Template-dependent, outside first view|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-62|docssearch|Preview action|Inside first viewport|Below preview|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-63|docssearch|Download action|Inside first viewport|Below preview|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-64|docssearch|Saved history|Right column below options|Full-width after grid|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-65|docssearch|Selection column|First|Response Card after live ordering or search|drift|T-1041|`shots/docssearch-light-pair.png`|
-|docssearch-66|docssearch|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/docssearch-light-pair.png`|
 |`docAdmin`-01|`docAdmin`|Main nav x|345|332|drift|T-1038|`shots/docAdmin-light-pair.png`|
 |`docAdmin`-02|`docAdmin`|Main nav width|490|587|drift|T-1038|`shots/docAdmin-light-pair.png`|
 |`docAdmin`-03|`docAdmin`|Main nav gap|2px|normal|drift|T-1038|`shots/docAdmin-light-pair.png`|
@@ -920,7 +963,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`docAdmin`-07|`docAdmin`|Middle rail height|222|170|drift|T-1038|`shots/docAdmin-light-pair.png`|
 |`docAdmin`-08|`docAdmin`|Utility group x|969|1040|drift|T-1038|`shots/docAdmin-light-pair.png`|
 |`docAdmin`-09|`docAdmin`|Utility group width|228|178|drift|T-1038|`shots/docAdmin-light-pair.png`|
-|`docAdmin`-10|`docAdmin`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/docAdmin-light-pair.png`|
+|`docAdmin`-10|`docAdmin`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/docAdmin-light-pair.png`|
 |`docAdmin`-11|`docAdmin`|Overview nav x|353|340|drift|T-1038|`shots/docAdmin-light-pair.png`|
 |`docAdmin`-12|`docAdmin`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/docAdmin-light-pair.png`|
 |`docAdmin`-13|`docAdmin`|People nav x|445|432|drift|T-1038|`shots/docAdmin-light-pair.png`|
@@ -988,7 +1031,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`docList`-07|`docList`|Middle rail height|222|170|drift|T-1038|`shots/docList-light-pair.png`|
 |`docList`-08|`docList`|Utility group x|969|1044|drift|T-1038|`shots/docList-light-pair.png`|
 |`docList`-09|`docList`|Utility group width|228|178|drift|T-1038|`shots/docList-light-pair.png`|
-|`docList`-10|`docList`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/docList-light-pair.png`|
+|`docList`-10|`docList`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/docList-light-pair.png`|
 |`docList`-11|`docList`|Overview nav x|353|342|drift|T-1038|`shots/docList-light-pair.png`|
 |`docList`-12|`docList`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/docList-light-pair.png`|
 |`docList`-13|`docList`|People nav x|445|434|drift|T-1038|`shots/docList-light-pair.png`|
@@ -1054,7 +1097,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mdocs-05|mdocs|Middle rail height|222|118|drift|T-1038|`shots/mdocs-light-pair.png`|
 |mdocs-06|mdocs|Utility group x|969|1036|drift|T-1038|`shots/mdocs-light-pair.png`|
 |mdocs-07|mdocs|Utility group width|228|178|drift|T-1038|`shots/mdocs-light-pair.png`|
-|mdocs-08|mdocs|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/mdocs-light-pair.png`|
+|mdocs-08|mdocs|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mdocs-light-pair.png`|
 |mdocs-09|mdocs|Overview nav x|353|386|drift|T-1038|`shots/mdocs-light-pair.png`|
 |mdocs-10|mdocs|Overview nav line height|21.75px|18px|drift|T-1038|`shots/mdocs-light-pair.png`|
 |mdocs-11|mdocs|People nav x|445|479|drift|T-1038|`shots/mdocs-light-pair.png`|
@@ -1119,6 +1162,83 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mdocs-70|mdocs|Download action|Inside first viewport|Below preview|drift|T-1041|`shots/mdocs-light-pair.png`|
 |mdocs-71|mdocs|Saved history|Right column below options|Full-width after grid|drift|T-1041|`shots/mdocs-light-pair.png`|
 |mdocs-72|mdocs|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/mdocs-light-pair.png`|
+|docssearch-01|docssearch|Main nav x|352|322|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-02|docssearch|Main nav width|490|587|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-03|docssearch|Main nav gap|2px|normal|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-04|docssearch|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-05|docssearch|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-06|docssearch|Middle rail y|325|345|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-07|docssearch|Middle rail height|222|170|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-08|docssearch|Utility group x|984|1019|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-09|docssearch|Utility group width|228|178|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-10|docssearch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-11|docssearch|Overview nav x|360|330|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-12|docssearch|Overview nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-13|docssearch|People nav x|453|422|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-14|docssearch|People nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-15|docssearch|Meetings nav x|528|497|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-16|docssearch|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-17|docssearch|Tasks nav x|619|685|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-18|docssearch|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-19|docssearch|Ministries nav x|685|750|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-20|docssearch|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-21|docssearch|Wiki nav x|779|845|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-22|docssearch|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-23|docssearch|Notifications nav x|1042|1027|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-24|docssearch|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-25|docssearch|Launch nav y|387|355|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-26|docssearch|Plant Intelligence nav y|335|407|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-27|docssearch|Documents nav y|491|459|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-28|docssearch|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-29|docssearch|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-30|docssearch|Page title width|523|1000|drift|T-1037|`shots/docssearch-light-pair.png`|
+|docssearch-31|docssearch|Page title weight|500|400|drift|T-1037|`shots/docssearch-light-pair.png`|
+|docssearch-32|docssearch|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/docssearch-dark-pair.png`|
+|docssearch-33|docssearch|Subtitle width|523|760|drift|T-1038|`shots/docssearch-light-pair.png`|
+|docssearch-34|docssearch|Header destination|Written documents|Church documents, written list below templates|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-35|docssearch|Written count|9 badge|No header count from documents.`listOwned`|wiring-only|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-36|docssearch|Header file glyph|Outlined sheet|Text only|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-37|docssearch|History clock|Circular arrow|Text only|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-38|docssearch|Tabs container|Content width|Stretches across template column|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-39|docssearch|All count|White selected chip with count 11|Separate shaded badge for live count|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-40|docssearch|Search alignment|Right of tabs|Next row left|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-41|docssearch|Grid tracks|Three|Two|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-42|docssearch|Grid gutter to editor|20px|Narrow gap before independent scroller|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-43|docssearch|Card surface|`#FAFBFC` / `#161A1F`|`#FFFFFF` / `#1C2026` raised|drift|T-1037|`shots/docssearch-light-pair.png`|
+|docssearch-44|docssearch|Card stroke|1px translucent white|No border width, outline via shadow|drift|T-1037|`shots/docssearch-light-pair.png`|
+|docssearch-45|docssearch|Card inset|20px vertical|12px|drift|T-1037|`shots/docssearch-light-pair.png`|
+|docssearch-46|docssearch|Card side inset|22px|12px|drift|T-1037|`shots/docssearch-light-pair.png`|
+|docssearch-47|docssearch|Selected outline|Thin dark edge within card|2px external ink ring|drift|T-1037|`shots/docssearch-light-pair.png`|
+|docssearch-48|docssearch|Thumbnail stage|248×150|355×224|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-49|docssearch|Thumbnail scale|Small paper with generous margins|Near full-height form|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-50|docssearch|Thumbnail art|Schematic with colored rule|Rendered black and green document|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-51|docssearch|Stack rotation|Loose angled stack on cards|Upright page|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-52|docssearch|Card metadata|Category above title|Title first|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-53|docssearch|File format|Right aligned on category row|Separate row under category|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-54|docssearch|Fillable flag|Absent from grid|Green tag alongside PDF|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-55|docssearch|Description|One short line or two|Extended multiline summary|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-56|docssearch|Preview alignment|Below toolbar|Starts at toolbar height|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-57|docssearch|Preview width|360px|500px|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-58|docssearch|Preview format tag|Beside heading|Below heading|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-59|docssearch|Preview scroll|Compact sticky group|Inner vertical scrollbar|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-60|docssearch|Preview stage|Small stylized page|Full document with readable fields|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-61|docssearch|Church field|Immediately under miniature|Below tall preview|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-62|docssearch|Meeting selector|Visible under church name|Template-dependent, outside first view|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-63|docssearch|Preview action|Inside first viewport|Below preview|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-64|docssearch|Download action|Inside first viewport|Below preview|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-65|docssearch|Saved history|Right column below options|Full-width after grid|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-66|docssearch|Copies|20, 40 and 60 presets|No print quantity in template generation inputs|not built yet|Deferred|`shots/docssearch-light-pair.png`|
+|docssearch-67|docssearch|Clear affordance|No trailing control after vision|Blue × at right of populated field|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-68|docssearch|Search input x|1176|148|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-69|docssearch|Search input y|229|272|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-70|docssearch|Search input width|224px|717px|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-71|docssearch|Search input height|22px|44px|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-72|docssearch|Search response|Typed text leaves Commitment examples in grid|Grid filters to Vision meetings|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-73|docssearch|Selected tile y|280|332|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-74|docssearch|Selected tile width|299px|379px|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-75|docssearch|Selected tile height|296px|414px|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-76|docssearch|Second tile|Guest sign-in sheet at `x421`|Guest sign-in sheet at `x501`|drift|T-1041|`shots/docssearch-light-pair.png`|
+|docssearch-77|docssearch|Third tile|Vision meeting agenda in top row|Next row|drift|T-1041|`shots/docssearch-light-pair.png`|
 |focus-01|focus|Main nav x|345|322|drift|T-1038|`shots/focus-light-pair.png`|
 |focus-02|focus|Main nav width|490|587|drift|T-1038|`shots/focus-light-pair.png`|
 |focus-03|focus|Main nav gap|2px|normal|drift|T-1038|`shots/focus-light-pair.png`|
@@ -1128,7 +1248,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |focus-07|focus|Middle rail height|222|170|drift|T-1038|`shots/focus-light-pair.png`|
 |focus-08|focus|Utility group x|969|1019|drift|T-1038|`shots/focus-light-pair.png`|
 |focus-09|focus|Utility group width|228|178|drift|T-1038|`shots/focus-light-pair.png`|
-|focus-10|focus|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/focus-light-pair.png`|
+|focus-10|focus|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/focus-light-pair.png`|
 |focus-11|focus|Overview nav x|353|330|drift|T-1038|`shots/focus-light-pair.png`|
 |focus-12|focus|Overview nav line height|21.75px|18px|drift|T-1038|`shots/focus-light-pair.png`|
 |focus-13|focus|People nav x|445|422|drift|T-1038|`shots/focus-light-pair.png`|
@@ -1198,7 +1318,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |hover-07|hover|Middle rail height|222|170|drift|T-1038|`shots/hover-light-pair.png`|
 |hover-08|hover|Utility group x|969|1019|drift|T-1038|`shots/hover-light-pair.png`|
 |hover-09|hover|Utility group width|228|178|drift|T-1038|`shots/hover-light-pair.png`|
-|hover-10|hover|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/hover-light-pair.png`|
+|hover-10|hover|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/hover-light-pair.png`|
 |hover-11|hover|Overview nav x|353|330|drift|T-1038|`shots/hover-light-pair.png`|
 |hover-12|hover|Overview nav line height|21.75px|18px|drift|T-1038|`shots/hover-light-pair.png`|
 |hover-13|hover|People nav x|445|422|drift|T-1038|`shots/hover-light-pair.png`|
@@ -1266,7 +1386,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |filter-07|filter|Middle rail height|222|170|drift|T-1038|`shots/filter-light-pair.png`|
 |filter-08|filter|Utility group x|969|1019|drift|T-1038|`shots/filter-light-pair.png`|
 |filter-09|filter|Utility group width|228|178|drift|T-1038|`shots/filter-light-pair.png`|
-|filter-10|filter|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/filter-light-pair.png`|
+|filter-10|filter|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/filter-light-pair.png`|
 |filter-11|filter|Overview nav x|353|330|drift|T-1038|`shots/filter-light-pair.png`|
 |filter-12|filter|Overview nav line height|21.75px|18px|drift|T-1038|`shots/filter-light-pair.png`|
 |filter-13|filter|People nav x|445|422|drift|T-1038|`shots/filter-light-pair.png`|
@@ -1332,7 +1452,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |written-07|written|Middle rail height|222|170|drift|T-1038|`shots/written-light-pair.png`|
 |written-08|written|Utility group x|969|1019|drift|T-1038|`shots/written-light-pair.png`|
 |written-09|written|Utility group width|228|178|drift|T-1038|`shots/written-light-pair.png`|
-|written-10|written|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/written-light-pair.png`|
+|written-10|written|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/written-light-pair.png`|
 |written-11|written|Overview nav x|353|330|drift|T-1038|`shots/written-light-pair.png`|
 |written-12|written|Overview nav line height|21.75px|18px|drift|T-1038|`shots/written-light-pair.png`|
 |written-13|written|People nav x|445|422|drift|T-1038|`shots/written-light-pair.png`|
@@ -1391,7 +1511,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |draft-07|draft|Middle rail height|222|170|drift|T-1038|`shots/draft-light-pair.png`|
 |draft-08|draft|Utility group x|969|1019|drift|T-1038|`shots/draft-light-pair.png`|
 |draft-09|draft|Utility group width|228|178|drift|T-1038|`shots/draft-light-pair.png`|
-|draft-10|draft|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/draft-light-pair.png`|
+|draft-10|draft|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/draft-light-pair.png`|
 |draft-11|draft|Overview nav x|353|330|drift|T-1038|`shots/draft-light-pair.png`|
 |draft-12|draft|Overview nav line height|21.75px|18px|drift|T-1038|`shots/draft-light-pair.png`|
 |draft-13|draft|People nav x|445|422|drift|T-1038|`shots/draft-light-pair.png`|
@@ -1450,7 +1570,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`privateDoc`-07|`privateDoc`|Middle rail height|222|378|drift|T-1038|`shots/privateDoc-light-pair.png`|
 |`privateDoc`-08|`privateDoc`|Utility group x|969|1044|drift|T-1038|`shots/privateDoc-light-pair.png`|
 |`privateDoc`-09|`privateDoc`|Utility group width|228|178|drift|T-1038|`shots/privateDoc-light-pair.png`|
-|`privateDoc`-10|`privateDoc`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/privateDoc-light-pair.png`|
+|`privateDoc`-10|`privateDoc`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/privateDoc-light-pair.png`|
 |`privateDoc`-11|`privateDoc`|People nav x|445|31|drift|T-1038|`shots/privateDoc-light-pair.png`|
 |`privateDoc`-12|`privateDoc`|People nav y|30|277|drift|T-1038|`shots/privateDoc-light-pair.png`|
 |`privateDoc`-13|`privateDoc`|People nav width|73|46|drift|T-1038|`shots/privateDoc-light-pair.png`|
@@ -1532,7 +1652,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`ownBlank`-07|`ownBlank`|Middle rail height|222|378|drift|T-1038|`shots/ownBlank-light-pair.png`|
 |`ownBlank`-08|`ownBlank`|Utility group x|969|1044|drift|T-1038|`shots/ownBlank-light-pair.png`|
 |`ownBlank`-09|`ownBlank`|Utility group width|228|178|drift|T-1038|`shots/ownBlank-light-pair.png`|
-|`ownBlank`-10|`ownBlank`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/ownBlank-light-pair.png`|
+|`ownBlank`-10|`ownBlank`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ownBlank-light-pair.png`|
 |`ownBlank`-11|`ownBlank`|People nav x|445|31|drift|T-1038|`shots/ownBlank-light-pair.png`|
 |`ownBlank`-12|`ownBlank`|People nav y|30|277|drift|T-1038|`shots/ownBlank-light-pair.png`|
 |`ownBlank`-13|`ownBlank`|People nav width|73|46|drift|T-1038|`shots/ownBlank-light-pair.png`|
@@ -1614,7 +1734,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |blank-07|blank|Middle rail height|222|170|drift|T-1038|`shots/blank-light-pair.png`|
 |blank-08|blank|Utility group x|969|1019|drift|T-1038|`shots/blank-light-pair.png`|
 |blank-09|blank|Utility group width|228|178|drift|T-1038|`shots/blank-light-pair.png`|
-|blank-10|blank|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/blank-light-pair.png`|
+|blank-10|blank|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/blank-light-pair.png`|
 |blank-11|blank|Overview nav x|353|330|drift|T-1038|`shots/blank-light-pair.png`|
 |blank-12|blank|Overview nav line height|21.75px|18px|drift|T-1038|`shots/blank-light-pair.png`|
 |blank-13|blank|People nav x|445|422|drift|T-1038|`shots/blank-light-pair.png`|
@@ -1671,7 +1791,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`privateBlank`-07|`privateBlank`|Middle rail height|222|378|drift|T-1038|`shots/privateBlank-light-pair.png`|
 |`privateBlank`-08|`privateBlank`|Utility group x|969|1044|drift|T-1038|`shots/privateBlank-light-pair.png`|
 |`privateBlank`-09|`privateBlank`|Utility group width|228|178|drift|T-1038|`shots/privateBlank-light-pair.png`|
-|`privateBlank`-10|`privateBlank`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/privateBlank-light-pair.png`|
+|`privateBlank`-10|`privateBlank`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/privateBlank-light-pair.png`|
 |`privateBlank`-11|`privateBlank`|People nav x|445|31|drift|T-1038|`shots/privateBlank-light-pair.png`|
 |`privateBlank`-12|`privateBlank`|People nav y|30|277|drift|T-1038|`shots/privateBlank-light-pair.png`|
 |`privateBlank`-13|`privateBlank`|People nav width|73|46|drift|T-1038|`shots/privateBlank-light-pair.png`|
@@ -1753,7 +1873,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |link-07|link|Middle rail height|222|170|drift|T-1038|`shots/link-light-pair.png`|
 |link-08|link|Utility group x|969|1019|drift|T-1038|`shots/link-light-pair.png`|
 |link-09|link|Utility group width|228|178|drift|T-1038|`shots/link-light-pair.png`|
-|link-10|link|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/link-light-pair.png`|
+|link-10|link|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/link-light-pair.png`|
 |link-11|link|Overview nav x|353|330|drift|T-1038|`shots/link-light-pair.png`|
 |link-12|link|Overview nav line height|21.75px|18px|drift|T-1038|`shots/link-light-pair.png`|
 |link-13|link|People nav x|445|422|drift|T-1038|`shots/link-light-pair.png`|
@@ -1815,7 +1935,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`linkEdit`-07|`linkEdit`|Middle rail height|222|170|drift|T-1038|`shots/linkEdit-light-pair.png`|
 |`linkEdit`-08|`linkEdit`|Utility group x|969|1019|drift|T-1038|`shots/linkEdit-light-pair.png`|
 |`linkEdit`-09|`linkEdit`|Utility group width|228|178|drift|T-1038|`shots/linkEdit-light-pair.png`|
-|`linkEdit`-10|`linkEdit`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/linkEdit-light-pair.png`|
+|`linkEdit`-10|`linkEdit`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/linkEdit-light-pair.png`|
 |`linkEdit`-11|`linkEdit`|Overview nav x|353|330|drift|T-1038|`shots/linkEdit-light-pair.png`|
 |`linkEdit`-12|`linkEdit`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/linkEdit-light-pair.png`|
 |`linkEdit`-13|`linkEdit`|People nav x|445|422|drift|T-1038|`shots/linkEdit-light-pair.png`|
@@ -1877,7 +1997,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |style-07|style|Middle rail height|222|170|drift|T-1038|`shots/style-light-pair.png`|
 |style-08|style|Utility group x|969|1019|drift|T-1038|`shots/style-light-pair.png`|
 |style-09|style|Utility group width|228|178|drift|T-1038|`shots/style-light-pair.png`|
-|style-10|style|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/style-light-pair.png`|
+|style-10|style|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/style-light-pair.png`|
 |style-11|style|Overview nav x|353|330|drift|T-1038|`shots/style-light-pair.png`|
 |style-12|style|Overview nav line height|21.75px|18px|drift|T-1038|`shots/style-light-pair.png`|
 |style-13|style|People nav x|445|422|drift|T-1038|`shots/style-light-pair.png`|
@@ -1940,7 +2060,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |more-07|more|Middle rail height|222|170|drift|T-1038|`shots/more-light-pair.png`|
 |more-08|more|Utility group x|969|1019|drift|T-1038|`shots/more-light-pair.png`|
 |more-09|more|Utility group width|228|178|drift|T-1038|`shots/more-light-pair.png`|
-|more-10|more|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/more-light-pair.png`|
+|more-10|more|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/more-light-pair.png`|
 |more-11|more|Overview nav x|353|330|drift|T-1038|`shots/more-light-pair.png`|
 |more-12|more|Overview nav line height|21.75px|18px|drift|T-1038|`shots/more-light-pair.png`|
 |more-13|more|People nav x|445|422|drift|T-1038|`shots/more-light-pair.png`|
@@ -2004,7 +2124,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`archWritten`-07|`archWritten`|Middle rail height|222|170|drift|T-1038|`shots/archWritten-light-pair.png`|
 |`archWritten`-08|`archWritten`|Utility group x|969|1019|drift|T-1038|`shots/archWritten-light-pair.png`|
 |`archWritten`-09|`archWritten`|Utility group width|228|178|drift|T-1038|`shots/archWritten-light-pair.png`|
-|`archWritten`-10|`archWritten`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/archWritten-light-pair.png`|
+|`archWritten`-10|`archWritten`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/archWritten-light-pair.png`|
 |`archWritten`-11|`archWritten`|Overview nav x|353|330|drift|T-1038|`shots/archWritten-light-pair.png`|
 |`archWritten`-12|`archWritten`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/archWritten-light-pair.png`|
 |`archWritten`-13|`archWritten`|People nav x|445|422|drift|T-1038|`shots/archWritten-light-pair.png`|
@@ -2070,7 +2190,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`ownHistory`-07|`ownHistory`|Middle rail height|222|378|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-08|`ownHistory`|Utility group x|969|1044|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-09|`ownHistory`|Utility group width|228|178|drift|T-1038|`shots/ownHistory-light-pair.png`|
-|`ownHistory`-10|`ownHistory`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/ownHistory-light-pair.png`|
+|`ownHistory`-10|`ownHistory`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-11|`ownHistory`|People nav x|445|31|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-12|`ownHistory`|People nav y|30|277|drift|T-1038|`shots/ownHistory-light-pair.png`|
 |`ownHistory`-13|`ownHistory`|People nav width|73|46|drift|T-1038|`shots/ownHistory-light-pair.png`|
@@ -2135,7 +2255,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |use-07|use|Middle rail height|222|170|drift|T-1038|`shots/use-light-pair.png`|
 |use-08|use|Utility group x|969|1019|drift|T-1038|`shots/use-light-pair.png`|
 |use-09|use|Utility group width|228|178|drift|T-1038|`shots/use-light-pair.png`|
-|use-10|use|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/use-light-pair.png`|
+|use-10|use|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/use-light-pair.png`|
 |use-11|use|Overview nav x|353|330|drift|T-1038|`shots/use-light-pair.png`|
 |use-12|use|Overview nav line height|21.75px|18px|drift|T-1038|`shots/use-light-pair.png`|
 |use-13|use|People nav x|445|422|drift|T-1038|`shots/use-light-pair.png`|
@@ -2232,8 +2352,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`wikiGlobal`-47|`wikiGlobal`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/wikiGlobal-light-pair.png`|
 |`wikiGlobal`-48|`wikiGlobal`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/wikiGlobal-light-pair.png`|
 |`wikiGlobal`-49|`wikiGlobal`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/wikiGlobal-light-pair.png`|
-|`wikiGlobal`-50|`wikiGlobal`|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/wikiGlobal-light-pair.png`|
-|`wikiGlobal`-51|`wikiGlobal`|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/wikiGlobal-light-pair.png`|
+|`wikiGlobal`-50|`wikiGlobal`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/wikiGlobal-light-pair.png`|
+|`wikiGlobal`-51|`wikiGlobal`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/wikiGlobal-light-pair.png`|
 |`wikiGlobal`-52|`wikiGlobal`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/wikiGlobal-light-pair.png`|
 |article-01|article|Main nav x|345|297|drift|T-1038|`shots/article-light-pair.png`|
 |article-02|article|Main nav width|490|587|drift|T-1038|`shots/article-light-pair.png`|
@@ -2284,8 +2404,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |article-47|article|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/article-light-pair.png`|
 |article-48|article|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/article-light-pair.png`|
 |article-49|article|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/article-light-pair.png`|
-|article-50|article|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/article-light-pair.png`|
-|article-51|article|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/article-light-pair.png`|
+|article-50|article|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/article-light-pair.png`|
+|article-51|article|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/article-light-pair.png`|
 |article-52|article|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/article-light-pair.png`|
 |read-01|read|Main nav x|345|297|drift|T-1038|`shots/read-light-pair.png`|
 |read-02|read|Main nav width|490|587|drift|T-1038|`shots/read-light-pair.png`|
@@ -2337,8 +2457,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |read-48|read|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/read-light-pair.png`|
 |read-49|read|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/read-light-pair.png`|
 |read-50|read|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/read-light-pair.png`|
-|read-51|read|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/read-light-pair.png`|
-|read-52|read|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/read-light-pair.png`|
+|read-51|read|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/read-light-pair.png`|
+|read-52|read|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/read-light-pair.png`|
 |read-53|read|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/read-light-pair.png`|
 |`memberWiki`-01|`memberWiki`|Main nav x|345|353|drift|T-1038|`shots/memberWiki-light-pair.png`|
 |`memberWiki`-02|`memberWiki`|Main nav gap|2px|normal|drift|T-1038|`shots/memberWiki-light-pair.png`|
@@ -2396,8 +2516,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`memberWiki`-54|`memberWiki`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/memberWiki-light-pair.png`|
 |`memberWiki`-55|`memberWiki`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/memberWiki-light-pair.png`|
 |`memberWiki`-56|`memberWiki`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-57|`memberWiki`|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/memberWiki-light-pair.png`|
-|`memberWiki`-58|`memberWiki`|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-57|`memberWiki`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/memberWiki-light-pair.png`|
+|`memberWiki`-58|`memberWiki`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/memberWiki-light-pair.png`|
 |`memberWiki`-59|`memberWiki`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/memberWiki-light-pair.png`|
 |`memberArticle`-01|`memberArticle`|Main nav x|345|353|drift|T-1038|`shots/memberArticle-light-pair.png`|
 |`memberArticle`-02|`memberArticle`|Main nav gap|2px|normal|drift|T-1038|`shots/memberArticle-light-pair.png`|
@@ -2455,8 +2575,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`memberArticle`-54|`memberArticle`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/memberArticle-light-pair.png`|
 |`memberArticle`-55|`memberArticle`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/memberArticle-light-pair.png`|
 |`memberArticle`-56|`memberArticle`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-57|`memberArticle`|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/memberArticle-light-pair.png`|
-|`memberArticle`-58|`memberArticle`|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-57|`memberArticle`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/memberArticle-light-pair.png`|
+|`memberArticle`-58|`memberArticle`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/memberArticle-light-pair.png`|
 |`memberArticle`-59|`memberArticle`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/memberArticle-light-pair.png`|
 |editor-01|editor|Main nav x|345|407|drift|T-1038|`shots/editor-light-pair.png`|
 |editor-02|editor|Main nav width|490|353|drift|T-1038|`shots/editor-light-pair.png`|
@@ -2498,8 +2618,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |editor-38|editor|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/editor-light-pair.png`|
 |editor-39|editor|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/editor-light-pair.png`|
 |editor-40|editor|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/editor-light-pair.png`|
-|editor-41|editor|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/editor-light-pair.png`|
-|editor-42|editor|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/editor-light-pair.png`|
+|editor-41|editor|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/editor-light-pair.png`|
+|editor-42|editor|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/editor-light-pair.png`|
 |editor-43|editor|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/editor-light-pair.png`|
 |editor-44|editor|Edit placement|Source bar|Page header|drift|T-1041|`shots/editor-light-pair.png`|
 |editor-45|editor|Hide placement|Visible beside Edit|Inside source editor for eligible revisions|drift|T-1041|`shots/editor-light-pair.png`|
@@ -2543,8 +2663,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |edited-38|edited|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/edited-light-pair.png`|
 |edited-39|edited|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/edited-light-pair.png`|
 |edited-40|edited|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/edited-light-pair.png`|
-|edited-41|edited|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/edited-light-pair.png`|
-|edited-42|edited|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/edited-light-pair.png`|
+|edited-41|edited|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/edited-light-pair.png`|
+|edited-42|edited|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/edited-light-pair.png`|
 |edited-43|edited|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/edited-light-pair.png`|
 |edited-44|edited|Edit placement|Source bar|Page header|drift|T-1041|`shots/edited-light-pair.png`|
 |edited-45|edited|Hide placement|Visible beside Edit|Inside source editor for eligible revisions|drift|T-1041|`shots/edited-light-pair.png`|
@@ -2587,8 +2707,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`orgWiki`-37|`orgWiki`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/orgWiki-light-pair.png`|
 |`orgWiki`-38|`orgWiki`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/orgWiki-light-pair.png`|
 |`orgWiki`-39|`orgWiki`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/orgWiki-light-pair.png`|
-|`orgWiki`-40|`orgWiki`|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/orgWiki-light-pair.png`|
-|`orgWiki`-41|`orgWiki`|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/orgWiki-light-pair.png`|
+|`orgWiki`-40|`orgWiki`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/orgWiki-light-pair.png`|
+|`orgWiki`-41|`orgWiki`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/orgWiki-light-pair.png`|
 |`orgWiki`-42|`orgWiki`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/orgWiki-light-pair.png`|
 |`orgWiki`-43|`orgWiki`|Edit placement|Source bar|Page header|drift|T-1041|`shots/orgWiki-light-pair.png`|
 |`orgWiki`-44|`orgWiki`|Hide placement|Visible beside Edit|Inside source editor for eligible revisions|drift|T-1041|`shots/orgWiki-light-pair.png`|
@@ -2642,8 +2762,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |source-48|source|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/source-light-pair.png`|
 |source-49|source|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/source-light-pair.png`|
 |source-50|source|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/source-light-pair.png`|
-|source-51|source|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/source-light-pair.png`|
-|source-52|source|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/source-light-pair.png`|
+|source-51|source|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/source-light-pair.png`|
+|source-52|source|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/source-light-pair.png`|
 |source-53|source|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/source-light-pair.png`|
 |source-54|source|Popover position|Near left screen edge|Aligned under source trigger|drift|T-1041|`shots/source-light-pair.png`|
 |source-55|source|Popover density|Three example choices|Only entitled source options|drift|T-1041|`shots/source-light-pair.png`|
@@ -2687,8 +2807,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |pinned-37|pinned|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/pinned-light-pair.png`|
 |pinned-38|pinned|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/pinned-light-pair.png`|
 |pinned-39|pinned|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/pinned-light-pair.png`|
-|pinned-40|pinned|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/pinned-light-pair.png`|
-|pinned-41|pinned|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/pinned-light-pair.png`|
+|pinned-40|pinned|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/pinned-light-pair.png`|
+|pinned-41|pinned|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/pinned-light-pair.png`|
 |pinned-42|pinned|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/pinned-light-pair.png`|
 |pinned-43|pinned|Popover position|Near left screen edge|Aligned under source trigger|drift|T-1041|`shots/pinned-light-pair.png`|
 |pinned-44|pinned|Popover density|Three example choices|Only entitled source options|drift|T-1041|`shots/pinned-light-pair.png`|
@@ -2743,8 +2863,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badSource`-48|`badSource`|Contents|Raised card with padding|Plain inset column|drift|T-1041|`shots/badSource-light-pair.png`|
 |`badSource`-49|`badSource`|Contents progress|Green line at bottom|Read status above article|drift|T-1041|`shots/badSource-light-pair.png`|
 |`badSource`-50|`badSource`|Continue reading|Bright green Resume panel|No right-hand panel|drift|T-1041|`shots/badSource-light-pair.png`|
-|`badSource`-51|`badSource`|Reading percentage|On this page footer|Absent there, Wiki reading progress supplies observed_fraction|drift|T-1041|`shots/badSource-light-pair.png`|
-|`badSource`-52|`badSource`|Resume target|Next unfinished title|Absent in side column, Wiki index suggestions and saved reading data|drift|T-1041|`shots/badSource-light-pair.png`|
+|`badSource`-51|`badSource`|Reading percentage|On this page footer|Absent there, Article header uses `observedFraction`|drift|T-1041|`shots/badSource-light-pair.png`|
+|`badSource`-52|`badSource`|Resume target|Next unfinished title|Absent in side column, Index links show reading state|drift|T-1041|`shots/badSource-light-pair.png`|
 |`badSource`-53|`badSource`|Action links|Use it in Everyfield card|No companion action card|drift|T-1041|`shots/badSource-light-pair.png`|
 |`badSource`-54|`badSource`|Popover position|Near left screen edge|Aligned under source trigger|drift|T-1041|`shots/badSource-light-pair.png`|
 |`badSource`-55|`badSource`|Popover density|Three example choices|Only entitled source options|drift|T-1041|`shots/badSource-light-pair.png`|
@@ -2896,7 +3016,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |hide-29|hide|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/hide-light-pair.png`|
 |hide-30|hide|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/hide-dark-pair.png`|
 |hide-31|hide|Scrim alpha|32%|28%|drift|T-1037|`shots/hide-light-pair.png`|
-|hide-32|hide|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/hide-light-pair.png`|
+|hide-32|hide|Backdrop blur|3px|2px|drift|T-1037|`shots/hide-light-pair.png`|
 |hide-33|hide|Scope|Network article title|Source visibility|drift|T-1041|`shots/hide-light-pair.png`|
 |hide-34|hide|Warning|Three lines|Two bullet points|drift|T-1041|`shots/hide-light-pair.png`|
 |hide-35|hide|Danger icon|Absent|Red warning tile|drift|T-1041|`shots/hide-light-pair.png`|
@@ -2928,7 +3048,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |publish-26|publish|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/publish-light-pair.png`|
 |publish-27|publish|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/publish-dark-pair.png`|
 |publish-28|publish|Scrim alpha|32%|28%|drift|T-1037|`shots/publish-light-pair.png`|
-|publish-29|publish|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/publish-light-pair.png`|
+|publish-29|publish|Backdrop blur|3px|2px|drift|T-1037|`shots/publish-light-pair.png`|
 |publish-30|publish|Change review|Per-section list|Short confirmation bullet|drift|T-1041|`shots/publish-light-pair.png`|
 |publish-31|publish|Audience warning|Separate Who sees it area|Brief visibility statement|drift|T-1041|`shots/publish-light-pair.png`|
 |publish-32|publish|Acknowledgment|Checkbox before publish|No checkbox|drift|T-1041|`shots/publish-light-pair.png`|
@@ -2942,7 +3062,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchAdmin`-07|`launchAdmin`|Middle rail height|222|170|drift|T-1038|`shots/launchAdmin-light-pair.png`|
 |`launchAdmin`-08|`launchAdmin`|Utility group x|969|1040|drift|T-1038|`shots/launchAdmin-light-pair.png`|
 |`launchAdmin`-09|`launchAdmin`|Utility group width|228|178|drift|T-1038|`shots/launchAdmin-light-pair.png`|
-|`launchAdmin`-10|`launchAdmin`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchAdmin-light-pair.png`|
+|`launchAdmin`-10|`launchAdmin`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchAdmin-light-pair.png`|
 |`launchAdmin`-11|`launchAdmin`|Overview nav x|353|340|drift|T-1038|`shots/launchAdmin-light-pair.png`|
 |`launchAdmin`-12|`launchAdmin`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/launchAdmin-light-pair.png`|
 |`launchAdmin`-13|`launchAdmin`|People nav x|445|432|drift|T-1038|`shots/launchAdmin-light-pair.png`|
@@ -2986,7 +3106,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |schedule-07|schedule|Middle rail height|222|170|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-08|schedule|Utility group x|969|1015|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-09|schedule|Utility group width|228|178|drift|T-1038|`shots/schedule-light-pair.png`|
-|schedule-10|schedule|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/schedule-light-pair.png`|
+|schedule-10|schedule|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-11|schedule|Overview nav x|353|328|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-12|schedule|Overview nav line height|21.75px|18px|drift|T-1038|`shots/schedule-light-pair.png`|
 |schedule-13|schedule|People nav x|445|420|drift|T-1038|`shots/schedule-light-pair.png`|
@@ -3039,7 +3159,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |launch-07|launch|Middle rail height|222|170|drift|T-1038|`shots/launch-light-pair.png`|
 |launch-08|launch|Utility group x|969|1019|drift|T-1038|`shots/launch-light-pair.png`|
 |launch-09|launch|Utility group width|228|178|drift|T-1038|`shots/launch-light-pair.png`|
-|launch-10|launch|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launch-light-pair.png`|
+|launch-10|launch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launch-light-pair.png`|
 |launch-11|launch|Overview nav x|353|330|drift|T-1038|`shots/launch-light-pair.png`|
 |launch-12|launch|Overview nav line height|21.75px|18px|drift|T-1038|`shots/launch-light-pair.png`|
 |launch-13|launch|People nav x|445|422|drift|T-1038|`shots/launch-light-pair.png`|
@@ -3080,7 +3200,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mlaunch-05|mlaunch|Middle rail height|222|118|drift|T-1038|`shots/mlaunch-light-pair.png`|
 |mlaunch-06|mlaunch|Utility group x|969|1036|drift|T-1038|`shots/mlaunch-light-pair.png`|
 |mlaunch-07|mlaunch|Utility group width|228|178|drift|T-1038|`shots/mlaunch-light-pair.png`|
-|mlaunch-08|mlaunch|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/mlaunch-light-pair.png`|
+|mlaunch-08|mlaunch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mlaunch-light-pair.png`|
 |mlaunch-09|mlaunch|Overview nav x|353|386|drift|T-1038|`shots/mlaunch-light-pair.png`|
 |mlaunch-10|mlaunch|Overview nav line height|21.75px|18px|drift|T-1038|`shots/mlaunch-light-pair.png`|
 |mlaunch-11|mlaunch|People nav x|445|479|drift|T-1038|`shots/mlaunch-light-pair.png`|
@@ -3131,7 +3251,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |team-07|team|Middle rail height|222|170|drift|T-1038|`shots/team-light-pair.png`|
 |team-08|team|Utility group x|969|1044|drift|T-1038|`shots/team-light-pair.png`|
 |team-09|team|Utility group width|228|178|drift|T-1038|`shots/team-light-pair.png`|
-|team-10|team|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/team-light-pair.png`|
+|team-10|team|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/team-light-pair.png`|
 |team-11|team|Overview nav x|353|342|drift|T-1038|`shots/team-light-pair.png`|
 |team-12|team|Overview nav line height|21.75px|18px|drift|T-1038|`shots/team-light-pair.png`|
 |team-13|team|People nav x|445|434|drift|T-1038|`shots/team-light-pair.png`|
@@ -3168,150 +3288,164 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |team-44|team|Run sheet|Open run sheet|No run-sheet object in launch plan|not built yet|Deferred|`shots/team-light-pair.png`|
 |team-45|team|Next up|Three inset task summaries|No strip, plan.milestones task lists supply state and title|wiring-only|T-1041|`shots/team-light-pair.png`|
 |team-46|team|Milestone filters|All, Open, Done|Absent, `LaunchScreen` has plan.milestones and completion status|wiring-only|T-1041|`shots/team-light-pair.png`|
-|intel-01|intel|Main nav x|345|322|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-02|intel|Main nav width|490|587|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-03|intel|Main nav gap|2px|normal|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-04|intel|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-05|intel|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-06|intel|Middle rail y|325|345|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-07|intel|Middle rail height|222|170|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-08|intel|Utility group x|969|1019|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-09|intel|Utility group width|228|178|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-10|intel|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-11|intel|Overview nav x|353|330|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-12|intel|Overview nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-13|intel|People nav x|445|422|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-14|intel|People nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-15|intel|Meetings nav x|520|497|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-16|intel|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-17|intel|Tasks nav x|611|685|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-18|intel|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-19|intel|Ministries nav x|677|750|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-20|intel|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-21|intel|Wiki nav x|772|845|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-22|intel|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-23|intel|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-24|intel|Launch nav y|387|355|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-25|intel|Plant Intelligence nav y|335|407|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-26|intel|Documents nav y|491|459|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-27|intel|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-28|intel|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-29|intel|Page title width|653|1293|drift|T-1037|`shots/intel-light-pair.png`|
-|intel-30|intel|Page title weight|500|400|drift|T-1037|`shots/intel-light-pair.png`|
-|intel-31|intel|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/intel-dark-pair.png`|
-|intel-32|intel|Subtitle width|653|760|drift|T-1038|`shots/intel-light-pair.png`|
-|intel-33|intel|Header context|Rubric and assessment date|General progress description without a saved result|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-34|intel|Coach action|Share with coach|No coach-specific share operation in assessment projection|not built yet|Deferred|`shots/intel-light-pair.png`|
-|intel-35|intel|Refresh action|Run new assessment in header|Refresh conditional in `OutOfDate` component|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-36|intel|Tab label|Overview|Assessment|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-37|intel|Trends tab|Absent|Inserted after Assessment|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-38|intel|Journey tab|Absent|Inserted before Attestations|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-39|intel|Phase overview|806px left panel|Journey has separate route|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-40|intel|Phase control|Change phase in panel|On Journey|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-41|intel|Phase rail|Seven stops and range|No rail in assessment empty state|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-42|intel|Exit metrics|Five small cards|No results yet|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-43|intel|Finding background|Sage gradient|Neutral next steps panel|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-44|intel|Finding count|Large day metric|No published finding|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-45|intel|Finding actions|See people and Why this|Record-based links instead|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-46|intel|Factor grid|Four across starting `y746`|Only appears for completed assessments|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-47|intel|Legend|Four standing tags|No legend until assessed|drift|T-1041|`shots/intel-light-pair.png`|
-|intel-48|intel|Next steps|Below factors|Beside pending or failed message|drift|T-1041|`shots/intel-light-pair.png`|
-|failure-01|failure|Main nav x|345|322|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-02|failure|Main nav width|490|587|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-03|failure|Main nav gap|2px|normal|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-04|failure|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-05|failure|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-06|failure|Middle rail y|325|345|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-07|failure|Middle rail height|222|170|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-08|failure|Utility group x|969|1019|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-09|failure|Utility group width|228|178|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-10|failure|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-11|failure|Overview nav x|353|330|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-12|failure|Overview nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-13|failure|People nav x|445|422|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-14|failure|People nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-15|failure|Meetings nav x|520|497|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-16|failure|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-17|failure|Tasks nav x|611|685|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-18|failure|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-19|failure|Ministries nav x|677|750|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-20|failure|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-21|failure|Wiki nav x|772|845|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-22|failure|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-23|failure|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-24|failure|Launch nav y|387|355|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-25|failure|Plant Intelligence nav y|335|407|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-26|failure|Documents nav y|491|459|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-27|failure|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-28|failure|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-29|failure|Page title width|653|1293|drift|T-1037|`shots/failure-light-pair.png`|
-|failure-30|failure|Page title weight|500|400|drift|T-1037|`shots/failure-light-pair.png`|
-|failure-31|failure|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/failure-dark-pair.png`|
-|failure-32|failure|Subtitle width|653|760|drift|T-1038|`shots/failure-light-pair.png`|
-|failure-33|failure|Header context|Rubric and assessment date|General progress description without a saved result|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-34|failure|Coach action|Share with coach|No coach-specific share operation in assessment projection|not built yet|Deferred|`shots/failure-light-pair.png`|
-|failure-35|failure|Refresh action|Run new assessment in header|Refresh conditional in `OutOfDate` component|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-36|failure|Tab label|Overview|Assessment|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-37|failure|Trends tab|Absent|Inserted after Assessment|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-38|failure|Journey tab|Absent|Inserted before Attestations|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-39|failure|Phase overview|806px left panel|Journey has separate route|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-40|failure|Phase control|Change phase in panel|On Journey|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-41|failure|Phase rail|Seven stops and range|No rail in assessment empty state|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-42|failure|Exit metrics|Five small cards|No results yet|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-43|failure|Finding background|Sage gradient|Neutral next steps panel|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-44|failure|Finding count|Large day metric|No published finding|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-45|failure|Finding actions|See people and Why this|Record-based links instead|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-46|failure|Factor grid|Four across starting `y746`|Only appears for completed assessments|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-47|failure|Legend|Four standing tags|No legend until assessed|drift|T-1041|`shots/failure-light-pair.png`|
-|failure-48|failure|Next steps|Below factors|Beside pending or failed message|drift|T-1041|`shots/failure-light-pair.png`|
-|later-01|later|Main nav x|345|322|drift|T-1038|`shots/later-light-pair.png`|
-|later-02|later|Main nav width|490|587|drift|T-1038|`shots/later-light-pair.png`|
-|later-03|later|Main nav gap|2px|normal|drift|T-1038|`shots/later-light-pair.png`|
-|later-04|later|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/later-light-pair.png`|
-|later-05|later|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/later-light-pair.png`|
-|later-06|later|Middle rail y|325|345|drift|T-1038|`shots/later-light-pair.png`|
-|later-07|later|Middle rail height|222|170|drift|T-1038|`shots/later-light-pair.png`|
-|later-08|later|Utility group x|969|1019|drift|T-1038|`shots/later-light-pair.png`|
-|later-09|later|Utility group width|228|178|drift|T-1038|`shots/later-light-pair.png`|
-|later-10|later|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/later-light-pair.png`|
-|later-11|later|Overview nav x|353|330|drift|T-1038|`shots/later-light-pair.png`|
-|later-12|later|Overview nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
-|later-13|later|People nav x|445|422|drift|T-1038|`shots/later-light-pair.png`|
-|later-14|later|People nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
-|later-15|later|Meetings nav x|520|497|drift|T-1038|`shots/later-light-pair.png`|
-|later-16|later|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
-|later-17|later|Tasks nav x|611|685|drift|T-1038|`shots/later-light-pair.png`|
-|later-18|later|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
-|later-19|later|Ministries nav x|677|750|drift|T-1038|`shots/later-light-pair.png`|
-|later-20|later|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
-|later-21|later|Wiki nav x|772|845|drift|T-1038|`shots/later-light-pair.png`|
-|later-22|later|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
-|later-23|later|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/later-light-pair.png`|
-|later-24|later|Launch nav y|387|355|drift|T-1038|`shots/later-light-pair.png`|
-|later-25|later|Plant Intelligence nav y|335|407|drift|T-1038|`shots/later-light-pair.png`|
-|later-26|later|Documents nav y|491|459|drift|T-1038|`shots/later-light-pair.png`|
-|later-27|later|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/later-light-pair.png`|
-|later-28|later|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/later-light-pair.png`|
-|later-29|later|Page title width|653|1293|drift|T-1037|`shots/later-light-pair.png`|
-|later-30|later|Page title weight|500|400|drift|T-1037|`shots/later-light-pair.png`|
-|later-31|later|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/later-dark-pair.png`|
-|later-32|later|Subtitle width|653|760|drift|T-1038|`shots/later-light-pair.png`|
-|later-33|later|Header context|Rubric and assessment date|General progress description without a saved result|drift|T-1041|`shots/later-light-pair.png`|
-|later-34|later|Coach action|Share with coach|No coach-specific share operation in assessment projection|not built yet|Deferred|`shots/later-light-pair.png`|
-|later-35|later|Refresh action|Run new assessment in header|Refresh conditional in `OutOfDate` component|drift|T-1041|`shots/later-light-pair.png`|
-|later-36|later|Tab label|Overview|Assessment|drift|T-1041|`shots/later-light-pair.png`|
-|later-37|later|Trends tab|Absent|Inserted after Assessment|drift|T-1041|`shots/later-light-pair.png`|
-|later-38|later|Journey tab|Absent|Inserted before Attestations|drift|T-1041|`shots/later-light-pair.png`|
-|later-39|later|Phase overview|806px left panel|Journey has separate route|drift|T-1041|`shots/later-light-pair.png`|
-|later-40|later|Phase control|Change phase in panel|On Journey|drift|T-1041|`shots/later-light-pair.png`|
-|later-41|later|Phase rail|Seven stops and range|No rail in assessment empty state|drift|T-1041|`shots/later-light-pair.png`|
-|later-42|later|Exit metrics|Five small cards|No results yet|drift|T-1041|`shots/later-light-pair.png`|
-|later-43|later|Finding background|Sage gradient|Neutral next steps panel|drift|T-1041|`shots/later-light-pair.png`|
-|later-44|later|Finding count|Large day metric|No published finding|drift|T-1041|`shots/later-light-pair.png`|
-|later-45|later|Finding actions|See people and Why this|Record-based links instead|drift|T-1041|`shots/later-light-pair.png`|
-|later-46|later|Factor grid|Four across starting `y746`|Only appears for completed assessments|drift|T-1041|`shots/later-light-pair.png`|
-|later-47|later|Legend|Four standing tags|No legend until assessed|drift|T-1041|`shots/later-light-pair.png`|
-|later-48|later|Next steps|Below factors|Beside pending or failed message|drift|T-1041|`shots/later-light-pair.png`|
+|current-01|current|Main nav x|345|329|drift|T-1038|`shots/current-light-pair.png`|
+|current-02|current|Main nav width|490|587|drift|T-1038|`shots/current-light-pair.png`|
+|current-03|current|Main nav gap|2px|normal|drift|T-1038|`shots/current-light-pair.png`|
+|current-04|current|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/current-light-pair.png`|
+|current-05|current|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/current-light-pair.png`|
+|current-06|current|Middle rail y|325|345|drift|T-1038|`shots/current-light-pair.png`|
+|current-07|current|Middle rail height|222|170|drift|T-1038|`shots/current-light-pair.png`|
+|current-08|current|Utility group x|969|1034|drift|T-1038|`shots/current-light-pair.png`|
+|current-09|current|Utility group width|228|178|drift|T-1038|`shots/current-light-pair.png`|
+|current-10|current|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/current-light-pair.png`|
+|current-11|current|Overview nav x|353|337|drift|T-1038|`shots/current-light-pair.png`|
+|current-12|current|Overview nav line height|21.75px|18px|drift|T-1038|`shots/current-light-pair.png`|
+|current-13|current|People nav x|445|429|drift|T-1038|`shots/current-light-pair.png`|
+|current-14|current|People nav line height|21.75px|18px|drift|T-1038|`shots/current-light-pair.png`|
+|current-15|current|Meetings nav x|520|504|drift|T-1038|`shots/current-light-pair.png`|
+|current-16|current|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/current-light-pair.png`|
+|current-17|current|Tasks nav x|611|692|drift|T-1038|`shots/current-light-pair.png`|
+|current-18|current|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/current-light-pair.png`|
+|current-19|current|Ministries nav x|677|758|drift|T-1038|`shots/current-light-pair.png`|
+|current-20|current|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/current-light-pair.png`|
+|current-21|current|Wiki nav x|772|853|drift|T-1038|`shots/current-light-pair.png`|
+|current-22|current|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/current-light-pair.png`|
+|current-23|current|Notifications nav x|1027|1042|drift|T-1038|`shots/current-light-pair.png`|
+|current-24|current|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/current-light-pair.png`|
+|current-25|current|Launch nav y|387|355|drift|T-1038|`shots/current-light-pair.png`|
+|current-26|current|Plant Intelligence nav y|335|407|drift|T-1038|`shots/current-light-pair.png`|
+|current-27|current|Documents nav y|491|459|drift|T-1038|`shots/current-light-pair.png`|
+|current-28|current|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/current-light-pair.png`|
+|current-29|current|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/current-light-pair.png`|
+|current-30|current|Page title width|653|1308|drift|T-1037|`shots/current-light-pair.png`|
+|current-31|current|Page title weight|500|400|drift|T-1037|`shots/current-light-pair.png`|
+|current-32|current|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/current-dark-pair.png`|
+|current-33|current|Subtitle width|653|760|drift|T-1038|`shots/current-light-pair.png`|
+|current-34|current|Coach action|Share with coach|No coach-specific share operation in assessment projection|not built yet|Deferred|`shots/current-light-pair.png`|
+|current-35|current|Refresh action|Run new assessment beside subtitle|No button here while current, conditional refresh in `OutOfDate`|drift|T-1041|`shots/current-light-pair.png`|
+|current-36|current|Tab label|Overview|Assessment|drift|T-1041|`shots/current-light-pair.png`|
+|current-37|current|Trends tab|Absent|Inserted after Assessment|drift|T-1041|`shots/current-light-pair.png`|
+|current-38|current|Journey tab|Absent|Inserted before Attestations|drift|T-1041|`shots/current-light-pair.png`|
+|current-39|current|Attestations badge|Orange count|No count|drift|T-1041|`shots/current-light-pair.png`|
+|current-40|current|Phase overview|806px left panel|1308px assessment summary across top|drift|T-1041|`shots/current-light-pair.png`|
+|current-41|current|Phase control|Change phase in panel|On Journey|drift|T-1041|`shots/current-light-pair.png`|
+|current-42|current|Phase rail|Seven stops with active segment|On separate Journey route|drift|T-1041|`shots/current-light-pair.png`|
+|current-43|current|Exit criteria|Five compact tiles below rail|List below factor grid, see `currentCriteria`|drift|T-1041|`shots/current-light-pair.png`|
+|current-44|current|Freshness|Date in subtitle|Additional age in summary|drift|T-1041|`shots/current-light-pair.png`|
+|current-45|current|Staleness rule|No paragraph|Explanation above focus|drift|T-1041|`shots/current-light-pair.png`|
+|current-46|current|Hero x|932|106|drift|T-1041|`shots/current-light-pair.png`|
+|current-47|current|Hero y|283|428|drift|T-1041|`shots/current-light-pair.png`|
+|current-48|current|Hero width|467px|751px|drift|T-1041|`shots/current-light-pair.png`|
+|current-49|current|Hero height|382px|304px|drift|T-1041|`shots/current-light-pair.png`|
+|current-50|current|Hero kicker|Wand beside Top finding|Plain Main focus pill|drift|T-1041|`shots/current-light-pair.png`|
+|current-51|current|Hero index|1 of 4|Severity at upper right|drift|T-1041|`shots/current-light-pair.png`|
+|current-52|current|Hero metric|Large numeral with day suffix|No separate metric, assessment citation evidence exposes vision.`daysSince` for this finding|wiring-only|T-1041|`shots/current-light-pair.png`|
+|current-53|current|Headline x|962|136|drift|T-1041|`shots/current-light-pair.png`|
+|current-54|current|Headline y|447|506|drift|T-1041|`shots/current-light-pair.png`|
+|current-55|current|Headline width|407px|440px|drift|T-1041|`shots/current-light-pair.png`|
+|current-56|current|Disclosure|No sharing line|Concern visibility note|drift|T-1041|`shots/current-light-pair.png`|
+|current-57|current|People action|Filtered people button|No group shortcut on this fact|drift|T-1041|`shots/current-light-pair.png`|
+|current-58|current|Evidence action|Why this with light fill|Dark button named for cited fact|drift|T-1041|`shots/current-light-pair.png`|
+|current-59|current|Rating|No thumbs|Useful and Not useful below citation|drift|T-1041|`shots/current-light-pair.png`|
+|current-60|current|Secondary findings|No adjacent panel|Two stacked findings on right|drift|T-1041|`shots/current-light-pair.png`|
+|current-61|current|Secondary citations|No controls|One citation per item|drift|T-1041|`shots/current-light-pair.png`|
+|current-62|current|Secondary ratings|No controls|Independent pair on each item|drift|T-1041|`shots/current-light-pair.png`|
+|current-63|current|Factor title|Visible at `y695`|Below fold at document `y1299`|drift|T-1041|`shots/current-light-pair.png`|
+|`currentFactors`-01|`currentFactors`|Main nav x|352|329|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-02|`currentFactors`|Main nav width|490|587|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-03|`currentFactors`|Main nav gap|2px|normal|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-04|`currentFactors`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-05|`currentFactors`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-06|`currentFactors`|Middle rail y|325|345|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-07|`currentFactors`|Middle rail height|222|170|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-08|`currentFactors`|Utility group x|984|1034|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-09|`currentFactors`|Utility group width|228|178|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-10|`currentFactors`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-11|`currentFactors`|Overview nav x|360|337|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-12|`currentFactors`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-13|`currentFactors`|People nav x|453|429|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-14|`currentFactors`|People nav line height|21.75px|18px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-15|`currentFactors`|Meetings nav x|528|504|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-16|`currentFactors`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-17|`currentFactors`|Tasks nav x|619|692|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-18|`currentFactors`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-19|`currentFactors`|Ministries nav x|685|758|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-20|`currentFactors`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-21|`currentFactors`|Wiki nav x|779|853|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-22|`currentFactors`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-23|`currentFactors`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-24|`currentFactors`|Launch nav y|387|355|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-25|`currentFactors`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-26|`currentFactors`|Documents nav y|491|459|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-27|`currentFactors`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-28|`currentFactors`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-29|`currentFactors`|Subtitle x|476|906|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-30|`currentFactors`|Subtitle y|176|102|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-31|`currentFactors`|Subtitle width|725|479|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-32|`currentFactors`|Subtitle height|20|32|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-33|`currentFactors`|Subtitle size|14px|12px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-34|`currentFactors`|Subtitle line height|20.3px|16px|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-35|`currentFactors`|Subtitle color|`rgb(77, 83, 97)`|`rgb(102, 108, 120)`|drift|T-1038|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-36|`currentFactors`|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(138, 145, 158)`|drift|T-1037|`shots/currentFactors-dark-pair.png`|
+|`currentFactors`-37|`currentFactors`|Strengths|No separate panel above grid|Full-width card at `y281`|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-38|`currentFactors`|Changes|No separate panel above grid|Full-width card at `y444`|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-39|`currentFactors`|Factor heading size|26px|18px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-40|`currentFactors`|Factor heading line height|37.7px|26.1px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-41|`currentFactors`|Legend|Four standing chips above grid|Right-aligned sentence|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-42|`currentFactors`|Grid y|36|629|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-43|`currentFactors`|Column gap|20px|16px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-44|`currentFactors`|Vision width|312px|315px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-45|`currentFactors`|Vision height|176px|228px|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-46|`currentFactors`|Vision label x|169|125|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-47|`currentFactors`|Vision label placement|Beside icon|Below icon|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-48|`currentFactors`|Factor content|Narrative with benchmark|Fact labels with bold values|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-49|`currentFactors`|Scale|Four short bars|No segmented scale|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-50|`currentFactors`|Evidence footer|Measured with icon|Plain label and point count|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-51|`currentFactors`|Suggested steps|Three action rows under grid|No equivalent below factors, see `currentEnd`|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|`currentFactors`-52|`currentFactors`|Reading guide|Companion card beside steps|Inline guidance above factors|drift|T-1041|`shots/currentFactors-light-pair.png`|
+|changes-01|changes|Main nav x|352|329|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-02|changes|Main nav width|490|587|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-03|changes|Main nav gap|2px|normal|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-04|changes|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-05|changes|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-06|changes|Middle rail y|325|345|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-07|changes|Middle rail height|222|170|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-08|changes|Utility group x|984|1034|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-09|changes|Utility group width|228|178|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-10|changes|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-11|changes|Overview nav x|360|337|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-12|changes|Overview nav line height|21.75px|18px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-13|changes|People nav x|453|429|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-14|changes|People nav line height|21.75px|18px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-15|changes|Meetings nav x|528|504|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-16|changes|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-17|changes|Tasks nav x|619|692|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-18|changes|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-19|changes|Ministries nav x|685|758|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-20|changes|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-21|changes|Wiki nav x|779|853|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-22|changes|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-23|changes|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-24|changes|Launch nav y|387|355|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-25|changes|Plant Intelligence nav y|335|407|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-26|changes|Documents nav y|491|459|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-27|changes|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-28|changes|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-29|changes|Subtitle x|476|906|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-30|changes|Subtitle y|176|146|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-31|changes|Subtitle width|725|479|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-32|changes|Subtitle height|20|22|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-33|changes|Subtitle color|`rgb(77, 83, 97)`|`rgb(24, 29, 25)`|drift|T-1038|`shots/changes-light-pair.png`|
+|changes-34|changes|Subtitle dark ink|`rgb(177, 183, 194)`|`rgb(236, 238, 242)`|drift|T-1037|`shots/changes-dark-pair.png`|
+|changes-35|changes|Factor grid|Two rows in view|Starts below viewport|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-36|changes|Supporting concerns|No list above factors|Two rated concerns at upper right|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-37|changes|Strength|No separate panel|Full-width panel at `y394`|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-38|changes|Positive evidence|No citation under strengths|Inline measured fact button|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-39|changes|Positive rating|No controls|Thumbs before change panel|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-40|changes|Change table|No separate change table|Full-width panel at `y687`|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-41|changes|Previous value|No comparison column|Dated column before current value|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-42|changes|Suggested actions|Three rows in lower left|No adjacent actions|drift|T-1041|`shots/changes-light-pair.png`|
+|changes-43|changes|Reading guide|Lower right companion panel|No guide alongside change table|drift|T-1041|`shots/changes-light-pair.png`|
 |retracted-01|retracted|Main nav x|345|322|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-02|retracted|Main nav width|490|587|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-03|retracted|Main nav gap|2px|normal|drift|T-1038|`shots/retracted-light-pair.png`|
@@ -3321,7 +3455,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |retracted-07|retracted|Middle rail height|222|170|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-08|retracted|Utility group x|969|1019|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-09|retracted|Utility group width|228|178|drift|T-1038|`shots/retracted-light-pair.png`|
-|retracted-10|retracted|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/retracted-light-pair.png`|
+|retracted-10|retracted|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-11|retracted|Overview nav x|353|330|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-12|retracted|Overview nav line height|21.75px|18px|drift|T-1038|`shots/retracted-light-pair.png`|
 |retracted-13|retracted|People nav x|445|422|drift|T-1038|`shots/retracted-light-pair.png`|
@@ -3369,7 +3503,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |att-07|att|Middle rail height|222|170|drift|T-1038|`shots/att-light-pair.png`|
 |att-08|att|Utility group x|969|1019|drift|T-1038|`shots/att-light-pair.png`|
 |att-09|att|Utility group width|228|178|drift|T-1038|`shots/att-light-pair.png`|
-|att-10|att|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/att-light-pair.png`|
+|att-10|att|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/att-light-pair.png`|
 |att-11|att|Overview nav x|353|330|drift|T-1038|`shots/att-light-pair.png`|
 |att-12|att|Overview nav line height|21.75px|18px|drift|T-1038|`shots/att-light-pair.png`|
 |att-13|att|People nav x|445|422|drift|T-1038|`shots/att-light-pair.png`|
@@ -3417,7 +3551,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`ownerAtt`-07|`ownerAtt`|Middle rail height|222|170|drift|T-1038|`shots/ownerAtt-light-pair.png`|
 |`ownerAtt`-08|`ownerAtt`|Utility group x|969|1019|drift|T-1038|`shots/ownerAtt-light-pair.png`|
 |`ownerAtt`-09|`ownerAtt`|Utility group width|228|178|drift|T-1038|`shots/ownerAtt-light-pair.png`|
-|`ownerAtt`-10|`ownerAtt`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/ownerAtt-light-pair.png`|
+|`ownerAtt`-10|`ownerAtt`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ownerAtt-light-pair.png`|
 |`ownerAtt`-11|`ownerAtt`|Overview nav x|353|330|drift|T-1038|`shots/ownerAtt-light-pair.png`|
 |`ownerAtt`-12|`ownerAtt`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/ownerAtt-light-pair.png`|
 |`ownerAtt`-13|`ownerAtt`|People nav x|445|422|drift|T-1038|`shots/ownerAtt-light-pair.png`|
@@ -3465,7 +3599,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`attAdmin`-07|`attAdmin`|Middle rail height|222|170|drift|T-1038|`shots/attAdmin-light-pair.png`|
 |`attAdmin`-08|`attAdmin`|Utility group x|969|1040|drift|T-1038|`shots/attAdmin-light-pair.png`|
 |`attAdmin`-09|`attAdmin`|Utility group width|228|178|drift|T-1038|`shots/attAdmin-light-pair.png`|
-|`attAdmin`-10|`attAdmin`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/attAdmin-light-pair.png`|
+|`attAdmin`-10|`attAdmin`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/attAdmin-light-pair.png`|
 |`attAdmin`-11|`attAdmin`|Overview nav x|353|340|drift|T-1038|`shots/attAdmin-light-pair.png`|
 |`attAdmin`-12|`attAdmin`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/attAdmin-light-pair.png`|
 |`attAdmin`-13|`attAdmin`|People nav x|445|432|drift|T-1038|`shots/attAdmin-light-pair.png`|
@@ -3505,151 +3639,6 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`attAdmin`-47|`attAdmin`|Source links|Ministries and Meetings under labels|No matching under-row links|drift|T-1041|`shots/attAdmin-light-pair.png`|
 |`attAdmin`-48|`attAdmin`|Answer controls|Update or Renew on saved entries|Dark Answer on missing entries, Update after save|drift|T-1041|`shots/attAdmin-light-pair.png`|
 |`attAdmin`-49|`attAdmin`|Generosity heading|Below `y850`|Enters viewport sooner|drift|T-1041|`shots/attAdmin-light-pair.png`|
-|`signalHistory`-01|`signalHistory`|Main nav x|345|322|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-02|`signalHistory`|Main nav width|490|587|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-03|`signalHistory`|Main nav gap|2px|normal|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-04|`signalHistory`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-05|`signalHistory`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-06|`signalHistory`|Middle rail y|325|345|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-07|`signalHistory`|Middle rail height|222|170|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-08|`signalHistory`|Utility group x|969|1019|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-09|`signalHistory`|Utility group width|228|178|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-10|`signalHistory`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-11|`signalHistory`|Overview nav x|353|330|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-12|`signalHistory`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-13|`signalHistory`|People nav x|445|422|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-14|`signalHistory`|People nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-15|`signalHistory`|Meetings nav x|520|497|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-16|`signalHistory`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-17|`signalHistory`|Tasks nav x|611|685|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-18|`signalHistory`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-19|`signalHistory`|Ministries nav x|677|750|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-20|`signalHistory`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-21|`signalHistory`|Wiki nav x|772|845|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-22|`signalHistory`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-23|`signalHistory`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-24|`signalHistory`|Launch nav y|387|355|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-25|`signalHistory`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-26|`signalHistory`|Documents nav y|491|459|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-27|`signalHistory`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-28|`signalHistory`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-29|`signalHistory`|Page title width|690|1037|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-30|`signalHistory`|Page title weight|500|400|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-31|`signalHistory`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/signalHistory-dark-pair.png`|
-|`signalHistory`-32|`signalHistory`|Subtitle width|690|760|drift|T-1038|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-33|`signalHistory`|Dialog x|403|433|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-34|`signalHistory`|Dialog y|153|132|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-35|`signalHistory`|Dialog width|620|560|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-36|`signalHistory`|Dialog height|595|636|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-37|`signalHistory`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-38|`signalHistory`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-39|`signalHistory`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/signalHistory-dark-pair.png`|
-|`signalHistory`-40|`signalHistory`|Scrim alpha|32%|28%|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-41|`signalHistory`|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-42|`signalHistory`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-43|`signalHistory`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-44|`signalHistory`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-45|`signalHistory`|Date|Calendar icon on left|Native date control|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-46|`signalHistory`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-47|`signalHistory`|History|Uppercase caption|Title case|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|`signalHistory`-48|`signalHistory`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/signalHistory-light-pair.png`|
-|answer-01|answer|Main nav x|345|322|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-02|answer|Main nav width|490|587|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-03|answer|Main nav gap|2px|normal|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-04|answer|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-05|answer|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-06|answer|Middle rail y|325|345|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-07|answer|Middle rail height|222|170|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-08|answer|Utility group x|969|1019|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-09|answer|Utility group width|228|178|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-10|answer|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-11|answer|Overview nav x|353|330|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-12|answer|Overview nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-13|answer|People nav x|445|422|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-14|answer|People nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-15|answer|Meetings nav x|520|497|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-16|answer|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-17|answer|Tasks nav x|611|685|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-18|answer|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-19|answer|Ministries nav x|677|750|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-20|answer|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-21|answer|Wiki nav x|772|845|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-22|answer|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-23|answer|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-24|answer|Launch nav y|387|355|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-25|answer|Plant Intelligence nav y|335|407|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-26|answer|Documents nav y|491|459|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-27|answer|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-28|answer|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-29|answer|Page title width|690|1037|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-30|answer|Page title weight|500|400|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-31|answer|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/answer-dark-pair.png`|
-|answer-32|answer|Subtitle width|690|760|drift|T-1038|`shots/answer-light-pair.png`|
-|answer-33|answer|Dialog x|403|433|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-34|answer|Dialog y|153|180|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-35|answer|Dialog width|620|560|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-36|answer|Dialog height|595|541|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-37|answer|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-38|answer|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-39|answer|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/answer-dark-pair.png`|
-|answer-40|answer|Scrim alpha|32%|28%|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-41|answer|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/answer-light-pair.png`|
-|answer-42|answer|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-43|answer|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-44|answer|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/answer-light-pair.png`|
-|answer-45|answer|Date|Calendar icon on left|Native date control|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-46|answer|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-47|answer|History|Uppercase caption|Title case|drift|T-1041|`shots/answer-light-pair.png`|
-|answer-48|answer|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/answer-light-pair.png`|
-|update-01|update|Main nav x|345|322|drift|T-1038|`shots/update-light-pair.png`|
-|update-02|update|Main nav width|490|587|drift|T-1038|`shots/update-light-pair.png`|
-|update-03|update|Main nav gap|2px|normal|drift|T-1038|`shots/update-light-pair.png`|
-|update-04|update|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/update-light-pair.png`|
-|update-05|update|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/update-light-pair.png`|
-|update-06|update|Middle rail y|325|345|drift|T-1038|`shots/update-light-pair.png`|
-|update-07|update|Middle rail height|222|170|drift|T-1038|`shots/update-light-pair.png`|
-|update-08|update|Utility group x|969|1019|drift|T-1038|`shots/update-light-pair.png`|
-|update-09|update|Utility group width|228|178|drift|T-1038|`shots/update-light-pair.png`|
-|update-10|update|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/update-light-pair.png`|
-|update-11|update|Overview nav x|353|330|drift|T-1038|`shots/update-light-pair.png`|
-|update-12|update|Overview nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
-|update-13|update|People nav x|445|422|drift|T-1038|`shots/update-light-pair.png`|
-|update-14|update|People nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
-|update-15|update|Meetings nav x|520|497|drift|T-1038|`shots/update-light-pair.png`|
-|update-16|update|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
-|update-17|update|Tasks nav x|611|685|drift|T-1038|`shots/update-light-pair.png`|
-|update-18|update|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
-|update-19|update|Ministries nav x|677|750|drift|T-1038|`shots/update-light-pair.png`|
-|update-20|update|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
-|update-21|update|Wiki nav x|772|845|drift|T-1038|`shots/update-light-pair.png`|
-|update-22|update|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
-|update-23|update|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/update-light-pair.png`|
-|update-24|update|Launch nav y|387|355|drift|T-1038|`shots/update-light-pair.png`|
-|update-25|update|Plant Intelligence nav y|335|407|drift|T-1038|`shots/update-light-pair.png`|
-|update-26|update|Documents nav y|491|459|drift|T-1038|`shots/update-light-pair.png`|
-|update-27|update|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/update-light-pair.png`|
-|update-28|update|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/update-light-pair.png`|
-|update-29|update|Page title width|690|1037|drift|T-1037|`shots/update-light-pair.png`|
-|update-30|update|Page title weight|500|400|drift|T-1037|`shots/update-light-pair.png`|
-|update-31|update|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/update-dark-pair.png`|
-|update-32|update|Subtitle width|690|760|drift|T-1038|`shots/update-light-pair.png`|
-|update-33|update|Dialog x|403|433|drift|T-1037|`shots/update-light-pair.png`|
-|update-34|update|Dialog y|153|148|drift|T-1037|`shots/update-light-pair.png`|
-|update-35|update|Dialog width|620|560|drift|T-1037|`shots/update-light-pair.png`|
-|update-36|update|Dialog height|595|605|drift|T-1037|`shots/update-light-pair.png`|
-|update-37|update|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/update-light-pair.png`|
-|update-38|update|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/update-light-pair.png`|
-|update-39|update|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/update-dark-pair.png`|
-|update-40|update|Scrim alpha|32%|28%|drift|T-1037|`shots/update-light-pair.png`|
-|update-41|update|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/update-light-pair.png`|
-|update-42|update|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/update-light-pair.png`|
-|update-43|update|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/update-light-pair.png`|
-|update-44|update|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/update-light-pair.png`|
-|update-45|update|Date|Calendar icon on left|Native date control|drift|T-1041|`shots/update-light-pair.png`|
-|update-46|update|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/update-light-pair.png`|
-|update-47|update|History|Uppercase caption|Title case|drift|T-1041|`shots/update-light-pair.png`|
-|update-48|update|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/update-light-pair.png`|
-|update-49|update|Retraction|Absent in footer|Retract answer at left|drift|T-1041|`shots/update-light-pair.png`|
 |yes-01|yes|Main nav x|345|322|drift|T-1038|`shots/yes-light-pair.png`|
 |yes-02|yes|Main nav width|490|587|drift|T-1038|`shots/yes-light-pair.png`|
 |yes-03|yes|Main nav gap|2px|normal|drift|T-1038|`shots/yes-light-pair.png`|
@@ -3659,7 +3648,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |yes-07|yes|Middle rail height|222|170|drift|T-1038|`shots/yes-light-pair.png`|
 |yes-08|yes|Utility group x|969|1019|drift|T-1038|`shots/yes-light-pair.png`|
 |yes-09|yes|Utility group width|228|178|drift|T-1038|`shots/yes-light-pair.png`|
-|yes-10|yes|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/yes-light-pair.png`|
+|yes-10|yes|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/yes-light-pair.png`|
 |yes-11|yes|Overview nav x|353|330|drift|T-1038|`shots/yes-light-pair.png`|
 |yes-12|yes|Overview nav line height|21.75px|18px|drift|T-1038|`shots/yes-light-pair.png`|
 |yes-13|yes|People nav x|445|422|drift|T-1038|`shots/yes-light-pair.png`|
@@ -3690,14 +3679,121 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |yes-38|yes|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/yes-light-pair.png`|
 |yes-39|yes|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/yes-dark-pair.png`|
 |yes-40|yes|Scrim alpha|32%|28%|drift|T-1037|`shots/yes-light-pair.png`|
-|yes-41|yes|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/yes-light-pair.png`|
-|yes-42|yes|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-43|yes|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-44|yes|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/yes-light-pair.png`|
-|yes-45|yes|Date|Calendar icon on left|Native date control|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-46|yes|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-47|yes|History|Uppercase caption|Title case|drift|T-1041|`shots/yes-light-pair.png`|
-|yes-48|yes|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-41|yes|Backdrop blur|3px|2px|drift|T-1037|`shots/yes-light-pair.png`|
+|yes-42|yes|Yes x|433|461|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-43|yes|Yes y|310|299|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-44|yes|Not yet x|622|717|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-45|yes|Not yet y|310|299|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-46|yes|Save answer x|879|841|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-47|yes|Save answer y|689|650|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-48|yes|Cancel x|800|746|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-49|yes|Cancel y|689|650|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-50|yes|Detail y|406|384|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-51|yes|Detail width|246|218|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-52|yes|Detail height|22|44|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-53|yes|Detail padding|1px 2px|0px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-54|yes|Reference y|487|468|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-55|yes|Reference width|504|476|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-56|yes|Reference height|22|44|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-57|yes|Reference padding|1px 2px|0px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-58|yes|Distance between choice centers|189px|256px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-59|yes|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-60|yes|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-61|yes|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/yes-light-pair.png`|
+|yes-62|yes|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-63|yes|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-64|yes|History|Uppercase caption|Title case|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-65|yes|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-66|yes|Choice width Yes|181px|248px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-67|yes|Choice width Not yet|181px|248px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-68|yes|Choice padding|12px|0px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-69|yes|Answer caption|All caps|Sentence case|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-70|yes|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-71|yes|Date format|Month name|Numeric date|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-72|yes|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-73|yes|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-74|yes|Cancel width|69px|85px|drift|T-1041|`shots/yes-light-pair.png`|
+|yes-75|yes|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/yes-light-pair.png`|
+|`historySelected`-01|`historySelected`|Main nav x|345|329|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-02|`historySelected`|Main nav width|490|587|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-03|`historySelected`|Main nav gap|2px|normal|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-04|`historySelected`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-05|`historySelected`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-06|`historySelected`|Middle rail y|325|345|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-07|`historySelected`|Middle rail height|222|170|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-08|`historySelected`|Utility group x|969|1034|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-09|`historySelected`|Utility group width|228|178|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-10|`historySelected`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-11|`historySelected`|Overview nav x|353|337|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-12|`historySelected`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-13|`historySelected`|People nav x|445|429|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-14|`historySelected`|People nav line height|21.75px|18px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-15|`historySelected`|Meetings nav x|520|504|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-16|`historySelected`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-17|`historySelected`|Tasks nav x|611|692|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-18|`historySelected`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-19|`historySelected`|Ministries nav x|677|758|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-20|`historySelected`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-21|`historySelected`|Wiki nav x|772|853|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-22|`historySelected`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-23|`historySelected`|Notifications nav x|1027|1042|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-24|`historySelected`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-25|`historySelected`|Launch nav y|387|355|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-26|`historySelected`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-27|`historySelected`|Documents nav y|491|459|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-28|`historySelected`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-29|`historySelected`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-30|`historySelected`|Page title width|690|1052|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-31|`historySelected`|Page title weight|500|400|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-32|`historySelected`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/historySelected-dark-pair.png`|
+|`historySelected`-33|`historySelected`|Subtitle width|690|760|drift|T-1038|`shots/historySelected-light-pair.png`|
+|`historySelected`-34|`historySelected`|Dialog x|403|440|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-35|`historySelected`|Dialog y|153|75|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-36|`historySelected`|Dialog width|620|560|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-37|`historySelected`|Dialog height|595|750|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-38|`historySelected`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-39|`historySelected`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-40|`historySelected`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/historySelected-dark-pair.png`|
+|`historySelected`-41|`historySelected`|Scrim alpha|32%|28%|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-42|`historySelected`|Backdrop blur|3px|2px|drift|T-1037|`shots/historySelected-light-pair.png`|
+|`historySelected`-43|`historySelected`|Yes x|433|468|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-44|`historySelected`|Yes y|310|194|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-45|`historySelected`|Not yet x|622|724|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-46|`historySelected`|Not yet y|310|194|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-47|`historySelected`|Save answer x|879|848|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-48|`historySelected`|Save answer y|689|755|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-49|`historySelected`|Cancel x|800|753|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-50|`historySelected`|Cancel y|689|755|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-51|`historySelected`|Detail x|733|740|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-52|`historySelected`|Detail y|406|279|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-53|`historySelected`|Detail width|246|218|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-54|`historySelected`|Detail height|22|44|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-55|`historySelected`|Detail padding|1px 2px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-56|`historySelected`|Reference x|475|482|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-57|`historySelected`|Reference y|487|363|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-58|`historySelected`|Reference width|504|476|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-59|`historySelected`|Reference height|22|44|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-60|`historySelected`|Reference padding|1px 2px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-61|`historySelected`|Distance between choice centers|189px|256px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-62|`historySelected`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-63|`historySelected`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-64|`historySelected`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/historySelected-light-pair.png`|
+|`historySelected`-65|`historySelected`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-66|`historySelected`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-67|`historySelected`|History|Uppercase caption|Title case|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-68|`historySelected`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-69|`historySelected`|Choice width Yes|181px|248px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-70|`historySelected`|Choice width Not yet|181px|248px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-71|`historySelected`|Choice padding|12px|0px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-72|`historySelected`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-73|`historySelected`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-74|`historySelected`|Date format|Month name|Numeric date|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-75|`historySelected`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-76|`historySelected`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-77|`historySelected`|Cancel width|69px|85px|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-78|`historySelected`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-79|`historySelected`|Current marker|Green|Ink|drift|T-1041|`shots/historySelected-light-pair.png`|
+|`historySelected`-80|`historySelected`|Past marker|No earlier entry in sample|Hollow marker for replaced record|drift|T-1041|`shots/historySelected-light-pair.png`|
 |renew-01|renew|Main nav x|345|322|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-02|renew|Main nav width|490|587|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-03|renew|Main nav gap|2px|normal|drift|T-1038|`shots/renew-light-pair.png`|
@@ -3707,7 +3803,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |renew-07|renew|Middle rail height|222|170|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-08|renew|Utility group x|969|1019|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-09|renew|Utility group width|228|178|drift|T-1038|`shots/renew-light-pair.png`|
-|renew-10|renew|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/renew-light-pair.png`|
+|renew-10|renew|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-11|renew|Overview nav x|353|330|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-12|renew|Overview nav line height|21.75px|18px|drift|T-1038|`shots/renew-light-pair.png`|
 |renew-13|renew|People nav x|445|422|drift|T-1038|`shots/renew-light-pair.png`|
@@ -3738,7 +3834,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |renew-38|renew|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/renew-light-pair.png`|
 |renew-39|renew|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/renew-dark-pair.png`|
 |renew-40|renew|Scrim alpha|32%|28%|drift|T-1037|`shots/renew-light-pair.png`|
-|renew-41|renew|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/renew-light-pair.png`|
+|renew-41|renew|Backdrop blur|3px|2px|drift|T-1037|`shots/renew-light-pair.png`|
 |renew-42|renew|Rows|Wide horizontal buttons|Compact segmented choices|drift|T-1041|`shots/renew-light-pair.png`|
 |renew-43|renew|Third response|Not sure per row|No third `signalValue`|not built yet|Deferred|`shots/renew-light-pair.png`|
 |renew-44|renew|Footer|Single horizontal row|Wrapped action group|drift|T-1041|`shots/renew-light-pair.png`|
@@ -3753,7 +3849,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |ni-09|ni|Utility rail height|170|118|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-10|ni|Utility group x|969|1027|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-11|ni|Utility group width|228|178|drift|T-1038|`shots/ni-light-pair.png`|
-|ni-12|ni|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/ni-light-pair.png`|
+|ni-12|ni|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-13|ni|Notifications nav x|1027|1035|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-14|ni|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/ni-light-pair.png`|
 |ni-15|ni|Send feedback nav y|700|752|drift|T-1038|`shots/ni-light-pair.png`|
@@ -3772,7 +3868,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |ni-28|ni|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/ni-light-pair.png`|
 |ni-29|ni|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/ni-light-pair.png`|
 |ni-30|ni|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/ni-light-pair.png`|
-|ni-31|ni|Plant total|First summary card|Only subtitle, oversight.`listPlants` plants.length|drift|T-1041|`shots/ni-light-pair.png`|
+|ni-31|ni|Plant total|First summary card|Only subtitle, oversight.`listPlants` plants.length|wiring-only|T-1041|`shots/ni-light-pair.png`|
 |ni-32|ni|Territory count|States on first card|Absent, distinct `plantDirectoryRow`.`stateProvince`|wiring-only|T-1041|`shots/ni-light-pair.png`|
 |ni-33|ni|Launching total|12-month tile|Absent, `listPlants` path.date on launch_sunday rows|wiring-only|T-1041|`shots/ni-light-pair.png`|
 |ni-34|ni|Next launch|Earliest date and plant|Absent, `listPlants` name and path|wiring-only|T-1041|`shots/ni-light-pair.png`|
@@ -3782,7 +3878,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |ni-38|ni|Sorting|Launch date|Name|drift|T-1041|`shots/ni-light-pair.png`|
 |ni-39|ni|Search|260×40 field|No filter, `listPlants` name and city|wiring-only|T-1041|`shots/ni-light-pair.png`|
 |ni-40|ni|Area chips|Named areas and counts|No area selector, `listPlants` city and region|wiring-only|T-1041|`shots/ni-light-pair.png`|
-|ni-41|ni|Core group count|Count per directory row|`plantDirectoryRow` omits stage counts|not built yet|Deferred|`shots/ni-light-pair.png`|
+|ni-41|ni|Core group count|Count or Not shared per plant|Column absent. oversight.`getPlant` → sections.people.counts.`byStage`.core_group when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/ni-light-pair.png`|
 |ni-42|ni|Launch column|Launch|Launch or milestone|drift|T-1041|`shots/ni-light-pair.png`|
 |ni-43|ni|Findings|Shared concern count|Health badge|drift|T-1041|`shots/ni-light-pair.png`|
 |ni-44|ni|Link provenance|Not a table column|Extra Linked column|drift|T-1041|`shots/ni-light-pair.png`|
@@ -3798,7 +3894,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |net-09|net|Utility rail height|170|118|drift|T-1038|`shots/net-light-pair.png`|
 |net-10|net|Utility group x|969|1027|drift|T-1038|`shots/net-light-pair.png`|
 |net-11|net|Utility group width|228|178|drift|T-1038|`shots/net-light-pair.png`|
-|net-12|net|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/net-light-pair.png`|
+|net-12|net|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/net-light-pair.png`|
 |net-13|net|Notifications nav x|1027|1035|drift|T-1038|`shots/net-light-pair.png`|
 |net-14|net|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/net-light-pair.png`|
 |net-15|net|Send feedback nav y|700|752|drift|T-1038|`shots/net-light-pair.png`|
@@ -3817,7 +3913,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |net-28|net|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/net-light-pair.png`|
 |net-29|net|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/net-light-pair.png`|
 |net-30|net|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/net-light-pair.png`|
-|net-31|net|Plant total|First summary card|Only subtitle, oversight.`listPlants` plants.length|drift|T-1041|`shots/net-light-pair.png`|
+|net-31|net|Plant total|First summary card|Only subtitle, oversight.`listPlants` plants.length|wiring-only|T-1041|`shots/net-light-pair.png`|
 |net-32|net|Territory count|States on first card|Absent, distinct `plantDirectoryRow`.`stateProvince`|wiring-only|T-1041|`shots/net-light-pair.png`|
 |net-33|net|Launching total|12-month tile|Absent, `listPlants` path.date on launch_sunday rows|wiring-only|T-1041|`shots/net-light-pair.png`|
 |net-34|net|Next launch|Earliest date and plant|Absent, `listPlants` name and path|wiring-only|T-1041|`shots/net-light-pair.png`|
@@ -3827,7 +3923,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |net-38|net|Sorting|Launch date|Name|drift|T-1041|`shots/net-light-pair.png`|
 |net-39|net|Search|260×40 field|No filter, `listPlants` name and city|wiring-only|T-1041|`shots/net-light-pair.png`|
 |net-40|net|Area chips|Named areas and counts|No area selector, `listPlants` city and region|wiring-only|T-1041|`shots/net-light-pair.png`|
-|net-41|net|Core group count|Count per directory row|`plantDirectoryRow` omits stage counts|not built yet|Deferred|`shots/net-light-pair.png`|
+|net-41|net|Core group count|Count or Not shared per plant|Column absent. oversight.`getPlant` → sections.people.counts.`byStage`.core_group when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/net-light-pair.png`|
 |net-42|net|Launch column|Launch|Launch or milestone|drift|T-1041|`shots/net-light-pair.png`|
 |net-43|net|Findings|Shared concern count|Health badge|drift|T-1041|`shots/net-light-pair.png`|
 |net-44|net|Link provenance|Not a table column|Extra Linked column|drift|T-1041|`shots/net-light-pair.png`|
@@ -3843,7 +3939,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |hill-09|hill|Utility rail height|170|118|drift|T-1038|`shots/hill-light-pair.png`|
 |hill-10|hill|Utility group x|969|1024|drift|T-1038|`shots/hill-light-pair.png`|
 |hill-11|hill|Utility group width|228|178|drift|T-1038|`shots/hill-light-pair.png`|
-|hill-12|hill|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/hill-light-pair.png`|
+|hill-12|hill|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/hill-light-pair.png`|
 |hill-13|hill|Notifications nav x|1027|1032|drift|T-1038|`shots/hill-light-pair.png`|
 |hill-14|hill|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/hill-light-pair.png`|
 |hill-15|hill|Send feedback nav y|700|752|drift|T-1038|`shots/hill-light-pair.png`|
@@ -3862,7 +3958,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |hill-28|hill|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/hill-light-pair.png`|
 |hill-29|hill|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/hill-light-pair.png`|
 |hill-30|hill|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/hill-light-pair.png`|
-|hill-31|hill|Plant total|First summary card|Only subtitle, oversight.`listPlants` plants.length|drift|T-1041|`shots/hill-light-pair.png`|
+|hill-31|hill|Plant total|First summary card|Only subtitle, oversight.`listPlants` plants.length|wiring-only|T-1041|`shots/hill-light-pair.png`|
 |hill-32|hill|Territory count|States on first card|Absent, distinct `plantDirectoryRow`.`stateProvince`|wiring-only|T-1041|`shots/hill-light-pair.png`|
 |hill-33|hill|Launching total|12-month tile|Absent, `listPlants` path.date on launch_sunday rows|wiring-only|T-1041|`shots/hill-light-pair.png`|
 |hill-34|hill|Next launch|Earliest date and plant|Absent, `listPlants` name and path|wiring-only|T-1041|`shots/hill-light-pair.png`|
@@ -3872,7 +3968,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |hill-38|hill|Sorting|Launch date|Name|drift|T-1041|`shots/hill-light-pair.png`|
 |hill-39|hill|Search|260×40 field|No filter, `listPlants` name and city|wiring-only|T-1041|`shots/hill-light-pair.png`|
 |hill-40|hill|Area chips|Named areas and counts|No area selector, `listPlants` city and region|wiring-only|T-1041|`shots/hill-light-pair.png`|
-|hill-41|hill|Core group count|Count per directory row|`plantDirectoryRow` omits stage counts|not built yet|Deferred|`shots/hill-light-pair.png`|
+|hill-41|hill|Core group count|Count or Not shared per plant|Column absent. oversight.`getPlant` → sections.people.counts.`byStage`.core_group when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/hill-light-pair.png`|
 |hill-42|hill|Launch column|Launch|Launch or milestone|drift|T-1041|`shots/hill-light-pair.png`|
 |hill-43|hill|Findings|Shared concern count|Health badge|drift|T-1041|`shots/hill-light-pair.png`|
 |hill-44|hill|Link provenance|Not a table column|Extra Linked column|drift|T-1041|`shots/hill-light-pair.png`|
@@ -3886,7 +3982,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |send-07|send|Middle rail height|222|170|drift|T-1038|`shots/send-light-pair.png`|
 |send-08|send|Utility rail y|690|742|drift|T-1038|`shots/send-light-pair.png`|
 |send-09|send|Utility rail height|170|118|drift|T-1038|`shots/send-light-pair.png`|
-|send-10|send|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/send-light-pair.png`|
+|send-10|send|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/send-light-pair.png`|
 |send-11|send|Notifications nav x|1027|31|drift|T-1038|`shots/send-light-pair.png`|
 |send-12|send|Notifications nav y|30|478|drift|T-1038|`shots/send-light-pair.png`|
 |send-13|send|Notifications nav width|44|46|drift|T-1038|`shots/send-light-pair.png`|
@@ -3907,7 +4003,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |send-28|send|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/send-light-pair.png`|
 |send-29|send|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/send-light-pair.png`|
 |send-30|send|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/send-light-pair.png`|
-|send-31|send|Plant total|First summary card|Only subtitle, oversight.`listPlants` plants.length|drift|T-1041|`shots/send-light-pair.png`|
+|send-31|send|Plant total|First summary card|Only subtitle, oversight.`listPlants` plants.length|wiring-only|T-1041|`shots/send-light-pair.png`|
 |send-32|send|Territory count|States on first card|Absent, distinct `plantDirectoryRow`.`stateProvince`|wiring-only|T-1041|`shots/send-light-pair.png`|
 |send-33|send|Launching total|12-month tile|Absent, `listPlants` path.date on launch_sunday rows|wiring-only|T-1041|`shots/send-light-pair.png`|
 |send-34|send|Next launch|Earliest date and plant|Absent, `listPlants` name and path|wiring-only|T-1041|`shots/send-light-pair.png`|
@@ -3917,7 +4013,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |send-38|send|Sorting|Launch date|Name|drift|T-1041|`shots/send-light-pair.png`|
 |send-39|send|Search|260×40 field|No filter, `listPlants` name and city|wiring-only|T-1041|`shots/send-light-pair.png`|
 |send-40|send|Area chips|Named areas and counts|No area selector, `listPlants` city and region|wiring-only|T-1041|`shots/send-light-pair.png`|
-|send-41|send|Core group count|Count per directory row|`plantDirectoryRow` omits stage counts|not built yet|Deferred|`shots/send-light-pair.png`|
+|send-41|send|Core group count|Count or Not shared per plant|Column absent. oversight.`getPlant` → sections.people.counts.`byStage`.core_group when shared. No bulk field in `listPlants`|wiring-only|T-1041|`shots/send-light-pair.png`|
 |send-42|send|Launch column|Launch|Launch or milestone|drift|T-1041|`shots/send-light-pair.png`|
 |send-43|send|Findings|Shared concern count|Health badge|drift|T-1041|`shots/send-light-pair.png`|
 |send-44|send|Link provenance|Not a table column|Extra Linked column|drift|T-1041|`shots/send-light-pair.png`|
@@ -3933,7 +4029,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |plant-09|plant|Utility rail height|170|118|drift|T-1038|`shots/plant-light-pair.png`|
 |plant-10|plant|Utility group x|969|1027|drift|T-1038|`shots/plant-light-pair.png`|
 |plant-11|plant|Utility group width|228|178|drift|T-1038|`shots/plant-light-pair.png`|
-|plant-12|plant|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/plant-light-pair.png`|
+|plant-12|plant|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/plant-light-pair.png`|
 |plant-13|plant|Notifications nav x|1027|1035|drift|T-1038|`shots/plant-light-pair.png`|
 |plant-14|plant|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/plant-light-pair.png`|
 |plant-15|plant|Send feedback nav y|700|752|drift|T-1038|`shots/plant-light-pair.png`|
@@ -3971,7 +4067,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`senderPlant`-07|`senderPlant`|Middle rail height|222|170|drift|T-1038|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-08|`senderPlant`|Utility rail y|690|742|drift|T-1038|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-09|`senderPlant`|Utility rail height|170|118|drift|T-1038|`shots/senderPlant-light-pair.png`|
-|`senderPlant`-10|`senderPlant`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/senderPlant-light-pair.png`|
+|`senderPlant`-10|`senderPlant`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-11|`senderPlant`|Notifications nav x|1027|31|drift|T-1038|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-12|`senderPlant`|Notifications nav y|30|478|drift|T-1038|`shots/senderPlant-light-pair.png`|
 |`senderPlant`-13|`senderPlant`|Notifications nav width|44|46|drift|T-1038|`shots/senderPlant-light-pair.png`|
@@ -4014,7 +4110,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantIndirect`-09|`plantIndirect`|Utility rail height|170|118|drift|T-1038|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-10|`plantIndirect`|Utility group x|969|1024|drift|T-1038|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-11|`plantIndirect`|Utility group width|228|178|drift|T-1038|`shots/plantIndirect-light-pair.png`|
-|`plantIndirect`-12|`plantIndirect`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/plantIndirect-light-pair.png`|
+|`plantIndirect`-12|`plantIndirect`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-13|`plantIndirect`|Notifications nav x|1027|1032|drift|T-1038|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-14|`plantIndirect`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-15|`plantIndirect`|Send feedback nav y|700|752|drift|T-1038|`shots/plantIndirect-light-pair.png`|
@@ -4043,411 +4139,299 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantIndirect`-38|`plantIndirect`|People metric|Committed adults|Total people|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-39|`plantIndirect`|Stage key|Single line and growth annotation|Multirow stage legend|drift|T-1041|`shots/plantIndirect-light-pair.png`|
 |`plantIndirect`-40|`plantIndirect`|Team status|Green shared tag|Compact status with dot|drift|T-1041|`shots/plantIndirect-light-pair.png`|
-|active-01|active|Main nav x|345|442|drift|T-1038|`shots/active-light-pair.png`|
-|active-02|active|Main nav width|490|353|drift|T-1038|`shots/active-light-pair.png`|
-|active-03|active|Main nav gap|2px|normal|drift|T-1038|`shots/active-light-pair.png`|
-|active-04|active|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/active-light-pair.png`|
-|active-05|active|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/active-light-pair.png`|
-|active-06|active|Middle rail y|325|364|drift|T-1038|`shots/active-light-pair.png`|
-|active-07|active|Middle rail height|222|170|drift|T-1038|`shots/active-light-pair.png`|
-|active-08|active|Utility rail y|690|742|drift|T-1038|`shots/active-light-pair.png`|
-|active-09|active|Utility rail height|170|118|drift|T-1038|`shots/active-light-pair.png`|
-|active-10|active|Utility group x|969|1027|drift|T-1038|`shots/active-light-pair.png`|
-|active-11|active|Utility group width|228|178|drift|T-1038|`shots/active-light-pair.png`|
-|active-12|active|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/active-light-pair.png`|
-|active-13|active|Notifications nav x|1027|1035|drift|T-1038|`shots/active-light-pair.png`|
-|active-14|active|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/active-light-pair.png`|
-|active-15|active|Send feedback nav y|700|752|drift|T-1038|`shots/active-light-pair.png`|
-|active-16|active|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/active-light-pair.png`|
-|active-17|active|Page title width|457|1293|drift|T-1037|`shots/active-light-pair.png`|
-|active-18|active|Page title height|55|42|drift|T-1037|`shots/active-light-pair.png`|
-|active-19|active|Page title size|52px|40px|drift|T-1037|`shots/active-light-pair.png`|
-|active-20|active|Page title weight|500|400|drift|T-1037|`shots/active-light-pair.png`|
-|active-21|active|Page title line height|54.6px|42px|drift|T-1037|`shots/active-light-pair.png`|
-|active-22|active|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/active-light-pair.png`|
-|active-23|active|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/active-dark-pair.png`|
-|active-24|active|Subtitle y|171|158|drift|T-1038|`shots/active-light-pair.png`|
-|active-25|active|Subtitle width|800|760|drift|T-1038|`shots/active-light-pair.png`|
-|active-26|active|Subtitle height|22|44|drift|T-1038|`shots/active-light-pair.png`|
-|active-27|active|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/active-light-pair.png`|
-|active-28|active|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/active-light-pair.png`|
-|active-29|active|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/active-light-pair.png`|
-|active-30|active|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/active-light-pair.png`|
-|active-31|active|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/active-light-pair.png`|
-|active-32|active|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/active-light-pair.png`|
-|active-33|active|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/active-light-pair.png`|
-|active-34|active|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/active-light-pair.png`|
-|active-35|active|Run selection|Absent|History or no-run label|drift|T-1041|`shots/active-light-pair.png`|
-|active-36|active|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/active-light-pair.png`|
-|active-37|active|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/active-light-pair.png`|
-|active-38|active|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/active-light-pair.png`|
-|active-39|active|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/active-light-pair.png`|
-|active-40|active|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/active-light-pair.png`|
-|active-41|active|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/active-light-pair.png`|
-|active-42|active|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/active-light-pair.png`|
-|active-43|active|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/active-light-pair.png`|
-|active-44|active|Country|Named state and metro choices|Country grouping available|drift|T-1041|`shots/active-light-pair.png`|
-|active-45|active|Sharing|Coverage in evidence panel|Inline in group heading|drift|T-1041|`shots/active-light-pair.png`|
-|active-46|active|Threshold|Lens-specific sample|Group minimum message|drift|T-1041|`shots/active-light-pair.png`|
-|`niRun`-01|`niRun`|Main nav x|345|442|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-02|`niRun`|Main nav width|490|353|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-03|`niRun`|Main nav gap|2px|normal|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-04|`niRun`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-05|`niRun`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-06|`niRun`|Middle rail y|325|364|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-07|`niRun`|Middle rail height|222|170|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-08|`niRun`|Utility rail y|690|742|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-09|`niRun`|Utility rail height|170|118|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-10|`niRun`|Utility group x|969|1027|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-11|`niRun`|Utility group width|228|178|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-12|`niRun`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-13|`niRun`|Notifications nav x|1027|1035|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-14|`niRun`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-15|`niRun`|Send feedback nav y|700|752|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-16|`niRun`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-17|`niRun`|Page title width|457|1293|drift|T-1037|`shots/niRun-light-pair.png`|
-|`niRun`-18|`niRun`|Page title height|55|42|drift|T-1037|`shots/niRun-light-pair.png`|
-|`niRun`-19|`niRun`|Page title size|52px|40px|drift|T-1037|`shots/niRun-light-pair.png`|
-|`niRun`-20|`niRun`|Page title weight|500|400|drift|T-1037|`shots/niRun-light-pair.png`|
-|`niRun`-21|`niRun`|Page title line height|54.6px|42px|drift|T-1037|`shots/niRun-light-pair.png`|
-|`niRun`-22|`niRun`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/niRun-light-pair.png`|
-|`niRun`-23|`niRun`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/niRun-dark-pair.png`|
-|`niRun`-24|`niRun`|Subtitle y|171|158|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-25|`niRun`|Subtitle width|800|760|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-26|`niRun`|Subtitle height|22|44|drift|T-1038|`shots/niRun-light-pair.png`|
-|`niRun`-27|`niRun`|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-28|`niRun`|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-29|`niRun`|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/niRun-light-pair.png`|
-|`niRun`-30|`niRun`|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-31|`niRun`|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-32|`niRun`|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-33|`niRun`|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-34|`niRun`|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-35|`niRun`|Run selection|Absent|History or no-run label|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-36|`niRun`|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-37|`niRun`|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-38|`niRun`|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-39|`niRun`|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-40|`niRun`|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-41|`niRun`|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/niRun-light-pair.png`|
-|`niRun`-42|`niRun`|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-43|`niRun`|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-44|`niRun`|Country|Named state and metro choices|Country grouping available|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-45|`niRun`|Sharing|Coverage in evidence panel|Inline in group heading|drift|T-1041|`shots/niRun-light-pair.png`|
-|`niRun`-46|`niRun`|Threshold|Lens-specific sample|Group minimum message|drift|T-1041|`shots/niRun-light-pair.png`|
-|`emptyAssess`-01|`emptyAssess`|Main nav x|345|441|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-02|`emptyAssess`|Main nav width|490|353|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-03|`emptyAssess`|Main nav gap|2px|normal|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-04|`emptyAssess`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-05|`emptyAssess`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-06|`emptyAssess`|Middle rail y|325|364|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-07|`emptyAssess`|Middle rail height|222|170|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-08|`emptyAssess`|Utility rail y|690|742|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-09|`emptyAssess`|Utility rail height|170|118|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-10|`emptyAssess`|Utility group x|969|1024|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-11|`emptyAssess`|Utility group width|228|178|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-12|`emptyAssess`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-13|`emptyAssess`|Notifications nav x|1027|1032|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-14|`emptyAssess`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-15|`emptyAssess`|Send feedback nav y|700|752|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-16|`emptyAssess`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-17|`emptyAssess`|Page title width|457|1293|drift|T-1037|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-18|`emptyAssess`|Page title height|55|42|drift|T-1037|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-19|`emptyAssess`|Page title size|52px|40px|drift|T-1037|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-20|`emptyAssess`|Page title weight|500|400|drift|T-1037|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-21|`emptyAssess`|Page title line height|54.6px|42px|drift|T-1037|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-22|`emptyAssess`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-23|`emptyAssess`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/emptyAssess-dark-pair.png`|
-|`emptyAssess`-24|`emptyAssess`|Subtitle y|171|158|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-25|`emptyAssess`|Subtitle width|800|760|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-26|`emptyAssess`|Subtitle height|22|44|drift|T-1038|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-27|`emptyAssess`|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-28|`emptyAssess`|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-29|`emptyAssess`|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-30|`emptyAssess`|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-31|`emptyAssess`|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-32|`emptyAssess`|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-33|`emptyAssess`|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-34|`emptyAssess`|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-35|`emptyAssess`|Run selection|Absent|History or no-run label|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-36|`emptyAssess`|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-37|`emptyAssess`|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-38|`emptyAssess`|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-39|`emptyAssess`|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-40|`emptyAssess`|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-41|`emptyAssess`|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-42|`emptyAssess`|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|`emptyAssess`-43|`emptyAssess`|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/emptyAssess-light-pair.png`|
-|nintel-01|nintel|Main nav x|345|442|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-02|nintel|Main nav width|490|353|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-03|nintel|Main nav gap|2px|normal|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-04|nintel|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-05|nintel|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-06|nintel|Middle rail y|325|364|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-07|nintel|Middle rail height|222|170|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-08|nintel|Utility rail y|690|742|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-09|nintel|Utility rail height|170|118|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-10|nintel|Utility group x|969|1027|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-11|nintel|Utility group width|228|178|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-12|nintel|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-13|nintel|Notifications nav x|1027|1035|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-14|nintel|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-15|nintel|Send feedback nav y|700|752|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-16|nintel|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-17|nintel|Page title width|457|1293|drift|T-1037|`shots/nintel-light-pair.png`|
-|nintel-18|nintel|Page title height|55|42|drift|T-1037|`shots/nintel-light-pair.png`|
-|nintel-19|nintel|Page title size|52px|40px|drift|T-1037|`shots/nintel-light-pair.png`|
-|nintel-20|nintel|Page title weight|500|400|drift|T-1037|`shots/nintel-light-pair.png`|
-|nintel-21|nintel|Page title line height|54.6px|42px|drift|T-1037|`shots/nintel-light-pair.png`|
-|nintel-22|nintel|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/nintel-light-pair.png`|
-|nintel-23|nintel|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/nintel-dark-pair.png`|
-|nintel-24|nintel|Subtitle y|171|158|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-25|nintel|Subtitle width|800|760|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-26|nintel|Subtitle height|22|44|drift|T-1038|`shots/nintel-light-pair.png`|
-|nintel-27|nintel|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-28|nintel|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-29|nintel|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/nintel-light-pair.png`|
-|nintel-30|nintel|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-31|nintel|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-32|nintel|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-33|nintel|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-34|nintel|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-35|nintel|Run selection|Absent|History or no-run label|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-36|nintel|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-37|nintel|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-38|nintel|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-39|nintel|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-40|nintel|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-41|nintel|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/nintel-light-pair.png`|
-|nintel-42|nintel|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/nintel-light-pair.png`|
-|nintel-43|nintel|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/nintel-light-pair.png`|
-|portfolio-01|portfolio|Main nav x|345|442|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-02|portfolio|Main nav width|490|353|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-03|portfolio|Main nav gap|2px|normal|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-04|portfolio|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-05|portfolio|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-06|portfolio|Middle rail y|325|364|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-07|portfolio|Middle rail height|222|170|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-08|portfolio|Utility rail y|690|742|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-09|portfolio|Utility rail height|170|118|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-10|portfolio|Utility group x|969|1027|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-11|portfolio|Utility group width|228|178|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-12|portfolio|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-13|portfolio|Notifications nav x|1027|1035|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-14|portfolio|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-15|portfolio|Send feedback nav y|700|752|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-16|portfolio|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-17|portfolio|Page title width|457|1293|drift|T-1037|`shots/portfolio-light-pair.png`|
-|portfolio-18|portfolio|Page title height|55|42|drift|T-1037|`shots/portfolio-light-pair.png`|
-|portfolio-19|portfolio|Page title size|52px|40px|drift|T-1037|`shots/portfolio-light-pair.png`|
-|portfolio-20|portfolio|Page title weight|500|400|drift|T-1037|`shots/portfolio-light-pair.png`|
-|portfolio-21|portfolio|Page title line height|54.6px|42px|drift|T-1037|`shots/portfolio-light-pair.png`|
-|portfolio-22|portfolio|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/portfolio-light-pair.png`|
-|portfolio-23|portfolio|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/portfolio-dark-pair.png`|
-|portfolio-24|portfolio|Subtitle y|171|158|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-25|portfolio|Subtitle width|800|760|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-26|portfolio|Subtitle height|22|44|drift|T-1038|`shots/portfolio-light-pair.png`|
-|portfolio-27|portfolio|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-28|portfolio|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-29|portfolio|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/portfolio-light-pair.png`|
-|portfolio-30|portfolio|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-31|portfolio|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-32|portfolio|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-33|portfolio|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-34|portfolio|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-35|portfolio|Run selection|Absent|History or no-run label|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-36|portfolio|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-37|portfolio|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-38|portfolio|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-39|portfolio|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-40|portfolio|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-41|portfolio|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/portfolio-light-pair.png`|
-|portfolio-42|portfolio|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-43|portfolio|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-44|portfolio|Country|Named state and metro choices|Country grouping available|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-45|portfolio|Sharing|Coverage in evidence panel|Inline in group heading|drift|T-1041|`shots/portfolio-light-pair.png`|
-|portfolio-46|portfolio|Threshold|Lens-specific sample|Group minimum message|drift|T-1041|`shots/portfolio-light-pair.png`|
-|region-01|region|Main nav x|345|442|drift|T-1038|`shots/region-light-pair.png`|
-|region-02|region|Main nav width|490|353|drift|T-1038|`shots/region-light-pair.png`|
-|region-03|region|Main nav gap|2px|normal|drift|T-1038|`shots/region-light-pair.png`|
-|region-04|region|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/region-light-pair.png`|
-|region-05|region|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/region-light-pair.png`|
-|region-06|region|Middle rail y|325|364|drift|T-1038|`shots/region-light-pair.png`|
-|region-07|region|Middle rail height|222|170|drift|T-1038|`shots/region-light-pair.png`|
-|region-08|region|Utility rail y|690|742|drift|T-1038|`shots/region-light-pair.png`|
-|region-09|region|Utility rail height|170|118|drift|T-1038|`shots/region-light-pair.png`|
-|region-10|region|Utility group x|969|1027|drift|T-1038|`shots/region-light-pair.png`|
-|region-11|region|Utility group width|228|178|drift|T-1038|`shots/region-light-pair.png`|
-|region-12|region|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/region-light-pair.png`|
-|region-13|region|Notifications nav x|1027|1035|drift|T-1038|`shots/region-light-pair.png`|
-|region-14|region|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/region-light-pair.png`|
-|region-15|region|Send feedback nav y|700|752|drift|T-1038|`shots/region-light-pair.png`|
-|region-16|region|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/region-light-pair.png`|
-|region-17|region|Page title width|457|1293|drift|T-1037|`shots/region-light-pair.png`|
-|region-18|region|Page title height|55|42|drift|T-1037|`shots/region-light-pair.png`|
-|region-19|region|Page title size|52px|40px|drift|T-1037|`shots/region-light-pair.png`|
-|region-20|region|Page title weight|500|400|drift|T-1037|`shots/region-light-pair.png`|
-|region-21|region|Page title line height|54.6px|42px|drift|T-1037|`shots/region-light-pair.png`|
-|region-22|region|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/region-light-pair.png`|
-|region-23|region|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/region-dark-pair.png`|
-|region-24|region|Subtitle y|171|158|drift|T-1038|`shots/region-light-pair.png`|
-|region-25|region|Subtitle width|800|760|drift|T-1038|`shots/region-light-pair.png`|
-|region-26|region|Subtitle height|22|44|drift|T-1038|`shots/region-light-pair.png`|
-|region-27|region|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/region-light-pair.png`|
-|region-28|region|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/region-light-pair.png`|
-|region-29|region|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/region-light-pair.png`|
-|region-30|region|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/region-light-pair.png`|
-|region-31|region|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/region-light-pair.png`|
-|region-32|region|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/region-light-pair.png`|
-|region-33|region|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/region-light-pair.png`|
-|region-34|region|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/region-light-pair.png`|
-|region-35|region|Run selection|Absent|History or no-run label|drift|T-1041|`shots/region-light-pair.png`|
-|region-36|region|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/region-light-pair.png`|
-|region-37|region|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/region-light-pair.png`|
-|region-38|region|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/region-light-pair.png`|
-|region-39|region|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/region-light-pair.png`|
-|region-40|region|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/region-light-pair.png`|
-|region-41|region|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/region-light-pair.png`|
-|region-42|region|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/region-light-pair.png`|
-|region-43|region|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/region-light-pair.png`|
-|region-44|region|Country|Named state and metro choices|Country grouping available|drift|T-1041|`shots/region-light-pair.png`|
-|region-45|region|Sharing|Coverage in evidence panel|Inline in group heading|drift|T-1041|`shots/region-light-pair.png`|
-|region-46|region|Threshold|Lens-specific sample|Group minimum message|drift|T-1041|`shots/region-light-pair.png`|
-|state-01|state|Main nav x|345|442|drift|T-1038|`shots/state-light-pair.png`|
-|state-02|state|Main nav width|490|353|drift|T-1038|`shots/state-light-pair.png`|
-|state-03|state|Main nav gap|2px|normal|drift|T-1038|`shots/state-light-pair.png`|
-|state-04|state|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/state-light-pair.png`|
-|state-05|state|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/state-light-pair.png`|
-|state-06|state|Middle rail y|325|364|drift|T-1038|`shots/state-light-pair.png`|
-|state-07|state|Middle rail height|222|170|drift|T-1038|`shots/state-light-pair.png`|
-|state-08|state|Utility rail y|690|742|drift|T-1038|`shots/state-light-pair.png`|
-|state-09|state|Utility rail height|170|118|drift|T-1038|`shots/state-light-pair.png`|
-|state-10|state|Utility group x|969|1027|drift|T-1038|`shots/state-light-pair.png`|
-|state-11|state|Utility group width|228|178|drift|T-1038|`shots/state-light-pair.png`|
-|state-12|state|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/state-light-pair.png`|
-|state-13|state|Notifications nav x|1027|1035|drift|T-1038|`shots/state-light-pair.png`|
-|state-14|state|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/state-light-pair.png`|
-|state-15|state|Send feedback nav y|700|752|drift|T-1038|`shots/state-light-pair.png`|
-|state-16|state|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/state-light-pair.png`|
-|state-17|state|Page title width|457|1293|drift|T-1037|`shots/state-light-pair.png`|
-|state-18|state|Page title height|55|42|drift|T-1037|`shots/state-light-pair.png`|
-|state-19|state|Page title size|52px|40px|drift|T-1037|`shots/state-light-pair.png`|
-|state-20|state|Page title weight|500|400|drift|T-1037|`shots/state-light-pair.png`|
-|state-21|state|Page title line height|54.6px|42px|drift|T-1037|`shots/state-light-pair.png`|
-|state-22|state|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/state-light-pair.png`|
-|state-23|state|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/state-dark-pair.png`|
-|state-24|state|Subtitle y|171|158|drift|T-1038|`shots/state-light-pair.png`|
-|state-25|state|Subtitle width|800|760|drift|T-1038|`shots/state-light-pair.png`|
-|state-26|state|Subtitle height|22|44|drift|T-1038|`shots/state-light-pair.png`|
-|state-27|state|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/state-light-pair.png`|
-|state-28|state|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/state-light-pair.png`|
-|state-29|state|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/state-light-pair.png`|
-|state-30|state|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/state-light-pair.png`|
-|state-31|state|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/state-light-pair.png`|
-|state-32|state|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/state-light-pair.png`|
-|state-33|state|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/state-light-pair.png`|
-|state-34|state|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/state-light-pair.png`|
-|state-35|state|Run selection|Absent|History or no-run label|drift|T-1041|`shots/state-light-pair.png`|
-|state-36|state|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/state-light-pair.png`|
-|state-37|state|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/state-light-pair.png`|
-|state-38|state|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/state-light-pair.png`|
-|state-39|state|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/state-light-pair.png`|
-|state-40|state|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/state-light-pair.png`|
-|state-41|state|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/state-light-pair.png`|
-|state-42|state|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/state-light-pair.png`|
-|state-43|state|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/state-light-pair.png`|
-|state-44|state|Country|Named state and metro choices|Country grouping available|drift|T-1041|`shots/state-light-pair.png`|
-|state-45|state|Sharing|Coverage in evidence panel|Inline in group heading|drift|T-1041|`shots/state-light-pair.png`|
-|state-46|state|Threshold|Lens-specific sample|Group minimum message|drift|T-1041|`shots/state-light-pair.png`|
-|country-01|country|Main nav x|345|442|drift|T-1038|`shots/country-light-pair.png`|
-|country-02|country|Main nav width|490|353|drift|T-1038|`shots/country-light-pair.png`|
-|country-03|country|Main nav gap|2px|normal|drift|T-1038|`shots/country-light-pair.png`|
-|country-04|country|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/country-light-pair.png`|
-|country-05|country|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/country-light-pair.png`|
-|country-06|country|Middle rail y|325|364|drift|T-1038|`shots/country-light-pair.png`|
-|country-07|country|Middle rail height|222|170|drift|T-1038|`shots/country-light-pair.png`|
-|country-08|country|Utility rail y|690|742|drift|T-1038|`shots/country-light-pair.png`|
-|country-09|country|Utility rail height|170|118|drift|T-1038|`shots/country-light-pair.png`|
-|country-10|country|Utility group x|969|1027|drift|T-1038|`shots/country-light-pair.png`|
-|country-11|country|Utility group width|228|178|drift|T-1038|`shots/country-light-pair.png`|
-|country-12|country|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/country-light-pair.png`|
-|country-13|country|Notifications nav x|1027|1035|drift|T-1038|`shots/country-light-pair.png`|
-|country-14|country|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/country-light-pair.png`|
-|country-15|country|Send feedback nav y|700|752|drift|T-1038|`shots/country-light-pair.png`|
-|country-16|country|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/country-light-pair.png`|
-|country-17|country|Page title width|457|1293|drift|T-1037|`shots/country-light-pair.png`|
-|country-18|country|Page title height|55|42|drift|T-1037|`shots/country-light-pair.png`|
-|country-19|country|Page title size|52px|40px|drift|T-1037|`shots/country-light-pair.png`|
-|country-20|country|Page title weight|500|400|drift|T-1037|`shots/country-light-pair.png`|
-|country-21|country|Page title line height|54.6px|42px|drift|T-1037|`shots/country-light-pair.png`|
-|country-22|country|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/country-light-pair.png`|
-|country-23|country|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/country-dark-pair.png`|
-|country-24|country|Subtitle y|171|158|drift|T-1038|`shots/country-light-pair.png`|
-|country-25|country|Subtitle width|800|760|drift|T-1038|`shots/country-light-pair.png`|
-|country-26|country|Subtitle height|22|44|drift|T-1038|`shots/country-light-pair.png`|
-|country-27|country|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/country-light-pair.png`|
-|country-28|country|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/country-light-pair.png`|
-|country-29|country|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/country-light-pair.png`|
-|country-30|country|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/country-light-pair.png`|
-|country-31|country|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/country-light-pair.png`|
-|country-32|country|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/country-light-pair.png`|
-|country-33|country|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/country-light-pair.png`|
-|country-34|country|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/country-light-pair.png`|
-|country-35|country|Run selection|Absent|History or no-run label|drift|T-1041|`shots/country-light-pair.png`|
-|country-36|country|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/country-light-pair.png`|
-|country-37|country|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/country-light-pair.png`|
-|country-38|country|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/country-light-pair.png`|
-|country-39|country|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/country-light-pair.png`|
-|country-40|country|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/country-light-pair.png`|
-|country-41|country|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/country-light-pair.png`|
-|country-42|country|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/country-light-pair.png`|
-|country-43|country|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/country-light-pair.png`|
-|country-44|country|Country|Named state and metro choices|Country grouping available|drift|T-1041|`shots/country-light-pair.png`|
-|country-45|country|Sharing|Coverage in evidence panel|Inline in group heading|drift|T-1041|`shots/country-light-pair.png`|
-|country-46|country|Threshold|Lens-specific sample|Group minimum message|drift|T-1041|`shots/country-light-pair.png`|
-|scope-01|scope|Main nav x|345|432|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-02|scope|Main nav width|490|353|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-03|scope|Main nav gap|2px|normal|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-04|scope|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-05|scope|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-06|scope|Middle rail y|325|364|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-07|scope|Middle rail height|222|170|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-08|scope|Utility rail y|690|742|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-09|scope|Utility rail height|170|118|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-10|scope|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-11|scope|Notifications nav x|1027|31|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-12|scope|Notifications nav y|30|478|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-13|scope|Notifications nav width|44|46|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-14|scope|Notifications nav height|44|46|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-15|scope|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-16|scope|Send feedback nav y|700|752|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-17|scope|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-18|scope|Page title width|457|1293|drift|T-1037|`shots/scope-light-pair.png`|
-|scope-19|scope|Page title height|55|42|drift|T-1037|`shots/scope-light-pair.png`|
-|scope-20|scope|Page title size|52px|40px|drift|T-1037|`shots/scope-light-pair.png`|
-|scope-21|scope|Page title weight|500|400|drift|T-1037|`shots/scope-light-pair.png`|
-|scope-22|scope|Page title line height|54.6px|42px|drift|T-1037|`shots/scope-light-pair.png`|
-|scope-23|scope|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/scope-light-pair.png`|
-|scope-24|scope|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/scope-dark-pair.png`|
-|scope-25|scope|Subtitle y|171|158|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-26|scope|Subtitle width|800|760|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-27|scope|Subtitle height|22|44|drift|T-1038|`shots/scope-light-pair.png`|
-|scope-28|scope|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-29|scope|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-30|scope|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/scope-light-pair.png`|
-|scope-31|scope|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-32|scope|Header description|One line with lens instructions|Threshold explanation|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-33|scope|Rubric note|Inline information row|Large How this works panel|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-34|scope|Refresh|Absent|Separate button in run panel|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-35|scope|Run selection|Absent|History or no-run label|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-36|scope|Scope|Named places as chips|Grouping level tabs after refresh|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-37|scope|Scope totals|Count badges on choices|Absent on choices, `IntelligenceGroup`.rows.length after a run|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-38|scope|Hero|Sage gradient with pattern numerator|No hero for insufficient sample|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-39|scope|Evidence|Blue horizontal bars at right|No evidence panel|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-40|scope|Findings coverage|First evidence bar|No bar, `IntelligenceGroup`.rows with shared status|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-41|scope|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/scope-light-pair.png`|
-|scope-42|scope|Lens grid|Four columns|Group rows or empty state|drift|T-1041|`shots/scope-light-pair.png`|
-|scope-43|scope|Plant detail|See the plants opens lens dialog|Individual group links after run|drift|T-1041|`shots/scope-light-pair.png`|
+|patterns-01|patterns|Main nav x|345|450|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-02|patterns|Main nav width|490|353|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-03|patterns|Main nav gap|2px|normal|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-04|patterns|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-05|patterns|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-06|patterns|Middle rail y|325|364|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-07|patterns|Middle rail height|222|170|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-08|patterns|Utility rail y|690|742|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-09|patterns|Utility rail height|170|118|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-10|patterns|Utility group x|969|1042|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-11|patterns|Utility group width|228|178|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-12|patterns|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-13|patterns|Notifications nav x|1027|1050|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-14|patterns|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-15|patterns|Send feedback nav y|700|752|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-16|patterns|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-17|patterns|Page title width|457|1308|drift|T-1037|`shots/patterns-light-pair.png`|
+|patterns-18|patterns|Page title height|55|42|drift|T-1037|`shots/patterns-light-pair.png`|
+|patterns-19|patterns|Page title size|52px|40px|drift|T-1037|`shots/patterns-light-pair.png`|
+|patterns-20|patterns|Page title weight|500|400|drift|T-1037|`shots/patterns-light-pair.png`|
+|patterns-21|patterns|Page title line height|54.6px|42px|drift|T-1037|`shots/patterns-light-pair.png`|
+|patterns-22|patterns|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/patterns-light-pair.png`|
+|patterns-23|patterns|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/patterns-dark-pair.png`|
+|patterns-24|patterns|Subtitle y|171|158|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-25|patterns|Subtitle width|800|760|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-26|patterns|Subtitle height|22|44|drift|T-1038|`shots/patterns-light-pair.png`|
+|patterns-27|patterns|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-28|patterns|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-29|patterns|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/patterns-light-pair.png`|
+|patterns-30|patterns|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-31|patterns|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-32|patterns|Header description|One line with lens instructions|Two lines including minimum sample|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-33|patterns|Rubric note|Inline information row|How this works panel at `y292`|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-34|patterns|Refresh|Absent|Button in run panel|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-35|patterns|Run selection|Absent|Timestamp panel|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-36|patterns|Scope|Named places as chips|Grouping levels in inset strip|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-37|patterns|Scope totals|Count badges on choices|No badges, `readIntelligence` groups supply rows.length for loaded level|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-38|patterns|Group heading|No separate heading|Place or portfolio title above pattern|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-39|patterns|Hero x|106|135|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-40|patterns|Hero y|369|680|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-41|patterns|Hero width|764px|1250px|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-42|patterns|Hero height|404px|219px|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-43|patterns|Hero fill|Sage gradient|White|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-44|patterns|Hero dark fill|Sage gradient|Dark raised surface|drift|T-1041|`shots/patterns-dark-pair.png`|
+|patterns-45|patterns|Hero stroke|0px|1px translucent edge|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-46|patterns|Hero vertical padding|28px|18px|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-47|patterns|Hero horizontal padding|30px|20px|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-48|patterns|Finding icon|Wand in pill|Amber tile|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-49|patterns|Headline size|27px|13px|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-50|patterns|Headline weight|400|600|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-51|patterns|Headline line height|31.86px|18.57px|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-52|patterns|Magnitude|Large ratio|Counts inside prose|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-53|patterns|Attribution|Coverage in upper corner|Group heading and evidence sentence|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-54|patterns|Plant access|See the plants button opens dialog|Underlined names inside finding|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-55|patterns|Suggested next step|No separate recommendation line|Inline advice under names|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-56|patterns|Rating|Absent|Useful and Not useful|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-57|patterns|Evidence|509px panel at right|No separate panel|drift|T-1041|`shots/patterns-light-pair.png`|
+|patterns-58|patterns|Findings coverage|Blue proportional bar|No bar, `readIntelligence` group rows expose shared status|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-59|patterns|People coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-60|patterns|Meetings coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-61|patterns|Tasks coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-62|patterns|Ministry coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-63|patterns|Wiki coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patterns-light-pair.png`|
+|patterns-64|patterns|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/patterns-light-pair.png`|
+|patterns-65|patterns|Lens heading|`y793`|No lens section after finding|drift|T-1041|`shots/patterns-light-pair.png`|
+|`patternState`-01|`patternState`|Main nav x|345|450|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-02|`patternState`|Main nav width|490|353|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-03|`patternState`|Main nav gap|2px|normal|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-04|`patternState`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-05|`patternState`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-06|`patternState`|Middle rail y|325|364|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-07|`patternState`|Middle rail height|222|170|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-08|`patternState`|Utility rail y|690|742|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-09|`patternState`|Utility rail height|170|118|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-10|`patternState`|Utility group x|969|1042|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-11|`patternState`|Utility group width|228|178|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-12|`patternState`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-13|`patternState`|Notifications nav x|1027|1050|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-14|`patternState`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-15|`patternState`|Send feedback nav y|700|752|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-16|`patternState`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-17|`patternState`|Page title width|457|1308|drift|T-1037|`shots/patternState-light-pair.png`|
+|`patternState`-18|`patternState`|Page title height|55|42|drift|T-1037|`shots/patternState-light-pair.png`|
+|`patternState`-19|`patternState`|Page title size|52px|40px|drift|T-1037|`shots/patternState-light-pair.png`|
+|`patternState`-20|`patternState`|Page title weight|500|400|drift|T-1037|`shots/patternState-light-pair.png`|
+|`patternState`-21|`patternState`|Page title line height|54.6px|42px|drift|T-1037|`shots/patternState-light-pair.png`|
+|`patternState`-22|`patternState`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/patternState-light-pair.png`|
+|`patternState`-23|`patternState`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/patternState-dark-pair.png`|
+|`patternState`-24|`patternState`|Subtitle y|171|158|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-25|`patternState`|Subtitle width|800|760|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-26|`patternState`|Subtitle height|22|44|drift|T-1038|`shots/patternState-light-pair.png`|
+|`patternState`-27|`patternState`|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-28|`patternState`|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-29|`patternState`|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/patternState-light-pair.png`|
+|`patternState`-30|`patternState`|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-31|`patternState`|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-32|`patternState`|Header description|One line with lens instructions|Two lines including minimum sample|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-33|`patternState`|Rubric note|Inline information row|How this works panel at `y292`|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-34|`patternState`|Refresh|Absent|Button in run panel|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-35|`patternState`|Run selection|Absent|Timestamp panel|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-36|`patternState`|Scope|Named places as chips|Grouping levels in inset strip|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-37|`patternState`|Scope totals|Count badges on choices|No badges, `readIntelligence` groups supply rows.length for loaded level|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-38|`patternState`|Group heading|No separate heading|Place or portfolio title above pattern|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-39|`patternState`|Hero x|106|135|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-40|`patternState`|Hero y|369|680|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-41|`patternState`|Hero width|764px|1250px|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-42|`patternState`|Hero height|404px|219px|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-43|`patternState`|Hero fill|Sage gradient|White|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-44|`patternState`|Hero dark fill|Sage gradient|Dark raised surface|drift|T-1041|`shots/patternState-dark-pair.png`|
+|`patternState`-45|`patternState`|Hero stroke|0px|1px translucent edge|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-46|`patternState`|Hero vertical padding|28px|18px|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-47|`patternState`|Hero horizontal padding|30px|20px|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-48|`patternState`|Finding icon|Wand in pill|Amber tile|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-49|`patternState`|Headline size|27px|13px|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-50|`patternState`|Headline weight|400|600|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-51|`patternState`|Headline line height|31.86px|18.57px|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-52|`patternState`|Magnitude|Large ratio|Counts inside prose|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-53|`patternState`|Attribution|Coverage in upper corner|Group heading and evidence sentence|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-54|`patternState`|Plant access|See the plants button opens dialog|Underlined names inside finding|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-55|`patternState`|Suggested next step|No separate recommendation line|Inline advice under names|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-56|`patternState`|Rating|Absent|Useful and Not useful|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-57|`patternState`|Evidence|509px panel at right|No separate panel|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-58|`patternState`|Findings coverage|Blue proportional bar|No bar, `readIntelligence` group rows expose shared status|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-59|`patternState`|People coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-60|`patternState`|Meetings coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-61|`patternState`|Tasks coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-62|`patternState`|Ministry coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-63|`patternState`|Wiki coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patternState-light-pair.png`|
+|`patternState`-64|`patternState`|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/patternState-light-pair.png`|
+|`patternState`-65|`patternState`|Lens heading|`y793`|No lens section after finding|drift|T-1041|`shots/patternState-light-pair.png`|
+|`patternCountry`-01|`patternCountry`|Main nav x|345|450|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-02|`patternCountry`|Main nav width|490|353|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-03|`patternCountry`|Main nav gap|2px|normal|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-04|`patternCountry`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-05|`patternCountry`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-06|`patternCountry`|Middle rail y|325|364|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-07|`patternCountry`|Middle rail height|222|170|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-08|`patternCountry`|Utility rail y|690|742|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-09|`patternCountry`|Utility rail height|170|118|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-10|`patternCountry`|Utility group x|969|1042|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-11|`patternCountry`|Utility group width|228|178|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-12|`patternCountry`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-13|`patternCountry`|Notifications nav x|1027|1050|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-14|`patternCountry`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-15|`patternCountry`|Send feedback nav y|700|752|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-16|`patternCountry`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-17|`patternCountry`|Page title width|457|1308|drift|T-1037|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-18|`patternCountry`|Page title height|55|42|drift|T-1037|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-19|`patternCountry`|Page title size|52px|40px|drift|T-1037|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-20|`patternCountry`|Page title weight|500|400|drift|T-1037|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-21|`patternCountry`|Page title line height|54.6px|42px|drift|T-1037|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-22|`patternCountry`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-23|`patternCountry`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/patternCountry-dark-pair.png`|
+|`patternCountry`-24|`patternCountry`|Subtitle y|171|158|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-25|`patternCountry`|Subtitle width|800|760|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-26|`patternCountry`|Subtitle height|22|44|drift|T-1038|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-27|`patternCountry`|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-28|`patternCountry`|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-29|`patternCountry`|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-30|`patternCountry`|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-31|`patternCountry`|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-32|`patternCountry`|Header description|One line with lens instructions|Two lines including minimum sample|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-33|`patternCountry`|Rubric note|Inline information row|How this works panel at `y292`|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-34|`patternCountry`|Refresh|Absent|Button in run panel|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-35|`patternCountry`|Run selection|Absent|Timestamp panel|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-36|`patternCountry`|Scope|Named places as chips|Grouping levels in inset strip|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-37|`patternCountry`|Scope totals|Count badges on choices|No badges, `readIntelligence` groups supply rows.length for loaded level|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-38|`patternCountry`|Group heading|No separate heading|Place or portfolio title above pattern|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-39|`patternCountry`|Hero x|106|135|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-40|`patternCountry`|Hero y|369|680|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-41|`patternCountry`|Hero width|764px|1250px|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-42|`patternCountry`|Hero height|404px|219px|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-43|`patternCountry`|Hero fill|Sage gradient|White|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-44|`patternCountry`|Hero dark fill|Sage gradient|Dark raised surface|drift|T-1041|`shots/patternCountry-dark-pair.png`|
+|`patternCountry`-45|`patternCountry`|Hero stroke|0px|1px translucent edge|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-46|`patternCountry`|Hero vertical padding|28px|18px|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-47|`patternCountry`|Hero horizontal padding|30px|20px|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-48|`patternCountry`|Finding icon|Wand in pill|Amber tile|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-49|`patternCountry`|Headline size|27px|13px|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-50|`patternCountry`|Headline weight|400|600|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-51|`patternCountry`|Headline line height|31.86px|18.57px|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-52|`patternCountry`|Magnitude|Large ratio|Counts inside prose|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-53|`patternCountry`|Attribution|Coverage in upper corner|Group heading and evidence sentence|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-54|`patternCountry`|Plant access|See the plants button opens dialog|Underlined names inside finding|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-55|`patternCountry`|Suggested next step|No separate recommendation line|Inline advice under names|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-56|`patternCountry`|Rating|Absent|Useful and Not useful|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-57|`patternCountry`|Evidence|509px panel at right|No separate panel|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-58|`patternCountry`|Findings coverage|Blue proportional bar|No bar, `readIntelligence` group rows expose shared status|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-59|`patternCountry`|People coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-60|`patternCountry`|Meetings coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-61|`patternCountry`|Tasks coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-62|`patternCountry`|Ministry coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-63|`patternCountry`|Wiki coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-64|`patternCountry`|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/patternCountry-light-pair.png`|
+|`patternCountry`-65|`patternCountry`|Lens heading|`y793`|No lens section after finding|drift|T-1041|`shots/patternCountry-light-pair.png`|
+|`previousPattern`-01|`previousPattern`|Main nav x|345|450|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-02|`previousPattern`|Main nav width|490|353|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-03|`previousPattern`|Main nav gap|2px|normal|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-04|`previousPattern`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-05|`previousPattern`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-06|`previousPattern`|Middle rail y|325|364|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-07|`previousPattern`|Middle rail height|222|170|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-08|`previousPattern`|Utility rail y|690|742|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-09|`previousPattern`|Utility rail height|170|118|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-10|`previousPattern`|Utility group x|969|1042|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-11|`previousPattern`|Utility group width|228|178|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-12|`previousPattern`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-13|`previousPattern`|Notifications nav x|1027|1050|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-14|`previousPattern`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-15|`previousPattern`|Send feedback nav y|700|752|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-16|`previousPattern`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-17|`previousPattern`|Page title width|457|1308|drift|T-1037|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-18|`previousPattern`|Page title height|55|42|drift|T-1037|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-19|`previousPattern`|Page title size|52px|40px|drift|T-1037|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-20|`previousPattern`|Page title weight|500|400|drift|T-1037|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-21|`previousPattern`|Page title line height|54.6px|42px|drift|T-1037|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-22|`previousPattern`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-23|`previousPattern`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/previousPattern-dark-pair.png`|
+|`previousPattern`-24|`previousPattern`|Subtitle y|171|158|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-25|`previousPattern`|Subtitle width|800|760|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-26|`previousPattern`|Subtitle height|22|44|drift|T-1038|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-27|`previousPattern`|Context badge|Network view with blue dot|No badge|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-28|`previousPattern`|Return button|Back to Harvest Point|Organization-specific navigation|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-29|`previousPattern`|Invite|Invite a plant|Plant initiates the connection, organization approves in Connections|not built yet|Deferred|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-30|`previousPattern`|Plants tab|Plants|Church plants or Your church plants|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-31|`previousPattern`|Sender link|No tab between Plants and Intelligence|Sending churches inserted|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-32|`previousPattern`|Header description|One line with lens instructions|Two lines including minimum sample|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-33|`previousPattern`|Rubric note|Inline information row|How this works panel at `y292`|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-34|`previousPattern`|Refresh|Absent|Button in run panel|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-35|`previousPattern`|Run selection|Absent|Timestamp panel|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-36|`previousPattern`|Scope|Named places as chips|Grouping levels in inset strip|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-37|`previousPattern`|Scope totals|Count badges on choices|No badges, `readIntelligence` groups supply rows.length for loaded level|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-38|`previousPattern`|Group heading|No separate heading|Place or portfolio title above pattern|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-39|`previousPattern`|Hero x|106|135|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-40|`previousPattern`|Hero y|369|680|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-41|`previousPattern`|Hero width|764px|1250px|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-42|`previousPattern`|Hero height|404px|219px|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-43|`previousPattern`|Hero fill|Sage gradient|White|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-44|`previousPattern`|Hero dark fill|Sage gradient|Dark raised surface|drift|T-1041|`shots/previousPattern-dark-pair.png`|
+|`previousPattern`-45|`previousPattern`|Hero stroke|0px|1px translucent edge|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-46|`previousPattern`|Hero vertical padding|28px|18px|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-47|`previousPattern`|Hero horizontal padding|30px|20px|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-48|`previousPattern`|Finding icon|Wand in pill|Amber tile|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-49|`previousPattern`|Headline size|27px|13px|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-50|`previousPattern`|Headline weight|400|600|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-51|`previousPattern`|Headline line height|31.86px|18.57px|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-52|`previousPattern`|Magnitude|Large ratio|Counts inside prose|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-53|`previousPattern`|Attribution|Coverage in upper corner|Group heading and evidence sentence|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-54|`previousPattern`|Plant access|See the plants button opens dialog|Underlined names inside finding|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-55|`previousPattern`|Suggested next step|No separate recommendation line|Inline advice under names|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-56|`previousPattern`|Rating|Absent|Useful and Not useful|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-57|`previousPattern`|Evidence|509px panel at right|No separate panel|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-58|`previousPattern`|Findings coverage|Blue proportional bar|No bar, `readIntelligence` group rows expose shared status|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-59|`previousPattern`|People coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.people.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-60|`previousPattern`|Meetings coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.meetings.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-61|`previousPattern`|Tasks coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.tasks.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-62|`previousPattern`|Ministry coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.`ministryTeams`.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-63|`previousPattern`|Wiki coverage|Blue proportional bar|No bar, oversight.`getPlant` sections.wiki.status per permitted detail|wiring-only|T-1041|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-64|`previousPattern`|Evry explanation|Ask Evry why|No pattern explanation action in the organization intelligence view|not built yet|Deferred|`shots/previousPattern-light-pair.png`|
+|`previousPattern`-65|`previousPattern`|Lens heading|`y793`|No lens section after finding|drift|T-1041|`shots/previousPattern-light-pair.png`|
+|`patternRows`-01|`patternRows`|Main nav x|352|450|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-02|`patternRows`|Main nav width|490|353|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-03|`patternRows`|Main nav gap|2px|normal|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-04|`patternRows`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-05|`patternRows`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-06|`patternRows`|Middle rail y|325|364|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-07|`patternRows`|Middle rail height|222|170|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-08|`patternRows`|Utility rail y|690|742|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-09|`patternRows`|Utility rail height|170|118|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-10|`patternRows`|Utility group x|984|1042|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-11|`patternRows`|Utility group width|228|178|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-12|`patternRows`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-13|`patternRows`|Notifications nav x|1042|1050|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-14|`patternRows`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-15|`patternRows`|Send feedback nav y|700|752|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-16|`patternRows`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-17|`patternRows`|Subtitle x|928|156|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-18|`patternRows`|Subtitle y|101|114|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-19|`patternRows`|Subtitle width|457|1208|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-20|`patternRows`|Subtitle height|17|28|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-21|`patternRows`|Subtitle size|12px|13px|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-22|`patternRows`|Subtitle weight|400|600|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-23|`patternRows`|Subtitle line height|17.4px|18.5714px|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-24|`patternRows`|Subtitle color|`rgb(102, 108, 120)`|`rgb(154, 74, 12)`|drift|T-1038|`shots/patternRows-light-pair.png`|
+|`patternRows`-25|`patternRows`|Subtitle dark ink|`rgb(138, 145, 158)`|`rgb(255, 198, 143)`|drift|T-1037|`shots/patternRows-dark-pair.png`|
+|`patternRows`-26|`patternRows`|Lens grid|Four columns|Single column of plants|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-27|`patternRows`|Lens cards|Seven standalone tiles|Status chips within plant rows|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-28|`patternRows`|Scale|Four-segment bars|Text and dots|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-29|`patternRows`|Expand control|Corner arrow in gray box|Chevron on plant row|drift|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-30|`patternRows`|Phase pipeline|Bar chart at `y626`|No chart, oversight.`listPlants` supplies phase|wiring-only|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-31|`patternRows`|Calendar|Month cells beside pipeline|No calendar, oversight.`listPlants` path.date supplies scheduled dates|wiring-only|T-1041|`shots/patternRows-light-pair.png`|
+|`patternRows`-32|`patternRows`|Evry explanation|Ask Evry why|No pattern explanation action|not built yet|Deferred|`shots/patternRows-light-pair.png`|
+|`patternRows`-33|`patternRows`|History|No run list|Earlier runs after plants|drift|T-1041|`shots/patternRows-light-pair.png`|
 |`feedbackOpen`-01|`feedbackOpen`|Main nav x|345|322|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-02|`feedbackOpen`|Main nav width|490|587|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-03|`feedbackOpen`|Main nav gap|2px|normal|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
@@ -4457,7 +4441,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackOpen`-07|`feedbackOpen`|Middle rail height|222|170|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-08|`feedbackOpen`|Utility group x|969|1019|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-09|`feedbackOpen`|Utility group width|228|178|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-10|`feedbackOpen`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-10|`feedbackOpen`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-11|`feedbackOpen`|Overview nav x|353|330|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-12|`feedbackOpen`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-13|`feedbackOpen`|People nav x|445|422|drift|T-1038|`shots/feedbackOpen-light-pair.png`|
@@ -4486,7 +4470,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackOpen`-36|`feedbackOpen`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-37|`feedbackOpen`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackOpen-dark-pair.png`|
 |`feedbackOpen`-38|`feedbackOpen`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
-|`feedbackOpen`-39|`feedbackOpen`|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
+|`feedbackOpen`-39|`feedbackOpen`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-40|`feedbackOpen`|Something broke x|433|431|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-41|`feedbackOpen`|Something broke y|302|294|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
 |`feedbackOpen`-42|`feedbackOpen`|Something broke width|134|135|drift|T-1037|`shots/feedbackOpen-light-pair.png`|
@@ -4522,7 +4506,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`composeDocs`-07|`composeDocs`|Middle rail height|222|170|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-08|`composeDocs`|Utility group x|969|1019|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-09|`composeDocs`|Utility group width|228|178|drift|T-1038|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-10|`composeDocs`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-10|`composeDocs`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-11|`composeDocs`|Overview nav x|353|330|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-12|`composeDocs`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-13|`composeDocs`|People nav x|445|422|drift|T-1038|`shots/composeDocs-light-pair.png`|
@@ -4551,7 +4535,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`composeDocs`-36|`composeDocs`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-37|`composeDocs`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/composeDocs-dark-pair.png`|
 |`composeDocs`-38|`composeDocs`|Scrim alpha|32%|28%|drift|T-1037|`shots/composeDocs-light-pair.png`|
-|`composeDocs`-39|`composeDocs`|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/composeDocs-light-pair.png`|
+|`composeDocs`-39|`composeDocs`|Backdrop blur|3px|2px|drift|T-1037|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-40|`composeDocs`|Something broke x|433|431|drift|T-1037|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-41|`composeDocs`|Something broke y|302|294|drift|T-1037|`shots/composeDocs-light-pair.png`|
 |`composeDocs`-42|`composeDocs`|Something broke width|134|135|drift|T-1037|`shots/composeDocs-light-pair.png`|
@@ -4587,7 +4571,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackType`-07|`feedbackType`|Middle rail height|222|170|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-08|`feedbackType`|Utility group x|969|1019|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-09|`feedbackType`|Utility group width|228|178|drift|T-1038|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-10|`feedbackType`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-10|`feedbackType`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-11|`feedbackType`|Overview nav x|353|330|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-12|`feedbackType`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-13|`feedbackType`|People nav x|445|422|drift|T-1038|`shots/feedbackType-light-pair.png`|
@@ -4616,7 +4600,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackType`-36|`feedbackType`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-37|`feedbackType`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackType-dark-pair.png`|
 |`feedbackType`-38|`feedbackType`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackType-light-pair.png`|
-|`feedbackType`-39|`feedbackType`|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/feedbackType-light-pair.png`|
+|`feedbackType`-39|`feedbackType`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-40|`feedbackType`|Something broke x|433|431|drift|T-1037|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-41|`feedbackType`|Something broke y|302|294|drift|T-1037|`shots/feedbackType-light-pair.png`|
 |`feedbackType`-42|`feedbackType`|Something broke width|134|135|drift|T-1037|`shots/feedbackType-light-pair.png`|
@@ -4651,7 +4635,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackDetails`-07|`feedbackDetails`|Middle rail height|222|170|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-08|`feedbackDetails`|Utility group x|969|1019|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-09|`feedbackDetails`|Utility group width|228|178|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-10|`feedbackDetails`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-10|`feedbackDetails`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-11|`feedbackDetails`|Overview nav x|353|330|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-12|`feedbackDetails`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-13|`feedbackDetails`|People nav x|445|422|drift|T-1038|`shots/feedbackDetails-light-pair.png`|
@@ -4680,7 +4664,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`feedbackDetails`-36|`feedbackDetails`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-37|`feedbackDetails`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/feedbackDetails-dark-pair.png`|
 |`feedbackDetails`-38|`feedbackDetails`|Scrim alpha|32%|28%|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
-|`feedbackDetails`-39|`feedbackDetails`|Backdrop|Soft blur|Underlying text remains sharp|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
+|`feedbackDetails`-39|`feedbackDetails`|Backdrop blur|3px|2px|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-40|`feedbackDetails`|Something broke x|433|431|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-41|`feedbackDetails`|Something broke y|182|176|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
 |`feedbackDetails`-42|`feedbackDetails`|Something broke width|134|135|drift|T-1037|`shots/feedbackDetails-light-pair.png`|
@@ -4717,7 +4701,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`docsBelow`-07|`docsBelow`|Middle rail height|222|170|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-08|`docsBelow`|Utility group x|969|1019|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-09|`docsBelow`|Utility group width|228|178|drift|T-1038|`shots/docsBelow-light-pair.png`|
-|`docsBelow`-10|`docsBelow`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/docsBelow-light-pair.png`|
+|`docsBelow`-10|`docsBelow`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-11|`docsBelow`|Overview nav x|353|330|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-12|`docsBelow`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/docsBelow-light-pair.png`|
 |`docsBelow`-13|`docsBelow`|People nav x|445|422|drift|T-1038|`shots/docsBelow-light-pair.png`|
@@ -4751,7 +4735,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`writtenBelow`-07|`writtenBelow`|Middle rail height|222|170|drift|T-1038|`shots/writtenBelow-light-pair.png`|
 |`writtenBelow`-08|`writtenBelow`|Utility group x|969|1019|drift|T-1038|`shots/writtenBelow-light-pair.png`|
 |`writtenBelow`-09|`writtenBelow`|Utility group width|228|178|drift|T-1038|`shots/writtenBelow-light-pair.png`|
-|`writtenBelow`-10|`writtenBelow`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/writtenBelow-light-pair.png`|
+|`writtenBelow`-10|`writtenBelow`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/writtenBelow-light-pair.png`|
 |`writtenBelow`-11|`writtenBelow`|Overview nav x|353|330|drift|T-1038|`shots/writtenBelow-light-pair.png`|
 |`writtenBelow`-12|`writtenBelow`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/writtenBelow-light-pair.png`|
 |`writtenBelow`-13|`writtenBelow`|People nav x|445|422|drift|T-1038|`shots/writtenBelow-light-pair.png`|
@@ -4790,7 +4774,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`scheduleBelow`-07|`scheduleBelow`|Middle rail height|222|170|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
 |`scheduleBelow`-08|`scheduleBelow`|Utility group x|969|1015|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
 |`scheduleBelow`-09|`scheduleBelow`|Utility group width|228|178|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
-|`scheduleBelow`-10|`scheduleBelow`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
+|`scheduleBelow`-10|`scheduleBelow`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
 |`scheduleBelow`-11|`scheduleBelow`|Overview nav x|353|328|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
 |`scheduleBelow`-12|`scheduleBelow`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
 |`scheduleBelow`-13|`scheduleBelow`|People nav x|445|420|drift|T-1038|`shots/scheduleBelow-light-pair.png`|
@@ -4825,7 +4809,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`attBelow`-07|`attBelow`|Middle rail height|222|170|drift|T-1038|`shots/attBelow-light-pair.png`|
 |`attBelow`-08|`attBelow`|Utility group x|969|1019|drift|T-1038|`shots/attBelow-light-pair.png`|
 |`attBelow`-09|`attBelow`|Utility group width|228|178|drift|T-1038|`shots/attBelow-light-pair.png`|
-|`attBelow`-10|`attBelow`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/attBelow-light-pair.png`|
+|`attBelow`-10|`attBelow`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/attBelow-light-pair.png`|
 |`attBelow`-11|`attBelow`|Overview nav x|353|330|drift|T-1038|`shots/attBelow-light-pair.png`|
 |`attBelow`-12|`attBelow`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/attBelow-light-pair.png`|
 |`attBelow`-13|`attBelow`|People nav x|445|422|drift|T-1038|`shots/attBelow-light-pair.png`|
@@ -4860,7 +4844,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantBelow`-09|`plantBelow`|Utility rail height|170|118|drift|T-1038|`shots/plantBelow-light-pair.png`|
 |`plantBelow`-10|`plantBelow`|Utility group x|969|1027|drift|T-1038|`shots/plantBelow-light-pair.png`|
 |`plantBelow`-11|`plantBelow`|Utility group width|228|178|drift|T-1038|`shots/plantBelow-light-pair.png`|
-|`plantBelow`-12|`plantBelow`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/plantBelow-light-pair.png`|
+|`plantBelow`-12|`plantBelow`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/plantBelow-light-pair.png`|
 |`plantBelow`-13|`plantBelow`|Notifications nav x|1027|1035|drift|T-1038|`shots/plantBelow-light-pair.png`|
 |`plantBelow`-14|`plantBelow`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/plantBelow-light-pair.png`|
 |`plantBelow`-15|`plantBelow`|Send feedback nav y|700|752|drift|T-1038|`shots/plantBelow-light-pair.png`|
@@ -4904,6 +4888,648 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`editBelow`-25|`editBelow`|Version history|Timeline and dots|Not alongside text|drift|T-1041|`shots/editBelow-light-pair.png`|
 |`editBelow`-26|`editBelow`|Hide|Card below history|Eligibility-dependent footer action|drift|T-1041|`shots/editBelow-light-pair.png`|
 |`editBelow`-27|`editBelow`|Callout|Plus and slash prompt|Block selector and Add paragraph|drift|T-1041|`shots/editBelow-light-pair.png`|
+|intel-01|intel|Main nav x|345|322|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-02|intel|Main nav width|490|587|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-03|intel|Main nav gap|2px|normal|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-04|intel|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-05|intel|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-06|intel|Middle rail y|325|345|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-07|intel|Middle rail height|222|170|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-08|intel|Utility group x|969|1019|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-09|intel|Utility group width|228|178|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-10|intel|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-11|intel|Overview nav x|353|330|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-12|intel|Overview nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-13|intel|People nav x|445|422|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-14|intel|People nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-15|intel|Meetings nav x|520|497|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-16|intel|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-17|intel|Tasks nav x|611|685|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-18|intel|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-19|intel|Ministries nav x|677|750|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-20|intel|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-21|intel|Wiki nav x|772|845|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-22|intel|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-23|intel|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-24|intel|Launch nav y|387|355|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-25|intel|Plant Intelligence nav y|335|407|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-26|intel|Documents nav y|491|459|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-27|intel|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-28|intel|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/intel-light-pair.png`|
+|intel-29|intel|Page title width|653|1293|drift|T-1037|`shots/intel-light-pair.png`|
+|intel-30|intel|Page title weight|500|400|drift|T-1037|`shots/intel-light-pair.png`|
+|intel-31|intel|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/intel-dark-pair.png`|
+|intel-32|intel|Subtitle width|653|760|drift|T-1038|`shots/intel-light-pair.png`|
+|failure-01|failure|Main nav x|345|322|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-02|failure|Main nav width|490|587|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-03|failure|Main nav gap|2px|normal|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-04|failure|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-05|failure|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-06|failure|Middle rail y|325|345|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-07|failure|Middle rail height|222|170|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-08|failure|Utility group x|969|1019|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-09|failure|Utility group width|228|178|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-10|failure|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-11|failure|Overview nav x|353|330|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-12|failure|Overview nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-13|failure|People nav x|445|422|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-14|failure|People nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-15|failure|Meetings nav x|520|497|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-16|failure|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-17|failure|Tasks nav x|611|685|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-18|failure|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-19|failure|Ministries nav x|677|750|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-20|failure|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-21|failure|Wiki nav x|772|845|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-22|failure|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-23|failure|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-24|failure|Launch nav y|387|355|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-25|failure|Plant Intelligence nav y|335|407|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-26|failure|Documents nav y|491|459|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-27|failure|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-28|failure|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/failure-light-pair.png`|
+|failure-29|failure|Page title width|653|1293|drift|T-1037|`shots/failure-light-pair.png`|
+|failure-30|failure|Page title weight|500|400|drift|T-1037|`shots/failure-light-pair.png`|
+|failure-31|failure|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/failure-dark-pair.png`|
+|failure-32|failure|Subtitle width|653|760|drift|T-1038|`shots/failure-light-pair.png`|
+|later-01|later|Main nav x|345|322|drift|T-1038|`shots/later-light-pair.png`|
+|later-02|later|Main nav width|490|587|drift|T-1038|`shots/later-light-pair.png`|
+|later-03|later|Main nav gap|2px|normal|drift|T-1038|`shots/later-light-pair.png`|
+|later-04|later|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/later-light-pair.png`|
+|later-05|later|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/later-light-pair.png`|
+|later-06|later|Middle rail y|325|345|drift|T-1038|`shots/later-light-pair.png`|
+|later-07|later|Middle rail height|222|170|drift|T-1038|`shots/later-light-pair.png`|
+|later-08|later|Utility group x|969|1019|drift|T-1038|`shots/later-light-pair.png`|
+|later-09|later|Utility group width|228|178|drift|T-1038|`shots/later-light-pair.png`|
+|later-10|later|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/later-light-pair.png`|
+|later-11|later|Overview nav x|353|330|drift|T-1038|`shots/later-light-pair.png`|
+|later-12|later|Overview nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
+|later-13|later|People nav x|445|422|drift|T-1038|`shots/later-light-pair.png`|
+|later-14|later|People nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
+|later-15|later|Meetings nav x|520|497|drift|T-1038|`shots/later-light-pair.png`|
+|later-16|later|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
+|later-17|later|Tasks nav x|611|685|drift|T-1038|`shots/later-light-pair.png`|
+|later-18|later|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
+|later-19|later|Ministries nav x|677|750|drift|T-1038|`shots/later-light-pair.png`|
+|later-20|later|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
+|later-21|later|Wiki nav x|772|845|drift|T-1038|`shots/later-light-pair.png`|
+|later-22|later|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/later-light-pair.png`|
+|later-23|later|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/later-light-pair.png`|
+|later-24|later|Launch nav y|387|355|drift|T-1038|`shots/later-light-pair.png`|
+|later-25|later|Plant Intelligence nav y|335|407|drift|T-1038|`shots/later-light-pair.png`|
+|later-26|later|Documents nav y|491|459|drift|T-1038|`shots/later-light-pair.png`|
+|later-27|later|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/later-light-pair.png`|
+|later-28|later|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/later-light-pair.png`|
+|later-29|later|Page title width|653|1293|drift|T-1037|`shots/later-light-pair.png`|
+|later-30|later|Page title weight|500|400|drift|T-1037|`shots/later-light-pair.png`|
+|later-31|later|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/later-dark-pair.png`|
+|later-32|later|Subtitle width|653|760|drift|T-1038|`shots/later-light-pair.png`|
+|answer-01|answer|Main nav x|345|322|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-02|answer|Main nav width|490|587|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-03|answer|Main nav gap|2px|normal|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-04|answer|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-05|answer|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-06|answer|Middle rail y|325|345|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-07|answer|Middle rail height|222|170|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-08|answer|Utility group x|969|1019|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-09|answer|Utility group width|228|178|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-10|answer|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-11|answer|Overview nav x|353|330|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-12|answer|Overview nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-13|answer|People nav x|445|422|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-14|answer|People nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-15|answer|Meetings nav x|520|497|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-16|answer|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-17|answer|Tasks nav x|611|685|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-18|answer|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-19|answer|Ministries nav x|677|750|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-20|answer|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-21|answer|Wiki nav x|772|845|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-22|answer|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-23|answer|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-24|answer|Launch nav y|387|355|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-25|answer|Plant Intelligence nav y|335|407|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-26|answer|Documents nav y|491|459|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-27|answer|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-28|answer|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-29|answer|Page title width|690|1037|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-30|answer|Page title weight|500|400|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-31|answer|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/answer-dark-pair.png`|
+|answer-32|answer|Subtitle width|690|760|drift|T-1038|`shots/answer-light-pair.png`|
+|answer-33|answer|Dialog x|403|433|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-34|answer|Dialog y|153|180|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-35|answer|Dialog width|620|560|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-36|answer|Dialog height|595|541|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-37|answer|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-38|answer|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-39|answer|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/answer-dark-pair.png`|
+|answer-40|answer|Scrim alpha|32%|28%|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-41|answer|Backdrop blur|3px|2px|drift|T-1037|`shots/answer-light-pair.png`|
+|answer-42|answer|Yes x|433|461|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-43|answer|Yes y|310|299|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-44|answer|Not yet x|622|717|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-45|answer|Not yet y|310|299|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-46|answer|Save answer x|879|841|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-47|answer|Save answer y|689|650|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-48|answer|Cancel x|800|746|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-49|answer|Cancel y|689|650|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-50|answer|Detail y|406|384|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-51|answer|Detail width|246|218|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-52|answer|Detail height|22|44|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-53|answer|Detail padding|1px 2px|0px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-54|answer|Reference y|487|468|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-55|answer|Reference width|504|476|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-56|answer|Reference height|22|44|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-57|answer|Reference padding|1px 2px|0px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-58|answer|Distance between choice centers|189px|256px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-59|answer|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-60|answer|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-61|answer|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/answer-light-pair.png`|
+|answer-62|answer|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-63|answer|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-64|answer|History|Uppercase caption|Title case|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-65|answer|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-66|answer|Choice width Yes|181px|248px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-67|answer|Choice width Not yet|181px|248px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-68|answer|Choice padding|12px|0px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-69|answer|Answer caption|All caps|Sentence case|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-70|answer|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-71|answer|Date format|Month name|Numeric date|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-72|answer|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-73|answer|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-74|answer|Cancel width|69px|85px|drift|T-1041|`shots/answer-light-pair.png`|
+|answer-75|answer|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/answer-light-pair.png`|
+|update-01|update|Main nav x|345|322|drift|T-1038|`shots/update-light-pair.png`|
+|update-02|update|Main nav width|490|587|drift|T-1038|`shots/update-light-pair.png`|
+|update-03|update|Main nav gap|2px|normal|drift|T-1038|`shots/update-light-pair.png`|
+|update-04|update|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/update-light-pair.png`|
+|update-05|update|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/update-light-pair.png`|
+|update-06|update|Middle rail y|325|345|drift|T-1038|`shots/update-light-pair.png`|
+|update-07|update|Middle rail height|222|170|drift|T-1038|`shots/update-light-pair.png`|
+|update-08|update|Utility group x|969|1019|drift|T-1038|`shots/update-light-pair.png`|
+|update-09|update|Utility group width|228|178|drift|T-1038|`shots/update-light-pair.png`|
+|update-10|update|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/update-light-pair.png`|
+|update-11|update|Overview nav x|353|330|drift|T-1038|`shots/update-light-pair.png`|
+|update-12|update|Overview nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
+|update-13|update|People nav x|445|422|drift|T-1038|`shots/update-light-pair.png`|
+|update-14|update|People nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
+|update-15|update|Meetings nav x|520|497|drift|T-1038|`shots/update-light-pair.png`|
+|update-16|update|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
+|update-17|update|Tasks nav x|611|685|drift|T-1038|`shots/update-light-pair.png`|
+|update-18|update|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
+|update-19|update|Ministries nav x|677|750|drift|T-1038|`shots/update-light-pair.png`|
+|update-20|update|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
+|update-21|update|Wiki nav x|772|845|drift|T-1038|`shots/update-light-pair.png`|
+|update-22|update|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/update-light-pair.png`|
+|update-23|update|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/update-light-pair.png`|
+|update-24|update|Launch nav y|387|355|drift|T-1038|`shots/update-light-pair.png`|
+|update-25|update|Plant Intelligence nav y|335|407|drift|T-1038|`shots/update-light-pair.png`|
+|update-26|update|Documents nav y|491|459|drift|T-1038|`shots/update-light-pair.png`|
+|update-27|update|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/update-light-pair.png`|
+|update-28|update|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/update-light-pair.png`|
+|update-29|update|Page title width|690|1037|drift|T-1037|`shots/update-light-pair.png`|
+|update-30|update|Page title weight|500|400|drift|T-1037|`shots/update-light-pair.png`|
+|update-31|update|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/update-dark-pair.png`|
+|update-32|update|Subtitle width|690|760|drift|T-1038|`shots/update-light-pair.png`|
+|update-33|update|Dialog x|403|433|drift|T-1037|`shots/update-light-pair.png`|
+|update-34|update|Dialog y|153|148|drift|T-1037|`shots/update-light-pair.png`|
+|update-35|update|Dialog width|620|560|drift|T-1037|`shots/update-light-pair.png`|
+|update-36|update|Dialog height|595|605|drift|T-1037|`shots/update-light-pair.png`|
+|update-37|update|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/update-light-pair.png`|
+|update-38|update|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/update-light-pair.png`|
+|update-39|update|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/update-dark-pair.png`|
+|update-40|update|Scrim alpha|32%|28%|drift|T-1037|`shots/update-light-pair.png`|
+|update-41|update|Backdrop blur|3px|2px|drift|T-1037|`shots/update-light-pair.png`|
+|update-42|update|Yes x|433|461|drift|T-1041|`shots/update-light-pair.png`|
+|update-43|update|Yes y|310|267|drift|T-1041|`shots/update-light-pair.png`|
+|update-44|update|Not yet x|622|717|drift|T-1041|`shots/update-light-pair.png`|
+|update-45|update|Not yet y|310|267|drift|T-1041|`shots/update-light-pair.png`|
+|update-46|update|Save answer x|879|841|drift|T-1041|`shots/update-light-pair.png`|
+|update-47|update|Save answer y|689|682|drift|T-1041|`shots/update-light-pair.png`|
+|update-48|update|Cancel x|800|746|drift|T-1041|`shots/update-light-pair.png`|
+|update-49|update|Cancel y|689|682|drift|T-1041|`shots/update-light-pair.png`|
+|update-50|update|Detail y|406|378|drift|T-1041|`shots/update-light-pair.png`|
+|update-51|update|Detail width|246|218|drift|T-1041|`shots/update-light-pair.png`|
+|update-52|update|Detail height|22|44|drift|T-1041|`shots/update-light-pair.png`|
+|update-53|update|Detail padding|1px 2px|0px|drift|T-1041|`shots/update-light-pair.png`|
+|update-54|update|Reference y|487|462|drift|T-1041|`shots/update-light-pair.png`|
+|update-55|update|Reference width|504|476|drift|T-1041|`shots/update-light-pair.png`|
+|update-56|update|Reference height|22|44|drift|T-1041|`shots/update-light-pair.png`|
+|update-57|update|Reference padding|1px 2px|0px|drift|T-1041|`shots/update-light-pair.png`|
+|update-58|update|Distance between choice centers|189px|256px|drift|T-1041|`shots/update-light-pair.png`|
+|update-59|update|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/update-light-pair.png`|
+|update-60|update|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/update-light-pair.png`|
+|update-61|update|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/update-light-pair.png`|
+|update-62|update|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/update-light-pair.png`|
+|update-63|update|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/update-light-pair.png`|
+|update-64|update|History|Uppercase caption|Title case|drift|T-1041|`shots/update-light-pair.png`|
+|update-65|update|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/update-light-pair.png`|
+|update-66|update|Retraction|Absent in footer|Retract answer at left|drift|T-1041|`shots/update-light-pair.png`|
+|update-67|update|Choice width Yes|181px|248px|drift|T-1041|`shots/update-light-pair.png`|
+|update-68|update|Choice width Not yet|181px|248px|drift|T-1041|`shots/update-light-pair.png`|
+|update-69|update|Choice padding|12px|0px|drift|T-1041|`shots/update-light-pair.png`|
+|update-70|update|Answer caption|All caps|Sentence case|drift|T-1041|`shots/update-light-pair.png`|
+|update-71|update|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/update-light-pair.png`|
+|update-72|update|Date format|Month name|Numeric date|drift|T-1041|`shots/update-light-pair.png`|
+|update-73|update|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/update-light-pair.png`|
+|update-74|update|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/update-light-pair.png`|
+|update-75|update|Cancel width|69px|85px|drift|T-1041|`shots/update-light-pair.png`|
+|update-76|update|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/update-light-pair.png`|
+|update-77|update|Correction guidance|None below choices|Current answer explanation|drift|T-1041|`shots/update-light-pair.png`|
+|update-78|update|History marker|Green|Ink|drift|T-1041|`shots/update-light-pair.png`|
+|`signalHistory`-01|`signalHistory`|Main nav x|345|322|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-02|`signalHistory`|Main nav width|490|587|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-03|`signalHistory`|Main nav gap|2px|normal|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-04|`signalHistory`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-05|`signalHistory`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-06|`signalHistory`|Middle rail y|325|345|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-07|`signalHistory`|Middle rail height|222|170|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-08|`signalHistory`|Utility group x|969|1019|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-09|`signalHistory`|Utility group width|228|178|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-10|`signalHistory`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-11|`signalHistory`|Overview nav x|353|330|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-12|`signalHistory`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-13|`signalHistory`|People nav x|445|422|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-14|`signalHistory`|People nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-15|`signalHistory`|Meetings nav x|520|497|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-16|`signalHistory`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-17|`signalHistory`|Tasks nav x|611|685|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-18|`signalHistory`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-19|`signalHistory`|Ministries nav x|677|750|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-20|`signalHistory`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-21|`signalHistory`|Wiki nav x|772|845|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-22|`signalHistory`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-23|`signalHistory`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-24|`signalHistory`|Launch nav y|387|355|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-25|`signalHistory`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-26|`signalHistory`|Documents nav y|491|459|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-27|`signalHistory`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-28|`signalHistory`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-29|`signalHistory`|Page title width|690|1037|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-30|`signalHistory`|Page title weight|500|400|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-31|`signalHistory`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/signalHistory-dark-pair.png`|
+|`signalHistory`-32|`signalHistory`|Subtitle width|690|760|drift|T-1038|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-33|`signalHistory`|Dialog x|403|433|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-34|`signalHistory`|Dialog y|153|132|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-35|`signalHistory`|Dialog width|620|560|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-36|`signalHistory`|Dialog height|595|636|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-37|`signalHistory`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-38|`signalHistory`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-39|`signalHistory`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/signalHistory-dark-pair.png`|
+|`signalHistory`-40|`signalHistory`|Scrim alpha|32%|28%|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-41|`signalHistory`|Backdrop blur|3px|2px|drift|T-1037|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-42|`signalHistory`|Yes x|433|461|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-43|`signalHistory`|Yes y|310|251|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-44|`signalHistory`|Not yet x|622|717|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-45|`signalHistory`|Not yet y|310|251|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-46|`signalHistory`|Save answer x|879|841|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-47|`signalHistory`|Save answer y|689|698|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-48|`signalHistory`|Cancel x|800|746|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-49|`signalHistory`|Cancel y|689|698|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-50|`signalHistory`|Detail y|406|336|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-51|`signalHistory`|Detail width|246|218|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-52|`signalHistory`|Detail height|22|44|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-53|`signalHistory`|Detail padding|1px 2px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-54|`signalHistory`|Reference y|487|421|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-55|`signalHistory`|Reference width|504|476|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-56|`signalHistory`|Reference height|22|44|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-57|`signalHistory`|Reference padding|1px 2px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-58|`signalHistory`|Distance between choice centers|189px|256px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-59|`signalHistory`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-60|`signalHistory`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-61|`signalHistory`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-62|`signalHistory`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-63|`signalHistory`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-64|`signalHistory`|History|Uppercase caption|Title case|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-65|`signalHistory`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-66|`signalHistory`|Choice width Yes|181px|248px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-67|`signalHistory`|Choice width Not yet|181px|248px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-68|`signalHistory`|Choice padding|12px|0px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-69|`signalHistory`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-70|`signalHistory`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-71|`signalHistory`|Date format|Month name|Numeric date|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-72|`signalHistory`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-73|`signalHistory`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-74|`signalHistory`|Cancel width|69px|85px|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-75|`signalHistory`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-76|`signalHistory`|Current marker|Green|Ink|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`signalHistory`-77|`signalHistory`|Past marker|No earlier entry in sample|Hollow marker for replaced record|drift|T-1041|`shots/signalHistory-light-pair.png`|
+|`answerEdit`-01|`answerEdit`|Main nav x|345|329|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-02|`answerEdit`|Main nav width|490|587|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-03|`answerEdit`|Main nav gap|2px|normal|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-04|`answerEdit`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-05|`answerEdit`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-06|`answerEdit`|Middle rail y|325|345|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-07|`answerEdit`|Middle rail height|222|170|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-08|`answerEdit`|Utility group x|969|1034|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-09|`answerEdit`|Utility group width|228|178|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-10|`answerEdit`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-11|`answerEdit`|Overview nav x|353|337|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-12|`answerEdit`|Overview nav line height|21.75px|18px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-13|`answerEdit`|People nav x|445|429|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-14|`answerEdit`|People nav line height|21.75px|18px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-15|`answerEdit`|Meetings nav x|520|504|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-16|`answerEdit`|Meetings nav line height|21.75px|18px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-17|`answerEdit`|Tasks nav x|611|692|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-18|`answerEdit`|Tasks nav line height|21.75px|18px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-19|`answerEdit`|Ministries nav x|677|758|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-20|`answerEdit`|Ministries nav line height|21.75px|18px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-21|`answerEdit`|Wiki nav x|772|853|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-22|`answerEdit`|Wiki nav line height|21.75px|18px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-23|`answerEdit`|Notifications nav x|1027|1042|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-24|`answerEdit`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-25|`answerEdit`|Launch nav y|387|355|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-26|`answerEdit`|Plant Intelligence nav y|335|407|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-27|`answerEdit`|Documents nav y|491|459|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-28|`answerEdit`|Guide nav padding|1px 6px|0px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-29|`answerEdit`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-30|`answerEdit`|Page title width|690|1052|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-31|`answerEdit`|Page title weight|500|400|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-32|`answerEdit`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/answerEdit-dark-pair.png`|
+|`answerEdit`-33|`answerEdit`|Subtitle width|690|760|drift|T-1038|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-34|`answerEdit`|Dialog x|403|440|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-35|`answerEdit`|Dialog y|153|148|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-36|`answerEdit`|Dialog width|620|560|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-37|`answerEdit`|Dialog height|595|605|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-38|`answerEdit`|Dialog fill|`rgb(250, 251, 252)`|`rgb(255, 255, 255)`|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-39|`answerEdit`|Dialog top border|0px none `rgb(24, 29, 25)`|0px solid `rgb(24, 29, 25)`|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-40|`answerEdit`|Dialog dark fill|`rgb(22, 26, 31)`|`rgb(28, 32, 38)`|drift|T-1037|`shots/answerEdit-dark-pair.png`|
+|`answerEdit`-41|`answerEdit`|Scrim alpha|32%|28%|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-42|`answerEdit`|Backdrop blur|3px|2px|drift|T-1037|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-43|`answerEdit`|Yes x|433|468|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-44|`answerEdit`|Yes y|310|267|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-45|`answerEdit`|Not yet x|622|724|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-46|`answerEdit`|Not yet y|310|267|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-47|`answerEdit`|Save answer x|879|848|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-48|`answerEdit`|Save answer y|689|682|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-49|`answerEdit`|Cancel x|800|753|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-50|`answerEdit`|Cancel y|689|682|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-51|`answerEdit`|Detail x|733|740|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-52|`answerEdit`|Detail y|406|378|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-53|`answerEdit`|Detail width|246|218|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-54|`answerEdit`|Detail height|22|44|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-55|`answerEdit`|Detail padding|1px 2px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-56|`answerEdit`|Reference x|475|482|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-57|`answerEdit`|Reference y|487|462|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-58|`answerEdit`|Reference width|504|476|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-59|`answerEdit`|Reference height|22|44|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-60|`answerEdit`|Reference padding|1px 2px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-61|`answerEdit`|Distance between choice centers|189px|256px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-62|`answerEdit`|Eyebrow|Prayer|No category eyebrow|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-63|`answerEdit`|Choice icons|Check, cross, question|Text-only choices|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-64|`answerEdit`|Third answer|Not sure|`signalValue` permits yes and not_yet only|not built yet|Deferred|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-65|`answerEdit`|Date icon|Calendar icon on left|Native calendar at right|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-66|`answerEdit`|Reference|Paperclip leading icon|Plain field|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-67|`answerEdit`|History|Uppercase caption|Title case|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-68|`answerEdit`|Footer note|Dated personal statement|Explanation in body|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-69|`answerEdit`|Choice width Yes|181px|248px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-70|`answerEdit`|Choice width Not yet|181px|248px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-71|`answerEdit`|Choice padding|12px|0px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-72|`answerEdit`|Answer caption|All caps|Sentence case|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-73|`answerEdit`|Description|Short category-free line|Prayer prefix before explanation|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-74|`answerEdit`|Date format|Month name|Numeric date|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-75|`answerEdit`|Detail label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-76|`answerEdit`|Reference label|Parenthesized optional|Dot before Optional|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-77|`answerEdit`|Cancel width|69px|85px|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-78|`answerEdit`|Cancel fill|Blends into footer|Gray tile|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-79|`answerEdit`|Correction guidance|None below choices|Current answer explanation|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-80|`answerEdit`|History marker|Green|Ink|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|`answerEdit`-81|`answerEdit`|Retraction|Absent in footer|Retract answer at left|drift|T-1041|`shots/answerEdit-light-pair.png`|
+|active-01|active|Main nav x|345|442|drift|T-1038|`shots/active-light-pair.png`|
+|active-02|active|Main nav width|490|353|drift|T-1038|`shots/active-light-pair.png`|
+|active-03|active|Main nav gap|2px|normal|drift|T-1038|`shots/active-light-pair.png`|
+|active-04|active|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/active-light-pair.png`|
+|active-05|active|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/active-light-pair.png`|
+|active-06|active|Middle rail y|325|364|drift|T-1038|`shots/active-light-pair.png`|
+|active-07|active|Middle rail height|222|170|drift|T-1038|`shots/active-light-pair.png`|
+|active-08|active|Utility rail y|690|742|drift|T-1038|`shots/active-light-pair.png`|
+|active-09|active|Utility rail height|170|118|drift|T-1038|`shots/active-light-pair.png`|
+|active-10|active|Utility group x|969|1027|drift|T-1038|`shots/active-light-pair.png`|
+|active-11|active|Utility group width|228|178|drift|T-1038|`shots/active-light-pair.png`|
+|active-12|active|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/active-light-pair.png`|
+|active-13|active|Notifications nav x|1027|1035|drift|T-1038|`shots/active-light-pair.png`|
+|active-14|active|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/active-light-pair.png`|
+|active-15|active|Send feedback nav y|700|752|drift|T-1038|`shots/active-light-pair.png`|
+|active-16|active|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/active-light-pair.png`|
+|active-17|active|Page title width|457|1293|drift|T-1037|`shots/active-light-pair.png`|
+|active-18|active|Page title height|55|42|drift|T-1037|`shots/active-light-pair.png`|
+|active-19|active|Page title size|52px|40px|drift|T-1037|`shots/active-light-pair.png`|
+|active-20|active|Page title weight|500|400|drift|T-1037|`shots/active-light-pair.png`|
+|active-21|active|Page title line height|54.6px|42px|drift|T-1037|`shots/active-light-pair.png`|
+|active-22|active|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/active-light-pair.png`|
+|active-23|active|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/active-dark-pair.png`|
+|active-24|active|Subtitle y|171|158|drift|T-1038|`shots/active-light-pair.png`|
+|active-25|active|Subtitle width|800|760|drift|T-1038|`shots/active-light-pair.png`|
+|active-26|active|Subtitle height|22|44|drift|T-1038|`shots/active-light-pair.png`|
+|`niRun`-01|`niRun`|Main nav x|345|442|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-02|`niRun`|Main nav width|490|353|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-03|`niRun`|Main nav gap|2px|normal|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-04|`niRun`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-05|`niRun`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-06|`niRun`|Middle rail y|325|364|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-07|`niRun`|Middle rail height|222|170|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-08|`niRun`|Utility rail y|690|742|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-09|`niRun`|Utility rail height|170|118|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-10|`niRun`|Utility group x|969|1027|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-11|`niRun`|Utility group width|228|178|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-12|`niRun`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-13|`niRun`|Notifications nav x|1027|1035|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-14|`niRun`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-15|`niRun`|Send feedback nav y|700|752|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-16|`niRun`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-17|`niRun`|Page title width|457|1293|drift|T-1037|`shots/niRun-light-pair.png`|
+|`niRun`-18|`niRun`|Page title height|55|42|drift|T-1037|`shots/niRun-light-pair.png`|
+|`niRun`-19|`niRun`|Page title size|52px|40px|drift|T-1037|`shots/niRun-light-pair.png`|
+|`niRun`-20|`niRun`|Page title weight|500|400|drift|T-1037|`shots/niRun-light-pair.png`|
+|`niRun`-21|`niRun`|Page title line height|54.6px|42px|drift|T-1037|`shots/niRun-light-pair.png`|
+|`niRun`-22|`niRun`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/niRun-light-pair.png`|
+|`niRun`-23|`niRun`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/niRun-dark-pair.png`|
+|`niRun`-24|`niRun`|Subtitle y|171|158|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-25|`niRun`|Subtitle width|800|760|drift|T-1038|`shots/niRun-light-pair.png`|
+|`niRun`-26|`niRun`|Subtitle height|22|44|drift|T-1038|`shots/niRun-light-pair.png`|
+|`emptyAssess`-01|`emptyAssess`|Main nav x|345|441|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-02|`emptyAssess`|Main nav width|490|353|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-03|`emptyAssess`|Main nav gap|2px|normal|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-04|`emptyAssess`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-05|`emptyAssess`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-06|`emptyAssess`|Middle rail y|325|364|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-07|`emptyAssess`|Middle rail height|222|170|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-08|`emptyAssess`|Utility rail y|690|742|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-09|`emptyAssess`|Utility rail height|170|118|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-10|`emptyAssess`|Utility group x|969|1024|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-11|`emptyAssess`|Utility group width|228|178|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-12|`emptyAssess`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-13|`emptyAssess`|Notifications nav x|1027|1032|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-14|`emptyAssess`|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-15|`emptyAssess`|Send feedback nav y|700|752|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-16|`emptyAssess`|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-17|`emptyAssess`|Page title width|457|1293|drift|T-1037|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-18|`emptyAssess`|Page title height|55|42|drift|T-1037|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-19|`emptyAssess`|Page title size|52px|40px|drift|T-1037|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-20|`emptyAssess`|Page title weight|500|400|drift|T-1037|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-21|`emptyAssess`|Page title line height|54.6px|42px|drift|T-1037|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-22|`emptyAssess`|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-23|`emptyAssess`|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/emptyAssess-dark-pair.png`|
+|`emptyAssess`-24|`emptyAssess`|Subtitle y|171|158|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-25|`emptyAssess`|Subtitle width|800|760|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|`emptyAssess`-26|`emptyAssess`|Subtitle height|22|44|drift|T-1038|`shots/emptyAssess-light-pair.png`|
+|nintel-01|nintel|Main nav x|345|442|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-02|nintel|Main nav width|490|353|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-03|nintel|Main nav gap|2px|normal|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-04|nintel|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-05|nintel|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-06|nintel|Middle rail y|325|364|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-07|nintel|Middle rail height|222|170|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-08|nintel|Utility rail y|690|742|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-09|nintel|Utility rail height|170|118|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-10|nintel|Utility group x|969|1027|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-11|nintel|Utility group width|228|178|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-12|nintel|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-13|nintel|Notifications nav x|1027|1035|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-14|nintel|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-15|nintel|Send feedback nav y|700|752|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-16|nintel|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-17|nintel|Page title width|457|1293|drift|T-1037|`shots/nintel-light-pair.png`|
+|nintel-18|nintel|Page title height|55|42|drift|T-1037|`shots/nintel-light-pair.png`|
+|nintel-19|nintel|Page title size|52px|40px|drift|T-1037|`shots/nintel-light-pair.png`|
+|nintel-20|nintel|Page title weight|500|400|drift|T-1037|`shots/nintel-light-pair.png`|
+|nintel-21|nintel|Page title line height|54.6px|42px|drift|T-1037|`shots/nintel-light-pair.png`|
+|nintel-22|nintel|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/nintel-light-pair.png`|
+|nintel-23|nintel|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/nintel-dark-pair.png`|
+|nintel-24|nintel|Subtitle y|171|158|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-25|nintel|Subtitle width|800|760|drift|T-1038|`shots/nintel-light-pair.png`|
+|nintel-26|nintel|Subtitle height|22|44|drift|T-1038|`shots/nintel-light-pair.png`|
+|portfolio-01|portfolio|Main nav x|345|442|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-02|portfolio|Main nav width|490|353|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-03|portfolio|Main nav gap|2px|normal|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-04|portfolio|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-05|portfolio|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-06|portfolio|Middle rail y|325|364|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-07|portfolio|Middle rail height|222|170|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-08|portfolio|Utility rail y|690|742|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-09|portfolio|Utility rail height|170|118|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-10|portfolio|Utility group x|969|1027|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-11|portfolio|Utility group width|228|178|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-12|portfolio|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-13|portfolio|Notifications nav x|1027|1035|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-14|portfolio|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-15|portfolio|Send feedback nav y|700|752|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-16|portfolio|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-17|portfolio|Page title width|457|1293|drift|T-1037|`shots/portfolio-light-pair.png`|
+|portfolio-18|portfolio|Page title height|55|42|drift|T-1037|`shots/portfolio-light-pair.png`|
+|portfolio-19|portfolio|Page title size|52px|40px|drift|T-1037|`shots/portfolio-light-pair.png`|
+|portfolio-20|portfolio|Page title weight|500|400|drift|T-1037|`shots/portfolio-light-pair.png`|
+|portfolio-21|portfolio|Page title line height|54.6px|42px|drift|T-1037|`shots/portfolio-light-pair.png`|
+|portfolio-22|portfolio|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/portfolio-light-pair.png`|
+|portfolio-23|portfolio|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/portfolio-dark-pair.png`|
+|portfolio-24|portfolio|Subtitle y|171|158|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-25|portfolio|Subtitle width|800|760|drift|T-1038|`shots/portfolio-light-pair.png`|
+|portfolio-26|portfolio|Subtitle height|22|44|drift|T-1038|`shots/portfolio-light-pair.png`|
+|region-01|region|Main nav x|345|442|drift|T-1038|`shots/region-light-pair.png`|
+|region-02|region|Main nav width|490|353|drift|T-1038|`shots/region-light-pair.png`|
+|region-03|region|Main nav gap|2px|normal|drift|T-1038|`shots/region-light-pair.png`|
+|region-04|region|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/region-light-pair.png`|
+|region-05|region|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/region-light-pair.png`|
+|region-06|region|Middle rail y|325|364|drift|T-1038|`shots/region-light-pair.png`|
+|region-07|region|Middle rail height|222|170|drift|T-1038|`shots/region-light-pair.png`|
+|region-08|region|Utility rail y|690|742|drift|T-1038|`shots/region-light-pair.png`|
+|region-09|region|Utility rail height|170|118|drift|T-1038|`shots/region-light-pair.png`|
+|region-10|region|Utility group x|969|1027|drift|T-1038|`shots/region-light-pair.png`|
+|region-11|region|Utility group width|228|178|drift|T-1038|`shots/region-light-pair.png`|
+|region-12|region|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/region-light-pair.png`|
+|region-13|region|Notifications nav x|1027|1035|drift|T-1038|`shots/region-light-pair.png`|
+|region-14|region|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/region-light-pair.png`|
+|region-15|region|Send feedback nav y|700|752|drift|T-1038|`shots/region-light-pair.png`|
+|region-16|region|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/region-light-pair.png`|
+|region-17|region|Page title width|457|1293|drift|T-1037|`shots/region-light-pair.png`|
+|region-18|region|Page title height|55|42|drift|T-1037|`shots/region-light-pair.png`|
+|region-19|region|Page title size|52px|40px|drift|T-1037|`shots/region-light-pair.png`|
+|region-20|region|Page title weight|500|400|drift|T-1037|`shots/region-light-pair.png`|
+|region-21|region|Page title line height|54.6px|42px|drift|T-1037|`shots/region-light-pair.png`|
+|region-22|region|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/region-light-pair.png`|
+|region-23|region|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/region-dark-pair.png`|
+|region-24|region|Subtitle y|171|158|drift|T-1038|`shots/region-light-pair.png`|
+|region-25|region|Subtitle width|800|760|drift|T-1038|`shots/region-light-pair.png`|
+|region-26|region|Subtitle height|22|44|drift|T-1038|`shots/region-light-pair.png`|
+|state-01|state|Main nav x|345|442|drift|T-1038|`shots/state-light-pair.png`|
+|state-02|state|Main nav width|490|353|drift|T-1038|`shots/state-light-pair.png`|
+|state-03|state|Main nav gap|2px|normal|drift|T-1038|`shots/state-light-pair.png`|
+|state-04|state|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/state-light-pair.png`|
+|state-05|state|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/state-light-pair.png`|
+|state-06|state|Middle rail y|325|364|drift|T-1038|`shots/state-light-pair.png`|
+|state-07|state|Middle rail height|222|170|drift|T-1038|`shots/state-light-pair.png`|
+|state-08|state|Utility rail y|690|742|drift|T-1038|`shots/state-light-pair.png`|
+|state-09|state|Utility rail height|170|118|drift|T-1038|`shots/state-light-pair.png`|
+|state-10|state|Utility group x|969|1027|drift|T-1038|`shots/state-light-pair.png`|
+|state-11|state|Utility group width|228|178|drift|T-1038|`shots/state-light-pair.png`|
+|state-12|state|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/state-light-pair.png`|
+|state-13|state|Notifications nav x|1027|1035|drift|T-1038|`shots/state-light-pair.png`|
+|state-14|state|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/state-light-pair.png`|
+|state-15|state|Send feedback nav y|700|752|drift|T-1038|`shots/state-light-pair.png`|
+|state-16|state|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/state-light-pair.png`|
+|state-17|state|Page title width|457|1293|drift|T-1037|`shots/state-light-pair.png`|
+|state-18|state|Page title height|55|42|drift|T-1037|`shots/state-light-pair.png`|
+|state-19|state|Page title size|52px|40px|drift|T-1037|`shots/state-light-pair.png`|
+|state-20|state|Page title weight|500|400|drift|T-1037|`shots/state-light-pair.png`|
+|state-21|state|Page title line height|54.6px|42px|drift|T-1037|`shots/state-light-pair.png`|
+|state-22|state|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/state-light-pair.png`|
+|state-23|state|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/state-dark-pair.png`|
+|state-24|state|Subtitle y|171|158|drift|T-1038|`shots/state-light-pair.png`|
+|state-25|state|Subtitle width|800|760|drift|T-1038|`shots/state-light-pair.png`|
+|state-26|state|Subtitle height|22|44|drift|T-1038|`shots/state-light-pair.png`|
+|country-01|country|Main nav x|345|442|drift|T-1038|`shots/country-light-pair.png`|
+|country-02|country|Main nav width|490|353|drift|T-1038|`shots/country-light-pair.png`|
+|country-03|country|Main nav gap|2px|normal|drift|T-1038|`shots/country-light-pair.png`|
+|country-04|country|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/country-light-pair.png`|
+|country-05|country|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/country-light-pair.png`|
+|country-06|country|Middle rail y|325|364|drift|T-1038|`shots/country-light-pair.png`|
+|country-07|country|Middle rail height|222|170|drift|T-1038|`shots/country-light-pair.png`|
+|country-08|country|Utility rail y|690|742|drift|T-1038|`shots/country-light-pair.png`|
+|country-09|country|Utility rail height|170|118|drift|T-1038|`shots/country-light-pair.png`|
+|country-10|country|Utility group x|969|1027|drift|T-1038|`shots/country-light-pair.png`|
+|country-11|country|Utility group width|228|178|drift|T-1038|`shots/country-light-pair.png`|
+|country-12|country|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/country-light-pair.png`|
+|country-13|country|Notifications nav x|1027|1035|drift|T-1038|`shots/country-light-pair.png`|
+|country-14|country|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/country-light-pair.png`|
+|country-15|country|Send feedback nav y|700|752|drift|T-1038|`shots/country-light-pair.png`|
+|country-16|country|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/country-light-pair.png`|
+|country-17|country|Page title width|457|1293|drift|T-1037|`shots/country-light-pair.png`|
+|country-18|country|Page title height|55|42|drift|T-1037|`shots/country-light-pair.png`|
+|country-19|country|Page title size|52px|40px|drift|T-1037|`shots/country-light-pair.png`|
+|country-20|country|Page title weight|500|400|drift|T-1037|`shots/country-light-pair.png`|
+|country-21|country|Page title line height|54.6px|42px|drift|T-1037|`shots/country-light-pair.png`|
+|country-22|country|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/country-light-pair.png`|
+|country-23|country|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/country-dark-pair.png`|
+|country-24|country|Subtitle y|171|158|drift|T-1038|`shots/country-light-pair.png`|
+|country-25|country|Subtitle width|800|760|drift|T-1038|`shots/country-light-pair.png`|
+|country-26|country|Subtitle height|22|44|drift|T-1038|`shots/country-light-pair.png`|
+|scope-01|scope|Main nav x|345|432|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-02|scope|Main nav width|490|353|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-03|scope|Main nav gap|2px|normal|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-04|scope|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-05|scope|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-06|scope|Middle rail y|325|364|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-07|scope|Middle rail height|222|170|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-08|scope|Utility rail y|690|742|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-09|scope|Utility rail height|170|118|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-10|scope|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-11|scope|Notifications nav x|1027|31|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-12|scope|Notifications nav y|30|478|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-13|scope|Notifications nav width|44|46|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-14|scope|Notifications nav height|44|46|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-15|scope|Notifications nav padding|1px 6px|0px|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-16|scope|Send feedback nav y|700|752|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-17|scope|Send feedback nav padding|1px 6px|0px|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-18|scope|Page title width|457|1293|drift|T-1037|`shots/scope-light-pair.png`|
+|scope-19|scope|Page title height|55|42|drift|T-1037|`shots/scope-light-pair.png`|
+|scope-20|scope|Page title size|52px|40px|drift|T-1037|`shots/scope-light-pair.png`|
+|scope-21|scope|Page title weight|500|400|drift|T-1037|`shots/scope-light-pair.png`|
+|scope-22|scope|Page title line height|54.6px|42px|drift|T-1037|`shots/scope-light-pair.png`|
+|scope-23|scope|Page title tracking|-1.04px|-0.8px|drift|T-1037|`shots/scope-light-pair.png`|
+|scope-24|scope|Page title dark ink|`rgb(236, 238, 242)`|`rgb(238, 240, 244)`|drift|T-1037|`shots/scope-dark-pair.png`|
+|scope-25|scope|Subtitle y|171|158|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-26|scope|Subtitle width|800|760|drift|T-1038|`shots/scope-light-pair.png`|
+|scope-27|scope|Subtitle height|22|44|drift|T-1038|`shots/scope-light-pair.png`|
 |add-01|add|Main nav x|345|414|drift|T-1038|`shots/add-light.png`|
 |add-02|add|Main nav width|490|353|drift|T-1038|`shots/add-light.png`|
 |add-03|add|Main nav gap|2px|normal|drift|T-1038|`shots/add-light.png`|
@@ -4933,7 +5559,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |archive-07|archive|Middle rail height|222|170|drift|T-1038|`shots/archive-light.png`|
 |archive-08|archive|Utility group x|969|1019|drift|T-1038|`shots/archive-light.png`|
 |archive-09|archive|Utility group width|228|178|drift|T-1038|`shots/archive-light.png`|
-|archive-10|archive|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/archive-light.png`|
+|archive-10|archive|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/archive-light.png`|
 |`archiveFull`-01|`archiveFull`|Main nav x|345|334|drift|T-1038|`shots/archiveFull-light.png`|
 |`archiveFull`-02|`archiveFull`|Main nav width|490|587|drift|T-1038|`shots/archiveFull-light.png`|
 |`archiveFull`-03|`archiveFull`|Main nav gap|2px|normal|drift|T-1038|`shots/archiveFull-light.png`|
@@ -4943,7 +5569,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`archiveFull`-07|`archiveFull`|Middle rail height|222|170|drift|T-1038|`shots/archiveFull-light.png`|
 |`archiveFull`-08|`archiveFull`|Utility group x|969|1044|drift|T-1038|`shots/archiveFull-light.png`|
 |`archiveFull`-09|`archiveFull`|Utility group width|228|178|drift|T-1038|`shots/archiveFull-light.png`|
-|`archiveFull`-10|`archiveFull`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/archiveFull-light.png`|
+|`archiveFull`-10|`archiveFull`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/archiveFull-light.png`|
 |archived-01|archived|Main nav x|345|322|drift|T-1038|`shots/archived-light.png`|
 |archived-02|archived|Main nav width|490|587|drift|T-1038|`shots/archived-light.png`|
 |archived-03|archived|Main nav gap|2px|normal|drift|T-1038|`shots/archived-light.png`|
@@ -4953,7 +5579,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |archived-07|archived|Middle rail height|222|170|drift|T-1038|`shots/archived-light.png`|
 |archived-08|archived|Utility group x|969|1019|drift|T-1038|`shots/archived-light.png`|
 |archived-09|archived|Utility group width|228|178|drift|T-1038|`shots/archived-light.png`|
-|archived-10|archived|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/archived-light.png`|
+|archived-10|archived|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/archived-light.png`|
 |assess-01|assess|Main nav x|345|322|drift|T-1038|`shots/assess-light.png`|
 |assess-02|assess|Main nav width|490|587|drift|T-1038|`shots/assess-light.png`|
 |assess-03|assess|Main nav gap|2px|normal|drift|T-1038|`shots/assess-light.png`|
@@ -4963,7 +5589,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |assess-07|assess|Middle rail height|222|170|drift|T-1038|`shots/assess-light.png`|
 |assess-08|assess|Utility group x|969|1019|drift|T-1038|`shots/assess-light.png`|
 |assess-09|assess|Utility group width|228|178|drift|T-1038|`shots/assess-light.png`|
-|assess-10|assess|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/assess-light.png`|
+|assess-10|assess|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/assess-light.png`|
 |assigned-01|assigned|Main nav x|345|438|drift|T-1038|`shots/assigned-light.png`|
 |assigned-02|assigned|Main nav width|490|370|drift|T-1038|`shots/assigned-light.png`|
 |assigned-03|assigned|Main nav gap|2px|normal|drift|T-1038|`shots/assigned-light.png`|
@@ -4973,7 +5599,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |assigned-07|assigned|Middle rail height|222|378|drift|T-1038|`shots/assigned-light.png`|
 |assigned-08|assigned|Utility group x|969|1035|drift|T-1038|`shots/assigned-light.png`|
 |assigned-09|assigned|Utility group width|228|178|drift|T-1038|`shots/assigned-light.png`|
-|assigned-10|assigned|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/assigned-light.png`|
+|assigned-10|assigned|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/assigned-light.png`|
 |`badCase`-01|`badCase`|Main nav x|345|580|drift|T-1038|`shots/badCase-light.png`|
 |`badCase`-02|`badCase`|Main nav width|490|71|drift|T-1038|`shots/badCase-light.png`|
 |`badCase`-03|`badCase`|Main nav gap|2px|normal|drift|T-1038|`shots/badCase-light.png`|
@@ -4983,7 +5609,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badCase`-07|`badCase`|Middle rail height|222|66|drift|T-1038|`shots/badCase-light.png`|
 |`badCase`-08|`badCase`|Utility group x|969|1019|drift|T-1038|`shots/badCase-light.png`|
 |`badCase`-09|`badCase`|Utility group width|228|178|drift|T-1038|`shots/badCase-light.png`|
-|`badCase`-10|`badCase`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badCase-light.png`|
+|`badCase`-10|`badCase`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badCase-light.png`|
 |`badDoc`-01|`badDoc`|Main nav x|345|322|drift|T-1038|`shots/badDoc-light.png`|
 |`badDoc`-02|`badDoc`|Main nav width|490|587|drift|T-1038|`shots/badDoc-light.png`|
 |`badDoc`-03|`badDoc`|Main nav gap|2px|normal|drift|T-1038|`shots/badDoc-light.png`|
@@ -4993,7 +5619,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badDoc`-07|`badDoc`|Middle rail height|222|170|drift|T-1038|`shots/badDoc-light.png`|
 |`badDoc`-08|`badDoc`|Utility group x|969|1019|drift|T-1038|`shots/badDoc-light.png`|
 |`badDoc`-09|`badDoc`|Utility group width|228|178|drift|T-1038|`shots/badDoc-light.png`|
-|`badDoc`-10|`badDoc`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badDoc-light.png`|
+|`badDoc`-10|`badDoc`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badDoc-light.png`|
 |`badEnroll`-01|`badEnroll`|Main nav x|345|439|drift|T-1038|`shots/badEnroll-light.png`|
 |`badEnroll`-02|`badEnroll`|Main nav width|490|353|drift|T-1038|`shots/badEnroll-light.png`|
 |`badEnroll`-03|`badEnroll`|Main nav gap|2px|normal|drift|T-1038|`shots/badEnroll-light.png`|
@@ -5005,7 +5631,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badEnroll`-09|`badEnroll`|Utility rail height|170|118|drift|T-1038|`shots/badEnroll-light.png`|
 |`badEnroll`-10|`badEnroll`|Utility group x|969|1020|drift|T-1038|`shots/badEnroll-light.png`|
 |`badEnroll`-11|`badEnroll`|Utility group width|228|178|drift|T-1038|`shots/badEnroll-light.png`|
-|`badEnroll`-12|`badEnroll`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badEnroll-light.png`|
+|`badEnroll`-12|`badEnroll`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badEnroll-light.png`|
 |`badItem`-01|`badItem`|Main nav x|345|322|drift|T-1038|`shots/badItem-light.png`|
 |`badItem`-02|`badItem`|Main nav width|490|587|drift|T-1038|`shots/badItem-light.png`|
 |`badItem`-03|`badItem`|Main nav gap|2px|normal|drift|T-1038|`shots/badItem-light.png`|
@@ -5015,7 +5641,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badItem`-07|`badItem`|Middle rail height|222|170|drift|T-1038|`shots/badItem-light.png`|
 |`badItem`-08|`badItem`|Utility group x|969|1019|drift|T-1038|`shots/badItem-light.png`|
 |`badItem`-09|`badItem`|Utility group width|228|178|drift|T-1038|`shots/badItem-light.png`|
-|`badItem`-10|`badItem`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badItem-light.png`|
+|`badItem`-10|`badItem`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badItem-light.png`|
 |`badLinked`-01|`badLinked`|Main nav x|345|442|drift|T-1038|`shots/badLinked-light.png`|
 |`badLinked`-02|`badLinked`|Main nav width|490|353|drift|T-1038|`shots/badLinked-light.png`|
 |`badLinked`-03|`badLinked`|Main nav gap|2px|normal|drift|T-1038|`shots/badLinked-light.png`|
@@ -5027,7 +5653,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badLinked`-09|`badLinked`|Utility rail height|170|118|drift|T-1038|`shots/badLinked-light.png`|
 |`badLinked`-10|`badLinked`|Utility group x|969|1027|drift|T-1038|`shots/badLinked-light.png`|
 |`badLinked`-11|`badLinked`|Utility group width|228|178|drift|T-1038|`shots/badLinked-light.png`|
-|`badLinked`-12|`badLinked`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badLinked-light.png`|
+|`badLinked`-12|`badLinked`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badLinked-light.png`|
 |`badPerson`-01|`badPerson`|Main nav x|345|439|drift|T-1038|`shots/badPerson-light.png`|
 |`badPerson`-02|`badPerson`|Main nav width|490|353|drift|T-1038|`shots/badPerson-light.png`|
 |`badPerson`-03|`badPerson`|Main nav gap|2px|normal|drift|T-1038|`shots/badPerson-light.png`|
@@ -5039,7 +5665,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badPerson`-09|`badPerson`|Utility rail height|170|118|drift|T-1038|`shots/badPerson-light.png`|
 |`badPerson`-10|`badPerson`|Utility group x|969|1020|drift|T-1038|`shots/badPerson-light.png`|
 |`badPerson`-11|`badPerson`|Utility group width|228|178|drift|T-1038|`shots/badPerson-light.png`|
-|`badPerson`-12|`badPerson`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badPerson-light.png`|
+|`badPerson`-12|`badPerson`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badPerson-light.png`|
 |`badPlant`-01|`badPlant`|Main nav x|345|442|drift|T-1038|`shots/badPlant-light.png`|
 |`badPlant`-02|`badPlant`|Main nav width|490|353|drift|T-1038|`shots/badPlant-light.png`|
 |`badPlant`-03|`badPlant`|Main nav gap|2px|normal|drift|T-1038|`shots/badPlant-light.png`|
@@ -5051,7 +5677,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badPlant`-09|`badPlant`|Utility rail height|170|118|drift|T-1038|`shots/badPlant-light.png`|
 |`badPlant`-10|`badPlant`|Utility group x|969|1027|drift|T-1038|`shots/badPlant-light.png`|
 |`badPlant`-11|`badPlant`|Utility group width|228|178|drift|T-1038|`shots/badPlant-light.png`|
-|`badPlant`-12|`badPlant`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badPlant-light.png`|
+|`badPlant`-12|`badPlant`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badPlant-light.png`|
 |`badProgram`-01|`badProgram`|Main nav x|345|439|drift|T-1038|`shots/badProgram-light.png`|
 |`badProgram`-02|`badProgram`|Main nav width|490|353|drift|T-1038|`shots/badProgram-light.png`|
 |`badProgram`-03|`badProgram`|Main nav gap|2px|normal|drift|T-1038|`shots/badProgram-light.png`|
@@ -5063,7 +5689,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badProgram`-09|`badProgram`|Utility rail height|170|118|drift|T-1038|`shots/badProgram-light.png`|
 |`badProgram`-10|`badProgram`|Utility group x|969|1020|drift|T-1038|`shots/badProgram-light.png`|
 |`badProgram`-11|`badProgram`|Utility group width|228|178|drift|T-1038|`shots/badProgram-light.png`|
-|`badProgram`-12|`badProgram`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badProgram-light.png`|
+|`badProgram`-12|`badProgram`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badProgram-light.png`|
 |`badReading`-01|`badReading`|Main nav x|345|438|drift|T-1038|`shots/badReading-light.png`|
 |`badReading`-02|`badReading`|Main nav width|490|370|drift|T-1038|`shots/badReading-light.png`|
 |`badReading`-03|`badReading`|Main nav gap|2px|normal|drift|T-1038|`shots/badReading-light.png`|
@@ -5073,7 +5699,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badReading`-07|`badReading`|Middle rail height|222|378|drift|T-1038|`shots/badReading-light.png`|
 |`badReading`-08|`badReading`|Utility group x|969|1035|drift|T-1038|`shots/badReading-light.png`|
 |`badReading`-09|`badReading`|Utility group width|228|178|drift|T-1038|`shots/badReading-light.png`|
-|`badReading`-10|`badReading`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badReading-light.png`|
+|`badReading`-10|`badReading`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badReading-light.png`|
 |`badReview`-01|`badReview`|Main nav x|345|439|drift|T-1038|`shots/badReview-light.png`|
 |`badReview`-02|`badReview`|Main nav width|490|353|drift|T-1038|`shots/badReview-light.png`|
 |`badReview`-03|`badReview`|Main nav gap|2px|normal|drift|T-1038|`shots/badReview-light.png`|
@@ -5085,7 +5711,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badReview`-09|`badReview`|Utility rail height|170|118|drift|T-1038|`shots/badReview-light.png`|
 |`badReview`-10|`badReview`|Utility group x|969|1020|drift|T-1038|`shots/badReview-light.png`|
 |`badReview`-11|`badReview`|Utility group width|228|178|drift|T-1038|`shots/badReview-light.png`|
-|`badReview`-12|`badReview`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badReview-light.png`|
+|`badReview`-12|`badReview`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badReview-light.png`|
 |`badRun`-01|`badRun`|Main nav x|345|580|drift|T-1038|`shots/badRun-light.png`|
 |`badRun`-02|`badRun`|Main nav width|490|71|drift|T-1038|`shots/badRun-light.png`|
 |`badRun`-03|`badRun`|Main nav gap|2px|normal|drift|T-1038|`shots/badRun-light.png`|
@@ -5095,7 +5721,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badRun`-07|`badRun`|Middle rail height|222|66|drift|T-1038|`shots/badRun-light.png`|
 |`badRun`-08|`badRun`|Utility group x|969|1019|drift|T-1038|`shots/badRun-light.png`|
 |`badRun`-09|`badRun`|Utility group width|228|178|drift|T-1038|`shots/badRun-light.png`|
-|`badRun`-10|`badRun`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badRun-light.png`|
+|`badRun`-10|`badRun`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badRun-light.png`|
 |`badWiki`-01|`badWiki`|Main nav x|345|297|drift|T-1038|`shots/badWiki-light.png`|
 |`badWiki`-02|`badWiki`|Main nav width|490|587|drift|T-1038|`shots/badWiki-light.png`|
 |`badWiki`-03|`badWiki`|Main nav gap|2px|normal|drift|T-1038|`shots/badWiki-light.png`|
@@ -5112,7 +5738,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`badWrite`-07|`badWrite`|Middle rail height|222|170|drift|T-1038|`shots/badWrite-light.png`|
 |`badWrite`-08|`badWrite`|Utility group x|969|1019|drift|T-1038|`shots/badWrite-light.png`|
 |`badWrite`-09|`badWrite`|Utility group width|228|178|drift|T-1038|`shots/badWrite-light.png`|
-|`badWrite`-10|`badWrite`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/badWrite-light.png`|
+|`badWrite`-10|`badWrite`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/badWrite-light.png`|
 |`blankProgram`-01|`blankProgram`|Main nav x|345|439|drift|T-1038|`shots/blankProgram-light.png`|
 |`blankProgram`-02|`blankProgram`|Main nav width|490|353|drift|T-1038|`shots/blankProgram-light.png`|
 |`blankProgram`-03|`blankProgram`|Main nav gap|2px|normal|drift|T-1038|`shots/blankProgram-light.png`|
@@ -5124,7 +5750,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`blankProgram`-09|`blankProgram`|Utility rail height|170|118|drift|T-1038|`shots/blankProgram-light.png`|
 |`blankProgram`-10|`blankProgram`|Utility group x|969|1020|drift|T-1038|`shots/blankProgram-light.png`|
 |`blankProgram`-11|`blankProgram`|Utility group width|228|178|drift|T-1038|`shots/blankProgram-light.png`|
-|`blankProgram`-12|`blankProgram`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/blankProgram-light.png`|
+|`blankProgram`-12|`blankProgram`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/blankProgram-light.png`|
 |block-01|block|Main nav x|345|322|drift|T-1038|`shots/block-light.png`|
 |block-02|block|Main nav width|490|587|drift|T-1038|`shots/block-light.png`|
 |block-03|block|Main nav gap|2px|normal|drift|T-1038|`shots/block-light.png`|
@@ -5134,7 +5760,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |block-07|block|Middle rail height|222|170|drift|T-1038|`shots/block-light.png`|
 |block-08|block|Utility group x|969|1019|drift|T-1038|`shots/block-light.png`|
 |block-09|block|Utility group width|228|178|drift|T-1038|`shots/block-light.png`|
-|block-10|block|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/block-light.png`|
+|block-10|block|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/block-light.png`|
 |candidate-01|candidate|Main nav x|345|322|drift|T-1038|`shots/candidate-light.png`|
 |candidate-02|candidate|Main nav width|490|587|drift|T-1038|`shots/candidate-light.png`|
 |candidate-03|candidate|Main nav gap|2px|normal|drift|T-1038|`shots/candidate-light.png`|
@@ -5144,7 +5770,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |candidate-07|candidate|Middle rail height|222|170|drift|T-1038|`shots/candidate-light.png`|
 |candidate-08|candidate|Utility group x|969|1019|drift|T-1038|`shots/candidate-light.png`|
 |candidate-09|candidate|Utility group width|228|178|drift|T-1038|`shots/candidate-light.png`|
-|candidate-10|candidate|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/candidate-light.png`|
+|candidate-10|candidate|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/candidate-light.png`|
 |card-01|card|Main nav x|345|322|drift|T-1038|`shots/card-light.png`|
 |card-02|card|Main nav width|490|587|drift|T-1038|`shots/card-light.png`|
 |card-03|card|Main nav gap|2px|normal|drift|T-1038|`shots/card-light.png`|
@@ -5154,7 +5780,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |card-07|card|Middle rail height|222|170|drift|T-1038|`shots/card-light.png`|
 |card-08|card|Utility group x|969|1019|drift|T-1038|`shots/card-light.png`|
 |card-09|card|Utility group width|228|178|drift|T-1038|`shots/card-light.png`|
-|card-10|card|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/card-light.png`|
+|card-10|card|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/card-light.png`|
 |`cardEnd`-01|`cardEnd`|Main nav x|345|322|drift|T-1038|`shots/cardEnd-light.png`|
 |`cardEnd`-02|`cardEnd`|Main nav width|490|587|drift|T-1038|`shots/cardEnd-light.png`|
 |`cardEnd`-03|`cardEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/cardEnd-light.png`|
@@ -5164,7 +5790,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`cardEnd`-07|`cardEnd`|Middle rail height|222|170|drift|T-1038|`shots/cardEnd-light.png`|
 |`cardEnd`-08|`cardEnd`|Utility group x|969|1019|drift|T-1038|`shots/cardEnd-light.png`|
 |`cardEnd`-09|`cardEnd`|Utility group width|228|178|drift|T-1038|`shots/cardEnd-light.png`|
-|`cardEnd`-10|`cardEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/cardEnd-light.png`|
+|`cardEnd`-10|`cardEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/cardEnd-light.png`|
 |case-01|case|Main nav x|345|580|drift|T-1038|`shots/case-light.png`|
 |case-02|case|Main nav width|490|71|drift|T-1038|`shots/case-light.png`|
 |case-03|case|Main nav gap|2px|normal|drift|T-1038|`shots/case-light.png`|
@@ -5174,7 +5800,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |case-07|case|Middle rail height|222|66|drift|T-1038|`shots/case-light.png`|
 |case-08|case|Utility group x|969|1019|drift|T-1038|`shots/case-light.png`|
 |case-09|case|Utility group width|228|178|drift|T-1038|`shots/case-light.png`|
-|case-10|case|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/case-light.png`|
+|case-10|case|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/case-light.png`|
 |change-01|change|Main nav x|345|439|drift|T-1038|`shots/change-light.png`|
 |change-02|change|Main nav width|490|353|drift|T-1038|`shots/change-light.png`|
 |change-03|change|Main nav gap|2px|normal|drift|T-1038|`shots/change-light.png`|
@@ -5186,7 +5812,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |change-09|change|Utility rail height|170|118|drift|T-1038|`shots/change-light.png`|
 |change-10|change|Utility group x|969|1020|drift|T-1038|`shots/change-light.png`|
 |change-11|change|Utility group width|228|178|drift|T-1038|`shots/change-light.png`|
-|change-12|change|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/change-light.png`|
+|change-12|change|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/change-light.png`|
 |choose-01|choose|Main nav x|345|322|drift|T-1038|`shots/choose-light.png`|
 |choose-02|choose|Main nav width|490|587|drift|T-1038|`shots/choose-light.png`|
 |choose-03|choose|Main nav gap|2px|normal|drift|T-1038|`shots/choose-light.png`|
@@ -5196,7 +5822,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |choose-07|choose|Middle rail height|222|170|drift|T-1038|`shots/choose-light.png`|
 |choose-08|choose|Utility group x|969|1019|drift|T-1038|`shots/choose-light.png`|
 |choose-09|choose|Utility group width|228|178|drift|T-1038|`shots/choose-light.png`|
-|choose-10|choose|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/choose-light.png`|
+|choose-10|choose|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/choose-light.png`|
 |church-01|church|Main nav x|345|322|drift|T-1038|`shots/church-light.png`|
 |church-02|church|Main nav width|490|587|drift|T-1038|`shots/church-light.png`|
 |church-03|church|Main nav gap|2px|normal|drift|T-1038|`shots/church-light.png`|
@@ -5206,7 +5832,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |church-07|church|Middle rail height|222|170|drift|T-1038|`shots/church-light.png`|
 |church-08|church|Utility group x|969|1019|drift|T-1038|`shots/church-light.png`|
 |church-09|church|Utility group width|228|178|drift|T-1038|`shots/church-light.png`|
-|church-10|church|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/church-light.png`|
+|church-10|church|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/church-light.png`|
 |churches-01|churches|Main nav x|345|442|drift|T-1038|`shots/churches-light.png`|
 |churches-02|churches|Main nav width|490|353|drift|T-1038|`shots/churches-light.png`|
 |churches-03|churches|Main nav gap|2px|normal|drift|T-1038|`shots/churches-light.png`|
@@ -5218,7 +5844,27 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |churches-09|churches|Utility rail height|170|118|drift|T-1038|`shots/churches-light.png`|
 |churches-10|churches|Utility group x|969|1027|drift|T-1038|`shots/churches-light.png`|
 |churches-11|churches|Utility group width|228|178|drift|T-1038|`shots/churches-light.png`|
-|churches-12|churches|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/churches-light.png`|
+|churches-12|churches|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/churches-light.png`|
+|citation-01|citation|Main nav x|345|329|drift|T-1038|`shots/citation-light.png`|
+|citation-02|citation|Main nav width|490|587|drift|T-1038|`shots/citation-light.png`|
+|citation-03|citation|Main nav gap|2px|normal|drift|T-1038|`shots/citation-light.png`|
+|citation-04|citation|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/citation-light.png`|
+|citation-05|citation|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/citation-light.png`|
+|citation-06|citation|Middle rail y|325|345|drift|T-1038|`shots/citation-light.png`|
+|citation-07|citation|Middle rail height|222|170|drift|T-1038|`shots/citation-light.png`|
+|citation-08|citation|Utility group x|969|1034|drift|T-1038|`shots/citation-light.png`|
+|citation-09|citation|Utility group width|228|178|drift|T-1038|`shots/citation-light.png`|
+|citation-10|citation|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/citation-light.png`|
+|`citationError`-01|`citationError`|Main nav x|345|329|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-02|`citationError`|Main nav width|490|587|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-03|`citationError`|Main nav gap|2px|normal|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-04|`citationError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-05|`citationError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-06|`citationError`|Middle rail y|325|345|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-07|`citationError`|Middle rail height|222|170|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-08|`citationError`|Utility group x|969|1034|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-09|`citationError`|Utility group width|228|178|drift|T-1038|`shots/citationError-light.png`|
+|`citationError`-10|`citationError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/citationError-light.png`|
 |closed-01|closed|Main nav x|345|580|drift|T-1038|`shots/closed-light.png`|
 |closed-02|closed|Main nav width|490|71|drift|T-1038|`shots/closed-light.png`|
 |closed-03|closed|Main nav gap|2px|normal|drift|T-1038|`shots/closed-light.png`|
@@ -5228,7 +5874,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |closed-07|closed|Middle rail height|222|66|drift|T-1038|`shots/closed-light.png`|
 |closed-08|closed|Utility group x|969|1019|drift|T-1038|`shots/closed-light.png`|
 |closed-09|closed|Utility group width|228|178|drift|T-1038|`shots/closed-light.png`|
-|closed-10|closed|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/closed-light.png`|
+|closed-10|closed|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/closed-light.png`|
 |compare-01|compare|Main nav x|345|322|drift|T-1038|`shots/compare-light.png`|
 |compare-02|compare|Main nav width|490|587|drift|T-1038|`shots/compare-light.png`|
 |compare-03|compare|Main nav gap|2px|normal|drift|T-1038|`shots/compare-light.png`|
@@ -5238,7 +5884,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |compare-07|compare|Middle rail height|222|170|drift|T-1038|`shots/compare-light.png`|
 |compare-08|compare|Utility group x|969|1019|drift|T-1038|`shots/compare-light.png`|
 |compare-09|compare|Utility group width|228|178|drift|T-1038|`shots/compare-light.png`|
-|compare-10|compare|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/compare-light.png`|
+|compare-10|compare|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/compare-light.png`|
 |compose-01|compose|Main nav x|345|322|drift|T-1038|`shots/compose-light.png`|
 |compose-02|compose|Main nav width|490|587|drift|T-1038|`shots/compose-light.png`|
 |compose-03|compose|Main nav gap|2px|normal|drift|T-1038|`shots/compose-light.png`|
@@ -5248,7 +5894,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |compose-07|compose|Middle rail height|222|170|drift|T-1038|`shots/compose-light.png`|
 |compose-08|compose|Utility group x|969|1019|drift|T-1038|`shots/compose-light.png`|
 |compose-09|compose|Utility group width|228|178|drift|T-1038|`shots/compose-light.png`|
-|compose-10|compose|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/compose-light.png`|
+|compose-10|compose|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/compose-light.png`|
 |confirm-01|confirm|Main nav x|345|322|drift|T-1038|`shots/confirm-light.png`|
 |confirm-02|confirm|Main nav width|490|587|drift|T-1038|`shots/confirm-light.png`|
 |confirm-03|confirm|Main nav gap|2px|normal|drift|T-1038|`shots/confirm-light.png`|
@@ -5258,7 +5904,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |confirm-07|confirm|Middle rail height|222|170|drift|T-1038|`shots/confirm-light.png`|
 |confirm-08|confirm|Utility group x|969|1019|drift|T-1038|`shots/confirm-light.png`|
 |confirm-09|confirm|Utility group width|228|178|drift|T-1038|`shots/confirm-light.png`|
-|confirm-10|confirm|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/confirm-light.png`|
+|confirm-10|confirm|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/confirm-light.png`|
 |conversation-01|conversation|Main nav x|345|439|drift|T-1038|`shots/conversation-light.png`|
 |conversation-02|conversation|Main nav width|490|353|drift|T-1038|`shots/conversation-light.png`|
 |conversation-03|conversation|Main nav gap|2px|normal|drift|T-1038|`shots/conversation-light.png`|
@@ -5270,7 +5916,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |conversation-09|conversation|Utility rail height|170|118|drift|T-1038|`shots/conversation-light.png`|
 |conversation-10|conversation|Utility group x|969|1020|drift|T-1038|`shots/conversation-light.png`|
 |conversation-11|conversation|Utility group width|228|178|drift|T-1038|`shots/conversation-light.png`|
-|conversation-12|conversation|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/conversation-light.png`|
+|conversation-12|conversation|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/conversation-light.png`|
 |copies-01|copies|Main nav x|345|322|drift|T-1038|`shots/copies-light.png`|
 |copies-02|copies|Main nav width|490|587|drift|T-1038|`shots/copies-light.png`|
 |copies-03|copies|Main nav gap|2px|normal|drift|T-1038|`shots/copies-light.png`|
@@ -5280,7 +5926,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |copies-07|copies|Middle rail height|222|170|drift|T-1038|`shots/copies-light.png`|
 |copies-08|copies|Utility group x|969|1019|drift|T-1038|`shots/copies-light.png`|
 |copies-09|copies|Utility group width|228|178|drift|T-1038|`shots/copies-light.png`|
-|copies-10|copies|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/copies-light.png`|
+|copies-10|copies|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/copies-light.png`|
 |`copiesEnd`-01|`copiesEnd`|Main nav x|345|322|drift|T-1038|`shots/copiesEnd-light.png`|
 |`copiesEnd`-02|`copiesEnd`|Main nav width|490|587|drift|T-1038|`shots/copiesEnd-light.png`|
 |`copiesEnd`-03|`copiesEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/copiesEnd-light.png`|
@@ -5290,7 +5936,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`copiesEnd`-07|`copiesEnd`|Middle rail height|222|170|drift|T-1038|`shots/copiesEnd-light.png`|
 |`copiesEnd`-08|`copiesEnd`|Utility group x|969|1019|drift|T-1038|`shots/copiesEnd-light.png`|
 |`copiesEnd`-09|`copiesEnd`|Utility group width|228|178|drift|T-1038|`shots/copiesEnd-light.png`|
-|`copiesEnd`-10|`copiesEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/copiesEnd-light.png`|
+|`copiesEnd`-10|`copiesEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/copiesEnd-light.png`|
 |correct-01|correct|Main nav x|345|439|drift|T-1038|`shots/correct-light.png`|
 |correct-02|correct|Main nav width|490|353|drift|T-1038|`shots/correct-light.png`|
 |correct-03|correct|Main nav gap|2px|normal|drift|T-1038|`shots/correct-light.png`|
@@ -5302,7 +5948,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |correct-09|correct|Utility rail height|170|118|drift|T-1038|`shots/correct-light.png`|
 |correct-10|correct|Utility group x|969|1020|drift|T-1038|`shots/correct-light.png`|
 |correct-11|correct|Utility group width|228|178|drift|T-1038|`shots/correct-light.png`|
-|correct-12|correct|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/correct-light.png`|
+|correct-12|correct|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/correct-light.png`|
 |csv-01|csv|Main nav x|345|439|drift|T-1038|`shots/csv-light.png`|
 |csv-02|csv|Main nav width|490|353|drift|T-1038|`shots/csv-light.png`|
 |csv-03|csv|Main nav gap|2px|normal|drift|T-1038|`shots/csv-light.png`|
@@ -5314,7 +5960,35 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |csv-09|csv|Utility rail height|170|118|drift|T-1038|`shots/csv-light.png`|
 |csv-10|csv|Utility group x|969|1020|drift|T-1038|`shots/csv-light.png`|
 |csv-11|csv|Utility group width|228|178|drift|T-1038|`shots/csv-light.png`|
-|csv-12|csv|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/csv-light.png`|
+|csv-12|csv|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/csv-light.png`|
+|`currentCriteria`-01|`currentCriteria`|Main nav x|345|329|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-02|`currentCriteria`|Main nav width|490|587|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-03|`currentCriteria`|Main nav gap|2px|normal|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-04|`currentCriteria`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-05|`currentCriteria`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-06|`currentCriteria`|Middle rail y|325|345|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-07|`currentCriteria`|Middle rail height|222|170|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-08|`currentCriteria`|Utility group x|969|1034|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-09|`currentCriteria`|Utility group width|228|178|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentCriteria`-10|`currentCriteria`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/currentCriteria-light.png`|
+|`currentEnd`-01|`currentEnd`|Main nav x|345|329|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-02|`currentEnd`|Main nav width|490|587|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-03|`currentEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-04|`currentEnd`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-05|`currentEnd`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-06|`currentEnd`|Middle rail y|325|345|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-07|`currentEnd`|Middle rail height|222|170|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-08|`currentEnd`|Utility group x|969|1034|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-09|`currentEnd`|Utility group width|228|178|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentEnd`-10|`currentEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/currentEnd-light.png`|
+|`currentMember`-01|`currentMember`|Main nav x|345|386|drift|T-1038|`shots/currentMember-light.png`|
+|`currentMember`-02|`currentMember`|Main nav gap|2px|normal|drift|T-1038|`shots/currentMember-light.png`|
+|`currentMember`-03|`currentMember`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/currentMember-light.png`|
+|`currentMember`-04|`currentMember`|Middle rail y|325|364|drift|T-1038|`shots/currentMember-light.png`|
+|`currentMember`-05|`currentMember`|Middle rail height|222|118|drift|T-1038|`shots/currentMember-light.png`|
+|`currentMember`-06|`currentMember`|Utility group x|969|1051|drift|T-1038|`shots/currentMember-light.png`|
+|`currentMember`-07|`currentMember`|Utility group width|228|178|drift|T-1038|`shots/currentMember-light.png`|
+|`currentMember`-08|`currentMember`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/currentMember-light.png`|
 |date-01|date|Main nav x|345|322|drift|T-1038|`shots/date-light.png`|
 |date-02|date|Main nav width|490|587|drift|T-1038|`shots/date-light.png`|
 |date-03|date|Main nav gap|2px|normal|drift|T-1038|`shots/date-light.png`|
@@ -5324,7 +5998,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |date-07|date|Middle rail height|222|170|drift|T-1038|`shots/date-light.png`|
 |date-08|date|Utility group x|969|1019|drift|T-1038|`shots/date-light.png`|
 |date-09|date|Utility group width|228|178|drift|T-1038|`shots/date-light.png`|
-|date-10|date|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/date-light.png`|
+|date-10|date|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/date-light.png`|
 |declare-01|declare|Main nav x|345|322|drift|T-1038|`shots/declare-light.png`|
 |declare-02|declare|Main nav width|490|587|drift|T-1038|`shots/declare-light.png`|
 |declare-03|declare|Main nav gap|2px|normal|drift|T-1038|`shots/declare-light.png`|
@@ -5334,7 +6008,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |declare-07|declare|Middle rail height|222|170|drift|T-1038|`shots/declare-light.png`|
 |declare-08|declare|Utility group x|969|1019|drift|T-1038|`shots/declare-light.png`|
 |declare-09|declare|Utility group width|228|178|drift|T-1038|`shots/declare-light.png`|
-|declare-10|declare|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/declare-light.png`|
+|declare-10|declare|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/declare-light.png`|
 |decline-01|decline|Main nav x|345|443|drift|T-1038|`shots/decline-light.png`|
 |decline-02|decline|Main nav width|490|353|drift|T-1038|`shots/decline-light.png`|
 |decline-03|decline|Main nav gap|2px|normal|drift|T-1038|`shots/decline-light.png`|
@@ -5346,7 +6020,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |decline-09|decline|Utility rail height|170|118|drift|T-1038|`shots/decline-light.png`|
 |decline-10|decline|Utility group x|969|1028|drift|T-1038|`shots/decline-light.png`|
 |decline-11|decline|Utility group width|228|178|drift|T-1038|`shots/decline-light.png`|
-|decline-12|decline|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/decline-light.png`|
+|decline-12|decline|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/decline-light.png`|
 |delete-01|delete|Main nav x|345|322|drift|T-1038|`shots/delete-light.png`|
 |delete-02|delete|Main nav width|490|587|drift|T-1038|`shots/delete-light.png`|
 |delete-03|delete|Main nav gap|2px|normal|drift|T-1038|`shots/delete-light.png`|
@@ -5356,7 +6030,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |delete-07|delete|Middle rail height|222|170|drift|T-1038|`shots/delete-light.png`|
 |delete-08|delete|Utility group x|969|1019|drift|T-1038|`shots/delete-light.png`|
 |delete-09|delete|Utility group width|228|178|drift|T-1038|`shots/delete-light.png`|
-|delete-10|delete|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/delete-light.png`|
+|delete-10|delete|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/delete-light.png`|
 |denied-01|denied|Main nav x|345|439|drift|T-1038|`shots/denied-light.png`|
 |denied-02|denied|Main nav width|490|353|drift|T-1038|`shots/denied-light.png`|
 |denied-03|denied|Main nav gap|2px|normal|drift|T-1038|`shots/denied-light.png`|
@@ -5368,7 +6042,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |denied-09|denied|Utility rail height|170|118|drift|T-1038|`shots/denied-light.png`|
 |denied-10|denied|Utility group x|969|1020|drift|T-1038|`shots/denied-light.png`|
 |denied-11|denied|Utility group width|228|178|drift|T-1038|`shots/denied-light.png`|
-|denied-12|denied|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/denied-light.png`|
+|denied-12|denied|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/denied-light.png`|
 |`deniedDoc`-01|`deniedDoc`|Main nav x|345|378|drift|T-1038|`shots/deniedDoc-light.png`|
 |`deniedDoc`-02|`deniedDoc`|Main nav gap|2px|normal|drift|T-1038|`shots/deniedDoc-light.png`|
 |`deniedDoc`-03|`deniedDoc`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/deniedDoc-light.png`|
@@ -5376,7 +6050,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`deniedDoc`-05|`deniedDoc`|Middle rail height|222|118|drift|T-1038|`shots/deniedDoc-light.png`|
 |`deniedDoc`-06|`deniedDoc`|Utility group x|969|1036|drift|T-1038|`shots/deniedDoc-light.png`|
 |`deniedDoc`-07|`deniedDoc`|Utility group width|228|178|drift|T-1038|`shots/deniedDoc-light.png`|
-|`deniedDoc`-08|`deniedDoc`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/deniedDoc-light.png`|
+|`deniedDoc`-08|`deniedDoc`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/deniedDoc-light.png`|
 |`deniedEnroll`-01|`deniedEnroll`|Main nav x|345|445|drift|T-1038|`shots/deniedEnroll-light.png`|
 |`deniedEnroll`-02|`deniedEnroll`|Main nav width|490|353|drift|T-1038|`shots/deniedEnroll-light.png`|
 |`deniedEnroll`-03|`deniedEnroll`|Main nav gap|2px|normal|drift|T-1038|`shots/deniedEnroll-light.png`|
@@ -5388,7 +6062,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`deniedEnroll`-09|`deniedEnroll`|Utility rail height|170|118|drift|T-1038|`shots/deniedEnroll-light.png`|
 |`deniedEnroll`-10|`deniedEnroll`|Utility group x|969|1032|drift|T-1038|`shots/deniedEnroll-light.png`|
 |`deniedEnroll`-11|`deniedEnroll`|Utility group width|228|178|drift|T-1038|`shots/deniedEnroll-light.png`|
-|`deniedEnroll`-12|`deniedEnroll`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/deniedEnroll-light.png`|
+|`deniedEnroll`-12|`deniedEnroll`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/deniedEnroll-light.png`|
 |`deniedProgram`-01|`deniedProgram`|Main nav x|345|445|drift|T-1038|`shots/deniedProgram-light.png`|
 |`deniedProgram`-02|`deniedProgram`|Main nav width|490|353|drift|T-1038|`shots/deniedProgram-light.png`|
 |`deniedProgram`-03|`deniedProgram`|Main nav gap|2px|normal|drift|T-1038|`shots/deniedProgram-light.png`|
@@ -5400,7 +6074,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`deniedProgram`-09|`deniedProgram`|Utility rail height|170|118|drift|T-1038|`shots/deniedProgram-light.png`|
 |`deniedProgram`-10|`deniedProgram`|Utility group x|969|1032|drift|T-1038|`shots/deniedProgram-light.png`|
 |`deniedProgram`-11|`deniedProgram`|Utility group width|228|178|drift|T-1038|`shots/deniedProgram-light.png`|
-|`deniedProgram`-12|`deniedProgram`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/deniedProgram-light.png`|
+|`deniedProgram`-12|`deniedProgram`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/deniedProgram-light.png`|
 |`deniedReview`-01|`deniedReview`|Main nav x|345|445|drift|T-1038|`shots/deniedReview-light.png`|
 |`deniedReview`-02|`deniedReview`|Main nav width|490|353|drift|T-1038|`shots/deniedReview-light.png`|
 |`deniedReview`-03|`deniedReview`|Main nav gap|2px|normal|drift|T-1038|`shots/deniedReview-light.png`|
@@ -5412,7 +6086,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`deniedReview`-09|`deniedReview`|Utility rail height|170|118|drift|T-1038|`shots/deniedReview-light.png`|
 |`deniedReview`-10|`deniedReview`|Utility group x|969|1032|drift|T-1038|`shots/deniedReview-light.png`|
 |`deniedReview`-11|`deniedReview`|Utility group width|228|178|drift|T-1038|`shots/deniedReview-light.png`|
-|`deniedReview`-12|`deniedReview`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/deniedReview-light.png`|
+|`deniedReview`-12|`deniedReview`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/deniedReview-light.png`|
 |`deniedRun`-01|`deniedRun`|Main nav x|345|322|drift|T-1038|`shots/deniedRun-light.png`|
 |`deniedRun`-02|`deniedRun`|Main nav width|490|587|drift|T-1038|`shots/deniedRun-light.png`|
 |`deniedRun`-03|`deniedRun`|Main nav gap|2px|normal|drift|T-1038|`shots/deniedRun-light.png`|
@@ -5422,7 +6096,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`deniedRun`-07|`deniedRun`|Middle rail height|222|170|drift|T-1038|`shots/deniedRun-light.png`|
 |`deniedRun`-08|`deniedRun`|Utility group x|969|1019|drift|T-1038|`shots/deniedRun-light.png`|
 |`deniedRun`-09|`deniedRun`|Utility group width|228|178|drift|T-1038|`shots/deniedRun-light.png`|
-|`deniedRun`-10|`deniedRun`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/deniedRun-light.png`|
+|`deniedRun`-10|`deniedRun`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/deniedRun-light.png`|
 |details-01|details|Main nav x|345|453|drift|T-1038|`shots/details-light.png`|
 |details-02|details|Main nav width|490|353|drift|T-1038|`shots/details-light.png`|
 |details-03|details|Main nav gap|2px|normal|drift|T-1038|`shots/details-light.png`|
@@ -5434,7 +6108,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |details-09|details|Utility rail height|170|118|drift|T-1038|`shots/details-light.png`|
 |details-10|details|Utility group x|969|1048|drift|T-1038|`shots/details-light.png`|
 |details-11|details|Utility group width|228|178|drift|T-1038|`shots/details-light.png`|
-|details-12|details|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/details-light.png`|
+|details-12|details|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/details-light.png`|
 |director-01|director|Main nav x|345|453|drift|T-1038|`shots/director-light.png`|
 |director-02|director|Main nav width|490|353|drift|T-1038|`shots/director-light.png`|
 |director-03|director|Main nav gap|2px|normal|drift|T-1038|`shots/director-light.png`|
@@ -5446,7 +6120,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |director-09|director|Utility rail height|170|118|drift|T-1038|`shots/director-light.png`|
 |director-10|director|Utility group x|969|1048|drift|T-1038|`shots/director-light.png`|
 |director-11|director|Utility group width|228|178|drift|T-1038|`shots/director-light.png`|
-|director-12|director|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/director-light.png`|
+|director-12|director|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/director-light.png`|
 |`disco2`-01|`disco2`|Main nav x|345|492|drift|T-1038|`shots/disco2-light.png`|
 |`disco2`-02|`disco2`|Main nav width|490|249|drift|T-1038|`shots/disco2-light.png`|
 |`disco2`-03|`disco2`|Main nav gap|2px|normal|drift|T-1038|`shots/disco2-light.png`|
@@ -5456,7 +6130,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`disco2`-07|`disco2`|Middle rail height|222|378|drift|T-1038|`shots/disco2-light.png`|
 |`disco2`-08|`disco2`|Utility group x|969|1021|drift|T-1038|`shots/disco2-light.png`|
 |`disco2`-09|`disco2`|Utility group width|228|178|drift|T-1038|`shots/disco2-light.png`|
-|`disco2`-10|`disco2`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/disco2-light.png`|
+|`disco2`-10|`disco2`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/disco2-light.png`|
 |discovery-01|discovery|Main nav x|345|503|drift|T-1038|`shots/discovery-light.png`|
 |discovery-02|discovery|Main nav width|490|249|drift|T-1038|`shots/discovery-light.png`|
 |discovery-03|discovery|Main nav gap|2px|normal|drift|T-1038|`shots/discovery-light.png`|
@@ -5466,7 +6140,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |discovery-07|discovery|Middle rail height|222|378|drift|T-1038|`shots/discovery-light.png`|
 |discovery-08|discovery|Utility group x|969|1044|drift|T-1038|`shots/discovery-light.png`|
 |discovery-09|discovery|Utility group width|228|178|drift|T-1038|`shots/discovery-light.png`|
-|discovery-10|discovery|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/discovery-light.png`|
+|discovery-10|discovery|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/discovery-light.png`|
 |`discoveryEnd`-01|`discoveryEnd`|Main nav x|345|503|drift|T-1038|`shots/discoveryEnd-light.png`|
 |`discoveryEnd`-02|`discoveryEnd`|Main nav width|490|249|drift|T-1038|`shots/discoveryEnd-light.png`|
 |`discoveryEnd`-03|`discoveryEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/discoveryEnd-light.png`|
@@ -5476,7 +6150,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`discoveryEnd`-07|`discoveryEnd`|Middle rail height|222|378|drift|T-1038|`shots/discoveryEnd-light.png`|
 |`discoveryEnd`-08|`discoveryEnd`|Utility group x|969|1044|drift|T-1038|`shots/discoveryEnd-light.png`|
 |`discoveryEnd`-09|`discoveryEnd`|Utility group width|228|178|drift|T-1038|`shots/discoveryEnd-light.png`|
-|`discoveryEnd`-10|`discoveryEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/discoveryEnd-light.png`|
+|`discoveryEnd`-10|`discoveryEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/discoveryEnd-light.png`|
 |`discoveryWiki`-01|`discoveryWiki`|Main nav x|345|478|drift|T-1038|`shots/discoveryWiki-light.png`|
 |`discoveryWiki`-02|`discoveryWiki`|Main nav width|490|249|drift|T-1038|`shots/discoveryWiki-light.png`|
 |`discoveryWiki`-03|`discoveryWiki`|Main nav gap|2px|normal|drift|T-1038|`shots/discoveryWiki-light.png`|
@@ -5494,7 +6168,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`docsEnd`-07|`docsEnd`|Middle rail height|222|170|drift|T-1038|`shots/docsEnd-light.png`|
 |`docsEnd`-08|`docsEnd`|Utility group x|969|1019|drift|T-1038|`shots/docsEnd-light.png`|
 |`docsEnd`-09|`docsEnd`|Utility group width|228|178|drift|T-1038|`shots/docsEnd-light.png`|
-|`docsEnd`-10|`docsEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/docsEnd-light.png`|
+|`docsEnd`-10|`docsEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/docsEnd-light.png`|
 |docsempty-01|docsempty|Main nav x|345|322|drift|T-1038|`shots/docsempty-light.png`|
 |docsempty-02|docsempty|Main nav width|490|587|drift|T-1038|`shots/docsempty-light.png`|
 |docsempty-03|docsempty|Main nav gap|2px|normal|drift|T-1038|`shots/docsempty-light.png`|
@@ -5504,7 +6178,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |docsempty-07|docsempty|Middle rail height|222|170|drift|T-1038|`shots/docsempty-light.png`|
 |docsempty-08|docsempty|Utility group x|969|1019|drift|T-1038|`shots/docsempty-light.png`|
 |docsempty-09|docsempty|Utility group width|228|178|drift|T-1038|`shots/docsempty-light.png`|
-|docsempty-10|docsempty|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/docsempty-light.png`|
+|docsempty-10|docsempty|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/docsempty-light.png`|
 |dup-01|dup|Main nav x|345|439|drift|T-1038|`shots/dup-light.png`|
 |dup-02|dup|Main nav width|490|353|drift|T-1038|`shots/dup-light.png`|
 |dup-03|dup|Main nav gap|2px|normal|drift|T-1038|`shots/dup-light.png`|
@@ -5516,7 +6190,127 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |dup-09|dup|Utility rail height|170|118|drift|T-1038|`shots/dup-light.png`|
 |dup-10|dup|Utility group x|969|1020|drift|T-1038|`shots/dup-light.png`|
 |dup-11|dup|Utility group width|228|178|drift|T-1038|`shots/dup-light.png`|
-|dup-12|dup|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/dup-light.png`|
+|dup-12|dup|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dup-light.png`|
+|`dupBlocked`-01|`dupBlocked`|Main nav x|345|446|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-02|`dupBlocked`|Main nav width|490|353|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-03|`dupBlocked`|Main nav gap|2px|normal|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-04|`dupBlocked`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-05|`dupBlocked`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-06|`dupBlocked`|Middle rail y|325|364|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-07|`dupBlocked`|Middle rail height|222|170|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-08|`dupBlocked`|Utility rail y|690|742|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-09|`dupBlocked`|Utility rail height|170|118|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-10|`dupBlocked`|Utility group x|969|1035|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-11|`dupBlocked`|Utility group width|228|178|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupBlocked`-12|`dupBlocked`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupBlocked-light.png`|
+|`dupCompare`-01|`dupCompare`|Main nav x|345|446|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-02|`dupCompare`|Main nav width|490|353|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-03|`dupCompare`|Main nav gap|2px|normal|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-04|`dupCompare`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-05|`dupCompare`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-06|`dupCompare`|Middle rail y|325|364|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-07|`dupCompare`|Middle rail height|222|170|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-08|`dupCompare`|Utility rail y|690|742|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-09|`dupCompare`|Utility rail height|170|118|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-10|`dupCompare`|Utility group x|969|1035|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-11|`dupCompare`|Utility group width|228|178|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupCompare`-12|`dupCompare`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupCompare-light.png`|
+|`dupEqual`-01|`dupEqual`|Main nav x|345|446|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-02|`dupEqual`|Main nav width|490|353|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-03|`dupEqual`|Main nav gap|2px|normal|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-04|`dupEqual`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-05|`dupEqual`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-06|`dupEqual`|Middle rail y|325|364|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-07|`dupEqual`|Middle rail height|222|170|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-08|`dupEqual`|Utility rail y|690|742|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-09|`dupEqual`|Utility rail height|170|118|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-10|`dupEqual`|Utility group x|969|1035|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-11|`dupEqual`|Utility group width|228|178|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupEqual`-12|`dupEqual`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupEqual-light.png`|
+|`dupError`-01|`dupError`|Main nav x|345|446|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-02|`dupError`|Main nav width|490|353|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-03|`dupError`|Main nav gap|2px|normal|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-04|`dupError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-05|`dupError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-06|`dupError`|Middle rail y|325|364|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-07|`dupError`|Middle rail height|222|170|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-08|`dupError`|Utility rail y|690|742|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-09|`dupError`|Utility rail height|170|118|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-10|`dupError`|Utility group x|969|1035|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-11|`dupError`|Utility group width|228|178|drift|T-1038|`shots/dupError-light.png`|
+|`dupError`-12|`dupError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupError-light.png`|
+|`dupMergeError`-01|`dupMergeError`|Main nav x|345|446|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-02|`dupMergeError`|Main nav width|490|353|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-03|`dupMergeError`|Main nav gap|2px|normal|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-04|`dupMergeError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-05|`dupMergeError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-06|`dupMergeError`|Middle rail y|325|364|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-07|`dupMergeError`|Middle rail height|222|170|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-08|`dupMergeError`|Utility rail y|690|742|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-09|`dupMergeError`|Utility rail height|170|118|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-10|`dupMergeError`|Utility group x|969|1035|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-11|`dupMergeError`|Utility group width|228|178|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMergeError`-12|`dupMergeError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupMergeError-light.png`|
+|`dupMerged`-01|`dupMerged`|Main nav x|345|446|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-02|`dupMerged`|Main nav width|490|353|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-03|`dupMerged`|Main nav gap|2px|normal|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-04|`dupMerged`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-05|`dupMerged`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-06|`dupMerged`|Middle rail y|325|364|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-07|`dupMerged`|Middle rail height|222|170|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-08|`dupMerged`|Utility rail y|690|742|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-09|`dupMerged`|Utility rail height|170|118|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-10|`dupMerged`|Utility group x|969|1035|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-11|`dupMerged`|Utility group width|228|178|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupMerged`-12|`dupMerged`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupMerged-light.png`|
+|`dupOpen`-01|`dupOpen`|Main nav x|345|446|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-02|`dupOpen`|Main nav width|490|353|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-03|`dupOpen`|Main nav gap|2px|normal|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-04|`dupOpen`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-05|`dupOpen`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-06|`dupOpen`|Middle rail y|325|364|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-07|`dupOpen`|Middle rail height|222|170|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-08|`dupOpen`|Utility rail y|690|742|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-09|`dupOpen`|Utility rail height|170|118|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-10|`dupOpen`|Utility group x|969|1035|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-11|`dupOpen`|Utility group width|228|178|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupOpen`-12|`dupOpen`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupOpen-light.png`|
+|`dupPairs`-01|`dupPairs`|Main nav x|345|446|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-02|`dupPairs`|Main nav width|490|353|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-03|`dupPairs`|Main nav gap|2px|normal|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-04|`dupPairs`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-05|`dupPairs`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-06|`dupPairs`|Middle rail y|325|364|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-07|`dupPairs`|Middle rail height|222|170|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-08|`dupPairs`|Utility rail y|690|742|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-09|`dupPairs`|Utility rail height|170|118|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-10|`dupPairs`|Utility group x|969|1035|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-11|`dupPairs`|Utility group width|228|178|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupPairs`-12|`dupPairs`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupPairs-light.png`|
+|`dupReady`-01|`dupReady`|Main nav x|345|446|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-02|`dupReady`|Main nav width|490|353|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-03|`dupReady`|Main nav gap|2px|normal|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-04|`dupReady`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-05|`dupReady`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-06|`dupReady`|Middle rail y|325|364|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-07|`dupReady`|Middle rail height|222|170|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-08|`dupReady`|Utility rail y|690|742|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-09|`dupReady`|Utility rail height|170|118|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-10|`dupReady`|Utility group x|969|1035|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-11|`dupReady`|Utility group width|228|178|drift|T-1038|`shots/dupReady-light.png`|
+|`dupReady`-12|`dupReady`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupReady-light.png`|
+|`dupUndo`-01|`dupUndo`|Main nav x|345|446|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-02|`dupUndo`|Main nav width|490|353|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-03|`dupUndo`|Main nav gap|2px|normal|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-04|`dupUndo`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-05|`dupUndo`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-06|`dupUndo`|Middle rail y|325|364|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-07|`dupUndo`|Middle rail height|222|170|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-08|`dupUndo`|Utility rail y|690|742|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-09|`dupUndo`|Utility rail height|170|118|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-10|`dupUndo`|Utility group x|969|1035|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-11|`dupUndo`|Utility group width|228|178|drift|T-1038|`shots/dupUndo-light.png`|
+|`dupUndo`-12|`dupUndo`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/dupUndo-light.png`|
 |duplicate-01|duplicate|Main nav x|345|439|drift|T-1038|`shots/duplicate-light.png`|
 |duplicate-02|duplicate|Main nav width|490|353|drift|T-1038|`shots/duplicate-light.png`|
 |duplicate-03|duplicate|Main nav gap|2px|normal|drift|T-1038|`shots/duplicate-light.png`|
@@ -5528,7 +6322,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |duplicate-09|duplicate|Utility rail height|170|118|drift|T-1038|`shots/duplicate-light.png`|
 |duplicate-10|duplicate|Utility group x|969|1020|drift|T-1038|`shots/duplicate-light.png`|
 |duplicate-11|duplicate|Utility group width|228|178|drift|T-1038|`shots/duplicate-light.png`|
-|duplicate-12|duplicate|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/duplicate-light.png`|
+|duplicate-12|duplicate|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/duplicate-light.png`|
 |early-01|early|Main nav x|345|580|drift|T-1038|`shots/early-light.png`|
 |early-02|early|Main nav width|490|71|drift|T-1038|`shots/early-light.png`|
 |early-03|early|Main nav gap|2px|normal|drift|T-1038|`shots/early-light.png`|
@@ -5538,7 +6332,47 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |early-07|early|Middle rail height|222|66|drift|T-1038|`shots/early-light.png`|
 |early-08|early|Utility group x|969|1019|drift|T-1038|`shots/early-light.png`|
 |early-09|early|Utility group width|228|178|drift|T-1038|`shots/early-light.png`|
-|early-10|early|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/early-light.png`|
+|early-10|early|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/early-light.png`|
+|`earlyAfterRetry`-01|`earlyAfterRetry`|Main nav x|345|587|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-02|`earlyAfterRetry`|Main nav width|490|71|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-03|`earlyAfterRetry`|Main nav gap|2px|normal|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-04|`earlyAfterRetry`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Wiki|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-05|`earlyAfterRetry`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Documents|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-06|`earlyAfterRetry`|Middle rail y|325|384|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-07|`earlyAfterRetry`|Middle rail height|222|66|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-08|`earlyAfterRetry`|Utility group x|969|1034|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-09|`earlyAfterRetry`|Utility group width|228|178|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyAfterRetry`-10|`earlyAfterRetry`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/earlyAfterRetry-light.png`|
+|`earlyConfirm`-01|`earlyConfirm`|Main nav x|345|587|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-02|`earlyConfirm`|Main nav width|490|71|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-03|`earlyConfirm`|Main nav gap|2px|normal|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-04|`earlyConfirm`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Wiki|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-05|`earlyConfirm`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Documents|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-06|`earlyConfirm`|Middle rail y|325|384|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-07|`earlyConfirm`|Middle rail height|222|66|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-08|`earlyConfirm`|Utility group x|969|1034|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-09|`earlyConfirm`|Utility group width|228|178|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyConfirm`-10|`earlyConfirm`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/earlyConfirm-light.png`|
+|`earlyCreated`-01|`earlyCreated`|Main nav x|345|587|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-02|`earlyCreated`|Main nav width|490|71|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-03|`earlyCreated`|Main nav gap|2px|normal|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-04|`earlyCreated`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Wiki|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-05|`earlyCreated`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Documents|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-06|`earlyCreated`|Middle rail y|325|384|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-07|`earlyCreated`|Middle rail height|222|66|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-08|`earlyCreated`|Utility group x|969|1034|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-09|`earlyCreated`|Utility group width|228|178|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyCreated`-10|`earlyCreated`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/earlyCreated-light.png`|
+|`earlyError`-01|`earlyError`|Main nav x|345|587|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-02|`earlyError`|Main nav width|490|71|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-03|`earlyError`|Main nav gap|2px|normal|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-04|`earlyError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Wiki|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-05|`earlyError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Documents|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-06|`earlyError`|Middle rail y|325|384|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-07|`earlyError`|Middle rail height|222|66|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-08|`earlyError`|Utility group x|969|1034|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-09|`earlyError`|Utility group width|228|178|drift|T-1038|`shots/earlyError-light.png`|
+|`earlyError`-10|`earlyError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/earlyError-light.png`|
 |`earlyInvalid`-01|`earlyInvalid`|Main nav x|345|580|drift|T-1038|`shots/earlyInvalid-light.png`|
 |`earlyInvalid`-02|`earlyInvalid`|Main nav width|490|71|drift|T-1038|`shots/earlyInvalid-light.png`|
 |`earlyInvalid`-03|`earlyInvalid`|Main nav gap|2px|normal|drift|T-1038|`shots/earlyInvalid-light.png`|
@@ -5548,7 +6382,37 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`earlyInvalid`-07|`earlyInvalid`|Middle rail height|222|66|drift|T-1038|`shots/earlyInvalid-light.png`|
 |`earlyInvalid`-08|`earlyInvalid`|Utility group x|969|1019|drift|T-1038|`shots/earlyInvalid-light.png`|
 |`earlyInvalid`-09|`earlyInvalid`|Utility group width|228|178|drift|T-1038|`shots/earlyInvalid-light.png`|
-|`earlyInvalid`-10|`earlyInvalid`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/earlyInvalid-light.png`|
+|`earlyInvalid`-10|`earlyInvalid`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/earlyInvalid-light.png`|
+|`earlyList`-01|`earlyList`|Main nav x|345|587|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-02|`earlyList`|Main nav width|490|71|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-03|`earlyList`|Main nav gap|2px|normal|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-04|`earlyList`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Wiki|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-05|`earlyList`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Documents|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-06|`earlyList`|Middle rail y|325|384|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-07|`earlyList`|Middle rail height|222|66|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-08|`earlyList`|Utility group x|969|1034|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-09|`earlyList`|Utility group width|228|178|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyList`-10|`earlyList`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/earlyList-light.png`|
+|`earlyRevokeError`-01|`earlyRevokeError`|Main nav x|345|587|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-02|`earlyRevokeError`|Main nav width|490|71|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-03|`earlyRevokeError`|Main nav gap|2px|normal|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-04|`earlyRevokeError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Wiki|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-05|`earlyRevokeError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Documents|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-06|`earlyRevokeError`|Middle rail y|325|384|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-07|`earlyRevokeError`|Middle rail height|222|66|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-08|`earlyRevokeError`|Utility group x|969|1034|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-09|`earlyRevokeError`|Utility group width|228|178|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevokeError`-10|`earlyRevokeError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/earlyRevokeError-light.png`|
+|`earlyRevoked`-01|`earlyRevoked`|Main nav x|345|587|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-02|`earlyRevoked`|Main nav width|490|71|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-03|`earlyRevoked`|Main nav gap|2px|normal|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-04|`earlyRevoked`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Wiki|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-05|`earlyRevoked`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Documents|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-06|`earlyRevoked`|Middle rail y|325|384|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-07|`earlyRevoked`|Middle rail height|222|66|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-08|`earlyRevoked`|Utility group x|969|1034|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-09|`earlyRevoked`|Utility group width|228|178|drift|T-1038|`shots/earlyRevoked-light.png`|
+|`earlyRevoked`-10|`earlyRevoked`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/earlyRevoked-light.png`|
 |`editEnd`-01|`editEnd`|Main nav x|345|407|drift|T-1038|`shots/editEnd-light.png`|
 |`editEnd`-02|`editEnd`|Main nav width|490|353|drift|T-1038|`shots/editEnd-light.png`|
 |`editEnd`-03|`editEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/editEnd-light.png`|
@@ -5569,7 +6433,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`editPerson`-09|`editPerson`|Utility rail height|170|118|drift|T-1038|`shots/editPerson-light.png`|
 |`editPerson`-10|`editPerson`|Utility group x|969|1020|drift|T-1038|`shots/editPerson-light.png`|
 |`editPerson`-11|`editPerson`|Utility group width|228|178|drift|T-1038|`shots/editPerson-light.png`|
-|`editPerson`-12|`editPerson`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/editPerson-light.png`|
+|`editPerson`-12|`editPerson`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/editPerson-light.png`|
 |ended-01|ended|Main nav x|345|501|drift|T-1038|`shots/ended-light.png`|
 |ended-02|ended|Main nav width|490|249|drift|T-1038|`shots/ended-light.png`|
 |ended-03|ended|Main nav gap|2px|normal|drift|T-1038|`shots/ended-light.png`|
@@ -5579,7 +6443,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |ended-07|ended|Middle rail height|222|378|drift|T-1038|`shots/ended-light.png`|
 |ended-08|ended|Utility group x|969|1040|drift|T-1038|`shots/ended-light.png`|
 |ended-09|ended|Utility group width|228|178|drift|T-1038|`shots/ended-light.png`|
-|ended-10|ended|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/ended-light.png`|
+|ended-10|ended|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ended-light.png`|
 |enroll-01|enroll|Main nav x|345|439|drift|T-1038|`shots/enroll-light.png`|
 |enroll-02|enroll|Main nav width|490|353|drift|T-1038|`shots/enroll-light.png`|
 |enroll-03|enroll|Main nav gap|2px|normal|drift|T-1038|`shots/enroll-light.png`|
@@ -5591,7 +6455,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |enroll-09|enroll|Utility rail height|170|118|drift|T-1038|`shots/enroll-light.png`|
 |enroll-10|enroll|Utility group x|969|1020|drift|T-1038|`shots/enroll-light.png`|
 |enroll-11|enroll|Utility group width|228|178|drift|T-1038|`shots/enroll-light.png`|
-|enroll-12|enroll|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/enroll-light.png`|
+|enroll-12|enroll|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/enroll-light.png`|
 |`enrollEnd`-01|`enrollEnd`|Main nav x|345|439|drift|T-1038|`shots/enrollEnd-light.png`|
 |`enrollEnd`-02|`enrollEnd`|Main nav width|490|353|drift|T-1038|`shots/enrollEnd-light.png`|
 |`enrollEnd`-03|`enrollEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/enrollEnd-light.png`|
@@ -5603,7 +6467,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`enrollEnd`-09|`enrollEnd`|Utility rail height|170|118|drift|T-1038|`shots/enrollEnd-light.png`|
 |`enrollEnd`-10|`enrollEnd`|Utility group x|969|1020|drift|T-1038|`shots/enrollEnd-light.png`|
 |`enrollEnd`-11|`enrollEnd`|Utility group width|228|178|drift|T-1038|`shots/enrollEnd-light.png`|
-|`enrollEnd`-12|`enrollEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/enrollEnd-light.png`|
+|`enrollEnd`-12|`enrollEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/enrollEnd-light.png`|
 |`enrollNew`-01|`enrollNew`|Main nav x|345|439|drift|T-1038|`shots/enrollNew-light.png`|
 |`enrollNew`-02|`enrollNew`|Main nav width|490|353|drift|T-1038|`shots/enrollNew-light.png`|
 |`enrollNew`-03|`enrollNew`|Main nav gap|2px|normal|drift|T-1038|`shots/enrollNew-light.png`|
@@ -5615,7 +6479,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`enrollNew`-09|`enrollNew`|Utility rail height|170|118|drift|T-1038|`shots/enrollNew-light.png`|
 |`enrollNew`-10|`enrollNew`|Utility group x|969|1020|drift|T-1038|`shots/enrollNew-light.png`|
 |`enrollNew`-11|`enrollNew`|Utility group width|228|178|drift|T-1038|`shots/enrollNew-light.png`|
-|`enrollNew`-12|`enrollNew`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/enrollNew-light.png`|
+|`enrollNew`-12|`enrollNew`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/enrollNew-light.png`|
 |`errorRefresh`-01|`errorRefresh`|Main nav x|345|442|drift|T-1038|`shots/errorRefresh-light.png`|
 |`errorRefresh`-02|`errorRefresh`|Main nav width|490|353|drift|T-1038|`shots/errorRefresh-light.png`|
 |`errorRefresh`-03|`errorRefresh`|Main nav gap|2px|normal|drift|T-1038|`shots/errorRefresh-light.png`|
@@ -5627,7 +6491,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`errorRefresh`-09|`errorRefresh`|Utility rail height|170|118|drift|T-1038|`shots/errorRefresh-light.png`|
 |`errorRefresh`-10|`errorRefresh`|Utility group x|969|1027|drift|T-1038|`shots/errorRefresh-light.png`|
 |`errorRefresh`-11|`errorRefresh`|Utility group width|228|178|drift|T-1038|`shots/errorRefresh-light.png`|
-|`errorRefresh`-12|`errorRefresh`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/errorRefresh-light.png`|
+|`errorRefresh`-12|`errorRefresh`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/errorRefresh-light.png`|
 |`errorSearch`-01|`errorSearch`|Main nav x|345|297|drift|T-1038|`shots/errorSearch-light.png`|
 |`errorSearch`-02|`errorSearch`|Main nav width|490|587|drift|T-1038|`shots/errorSearch-light.png`|
 |`errorSearch`-03|`errorSearch`|Main nav gap|2px|normal|drift|T-1038|`shots/errorSearch-light.png`|
@@ -5644,7 +6508,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`errorSend`-07|`errorSend`|Middle rail height|222|170|drift|T-1038|`shots/errorSend-light.png`|
 |`errorSend`-08|`errorSend`|Utility group x|969|1019|drift|T-1038|`shots/errorSend-light.png`|
 |`errorSend`-09|`errorSend`|Utility group width|228|178|drift|T-1038|`shots/errorSend-light.png`|
-|`errorSend`-10|`errorSend`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/errorSend-light.png`|
+|`errorSend`-10|`errorSend`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/errorSend-light.png`|
 |external-01|external|Main nav x|345|439|drift|T-1038|`shots/external-light.png`|
 |external-02|external|Main nav width|490|353|drift|T-1038|`shots/external-light.png`|
 |external-03|external|Main nav gap|2px|normal|drift|T-1038|`shots/external-light.png`|
@@ -5656,7 +6520,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |external-09|external|Utility rail height|170|118|drift|T-1038|`shots/external-light.png`|
 |external-10|external|Utility group x|969|1020|drift|T-1038|`shots/external-light.png`|
 |external-11|external|Utility group width|228|178|drift|T-1038|`shots/external-light.png`|
-|external-12|external|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/external-light.png`|
+|external-12|external|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/external-light.png`|
 |feedback-01|feedback|Main nav x|345|322|drift|T-1038|`shots/feedback-light.png`|
 |feedback-02|feedback|Main nav width|490|587|drift|T-1038|`shots/feedback-light.png`|
 |feedback-03|feedback|Main nav gap|2px|normal|drift|T-1038|`shots/feedback-light.png`|
@@ -5666,7 +6530,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |feedback-07|feedback|Middle rail height|222|170|drift|T-1038|`shots/feedback-light.png`|
 |feedback-08|feedback|Utility group x|969|1019|drift|T-1038|`shots/feedback-light.png`|
 |feedback-09|feedback|Utility group width|228|178|drift|T-1038|`shots/feedback-light.png`|
-|feedback-10|feedback|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/feedback-light.png`|
+|feedback-10|feedback|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/feedback-light.png`|
 |goal-01|goal|Main nav x|345|322|drift|T-1038|`shots/goal-light.png`|
 |goal-02|goal|Main nav width|490|587|drift|T-1038|`shots/goal-light.png`|
 |goal-03|goal|Main nav gap|2px|normal|drift|T-1038|`shots/goal-light.png`|
@@ -5676,7 +6540,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |goal-07|goal|Middle rail height|222|170|drift|T-1038|`shots/goal-light.png`|
 |goal-08|goal|Utility group x|969|1019|drift|T-1038|`shots/goal-light.png`|
 |goal-09|goal|Utility group width|228|178|drift|T-1038|`shots/goal-light.png`|
-|goal-10|goal|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/goal-light.png`|
+|goal-10|goal|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/goal-light.png`|
 |held-01|held|Main nav x|345|580|drift|T-1038|`shots/held-light.png`|
 |held-02|held|Main nav width|490|71|drift|T-1038|`shots/held-light.png`|
 |held-03|held|Main nav gap|2px|normal|drift|T-1038|`shots/held-light.png`|
@@ -5686,7 +6550,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |held-07|held|Middle rail height|222|66|drift|T-1038|`shots/held-light.png`|
 |held-08|held|Utility group x|969|1019|drift|T-1038|`shots/held-light.png`|
 |held-09|held|Utility group width|228|178|drift|T-1038|`shots/held-light.png`|
-|held-10|held|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/held-light.png`|
+|held-10|held|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/held-light.png`|
 |history-01|history|Main nav x|345|322|drift|T-1038|`shots/history-light.png`|
 |history-02|history|Main nav width|490|587|drift|T-1038|`shots/history-light.png`|
 |history-03|history|Main nav gap|2px|normal|drift|T-1038|`shots/history-light.png`|
@@ -5696,7 +6560,27 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |history-07|history|Middle rail height|222|170|drift|T-1038|`shots/history-light.png`|
 |history-08|history|Utility group x|969|1019|drift|T-1038|`shots/history-light.png`|
 |history-09|history|Utility group width|228|178|drift|T-1038|`shots/history-light.png`|
-|history-10|history|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/history-light.png`|
+|history-10|history|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/history-light.png`|
+|`historyEnd`-01|`historyEnd`|Main nav x|345|329|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-02|`historyEnd`|Main nav width|490|587|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-03|`historyEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-04|`historyEnd`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-05|`historyEnd`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-06|`historyEnd`|Middle rail y|325|345|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-07|`historyEnd`|Middle rail height|222|170|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-08|`historyEnd`|Utility group x|969|1034|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-09|`historyEnd`|Utility group width|228|178|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyEnd`-10|`historyEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/historyEnd-light.png`|
+|`historyResults`-01|`historyResults`|Main nav x|345|329|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-02|`historyResults`|Main nav width|490|587|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-03|`historyResults`|Main nav gap|2px|normal|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-04|`historyResults`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-05|`historyResults`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-06|`historyResults`|Middle rail y|325|345|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-07|`historyResults`|Middle rail height|222|170|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-08|`historyResults`|Utility group x|969|1034|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-09|`historyResults`|Utility group width|228|178|drift|T-1038|`shots/historyResults-light.png`|
+|`historyResults`-10|`historyResults`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/historyResults-light.png`|
 |`hopeArchive`-01|`hopeArchive`|Main nav x|345|334|drift|T-1038|`shots/hopeArchive-light.png`|
 |`hopeArchive`-02|`hopeArchive`|Main nav width|490|587|drift|T-1038|`shots/hopeArchive-light.png`|
 |`hopeArchive`-03|`hopeArchive`|Main nav gap|2px|normal|drift|T-1038|`shots/hopeArchive-light.png`|
@@ -5706,7 +6590,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`hopeArchive`-07|`hopeArchive`|Middle rail height|222|170|drift|T-1038|`shots/hopeArchive-light.png`|
 |`hopeArchive`-08|`hopeArchive`|Utility group x|969|1044|drift|T-1038|`shots/hopeArchive-light.png`|
 |`hopeArchive`-09|`hopeArchive`|Utility group width|228|178|drift|T-1038|`shots/hopeArchive-light.png`|
-|`hopeArchive`-10|`hopeArchive`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/hopeArchive-light.png`|
+|`hopeArchive`-10|`hopeArchive`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/hopeArchive-light.png`|
 |`hopeDocs`-01|`hopeDocs`|Main nav x|345|334|drift|T-1038|`shots/hopeDocs-light.png`|
 |`hopeDocs`-02|`hopeDocs`|Main nav width|490|587|drift|T-1038|`shots/hopeDocs-light.png`|
 |`hopeDocs`-03|`hopeDocs`|Main nav gap|2px|normal|drift|T-1038|`shots/hopeDocs-light.png`|
@@ -5716,7 +6600,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`hopeDocs`-07|`hopeDocs`|Middle rail height|222|170|drift|T-1038|`shots/hopeDocs-light.png`|
 |`hopeDocs`-08|`hopeDocs`|Utility group x|969|1044|drift|T-1038|`shots/hopeDocs-light.png`|
 |`hopeDocs`-09|`hopeDocs`|Utility group width|228|178|drift|T-1038|`shots/hopeDocs-light.png`|
-|`hopeDocs`-10|`hopeDocs`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/hopeDocs-light.png`|
+|`hopeDocs`-10|`hopeDocs`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/hopeDocs-light.png`|
 |import-01|import|Main nav x|345|439|drift|T-1038|`shots/import-light.png`|
 |import-02|import|Main nav width|490|353|drift|T-1038|`shots/import-light.png`|
 |import-03|import|Main nav gap|2px|normal|drift|T-1038|`shots/import-light.png`|
@@ -5728,7 +6612,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |import-09|import|Utility rail height|170|118|drift|T-1038|`shots/import-light.png`|
 |import-10|import|Utility group x|969|1020|drift|T-1038|`shots/import-light.png`|
 |import-11|import|Utility group width|228|178|drift|T-1038|`shots/import-light.png`|
-|import-12|import|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/import-light.png`|
+|import-12|import|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/import-light.png`|
 |`importError`-01|`importError`|Main nav x|345|439|drift|T-1038|`shots/importError-light.png`|
 |`importError`-02|`importError`|Main nav width|490|353|drift|T-1038|`shots/importError-light.png`|
 |`importError`-03|`importError`|Main nav gap|2px|normal|drift|T-1038|`shots/importError-light.png`|
@@ -5740,7 +6624,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`importError`-09|`importError`|Utility rail height|170|118|drift|T-1038|`shots/importError-light.png`|
 |`importError`-10|`importError`|Utility group x|969|1020|drift|T-1038|`shots/importError-light.png`|
 |`importError`-11|`importError`|Utility group width|228|178|drift|T-1038|`shots/importError-light.png`|
-|`importError`-12|`importError`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/importError-light.png`|
+|`importError`-12|`importError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/importError-light.png`|
 |inactive-01|inactive|Main nav x|345|501|drift|T-1038|`shots/inactive-light.png`|
 |inactive-02|inactive|Main nav width|490|249|drift|T-1038|`shots/inactive-light.png`|
 |inactive-03|inactive|Main nav gap|2px|normal|drift|T-1038|`shots/inactive-light.png`|
@@ -5750,7 +6634,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |inactive-07|inactive|Middle rail height|222|378|drift|T-1038|`shots/inactive-light.png`|
 |inactive-08|inactive|Utility group x|969|1040|drift|T-1038|`shots/inactive-light.png`|
 |inactive-09|inactive|Utility group width|228|178|drift|T-1038|`shots/inactive-light.png`|
-|inactive-10|inactive|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/inactive-light.png`|
+|inactive-10|inactive|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/inactive-light.png`|
 |inbox-01|inbox|Main nav x|345|439|drift|T-1038|`shots/inbox-light.png`|
 |inbox-02|inbox|Main nav width|490|353|drift|T-1038|`shots/inbox-light.png`|
 |inbox-03|inbox|Main nav gap|2px|normal|drift|T-1038|`shots/inbox-light.png`|
@@ -5762,7 +6646,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |inbox-09|inbox|Utility rail height|170|118|drift|T-1038|`shots/inbox-light.png`|
 |inbox-10|inbox|Utility group x|969|1020|drift|T-1038|`shots/inbox-light.png`|
 |inbox-11|inbox|Utility group width|228|178|drift|T-1038|`shots/inbox-light.png`|
-|inbox-12|inbox|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/inbox-light.png`|
+|inbox-12|inbox|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/inbox-light.png`|
 |initial-01|initial|Main nav x|345|438|drift|T-1038|`shots/initial-light.png`|
 |initial-02|initial|Main nav width|490|370|drift|T-1038|`shots/initial-light.png`|
 |initial-03|initial|Main nav gap|2px|normal|drift|T-1038|`shots/initial-light.png`|
@@ -5772,7 +6656,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |initial-07|initial|Middle rail height|222|378|drift|T-1038|`shots/initial-light.png`|
 |initial-08|initial|Utility group x|969|1035|drift|T-1038|`shots/initial-light.png`|
 |initial-09|initial|Utility group width|228|178|drift|T-1038|`shots/initial-light.png`|
-|initial-10|initial|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/initial-light.png`|
+|initial-10|initial|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/initial-light.png`|
 |insert-01|insert|Main nav x|345|322|drift|T-1038|`shots/insert-light.png`|
 |insert-02|insert|Main nav width|490|587|drift|T-1038|`shots/insert-light.png`|
 |insert-03|insert|Main nav gap|2px|normal|drift|T-1038|`shots/insert-light.png`|
@@ -5782,7 +6666,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |insert-07|insert|Middle rail height|222|170|drift|T-1038|`shots/insert-light.png`|
 |insert-08|insert|Utility group x|969|1019|drift|T-1038|`shots/insert-light.png`|
 |insert-09|insert|Utility group width|228|178|drift|T-1038|`shots/insert-light.png`|
-|insert-10|insert|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/insert-light.png`|
+|insert-10|insert|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/insert-light.png`|
 |invite-01|invite|Main nav x|345|439|drift|T-1038|`shots/invite-light.png`|
 |invite-02|invite|Main nav width|490|353|drift|T-1038|`shots/invite-light.png`|
 |invite-03|invite|Main nav gap|2px|normal|drift|T-1038|`shots/invite-light.png`|
@@ -5794,7 +6678,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |invite-09|invite|Utility rail height|170|118|drift|T-1038|`shots/invite-light.png`|
 |invite-10|invite|Utility group x|969|1020|drift|T-1038|`shots/invite-light.png`|
 |invite-11|invite|Utility group width|228|178|drift|T-1038|`shots/invite-light.png`|
-|invite-12|invite|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/invite-light.png`|
+|invite-12|invite|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/invite-light.png`|
 |item-01|item|Main nav x|345|322|drift|T-1038|`shots/item-light.png`|
 |item-02|item|Main nav width|490|587|drift|T-1038|`shots/item-light.png`|
 |item-03|item|Main nav gap|2px|normal|drift|T-1038|`shots/item-light.png`|
@@ -5804,7 +6688,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |item-07|item|Middle rail height|222|170|drift|T-1038|`shots/item-light.png`|
 |item-08|item|Utility group x|969|1019|drift|T-1038|`shots/item-light.png`|
 |item-09|item|Utility group width|228|178|drift|T-1038|`shots/item-light.png`|
-|item-10|item|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/item-light.png`|
+|item-10|item|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/item-light.png`|
 |journey-01|journey|Main nav x|345|322|drift|T-1038|`shots/journey-light.png`|
 |journey-02|journey|Main nav width|490|587|drift|T-1038|`shots/journey-light.png`|
 |journey-03|journey|Main nav gap|2px|normal|drift|T-1038|`shots/journey-light.png`|
@@ -5814,7 +6698,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |journey-07|journey|Middle rail height|222|170|drift|T-1038|`shots/journey-light.png`|
 |journey-08|journey|Utility group x|969|1019|drift|T-1038|`shots/journey-light.png`|
 |journey-09|journey|Utility group width|228|178|drift|T-1038|`shots/journey-light.png`|
-|journey-10|journey|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/journey-light.png`|
+|journey-10|journey|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/journey-light.png`|
 |`journeyEnd`-01|`journeyEnd`|Main nav x|345|322|drift|T-1038|`shots/journeyEnd-light.png`|
 |`journeyEnd`-02|`journeyEnd`|Main nav width|490|587|drift|T-1038|`shots/journeyEnd-light.png`|
 |`journeyEnd`-03|`journeyEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/journeyEnd-light.png`|
@@ -5824,7 +6708,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`journeyEnd`-07|`journeyEnd`|Middle rail height|222|170|drift|T-1038|`shots/journeyEnd-light.png`|
 |`journeyEnd`-08|`journeyEnd`|Utility group x|969|1019|drift|T-1038|`shots/journeyEnd-light.png`|
 |`journeyEnd`-09|`journeyEnd`|Utility group width|228|178|drift|T-1038|`shots/journeyEnd-light.png`|
-|`journeyEnd`-10|`journeyEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/journeyEnd-light.png`|
+|`journeyEnd`-10|`journeyEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/journeyEnd-light.png`|
 |`launchCorrect`-01|`launchCorrect`|Main nav x|345|322|drift|T-1038|`shots/launchCorrect-light.png`|
 |`launchCorrect`-02|`launchCorrect`|Main nav width|490|587|drift|T-1038|`shots/launchCorrect-light.png`|
 |`launchCorrect`-03|`launchCorrect`|Main nav gap|2px|normal|drift|T-1038|`shots/launchCorrect-light.png`|
@@ -5834,7 +6718,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchCorrect`-07|`launchCorrect`|Middle rail height|222|170|drift|T-1038|`shots/launchCorrect-light.png`|
 |`launchCorrect`-08|`launchCorrect`|Utility group x|969|1019|drift|T-1038|`shots/launchCorrect-light.png`|
 |`launchCorrect`-09|`launchCorrect`|Utility group width|228|178|drift|T-1038|`shots/launchCorrect-light.png`|
-|`launchCorrect`-10|`launchCorrect`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchCorrect-light.png`|
+|`launchCorrect`-10|`launchCorrect`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchCorrect-light.png`|
 |`launchCount`-01|`launchCount`|Main nav x|345|322|drift|T-1038|`shots/launchCount-light.png`|
 |`launchCount`-02|`launchCount`|Main nav width|490|587|drift|T-1038|`shots/launchCount-light.png`|
 |`launchCount`-03|`launchCount`|Main nav gap|2px|normal|drift|T-1038|`shots/launchCount-light.png`|
@@ -5844,7 +6728,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchCount`-07|`launchCount`|Middle rail height|222|170|drift|T-1038|`shots/launchCount-light.png`|
 |`launchCount`-08|`launchCount`|Utility group x|969|1019|drift|T-1038|`shots/launchCount-light.png`|
 |`launchCount`-09|`launchCount`|Utility group width|228|178|drift|T-1038|`shots/launchCount-light.png`|
-|`launchCount`-10|`launchCount`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchCount-light.png`|
+|`launchCount`-10|`launchCount`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchCount-light.png`|
 |`launchDebrief`-01|`launchDebrief`|Main nav x|345|322|drift|T-1038|`shots/launchDebrief-light.png`|
 |`launchDebrief`-02|`launchDebrief`|Main nav width|490|587|drift|T-1038|`shots/launchDebrief-light.png`|
 |`launchDebrief`-03|`launchDebrief`|Main nav gap|2px|normal|drift|T-1038|`shots/launchDebrief-light.png`|
@@ -5854,7 +6738,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchDebrief`-07|`launchDebrief`|Middle rail height|222|170|drift|T-1038|`shots/launchDebrief-light.png`|
 |`launchDebrief`-08|`launchDebrief`|Utility group x|969|1019|drift|T-1038|`shots/launchDebrief-light.png`|
 |`launchDebrief`-09|`launchDebrief`|Utility group width|228|178|drift|T-1038|`shots/launchDebrief-light.png`|
-|`launchDebrief`-10|`launchDebrief`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchDebrief-light.png`|
+|`launchDebrief`-10|`launchDebrief`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchDebrief-light.png`|
 |`launchDraft`-01|`launchDraft`|Main nav x|345|322|drift|T-1038|`shots/launchDraft-light.png`|
 |`launchDraft`-02|`launchDraft`|Main nav width|490|587|drift|T-1038|`shots/launchDraft-light.png`|
 |`launchDraft`-03|`launchDraft`|Main nav gap|2px|normal|drift|T-1038|`shots/launchDraft-light.png`|
@@ -5864,7 +6748,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchDraft`-07|`launchDraft`|Middle rail height|222|170|drift|T-1038|`shots/launchDraft-light.png`|
 |`launchDraft`-08|`launchDraft`|Utility group x|969|1019|drift|T-1038|`shots/launchDraft-light.png`|
 |`launchDraft`-09|`launchDraft`|Utility group width|228|178|drift|T-1038|`shots/launchDraft-light.png`|
-|`launchDraft`-10|`launchDraft`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchDraft-light.png`|
+|`launchDraft`-10|`launchDraft`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchDraft-light.png`|
 |`launchDue`-01|`launchDue`|Main nav x|345|322|drift|T-1038|`shots/launchDue-light.png`|
 |`launchDue`-02|`launchDue`|Main nav width|490|587|drift|T-1038|`shots/launchDue-light.png`|
 |`launchDue`-03|`launchDue`|Main nav gap|2px|normal|drift|T-1038|`shots/launchDue-light.png`|
@@ -5874,7 +6758,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchDue`-07|`launchDue`|Middle rail height|222|170|drift|T-1038|`shots/launchDue-light.png`|
 |`launchDue`-08|`launchDue`|Utility group x|969|1019|drift|T-1038|`shots/launchDue-light.png`|
 |`launchDue`-09|`launchDue`|Utility group width|228|178|drift|T-1038|`shots/launchDue-light.png`|
-|`launchDue`-10|`launchDue`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchDue-light.png`|
+|`launchDue`-10|`launchDue`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchDue-light.png`|
 |`launchEnd`-01|`launchEnd`|Main nav x|345|322|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchEnd`-02|`launchEnd`|Main nav width|490|587|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchEnd`-03|`launchEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/launchEnd-light.png`|
@@ -5884,7 +6768,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchEnd`-07|`launchEnd`|Middle rail height|222|170|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchEnd`-08|`launchEnd`|Utility group x|969|1019|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchEnd`-09|`launchEnd`|Utility group width|228|178|drift|T-1038|`shots/launchEnd-light.png`|
-|`launchEnd`-10|`launchEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchEnd-light.png`|
+|`launchEnd`-10|`launchEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchEnd-light.png`|
 |`launchError`-01|`launchError`|Main nav x|345|322|drift|T-1038|`shots/launchError-light.png`|
 |`launchError`-02|`launchError`|Main nav width|490|587|drift|T-1038|`shots/launchError-light.png`|
 |`launchError`-03|`launchError`|Main nav gap|2px|normal|drift|T-1038|`shots/launchError-light.png`|
@@ -5894,7 +6778,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchError`-07|`launchError`|Middle rail height|222|170|drift|T-1038|`shots/launchError-light.png`|
 |`launchError`-08|`launchError`|Utility group x|969|1019|drift|T-1038|`shots/launchError-light.png`|
 |`launchError`-09|`launchError`|Utility group width|228|178|drift|T-1038|`shots/launchError-light.png`|
-|`launchError`-10|`launchError`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchError-light.png`|
+|`launchError`-10|`launchError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchError-light.png`|
 |`launchGuest`-01|`launchGuest`|Main nav x|345|322|drift|T-1038|`shots/launchGuest-light.png`|
 |`launchGuest`-02|`launchGuest`|Main nav width|490|587|drift|T-1038|`shots/launchGuest-light.png`|
 |`launchGuest`-03|`launchGuest`|Main nav gap|2px|normal|drift|T-1038|`shots/launchGuest-light.png`|
@@ -5904,7 +6788,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchGuest`-07|`launchGuest`|Middle rail height|222|170|drift|T-1038|`shots/launchGuest-light.png`|
 |`launchGuest`-08|`launchGuest`|Utility group x|969|1019|drift|T-1038|`shots/launchGuest-light.png`|
 |`launchGuest`-09|`launchGuest`|Utility group width|228|178|drift|T-1038|`shots/launchGuest-light.png`|
-|`launchGuest`-10|`launchGuest`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchGuest-light.png`|
+|`launchGuest`-10|`launchGuest`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchGuest-light.png`|
 |`launchHistory`-01|`launchHistory`|Main nav x|345|322|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchHistory`-02|`launchHistory`|Main nav width|490|587|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchHistory`-03|`launchHistory`|Main nav gap|2px|normal|drift|T-1038|`shots/launchHistory-light.png`|
@@ -5914,7 +6798,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchHistory`-07|`launchHistory`|Middle rail height|222|170|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchHistory`-08|`launchHistory`|Utility group x|969|1019|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchHistory`-09|`launchHistory`|Utility group width|228|178|drift|T-1038|`shots/launchHistory-light.png`|
-|`launchHistory`-10|`launchHistory`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchHistory-light.png`|
+|`launchHistory`-10|`launchHistory`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchHistory-light.png`|
 |`launchMatch`-01|`launchMatch`|Main nav x|345|322|drift|T-1038|`shots/launchMatch-light.png`|
 |`launchMatch`-02|`launchMatch`|Main nav width|490|587|drift|T-1038|`shots/launchMatch-light.png`|
 |`launchMatch`-03|`launchMatch`|Main nav gap|2px|normal|drift|T-1038|`shots/launchMatch-light.png`|
@@ -5924,7 +6808,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchMatch`-07|`launchMatch`|Middle rail height|222|170|drift|T-1038|`shots/launchMatch-light.png`|
 |`launchMatch`-08|`launchMatch`|Utility group x|969|1019|drift|T-1038|`shots/launchMatch-light.png`|
 |`launchMatch`-09|`launchMatch`|Utility group width|228|178|drift|T-1038|`shots/launchMatch-light.png`|
-|`launchMatch`-10|`launchMatch`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchMatch-light.png`|
+|`launchMatch`-10|`launchMatch`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchMatch-light.png`|
 |`launchNamed`-01|`launchNamed`|Main nav x|345|322|drift|T-1038|`shots/launchNamed-light.png`|
 |`launchNamed`-02|`launchNamed`|Main nav width|490|587|drift|T-1038|`shots/launchNamed-light.png`|
 |`launchNamed`-03|`launchNamed`|Main nav gap|2px|normal|drift|T-1038|`shots/launchNamed-light.png`|
@@ -5934,7 +6818,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchNamed`-07|`launchNamed`|Middle rail height|222|170|drift|T-1038|`shots/launchNamed-light.png`|
 |`launchNamed`-08|`launchNamed`|Utility group x|969|1019|drift|T-1038|`shots/launchNamed-light.png`|
 |`launchNamed`-09|`launchNamed`|Utility group width|228|178|drift|T-1038|`shots/launchNamed-light.png`|
-|`launchNamed`-10|`launchNamed`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchNamed-light.png`|
+|`launchNamed`-10|`launchNamed`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchNamed-light.png`|
 |`launchNoDate`-01|`launchNoDate`|Main nav x|345|322|drift|T-1038|`shots/launchNoDate-light.png`|
 |`launchNoDate`-02|`launchNoDate`|Main nav width|490|587|drift|T-1038|`shots/launchNoDate-light.png`|
 |`launchNoDate`-03|`launchNoDate`|Main nav gap|2px|normal|drift|T-1038|`shots/launchNoDate-light.png`|
@@ -5944,7 +6828,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchNoDate`-07|`launchNoDate`|Middle rail height|222|170|drift|T-1038|`shots/launchNoDate-light.png`|
 |`launchNoDate`-08|`launchNoDate`|Utility group x|969|1019|drift|T-1038|`shots/launchNoDate-light.png`|
 |`launchNoDate`-09|`launchNoDate`|Utility group width|228|178|drift|T-1038|`shots/launchNoDate-light.png`|
-|`launchNoDate`-10|`launchNoDate`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchNoDate-light.png`|
+|`launchNoDate`-10|`launchNoDate`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchNoDate-light.png`|
 |`launchPreview`-01|`launchPreview`|Main nav x|345|322|drift|T-1038|`shots/launchPreview-light.png`|
 |`launchPreview`-02|`launchPreview`|Main nav width|490|587|drift|T-1038|`shots/launchPreview-light.png`|
 |`launchPreview`-03|`launchPreview`|Main nav gap|2px|normal|drift|T-1038|`shots/launchPreview-light.png`|
@@ -5954,7 +6838,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchPreview`-07|`launchPreview`|Middle rail height|222|170|drift|T-1038|`shots/launchPreview-light.png`|
 |`launchPreview`-08|`launchPreview`|Utility group x|969|1019|drift|T-1038|`shots/launchPreview-light.png`|
 |`launchPreview`-09|`launchPreview`|Utility group width|228|178|drift|T-1038|`shots/launchPreview-light.png`|
-|`launchPreview`-10|`launchPreview`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchPreview-light.png`|
+|`launchPreview`-10|`launchPreview`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchPreview-light.png`|
 |`launchRecord`-01|`launchRecord`|Main nav x|345|322|drift|T-1038|`shots/launchRecord-light.png`|
 |`launchRecord`-02|`launchRecord`|Main nav width|490|587|drift|T-1038|`shots/launchRecord-light.png`|
 |`launchRecord`-03|`launchRecord`|Main nav gap|2px|normal|drift|T-1038|`shots/launchRecord-light.png`|
@@ -5964,7 +6848,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchRecord`-07|`launchRecord`|Middle rail height|222|170|drift|T-1038|`shots/launchRecord-light.png`|
 |`launchRecord`-08|`launchRecord`|Utility group x|969|1019|drift|T-1038|`shots/launchRecord-light.png`|
 |`launchRecord`-09|`launchRecord`|Utility group width|228|178|drift|T-1038|`shots/launchRecord-light.png`|
-|`launchRecord`-10|`launchRecord`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchRecord-light.png`|
+|`launchRecord`-10|`launchRecord`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchRecord-light.png`|
 |`launchRevise`-01|`launchRevise`|Main nav x|345|322|drift|T-1038|`shots/launchRevise-light.png`|
 |`launchRevise`-02|`launchRevise`|Main nav width|490|587|drift|T-1038|`shots/launchRevise-light.png`|
 |`launchRevise`-03|`launchRevise`|Main nav gap|2px|normal|drift|T-1038|`shots/launchRevise-light.png`|
@@ -5974,7 +6858,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchRevise`-07|`launchRevise`|Middle rail height|222|170|drift|T-1038|`shots/launchRevise-light.png`|
 |`launchRevise`-08|`launchRevise`|Utility group x|969|1019|drift|T-1038|`shots/launchRevise-light.png`|
 |`launchRevise`-09|`launchRevise`|Utility group width|228|178|drift|T-1038|`shots/launchRevise-light.png`|
-|`launchRevise`-10|`launchRevise`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchRevise-light.png`|
+|`launchRevise`-10|`launchRevise`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchRevise-light.png`|
 |`launchSubmitted`-01|`launchSubmitted`|Main nav x|345|322|drift|T-1038|`shots/launchSubmitted-light.png`|
 |`launchSubmitted`-02|`launchSubmitted`|Main nav width|490|587|drift|T-1038|`shots/launchSubmitted-light.png`|
 |`launchSubmitted`-03|`launchSubmitted`|Main nav gap|2px|normal|drift|T-1038|`shots/launchSubmitted-light.png`|
@@ -5984,7 +6868,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchSubmitted`-07|`launchSubmitted`|Middle rail height|222|170|drift|T-1038|`shots/launchSubmitted-light.png`|
 |`launchSubmitted`-08|`launchSubmitted`|Utility group x|969|1019|drift|T-1038|`shots/launchSubmitted-light.png`|
 |`launchSubmitted`-09|`launchSubmitted`|Utility group width|228|178|drift|T-1038|`shots/launchSubmitted-light.png`|
-|`launchSubmitted`-10|`launchSubmitted`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchSubmitted-light.png`|
+|`launchSubmitted`-10|`launchSubmitted`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchSubmitted-light.png`|
 |`launchSummary`-01|`launchSummary`|Main nav x|345|322|drift|T-1038|`shots/launchSummary-light.png`|
 |`launchSummary`-02|`launchSummary`|Main nav width|490|587|drift|T-1038|`shots/launchSummary-light.png`|
 |`launchSummary`-03|`launchSummary`|Main nav gap|2px|normal|drift|T-1038|`shots/launchSummary-light.png`|
@@ -5994,7 +6878,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`launchSummary`-07|`launchSummary`|Middle rail height|222|170|drift|T-1038|`shots/launchSummary-light.png`|
 |`launchSummary`-08|`launchSummary`|Utility group x|969|1019|drift|T-1038|`shots/launchSummary-light.png`|
 |`launchSummary`-09|`launchSummary`|Utility group width|228|178|drift|T-1038|`shots/launchSummary-light.png`|
-|`launchSummary`-10|`launchSummary`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/launchSummary-light.png`|
+|`launchSummary`-10|`launchSummary`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/launchSummary-light.png`|
 |layout-01|layout|Main nav x|345|322|drift|T-1038|`shots/layout-light.png`|
 |layout-02|layout|Main nav width|490|587|drift|T-1038|`shots/layout-light.png`|
 |layout-03|layout|Main nav gap|2px|normal|drift|T-1038|`shots/layout-light.png`|
@@ -6004,7 +6888,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |layout-07|layout|Middle rail height|222|170|drift|T-1038|`shots/layout-light.png`|
 |layout-08|layout|Utility group x|969|1019|drift|T-1038|`shots/layout-light.png`|
 |layout-09|layout|Utility group width|228|178|drift|T-1038|`shots/layout-light.png`|
-|layout-10|layout|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/layout-light.png`|
+|layout-10|layout|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/layout-light.png`|
 |legal-01|legal|Main nav x|345|334|drift|T-1038|`shots/legal-light.png`|
 |legal-02|legal|Main nav width|490|587|drift|T-1038|`shots/legal-light.png`|
 |legal-03|legal|Main nav gap|2px|normal|drift|T-1038|`shots/legal-light.png`|
@@ -6014,7 +6898,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |legal-07|legal|Middle rail height|222|170|drift|T-1038|`shots/legal-light.png`|
 |legal-08|legal|Utility group x|969|1044|drift|T-1038|`shots/legal-light.png`|
 |legal-09|legal|Utility group width|228|178|drift|T-1038|`shots/legal-light.png`|
-|legal-10|legal|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/legal-light.png`|
+|legal-10|legal|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/legal-light.png`|
 |linked-01|linked|Main nav x|345|441|drift|T-1038|`shots/linked-light.png`|
 |linked-02|linked|Main nav width|490|353|drift|T-1038|`shots/linked-light.png`|
 |linked-03|linked|Main nav gap|2px|normal|drift|T-1038|`shots/linked-light.png`|
@@ -6026,7 +6910,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |linked-09|linked|Utility rail height|170|118|drift|T-1038|`shots/linked-light.png`|
 |linked-10|linked|Utility group x|969|1024|drift|T-1038|`shots/linked-light.png`|
 |linked-11|linked|Utility group width|228|178|drift|T-1038|`shots/linked-light.png`|
-|linked-12|linked|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/linked-light.png`|
+|linked-12|linked|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/linked-light.png`|
 |`listAdmin`-01|`listAdmin`|Main nav x|345|332|drift|T-1038|`shots/listAdmin-light.png`|
 |`listAdmin`-02|`listAdmin`|Main nav width|490|587|drift|T-1038|`shots/listAdmin-light.png`|
 |`listAdmin`-03|`listAdmin`|Main nav gap|2px|normal|drift|T-1038|`shots/listAdmin-light.png`|
@@ -6036,7 +6920,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`listAdmin`-07|`listAdmin`|Middle rail height|222|170|drift|T-1038|`shots/listAdmin-light.png`|
 |`listAdmin`-08|`listAdmin`|Utility group x|969|1040|drift|T-1038|`shots/listAdmin-light.png`|
 |`listAdmin`-09|`listAdmin`|Utility group width|228|178|drift|T-1038|`shots/listAdmin-light.png`|
-|`listAdmin`-10|`listAdmin`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/listAdmin-light.png`|
+|`listAdmin`-10|`listAdmin`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/listAdmin-light.png`|
 |`listStaff`-01|`listStaff`|Main nav x|345|443|drift|T-1038|`shots/listStaff-light.png`|
 |`listStaff`-02|`listStaff`|Main nav width|490|353|drift|T-1038|`shots/listStaff-light.png`|
 |`listStaff`-03|`listStaff`|Main nav gap|2px|normal|drift|T-1038|`shots/listStaff-light.png`|
@@ -6048,7 +6932,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`listStaff`-09|`listStaff`|Utility rail height|170|118|drift|T-1038|`shots/listStaff-light.png`|
 |`listStaff`-10|`listStaff`|Utility group x|969|1028|drift|T-1038|`shots/listStaff-light.png`|
 |`listStaff`-11|`listStaff`|Utility group width|228|178|drift|T-1038|`shots/listStaff-light.png`|
-|`listStaff`-12|`listStaff`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/listStaff-light.png`|
+|`listStaff`-12|`listStaff`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/listStaff-light.png`|
 |loadingatt-01|loadingatt|Main nav x|345|322|drift|T-1038|`shots/loadingatt-light.png`|
 |loadingatt-02|loadingatt|Main nav width|490|587|drift|T-1038|`shots/loadingatt-light.png`|
 |loadingatt-03|loadingatt|Main nav gap|2px|normal|drift|T-1038|`shots/loadingatt-light.png`|
@@ -6058,7 +6942,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |loadingatt-07|loadingatt|Middle rail height|222|170|drift|T-1038|`shots/loadingatt-light.png`|
 |loadingatt-08|loadingatt|Utility group x|969|1019|drift|T-1038|`shots/loadingatt-light.png`|
 |loadingatt-09|loadingatt|Utility group width|228|178|drift|T-1038|`shots/loadingatt-light.png`|
-|loadingatt-10|loadingatt|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/loadingatt-light.png`|
+|loadingatt-10|loadingatt|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/loadingatt-light.png`|
 |loadingchurch-01|loadingchurch|Main nav x|345|322|drift|T-1038|`shots/loadingchurch-light.png`|
 |loadingchurch-02|loadingchurch|Main nav width|490|587|drift|T-1038|`shots/loadingchurch-light.png`|
 |loadingchurch-03|loadingchurch|Main nav gap|2px|normal|drift|T-1038|`shots/loadingchurch-light.png`|
@@ -6068,7 +6952,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |loadingchurch-07|loadingchurch|Middle rail height|222|170|drift|T-1038|`shots/loadingchurch-light.png`|
 |loadingchurch-08|loadingchurch|Utility group x|969|1019|drift|T-1038|`shots/loadingchurch-light.png`|
 |loadingchurch-09|loadingchurch|Utility group width|228|178|drift|T-1038|`shots/loadingchurch-light.png`|
-|loadingchurch-10|loadingchurch|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/loadingchurch-light.png`|
+|loadingchurch-10|loadingchurch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/loadingchurch-light.png`|
 |loadingdocs-01|loadingdocs|Main nav x|345|322|drift|T-1038|`shots/loadingdocs-light.png`|
 |loadingdocs-02|loadingdocs|Main nav width|490|587|drift|T-1038|`shots/loadingdocs-light.png`|
 |loadingdocs-03|loadingdocs|Main nav gap|2px|normal|drift|T-1038|`shots/loadingdocs-light.png`|
@@ -6078,7 +6962,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |loadingdocs-07|loadingdocs|Middle rail height|222|170|drift|T-1038|`shots/loadingdocs-light.png`|
 |loadingdocs-08|loadingdocs|Utility group x|969|1019|drift|T-1038|`shots/loadingdocs-light.png`|
 |loadingdocs-09|loadingdocs|Utility group width|228|178|drift|T-1038|`shots/loadingdocs-light.png`|
-|loadingdocs-10|loadingdocs|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/loadingdocs-light.png`|
+|loadingdocs-10|loadingdocs|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/loadingdocs-light.png`|
 |loadingintel-01|loadingintel|Main nav x|345|322|drift|T-1038|`shots/loadingintel-light.png`|
 |loadingintel-02|loadingintel|Main nav width|490|587|drift|T-1038|`shots/loadingintel-light.png`|
 |loadingintel-03|loadingintel|Main nav gap|2px|normal|drift|T-1038|`shots/loadingintel-light.png`|
@@ -6088,7 +6972,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |loadingintel-07|loadingintel|Middle rail height|222|170|drift|T-1038|`shots/loadingintel-light.png`|
 |loadingintel-08|loadingintel|Utility group x|969|1019|drift|T-1038|`shots/loadingintel-light.png`|
 |loadingintel-09|loadingintel|Utility group width|228|178|drift|T-1038|`shots/loadingintel-light.png`|
-|loadingintel-10|loadingintel|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/loadingintel-light.png`|
+|loadingintel-10|loadingintel|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/loadingintel-light.png`|
 |loadingjourney-01|loadingjourney|Main nav x|345|322|drift|T-1038|`shots/loadingjourney-light.png`|
 |loadingjourney-02|loadingjourney|Main nav width|490|587|drift|T-1038|`shots/loadingjourney-light.png`|
 |loadingjourney-03|loadingjourney|Main nav gap|2px|normal|drift|T-1038|`shots/loadingjourney-light.png`|
@@ -6098,7 +6982,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |loadingjourney-07|loadingjourney|Middle rail height|222|170|drift|T-1038|`shots/loadingjourney-light.png`|
 |loadingjourney-08|loadingjourney|Utility group x|969|1019|drift|T-1038|`shots/loadingjourney-light.png`|
 |loadingjourney-09|loadingjourney|Utility group width|228|178|drift|T-1038|`shots/loadingjourney-light.png`|
-|loadingjourney-10|loadingjourney|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/loadingjourney-light.png`|
+|loadingjourney-10|loadingjourney|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/loadingjourney-light.png`|
 |loadinglaunch-01|loadinglaunch|Main nav x|345|322|drift|T-1038|`shots/loadinglaunch-light.png`|
 |loadinglaunch-02|loadinglaunch|Main nav width|490|587|drift|T-1038|`shots/loadinglaunch-light.png`|
 |loadinglaunch-03|loadinglaunch|Main nav gap|2px|normal|drift|T-1038|`shots/loadinglaunch-light.png`|
@@ -6108,7 +6992,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |loadinglaunch-07|loadinglaunch|Middle rail height|222|170|drift|T-1038|`shots/loadinglaunch-light.png`|
 |loadinglaunch-08|loadinglaunch|Utility group x|969|1019|drift|T-1038|`shots/loadinglaunch-light.png`|
 |loadinglaunch-09|loadinglaunch|Utility group width|228|178|drift|T-1038|`shots/loadinglaunch-light.png`|
-|loadinglaunch-10|loadinglaunch|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/loadinglaunch-light.png`|
+|loadinglaunch-10|loadinglaunch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/loadinglaunch-light.png`|
 |loadingtrends-01|loadingtrends|Main nav x|345|322|drift|T-1038|`shots/loadingtrends-light.png`|
 |loadingtrends-02|loadingtrends|Main nav width|490|587|drift|T-1038|`shots/loadingtrends-light.png`|
 |loadingtrends-03|loadingtrends|Main nav gap|2px|normal|drift|T-1038|`shots/loadingtrends-light.png`|
@@ -6118,7 +7002,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |loadingtrends-07|loadingtrends|Middle rail height|222|170|drift|T-1038|`shots/loadingtrends-light.png`|
 |loadingtrends-08|loadingtrends|Utility group x|969|1019|drift|T-1038|`shots/loadingtrends-light.png`|
 |loadingtrends-09|loadingtrends|Utility group width|228|178|drift|T-1038|`shots/loadingtrends-light.png`|
-|loadingtrends-10|loadingtrends|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/loadingtrends-light.png`|
+|loadingtrends-10|loadingtrends|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/loadingtrends-light.png`|
 |loadingwritten-01|loadingwritten|Main nav x|345|322|drift|T-1038|`shots/loadingwritten-light.png`|
 |loadingwritten-02|loadingwritten|Main nav width|490|587|drift|T-1038|`shots/loadingwritten-light.png`|
 |loadingwritten-03|loadingwritten|Main nav gap|2px|normal|drift|T-1038|`shots/loadingwritten-light.png`|
@@ -6128,7 +7012,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |loadingwritten-07|loadingwritten|Middle rail height|222|170|drift|T-1038|`shots/loadingwritten-light.png`|
 |loadingwritten-08|loadingwritten|Utility group x|969|1019|drift|T-1038|`shots/loadingwritten-light.png`|
 |loadingwritten-09|loadingwritten|Utility group width|228|178|drift|T-1038|`shots/loadingwritten-light.png`|
-|loadingwritten-10|loadingwritten|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/loadingwritten-light.png`|
+|loadingwritten-10|loadingwritten|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/loadingwritten-light.png`|
 |locked-01|locked|Main nav x|345|322|drift|T-1038|`shots/locked-light.png`|
 |locked-02|locked|Main nav width|490|587|drift|T-1038|`shots/locked-light.png`|
 |locked-03|locked|Main nav gap|2px|normal|drift|T-1038|`shots/locked-light.png`|
@@ -6138,7 +7022,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |locked-07|locked|Middle rail height|222|170|drift|T-1038|`shots/locked-light.png`|
 |locked-08|locked|Utility group x|969|1019|drift|T-1038|`shots/locked-light.png`|
 |locked-09|locked|Utility group width|228|178|drift|T-1038|`shots/locked-light.png`|
-|locked-10|locked|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/locked-light.png`|
+|locked-10|locked|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/locked-light.png`|
 |manage-01|manage|Main nav x|345|439|drift|T-1038|`shots/manage-light.png`|
 |manage-02|manage|Main nav width|490|353|drift|T-1038|`shots/manage-light.png`|
 |manage-03|manage|Main nav gap|2px|normal|drift|T-1038|`shots/manage-light.png`|
@@ -6150,7 +7034,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |manage-09|manage|Utility rail height|170|118|drift|T-1038|`shots/manage-light.png`|
 |manage-10|manage|Utility group x|969|1020|drift|T-1038|`shots/manage-light.png`|
 |manage-11|manage|Utility group width|228|178|drift|T-1038|`shots/manage-light.png`|
-|manage-12|manage|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/manage-light.png`|
+|manage-12|manage|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/manage-light.png`|
 |matt-01|matt|Main nav x|345|378|drift|T-1038|`shots/matt-light.png`|
 |matt-02|matt|Main nav gap|2px|normal|drift|T-1038|`shots/matt-light.png`|
 |matt-03|matt|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/matt-light.png`|
@@ -6158,7 +7042,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |matt-05|matt|Middle rail height|222|118|drift|T-1038|`shots/matt-light.png`|
 |matt-06|matt|Utility group x|969|1036|drift|T-1038|`shots/matt-light.png`|
 |matt-07|matt|Utility group width|228|178|drift|T-1038|`shots/matt-light.png`|
-|matt-08|matt|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/matt-light.png`|
+|matt-08|matt|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/matt-light.png`|
 |mattend-01|mattend|Main nav x|345|378|drift|T-1038|`shots/mattend-light.png`|
 |mattend-02|mattend|Main nav gap|2px|normal|drift|T-1038|`shots/mattend-light.png`|
 |mattend-03|mattend|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/mattend-light.png`|
@@ -6166,7 +7050,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mattend-05|mattend|Middle rail height|222|118|drift|T-1038|`shots/mattend-light.png`|
 |mattend-06|mattend|Utility group x|969|1036|drift|T-1038|`shots/mattend-light.png`|
 |mattend-07|mattend|Utility group width|228|178|drift|T-1038|`shots/mattend-light.png`|
-|mattend-08|mattend|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/mattend-light.png`|
+|mattend-08|mattend|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mattend-light.png`|
 |mcard-01|mcard|Main nav x|345|378|drift|T-1038|`shots/mcard-light.png`|
 |mcard-02|mcard|Main nav gap|2px|normal|drift|T-1038|`shots/mcard-light.png`|
 |mcard-03|mcard|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/mcard-light.png`|
@@ -6174,7 +7058,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mcard-05|mcard|Middle rail height|222|118|drift|T-1038|`shots/mcard-light.png`|
 |mcard-06|mcard|Utility group x|969|1036|drift|T-1038|`shots/mcard-light.png`|
 |mcard-07|mcard|Utility group width|228|178|drift|T-1038|`shots/mcard-light.png`|
-|mcard-08|mcard|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/mcard-light.png`|
+|mcard-08|mcard|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mcard-light.png`|
 |mchurch-01|mchurch|Main nav x|345|378|drift|T-1038|`shots/mchurch-light.png`|
 |mchurch-02|mchurch|Main nav gap|2px|normal|drift|T-1038|`shots/mchurch-light.png`|
 |mchurch-03|mchurch|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/mchurch-light.png`|
@@ -6182,7 +7066,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mchurch-05|mchurch|Middle rail height|222|118|drift|T-1038|`shots/mchurch-light.png`|
 |mchurch-06|mchurch|Utility group x|969|1036|drift|T-1038|`shots/mchurch-light.png`|
 |mchurch-07|mchurch|Utility group width|228|178|drift|T-1038|`shots/mchurch-light.png`|
-|mchurch-08|mchurch|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/mchurch-light.png`|
+|mchurch-08|mchurch|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mchurch-light.png`|
 |`memberAtt`-01|`memberAtt`|Main nav x|345|378|drift|T-1038|`shots/memberAtt-light.png`|
 |`memberAtt`-02|`memberAtt`|Main nav gap|2px|normal|drift|T-1038|`shots/memberAtt-light.png`|
 |`memberAtt`-03|`memberAtt`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/memberAtt-light.png`|
@@ -6190,7 +7074,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`memberAtt`-05|`memberAtt`|Middle rail height|222|118|drift|T-1038|`shots/memberAtt-light.png`|
 |`memberAtt`-06|`memberAtt`|Utility group x|969|1036|drift|T-1038|`shots/memberAtt-light.png`|
 |`memberAtt`-07|`memberAtt`|Utility group width|228|178|drift|T-1038|`shots/memberAtt-light.png`|
-|`memberAtt`-08|`memberAtt`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/memberAtt-light.png`|
+|`memberAtt`-08|`memberAtt`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/memberAtt-light.png`|
 |`memberJourney`-01|`memberJourney`|Main nav x|345|378|drift|T-1038|`shots/memberJourney-light.png`|
 |`memberJourney`-02|`memberJourney`|Main nav gap|2px|normal|drift|T-1038|`shots/memberJourney-light.png`|
 |`memberJourney`-03|`memberJourney`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/memberJourney-light.png`|
@@ -6198,7 +7082,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`memberJourney`-05|`memberJourney`|Middle rail height|222|118|drift|T-1038|`shots/memberJourney-light.png`|
 |`memberJourney`-06|`memberJourney`|Utility group x|969|1036|drift|T-1038|`shots/memberJourney-light.png`|
 |`memberJourney`-07|`memberJourney`|Utility group width|228|178|drift|T-1038|`shots/memberJourney-light.png`|
-|`memberJourney`-08|`memberJourney`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/memberJourney-light.png`|
+|`memberJourney`-08|`memberJourney`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/memberJourney-light.png`|
 |`memberList`-01|`memberList`|Main nav x|345|445|drift|T-1038|`shots/memberList-light.png`|
 |`memberList`-02|`memberList`|Main nav width|490|353|drift|T-1038|`shots/memberList-light.png`|
 |`memberList`-03|`memberList`|Main nav gap|2px|normal|drift|T-1038|`shots/memberList-light.png`|
@@ -6210,7 +7094,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`memberList`-09|`memberList`|Utility rail height|170|118|drift|T-1038|`shots/memberList-light.png`|
 |`memberList`-10|`memberList`|Utility group x|969|1032|drift|T-1038|`shots/memberList-light.png`|
 |`memberList`-11|`memberList`|Utility group width|228|178|drift|T-1038|`shots/memberList-light.png`|
-|`memberList`-12|`memberList`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/memberList-light.png`|
+|`memberList`-12|`memberList`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/memberList-light.png`|
 |`memberTrends`-01|`memberTrends`|Main nav x|345|378|drift|T-1038|`shots/memberTrends-light.png`|
 |`memberTrends`-02|`memberTrends`|Main nav gap|2px|normal|drift|T-1038|`shots/memberTrends-light.png`|
 |`memberTrends`-03|`memberTrends`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/memberTrends-light.png`|
@@ -6218,7 +7102,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`memberTrends`-05|`memberTrends`|Middle rail height|222|118|drift|T-1038|`shots/memberTrends-light.png`|
 |`memberTrends`-06|`memberTrends`|Utility group x|969|1036|drift|T-1038|`shots/memberTrends-light.png`|
 |`memberTrends`-07|`memberTrends`|Utility group width|228|178|drift|T-1038|`shots/memberTrends-light.png`|
-|`memberTrends`-08|`memberTrends`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/memberTrends-light.png`|
+|`memberTrends`-08|`memberTrends`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/memberTrends-light.png`|
 |milestone-01|milestone|Main nav x|345|320|drift|T-1038|`shots/milestone-light.png`|
 |milestone-02|milestone|Main nav width|490|587|drift|T-1038|`shots/milestone-light.png`|
 |milestone-03|milestone|Main nav gap|2px|normal|drift|T-1038|`shots/milestone-light.png`|
@@ -6228,7 +7112,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |milestone-07|milestone|Middle rail height|222|170|drift|T-1038|`shots/milestone-light.png`|
 |milestone-08|milestone|Utility group x|969|1015|drift|T-1038|`shots/milestone-light.png`|
 |milestone-09|milestone|Utility group width|228|178|drift|T-1038|`shots/milestone-light.png`|
-|milestone-10|milestone|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/milestone-light.png`|
+|milestone-10|milestone|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/milestone-light.png`|
 |mine-01|mine|Main nav x|345|322|drift|T-1038|`shots/mine-light.png`|
 |mine-02|mine|Main nav width|490|587|drift|T-1038|`shots/mine-light.png`|
 |mine-03|mine|Main nav gap|2px|normal|drift|T-1038|`shots/mine-light.png`|
@@ -6238,7 +7122,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mine-07|mine|Middle rail height|222|170|drift|T-1038|`shots/mine-light.png`|
 |mine-08|mine|Utility group x|969|1019|drift|T-1038|`shots/mine-light.png`|
 |mine-09|mine|Utility group width|228|178|drift|T-1038|`shots/mine-light.png`|
-|mine-10|mine|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/mine-light.png`|
+|mine-10|mine|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mine-light.png`|
 |mintel-01|mintel|Main nav x|345|378|drift|T-1038|`shots/mintel-light.png`|
 |mintel-02|mintel|Main nav gap|2px|normal|drift|T-1038|`shots/mintel-light.png`|
 |mintel-03|mintel|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/mintel-light.png`|
@@ -6246,7 +7130,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |mintel-05|mintel|Middle rail height|222|118|drift|T-1038|`shots/mintel-light.png`|
 |mintel-06|mintel|Utility group x|969|1036|drift|T-1038|`shots/mintel-light.png`|
 |mintel-07|mintel|Utility group width|228|178|drift|T-1038|`shots/mintel-light.png`|
-|mintel-08|mintel|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/mintel-light.png`|
+|mintel-08|mintel|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/mintel-light.png`|
 |`missingRun`-01|`missingRun`|Main nav x|345|442|drift|T-1038|`shots/missingRun-light.png`|
 |`missingRun`-02|`missingRun`|Main nav width|490|353|drift|T-1038|`shots/missingRun-light.png`|
 |`missingRun`-03|`missingRun`|Main nav gap|2px|normal|drift|T-1038|`shots/missingRun-light.png`|
@@ -6258,7 +7142,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`missingRun`-09|`missingRun`|Utility rail height|170|118|drift|T-1038|`shots/missingRun-light.png`|
 |`missingRun`-10|`missingRun`|Utility group x|969|1027|drift|T-1038|`shots/missingRun-light.png`|
 |`missingRun`-11|`missingRun`|Utility group width|228|178|drift|T-1038|`shots/missingRun-light.png`|
-|`missingRun`-12|`missingRun`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/missingRun-light.png`|
+|`missingRun`-12|`missingRun`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/missingRun-light.png`|
 |move-01|move|Main nav x|345|320|drift|T-1038|`shots/move-light.png`|
 |move-02|move|Main nav width|490|587|drift|T-1038|`shots/move-light.png`|
 |move-03|move|Main nav gap|2px|normal|drift|T-1038|`shots/move-light.png`|
@@ -6268,7 +7152,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |move-07|move|Middle rail height|222|170|drift|T-1038|`shots/move-light.png`|
 |move-08|move|Utility group x|969|1015|drift|T-1038|`shots/move-light.png`|
 |move-09|move|Utility group width|228|178|drift|T-1038|`shots/move-light.png`|
-|move-10|move|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/move-light.png`|
+|move-10|move|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/move-light.png`|
 |new-01|new|Main nav x|345|439|drift|T-1038|`shots/new-light.png`|
 |new-02|new|Main nav width|490|353|drift|T-1038|`shots/new-light.png`|
 |new-03|new|Main nav gap|2px|normal|drift|T-1038|`shots/new-light.png`|
@@ -6280,7 +7164,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |new-09|new|Utility rail height|170|118|drift|T-1038|`shots/new-light.png`|
 |new-10|new|Utility group x|969|1020|drift|T-1038|`shots/new-light.png`|
 |new-11|new|Utility group width|228|178|drift|T-1038|`shots/new-light.png`|
-|new-12|new|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/new-light.png`|
+|new-12|new|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/new-light.png`|
 |`newEnd`-01|`newEnd`|Main nav x|345|439|drift|T-1038|`shots/newEnd-light.png`|
 |`newEnd`-02|`newEnd`|Main nav width|490|353|drift|T-1038|`shots/newEnd-light.png`|
 |`newEnd`-03|`newEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/newEnd-light.png`|
@@ -6292,7 +7176,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`newEnd`-09|`newEnd`|Utility rail height|170|118|drift|T-1038|`shots/newEnd-light.png`|
 |`newEnd`-10|`newEnd`|Utility group x|969|1020|drift|T-1038|`shots/newEnd-light.png`|
 |`newEnd`-11|`newEnd`|Utility group width|228|178|drift|T-1038|`shots/newEnd-light.png`|
-|`newEnd`-12|`newEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/newEnd-light.png`|
+|`newEnd`-12|`newEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/newEnd-light.png`|
 |`noAccess`-01|`noAccess`|Main nav x|345|322|drift|T-1038|`shots/noAccess-light.png`|
 |`noAccess`-02|`noAccess`|Main nav width|490|587|drift|T-1038|`shots/noAccess-light.png`|
 |`noAccess`-03|`noAccess`|Main nav gap|2px|normal|drift|T-1038|`shots/noAccess-light.png`|
@@ -6302,7 +7186,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`noAccess`-07|`noAccess`|Middle rail height|222|170|drift|T-1038|`shots/noAccess-light.png`|
 |`noAccess`-08|`noAccess`|Utility group x|969|1019|drift|T-1038|`shots/noAccess-light.png`|
 |`noAccess`-09|`noAccess`|Utility group width|228|178|drift|T-1038|`shots/noAccess-light.png`|
-|`noAccess`-10|`noAccess`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/noAccess-light.png`|
+|`noAccess`-10|`noAccess`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/noAccess-light.png`|
 |`noDiscovery`-01|`noDiscovery`|Main nav x|345|322|drift|T-1038|`shots/noDiscovery-light.png`|
 |`noDiscovery`-02|`noDiscovery`|Main nav width|490|587|drift|T-1038|`shots/noDiscovery-light.png`|
 |`noDiscovery`-03|`noDiscovery`|Main nav gap|2px|normal|drift|T-1038|`shots/noDiscovery-light.png`|
@@ -6312,7 +7196,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`noDiscovery`-07|`noDiscovery`|Middle rail height|222|170|drift|T-1038|`shots/noDiscovery-light.png`|
 |`noDiscovery`-08|`noDiscovery`|Utility group x|969|1019|drift|T-1038|`shots/noDiscovery-light.png`|
 |`noDiscovery`-09|`noDiscovery`|Utility group width|228|178|drift|T-1038|`shots/noDiscovery-light.png`|
-|`noDiscovery`-10|`noDiscovery`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/noDiscovery-light.png`|
+|`noDiscovery`-10|`noDiscovery`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/noDiscovery-light.png`|
 |`noNet`-01|`noNet`|Main nav x|345|322|drift|T-1038|`shots/noNet-light.png`|
 |`noNet`-02|`noNet`|Main nav width|490|587|drift|T-1038|`shots/noNet-light.png`|
 |`noNet`-03|`noNet`|Main nav gap|2px|normal|drift|T-1038|`shots/noNet-light.png`|
@@ -6322,7 +7206,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`noNet`-07|`noNet`|Middle rail height|222|170|drift|T-1038|`shots/noNet-light.png`|
 |`noNet`-08|`noNet`|Utility group x|969|1019|drift|T-1038|`shots/noNet-light.png`|
 |`noNet`-09|`noNet`|Utility group width|228|178|drift|T-1038|`shots/noNet-light.png`|
-|`noNet`-10|`noNet`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/noNet-light.png`|
+|`noNet`-10|`noNet`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/noNet-light.png`|
 |`noResidency`-01|`noResidency`|Main nav x|345|322|drift|T-1038|`shots/noResidency-light.png`|
 |`noResidency`-02|`noResidency`|Main nav width|490|587|drift|T-1038|`shots/noResidency-light.png`|
 |`noResidency`-03|`noResidency`|Main nav gap|2px|normal|drift|T-1038|`shots/noResidency-light.png`|
@@ -6332,7 +7216,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`noResidency`-07|`noResidency`|Middle rail height|222|170|drift|T-1038|`shots/noResidency-light.png`|
 |`noResidency`-08|`noResidency`|Utility group x|969|1019|drift|T-1038|`shots/noResidency-light.png`|
 |`noResidency`-09|`noResidency`|Utility group width|228|178|drift|T-1038|`shots/noResidency-light.png`|
-|`noResidency`-10|`noResidency`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/noResidency-light.png`|
+|`noResidency`-10|`noResidency`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/noResidency-light.png`|
 |`noTriage`-01|`noTriage`|Main nav x|345|322|drift|T-1038|`shots/noTriage-light.png`|
 |`noTriage`-02|`noTriage`|Main nav width|490|587|drift|T-1038|`shots/noTriage-light.png`|
 |`noTriage`-03|`noTriage`|Main nav gap|2px|normal|drift|T-1038|`shots/noTriage-light.png`|
@@ -6342,7 +7226,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`noTriage`-07|`noTriage`|Middle rail height|222|170|drift|T-1038|`shots/noTriage-light.png`|
 |`noTriage`-08|`noTriage`|Utility group x|969|1019|drift|T-1038|`shots/noTriage-light.png`|
 |`noTriage`-09|`noTriage`|Utility group width|228|178|drift|T-1038|`shots/noTriage-light.png`|
-|`noTriage`-10|`noTriage`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/noTriage-light.png`|
+|`noTriage`-10|`noTriage`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/noTriage-light.png`|
 |nwiki-01|nwiki|Main nav x|345|417|drift|T-1038|`shots/nwiki-light.png`|
 |nwiki-02|nwiki|Main nav width|490|353|drift|T-1038|`shots/nwiki-light.png`|
 |nwiki-03|nwiki|Main nav gap|2px|normal|drift|T-1038|`shots/nwiki-light.png`|
@@ -6369,7 +7253,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |operator-07|operator|Middle rail height|222|66|drift|T-1038|`shots/operator-light.png`|
 |operator-08|operator|Utility group x|969|1019|drift|T-1038|`shots/operator-light.png`|
 |operator-09|operator|Utility group width|228|178|drift|T-1038|`shots/operator-light.png`|
-|operator-10|operator|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/operator-light.png`|
+|operator-10|operator|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/operator-light.png`|
 |orgadmin-01|orgadmin|Main nav x|345|417|drift|T-1038|`shots/orgadmin-light.png`|
 |orgadmin-02|orgadmin|Main nav width|490|353|drift|T-1038|`shots/orgadmin-light.png`|
 |orgadmin-03|orgadmin|Main nav gap|2px|normal|drift|T-1038|`shots/orgadmin-light.png`|
@@ -6387,7 +7271,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |other-05|other|Middle rail height|222|118|drift|T-1038|`shots/other-light.png`|
 |other-06|other|Utility group x|969|1036|drift|T-1038|`shots/other-light.png`|
 |other-07|other|Utility group width|228|178|drift|T-1038|`shots/other-light.png`|
-|other-08|other|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/other-light.png`|
+|other-08|other|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/other-light.png`|
 |`ownMenu`-01|`ownMenu`|Main nav x|345|503|drift|T-1038|`shots/ownMenu-light.png`|
 |`ownMenu`-02|`ownMenu`|Main nav width|490|249|drift|T-1038|`shots/ownMenu-light.png`|
 |`ownMenu`-03|`ownMenu`|Main nav gap|2px|normal|drift|T-1038|`shots/ownMenu-light.png`|
@@ -6397,7 +7281,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`ownMenu`-07|`ownMenu`|Middle rail height|222|378|drift|T-1038|`shots/ownMenu-light.png`|
 |`ownMenu`-08|`ownMenu`|Utility group x|969|1044|drift|T-1038|`shots/ownMenu-light.png`|
 |`ownMenu`-09|`ownMenu`|Utility group width|228|178|drift|T-1038|`shots/ownMenu-light.png`|
-|`ownMenu`-10|`ownMenu`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/ownMenu-light.png`|
+|`ownMenu`-10|`ownMenu`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ownMenu-light.png`|
 |`ownPreview`-01|`ownPreview`|Main nav x|345|503|drift|T-1038|`shots/ownPreview-light.png`|
 |`ownPreview`-02|`ownPreview`|Main nav width|490|249|drift|T-1038|`shots/ownPreview-light.png`|
 |`ownPreview`-03|`ownPreview`|Main nav gap|2px|normal|drift|T-1038|`shots/ownPreview-light.png`|
@@ -6407,7 +7291,55 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`ownPreview`-07|`ownPreview`|Middle rail height|222|378|drift|T-1038|`shots/ownPreview-light.png`|
 |`ownPreview`-08|`ownPreview`|Utility group x|969|1044|drift|T-1038|`shots/ownPreview-light.png`|
 |`ownPreview`-09|`ownPreview`|Utility group width|228|178|drift|T-1038|`shots/ownPreview-light.png`|
-|`ownPreview`-10|`ownPreview`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/ownPreview-light.png`|
+|`ownPreview`-10|`ownPreview`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ownPreview-light.png`|
+|`patternEnd`-01|`patternEnd`|Main nav x|345|450|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-02|`patternEnd`|Main nav width|490|353|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-03|`patternEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-04|`patternEnd`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-05|`patternEnd`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-06|`patternEnd`|Middle rail y|325|364|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-07|`patternEnd`|Middle rail height|222|170|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-08|`patternEnd`|Utility rail y|690|742|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-09|`patternEnd`|Utility rail height|170|118|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-10|`patternEnd`|Utility group x|969|1042|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-11|`patternEnd`|Utility group width|228|178|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternEnd`-12|`patternEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/patternEnd-light.png`|
+|`patternRated`-01|`patternRated`|Main nav x|345|450|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-02|`patternRated`|Main nav width|490|353|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-03|`patternRated`|Main nav gap|2px|normal|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-04|`patternRated`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-05|`patternRated`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-06|`patternRated`|Middle rail y|325|364|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-07|`patternRated`|Middle rail height|222|170|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-08|`patternRated`|Utility rail y|690|742|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-09|`patternRated`|Utility rail height|170|118|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-10|`patternRated`|Utility group x|969|1042|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-11|`patternRated`|Utility group width|228|178|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRated`-12|`patternRated`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/patternRated-light.png`|
+|`patternRegion`-01|`patternRegion`|Main nav x|345|450|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-02|`patternRegion`|Main nav width|490|353|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-03|`patternRegion`|Main nav gap|2px|normal|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-04|`patternRegion`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-05|`patternRegion`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-06|`patternRegion`|Middle rail y|325|364|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-07|`patternRegion`|Middle rail height|222|170|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-08|`patternRegion`|Utility rail y|690|742|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-09|`patternRegion`|Utility rail height|170|118|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-10|`patternRegion`|Utility group x|969|1042|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-11|`patternRegion`|Utility group width|228|178|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternRegion`-12|`patternRegion`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/patternRegion-light.png`|
+|`patternSaveError`-01|`patternSaveError`|Main nav x|345|450|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-02|`patternSaveError`|Main nav width|490|353|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-03|`patternSaveError`|Main nav gap|2px|normal|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-04|`patternSaveError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-05|`patternSaveError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-06|`patternSaveError`|Middle rail y|325|364|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-07|`patternSaveError`|Middle rail height|222|170|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-08|`patternSaveError`|Utility rail y|690|742|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-09|`patternSaveError`|Utility rail height|170|118|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-10|`patternSaveError`|Utility group x|969|1042|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-11|`patternSaveError`|Utility group width|228|178|drift|T-1038|`shots/patternSaveError-light.png`|
+|`patternSaveError`-12|`patternSaveError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/patternSaveError-light.png`|
 |person-01|person|Main nav x|345|439|drift|T-1038|`shots/person-light.png`|
 |person-02|person|Main nav width|490|353|drift|T-1038|`shots/person-light.png`|
 |person-03|person|Main nav gap|2px|normal|drift|T-1038|`shots/person-light.png`|
@@ -6419,7 +7351,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |person-09|person|Utility rail height|170|118|drift|T-1038|`shots/person-light.png`|
 |person-10|person|Utility group x|969|1020|drift|T-1038|`shots/person-light.png`|
 |person-11|person|Utility group width|228|178|drift|T-1038|`shots/person-light.png`|
-|person-12|person|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/person-light.png`|
+|person-12|person|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/person-light.png`|
 |`personEnd`-01|`personEnd`|Main nav x|345|439|drift|T-1038|`shots/personEnd-light.png`|
 |`personEnd`-02|`personEnd`|Main nav width|490|353|drift|T-1038|`shots/personEnd-light.png`|
 |`personEnd`-03|`personEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/personEnd-light.png`|
@@ -6431,7 +7363,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`personEnd`-09|`personEnd`|Utility rail height|170|118|drift|T-1038|`shots/personEnd-light.png`|
 |`personEnd`-10|`personEnd`|Utility group x|969|1020|drift|T-1038|`shots/personEnd-light.png`|
 |`personEnd`-11|`personEnd`|Utility group width|228|178|drift|T-1038|`shots/personEnd-light.png`|
-|`personEnd`-12|`personEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/personEnd-light.png`|
+|`personEnd`-12|`personEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/personEnd-light.png`|
 |phase-01|phase|Main nav x|345|322|drift|T-1038|`shots/phase-light.png`|
 |phase-02|phase|Main nav width|490|587|drift|T-1038|`shots/phase-light.png`|
 |phase-03|phase|Main nav gap|2px|normal|drift|T-1038|`shots/phase-light.png`|
@@ -6441,7 +7373,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |phase-07|phase|Middle rail height|222|170|drift|T-1038|`shots/phase-light.png`|
 |phase-08|phase|Utility group x|969|1019|drift|T-1038|`shots/phase-light.png`|
 |phase-09|phase|Utility group width|228|178|drift|T-1038|`shots/phase-light.png`|
-|phase-10|phase|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/phase-light.png`|
+|phase-10|phase|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/phase-light.png`|
 |pipeline-01|pipeline|Main nav x|345|414|drift|T-1038|`shots/pipeline-light.png`|
 |pipeline-02|pipeline|Main nav width|490|353|drift|T-1038|`shots/pipeline-light.png`|
 |pipeline-03|pipeline|Main nav gap|2px|normal|drift|T-1038|`shots/pipeline-light.png`|
@@ -6473,7 +7405,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`plantEnd`-09|`plantEnd`|Utility rail height|170|118|drift|T-1038|`shots/plantEnd-light.png`|
 |`plantEnd`-10|`plantEnd`|Utility group x|969|1027|drift|T-1038|`shots/plantEnd-light.png`|
 |`plantEnd`-11|`plantEnd`|Utility group width|228|178|drift|T-1038|`shots/plantEnd-light.png`|
-|`plantEnd`-12|`plantEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/plantEnd-light.png`|
+|`plantEnd`-12|`plantEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/plantEnd-light.png`|
 |`portfolioEnd`-01|`portfolioEnd`|Main nav x|345|442|drift|T-1038|`shots/portfolioEnd-light.png`|
 |`portfolioEnd`-02|`portfolioEnd`|Main nav width|490|353|drift|T-1038|`shots/portfolioEnd-light.png`|
 |`portfolioEnd`-03|`portfolioEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/portfolioEnd-light.png`|
@@ -6485,7 +7417,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`portfolioEnd`-09|`portfolioEnd`|Utility rail height|170|118|drift|T-1038|`shots/portfolioEnd-light.png`|
 |`portfolioEnd`-10|`portfolioEnd`|Utility group x|969|1027|drift|T-1038|`shots/portfolioEnd-light.png`|
 |`portfolioEnd`-11|`portfolioEnd`|Utility group width|228|178|drift|T-1038|`shots/portfolioEnd-light.png`|
-|`portfolioEnd`-12|`portfolioEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/portfolioEnd-light.png`|
+|`portfolioEnd`-12|`portfolioEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/portfolioEnd-light.png`|
 |postpone-01|postpone|Main nav x|345|320|drift|T-1038|`shots/postpone-light.png`|
 |postpone-02|postpone|Main nav width|490|587|drift|T-1038|`shots/postpone-light.png`|
 |postpone-03|postpone|Main nav gap|2px|normal|drift|T-1038|`shots/postpone-light.png`|
@@ -6495,7 +7427,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |postpone-07|postpone|Middle rail height|222|170|drift|T-1038|`shots/postpone-light.png`|
 |postpone-08|postpone|Utility group x|969|1015|drift|T-1038|`shots/postpone-light.png`|
 |postpone-09|postpone|Utility group width|228|178|drift|T-1038|`shots/postpone-light.png`|
-|postpone-10|postpone|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/postpone-light.png`|
+|postpone-10|postpone|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/postpone-light.png`|
 |preview-01|preview|Main nav x|345|322|drift|T-1038|`shots/preview-light.png`|
 |preview-02|preview|Main nav width|490|587|drift|T-1038|`shots/preview-light.png`|
 |preview-03|preview|Main nav gap|2px|normal|drift|T-1038|`shots/preview-light.png`|
@@ -6505,7 +7437,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |preview-07|preview|Middle rail height|222|170|drift|T-1038|`shots/preview-light.png`|
 |preview-08|preview|Utility group x|969|1019|drift|T-1038|`shots/preview-light.png`|
 |preview-09|preview|Utility group width|228|178|drift|T-1038|`shots/preview-light.png`|
-|preview-10|preview|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/preview-light.png`|
+|preview-10|preview|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/preview-light.png`|
 |private-01|private|Main nav x|345|503|drift|T-1038|`shots/private-light.png`|
 |private-02|private|Main nav width|490|249|drift|T-1038|`shots/private-light.png`|
 |private-03|private|Main nav gap|2px|normal|drift|T-1038|`shots/private-light.png`|
@@ -6515,7 +7447,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |private-07|private|Middle rail height|222|378|drift|T-1038|`shots/private-light.png`|
 |private-08|private|Utility group x|969|1044|drift|T-1038|`shots/private-light.png`|
 |private-09|private|Utility group width|228|178|drift|T-1038|`shots/private-light.png`|
-|private-10|private|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/private-light.png`|
+|private-10|private|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/private-light.png`|
 |`privateEnd`-01|`privateEnd`|Main nav x|345|503|drift|T-1038|`shots/privateEnd-light.png`|
 |`privateEnd`-02|`privateEnd`|Main nav width|490|249|drift|T-1038|`shots/privateEnd-light.png`|
 |`privateEnd`-03|`privateEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/privateEnd-light.png`|
@@ -6525,7 +7457,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`privateEnd`-07|`privateEnd`|Middle rail height|222|378|drift|T-1038|`shots/privateEnd-light.png`|
 |`privateEnd`-08|`privateEnd`|Utility group x|969|1044|drift|T-1038|`shots/privateEnd-light.png`|
 |`privateEnd`-09|`privateEnd`|Utility group width|228|178|drift|T-1038|`shots/privateEnd-light.png`|
-|`privateEnd`-10|`privateEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/privateEnd-light.png`|
+|`privateEnd`-10|`privateEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/privateEnd-light.png`|
 |`privateHome`-01|`privateHome`|Main nav x|345|503|drift|T-1038|`shots/privateHome-light.png`|
 |`privateHome`-02|`privateHome`|Main nav width|490|249|drift|T-1038|`shots/privateHome-light.png`|
 |`privateHome`-03|`privateHome`|Main nav gap|2px|normal|drift|T-1038|`shots/privateHome-light.png`|
@@ -6535,7 +7467,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`privateHome`-07|`privateHome`|Middle rail height|222|378|drift|T-1038|`shots/privateHome-light.png`|
 |`privateHome`-08|`privateHome`|Utility group x|969|1044|drift|T-1038|`shots/privateHome-light.png`|
 |`privateHome`-09|`privateHome`|Utility group width|228|178|drift|T-1038|`shots/privateHome-light.png`|
-|`privateHome`-10|`privateHome`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/privateHome-light.png`|
+|`privateHome`-10|`privateHome`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/privateHome-light.png`|
 |program-01|program|Main nav x|345|439|drift|T-1038|`shots/program-light.png`|
 |program-02|program|Main nav width|490|353|drift|T-1038|`shots/program-light.png`|
 |program-03|program|Main nav gap|2px|normal|drift|T-1038|`shots/program-light.png`|
@@ -6547,7 +7479,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |program-09|program|Utility rail height|170|118|drift|T-1038|`shots/program-light.png`|
 |program-10|program|Utility group x|969|1020|drift|T-1038|`shots/program-light.png`|
 |program-11|program|Utility group width|228|178|drift|T-1038|`shots/program-light.png`|
-|program-12|program|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/program-light.png`|
+|program-12|program|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/program-light.png`|
 |`programEnd`-01|`programEnd`|Main nav x|345|439|drift|T-1038|`shots/programEnd-light.png`|
 |`programEnd`-02|`programEnd`|Main nav width|490|353|drift|T-1038|`shots/programEnd-light.png`|
 |`programEnd`-03|`programEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/programEnd-light.png`|
@@ -6559,7 +7491,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`programEnd`-09|`programEnd`|Utility rail height|170|118|drift|T-1038|`shots/programEnd-light.png`|
 |`programEnd`-10|`programEnd`|Utility group x|969|1020|drift|T-1038|`shots/programEnd-light.png`|
 |`programEnd`-11|`programEnd`|Utility group width|228|178|drift|T-1038|`shots/programEnd-light.png`|
-|`programEnd`-12|`programEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/programEnd-light.png`|
+|`programEnd`-12|`programEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/programEnd-light.png`|
 |programs-01|programs|Main nav x|345|439|drift|T-1038|`shots/programs-light.png`|
 |programs-02|programs|Main nav width|490|353|drift|T-1038|`shots/programs-light.png`|
 |programs-03|programs|Main nav gap|2px|normal|drift|T-1038|`shots/programs-light.png`|
@@ -6571,7 +7503,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |programs-09|programs|Utility rail height|170|118|drift|T-1038|`shots/programs-light.png`|
 |programs-10|programs|Utility group x|969|1020|drift|T-1038|`shots/programs-light.png`|
 |programs-11|programs|Utility group width|228|178|drift|T-1038|`shots/programs-light.png`|
-|programs-12|programs|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/programs-light.png`|
+|programs-12|programs|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/programs-light.png`|
 |queue-01|queue|Main nav x|345|580|drift|T-1038|`shots/queue-light.png`|
 |queue-02|queue|Main nav width|490|71|drift|T-1038|`shots/queue-light.png`|
 |queue-03|queue|Main nav gap|2px|normal|drift|T-1038|`shots/queue-light.png`|
@@ -6581,7 +7513,37 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |queue-07|queue|Middle rail height|222|66|drift|T-1038|`shots/queue-light.png`|
 |queue-08|queue|Utility group x|969|1019|drift|T-1038|`shots/queue-light.png`|
 |queue-09|queue|Utility group width|228|178|drift|T-1038|`shots/queue-light.png`|
-|queue-10|queue|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/queue-light.png`|
+|queue-10|queue|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/queue-light.png`|
+|rating-01|rating|Main nav x|345|329|drift|T-1038|`shots/rating-light.png`|
+|rating-02|rating|Main nav width|490|587|drift|T-1038|`shots/rating-light.png`|
+|rating-03|rating|Main nav gap|2px|normal|drift|T-1038|`shots/rating-light.png`|
+|rating-04|rating|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/rating-light.png`|
+|rating-05|rating|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/rating-light.png`|
+|rating-06|rating|Middle rail y|325|345|drift|T-1038|`shots/rating-light.png`|
+|rating-07|rating|Middle rail height|222|170|drift|T-1038|`shots/rating-light.png`|
+|rating-08|rating|Utility group x|969|1034|drift|T-1038|`shots/rating-light.png`|
+|rating-09|rating|Utility group width|228|178|drift|T-1038|`shots/rating-light.png`|
+|rating-10|rating|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/rating-light.png`|
+|`ratingError`-01|`ratingError`|Main nav x|345|329|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-02|`ratingError`|Main nav width|490|587|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-03|`ratingError`|Main nav gap|2px|normal|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-04|`ratingError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-05|`ratingError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-06|`ratingError`|Middle rail y|325|345|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-07|`ratingError`|Middle rail height|222|170|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-08|`ratingError`|Utility group x|969|1034|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-09|`ratingError`|Utility group width|228|178|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingError`-10|`ratingError`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ratingError-light.png`|
+|`ratingSave`-01|`ratingSave`|Main nav x|345|329|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-02|`ratingSave`|Main nav width|490|587|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-03|`ratingSave`|Main nav gap|2px|normal|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-04|`ratingSave`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-05|`ratingSave`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-06|`ratingSave`|Middle rail y|325|345|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-07|`ratingSave`|Middle rail height|222|170|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-08|`ratingSave`|Utility group x|969|1034|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-09|`ratingSave`|Utility group width|228|178|drift|T-1038|`shots/ratingSave-light.png`|
+|`ratingSave`-10|`ratingSave`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/ratingSave-light.png`|
 |`readOnly`-01|`readOnly`|Main nav x|345|378|drift|T-1038|`shots/readOnly-light.png`|
 |`readOnly`-02|`readOnly`|Main nav gap|2px|normal|drift|T-1038|`shots/readOnly-light.png`|
 |`readOnly`-03|`readOnly`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Documents|drift|T-1038|`shots/readOnly-light.png`|
@@ -6589,7 +7551,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`readOnly`-05|`readOnly`|Middle rail height|222|118|drift|T-1038|`shots/readOnly-light.png`|
 |`readOnly`-06|`readOnly`|Utility group x|969|1036|drift|T-1038|`shots/readOnly-light.png`|
 |`readOnly`-07|`readOnly`|Utility group width|228|178|drift|T-1038|`shots/readOnly-light.png`|
-|`readOnly`-08|`readOnly`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/readOnly-light.png`|
+|`readOnly`-08|`readOnly`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/readOnly-light.png`|
 |reading-01|reading|Main nav x|345|438|drift|T-1038|`shots/reading-light.png`|
 |reading-02|reading|Main nav width|490|370|drift|T-1038|`shots/reading-light.png`|
 |reading-03|reading|Main nav gap|2px|normal|drift|T-1038|`shots/reading-light.png`|
@@ -6599,7 +7561,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |reading-07|reading|Middle rail height|222|378|drift|T-1038|`shots/reading-light.png`|
 |reading-08|reading|Utility group x|969|1035|drift|T-1038|`shots/reading-light.png`|
 |reading-09|reading|Utility group width|228|178|drift|T-1038|`shots/reading-light.png`|
-|reading-10|reading|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/reading-light.png`|
+|reading-10|reading|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/reading-light.png`|
 |refused-01|refused|Main nav x|345|503|drift|T-1038|`shots/refused-light.png`|
 |refused-02|refused|Main nav width|490|249|drift|T-1038|`shots/refused-light.png`|
 |refused-03|refused|Main nav gap|2px|normal|drift|T-1038|`shots/refused-light.png`|
@@ -6609,7 +7571,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |refused-07|refused|Middle rail height|222|378|drift|T-1038|`shots/refused-light.png`|
 |refused-08|refused|Utility group x|969|1044|drift|T-1038|`shots/refused-light.png`|
 |refused-09|refused|Utility group width|228|178|drift|T-1038|`shots/refused-light.png`|
-|refused-10|refused|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/refused-light.png`|
+|refused-10|refused|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/refused-light.png`|
 |remove-01|remove|Main nav x|345|439|drift|T-1038|`shots/remove-light.png`|
 |remove-02|remove|Main nav width|490|353|drift|T-1038|`shots/remove-light.png`|
 |remove-03|remove|Main nav gap|2px|normal|drift|T-1038|`shots/remove-light.png`|
@@ -6621,7 +7583,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |remove-09|remove|Utility rail height|170|118|drift|T-1038|`shots/remove-light.png`|
 |remove-10|remove|Utility group x|969|1020|drift|T-1038|`shots/remove-light.png`|
 |remove-11|remove|Utility group width|228|178|drift|T-1038|`shots/remove-light.png`|
-|remove-12|remove|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/remove-light.png`|
+|remove-12|remove|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/remove-light.png`|
 |resident-01|resident|Main nav x|345|438|drift|T-1038|`shots/resident-light.png`|
 |resident-02|resident|Main nav width|490|370|drift|T-1038|`shots/resident-light.png`|
 |resident-03|resident|Main nav gap|2px|normal|drift|T-1038|`shots/resident-light.png`|
@@ -6631,7 +7593,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |resident-07|resident|Middle rail height|222|378|drift|T-1038|`shots/resident-light.png`|
 |resident-08|resident|Utility group x|969|1035|drift|T-1038|`shots/resident-light.png`|
 |resident-09|resident|Utility group width|228|178|drift|T-1038|`shots/resident-light.png`|
-|resident-10|resident|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/resident-light.png`|
+|resident-10|resident|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/resident-light.png`|
 |`residentEnd`-01|`residentEnd`|Main nav x|345|438|drift|T-1038|`shots/residentEnd-light.png`|
 |`residentEnd`-02|`residentEnd`|Main nav width|490|370|drift|T-1038|`shots/residentEnd-light.png`|
 |`residentEnd`-03|`residentEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/residentEnd-light.png`|
@@ -6641,7 +7603,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`residentEnd`-07|`residentEnd`|Middle rail height|222|378|drift|T-1038|`shots/residentEnd-light.png`|
 |`residentEnd`-08|`residentEnd`|Utility group x|969|1035|drift|T-1038|`shots/residentEnd-light.png`|
 |`residentEnd`-09|`residentEnd`|Utility group width|228|178|drift|T-1038|`shots/residentEnd-light.png`|
-|`residentEnd`-10|`residentEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/residentEnd-light.png`|
+|`residentEnd`-10|`residentEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/residentEnd-light.png`|
 |restricted-01|restricted|Main nav x|345|420|drift|T-1038|`shots/restricted-light.png`|
 |restricted-02|restricted|Main nav width|490|353|drift|T-1038|`shots/restricted-light.png`|
 |restricted-03|restricted|Main nav gap|2px|normal|drift|T-1038|`shots/restricted-light.png`|
@@ -6661,7 +7623,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`restrictedRoster`-07|`restrictedRoster`|Middle rail height|222|170|drift|T-1038|`shots/restrictedRoster-light.png`|
 |`restrictedRoster`-08|`restrictedRoster`|Utility rail y|690|742|drift|T-1038|`shots/restrictedRoster-light.png`|
 |`restrictedRoster`-09|`restrictedRoster`|Utility rail height|170|118|drift|T-1038|`shots/restrictedRoster-light.png`|
-|`restrictedRoster`-10|`restrictedRoster`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/restrictedRoster-light.png`|
+|`restrictedRoster`-10|`restrictedRoster`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/restrictedRoster-light.png`|
 |retire-01|retire|Main nav x|345|439|drift|T-1038|`shots/retire-light.png`|
 |retire-02|retire|Main nav width|490|353|drift|T-1038|`shots/retire-light.png`|
 |retire-03|retire|Main nav gap|2px|normal|drift|T-1038|`shots/retire-light.png`|
@@ -6673,7 +7635,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |retire-09|retire|Utility rail height|170|118|drift|T-1038|`shots/retire-light.png`|
 |retire-10|retire|Utility group x|969|1020|drift|T-1038|`shots/retire-light.png`|
 |retire-11|retire|Utility group width|228|178|drift|T-1038|`shots/retire-light.png`|
-|retire-12|retire|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/retire-light.png`|
+|retire-12|retire|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/retire-light.png`|
 |retired-01|retired|Main nav x|345|414|drift|T-1038|`shots/retired-light.png`|
 |retired-02|retired|Main nav width|490|353|drift|T-1038|`shots/retired-light.png`|
 |retired-03|retired|Main nav gap|2px|normal|drift|T-1038|`shots/retired-light.png`|
@@ -6695,7 +7657,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |review-09|review|Utility rail height|170|118|drift|T-1038|`shots/review-light.png`|
 |review-10|review|Utility group x|969|1020|drift|T-1038|`shots/review-light.png`|
 |review-11|review|Utility group width|228|178|drift|T-1038|`shots/review-light.png`|
-|review-12|review|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/review-light.png`|
+|review-12|review|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/review-light.png`|
 |reviewer-01|reviewer|Main nav x|345|453|drift|T-1038|`shots/reviewer-light.png`|
 |reviewer-02|reviewer|Main nav width|490|353|drift|T-1038|`shots/reviewer-light.png`|
 |reviewer-03|reviewer|Main nav gap|2px|normal|drift|T-1038|`shots/reviewer-light.png`|
@@ -6707,7 +7669,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |reviewer-09|reviewer|Utility rail height|170|118|drift|T-1038|`shots/reviewer-light.png`|
 |reviewer-10|reviewer|Utility group x|969|1048|drift|T-1038|`shots/reviewer-light.png`|
 |reviewer-11|reviewer|Utility group width|228|178|drift|T-1038|`shots/reviewer-light.png`|
-|reviewer-12|reviewer|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/reviewer-light.png`|
+|reviewer-12|reviewer|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/reviewer-light.png`|
 |reviews-01|reviews|Main nav x|345|439|drift|T-1038|`shots/reviews-light.png`|
 |reviews-02|reviews|Main nav width|490|353|drift|T-1038|`shots/reviews-light.png`|
 |reviews-03|reviews|Main nav gap|2px|normal|drift|T-1038|`shots/reviews-light.png`|
@@ -6719,7 +7681,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |reviews-09|reviews|Utility rail height|170|118|drift|T-1038|`shots/reviews-light.png`|
 |reviews-10|reviews|Utility group x|969|1020|drift|T-1038|`shots/reviews-light.png`|
 |reviews-11|reviews|Utility group width|228|178|drift|T-1038|`shots/reviews-light.png`|
-|reviews-12|reviews|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/reviews-light.png`|
+|reviews-12|reviews|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/reviews-light.png`|
 |roster-01|roster|Main nav x|345|441|drift|T-1038|`shots/roster-light.png`|
 |roster-02|roster|Main nav width|490|353|drift|T-1038|`shots/roster-light.png`|
 |roster-03|roster|Main nav gap|2px|normal|drift|T-1038|`shots/roster-light.png`|
@@ -6731,7 +7693,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |roster-09|roster|Utility rail height|170|118|drift|T-1038|`shots/roster-light.png`|
 |roster-10|roster|Utility group x|969|1024|drift|T-1038|`shots/roster-light.png`|
 |roster-11|roster|Utility group width|228|178|drift|T-1038|`shots/roster-light.png`|
-|roster-12|roster|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/roster-light.png`|
+|roster-12|roster|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/roster-light.png`|
 |run-01|run|Main nav x|345|580|drift|T-1038|`shots/run-light.png`|
 |run-02|run|Main nav width|490|71|drift|T-1038|`shots/run-light.png`|
 |run-03|run|Main nav gap|2px|normal|drift|T-1038|`shots/run-light.png`|
@@ -6741,7 +7703,17 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |run-07|run|Middle rail height|222|66|drift|T-1038|`shots/run-light.png`|
 |run-08|run|Utility group x|969|1019|drift|T-1038|`shots/run-light.png`|
 |run-09|run|Utility group width|228|178|drift|T-1038|`shots/run-light.png`|
-|run-10|run|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/run-light.png`|
+|run-10|run|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/run-light.png`|
+|`saveFail`-01|`saveFail`|Main nav x|345|329|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-02|`saveFail`|Main nav width|490|587|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-03|`saveFail`|Main nav gap|2px|normal|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-04|`saveFail`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-05|`saveFail`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-06|`saveFail`|Middle rail y|325|345|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-07|`saveFail`|Middle rail height|222|170|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-08|`saveFail`|Utility group x|969|1034|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-09|`saveFail`|Utility group width|228|178|drift|T-1038|`shots/saveFail-light.png`|
+|`saveFail`-10|`saveFail`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/saveFail-light.png`|
 |`savedPreview`-01|`savedPreview`|Main nav x|345|503|drift|T-1038|`shots/savedPreview-light.png`|
 |`savedPreview`-02|`savedPreview`|Main nav width|490|249|drift|T-1038|`shots/savedPreview-light.png`|
 |`savedPreview`-03|`savedPreview`|Main nav gap|2px|normal|drift|T-1038|`shots/savedPreview-light.png`|
@@ -6751,7 +7723,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`savedPreview`-07|`savedPreview`|Middle rail height|222|378|drift|T-1038|`shots/savedPreview-light.png`|
 |`savedPreview`-08|`savedPreview`|Utility group x|969|1044|drift|T-1038|`shots/savedPreview-light.png`|
 |`savedPreview`-09|`savedPreview`|Utility group width|228|178|drift|T-1038|`shots/savedPreview-light.png`|
-|`savedPreview`-10|`savedPreview`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/savedPreview-light.png`|
+|`savedPreview`-10|`savedPreview`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/savedPreview-light.png`|
 |`scheduleEnd`-01|`scheduleEnd`|Main nav x|345|320|drift|T-1038|`shots/scheduleEnd-light.png`|
 |`scheduleEnd`-02|`scheduleEnd`|Main nav width|490|587|drift|T-1038|`shots/scheduleEnd-light.png`|
 |`scheduleEnd`-03|`scheduleEnd`|Main nav gap|2px|normal|drift|T-1038|`shots/scheduleEnd-light.png`|
@@ -6761,7 +7733,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`scheduleEnd`-07|`scheduleEnd`|Middle rail height|222|170|drift|T-1038|`shots/scheduleEnd-light.png`|
 |`scheduleEnd`-08|`scheduleEnd`|Utility group x|969|1015|drift|T-1038|`shots/scheduleEnd-light.png`|
 |`scheduleEnd`-09|`scheduleEnd`|Utility group width|228|178|drift|T-1038|`shots/scheduleEnd-light.png`|
-|`scheduleEnd`-10|`scheduleEnd`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/scheduleEnd-light.png`|
+|`scheduleEnd`-10|`scheduleEnd`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/scheduleEnd-light.png`|
 |sedit-01|sedit|Main nav x|345|407|drift|T-1038|`shots/sedit-light.png`|
 |sedit-02|sedit|Main nav width|490|353|drift|T-1038|`shots/sedit-light.png`|
 |sedit-03|sedit|Main nav gap|2px|normal|drift|T-1038|`shots/sedit-light.png`|
@@ -6780,7 +7752,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |sent-07|sent|Middle rail height|222|170|drift|T-1038|`shots/sent-light.png`|
 |sent-08|sent|Utility rail y|690|742|drift|T-1038|`shots/sent-light.png`|
 |sent-09|sent|Utility rail height|170|118|drift|T-1038|`shots/sent-light.png`|
-|sent-10|sent|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/sent-light.png`|
+|sent-10|sent|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/sent-light.png`|
 |staff-01|staff|Main nav x|345|418|drift|T-1038|`shots/staff-light.png`|
 |staff-02|staff|Main nav width|490|353|drift|T-1038|`shots/staff-light.png`|
 |staff-03|staff|Main nav gap|2px|normal|drift|T-1038|`shots/staff-light.png`|
@@ -6800,7 +7772,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`staffOnly`-07|`staffOnly`|Middle rail height|222|170|drift|T-1038|`shots/staffOnly-light.png`|
 |`staffOnly`-08|`staffOnly`|Utility group x|969|1019|drift|T-1038|`shots/staffOnly-light.png`|
 |`staffOnly`-09|`staffOnly`|Utility group width|228|178|drift|T-1038|`shots/staffOnly-light.png`|
-|`staffOnly`-10|`staffOnly`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/staffOnly-light.png`|
+|`staffOnly`-10|`staffOnly`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/staffOnly-light.png`|
 |`staffReview`-01|`staffReview`|Main nav x|345|443|drift|T-1038|`shots/staffReview-light.png`|
 |`staffReview`-02|`staffReview`|Main nav width|490|353|drift|T-1038|`shots/staffReview-light.png`|
 |`staffReview`-03|`staffReview`|Main nav gap|2px|normal|drift|T-1038|`shots/staffReview-light.png`|
@@ -6812,7 +7784,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`staffReview`-09|`staffReview`|Utility rail height|170|118|drift|T-1038|`shots/staffReview-light.png`|
 |`staffReview`-10|`staffReview`|Utility group x|969|1028|drift|T-1038|`shots/staffReview-light.png`|
 |`staffReview`-11|`staffReview`|Utility group width|228|178|drift|T-1038|`shots/staffReview-light.png`|
-|`staffReview`-12|`staffReview`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/staffReview-light.png`|
+|`staffReview`-12|`staffReview`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/staffReview-light.png`|
 |stages-01|stages|Main nav x|345|414|drift|T-1038|`shots/stages-light.png`|
 |stages-02|stages|Main nav width|490|353|drift|T-1038|`shots/stages-light.png`|
 |stages-03|stages|Main nav gap|2px|normal|drift|T-1038|`shots/stages-light.png`|
@@ -6851,7 +7823,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |tag-07|tag|Middle rail height|222|170|drift|T-1038|`shots/tag-light.png`|
 |tag-08|tag|Utility group x|969|1019|drift|T-1038|`shots/tag-light.png`|
 |tag-09|tag|Utility group width|228|178|drift|T-1038|`shots/tag-light.png`|
-|tag-10|tag|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/tag-light.png`|
+|tag-10|tag|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/tag-light.png`|
 |target-01|target|Main nav x|345|414|drift|T-1038|`shots/target-light.png`|
 |target-02|target|Main nav width|490|353|drift|T-1038|`shots/target-light.png`|
 |target-03|target|Main nav gap|2px|normal|drift|T-1038|`shots/target-light.png`|
@@ -6862,6 +7834,16 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |target-08|target|Utility rail y|690|742|drift|T-1038|`shots/target-light.png`|
 |target-09|target|Utility rail height|170|118|drift|T-1038|`shots/target-light.png`|
 |target-10|target|Utility group x|969|970|drift|T-1038|`shots/target-light.png`|
+|`trendAlerts`-01|`trendAlerts`|Main nav x|345|329|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-02|`trendAlerts`|Main nav width|490|587|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-03|`trendAlerts`|Main nav gap|2px|normal|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-04|`trendAlerts`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-05|`trendAlerts`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-06|`trendAlerts`|Middle rail y|325|345|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-07|`trendAlerts`|Middle rail height|222|170|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-08|`trendAlerts`|Utility group x|969|1034|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-09|`trendAlerts`|Utility group width|228|178|drift|T-1038|`shots/trendAlerts-light.png`|
+|`trendAlerts`-10|`trendAlerts`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/trendAlerts-light.png`|
 |trends-01|trends|Main nav x|345|322|drift|T-1038|`shots/trends-light.png`|
 |trends-02|trends|Main nav width|490|587|drift|T-1038|`shots/trends-light.png`|
 |trends-03|trends|Main nav gap|2px|normal|drift|T-1038|`shots/trends-light.png`|
@@ -6871,7 +7853,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |trends-07|trends|Middle rail height|222|170|drift|T-1038|`shots/trends-light.png`|
 |trends-08|trends|Utility group x|969|1019|drift|T-1038|`shots/trends-light.png`|
 |trends-09|trends|Utility group width|228|178|drift|T-1038|`shots/trends-light.png`|
-|trends-10|trends|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/trends-light.png`|
+|trends-10|trends|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/trends-light.png`|
 |triage-01|triage|Main nav x|345|580|drift|T-1038|`shots/triage-light.png`|
 |triage-02|triage|Main nav width|490|71|drift|T-1038|`shots/triage-light.png`|
 |triage-03|triage|Main nav gap|2px|normal|drift|T-1038|`shots/triage-light.png`|
@@ -6881,7 +7863,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |triage-07|triage|Middle rail height|222|66|drift|T-1038|`shots/triage-light.png`|
 |triage-08|triage|Utility group x|969|1019|drift|T-1038|`shots/triage-light.png`|
 |triage-09|triage|Utility group width|228|178|drift|T-1038|`shots/triage-light.png`|
-|triage-10|triage|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/triage-light.png`|
+|triage-10|triage|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/triage-light.png`|
 |`triageDone`-01|`triageDone`|Main nav x|345|580|drift|T-1038|`shots/triageDone-light.png`|
 |`triageDone`-02|`triageDone`|Main nav width|490|71|drift|T-1038|`shots/triageDone-light.png`|
 |`triageDone`-03|`triageDone`|Main nav gap|2px|normal|drift|T-1038|`shots/triageDone-light.png`|
@@ -6891,7 +7873,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`triageDone`-07|`triageDone`|Middle rail height|222|66|drift|T-1038|`shots/triageDone-light.png`|
 |`triageDone`-08|`triageDone`|Utility group x|969|1019|drift|T-1038|`shots/triageDone-light.png`|
 |`triageDone`-09|`triageDone`|Utility group width|228|178|drift|T-1038|`shots/triageDone-light.png`|
-|`triageDone`-10|`triageDone`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/triageDone-light.png`|
+|`triageDone`-10|`triageDone`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/triageDone-light.png`|
 |`triageQuestion`-01|`triageQuestion`|Main nav x|345|580|drift|T-1038|`shots/triageQuestion-light.png`|
 |`triageQuestion`-02|`triageQuestion`|Main nav width|490|71|drift|T-1038|`shots/triageQuestion-light.png`|
 |`triageQuestion`-03|`triageQuestion`|Main nav gap|2px|normal|drift|T-1038|`shots/triageQuestion-light.png`|
@@ -6901,7 +7883,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`triageQuestion`-07|`triageQuestion`|Middle rail height|222|66|drift|T-1038|`shots/triageQuestion-light.png`|
 |`triageQuestion`-08|`triageQuestion`|Utility group x|969|1019|drift|T-1038|`shots/triageQuestion-light.png`|
 |`triageQuestion`-09|`triageQuestion`|Utility group width|228|178|drift|T-1038|`shots/triageQuestion-light.png`|
-|`triageQuestion`-10|`triageQuestion`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/triageQuestion-light.png`|
+|`triageQuestion`-10|`triageQuestion`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/triageQuestion-light.png`|
 |unavailable-01|unavailable|Main nav x|345|443|drift|T-1038|`shots/unavailable-light.png`|
 |unavailable-02|unavailable|Main nav width|490|353|drift|T-1038|`shots/unavailable-light.png`|
 |unavailable-03|unavailable|Main nav gap|2px|normal|drift|T-1038|`shots/unavailable-light.png`|
@@ -6913,7 +7895,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |unavailable-09|unavailable|Utility rail height|170|118|drift|T-1038|`shots/unavailable-light.png`|
 |unavailable-10|unavailable|Utility group x|969|1028|drift|T-1038|`shots/unavailable-light.png`|
 |unavailable-11|unavailable|Utility group width|228|178|drift|T-1038|`shots/unavailable-light.png`|
-|unavailable-12|unavailable|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/unavailable-light.png`|
+|unavailable-12|unavailable|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/unavailable-light.png`|
 |upload-01|upload|Main nav x|345|322|drift|T-1038|`shots/upload-light.png`|
 |upload-02|upload|Main nav width|490|587|drift|T-1038|`shots/upload-light.png`|
 |upload-03|upload|Main nav gap|2px|normal|drift|T-1038|`shots/upload-light.png`|
@@ -6923,7 +7905,97 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |upload-07|upload|Middle rail height|222|170|drift|T-1038|`shots/upload-light.png`|
 |upload-08|upload|Utility group x|969|1019|drift|T-1038|`shots/upload-light.png`|
 |upload-09|upload|Utility group width|228|178|drift|T-1038|`shots/upload-light.png`|
-|upload-10|upload|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/upload-light.png`|
+|upload-10|upload|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/upload-light.png`|
+|`uploadCorrupt`-01|`uploadCorrupt`|Main nav x|345|329|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-02|`uploadCorrupt`|Main nav width|490|587|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-03|`uploadCorrupt`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-04|`uploadCorrupt`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-05|`uploadCorrupt`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-06|`uploadCorrupt`|Middle rail y|325|345|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-07|`uploadCorrupt`|Middle rail height|222|170|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-08|`uploadCorrupt`|Utility group x|969|1034|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-09|`uploadCorrupt`|Utility group width|228|178|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadCorrupt`-10|`uploadCorrupt`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadCorrupt-light.png`|
+|`uploadEmpty`-01|`uploadEmpty`|Main nav x|345|329|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-02|`uploadEmpty`|Main nav width|490|587|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-03|`uploadEmpty`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-04|`uploadEmpty`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-05|`uploadEmpty`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-06|`uploadEmpty`|Middle rail y|325|345|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-07|`uploadEmpty`|Middle rail height|222|170|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-08|`uploadEmpty`|Utility group x|969|1034|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-09|`uploadEmpty`|Utility group width|228|178|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadEmpty`-10|`uploadEmpty`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadEmpty-light.png`|
+|`uploadFail`-01|`uploadFail`|Main nav x|345|329|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-02|`uploadFail`|Main nav width|490|587|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-03|`uploadFail`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-04|`uploadFail`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-05|`uploadFail`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-06|`uploadFail`|Middle rail y|325|345|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-07|`uploadFail`|Middle rail height|222|170|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-08|`uploadFail`|Utility group x|969|1034|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-09|`uploadFail`|Utility group width|228|178|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadFail`-10|`uploadFail`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadFail-light.png`|
+|`uploadLarge`-01|`uploadLarge`|Main nav x|345|329|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-02|`uploadLarge`|Main nav width|490|587|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-03|`uploadLarge`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-04|`uploadLarge`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-05|`uploadLarge`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-06|`uploadLarge`|Middle rail y|325|345|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-07|`uploadLarge`|Middle rail height|222|170|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-08|`uploadLarge`|Utility group x|969|1034|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-09|`uploadLarge`|Utility group width|228|178|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadLarge`-10|`uploadLarge`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadLarge-light.png`|
+|`uploadMacro`-01|`uploadMacro`|Main nav x|345|329|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-02|`uploadMacro`|Main nav width|490|587|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-03|`uploadMacro`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-04|`uploadMacro`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-05|`uploadMacro`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-06|`uploadMacro`|Middle rail y|325|345|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-07|`uploadMacro`|Middle rail height|222|170|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-08|`uploadMacro`|Utility group x|969|1034|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-09|`uploadMacro`|Utility group width|228|178|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadMacro`-10|`uploadMacro`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadMacro-light.png`|
+|`uploadReady`-01|`uploadReady`|Main nav x|345|329|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-02|`uploadReady`|Main nav width|490|587|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-03|`uploadReady`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-04|`uploadReady`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-05|`uploadReady`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-06|`uploadReady`|Middle rail y|325|345|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-07|`uploadReady`|Middle rail height|222|170|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-08|`uploadReady`|Utility group x|969|1034|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-09|`uploadReady`|Utility group width|228|178|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadReady`-10|`uploadReady`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadReady-light.png`|
+|`uploadSaving`-01|`uploadSaving`|Main nav x|345|329|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-02|`uploadSaving`|Main nav width|490|587|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-03|`uploadSaving`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-04|`uploadSaving`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-05|`uploadSaving`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-06|`uploadSaving`|Middle rail y|325|345|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-07|`uploadSaving`|Middle rail height|222|170|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-08|`uploadSaving`|Utility group x|969|1034|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-09|`uploadSaving`|Utility group width|228|178|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadSaving`-10|`uploadSaving`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadSaving-light.png`|
+|`uploadType`-01|`uploadType`|Main nav x|345|329|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-02|`uploadType`|Main nav width|490|587|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-03|`uploadType`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-04|`uploadType`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-05|`uploadType`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-06|`uploadType`|Middle rail y|325|345|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-07|`uploadType`|Middle rail height|222|170|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-08|`uploadType`|Utility group x|969|1034|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-09|`uploadType`|Utility group width|228|178|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadType`-10|`uploadType`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadType-light.png`|
+|`uploadUnconfirmed`-01|`uploadUnconfirmed`|Main nav x|345|329|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-02|`uploadUnconfirmed`|Main nav width|490|587|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-03|`uploadUnconfirmed`|Main nav gap|2px|normal|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-04|`uploadUnconfirmed`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Overview, People, Meetings, Messages, Tasks, Ministries, Wiki|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-05|`uploadUnconfirmed`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Launch, Plant Intelligence, Documents|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-06|`uploadUnconfirmed`|Middle rail y|325|345|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-07|`uploadUnconfirmed`|Middle rail height|222|170|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-08|`uploadUnconfirmed`|Utility group x|969|1034|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-09|`uploadUnconfirmed`|Utility group width|228|178|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
+|`uploadUnconfirmed`-10|`uploadUnconfirmed`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/uploadUnconfirmed-light.png`|
 |versions-01|versions|Main nav x|345|322|drift|T-1038|`shots/versions-light.png`|
 |versions-02|versions|Main nav width|490|587|drift|T-1038|`shots/versions-light.png`|
 |versions-03|versions|Main nav gap|2px|normal|drift|T-1038|`shots/versions-light.png`|
@@ -6933,7 +8005,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |versions-07|versions|Middle rail height|222|170|drift|T-1038|`shots/versions-light.png`|
 |versions-08|versions|Utility group x|969|1019|drift|T-1038|`shots/versions-light.png`|
 |versions-09|versions|Utility group width|228|178|drift|T-1038|`shots/versions-light.png`|
-|versions-10|versions|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/versions-light.png`|
+|versions-10|versions|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/versions-light.png`|
 |wiki-01|wiki|Main nav x|345|297|drift|T-1038|`shots/wiki-light.png`|
 |wiki-02|wiki|Main nav width|490|587|drift|T-1038|`shots/wiki-light.png`|
 |wiki-03|wiki|Main nav gap|2px|normal|drift|T-1038|`shots/wiki-light.png`|
@@ -6967,6 +8039,15 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`wikiNew`-08|`wikiNew`|Utility rail y|690|742|drift|T-1038|`shots/wikiNew-light.png`|
 |`wikiNew`-09|`wikiNew`|Utility rail height|170|118|drift|T-1038|`shots/wikiNew-light.png`|
 |`wikiNew`-10|`wikiNew`|Utility group x|969|977|drift|T-1038|`shots/wikiNew-light.png`|
+|`wikiSaveError`-01|`wikiSaveError`|Main nav x|345|415|drift|T-1038|`shots/wikiSaveError-light.png`|
+|`wikiSaveError`-02|`wikiSaveError`|Main nav width|490|353|drift|T-1038|`shots/wikiSaveError-light.png`|
+|`wikiSaveError`-03|`wikiSaveError`|Main nav gap|2px|normal|drift|T-1038|`shots/wikiSaveError-light.png`|
+|`wikiSaveError`-04|`wikiSaveError`|Main items|Overview, People, Meetings, Tasks, Ministries, Wiki|Church plants, Pipeline, Sent for review|drift|T-1038|`shots/wikiSaveError-light.png`|
+|`wikiSaveError`-05|`wikiSaveError`|Rail order and icons|Plant Intelligence, Launch, Communication, Documents|Connections, Sharing, Notifications|drift|T-1038|`shots/wikiSaveError-light.png`|
+|`wikiSaveError`-06|`wikiSaveError`|Middle rail y|325|364|drift|T-1038|`shots/wikiSaveError-light.png`|
+|`wikiSaveError`-07|`wikiSaveError`|Middle rail height|222|170|drift|T-1038|`shots/wikiSaveError-light.png`|
+|`wikiSaveError`-08|`wikiSaveError`|Utility rail y|690|742|drift|T-1038|`shots/wikiSaveError-light.png`|
+|`wikiSaveError`-09|`wikiSaveError`|Utility rail height|170|118|drift|T-1038|`shots/wikiSaveError-light.png`|
 |`wikiSteps`-01|`wikiSteps`|Main nav x|345|414|drift|T-1038|`shots/wikiSteps-light.png`|
 |`wikiSteps`-02|`wikiSteps`|Main nav width|490|353|drift|T-1038|`shots/wikiSteps-light.png`|
 |`wikiSteps`-03|`wikiSteps`|Main nav gap|2px|normal|drift|T-1038|`shots/wikiSteps-light.png`|
@@ -7005,7 +8086,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`writtenMember`-05|`writtenMember`|Middle rail height|222|118|drift|T-1038|`shots/writtenMember-light.png`|
 |`writtenMember`-06|`writtenMember`|Utility group x|969|1036|drift|T-1038|`shots/writtenMember-light.png`|
 |`writtenMember`-07|`writtenMember`|Utility group width|228|178|drift|T-1038|`shots/writtenMember-light.png`|
-|`writtenMember`-08|`writtenMember`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/writtenMember-light.png`|
+|`writtenMember`-08|`writtenMember`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/writtenMember-light.png`|
 |`wrongReview`-01|`wrongReview`|Main nav x|345|445|drift|T-1038|`shots/wrongReview-light.png`|
 |`wrongReview`-02|`wrongReview`|Main nav width|490|353|drift|T-1038|`shots/wrongReview-light.png`|
 |`wrongReview`-03|`wrongReview`|Main nav gap|2px|normal|drift|T-1038|`shots/wrongReview-light.png`|
@@ -7017,7 +8098,7 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |`wrongReview`-09|`wrongReview`|Utility rail height|170|118|drift|T-1038|`shots/wrongReview-light.png`|
 |`wrongReview`-10|`wrongReview`|Utility group x|969|1032|drift|T-1038|`shots/wrongReview-light.png`|
 |`wrongReview`-11|`wrongReview`|Utility group width|228|178|drift|T-1038|`shots/wrongReview-light.png`|
-|`wrongReview`-12|`wrongReview`|Search icon|44px before bell|No search action on this page|drift|T-1038|`shots/wrongReview-light.png`|
+|`wrongReview`-12|`wrongReview`|Search icon|44px before bell|No global search button before bell|drift|T-1038|`shots/wrongReview-light.png`|
 |Dnew-1|Dnew|Create entry|Blank and three template options in popup|New opens blank editor. Template selection lives separately|drift|T-1041|`shots/Dnew-light.png`|
 |Darchive-2|Darchive|Archived segment|Two rows in filtered side list|No written segment. Church archive uses a separate library|drift|T-1041|`shots/Darchive-light.png`|
 |Dnone-3|Dnone|No selection|Choose a document in right pane|List on Documents, no split empty pane|drift|T-1041|`shots/Dnone-light.png`|
@@ -7029,8 +8110,8 @@ Read dimensions as CSS pixels. Boxes use x, y, width, height. Each row compares 
 |Dsearch-9|Dsearch|Search behavior|Text remains in article header|Search field opens results dialog|drift|T-1041|`shots/Dsearch-light.png`|
 |`DwikiEnd`-10|`DwikiEnd`|Article reaction|Yes and Not really buttons|Helpful or unhelpful flow in article reader|drift|T-1041|`shots/DwikiEnd-light.png`|
 |`DwikiEnd`-11|`DwikiEnd`|Next article|Outlined next button at end of prose|Navigation primarily in tree and index|drift|T-1041|`shots/DwikiEnd-light.png`|
-|`DintelEnd`-12|`DintelEnd`|Suggested steps|Compact icon rows with action buttons|Cold start lists right-side record links|drift|T-1041|`shots/DintelEnd-light.png`|
-|`DintelEnd`-13|`DintelEnd`|Reading guide|Companion panel and status key|No equivalent next to pending message|drift|T-1041|`shots/DintelEnd-light.png`|
+|`DintelEnd`-12|`DintelEnd`|Suggested steps|Compact icon rows with action buttons|Phase criteria follow factors in `currentEnd`|drift|T-1041|`shots/DintelEnd-light.png`|
+|`DintelEnd`-13|`DintelEnd`|Reading guide|Companion panel and status key|Inline guidance in `currentFactors`|drift|T-1041|`shots/DintelEnd-light.png`|
 |`DniEnd`-14|`DniEnd`|Phase pipeline|Seven columns by phase|Absent in run groups, oversight.`listPlants` supplies phase|wiring-only|T-1041|`shots/DniEnd-light.png`|
 |`DniEnd`-15|`DniEnd`|Launch calendar|Month cells with totals|Absent, oversight.`listPlants` path.date supplies scheduled dates|wiring-only|T-1041|`shots/DniEnd-light.png`|
 |`DniEnd`-16|`DniEnd`|Area summary|One comparison table|Stacked groups selected by level|drift|T-1041|`shots/DniEnd-light.png`|
