@@ -1,3 +1,4 @@
+import { encode } from "./encode.mjs";
 import { execFileSync } from "node:child_process";
 import { readdirSync, symlinkSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -142,23 +143,7 @@ try {
 	}
 	const { source, index, elapsedMs } = recording;
 	const output = join(scratch, name + ".mp4");
-	execFileSync("ffmpeg", [
-		"-loglevel",
-		"error",
-		"-i",
-		source,
-		"-i",
-		caption,
-		"-filter_complex",
-		"[0:v]pad=iw:ih+48:0:48[app];[app][1:v]overlay=0:0",
-		"-c:v",
-		"libx264",
-		"-pix_fmt",
-		"yuv420p",
-		"-movflags",
-		"+faststart",
-		output,
-	]);
+	encode(source, caption, output);
 	const seconds = Number(
 		execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", output], {
 			encoding: "utf8",

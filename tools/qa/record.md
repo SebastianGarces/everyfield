@@ -3,7 +3,8 @@
 1. Run `bin/app up` in your worktree. Check the printed build and QA seed. Use only seeded
    personas, masked password fields and local scripted Evry. Install Playwright Chromium
    and its video tools, plus `ffprobe` and `ffmpeg` with VP8 and libx264 on PATH. On macOS
-   the recorder uses the PATH encoder in a temporary Playwright cache.
+   the recorder uses the PATH encoder in a temporary Playwright cache. It checks the WebM
+   stream range and converts full-range video to TV range before adding the caption.
 2. Try the walkthrough at 1440 px. It edits Mia Hall’s summary and asks Evry about tasks.
    Pick a fresh run name like `qa-YYYY-MM-DD-people` using lowercase letters, digits and hyphens.
 
