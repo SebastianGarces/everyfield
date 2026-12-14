@@ -108,7 +108,6 @@ function CenteredContent({
 			<DialogLayoutContext value={modal ? "modal" : "dialog"}>{children}</DialogLayoutContext>
 		</DialogPrimitive.Content>
 	);
-	// Keep the settings panel and its shadow in the same paint layer as the blurred backdrop.
 	if (size === "settings") {
 		return (
 			<DialogPrimitive.Portal container={container}>
