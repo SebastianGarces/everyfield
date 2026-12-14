@@ -32,14 +32,14 @@ test("INV-fidelity: remove both agreements and differences inside overlapping un
 	assert.throws(() => score(3, 1, images, [area(3)], false), /No comparable/);
 });
 
-function assertNoiseScore(fixed, noisy, expected) {
+function assertNoiseScore(fixed, noisy, expected, tolerance = 0.5) {
 	for (const [app, design] of [
 		[fixed, noisy],
 		[noisy, fixed],
 	]) {
 		const images = { app, design, appLayout: app, designLayout: design };
 		const { result } = score(100, 100, images, [], false);
-		assert.ok(Math.abs(result.structural - expected) <= 0.5, String(result.structural));
+		assert.ok(Math.abs(result.structural - expected) <= tolerance, String(result.structural));
 		assert.equal(result.raw, result.structural);
 	}
 }
@@ -50,6 +50,11 @@ test("BUG-09b44df89: gradient noise on either side preserves existing mismatches
 	for (let i = 0; i < gradient.length; i++) {
 		gradient[i] = 40 + Math.floor(i / 3000);
 		noisy[i] = gradient[i] + (i % 7) - 3;
+	}
+	for (const channels of [1, 3]) {
+		const shifted = gradient.map((value, i) => (i < gradient.length / 5 && i % 3 < channels ? value + 1 : value));
+		assertNoiseScore(shifted, gradient, 80, 0);
+		assertNoiseScore(shifted, noisy, 80);
 	}
 	const sparseGreen = Buffer.from(gradient);
 	for (let i = 1; i < sparseGreen.length; i += 7 * 3) sparseGreen[i]++;

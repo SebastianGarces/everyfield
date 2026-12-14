@@ -9,11 +9,78 @@ function near(a, i, b, j, limit = noise) {
 	);
 }
 
-function matches(a, b, i, width, height, ignored) {
-	if (equal(a, b, i)) return true;
+function surfaceShift(a, b, width, height, ignored) {
+	const radius = Math.min(36, Math.floor(Math.min(width, height) / 6));
+	const stride = (width + 1) * 5;
+	const summedArea = new Int32Array(stride * (height + 1));
+	for (let y = 0; y < height; y++) {
+		let red = 0,
+			green = 0,
+			blue = 0,
+			small = 0,
+			n = 0;
+		for (let x = 0; x < width; x++) {
+			const p = y * width + x,
+				i = p * 3;
+			if (!ignored[p] && near(a, i, b, i, noise + 1)) {
+				red += a[i] - b[i];
+				green += a[i + 1] - b[i + 1];
+				blue += a[i + 2] - b[i + 2];
+				n++;
+				if (near(a, i, b, i, 1)) small++;
+			}
+			const j = y * stride + (x + 1) * 5;
+			summedArea[j + stride] = summedArea[j] + red;
+			summedArea[j + stride + 1] = summedArea[j + 1] + green;
+			summedArea[j + stride + 2] = summedArea[j + 2] + blue;
+			summedArea[j + stride + 3] = summedArea[j + 3] + n;
+			summedArea[j + stride + 4] = summedArea[j + 4] + small;
+		}
+	}
+	return (x, y) => {
+		const top = Math.max(0, y - radius) * stride,
+			bottom = Math.min(height, y + radius + 1) * stride;
+		const left = Math.max(0, x - radius) * 5,
+			right = Math.min(width, x + radius + 1) * 5;
+		const sum = (c) =>
+			Math.abs(
+				summedArea[bottom + right + c] -
+					summedArea[top + right + c] -
+					summedArea[bottom + left + c] +
+					summedArea[top + left + c],
+			);
+		const count = sum(3);
+		if (count < (((bottom - top) / stride) * (right - left)) / 5) return false;
+		const red = sum(0) / count,
+			green = sum(1) / count,
+			blue = sum(2) / count;
+		const total = red + green + blue,
+			peak = Math.max(red, green, blue);
+		if (peak === total && sum(4) === count) return peak > 0.75;
+		return total / 3 > 0.5 || (peak > 0.5 && Math.min(red, green, blue) < 0.25);
+	};
+}
+
+function matches(a, b, i, width, height, ignored, shifted) {
 	if (!near(a, i, b, i)) return false;
 	const x = (i / 3) % width;
 	const y = Math.floor(i / 3 / width);
+	const exact = equal(a, b, i);
+	if (shifted(x, y)) {
+		const row = width * 3;
+		return (
+			exact &&
+			x > 0 &&
+			x + 1 < width &&
+			y > 0 &&
+			y + 1 < height &&
+			equal(a, b, i - 3) &&
+			equal(a, b, i + 3) &&
+			equal(a, b, i - row) &&
+			equal(a, b, i + row)
+		);
+	}
+	if (exact) return true;
 	const delta = rgb(a, i) - rgb(b, i);
 	let variedDelta = false;
 	const pairs = new Set();
@@ -61,6 +128,8 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			throw Error("Unbuilt area outside viewport.");
 		for (let row = y; row < y + h; row++) ignored.fill(1, row * width + x, row * width + x + w);
 	}
+	const rawShift = surfaceShift(app, design, width, height, ignored),
+		layoutShift = surfaceShift(appLayout, designLayout, width, height, ignored);
 	const diff = Buffer.alloc(total * 3);
 	let eligible = 0,
 		raw = 0,
@@ -73,8 +142,8 @@ export function score(width, height, { app, design, appLayout, designLayout }, e
 			continue;
 		}
 		eligible++;
-		const original = matches(app, design, i, width, height, ignored);
-		const layout = matches(appLayout, designLayout, i, width, height, ignored);
+		const original = matches(app, design, i, width, height, ignored, rawShift);
+		const layout = matches(appLayout, designLayout, i, width, height, ignored, layoutShift);
 		const text = !equal(app, appLayout, i) || !equal(design, designLayout, i);
 		if (original) raw++;
 		if (layout) structural++;
