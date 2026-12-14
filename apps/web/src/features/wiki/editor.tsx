@@ -15,7 +15,9 @@ import {
 	Textarea,
 	toast,
 } from "@everyfield/ui/controls";
-import { useFocusRequest } from "@everyfield/ui/foundations";
+import { StatusBadge } from "@everyfield/ui/display";
+import { ViewOffSlashIcon } from "@hugeicons/core-free-icons";
+import { Icon, useFocusRequest } from "@everyfield/ui/foundations";
 import { type ReactNode, useReducer, useRef, useState, useTransition } from "react";
 import { hideWikiSource, publishWikiArticle, saveWikiDraft, type OrgResult } from "./actions.ts";
 import {
@@ -430,7 +432,16 @@ export function WikiEditor({
 			<PageHeader
 				title={`Edit ${title}`}
 				breadcrumb={breadcrumb}
-				subtitle={subtitle}
+				subtitle={
+					<span className="inline-flex flex-wrap items-center gap-3">
+						{saved.state === "draft" ? (
+							<StatusBadge status="attention" size="sm">
+								Draft
+							</StatusBadge>
+						) : null}
+						{subtitle}
+					</span>
+				}
 				actions={
 					<>
 						{back}
@@ -523,7 +534,14 @@ export function WikiEditor({
 										});
 								}}
 							>
-								{hiding ? "Hide this source" : "Publish article"}
+								{hiding ? (
+									<>
+										<Icon icon={ViewOffSlashIcon} size={18} />
+										Hide this source
+									</>
+								) : (
+									"Publish article"
+								)}
 							</Button>
 						</DialogFooter>
 					</DialogContent>
