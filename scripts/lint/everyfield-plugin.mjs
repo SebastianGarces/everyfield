@@ -1815,12 +1815,23 @@ const scriptedTurn = {
 		return {
 			BinaryExpression(node) {
 				const { left, right } = node;
-				if ((role(left) && literalArgument(right) === "user") || (role(right) && literalArgument(left) === "user"))
+				const kind = role(left) ? literalArgument(right) : role(right) ? literalArgument(left) : null;
+				if (kind === "user")
 					context.report({
 						node,
 						message:
 							"Read userMessages, previousAssistant, afterUser or turnOf from scripted-turn.ts to keep one user turn boundary.",
 					});
+				if (kind === "system" && memberName(nearestFunction(node)?.parent?.callee) !== "find")
+					context.report({ node, message: "Join system messages with systemText from scripted-turn.ts." });
+				if (kind === "tool") {
+					if (path.endsWith("/scripted.ts") && enclosingName(node) === "lastToolOutput") return;
+					if (path.endsWith("/scripted-tasks.ts") && enclosingName(node) === "outputs") return;
+					context.report({
+						node,
+						message: "Read current JSON results with turnOutputs or turnOf from scripted-turn.ts.",
+					});
+				}
 			},
 		};
 	},

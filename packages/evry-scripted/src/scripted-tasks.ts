@@ -1,5 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
-import { afterUser, previousAssistant, previousUser } from "./scripted-turn.ts";
+import { systemText, afterUser, previousAssistant, previousUser } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, countWord, weekdayOf } from "@everyfield/contracts/common";
 import { guestCoverageQuestion, guestCoverageSummary } from "@everyfield/contracts/followups";
@@ -29,7 +29,6 @@ function outputs(prompt: Prompt): Output[] {
 const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 	{ type: "tool-call", toolCallId: randomUUID(), toolName, input: JSON.stringify(input) },
 ];
-const systemOf = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const read = (domain: string, operation: string, input: unknown) => call(`${domain}_read`, { operation, input });
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
@@ -349,7 +348,7 @@ export function taskStep(
 								upcoming.map((r) => `${r.label} (${String(r.fields.when ?? "no time")})`).join("; ") || "none"
 							}.`
 						: "I couldn't read meetings or your calendar: those aren't available to me yet.",
-				lead.lines.length ? (/Not covered: [^\n]*/.exec(systemOf(prompt))?.[0] ?? "") : "",
+				lead.lines.length ? (/Not covered: [^\n]*/.exec(systemText(prompt))?.[0] ?? "") : "",
 			]
 				.filter(Boolean)
 				.join("\n\n"),

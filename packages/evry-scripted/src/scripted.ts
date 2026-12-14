@@ -1,4 +1,4 @@
-import { afterUser, lastUserText, userMessages } from "./scripted-turn.ts";
+import { turnOutputs, lastUserText, userMessages } from "./scripted-turn.ts";
 import type {
 	LanguageModelV4,
 	LanguageModelV4CallOptions,
@@ -68,9 +68,9 @@ function classify(text: string) {
 	if (/what (can|are) you (able to )?(do|help)|capabilit/i.test(text)) return "capabilities";
 	return "application";
 }
-const systemText = (prompt: Prompt) => {
+const firstSystemText = (prompt: Prompt) => {
 	const m = prompt.find((p) => p.role === "system");
-	return m?.role === "system" ? m.content : "";
+	return m?.content ?? "";
 };
 
 type Listed = { id: string; name: string; status: "available" | "replaced" | "used" | "gone"; checked: string | null };
@@ -402,7 +402,7 @@ const WIKI_EDIT_ANSWER =
 const VERIFIED = "Verified references on the user's page: ";
 type WikiRow = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 function pageReference(prompt: Prompt, kind: "article" | "meeting") {
-	const line = systemText(prompt)
+	const line = firstSystemText(prompt)
 		.split("\n")
 		.find((line) => line.startsWith(VERIFIED));
 	if (!line) return;
@@ -595,17 +595,6 @@ function notificationStep(
 }
 
 type Row = { id: string; kind: string; label: string; fields: Record<string, unknown> };
-function turnOutputs(prompt: Prompt): Record<string, unknown>[] {
-	const out: Record<string, unknown>[] = [];
-	for (const m of afterUser(prompt)) {
-		if (m.role !== "tool") continue;
-		const parts = m.content.flatMap((p) =>
-			p.type === "tool-result" && p.output.type === "json" ? [p.output.value] : [],
-		);
-		out.push(...(parts as Record<string, unknown>[]));
-	}
-	return out;
-}
 const rowsOf = (result: Record<string, unknown> | undefined, kind?: string) =>
 	((result?.rows as Row[] | undefined) ?? []).filter((r) => !kind || r.kind === kind);
 const title = (text: string) => text.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -1111,7 +1100,7 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	const task = taskStep(text, options.prompt, has);
 	if (task) return task;
 	const result = lastToolOutput(options.prompt);
-	const system = systemText(options.prompt);
+	const system = firstSystemText(options.prompt);
 	const canReadMail = options.tools?.some((t) => t.name === "communication_read") ?? false;
 	const records = options.tools?.some((t) => t.name === "peopleAssessments_read") ?? false;
 	const assessed = assessmentStep(text, options.prompt, records, toolCall);

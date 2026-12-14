@@ -1,7 +1,17 @@
 import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import { counted } from "@everyfield/contracts/common";
 import { RESIDENCY_RULES } from "@everyfield/evry";
-import { call, propose, refusedText, say, turnOf, type Content, type Output, type Row } from "./scripted-turn.ts";
+import {
+	call,
+	propose,
+	refusedText,
+	say,
+	systemText,
+	turnOf,
+	type Content,
+	type Output,
+	type Row,
+} from "./scripted-turn.ts";
 
 const ADD_PERSON = /^add (.+?) to people\.?$/i;
 const CHECK_IN = /^check in (.+?) at (?:the )?(.+?)\.?$/i;
@@ -49,7 +59,7 @@ export function screenStep(options: LanguageModelV4CallOptions, text: string): C
 		JSON.stringify(tools.find((t) => t.name === "propose_change") ?? {}).includes(`"${operation}"`);
 	const read = (group: string, operation: string, input: unknown) => call(`${group}_read`, { operation, input });
 	const OWNER_ONLY = offers("discovery.getProfile") ? DISCOVERY_ONLY : CHURCH_ONLY;
-	const system = options.prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
+	const system = systemText(options.prompt);
 	const residency = Object.values(RESIDENCY_RULES).find((rule) => system.includes(rule));
 	if (residency && RESIDENCY.test(text)) return say(residency);
 	const settled = () => {
