@@ -57,32 +57,42 @@ type Board = Extract<PeopleData, { kind: "pipeline" }>;
 type Pipeline = z.infer<typeof people.pipelineResult>;
 type Group = Pipeline["groups"][number];
 type CardData = Group["cards"][number] & { detail?: Board["details"][number] };
-type Moves = Map<string, CardData & { original: StageValue }>;
 
 export function usePipelineMoves(data: PeopleData, onSaved?: () => void) {
 	const pipeline = data.kind === "pipeline" ? data.pipeline : null;
-	const [state, setState] = useState<{ pipeline: Pipeline | null; moved: Moves }>(() => ({
+	const empty = () => ({
 		pipeline,
-		moved: new Map(),
-	}));
-	const moved: Moves = state.pipeline === pipeline ? state.moved : new Map();
+		moved: new Map<string, CardData & { original: StageValue }>(),
+		columns: new Map<ColumnValue, Answer>(),
+	});
+	const [state, setState] = useState(empty);
+	const current = (value: typeof state) => (value.pipeline === pipeline ? value : empty());
+	const { moved, columns } = current(state);
+	function answered(column: ColumnValue, answer: Answer) {
+		setState((previous) => {
+			const base = current(previous);
+			return { ...base, columns: new Map(base.columns).set(column, answer) };
+		});
+	}
 	function place(card: CardData, person: PlantPerson | null) {
 		setState((previous) => {
-			const next: Moves = previous.pipeline === pipeline ? new Map(previous.moved) : new Map();
+			const base = current(previous);
+			const next = new Map(base.moved);
 			const id = card.person.id;
 			const original = next.get(id)?.original ?? card.person.stage;
 			next.set(id, { ...card, original, person: person ?? card.person });
-			return { pipeline, moved: next };
+			return { ...base, moved: next };
 		});
 	}
 	const summary = data.kind === "failed" ? null : data.summary;
-	if (!summary || !moved.size) return { summary, moved, place, onSaved };
+	const moves = { moved, columns, answered, place, onSaved };
+	if (!summary || !moved.size) return { summary, ...moves };
 	const stages = { ...summary.stages };
 	for (const { original, person } of moved.values()) {
 		stages[original] = (stages[original] ?? 0) - 1;
 		stages[person.stage] = (stages[person.stage] ?? 0) + 1;
 	}
-	return { summary: { ...summary, stages }, moved, place, onSaved };
+	return { summary: { ...summary, stages }, ...moves };
 }
 type PlantPerson = z.infer<typeof people.plantPerson>;
 
@@ -105,13 +115,6 @@ export function PipelineBoard({
 		card: CardData;
 		target?: StageValue;
 	} | null>(null);
-	const [since, setSince] = useState<Since>();
-	const answers = (state?: Since) => (state?.from === pipeline ? state.columns : undefined);
-	const answered = (column: ColumnValue, answer: Answer) =>
-		setSince((previous) => ({
-			from: pipeline,
-			columns: new Map(answers(previous)).set(column, answer),
-		}));
 	const [dragged, setDragged] = useState<CardData | null>(null);
 	const [over, setOver] = useState<ColumnValue | null>(null);
 	const move = (card: CardData, target?: StageValue) => {
@@ -134,8 +137,8 @@ export function PipelineBoard({
 							group={g}
 							details={details}
 							moved={moves.moved}
-							answer={answers(since)?.get(g.column)}
-							onAnswer={(a) => answered(g.column, a)}
+							answer={moves.columns.get(g.column)}
+							onAnswer={(a) => moves.answered(g.column, a)}
 							query={query}
 							canWrite={canWrite}
 							dropTarget={over === g.column && dragged !== null && !inColumn(dragged, g.column)}
@@ -176,7 +179,7 @@ export function PipelineBoard({
 					onDone={moves.onSaved}
 					onStage={(person, columns) => {
 						moves.place(moving.card, person);
-						for (const column of columns ?? []) answered(column.column, column);
+						for (const column of columns ?? []) moves.answered(column.column, column);
 					}}
 					onConflict={() => router.refresh()}
 				/>
@@ -186,7 +189,7 @@ export function PipelineBoard({
 }
 
 type Answer = ColumnAnswer<PlantPerson["revision"]>;
-type Since = { from: Pipeline; columns: Map<ColumnValue, Answer> };
+
 const inColumn = (card: CardData, column: ColumnValue) => columnOf(card.person.stage) === column;
 
 function Column({

@@ -5,12 +5,31 @@ import { mock, test } from "node:test";
 import { mount, propsOf } from "../evry/fake-dom.mts";
 
 const noAction = async () => assert.fail("no action runs while rendering");
+const incoming = "following_up-Ana";
+const resident = "core_group-Ben";
+const reorder = mock.fn(async (_key: string, revision: string, input: { personId: string }) => ({
+	status: "ok",
+	value: { revision: String(Number(revision) + 1), personIds: [input.personId, resident], personRevisions: {} },
+}));
 mock.module(new URL("../../../apps/web/src/features/people/actions.ts", import.meta.url).href, {
-	exports: { reorderPipeline: noAction, changeStatus: noAction },
+	exports: { reorderPipeline: reorder, changeStatus: noAction },
 });
 
 const web = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
 const { createElement: h } = web("react");
+mock.module(new URL("../../../packages/ui/src/controls/Menu.tsx", import.meta.url).href, {
+	exports: {
+		Menu: "div",
+		MenuContent: "div",
+		MenuLabel: "span",
+		MenuSeparator: "hr",
+		MenuTrigger: ({ children }: { children: unknown }) => children,
+		MenuRadioGroup: "div",
+		MenuRadioItem: "span",
+		MenuItem: ({ children, onSelect, disabled }: { children: string; onSelect: () => void; disabled: boolean }) =>
+			h("button", { onClick: disabled ? undefined : onSelect }, children),
+	},
+});
 const feature = (file: string) => new URL("../../../apps/web/src/features/people/" + file, import.meta.url).href;
 mock.module(web.resolve("next/navigation"), {
 	exports: { useSearchParams: () => new URLSearchParams(), usePathname: () => "/people", useRouter: () => ({}) },
@@ -20,6 +39,7 @@ mock.module(feature("AddPersonDialog.tsx"), { exports: { AddPersonDialog: () => 
 let more: unknown;
 let view: (search: string) => unknown;
 type DialogProps = Parameters<typeof import("../../../apps/web/src/features/people/StageDialog.tsx").StageDialog>[0];
+let savedColumns: Parameters<NonNullable<DialogProps["onStage"]>>[1];
 mock.module(feature("StageDialog.tsx"), {
 	exports: {
 		StageDialog: ({
@@ -31,7 +51,7 @@ mock.module(feature("StageDialog.tsx"), {
 		}: Pick<DialogProps, "store" | "target" | "onOpenChange" | "onStage"> & { onDone?: () => void }) => {
 			const person = { ...store.getState().saved, stage: target! };
 			const finish = (saved: boolean) => {
-				onStage?.(saved ? person : null);
+				onStage?.(saved ? person : null, saved ? savedColumns : undefined);
 				onOpenChange(false);
 				if (saved) onDone?.();
 			};
@@ -192,8 +212,13 @@ test("AC:TARGET-PPL-007 Show more renders contact and ministry on the 25th prosp
 	await page.unmount();
 });
 
-test("BUG-51d3a4a: List and Cards follow a saved Pipeline move and roll back a refusal", async () => {
+test("BUG-51d3a4a BUG-29ae7af: view switches preserve saved stages, order and revisions and roll back a refusal", async () => {
 	const data = board("1", ["Ana"]);
+	Object.assign(data.pipeline.groups.at(-1)!.cards[0]!.person, { id: resident, displayName: "Ben" });
+	savedColumns = [
+		{ column: "following_up", revision: "2", personIds: [], personRevisions: {} },
+		{ column: "core_group", revision: "2", personIds: [resident, incoming], personRevisions: {} },
+	];
 	const original = {
 		...data.pipeline.groups[2]!.cards[0]!.person,
 		lifecycle: { state: "live" },
@@ -201,7 +226,7 @@ test("BUG-51d3a4a: List and Cards follow a saved Pipeline move and roll back a r
 	};
 	data.summary.stages.prospect = 21;
 	let saved = false;
-	const rows = (search = "?page=2&q=Ana") => ({
+	const rows = (search = "?page=2") => ({
 		query: parseQuery(new URLSearchParams(search)),
 		data: {
 			kind: "list",
@@ -238,5 +263,24 @@ test("BUG-51d3a4a: List and Cards follow a saved Pipeline move and roll back a r
 			assert.match(page.text(), accept ? /Ana.*Core group/ : /Ana.*Following up/);
 		}
 	}
+	await page.click("Pipeline");
+	const revisions = () => page.all().flatMap((n) => n.getAttribute("data-revision") ?? []);
+	const core = () => page.byTag("UL").at(-1)!.textContent;
+	assert.deepEqual(revisions(), ["1", "1", "2", "1", "2"]);
+	assert.match(core(), /Ben.*Ana/);
+	const up = page
+		.byTag("BUTTON")
+		.filter((n) => n.textContent === "Move up")
+		.at(-1)!;
+	await page.run(() => propsOf(up).onClick?.({ preventDefault() {}, defaultPrevented: false }));
+	assert.deepEqual(reorder.mock.calls.at(-1)?.arguments.slice(1), [
+		"2",
+		{ column: "core_group", personId: incoming, afterId: null },
+	]);
+	assert.match(core(), /Ana.*Ben/);
+	await page.click("List");
+	await page.click("Pipeline");
+	assert.match(core(), /Ana.*Ben/);
+	assert.deepEqual(revisions(), ["1", "1", "2", "1", "3"]);
 	await page.unmount();
 });
