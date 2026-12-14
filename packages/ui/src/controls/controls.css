@@ -139,7 +139,7 @@
 			radial-gradient(in oklch 44% 48% at 74% 38%, var(--g2) 0%, transparent 72%),
 			radial-gradient(in oklch 46% 42% at 64% 80%, var(--g3) 0%, transparent 72%),
 			radial-gradient(in oklch 36% 38% at 26% 78%, var(--g4) 0%, transparent 72%);
-		filter: blur(52px) saturate(1.1);
+		filter: blur(52px) saturate(var(--insight-saturation, 1.1));
 	}
 	[data-product-root] .ef-insight::after {
 		content: "";
@@ -161,6 +161,20 @@
 		--pill-edge: rgb(from var(--ef-ink) r g b / 0.16);
 		--spark: rgb(from var(--ef-ink) r g b / 0.16);
 		--spark-hi: var(--ef-ink);
+	}
+	[data-product-root] .ef-insight[data-tone="field"][data-finish="soft"] {
+		--insight-saturation: 1;
+		--pill-bg: rgba(255, 255, 255, 0.34);
+		--insight-panel: rgba(255, 255, 255, 0.72);
+		--on-2: rgb(from var(--ef-ink) r g b / 0.86);
+		--on-3: rgb(from var(--ef-ink) r g b / 0.8);
+		box-shadow: 0 18px 36px -24px rgb(3 119 72 / 0.45);
+	}
+	[data-product-root][data-theme="dark"] .ef-insight[data-tone="field"][data-finish="soft"] {
+		box-shadow: 0 18px 36px -24px rgb(0 0 0 / 0.6);
+	}
+	[data-product-root] .ef-insight[data-finish="soft"]::after {
+		opacity: 0.4;
 	}
 	[data-product-root][data-theme="dark"] .ef-light-island {
 		--ef-ink: #181d19;

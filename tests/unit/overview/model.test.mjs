@@ -1,7 +1,7 @@
 import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entryByline, entryText, overviewSubtitle } from "../../../apps/web/src/features/overview/model.ts";
+import { entryByline, entryText, momentum, overviewSubtitle } from "../../../apps/web/src/features/overview/model.ts";
 
 const frame = { plantName: "Grace Church", phase: 2, role: "admin" };
 
@@ -41,4 +41,24 @@ test("a finalized meeting reads as finalized attendance in Recent changes, never
 		title: "Attendance finalized for QA vision meeting",
 		href: "/meetings/m1",
 	});
+});
+
+test("INV-overview: Momentum buckets active commitments by church date across both 28-day boundaries", () => {
+	const dates = [
+		"2026-03-30",
+		"2026-03-29",
+		"2026-03-26",
+		"2026-03-25",
+		"2026-03-02",
+		"2026-03-01",
+		"2026-02-02",
+		"2026-02-01",
+	];
+	assert.deepEqual(
+		momentum(
+			"2026-03-29",
+			dates.map((committedSince) => ({ committedSince })),
+		),
+		{ periods: [1, 0, 0, 0, 0, 1, 2], current: 4, prior: 2 },
+	);
 });
