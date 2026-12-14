@@ -34,7 +34,7 @@ flowchart LR
 The account's own notifications, newest first, with All and Unread, a category filter and mark as read; the rail bell shows the latest few.
 
 - Routes: `/notifications`
-- Endpoints: `/notifications/read`
+- Endpoints: `/notifications/read`, `/api/reminders`
 - Personas: `owner` write, `admin` write, `member` write, `network` write, `graceOwner` write, `hillOwner` write, `graceDirector` write, `visitor` none
 - Catalog: NTF-003, NTF-008, NTF-009
 

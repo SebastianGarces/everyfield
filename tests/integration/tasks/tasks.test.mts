@@ -1,3 +1,10 @@
+import {
+	deliverPhones,
+	phoneEnabled,
+	phoneTask,
+	setPhone,
+	type PhoneSender,
+} from "../../../packages/domain/src/notifications/index.ts";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -2641,4 +2648,154 @@ test("AC:TARGET-TSK-014 a seat that has not accepted yet gets no task-reminder m
 		await f.admin.execute(sql`UPDATE seat SET accepted_at=${seat.accepted_at} WHERE id=${seat.id}`);
 	}
 	assert.equal((await allowed()).size, 2);
+});
+
+function reminderDevice(name: string, retryFirst = false) {
+	const subscription = {
+		endpoint: `https://fcm.googleapis.com/wp/${name}`,
+		keys: { auth: randomBytes(16).toString("base64url"), p256dh: randomBytes(65).toString("base64url") },
+	};
+	const enable = (enabled: boolean) => setPhone(f.db, owner.actor, { requestKey: randomUUID(), subscription, enabled });
+	const ids: string[] = [];
+	const send: PhoneSender = async (_, id) => {
+		ids.push(id);
+		return retryFirst && ids.length === 1 ? "retry" : "accepted";
+	};
+	return { subscription, enable, ids, send };
+}
+
+test("INV-phone: only the enrolled owner receives each Monday once across daylight saving and a retry", async () => {
+	const { subscription, enable, ids, send } = reminderDevice("test", true);
+	assert.equal(await phoneEnabled(f.db, owner.actor, subscription), false);
+	assert.deepEqual(await enable(true), { status: "ok", value: true });
+	assert.equal(await phoneEnabled(f.db, owner.actor, subscription), true);
+	assert.equal(await phoneEnabled(f.db, foreign.actor, subscription), false);
+	const input = { assigneeIds: [owner.id], due: { kind: "local_date", date: "2099-03-02" } };
+	await create(owner, input);
+	const first = await recurring(input);
+	await f.admin.execute(
+		sql`INSERT INTO personal_reminder(task_id,plant_id,series_id,account_id) SELECT id,plant_id,series_id,creator_id FROM task WHERE id=${first.id}`,
+	);
+	const run = (at: string) => deliverPhones(f.db, send, "2099-03-" + at + ":00Z", Infinity);
+	assert.equal(await run("02T14:59"), 0);
+	await Promise.all([run("02T15:00"), run("02T15:00")]);
+	assert.equal(ids.length, 1);
+	assert.equal(await run("02T15:01"), 1);
+	assert.equal(ids[0], ids[1]);
+	assert.equal(await run("02T15:02"), 0);
+	const id = ids[0]!;
+	assert.equal(await phoneTask(f.db, foreign.actor, id, true), undefined);
+	assert.equal(await phoneTask(f.db, owner.actor, id, true), first.id);
+	assert.equal(await phoneTask(f.db, owner.actor, id, true), undefined);
+	assert.equal(await phoneTask(f.db, owner.actor, id, false), first.id);
+	const next = ok(
+		await write(owner, "completeOccurrence", {
+			requestKey: randomUUID(),
+			expectedRevision: first.revision,
+			input: { taskId: first.id },
+		}),
+	).successor!;
+	assert.equal(await phoneTask(f.db, owner.actor, id, false), undefined);
+	assert.equal(await run("03T15:00"), 0);
+	assert.equal(await run("09T13:59"), 0);
+	assert.equal(await run("09T14:00"), 1);
+	assert.equal(await phoneTask(f.db, owner.actor, ids[2]!, true), next.id);
+	assert.deepEqual(await enable(false), { status: "ok", value: false });
+	assert.equal(await phoneTask(f.db, owner.actor, ids[2]!, false), undefined);
+});
+
+test("INV-phone: dispatch follows a timed reschedule and skips obsolete tasks, lost access and disabled devices", async () => {
+	const { enable, ids, send } = reminderDevice("timed");
+	assert.equal((await enable(true)).status, "ok");
+	await f.admin.execute(sql`UPDATE reminder_device SET enrolled_at='2099-05-01T00:00Z' WHERE account_id=${owner.id}`);
+	const due = (time: string) => ({ kind: "resolved_instant", local: "2099-05-01T" + time + ":00" });
+	const make = async () => {
+		const task = await create(owner, { assigneeIds: [owner.id], due: due("12:00") });
+		await f.admin.execute(
+			sql`INSERT INTO personal_reminder(task_id,plant_id,account_id) VALUES(${task.id},${plant.id},${owner.id})`,
+		);
+		return task;
+	};
+	for (const op of ["complete", "delete", "edit"] as const) {
+		const task = await make();
+		ok(
+			await write(owner, op, {
+				requestKey: randomUUID(),
+				expectedRevision: task.revision,
+				input: { taskId: task.id, ...(op === "edit" ? { patch: { assigneeIds: [member.id] } } : {}) },
+			}),
+		);
+	}
+	const task = await make();
+	ok(
+		await write(owner, "edit", {
+			requestKey: randomUUID(),
+			expectedRevision: task.revision,
+			input: { taskId: task.id, patch: { due: due("12:10") } },
+		}),
+	);
+	const run = (time: string) => deliverPhones(f.db, send, "2099-05-01T" + time + "Z", Infinity);
+	assert.equal(await run("17:00:00"), 0);
+	assert.equal(await run("17:09:59"), 0);
+	await f.admin.execute(
+		sql`INSERT INTO notification_preference(account_id,category,channel,enabled,unsubscribe_revision) VALUES(${owner.id},'task_due','in_app',false,1) ON CONFLICT(account_id,category,channel) DO UPDATE SET enabled=false`,
+	);
+	assert.equal(await run("17:10:00"), 0);
+	await f.admin.execute(
+		sql`DELETE FROM notification_preference WHERE account_id=${owner.id} AND category='task_due' AND channel='in_app'`,
+	);
+	await f.admin.execute(sql`UPDATE seat SET ended_at=clock_timestamp() WHERE account_id=${owner.id}`);
+	assert.equal(await run("17:10:00"), 0);
+	await f.admin.execute(sql`UPDATE seat SET ended_at=NULL WHERE account_id=${owner.id}`);
+	assert.equal(await run("17:10:00"), 1);
+	assert.equal(await phoneTask(f.db, owner.actor, ids[0]!, true), task.id);
+	await make();
+	assert.equal((await enable(false)).status, "ok");
+	assert.equal(await run("17:00:00"), 0);
+});
+
+test("BUG-b9474d5: Monday bursts drain at quarter-hour ticks even when earlier deliveries keep failing", async () => {
+	const { enable, subscription } = reminderDevice("burst");
+	ok(await enable(true));
+	await f.admin.execute(sql`UPDATE reminder_device SET enrolled_at='2099-06-01T00:00Z' WHERE account_id=${owner.id}`);
+	for (const [size, failures] of [
+		[81, 0],
+		[21, 20],
+	] as const) {
+		const tasks = [];
+		for (let i = 0; i < size; i++) {
+			const task = await create(owner, {
+				assigneeIds: [owner.id],
+				due: { kind: "local_date", date: "2099-06-01" },
+			});
+			tasks.push(task.id);
+		}
+		await f.admin.execute(sql`INSERT INTO personal_reminder(task_id,plant_id,account_id)
+			SELECT id,plant_id,creator_id FROM task WHERE id IN ${tasks}`);
+		const attempts = new Map<string, number>();
+		const failing = new Set<string>();
+		const send: PhoneSender = async (_, id) => {
+			attempts.set(id, (attempts.get(id) ?? 0) + 1);
+			if (failing.size < failures) failing.add(id);
+			return failing.has(id) ? "retry" : "accepted";
+		};
+		for (const time of ["14:00", "14:15", "14:30", "14:45", "15:00", "15:15"]) {
+			await deliverPhones(f.db, send, "2099-06-01T" + time + ":00Z", Infinity);
+		}
+		assert.equal(attempts.size, size);
+		for (const [id, count] of attempts) assert.equal(count, failing.has(id) ? 4 : 1);
+		assert.equal(
+			(
+				await rows(sql`SELECT FROM reminder_delivery r JOIN notice n ON r.notice_id=n.id
+			WHERE n.source_record_id IN ${tasks}`)
+			).length,
+			size,
+		);
+	}
+	const late = await create(owner, { assigneeIds: [owner.id], due: { kind: "local_date", date: "2099-06-08" } });
+	await f.admin.execute(
+		sql`INSERT INTO personal_reminder(task_id,plant_id,account_id) VALUES(${late.id},${plant.id},${owner.id})`,
+	);
+	assert.equal(await deliverPhones(f.db, async () => "gone", "2099-06-08T15:00:00Z", Infinity), 1);
+	assert.equal(await phoneEnabled(f.db, owner.actor, subscription), false);
 });

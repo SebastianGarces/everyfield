@@ -4,7 +4,7 @@ The approved target has 99 active single-owner packages. WP-086 is retired into 
 
 Start with a [short package brief](context.md). Read detailed requirements and cases on demand. The [DAG](dag.json) owns scope and dependencies; builders choose filenames and internal structures within the owned directories.
 
-Rough scope-based effort is 234 engineer-days. The weighted prerequisite lower bound with unconstrained capacity is 90 working days. These are planning estimates, not autonomous-agent throughput or a delivery date. Reviews, real scheduling and external setup add time. Re-estimate after the local runtime and first integrated slice.
+Rough scope-based effort is 234.5 engineer-days. The weighted prerequisite lower bound with unconstrained capacity is 90.5 working days. These are planning estimates, not autonomous-agent throughput or a delivery date. Reviews, real scheduling and external setup add time. Re-estimate after the local runtime and first integrated slice.
 
 ## Foundation and shared UI
 
@@ -40,7 +40,7 @@ The DAG estimates effort from owned clauses, operations, cases and referenced ta
 | WP-002 | Shared identity, access, time and change-history behavior | 5 | 2 | 8 | 0 | 1.5 |
 | WP-003 | Secure sign-in, private files and streamed responses | 12 | 0 | 11 | 2 | 1.5 |
 | WP-004 | Data storage for shipped features with tenant isolation | 20 | 4 | 46 | 73 | 4 |
-| WP-031 | Reliable background work and delivery recovery | 17 | 15 | 22 | 7 | 2 |
+| WP-031 | Reliable background work and delivery recovery | 17 | 15 | 22 | 10 | 2.5 |
 | WP-088 | Product design foundations, dark mode and application shell | 0 | 0 | 0 | 0 | 2 |
 | WP-089 | Shared controls, surfaces and overlays | 0 | 0 | 0 | 0 | 3 |
 | WP-090 | Shared data, content and domain displays | 0 | 0 | 0 | 0 | 3.5 |
