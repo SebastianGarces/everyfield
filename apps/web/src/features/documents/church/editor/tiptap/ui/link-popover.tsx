@@ -161,7 +161,7 @@ export const LinkPopover = React.forwardRef<HTMLButtonElement, LinkPopoverProps>
 					</LinkButton>
 				</PopoverTrigger>
 
-				<PopoverContent>
+				<PopoverContent className={labelled ? "w-[360px]" : undefined}>
 					<LinkMain
 						labelled={labelled}
 						url={url}

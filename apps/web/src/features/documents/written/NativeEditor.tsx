@@ -177,10 +177,10 @@ export default function NativeEditor({
 	const conflict = phase.kind === "failed" && phase.conflict;
 	return (
 		<EditorContext.Provider value={editorContext}>
-			<div className="flex flex-col gap-4" {...leaveHoldMark(changed)}>
+			<div className="flex flex-col gap-4 lg:gap-[18px]" {...leaveHoldMark(changed)}>
 				<OwnDocument
 					heading={
-						<h2 className="font-display text-title-lg leading-[1.15] text-ink wrap-anywhere">
+						<h2 className="min-h-[34px] font-display text-title-lg leading-[1.15] text-ink wrap-anywhere">
 							{title.trim() || (saved.id ? saved.title : "New document")}{" "}
 							{saved.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
 						</h2>
@@ -199,7 +199,7 @@ export default function NativeEditor({
 							{saved.textRevision ? <TextRevisionNote /> : null}
 						</div>
 					) : null}
-					<div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
+					<div className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 self-center">
 						{conflict ? (
 							<p
 								role="status"
@@ -223,6 +223,11 @@ export default function NativeEditor({
 								New document. Nothing is saved yet.
 							</p>
 						)}
+						{changed && saved.id ? (
+							<p className="max-w-sm text-sm leading-5 text-text-2">
+								Save your edits before you import a file or use this document as core values.
+							</p>
+						) : null}
 						<form
 							className="flex flex-wrap items-center gap-2"
 							{...shortcutMark(SAVE_SHORTCUT)}
@@ -258,6 +263,7 @@ export default function NativeEditor({
 							/>
 							{saved.id && saved.kind === "native" ? (
 								<Button
+									size="sm"
 									variant="primary"
 									icon={StarIcon}
 									disabled={busy || changed}
@@ -267,6 +273,7 @@ export default function NativeEditor({
 								</Button>
 							) : null}
 							<Button
+								size="sm"
 								variant={saved.id ? "secondary" : "primary"}
 								icon={FloppyDiskIcon}
 								loading={busy}
@@ -280,7 +287,7 @@ export default function NativeEditor({
 									<MenuTrigger asChild>
 										<IconButton icon={MoreHorizontalIcon} label="More actions" size="sm" />
 									</MenuTrigger>
-									<MenuContent align="end">
+									<MenuContent align="end" className="min-w-[236px]">
 										<MenuItem
 											icon={FileImportIcon}
 											disabled={!canStore || busy || changed}
@@ -297,11 +304,6 @@ export default function NativeEditor({
 							) : null}
 						</form>
 					</div>
-					{changed && saved.id ? (
-						<p className="w-full max-w-[816px] self-center text-sm text-text-2">
-							Save your edits before you import a file or use this document as core values.
-						</p>
-					) : null}
 					{!canStore ? (
 						<p className="w-full max-w-[816px] self-center text-sm text-text-2">
 							Import is not available right now. You can still type and save the text.
@@ -313,7 +315,7 @@ export default function NativeEditor({
 						</p>
 					) : null}
 					<div className="flex min-w-0 flex-col gap-3.5 lg:shadow-[inset_0_0_0_1px_var(--ef-line)] lg:bg-canvas lg:px-[4%] lg:pt-3.5 lg:pb-14">
-						<div className="sticky top-[calc(var(--ef-topbar-h)+28px)] z-20 w-fit max-w-full self-center overflow-hidden rounded-card bg-surface-raised shadow-[0_0_0_1px_var(--ef-line)]">
+						<div className="sticky top-[calc(var(--ef-topbar-h)+34px)] z-20 w-fit max-w-full self-center overflow-hidden rounded-card bg-surface-raised shadow-[var(--ef-shadow-raised),inset_0_0_0_1px_var(--ef-line)]">
 							{editor ? (
 								<>
 									<EditorToolbar editor={editor} />
@@ -325,7 +327,7 @@ export default function NativeEditor({
 									) : null}
 								</>
 							) : (
-								<div className="h-[49px]" />
+								<div className="h-12" />
 							)}
 						</div>
 						<InlineAlert className="w-full max-w-[816px] self-center">{errors.body}</InlineAlert>

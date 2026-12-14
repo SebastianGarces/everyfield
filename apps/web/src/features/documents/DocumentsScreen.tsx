@@ -452,6 +452,7 @@ export function DocumentsScreen({
 		<>
 			<PageHeader
 				size="xl"
+				className={written === "church" && !canEdit ? "lg:pt-[13px]" : undefined}
 				title="Documents"
 				subtitle="Print-ready templates from the Playbook, filled in with your church's details."
 				actions={
@@ -708,8 +709,8 @@ function TemplatePanel({
 }) {
 	return (
 		<div className={cn("flex flex-col gap-4", format === "pdf" && canPreview && "lg:min-h-[546px]")}>
-			<div className="flex items-start justify-between gap-2">
-				<div>
+			<div className="flex min-h-[54px] items-start justify-between gap-2">
+				<div className="min-w-0">
 					<h2 className="font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance">
 						{template.name}
 					</h2>
@@ -717,7 +718,7 @@ function TemplatePanel({
 						{[categoryLabel(template.category), phaseText(template.phase)].filter(Boolean).join(" · ")}
 					</p>
 				</div>
-				<div className="flex flex-wrap items-center gap-2">
+				<div className="flex shrink-0 flex-col items-end gap-1">
 					<Tag tone={format === "pdf" ? "magenta" : "blue"}>{FORMAT_LABEL[format]}</Tag>
 					{template.fillable ? <Tag tone="green">Fillable</Tag> : null}
 				</div>
@@ -725,7 +726,7 @@ function TemplatePanel({
 			{format === "pdf" && template.pageSize ? (
 				<div className="flex flex-col gap-2">
 					{preview.kind === "pdf" ? (
-						<div className="mt-1.5 grid min-h-[180px] place-items-center bg-surface-2 py-3">
+						<div className="grid min-h-[180px] place-items-center bg-surface-2 py-3">
 							<div
 								className={cn(
 									"w-full",

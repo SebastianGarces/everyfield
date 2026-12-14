@@ -931,23 +931,29 @@
 .ef-sheet.ef-native {
 	--tok-primary-text: #026b40;
 	--page-w: 816px;
-	--page-h: 640px;
+	--page-h: 1056px;
 	--pad-x: 96px;
 	--pad-y: 64px;
 }
 .ef-native .ef-paper {
 	--ef-paper-pad: clamp(16px, var(--pad-x), 12cqi);
+	border-radius: 3px;
 	box-shadow:
-		0 1px 2px rgb(0 0 0 / 8%),
-		0 4px 12px rgb(0 0 0 / 6%);
+		var(--ef-shadow-raised),
+		0 0 0 1px var(--ef-line);
 	--tok-ink: var(--paper-text);
 	--tok-muted: var(--paper-muted);
 	--on-muted: var(--paper-text);
 	--tok-border: var(--paper-line);
 }
 
+.ef-native.ef-revision .ef-paper {
+	padding: 40px 8% 48px;
+}
+
 @container (width < 480px) {
 	.ef-native .ef-paper {
+		--page-h: 640px;
 		--ef-paper-pad: 20px;
 		padding-block: 18px;
 	}

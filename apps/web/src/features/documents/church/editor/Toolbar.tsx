@@ -211,7 +211,13 @@ export function EditorToolbar({
 	const noFields = noConditionReason(fields);
 	const styles = church ? TEXT_STYLES : TEXT_STYLES.filter((t) => NATIVE_STYLES.has(t.style));
 	return (
-		<Toolbar aria-label="Document formatting" data-editable={editable ? "" : undefined}>
+		<Toolbar
+			className={
+				church ? undefined : "gap-0.5 border-b-0 px-1 [&_button]:px-1.5 [&_button:not([aria-haspopup=menu])]:min-w-8"
+			}
+			aria-label="Document formatting"
+			data-editable={editable ? "" : undefined}
+		>
 			{church ? (
 				<>
 					<ToolbarGroup>
@@ -230,13 +236,19 @@ export function EditorToolbar({
 							tooltip={church ? "Text style" : undefined}
 							disabled={s.style === null}
 							onMouseDown={(event) => event.preventDefault()}
-							className="h-9 min-w-[104px] justify-between gap-1.5 px-2"
+							className={cn("h-9 min-w-[104px] justify-between gap-1.5 px-2", !church && "min-w-[132px]")}
 						>
 							<span>{current?.label ?? "Text style"}</span>
 							<Icon icon={UnfoldMoreIcon} size={16} />
 						</Button>
 					</DropdownMenuTrigger>
-					<DropdownMenuContent portal align="start" aria-label="Text style">
+					<DropdownMenuContent
+						portal
+						align="start"
+						aria-label="Text style"
+						className={church ? undefined : "min-w-[236px] [&_[role=menuitem]]:h-[38px]"}
+						sideOffset={church ? 4 : 6}
+					>
 						{styles.map((t) => (
 							<DropdownMenuItem
 								key={t.style}
@@ -333,7 +345,7 @@ export function EditorToolbar({
 					</ToolbarGroup>
 				</>
 			) : null}
-			<ToolbarSeparator />
+			{church ? <ToolbarSeparator /> : null}
 			<ToolbarGroup>
 				{church ? (
 					<DropdownMenu>

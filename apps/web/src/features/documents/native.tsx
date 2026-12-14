@@ -79,8 +79,11 @@ export function WrittenSidebar({
 	const docs = result?.status === "ok" ? result.value : undefined;
 	const filtered = docs?.filter((d) => d.title.toLowerCase().includes(query.trim().toLowerCase()));
 	return (
-		<aside className="min-w-0 lg:sticky lg:top-24 lg:mt-14">
-			<Card size="sm" className="gap-3 px-3.5 pt-[18px] lg:min-h-[calc(100dvh-7rem)]">
+		<aside className="min-w-0 lg:sticky lg:top-24 lg:mt-14 lg:self-start">
+			<Card
+				size="sm"
+				className="gap-3 px-3.5 pt-[18px] lg:h-[calc(100dvh-114px)] lg:overflow-y-auto lg:[scrollbar-gutter:stable]"
+			>
 				<div className="flex flex-wrap items-center justify-between gap-2 px-1">
 					<h2 className="font-title text-title-sm text-ink">Documents</h2>
 					{canCreate ? (
@@ -100,11 +103,11 @@ export function WrittenSidebar({
 					onChange={(event) => setQuery(event.target.value)}
 				/>
 				{filtered ? (
-					<div className="flex max-h-48 flex-col gap-5 overflow-auto p-1 lg:max-h-[calc(100dvh-18rem)]">
+					<div className="flex max-h-48 flex-col gap-3 overflow-auto p-1 lg:gap-10 lg:-mx-1 lg:max-h-none lg:shrink-0 lg:overflow-visible">
 						<p className="bg-surface-2 px-3 py-3 text-xs font-medium text-text-3" role="status">
 							{SECTION[scope]} · {filtered.length}
 						</p>
-						<DocumentRows documents={filtered} active={active} />
+						<DocumentRows documents={filtered} active={active} sidebar />
 					</div>
 				) : result ? (
 					<Button variant="secondary" onClick={listed.retry}>
@@ -124,9 +127,9 @@ async function neighbors(scope: Scope) {
 	return result.status === "ok" ? { status: "ok" as const, value: result.value.documents } : result;
 }
 
-function DocumentRows({ documents, active }: { documents: OwnedView[]; active?: string }) {
+function DocumentRows({ documents, active, sidebar }: { documents: OwnedView[]; active?: string; sidebar?: boolean }) {
 	return (
-		<ul className="flex flex-col gap-2">
+		<ul className={cn("flex flex-col", !sidebar && "gap-2")}>
 			{documents.map((document) => {
 				const label = KIND_LABEL[document.kind];
 				return (
@@ -134,7 +137,11 @@ function DocumentRows({ documents, active }: { documents: OwnedView[]; active?: 
 						<IntentLink
 							href={`/documents/written/${document.id}`}
 							aria-current={active === document.id ? "page" : undefined}
-							className={cn(ROW, active === document.id && "ring-1 ring-line-2 shadow-raised")}
+							className={cn(
+								ROW,
+								sidebar && "min-h-16 bg-transparent px-3 py-2.5 shadow-none lg:min-h-20",
+								active === document.id && "bg-surface-raised ring-1 ring-inset ring-line-2 shadow-raised",
+							)}
 						>
 							<span className="min-w-0 font-medium text-ink wrap-anywhere">{document.title}</span>
 							<span className="flex items-center gap-2">

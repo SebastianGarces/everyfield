@@ -41,7 +41,7 @@ export function WrittenScreen({
 	return (
 		<>
 			<PageHeader breadcrumb={[{ label: "Documents", href: "/documents" }]} title={SECTION[scope]} />
-			<div className="grid items-start gap-5 lg:mt-12 lg:grid-cols-[340px_minmax(0,1fr)]">
+			<div className="grid items-start gap-5 lg:mt-[50px] lg:grid-cols-[340px_minmax(0,1fr)]">
 				<WrittenSidebar scope={scope} active={doc?.id} canCreate={canCreate} />
 				<div className="flex min-w-0 flex-col gap-4 max-lg:row-start-1">
 					{canEdit && !doc?.archived ? (

@@ -108,7 +108,7 @@ export function OwnDocument({
 				>
 					<DialogContent
 						size="settings"
-						className="right-3 left-auto h-[calc(100dvh-24px)] max-w-[1000px] translate-x-0"
+						className="right-3 left-auto h-[calc(100dvh-24px)] max-w-[1000px] translate-x-0 bg-surface lg:[&>div:first-child]:px-6 lg:[&>div:first-child]:pt-4 lg:[&>div:first-child]:pb-3.5 lg:[&>div:first-child_p]:mt-0.5 lg:[&>div:first-child_p]:text-sm"
 					>
 						<DialogHeader title="Version history" description={saved.title} />
 						<DialogBody className="px-0 pb-0">
@@ -117,7 +117,7 @@ export function OwnDocument({
 					</DialogContent>
 				</Dialog>
 			) : null}
-			<div className={shown !== "preview" ? "flex flex-col gap-4" : "hidden"}>{children}</div>
+			<div className={shown !== "preview" ? "flex flex-col gap-3" : "hidden"}>{children}</div>
 		</>
 	);
 }
@@ -191,8 +191,8 @@ function OwnVersions({ documentId }: { documentId: string }) {
 	const { versions: rows, current, truncated } = list.value.value;
 	const shown = chosen ?? current;
 	return (
-		<section aria-label="Version history" className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_300px]">
-			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:self-start lg:bg-surface lg:p-3">
+		<section aria-label="Version history" className="grid min-h-full lg:h-full lg:grid-cols-[minmax(0,1fr)_300px]">
+			<div className="flex flex-col gap-2 lg:order-last lg:sticky lg:top-0 lg:self-start lg:bg-surface lg:p-3 lg:[&_button[aria-current]]:bg-surface-2">
 				<VersionList
 					heading="Saved versions"
 					noun="Version"
@@ -216,8 +216,8 @@ function OwnVersions({ documentId }: { documentId: string }) {
 function OwnVersion({ documentId, version, current }: { documentId: string; version: number; current: boolean }) {
 	const read = useRead(versions, documentId, version);
 	return (
-		<div className="flex min-w-0 flex-col gap-3 bg-canvas p-3 lg:p-6 lg:[&_.ef-paper]:min-h-[800px]">
-			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+		<div className="flex min-w-0 flex-col gap-[18px] bg-canvas p-3 lg:overflow-y-auto lg:px-6 lg:pt-0 lg:pb-7">
+			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:sticky lg:top-0 lg:z-10 lg:-mx-6 lg:border-b lg:border-line lg:bg-canvas lg:px-6 lg:py-3 lg:min-h-[86px]">
 				<p role="status" className="text-sm text-text-2">
 					<span className="font-semibold text-ink tabular-nums">Version {version}</span>
 					{current ? ", your current version" : ", read-only"}
@@ -235,7 +235,11 @@ function OwnVersion({ documentId, version, current }: { documentId: string; vers
 							This version was saved as plain text before the editor, so each line shows as a paragraph.
 						</p>
 					) : null}
-					<NativeProse body={read.value.value.body} label={`${read.value.value.title}, version ${version}`} />
+					<NativeProse
+						title={read.value.value.title}
+						body={read.value.value.body}
+						label={`${read.value.value.title}, version ${version}`}
+					/>
 				</>
 			) : (
 				<LoadFailed title={`Version ${version} did not load`} read={read.value} retry={read.retry} />
