@@ -79,7 +79,6 @@ Documents: fill a template and download or save it, and open what was written fo
 - Endpoints: `/documents/files/[documentId]`, `/documents/preview`, `/documents/read`
 - Personas: `owner` write, `admin` write, `member` write, `resident` write, `signup` none, `triage` write, `visitor` none, `discovery` write
 - Catalog: DOC-001, DOC-002, DOC-003, DOC-016
-- Polls: the template list keeps fetching PDF page previews, so the page never goes network-idle. No network-idle wait here: each step waits on the check after it.
 
 Reach:
 
@@ -91,6 +90,7 @@ States:
 
 ```bash
 agent-browser open "$ORIGIN/documents"
+agent-browser wait --load networkidle
 agent-browser wait --text "QA welcome letter"
 agent-browser find role button text --name "Save for your church" --exact
 agent-browser find role link text --name "QA welcome letter" --exact
@@ -101,6 +101,7 @@ agent-browser find role link text --name "Church documents" --exact
 
 ```bash
 agent-browser open "$ORIGIN/documents"
+agent-browser wait --load networkidle
 agent-browser wait --text "Your documents"
 agent-browser find role link text --name "New document" --exact
 ! agent-browser find role button text --name "Save for your church" --exact
@@ -111,6 +112,7 @@ agent-browser find role link text --name "New document" --exact
 
 ```bash
 agent-browser open "$ORIGIN/documents"
+agent-browser wait --load networkidle
 agent-browser wait --url "**/signin?returnTo=%2Fdocuments"
 ```
 
@@ -130,6 +132,7 @@ Save for your church keeps the filled template as a saved file in Saved for your
 
 ```bash
 agent-browser find role button click --name "Save for your church" --exact
+agent-browser wait --load networkidle
 agent-browser wait --fn "!document.body.innerText.includes(\"Nothing saved for your church yet.\")"
 agent-browser wait --text "for your church."
 ```
@@ -150,6 +153,7 @@ Use for this church copies one of your own documents, including one written in D
 
 ```bash
 agent-browser find role button click --name "Use for this church" --exact
+agent-browser wait --load networkidle
 agent-browser wait --text "The original stays in Your documents"
 ```
 
@@ -165,6 +169,7 @@ The Category choice narrows the template list to that kind of template; Administ
 
 ```bash
 agent-browser find role radio click --name "Administrative" --exact
+agent-browser wait --load networkidle
 agent-browser wait --fn "!document.body.innerText.includes(\"Guest Sign-in Sheet\")"
 agent-browser wait --fn "!document.body.innerText.includes(\"Vision Meeting Agenda\")"
 agent-browser wait --text "Budget Worksheet"
@@ -582,18 +587,15 @@ agent-browser wait --url "**/documents/written/*"
 
 States:
 
-- **own**: radio "Edit"; radio "Preview"; radio "Version history"; button "Download PDF"; button "Download Word". As `discovery`, on the QA seed:
+- **own**: button "Document view"; button "Download". As `discovery`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/documents"
 agent-browser wait --load networkidle
 agent-browser find role link click --name "Notes on my calling" --exact
 agent-browser wait --load networkidle
-agent-browser find role radio text --name "Edit" --exact
-agent-browser find role radio text --name "Preview" --exact
-agent-browser find role radio text --name "Version history" --exact
-agent-browser find role button text --name "Download PDF" --exact
-agent-browser find role button text --name "Download Word" --exact
+agent-browser find role button text --name "Document view" --exact
+agent-browser find role button text --name "Download" --exact
 ```
 
 #### documents.written-own#preview-own
@@ -607,7 +609,9 @@ Preview shows the pages of the last saved version as the PDF prints them, in the
 - Browser, behavior proof (acts and checks the result), from state own:
 
 ```bash
-agent-browser find role radio click --name "Preview" --exact
+agent-browser find role button click --name "Document view" --exact
+agent-browser wait --load networkidle
+agent-browser find role menuitem click --name "Preview" --exact
 agent-browser wait --load networkidle
 agent-browser find role region text --name "Preview" --exact
 ```
@@ -623,8 +627,10 @@ Download PDF and Download Word save the last saved version as a file named after
 - Browser, presence proof only (the control is there; the tests prove the outcome), from state own:
 
 ```bash
-agent-browser find role button text --name "Download PDF" --exact
-agent-browser find role button text --name "Download Word" --exact
+agent-browser find role button click --name "Download" --exact
+agent-browser wait --load networkidle
+agent-browser find role menuitem text --name "Download PDF" --exact
+agent-browser find role menuitem text --name "Download Word" --exact
 ```
 
 #### documents.written-own#versions-own
@@ -638,7 +644,9 @@ Version history lists the saved versions, newest first, with the time in the vie
 - Browser, behavior proof (acts and checks the result), from state own:
 
 ```bash
-agent-browser find role radio click --name "Version history" --exact
+agent-browser find role button click --name "Document view" --exact
+agent-browser wait --load networkidle
+agent-browser find role menuitem click --name "Version history" --exact
 agent-browser wait --load networkidle
 agent-browser find role region text --name "Version history" --exact
 agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Saved versions\")"

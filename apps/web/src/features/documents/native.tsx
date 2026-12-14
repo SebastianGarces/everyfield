@@ -1,6 +1,6 @@
 "use client";
 
-import { Add01Icon, ArrowRight01Icon, Copy01Icon, File02Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Copy01Icon, File02Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
 	Card,
@@ -14,7 +14,7 @@ import {
 	IntentLink,
 	Skeleton,
 } from "@everyfield/ui/controls";
-import { Tag } from "@everyfield/ui/display";
+import { DOCUMENT_ROW, DocumentRows } from "./written/WrittenSidebar.tsx";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -28,16 +28,7 @@ import { loadProblem } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 import { lost } from "@everyfield/contracts/common";
 
-type Scope = "church" | "account";
-
-const KIND_LABEL: Record<OwnedView["kind"], string | null> = {
-	native: null,
-	core_values: "Core values",
-	launch_summary: "Launch summary",
-};
-
-const ROW =
-	"flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-md bg-surface-raised px-4 py-3 text-left shadow-[0_0_0_1px_var(--ef-line)] transition-shadow duration-150 hover:bg-surface focus-visible:shadow-[0_0_0_2px_var(--ef-ink),0_0_0_5px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)] focus-visible:outline-none disabled:opacity-60";
+type Scope = keyof typeof SECTION;
 
 const writtenDocuments = createRead(() => loadWrittenDocuments(), {
 	failed: (): DocumentOutcome<{ documents: OwnedView[]; evidence: string | null }> | ReadFailure => lost,
@@ -47,24 +38,19 @@ const copySources = createRead(() => loadCopySources(), {
 	failed: (): DocumentOutcome<CopySource[]> | ReadFailure => lost,
 });
 
-function DocumentRows({ documents }: { documents: OwnedView[] }) {
+export function WrittenLink({ written }: { written: Scope }) {
+	const listed = useRead(writtenDocuments);
+	const result = listed.value;
 	return (
-		<ul className="flex flex-col gap-2">
-			{documents.map((document) => {
-				const label = KIND_LABEL[document.kind];
-				return (
-					<li key={document.id}>
-						<IntentLink href={`/documents/written/${document.id}`} className={ROW}>
-							<span className="min-w-0 font-medium text-ink">{document.title}</span>
-							<span className="flex items-center gap-2">
-								{label ? <Tag>{label}</Tag> : null}
-								<Icon icon={ArrowRight01Icon} size={18} className="text-text-3" />
-							</span>
-						</IntentLink>
-					</li>
-				);
-			})}
-		</ul>
+		<Button variant="secondary" asChild>
+			<a href="#written-heading" data-scroll="instant">
+				<Icon icon={File02Icon} size={18} />
+				{SECTION[written]}
+				{result?.status === "ok" ? (
+					<span className="bg-surface-raised px-1.5 text-xs tabular-nums">{result.value.documents.length}</span>
+				) : null}
+			</a>
+		</Button>
 	);
 }
 
@@ -136,7 +122,7 @@ export function NativeDocuments({
 		<section aria-labelledby="written-heading" className={cn(className, "flex flex-col gap-4")}>
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="min-w-0">
-					<h2 id="written-heading" className="font-title text-title-sm tracking-[-0.02em] text-ink">
+					<h2 id="written-heading" className="scroll-mt-24 font-title text-title-sm tracking-[-0.02em] text-ink">
 						{SECTION[written]}
 					</h2>
 					{note ? <p className="mt-1 text-sm text-text-2 text-pretty">{note}</p> : null}
@@ -285,12 +271,12 @@ function UseForChurch({ onClose }: { onClose: () => void }) {
 										<li key={source.id}>
 											<button
 												type="button"
-												className={ROW}
+												className={DOCUMENT_ROW}
 												aria-busy={copying === source.id || undefined}
 												disabled={copying !== null}
 												onClick={() => void copy(source)}
 											>
-												<span className="min-w-0 font-medium text-ink">{source.title}</span>
+												<span className="min-w-0 font-medium text-ink wrap-anywhere">{source.title}</span>
 												<span className="text-sm text-text-2">{copying === source.id ? "Copying…" : "Copy"}</span>
 											</button>
 										</li>

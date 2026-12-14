@@ -9,7 +9,6 @@
 			"routes": ["/documents"],
 			"endpoints": ["/documents/files/[documentId]", "/documents/preview", "/documents/read"],
 			"catalog": ["DOC-001", "DOC-002", "DOC-003", "DOC-016"],
-			"polls": "the template list keeps fetching PDF page previews, so the page never goes network-idle",
 			"reach": [
 				{
 					"rail": "Documents",
@@ -1234,24 +1233,12 @@
 					},
 					"expect": [
 						{
-							"role": "radio",
-							"name": "Edit"
-						},
-						{
-							"role": "radio",
-							"name": "Preview"
-						},
-						{
-							"role": "radio",
-							"name": "Version history"
+							"role": "button",
+							"name": "Document view"
 						},
 						{
 							"role": "button",
-							"name": "Download PDF"
-						},
-						{
-							"role": "button",
-							"name": "Download Word"
+							"name": "Download"
 						}
 					]
 				}
@@ -1279,7 +1266,13 @@
 							"steps": [
 								{
 									"click": {
-										"role": "radio",
+										"role": "button",
+										"name": "Document view"
+									}
+								},
+								{
+									"click": {
+										"role": "menuitem",
 										"name": "Preview"
 									}
 								}
@@ -1313,14 +1306,21 @@
 						"browser": {
 							"kind": "presence",
 							"state": "own",
-							"steps": [],
+							"steps": [
+								{
+									"click": {
+										"role": "button",
+										"name": "Download"
+									}
+								}
+							],
 							"expect": [
 								{
-									"role": "button",
+									"role": "menuitem",
 									"name": "Download PDF"
 								},
 								{
-									"role": "button",
+									"role": "menuitem",
 									"name": "Download Word"
 								}
 							]
@@ -1350,7 +1350,13 @@
 							"steps": [
 								{
 									"click": {
-										"role": "radio",
+										"role": "button",
+										"name": "Document view"
+									}
+								},
+								{
+									"click": {
+										"role": "menuitem",
 										"name": "Version history"
 									}
 								}
