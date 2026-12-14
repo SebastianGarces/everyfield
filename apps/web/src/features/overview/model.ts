@@ -1,4 +1,5 @@
-import { churchTime, dayText, type Lost } from "@everyfield/contracts/common";
+import { WINDOW_DAYS } from "@everyfield/contracts/intelligence";
+import { daysBetween, churchTime, dayText, type Lost } from "@everyfield/contracts/common";
 import type { catchUp, upNext } from "@everyfield/contracts/tasks";
 import type { z } from "zod";
 import {
@@ -127,13 +128,17 @@ export function ownerSteps(
 		const p = PROMPT_OF[s];
 		return p !== undefined && prompts.includes(p) ? p : null;
 	};
-	const all = phaseSetupSteps(frame.phase);
-	const shown = all.filter((s) =>
-		notSent(s) > 0 ? true : frame.firstWeek ? !open(s) || !PROMPT_OF[s] || !!offered(s) : !!offered(s),
-	);
+	const all = phaseSetupSteps(frame.phase).sort((a, b) => Number(a === "invite_team") - Number(b === "invite_team"));
+	const hasPrompt = prompts.length > 0 || frame.notSentInvitations > 0;
+	const emptySetup = frame.setup.setupComplete && open("add_people") && hasPrompt;
+	const shown = all.filter((s) => {
+		if (notSent(s) > 0 || offered(s)) return true;
+		if (frame.firstWeek) return !open(s) || !PROMPT_OF[s];
+		return emptySetup && s === "set_launch_date" && !open(s);
+	});
 	return {
-		done: all.filter((s) => !open(s)).length,
-		total: all.length,
+		done: shown.filter((s) => !open(s)).length,
+		total: frame.firstWeek ? all.length : shown.length,
 		steps: shown.map((s) => ({
 			step: s,
 			done: !open(s),
@@ -206,3 +211,18 @@ export function entryText(e: ActivityEntry): { title: string; href: string } {
 }
 export const entryByline = (e: ActivityEntry, timeZone: string) =>
 	`${e.actor?.displayName ?? "Everyfield"} · ${churchTime(e.at, timeZone).replaceAll(" ", "\u00a0")}`;
+
+export function momentum(today: string, evidence: readonly { committedSince: string }[]) {
+	const periods = Array<number>(7).fill(0);
+	let prior = 0;
+	for (const { committedSince } of evidence) {
+		const age = daysBetween(committedSince, today);
+		if (age < 0 || age >= WINDOW_DAYS * 2) continue;
+		if (age >= WINDOW_DAYS) prior++;
+		else {
+			const index = periods.length - 1 - Math.floor((age * periods.length) / WINDOW_DAYS);
+			periods[index] = (periods[index] ?? 0) + 1;
+		}
+	}
+	return { periods, prior, current: periods.reduce((sum, n) => sum + n, 0) };
+}

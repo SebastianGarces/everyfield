@@ -1805,6 +1805,38 @@ const DATABASE_MODULES = /^(?:@everyfield\/db\/(?:query|tables|columns)|drizzle-
 const SCRIPTED_PACKAGE = "@everyfield/evry-scripted";
 const SCRIPTED_WIRING = "apps/web/src/server/models.ts";
 
+const scriptedTurn = {
+	meta: { type: "problem" },
+	create(context) {
+		const path = repoPath(context.filename);
+		if (!path.startsWith("packages/evry-scripted/src/") || path === "packages/evry-scripted/src/scripted-turn.ts")
+			return {};
+		const role = (node) => memberName(node) === "role" || (node.type === "Identifier" && node.name === "role");
+		return {
+			BinaryExpression(node) {
+				const { left, right } = node;
+				const kind = role(left) ? literalArgument(right) : role(right) ? literalArgument(left) : null;
+				if (kind === "user")
+					context.report({
+						node,
+						message:
+							"Read userMessages, previousAssistant, afterUser or turnOf from scripted-turn.ts to keep one user turn boundary.",
+					});
+				if (kind === "system" && memberName(nearestFunction(node)?.parent?.callee) !== "find")
+					context.report({ node, message: "Join system messages with systemText from scripted-turn.ts." });
+				if (kind === "tool") {
+					if (path.endsWith("/scripted.ts") && enclosingName(node) === "lastToolOutput") return;
+					if (path.endsWith("/scripted-tasks.ts") && enclosingName(node) === "outputs") return;
+					context.report({
+						node,
+						message: "Read current JSON results with turnOutputs or turnOf from scripted-turn.ts.",
+					});
+				}
+			},
+		};
+	},
+};
+
 const scriptedModelWiring = {
 	meta: { type: "problem" },
 	create(context) {
@@ -5158,6 +5190,7 @@ export default {
 		"no-silent-catch": noSilentCatch,
 		"web-database-imports": webDatabaseImports,
 		"scripted-model-wiring": scriptedModelWiring,
+		"scripted-turn": scriptedTurn,
 		"shared-notice": sharedNotice,
 		"no-cursor-utility": noCursorUtility,
 		"no-slop-styling": noSlopStyling,

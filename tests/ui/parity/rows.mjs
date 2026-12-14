@@ -86,7 +86,10 @@ export const ROWS = [
 	...COUNT_ROWS,
 	...PRIVATE_ROWS,
 	opens("owner", "Overview", "/overview", "Overview", { has: ["region:Key numbers", "button:Add person"] }),
-	opens("member", "Overview", "/overview", "Overview", { lacks: ["button:Add person", "link:Import people"] }),
+	opens("member", "Overview", "/overview", "Overview", {
+		has: ["heading:What you can do here"],
+		lacks: ["button:Add person", "link:Import people"],
+	}),
 	opens("member", "People", "/people", "People", {
 		has: ["searchbox:Search people"],
 		lacks: ["button:Add person", "link:Import CSV"],

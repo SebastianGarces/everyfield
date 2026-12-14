@@ -23,11 +23,12 @@ const seeds = {
 };
 
 async function launch() {
+	const args = ["--disable-gpu-rasterization"];
 	try {
-		return { browser: await chromium.launch({ channel: "chrome", headless: false }), mode: "headed Chrome" };
+		return { browser: await chromium.launch({ channel: "chrome", headless: false, args }), mode: "headed Chrome" };
 	} catch {
 		console.error("Headed Chrome unavailable. Using headless Chromium.");
-		return { browser: await chromium.launch(), mode: "headless Chromium" };
+		return { browser: await chromium.launch({ args }), mode: "headless Chromium" };
 	}
 }
 
@@ -108,37 +109,47 @@ async function capture(page, theme, reference) {
 			(!fonts.some((f) => f.family.includes("DM Sans")) || !fonts.some((f) => f.family.includes("hugeicons"))))
 	)
 		throw Error("Font loading failed. Check reference CDN access.");
-	const shot = (style = "") =>
-		page.screenshot({ animations: "disabled", caret: "hide", style: (reference ? dock : "") + style });
-	let original = await shot();
+	const shot = () => page.screenshot({ animations: "disabled", caret: "hide", style: reference ? dock : "" });
+	const source = reference ? "Design" : "App";
+	for (let attempt = 0; attempt < 6; attempt++) {
+		const original = await settled(shot, source + " original");
+		const style = await page.addStyleTag({ content: mask });
+		let layout;
+		try {
+			layout = await settled(shot, source + " glyph-hidden view");
+		} finally {
+			await style.evaluate((node) => node.remove());
+		}
+		if (!(await shot()).equals(original)) continue;
+		const state = await page.evaluate(
+			(reference) => ({
+				theme:
+					(reference ? document.documentElement : document.querySelector("[data-product-root]"))?.dataset.theme ??
+					"light",
+				x: scrollX,
+				y: scrollY,
+				scale: devicePixelRatio,
+			}),
+			reference,
+		);
+		if (state.theme !== theme || state.x || state.y || state.scale !== 1)
+			throw Error("Theme, scale or scroll mismatch. Check theme support.");
+		return { original, layout, fonts };
+	}
+	throw Error(source + " changed between original and glyph-hidden captures. Viewport did not settle.");
+}
+
+async function settled(shot, view) {
+	let last = await shot();
+	let repeats = 0;
 	for (let i = 0; i < 8; i++) {
 		await wait(300);
 		const next = await shot();
-		if (next.equals(original)) {
-			const layout = await shot(mask);
-			const after = await shot();
-			if (!after.equals(original)) {
-				original = after;
-				continue;
-			}
-			const state = await page.evaluate(
-				(reference) => ({
-					theme:
-						(reference ? document.documentElement : document.querySelector("[data-product-root]"))?.dataset.theme ??
-						"light",
-					x: scrollX,
-					y: scrollY,
-					scale: devicePixelRatio,
-				}),
-				reference,
-			);
-			if (state.theme !== theme || state.x || state.y || state.scale !== 1)
-				throw Error("Theme, scale or scroll mismatch. Check theme support.");
-			return { original, layout, fonts };
-		}
-		original = next;
+		repeats = next.equals(last) ? repeats + 1 : 0;
+		if (repeats === 2) return next;
+		last = next;
 	}
-	throw Error("Viewport did not settle.");
+	throw Error(view + " did not settle. No score.");
 }
 
 async function save(inputs, app, design, exclusions, comparable) {

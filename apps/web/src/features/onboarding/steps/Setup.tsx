@@ -91,7 +91,7 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 	const save = (journey: JourneyDraft) => void actions.run("declareJourney", { journey: journeyInput(journey) });
 	return (
 		<section data-onboarding-step="journey">
-			<StepHeading title={`Where is ${name} today?`}>
+			<StepHeading journey title={`Where is ${name} today?`}>
 				{name.charAt(0).toUpperCase() + name.slice(1)} is in Phase {current}, {phaseName(current)}. If you were already
 				further along when you joined, pick that phase. We will not invent history for the phases before it.
 			</StepHeading>
@@ -112,11 +112,12 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 						/>
 					))}
 				</div>
-				<p className="mt-6 mb-3 text-center text-sm text-text-3">Not ready to say? These keep Phase {current}.</p>
+				<p className="mt-4 mb-2 text-center text-sm text-text-3">Not ready to say? These keep Phase {current}.</p>
 				<div className="grid gap-3 sm:grid-cols-2">
 					<ChoiceCard
 						name="journey"
 						value="unsure"
+						className="py-2"
 						checked={value === "unsure"}
 						onChange={choose}
 						title="I’m not sure yet"
@@ -125,6 +126,7 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 					<ChoiceCard
 						name="journey"
 						value="discerning"
+						className="py-2"
 						checked={value === "discerning"}
 						onChange={choose}
 						title="We’re still discerning"

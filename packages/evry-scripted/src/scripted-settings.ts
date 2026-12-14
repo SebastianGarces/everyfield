@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { systemText, turnOutputs, lastAssistantText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted } from "@everyfield/contracts/common";
 import { ZONE_NAME } from "@everyfield/evry/labels";
@@ -13,29 +14,6 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 ];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
-
-function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
-}
-function lastAssistantText(prompt: Prompt) {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	const m = start < 0 ? undefined : prompt.slice(0, start).findLast((message) => message.role === "assistant");
-	if (!m) return "";
-	return m.content
-		.filter((p) => p.type === "text")
-		.map((p) => p.text)
-		.join(" ");
-}
-const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
 function settingsOnly(prompt: Prompt, request: string) {
 	const line = systemText(prompt)
@@ -104,7 +82,7 @@ const NAME = String.raw`([A-Z][\w'-]+(?: [A-Z][\w'-]+)?)`;
 export function settingsStep(options: LanguageModelV4CallOptions, text: string): LanguageModelV4Content[] | null {
 	const tools = JSON.stringify(options.tools ?? []);
 	const offers = (operation: string) => tools.includes(`"${operation}"`);
-	const outputs = turnOutputs(options.prompt);
+	const outputs = turnOutputs<Output>(options.prompt);
 	const last = outputs.at(-1);
 	const of = (operation: string) => outputs.findLast((o) => o.operation === operation);
 	const rows = (operation: string) => of(operation)?.rows ?? [];
