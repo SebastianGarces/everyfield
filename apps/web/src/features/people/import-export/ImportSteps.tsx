@@ -26,9 +26,12 @@ import {
 	MenuTrigger,
 	SegmentedControl,
 } from "@everyfield/ui/controls";
-import { Pagination } from "@everyfield/ui/display";
+import { Avatar, Pagination } from "@everyfield/ui/display";
 import { cn, Icon, useFocusRequest } from "@everyfield/ui/foundations";
-import { useRef, useState, type ReactNode } from "react";
+import { reloadPerson, findDuplicates } from "../fetch.ts";
+import { STAGE_LABEL } from "../model.ts";
+import { listText } from "../corrections/model.ts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
 	addCount,
 	canReview,
@@ -309,7 +312,7 @@ export function ReviewStep({
 	};
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="-mt-0.5 flex flex-col gap-5 [--ef-panel-rim:0_0_transparent]">
 			{refusal ? (
 				<Problem
 					notice={refusal}
@@ -320,7 +323,7 @@ export function ReviewStep({
 					}
 				/>
 			) : null}
-			<div className="grid grid-cols-4 gap-4 max-app-lg:grid-cols-2">
+			<div className="grid grid-cols-4 gap-5 max-app-lg:grid-cols-2">
 				<Stat label="Ready" value={ready} note="New people" tone="text-green-700" />
 				<Stat label="Possible duplicates" value={toCheck} note="Choose for each one" tone="text-amber-600" />
 				<Stat label="Need a fix" value={counts.invalid} note="Not imported" tone="text-magenta-600" />
@@ -340,20 +343,41 @@ export function ReviewStep({
 					</CalloutText>
 				</Card>
 			) : null}
-			<Card className="gap-5">
+			<Card>
 				<CardHeader className="flex-wrap">
 					<CardHeading className="basis-80">
-						<StepHeading heading={heading}>Rows to check</StepHeading>
-						<CardDescription>
+						<CardTitle className="text-text outline-none" ref={heading} tabIndex={-1}>
+							Rows to check
+						</CardTitle>
+						<CardDescription className="text-wrap">
 							{duplicates || counts.invalid
 								? "Everything else imports as it is. Rows that need a fix are not imported; fix them in the file and import it again."
 								: "No duplicates or problems found. Every row imports as it is."}
 						</CardDescription>
 					</CardHeading>
+					{group === "check" && toCheck > 1 ? (
+						<div className="flex flex-wrap items-center gap-2 text-sm text-text-2">
+							<Menu>
+								<MenuTrigger asChild>
+									<Button variant="ghost" size="sm">
+										Choose for all {toCheck.toLocaleString("en-US")}
+										<Icon icon={ArrowDown01Icon} size={16} />
+									</Button>
+								</MenuTrigger>
+								<MenuContent align="start">
+									{(["skip", "create_and_review", "create"] as const).map((c) => (
+										<MenuItem key={c} onSelect={() => setAll(c)}>
+											{CHOICE_LABEL[c]}
+										</MenuItem>
+									))}
+								</MenuContent>
+							</Menu>
+						</div>
+					) : null}
 					<SegmentedControl
 						label="Show rows"
-						size="sm"
 						value={group}
+						className="max-app-sm:flex-wrap [&_button]:gap-1 [&_button_span]:bg-transparent [&_button_span]:p-0 [&_button_span]:text-md max-app-sm:[&_button]:px-2"
 						onValueChange={(g) => {
 							setGroup(g);
 							setPage(1);
@@ -365,25 +389,6 @@ export function ReviewStep({
 						]}
 					/>
 				</CardHeader>
-				{group === "check" && toCheck > 1 ? (
-					<div className="flex flex-wrap items-center gap-2 text-sm text-text-2">
-						<Menu>
-							<MenuTrigger asChild>
-								<Button variant="outline" size="sm">
-									Choose for all {toCheck.toLocaleString("en-US")}
-									<Icon icon={ArrowDown01Icon} size={16} />
-								</Button>
-							</MenuTrigger>
-							<MenuContent align="start">
-								{(["skip", "create_and_review", "create"] as const).map((c) => (
-									<MenuItem key={c} onSelect={() => setAll(c)}>
-										{CHOICE_LABEL[c]}
-									</MenuItem>
-								))}
-							</MenuContent>
-						</Menu>
-					</div>
-				) : null}
 				<div ref={list} className="scroll-mt-24">
 					{slice.length === 0 ? (
 						<p className="py-10 text-center text-text-2">
@@ -393,12 +398,12 @@ export function ReviewStep({
 						<ul aria-label="Rows" className="flex flex-col">
 							<li
 								aria-hidden="true"
-								className="grid grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,auto)] gap-4 border-b border-line px-1 pb-3 text-sm text-text-3 max-app-md:hidden"
+								className="grid grid-cols-[7.6%_35.5%_minmax(0,1fr)_300px] border-b border-line pb-3 *:px-3.5 text-sm text-text-3 max-app-md:hidden"
 							>
 								<span>Row</span>
 								<span>In your file</span>
 								<span>Already in Everyfield</span>
-								<span className="w-[300px]">What to do</span>
+								<span>What to do</span>
 							</li>
 							{slice.map((r) => (
 								<RowItem
@@ -437,6 +442,61 @@ function contact(r: ValidRow): string {
 	return [r.values.email, r.values.phone].filter(Boolean).join(" · ") || "No email or phone";
 }
 
+function Matches({ row }: { row: ValidRow }) {
+	const { displayName, email, phone } = row.values;
+	const [signals, setSignals] = useState(new Map<string, string>());
+	useEffect(() => {
+		if (!email || !phone) return;
+		let current = true;
+		void findDuplicates({ displayName, email, phone })
+			.then((r) => {
+				if (current && r.status === "ok")
+					setSignals(
+						new Map(
+							r.value.items.map((h) => [
+								h.personId,
+								listText(h.signals.filter((signal) => signal === "email" || signal === "phone")),
+							]),
+						),
+					);
+			})
+			.catch(() => undefined);
+		return () => {
+			current = false;
+		};
+	}, [displayName, email, phone]);
+	return row.existingDuplicates.map((d) => (
+		<Match key={d.personId} person={d} reason={email && phone ? signals.get(d.personId) : email ? "email" : "phone"} />
+	));
+}
+
+function Match({ person, reason }: { person: ValidRow["existingDuplicates"][number]; reason: string | undefined }) {
+	const [stage, setStage] = useState<string>();
+	useEffect(() => {
+		let current = true;
+		void reloadPerson(person.personId)
+			.then((r) => {
+				if (current && r.status === "ok") setStage(STAGE_LABEL[r.value.person.stage]);
+			})
+			.catch(() => undefined);
+		return () => {
+			current = false;
+		};
+	}, [person.personId]);
+	return (
+		<div className="flex items-center gap-3">
+			<Avatar name={person.displayName} size="sm" decorative />
+			<div className="min-w-0 wrap-anywhere">
+				<p className="font-medium text-text">{person.displayName}</p>
+				<p className="mt-0.5 text-sm leading-[1.45] text-text-3">
+					{reason ? `Same ${reason}` : "Same email or phone"}
+					{stage ? ` · ${stage}` : null}
+				</p>
+			</div>
+		</div>
+	);
+}
+
 function RowItem({
 	row,
 	choice,
@@ -452,16 +512,16 @@ function RowItem({
 }) {
 	const name = row.status === "valid" ? row.values.displayName : `Row ${row.row}`;
 	return (
-		<li className="grid grid-cols-[56px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,auto)] items-center gap-4 border-b border-line px-1 py-3.5 last:border-b-0 max-app-md:grid-cols-[40px_minmax(0,1fr)] max-app-md:gap-x-3 max-app-md:gap-y-2">
-			<span className="text-sm text-text-3 tabular-nums">
+		<li className="grid grid-cols-[7.6%_35.5%_minmax(0,1fr)_300px] min-h-[71px] items-center border-b border-line py-3 app-md:*:px-3.5 last:border-b-0 max-app-md:grid-cols-[40px_minmax(0,1fr)] max-app-md:gap-x-3 max-app-md:gap-y-2">
+			<span className="text-md text-text-3 tabular-nums">
 				<span className="sr-only">Row </span>
 				{row.row}
 			</span>
 			<div className="min-w-0">
 				{row.status === "valid" ? (
 					<>
-						<p className="truncate font-medium text-ink">{name}</p>
-						<p className="truncate text-sm text-text-2">{contact(row)}</p>
+						<p className="font-medium text-text wrap-anywhere">{name}</p>
+						<p className="mt-0.5 text-sm leading-[1.45] text-text-3 wrap-anywhere">{contact(row)}</p>
 					</>
 				) : (
 					<>
@@ -485,10 +545,7 @@ function RowItem({
 						<p className="sr-only max-app-md:not-sr-only max-app-md:text-xs max-app-md:text-text-3">
 							Already in Everyfield
 						</p>
-						<p className="truncate font-medium text-ink">
-							{row.existingDuplicates.map((d) => d.displayName).join(", ")}
-						</p>
-						<p className="text-sm text-text-2">Same email or phone</p>
+						<Matches row={row} />
 					</>
 				) : row.withinFileDuplicateOf !== null ? (
 					<>
@@ -503,7 +560,7 @@ function RowItem({
 				{choice !== null && row.status === "valid" ? (
 					<SegmentedControl
 						label={`What to do with row ${row.row}, ${name}`}
-						size="sm"
+						className="flex-wrap [&_button]:px-2.5"
 						value={choice}
 						onValueChange={onChoice}
 						options={(reviewable
