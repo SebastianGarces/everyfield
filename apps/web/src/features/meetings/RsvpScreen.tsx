@@ -142,7 +142,7 @@ export function RsvpPreview() {
 				</Receipt>
 			) : (
 				<>
-					<Hero>You&apos;re invited to the meeting</Hero>
+					<Hero>{"You're invited to the meeting"}</Hero>
 					<div className="px-[18px] pt-[18px] pb-3">
 						<Details />
 						<Choices onAnswer={setAnswer}>Hi, will you come?</Choices>
@@ -167,7 +167,7 @@ function downloadCalendar(meeting: Open["meeting"]) {
 function Hero({ children }: { children: ReactNode }) {
 	return (
 		<header className="bg-ink-fixed px-[22px] pt-[66px] pb-[26px] text-cream">
-			<LogoMark className="size-[34px] text-green-500" />
+			<LogoMark className="inline-block size-[34px] align-baseline text-green-500" />
 			<h1 className="mt-[18px] font-display text-[24px] leading-[1.15] tracking-[-0.02em]">{children}</h1>
 		</header>
 	);
@@ -246,7 +246,7 @@ function Details({ meeting, hideTime = false }: { meeting?: Open["meeting"]; hid
 							href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue.address)}`}
 							target="_blank"
 							rel="noreferrer noopener"
-							className="text-blue-600 underline underline-offset-2 hover:text-blue-700"
+							className="block text-blue-600 underline underline-offset-2 hover:text-blue-700"
 						>
 							{venue.address}
 							<span className="sr-only"> (opens a map in a new tab)</span>
@@ -289,7 +289,7 @@ function Row({
 	return (
 		<div className="border-t border-line py-2.5 first:border-t-0">
 			<dt className="sr-only">{label}</dt>
-			<dd className="flex items-center justify-between gap-2">
+			<dd className="flex items-center justify-between gap-3">
 				<span className="flex items-center gap-2 text-text-2">
 					<Icon icon={icon} size={18} className="shrink-0" />
 					{children}
