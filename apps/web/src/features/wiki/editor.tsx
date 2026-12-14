@@ -16,7 +16,7 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { ViewOffSlashIcon } from "@hugeicons/core-free-icons";
+import { PencilEdit02Icon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
 import { Icon, useFocusRequest } from "@everyfield/ui/foundations";
 import { type ReactNode, useReducer, useRef, useState, useTransition } from "react";
 import { hideWikiSource, publishWikiArticle, saveWikiDraft, type OrgResult } from "./actions.ts";
@@ -154,20 +154,22 @@ function FixedView({ block }: { block: FixedBlock }) {
 	return (
 		<div className="flex flex-col gap-2">
 			<p className="text-sm text-text-2">{name}. It stays as it is when you save. You can move it or remove it.</p>
-			<div className="rounded-card border border-line px-4 py-1">
-				<ArticleBlocks blocks={[block]} size="sm" />
+			<div className="border-l-2 border-line pl-4">
+				<ArticleBlocks blocks={[block]} size="sm" className="[&>aside]:my-0 [&>aside]:bg-transparent [&>aside]:p-0" />
 			</div>
 		</div>
 	);
 }
 
 function TextFields({
+	compact,
 	block,
 	index,
 	error,
 	focusRequest,
 	onChange,
 }: {
+	compact: boolean;
 	block: TextBlock;
 	index: number;
 	error: string | undefined;
@@ -177,20 +179,14 @@ function TextFields({
 	const focusText = useFocusRequest<HTMLTextAreaElement>(focusRequest);
 	return (
 		<>
-			<Field label={`Block ${index + 1} type`}>
-				<Select
-					options={KINDS}
-					value={kindValue(block)}
-					onValueChange={(value) => onChange(applyKind(block, value as Kind))}
-				/>
-			</Field>
 			<Field
+				className={compact ? "lg:[&>label]:sr-only" : undefined}
 				label={textLabel(block)}
 				hint={block.kind === "list" ? "Put one item on each line." : undefined}
 				error={error}
 			>
 				<Textarea
-					className={`[field-sizing:content] min-h-12 bg-surface px-0 py-1 text-ink-2 shadow-none focus-visible:bg-surface-raised ${block.kind === "heading" ? (block.level === 3 ? "font-title text-[19px] leading-tight text-ink" : "font-display text-[26px] leading-tight text-ink") : index === 0 ? "text-[18px] leading-[1.7] text-ink" : "text-base leading-[1.7]"}`}
+					className={`[field-sizing:content] ${compact ? "lg:min-h-0 lg:py-0 lg:disabled:bg-surface lg:resize-none lg:scroll-mt-44" : ""} min-h-12 bg-surface px-0 py-1 text-ink-2 shadow-none focus-visible:bg-surface-raised ${block.kind === "heading" ? (block.level === 3 ? "font-title text-[19px] leading-tight text-ink" : "font-display text-[26px] leading-tight text-ink") : index === 0 ? "text-[18px] leading-[1.7] text-ink" : "text-base leading-[1.7]"}`}
 					ref={focusText}
 					value={block.text}
 					rows={block.kind === "paragraph" || block.kind === "list" ? 5 : 2}
@@ -204,28 +200,115 @@ function TextFields({
 export { edit as editBlocks, seedDoc as seedBlocks };
 
 export function BlockList({
+	title,
 	doc,
 	dispatch,
 	locked,
 	error,
 }: {
+	title?: string;
 	doc: Doc;
 	dispatch: (change: Edit) => void;
 	locked: boolean;
 	error: string | undefined;
 }) {
 	const { rows } = doc;
+	const [current, setCurrent] = useState<string | null>(null);
+	const active = Math.max(
+		0,
+		rows.findIndex((row) => row.key === current),
+	);
+	const controls = (index: number, toolbar: boolean) => {
+		const row = rows[index];
+		if (!row) return null;
+		const { block, key } = row;
+		const onChange = (block: EditorBlock) => dispatch({ type: "update", key, block });
+		return (
+			<>
+				{block.kind === "fixed" ? null : (
+					<Field className={toolbar ? "w-44 [&>label]:sr-only" : undefined} label={`Block ${index + 1} type`}>
+						<Select
+							className={toolbar ? "h-9 bg-transparent shadow-none" : undefined}
+							options={KINDS}
+							value={kindValue(block)}
+							onValueChange={(value) => onChange(applyKind(block, value as Kind))}
+						/>
+					</Field>
+				)}
+				<div className={toolbar ? "flex flex-wrap gap-2" : "order-last flex flex-wrap gap-2"}>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={index === 0}
+						onClick={() => dispatch({ type: "move", index, direction: -1 })}
+					>
+						Move up
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={index === rows.length - 1}
+						onClick={() => dispatch({ type: "move", index, direction: 1 })}
+					>
+						Move down
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={rows.length < 2}
+						onClick={() => dispatch({ type: "remove", key: row.key })}
+					>
+						Remove
+					</Button>
+				</div>
+			</>
+		);
+	};
 	return (
 		<>
-			<ol className="flex flex-col gap-8">
+			{title ? (
+				<>
+					<fieldset
+						disabled={locked}
+						className="sticky top-24 z-[2] mb-1 flex min-w-0 flex-wrap items-center gap-2 rounded-card bg-surface-raised p-1.5 shadow-raised max-lg:hidden"
+					>
+						<legend className="sr-only">Block {active + 1}</legend>
+						<span aria-hidden className="px-2 text-sm font-medium">
+							Block {active + 1}
+						</span>
+						{controls(active, true)}
+					</fieldset>
+					<h2 className="font-display text-[38px] leading-[1.12] tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
+						{title}
+					</h2>
+				</>
+			) : null}
+			<ol className={title ? "flex max-w-[700px] flex-col gap-8 lg:gap-3.5 lg:min-h-[520px]" : "flex flex-col gap-8"}>
 				{rows.map((row, index) => (
-					<li key={row.key}>
-						<fieldset className="min-w-0 flex flex-col gap-2" disabled={locked}>
-							<legend className="text-sm font-medium text-ink">Block {index + 1}</legend>
+					<li key={row.key} className={title && row.block.kind === "heading" ? "lg:mt-5 lg:-mb-1" : undefined}>
+						<fieldset
+							className={
+								title && index === active
+									? "min-w-0 flex flex-col gap-2 lg:border-l-2 lg:border-blue-500 lg:-ml-6 lg:pl-[22px]"
+									: "min-w-0 flex flex-col gap-2"
+							}
+							disabled={locked}
+							onFocus={title ? () => setCurrent(row.key) : undefined}
+						>
+							<legend className={title ? "text-sm font-medium text-ink lg:sr-only" : "text-sm font-medium text-ink"}>
+								Block {index + 1}
+							</legend>
+							<div className={title ? "contents lg:hidden" : "contents"}>{controls(index, false)}</div>
 							{row.block.kind === "fixed" ? (
-								<FixedView block={row.block.block} />
+								<div tabIndex={title ? 0 : undefined}>
+									<FixedView block={row.block.block} />
+								</div>
 							) : (
 								<TextFields
+									compact={Boolean(title)}
 									block={row.block}
 									index={index}
 									error={
@@ -239,35 +322,6 @@ export function BlockList({
 									onChange={(block) => dispatch({ type: "update", key: row.key, block })}
 								/>
 							)}
-							<div className="flex flex-wrap gap-2">
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									disabled={index === 0}
-									onClick={() => dispatch({ type: "move", index, direction: -1 })}
-								>
-									Move up
-								</Button>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									disabled={index === rows.length - 1}
-									onClick={() => dispatch({ type: "move", index, direction: 1 })}
-								>
-									Move down
-								</Button>
-								<Button
-									type="button"
-									variant="ghost"
-									size="sm"
-									disabled={rows.length < 2}
-									onClick={() => dispatch({ type: "remove", key: row.key })}
-								>
-									Remove
-								</Button>
-							</div>
 						</fieldset>
 					</li>
 				))}
@@ -447,45 +501,42 @@ export function WikiEditor({
 						</span>
 					}
 					actions={
-						<>
-							{back}
-							<Button type="button" variant="primary" disabled={locked} onClick={openPublish}>
-								Review and publish
-							</Button>
-						</>
+						<Button type="button" variant="primary" disabled={locked} onClick={openPublish}>
+							Review and publish
+						</Button>
 					}
 				/>
+				<div className="mb-5 flex min-h-[72px] flex-wrap items-center justify-between gap-3 rounded-card bg-surface-raised px-5 py-3 shadow-card">
+					<p className="text-sm text-ink">Your list goes live when you publish this article.</p>
+					{back}
+				</div>
 				<form
 					className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
 					aria-label="Organization version"
 					onSubmit={(event) => event.preventDefault()}
 				>
 					<div className="min-w-0 rounded-card bg-surface px-6 pt-[22px] pb-11 shadow-card max-app-sm:px-4 sm:px-11">
-						<div className="flex max-w-[700px] flex-col gap-3.5">
-							<h2 className="font-display text-[38px] leading-[1.12] tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
-								{title}
-							</h2>
-							<div className="flex flex-col gap-3.5 lg:min-h-[520px]">
-								<BlockList
-									doc={doc}
-									dispatch={dispatch}
-									locked={locked}
-									error={formError === EMPTY_TEXT ? formError : undefined}
-								/>
-							</div>
+						<div className="flex flex-col gap-3.5">
+							<BlockList
+								title={title}
+								doc={doc}
+								dispatch={dispatch}
+								locked={locked}
+								error={formError === EMPTY_TEXT ? formError : undefined}
+							/>
 						</div>
 					</div>
-					<aside className="contents lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100dvh-116px)] lg:flex-col lg:gap-4">
-						<div className="min-w-0 rounded-card bg-surface px-[22px] py-5 shadow-card lg:overflow-y-auto">
+					<aside className="contents lg:sticky lg:top-24 lg:flex lg:h-[calc(100dvh-116px)] lg:min-h-80 lg:flex-col lg:gap-4">
+						<div className="min-w-0 rounded-card bg-surface px-[22px] py-5 shadow-card lg:flex-1 lg:overflow-y-auto">
 							<StepsEditor sidebar view={steps} state={stepList} disabled={locked} />
 						</div>
-						<div className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface px-[22px] py-5 shadow-card lg:static lg:order-first">
+						<div className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface px-[22px] py-5 shadow-card lg:static lg:order-first lg:gap-4">
 							<p className="font-title text-[19px] leading-tight text-ink">{steps.organizationName}</p>
 							<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
 							<p role="status" className="empty:sr-only text-sm text-text-2">
 								{notice.status}
 							</p>
-							<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>
+
 							<div className="flex flex-wrap gap-3">
 								<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
 									Save draft
@@ -517,17 +568,28 @@ export function WikiEditor({
 						}
 						closable={!saving}
 					/>
-					<DialogBody>
-						<p className="mt-1.5 mb-1.5 text-sm font-medium text-ink">
-							{hiding ? "You can publish this source again later." : "Readers of this wiki will see this version."}
-						</p>
+					<DialogBody className={hiding ? undefined : "flex flex-col gap-6 pt-6 pb-8"}>
+						{hiding ? (
+							<p className="my-1.5 text-sm font-medium text-ink">You can publish this source again later.</p>
+						) : null}
 						<ul className={hiding ? "list-disc pl-5 leading-[1.7]" : "flex flex-col gap-2"}>
 							{details.map((detail, i) => (
-								<li className={hiding ? undefined : "rounded-card bg-surface-2 px-3 py-2.5"} key={i}>
+								<li
+									className={hiding ? undefined : "flex items-center gap-3 rounded-card bg-surface-2 px-3 py-2.5"}
+									key={i}
+								>
+									{hiding ? null : <Icon icon={PencilEdit02Icon} size={18} className="flex-none text-blue-600" />}
 									{detail}
 								</li>
 							))}
 						</ul>
+						{hiding ? null : (
+							<div className="flex flex-col gap-2">
+								<p className="text-sm font-medium text-ink">{steps.organizationName}</p>
+								<p>Readers of this wiki will see this version.</p>
+								<p>Your list goes live when you publish this article.</p>
+							</div>
+						)}
 						<InlineAlert>{notice.error}</InlineAlert>
 					</DialogBody>
 					<DialogFooter>

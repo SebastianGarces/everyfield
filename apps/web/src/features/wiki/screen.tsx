@@ -197,7 +197,7 @@ function WikiPage({ data, source, backdrop = false }: ScreenProps & { backdrop?:
 	const resume = article?.article.body && !data.editing ? data.resume : null;
 	const editLink =
 		data.editorName && article ? (
-			<Button asChild variant="outline">
+			<Button asChild variant="outline" size="sm">
 				<Link href={editPath(article.article.slug)}>Edit article</Link>
 			</Button>
 		) : null;
@@ -212,7 +212,7 @@ function WikiPage({ data, source, backdrop = false }: ScreenProps & { backdrop?:
 			]
 		: undefined;
 	const back = article ? (
-		<Button asChild variant="outline">
+		<Button asChild variant="outline" size="sm">
 			<Link href={articlePath(article.article.slug)}>Back to article</Link>
 		</Button>
 	) : null;
@@ -244,6 +244,7 @@ function WikiPage({ data, source, backdrop = false }: ScreenProps & { backdrop?:
 	const header = (
 		<PageHeader
 			title={title}
+			className={article ? "min-[1280px]:[&>div>p]:leading-5" : undefined}
 			size={data.editing ? "default" : "xl"}
 			breadcrumb={breadcrumb}
 			subtitle={

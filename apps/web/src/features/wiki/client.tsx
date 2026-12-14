@@ -37,7 +37,7 @@ export function WikiSearchButton() {
 	const open = () => wiki?.openSearch();
 	return (
 		<>
-			<div className="w-[280px] max-w-full max-app-sm:hidden">
+			<div className="w-[clamp(200px,15vw,280px)] max-w-full max-app-sm:hidden">
 				<SearchInput
 					readOnly
 					placeholder="Search the wiki"
@@ -198,7 +198,7 @@ export function ReadStatus({ credit, version }: { credit: string | null; version
 	return (
 		<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle">
 			{done ? (
-				<Tag tone="green" icon={Tick02Icon}>
+				<Tag className="h-[22px]" tone="green" icon={Tick02Icon}>
 					Read
 				</Tag>
 			) : (
@@ -206,7 +206,7 @@ export function ReadStatus({ credit, version }: { credit: string | null; version
 			)}
 			{version ? (
 				<span className="inline-flex items-center gap-2">
-					<Tag tone={version.kind === "church" ? "teal" : "blue"}>
+					<Tag className="h-[22px]" tone={version.kind === "church" ? "teal" : "blue"}>
 						{version.kind === "church" ? "Church version" : "Network version"}
 					</Tag>
 					<span className="text-ink">{version.name}</span>
