@@ -21,9 +21,6 @@ const seeds = {
 	empty: ["hopeEmpty"],
 	riverside: ["riverside"],
 };
-function seedFor(persona) {
-	return Object.keys(seeds).find((seed) => seeds[seed].includes(persona)) ?? "qa";
-}
 
 async function launch() {
 	try {
@@ -176,7 +173,8 @@ async function main() {
 	if (seed !== undefined && !Object.hasOwn(seeds, seed))
 		throw Error("Unknown seed. Choose " + Object.keys(seeds).join(", "));
 	const actor = persona === "none" ? "none" : personaKey(persona ?? seeds[seed ?? "harvest"][0]);
-	if (seed && seedFor(actor) !== seed) throw Error("Persona does not belong to that seed.");
+	const actorSeed = Object.keys(seeds).find((key) => seeds[key].includes(actor)) ?? "qa";
+	if (seed && actorSeed !== seed) throw Error("Persona does not belong to that seed.");
 	const { browser, mode } = await launch();
 	try {
 		const options = {
@@ -214,7 +212,7 @@ async function main() {
 				state,
 				dock,
 				persona: actor,
-				seed: seedFor(actor),
+				seed: actorSeed,
 				appHead: local.head,
 				appMode: local.mode,
 				mode,

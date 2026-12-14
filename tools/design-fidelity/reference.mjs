@@ -67,16 +67,14 @@ export async function preview(reference, screen, app, actor) {
 	)
 		data = "firstweek";
 	if (screen.page === "people" && actor === "hopeEmpty") data = "empty";
-	await reference.evaluate(
-		({ role, data }) => {
-			for (const [key, value] of Object.entries({ role, data })) {
-				document.querySelector('[data-pp="' + key + '"] [data-v="' + value + '"]').click();
-				if (document.body.dataset[key] !== value) throw Error("Design preview state did not activate.");
-			}
-		},
-		{ role, data },
-	);
-	return { role, data };
+	const state = { role, data };
+	await reference.evaluate((state) => {
+		for (const [key, value] of Object.entries(state)) {
+			document.querySelector('[data-pp="' + key + '"] [data-v="' + value + '"]').click();
+			if (document.body.dataset[key] !== value) throw Error("Design preview state did not activate.");
+		}
+	}, state);
+	return state;
 }
 
 export async function unbuilt(reference, screen) {
