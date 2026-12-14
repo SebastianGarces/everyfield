@@ -161,3 +161,40 @@ test("INV-scripted-model: the stream sends the reply's text word by word, then i
 	const { stream } = await scriptedModel().doStream(options("formatting demo", aborted.signal));
 	assert.deepEqual(await Array.fromAsync(stream), []);
 });
+
+test("INV-scripted-model: an intervening tool breaks an immediate team reference but leaves a guest question in history", async () => {
+	const user = (text: string) => ({ role: "user" as const, content: [{ type: "text" as const, text }] });
+	const tool = {
+		role: "tool" as const,
+		content: [
+			{
+				type: "tool-result" as const,
+				toolCallId: "old",
+				toolName: "tasks_read",
+				output: { type: "json" as const, value: { operation: "tasks.eligibleAssignees", rows: [] } },
+			},
+		],
+	};
+	const reply = async (answer: string, follow: string) =>
+		(
+			await scriptedModel().doGenerate({
+				prompt: [
+					user("Show the earlier results"),
+					{ role: "assistant", content: [{ type: "text", text: answer }] },
+					tool,
+					user(follow),
+				],
+				tools: [{ type: "function", name: "tasks_read", inputSchema: {} }],
+			})
+		).content;
+	assert.deepEqual(await reply("People: Alex Chen and Alex Rivera\n\nTeam: Worship", "put those two on that team"), [
+		{ type: "text", text: "Which two people and which team do you mean?" },
+	]);
+	const [read] = await reply(
+		"Who should split the 6 new guests? Please give both full names.",
+		"Carlos Mendez and Ana Rivera",
+	);
+	assert.ok(read?.type === "tool-call");
+	assert.equal(read.toolName, "tasks_read");
+	assert.deepEqual(JSON.parse(read.input), { operation: "tasks.eligibleAssignees", input: {} });
+});

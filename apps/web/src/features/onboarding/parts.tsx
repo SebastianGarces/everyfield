@@ -67,7 +67,7 @@ export function StepPills({
 						</>
 					);
 					const pill = cn(
-						"inline-flex h-9 items-center gap-2 rounded-pill pr-3.5 pl-1.5 text-sm font-medium whitespace-nowrap max-md:pr-1.5",
+						"inline-flex h-9 items-center gap-2 rounded-full pr-3.5 pl-1.5 text-sm font-medium whitespace-nowrap max-md:pr-1.5",
 						state === "current" ? "bg-ink text-on-ink max-md:pr-3.5" : state === "todo" ? "text-text-3" : "text-text-2",
 					);
 					return (
@@ -109,23 +109,32 @@ export function StepHeading({
 	title,
 	children,
 	mood = "idle",
+	journey = false,
 }: {
 	title: string;
 	children?: ReactNode;
 	mood?: "idle" | "happy";
+	journey?: boolean;
 }) {
 	const ref = useFocusRequest<HTMLHeadingElement>(title, focusUnlessElsewhere);
 	return (
-		<div className="mx-auto max-w-[620px] text-center">
+		<div className={cn("mx-auto text-center", journey ? "max-w-[820px]" : "max-w-[620px]")}>
 			<EvryBot size="lg" mood={mood === "happy" ? "happy" : "idle"} />
 			<h1
 				ref={ref}
 				tabIndex={-1}
-				className="mt-[18px] text-[32px] leading-[1.1] text-balance text-ink outline-none sm:text-[44px]"
+				className={cn(
+					"mt-[18px] text-[32px] leading-[1.1] text-balance text-ink outline-none sm:text-[44px]",
+					journey && "mx-auto max-w-[620px] sm:leading-[1.45] text-text",
+				)}
 			>
 				{title}
 			</h1>
-			{children ? <p className="mt-3 text-base text-pretty text-text-2">{children}</p> : null}
+			{children ? (
+				<p className={cn("mt-3 text-base text-pretty text-text-2", journey && "leading-[1.45] text-balance")}>
+					{children}
+				</p>
+			) : null}
 		</div>
 	);
 }
@@ -173,13 +182,13 @@ export function ChoiceCard({
 			{badge !== undefined ? (
 				<span
 					aria-hidden="true"
-					className="grid size-[34px] flex-none place-items-center rounded-md bg-surface-2 font-title tracking-[-0.02em] text-ink peer-checked:bg-ink peer-checked:text-on-ink"
+					className="grid size-[34px] flex-none place-items-center rounded-md bg-surface-2 font-title tracking-[-0.02em] text-text peer-checked:bg-ink peer-checked:text-on-ink"
 				>
 					{badge}
 				</span>
 			) : null}
 			<span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-				<b className="font-semibold text-ink">{title}</b>
+				<b className={name === "journey" ? "font-bold text-text" : "font-semibold text-ink"}>{title}</b>
 				{detail ? <span className="text-sm text-text-3">{detail}</span> : null}
 			</span>
 			<span aria-hidden="true" className="hidden text-ink peer-checked:block">

@@ -2,7 +2,7 @@
 
 import { Button } from "@everyfield/ui/controls";
 import { Avatar } from "@everyfield/ui/display";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { refusalFor, refusalOf, useWrite } from "../save";
 import type { AvatarMime, AvatarPort, AvatarResult, SectionResult } from "../port";
 
@@ -19,10 +19,12 @@ function avatarProblem(file: { size: number; type: string }): string | null {
 }
 
 export function AvatarControl({
+	children,
 	port,
 	account,
 	onChanged,
 }: {
+	children: ReactNode;
 	port: AvatarPort;
 	account: Account;
 	onChanged: (avatar: AvatarResult) => void;
@@ -86,7 +88,7 @@ export function AvatarControl({
 	};
 
 	return (
-		<div className="flex flex-wrap items-center gap-3">
+		<div className="flex flex-wrap items-center gap-4">
 			<Avatar
 				name={account.name}
 				label={src ? "Your photo" : `${account.name}, no photo`}
@@ -94,7 +96,8 @@ export function AvatarControl({
 				size="lg"
 				tone="green"
 			/>
-			<div className="flex flex-col gap-1.5">
+			{children}
+			<div className="flex max-w-full flex-col items-end gap-1.5 max-app-sm:basis-full max-app-sm:items-start">
 				<div className="flex flex-wrap gap-2">
 					<Button size="sm" variant="secondary" loading={busy === "upload"} onClick={() => input.current?.click()}>
 						{src ? "Change photo" : "Add photo"}

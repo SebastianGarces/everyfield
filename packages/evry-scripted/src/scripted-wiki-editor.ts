@@ -1,8 +1,8 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { systemText, turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { captured } from "@everyfield/evry";
 
-type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind?: string; id: string; label: string; fields: Record<string, unknown> };
 type Output = Record<string, unknown> & { rows?: Row[] };
 
@@ -10,20 +10,6 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 	{ type: "tool-call", toolCallId: randomUUID(), toolName, input: JSON.stringify(input) },
 ];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
-
-function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
-}
-const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
 const DRAFT =
 	/\bdraft (?:our|my) own version of (?:the )?(.+?) article\b(?:.*?\badds? (?:our |my |the )?([a-z][a-z ]*?)(?::\s*(.+?))?)?[.!]?\s*$/i;
@@ -61,7 +47,7 @@ export function wikiEditorStep(options: LanguageModelV4CallOptions, text: string
 		const rule = EDITOR_ONLY.exec(system)?.[0];
 		return rule ? say(rule) : null;
 	}
-	const last = turnOutputs(options.prompt).at(-1);
+	const last = turnOutputs<Output>(options.prompt).at(-1);
 	if (last?.error) return say(`I couldn't do that (${String(last.error)}). Nothing was prepared.`);
 	if (typeof last?.proposalId === "string") {
 		if (last.status === "refused") return say(`${String(last.refusal)} Nothing was prepared.`);
