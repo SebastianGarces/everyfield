@@ -8,12 +8,14 @@ const run = fileURLToPath(new URL("./run", import.meta.url));
 for (const args of [
 	["/network", "network"],
 	["/settings/seats", "settings/seats", "--persona", "member"],
+	["/wiki/t1033-missing-article", "wiki"],
+	["/wiki/t1033-missing-article/edit", "wiki-edit"],
 ]) {
-	test("BUG-cac6f4a4c: refuse to score a locked " + args[0], () => {
+	test("BUG-c3b577f82: refuse to score unavailable content at " + args[0], () => {
 		const result = spawnSync(run, args, { encoding: "utf8" });
 		assert.equal(result.status, 1, result.stdout);
 		assert.match(result.stderr, /unavailable for this persona/i);
-		assert.doesNotMatch(result.stdout, /%/);
+		assert.doesNotMatch(result.stdout + result.stderr, /%/);
 	});
 }
 

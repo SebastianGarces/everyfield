@@ -65,6 +65,7 @@ async function checkRoute(page, target) {
 			const main = panel.closest("main");
 			const heading = panel.querySelector("h2");
 			if (!main || !heading || heading.innerText === "This is not available") return false;
+			if (location.pathname.startsWith("/wiki/")) return true;
 			const header = main.querySelector("header:has(h1)");
 			const content = header?.parentElement ?? main;
 			return (
