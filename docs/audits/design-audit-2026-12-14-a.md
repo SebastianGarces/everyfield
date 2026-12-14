@@ -62,13 +62,19 @@ Evidence paths are relative to `~/dev/everyfield_v3/.notes/design-audit-2026-12-
 
 Used bin/app up with the local QA seed and bin/dev browser run with scripted headed Chrome at device scale 1. Opened file URLs through the HTML hash router and used its preview buttons, segmented controls and `setTheme`. Weekly check-in required opening Overview before changing the hash because a direct file load accesses CI_WEEKS before initialization. Matched screen pairs start at scroll zero except for the separate bulk detail below. Used the better-interface suite for hierarchy, target edges, type, spacing and labels. No installed Impeccable skill was found. The file settled the visual questions without Mobbin. I reviewed the paired contact sheets side by side in both themes, checked the resulting states and cross-checked the measurements. Phone illustrations are supplied beside desktop evidence without a score.
 
-**Structural pixel score.** Run `python3 score.py` in the evidence directory with Pillow and `NumPy`. Absolute RGB differences multiplied by six and clipped at 255 form the unmasked diff. Split the originals into 10 × 10 tiles from the top left. Compare mean RGB (largest channel difference ≤3) and contrast (difference in maximum within-channel range ≤24). A tile must pass both. Score = 100 × passing / included tiles, rounded to two decimals. Small tiles keep thin lines and misplaced controls visible while reducing sensitivity to individual glyphs. Names, long rows and seed density still affect the result. A five-level fill change can fail an entire flat panel, especially Evry history. This is a strict structural baseline, not a percentage of features finished.
+**Structural pixel score.** Run `python3 score.py` in the evidence directory with Pillow and `NumPy`. Absolute RGB differences multiplied by six and clipped at 255 form the unmasked diff. For scoring only, neutralize the reference as described below. Split the images into 10 × 10 tiles from the top left. Compare mean RGB (largest channel difference ≤3) and contrast (difference in maximum within-channel range ≤24). A tile must pass both. Score = 100 × passing / included tiles, rounded to two decimals. Small tiles keep thin lines and misplaced controls visible while reducing sensitivity to individual glyphs. Names, long rows and seed density still affect the result. A five-level fill change can fail an entire flat panel, especially Evry history. This is a strict structural baseline, not a percentage of features finished.
 
-Tile centers determine inclusion. Exclude the scrollbar from x = 1425. Page scores omit the prototype dock at [265, 825, 1160, 890]. Shell scores use the first 100px across the top and left plus the tip extension to x = 170 at y = 315–460. Overlay scores isolate the open control and its immediate edges. See score.py and scores.json for each rectangle, numerator and denominator. Deferred areas include the interview recommendation, bulk selectors, pace badge, clearance status, period and coach share, member access request, onboarding preview, assigned-by-me scope, causal claim and column mapping. Existing data gaps remain in scope. N/A means no corresponding desktop drawing for the interaction, role or destination. A static label without a corresponding view is insufficient. Owner and Member are the only HTML roles. For the empty plant, First week is the HTML's shared empty view. A sampled state is a visible workflow or layout, independent of arbitrary field contents. No simulated backend failures or permissions. An empty fixture beside a populated drawing is context only. The state index points to its populated replacement.
+Tile centers determine inclusion. Exclude the scrollbar from x = 1425. Page scores include all 12,780 tiles left of the scrollbar cutoff. Shell scores use the first 100px across the top and left plus the tip extension to x = 170 at y = 315–460. Overlay scores isolate the open control and its immediate edges. See `score.py` for region bounds and `scores.json` for per-state pixel replacements, passing tiles and total tiles. Deferred areas include the interview recommendation, bulk selectors, pace badge, clearance status, period and coach share, member access request, onboarding preview, assigned-by-me scope, causal claim and column mapping. Existing data gaps remain in scope. N/A means no corresponding desktop drawing for the interaction, role or destination. A static label without a corresponding view is insufficient. Owner and Member are the only HTML roles. For the empty plant, First week is the HTML's shared empty view. A sampled state is a visible workflow or layout, independent of arbitrary field contents. No simulated backend failures or permissions. An empty fixture beside a populated drawing is context only. The state index points to its populated replacement.
 
-**Comparison boundaries.** Each image pair places HTML on the left. Contact sheets `pairs0` through `pairs8` were inspected in both themes. Nonmatching empty states retain their original pairs for context, with only comparable controls measured. Reminder and assignment numbers are visual slots in reading order. Compare their geometry and styling, not the particular person, reminder category or time. A 50% radius and a computed `3.35544e+07px` both yield circles on the square avatars and dots, so these are equivalent. The title, button and tip measurements include fractional pixels. A change to an icon’s box is independent of its parent. The tag mask retains the applied chip. The role masks omit the unimplemented offer badge and suffix. The CSV masks omit the unsupported mapping step and inline Merge buttons. Existing training results and the missing summary data still count.
+**Reference-only exclusions.** In headed Chrome, `scope.mjs` repeated each scored page, overlay and bulk view with a 15 px scrollbar gutter to match the originals. For each stem and theme, `scope/*-before.png` and its companion PNG show the same DOM before and after hiding the prototype dock and deferred elements at zero opacity. This keeps the surrounding layout fixed. The sidecar JSON lists their bounds. On the original HTML image, replace only pixels that changed between those renders within those bounds plus 8 px for edges or 32 px for dock and recommendation shadows. The offer suffix uses [662,421,727,444) shifted down 76 px for Member. Shell regions do not intersect these elements. Every app tile in the comparison region remains eligible, including Commitment, Retired, the applied tag and Sign out. The raw evidence and diffs stay intact. I inspected both themes again in `review2-0.png` through `review2-4.png`, with the additional HTML render between the originals where applicable. Small animation or rasterization differences within those bounds can affect the score.
 
-**Task selection detail.** Selected is the page at the top. The prototype bar starts at document y 1090.6. Bulk-visible is a separate component comparison. The HTML scrolls to its maximum 358 while the shorter app stays at zero. Both bars start at x 125 and span 796 px. See `aligned-light.png` and `aligned-dark.png` for the crops, HTML above app. Shift app pixels down 236 px to align y 496.2 with 732.6, then compare tile centers inside [125,730,921,790) excluding Reassign at [765,740,867,775). The full diff keeps the raw viewports. Inset rows use each bar’s own origin. The unavailable bulk operation is distinct from an individual task edit.
+**People filters.** Stage stays at x 467. Source moves left 157.5 px because Tag no longer sits between them, even with a tag applied. Each Stage icon remains 16 × 16 at x 481. Neither Source chip has an icon. Compare the outer chip paint and inner button spacing together. Both use 14 px side padding, an 8 px gap and matching inset edges. The tag shadow’s fractional sRGB channels round to the same 8-bit color and alpha. Fully transparent shadow layers have no visible effect. See `filter-review.png` and the individual pairs.
+
+**Core group.** The stage count stays in scope. The change and benchmark beneath it in `design/everyfield-ui.html:2819` have no matching stage target. `packages/contracts/src/intelligence/facts.ts:9` defines a target of 30 and `packages/domain/src/intelligence/facts.ts:306–317` counts adults with active commitments. That population differs from the core_group stage. The replay hides only the benchmark row within that statistic.
+
+**Comparison boundaries.** Each image pair places HTML on the left. Contact sheets `pairs0` through `pairs8` were inspected in both themes. Nonmatching empty states retain their original pairs for context, with only comparable controls measured. Reminder and assignment numbers are visual slots in reading order. Compare their geometry and styling, not the particular person, reminder category or time. A 50% radius and a computed `3.35544e+07px` both yield circles on the square avatars and dots, so these are equivalent. The title, button and tip measurements include fractional pixels. A change to an icon’s box is independent of its parent. The HTML replay hides the unsupported offer badge and suffix, mapping step and inline Merge buttons. Existing training results and the missing summary data still count.
+
+**Task selection detail.** Selected is the page at the top. The prototype bar starts at document y 1090.6. Bulk-visible is a separate component comparison. The HTML scrolls to its maximum 358 while the shorter app stays at zero. Both bars start at x 125 and span 796 px. See `aligned-light.png` and `aligned-dark.png` for the crops, HTML above app. Shift app pixels down 236 px to align y 496.2 with 732.6, then compare tile centers inside [125,730,921,790) with Reassign hidden on the HTML side. The full diff keeps the raw viewports. Inset rows use each bar’s own origin. The unavailable bulk operation is distinct from an individual task edit.
 
 **Fix ownership.** T-1037 covers shared surfaces and controls, T-1038 the frame and navigation, T-1040 daily screens and Evry. The implementation loop in the covering tasks is “Reach at least 90% pixel fidelity to the matching design/everyfield-ui.html screen at 1440 wide for functionality that already exists; keep iterating (fix, screenshot, diff, look) until met or until the remaining gap is only 'not built yet' design elements.” D-4122 keeps this report a baseline.
 
@@ -90,35 +96,35 @@ Dates and PR numbers come from git log, blame and the merged commit subjects and
 
 ## State and score index
 
-Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 5,070 drift rows, 163 wiring gaps and 50 deferred rows across repeated states.
+Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 116 scores. 0 reached 90%. The table records 5,187 drift rows, 156 wiring gaps and 57 deferred rows across repeated states.
 
 |State / file stem|Route|QA seat|Control or destination|HTML and region|Light|Dark|
 |---|---|---|---|---|---:|---:|
 | rail | /people | owner | Open | #/people · shell | 84.81% below | 84.9% below |
 | hover | /people | owner | Hover Launch | #/people · shell | 82.44% below | 82.7% below |
 | active | /launch | owner | Open | #/launch · shell | 81.92% below | 82.4% below |
-| menu | /people | owner | Daniel Reyes account menu | #/people · overlay | 27.43% below | 38.14% below |
+| menu | /people | owner | Daniel Reyes account menu | #/people · overlay | 32.86% below | 43.03% below |
 | bell | /people | owner | Notifications | #/people · fixture differs, see bell-full | N/A | N/A |
-| evry | /people | owner | Ask Evry | #/people · overlay | 18.04% below | 22.71% below |
-| guide | /people | owner | Guide | #/people · overlay | 7.27% below | 10.49% below |
-| feedback | /people | owner | Send feedback | #/people · overlay | 21.59% below | 29.55% below |
-| settings | /people | owner | Settings | #/settings · overlay | 64.33% below | 67.26% below |
+| evry | /people | owner | Ask Evry | #/people · overlay | 18.04% below | 22.79% below |
+| guide | /people | owner | Guide | #/people · overlay | 7.27% below | 10.55% below |
+| feedback | /people | owner | Send feedback | #/people · overlay | 21.59% below | 29.75% below |
+| settings | /people | owner | Settings | #/settings · overlay | 64.34% below | 67.3% below |
 | global-search | /people | owner | Top Search → field focus | no design screen · state absent | N/A | N/A |
 | admin | /people | admin | Open | no design screen · role or destination | N/A | N/A |
-| member | /people | member | Open | #/people · page | 66.43% below | 65.08% below |
+| member | /people | member | Open | #/people · page | 60.25% below | 58.97% below |
 | network | /home | network | Open → /network | no design screen · role or destination | N/A | N/A |
 | sending | /home | sending | Open → /network | no design screen · role or destination | N/A | N/A |
 | discovery | /home | discovery | Open → /my-discovery | no design screen · role or destination | N/A | N/A |
 | resident | /home | resident | Open → /my-discovery | no design screen · role or destination | N/A | N/A |
-| overview | /overview | owner | Open | #/overview · page · first week | 47.59% below | 47.9% below |
+| overview | /overview | owner | Open | #/overview · page · first week | 46.81% below | 47.09% below |
 | steps | /overview | owner | Ask Evry about | no design screen · state absent | N/A | N/A |
 | catch-up | /overview/catch-up | owner | Open | no design screen · no desktop route | N/A | N/A |
-| home | /home | owner | Open → /overview | #/overview · page · first week | 47.57% below | 47.87% below |
-| home-return | `/home?returnTo=/people` | owner | Open → /people | #/people · page | 68.4% below | 67.9% below |
-| member-overview | /overview | member | Open | #/overview · page · first week | 47.79% below | 47.64% below |
-| list | /people | owner | Open | #/people · page | 68.38% below | 67.87% below |
+| home | /home | owner | Open → /overview | #/overview · page · first week | 46.79% below | 47.06% below |
+| home-return | `/home?returnTo=/people` | owner | Open → /people | #/people · page | 60.27% below | 59.33% below |
+| member-overview | /overview | member | Open | #/overview · page · first week | 47.14% below | 46.92% below |
+| list | /people | owner | Open | #/people · page | 60.26% below | 59.31% below |
 | cards | /people | owner | Cards | no design screen · state absent | N/A | N/A |
-| pipeline | /people | owner | Pipeline | #/people · page | 46.12% below | 46.46% below |
+| pipeline | /people | owner | Pipeline | #/people · page | 41.12% below | 40.01% below |
 | filter | /people | owner | Stage | no design screen · state absent | N/A | N/A |
 | search | /people | owner | input → Kim | no design screen · state absent | N/A | N/A |
 | zero | /people | owner | input → zzzzz | no design screen · state absent | N/A | N/A |
@@ -128,7 +134,7 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | mapping | /people/import | owner | CSV with invalid header | no design screen · state absent | N/A | N/A |
 | duplicates | /people/duplicates | owner | Open | no design screen · state absent | N/A | N/A |
 | dismissed | /people/duplicates | owner | Dismissed | no design screen · state absent | N/A | N/A |
-| profile | `/people/[personId]` | owner | Open | #/people/maria-santos · page | 53.99% below | 55.43% below |
+| profile | `/people/[personId]` | owner | Open | #/people/maria-santos · page | 53.91% below | 55.18% below |
 | person-messages | `/people/[personId]` | owner | Communication | no design screen · state absent | N/A | N/A |
 | person-evry | `/people/[personId]` | owner | Ask Evry | #/people/maria-santos · overlay | 17.8% below | 23.54% below |
 | stage | `/people/[personId]` | owner | Change stage | no design screen · state absent | N/A | N/A |
@@ -142,18 +148,18 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | tag | `/people/[personId]` | owner | Add tag | no design screen · state absent | N/A | N/A |
 | skill | `/people/[personId]` | owner | Add a skill | no design screen · state absent | N/A | N/A |
 | household | `/people/[personId]` | owner | Start a household | no design screen · state absent | N/A | N/A |
-| meetings | /meetings | owner | Open | #/meetings · page | 70.73% below | 70.91% below |
-| upcoming | /meetings | owner | Upcoming | #/meetings · page | 70.69% below | 70.91% below |
+| meetings | /meetings | owner | Open | #/meetings · page | 69.4% below | 69.65% below |
+| upcoming | /meetings | owner | Upcoming | #/meetings · page | 69.36% below | 69.68% below |
 | past | /meetings | owner | Past | no design screen · state absent | N/A | N/A |
 | held | /meetings | owner | Held | no design screen · state absent | N/A | N/A |
-| vision | /meetings | owner | Vision | #/meetings · page | 70.73% below | 70.88% below |
+| vision | /meetings | owner | Vision | #/meetings · page | 69.4% below | 69.62% below |
 | orientation | /meetings | owner | Orientation | no design screen · state absent | N/A | N/A |
 | team-type | /meetings | owner | Team | no design screen · state absent | N/A | N/A |
 | practice | /meetings | owner | Practice | no design screen · state absent | N/A | N/A |
 | meeting-status | /meetings | owner | Status | no design screen · state absent | N/A | N/A |
 | places | /meetings | owner | Places | no design screen · state absent | N/A | N/A |
 | plan | /meetings | owner | Plan a meeting | no design screen · state absent | N/A | N/A |
-| meeting | `/meetings/[meetingId]` | owner | Open | #/meetings/vision-12 · page | 51.08% below | 50.72% below |
+| meeting | `/meetings/[meetingId]` | owner | Open | #/meetings/vision-12 · page | 50.92% below | 50.3% below |
 | results | `/meetings/[meetingId]` | owner | Results | no design screen · state absent | N/A | N/A |
 | pending | `/meetings/[meetingId]` | owner | QA vision meeting → Pending | no design screen · state absent | N/A | N/A |
 | yes | `/meetings/[meetingId]` | owner | Yes | no design screen · state absent | N/A | N/A |
@@ -163,10 +169,10 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | edit-meeting | `/meetings/[meetingId]` | owner | Edit | no design screen · state absent | N/A | N/A |
 | status | `/meetings/[meetingId]` | owner | Status | no design screen · state absent | N/A | N/A |
 | door | `/meetings/[meetingId]/check-in` | owner | Open | no design screen · no desktop route | N/A | N/A |
-| personal | /me/check-in | owner | Open | #/me/check-in · page | 79.27% below | 80.81% below |
-| correct | /me/check-in | owner | Correct the week | #/me/check-in · page | 69.57% below | 70.51% below |
-| steady | /me/check-in | owner | Steady | #/me/check-in · page | 79.7% below | 81.23% below |
-| messages | /communication | owner | Open | #/communication · page | 48.54% below | 49.25% below |
+| personal | /me/check-in | owner | Open | #/me/check-in · page | 78.44% below | 79.95% below |
+| correct | /me/check-in | owner | Correct the week | #/me/check-in · page | 69.81% below | 70.74% below |
+| steady | /me/check-in | owner | Steady | #/me/check-in · page | 78.85% below | 80.36% below |
+| messages | /communication | owner | Open | #/communication · page | 46.36% below | 46.93% below |
 | templates | /communication | owner | Templates | no design screen · state absent | N/A | N/A |
 | address | /communication | owner | Your address | no design screen · state absent | N/A | N/A |
 | sunday | /communication | owner | Subject or message → Welcome | no design screen · state absent | N/A | N/A |
@@ -178,7 +184,7 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | notifications | /notifications | owner | Open | #/notifications · fixture differs, see feed-full | N/A | N/A |
 | unread | /notifications | owner | Unread | no design screen · state absent | N/A | N/A |
 | category | /notifications | owner | Category | no design screen · state absent | N/A | N/A |
-| tasks | /tasks | owner | Open | #/tasks · page | 39.7% below | 39.16% below |
+| tasks | /tasks | owner | Open | #/tasks · page | 38.23% below | 37.83% below |
 | all | /tasks | owner | All | no design screen · state absent | N/A | N/A |
 | checklists | /tasks | owner | Phase checklists | no design screen · state absent | N/A | N/A |
 | new-task | /tasks | owner | New task | no design screen · state absent | N/A | N/A |
@@ -186,14 +192,14 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | sort | /tasks | owner | Sort by | no design screen · state absent | N/A | N/A |
 | task-menu | /tasks | owner | More for | no design screen · state absent | N/A | N/A |
 | task-detail | /tasks | owner | Confirm the launch | no design screen · state absent | N/A | N/A |
-| selected | /tasks | owner | Select sound check | #/tasks · page | 44.95% below | 45.85% below |
+| selected | /tasks | owner | Select sound check | #/tasks · page | 43.14% below | 44.08% below |
 | follow-ups | /tasks/follow-ups | owner | Open | no design screen · no desktop route | N/A | N/A |
 | handoff | /tasks/follow-ups | owner | Hand off follow-ups | no design screen · no desktop route | N/A | N/A |
 | needs | /tasks/follow-ups | owner | Needs owner | no design screen · no desktop route | N/A | N/A |
 | owned | /tasks/follow-ups | owner | Owned | no design screen · no desktop route | N/A | N/A |
 | without | /tasks/follow-ups | owner | No follow-up | no design screen · no desktop route | N/A | N/A |
 | call | `/follow-ups/[taskId]` | owner | Open | no design screen · no desktop route | N/A | N/A |
-| ministries | /ministries | owner | Open | #/ministries · page | 45.65% below | 45.19% below |
+| ministries | /ministries | owner | Open | #/ministries · page | 45.07% below | 43.94% below |
 | org | /ministries | owner | Organization view | no design screen · state absent | N/A | N/A |
 | template | /ministries | owner | Set up from templates | no design screen · state absent | N/A | N/A |
 | new-team | /ministries | owner | New ministry | no design screen · state absent | N/A | N/A |
@@ -212,7 +218,7 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | age | /people | owner | Adult or child | no design screen · state absent | N/A | N/A |
 | commit-filter | /people | owner | Commitment | no design screen · state absent | N/A | N/A |
 | retired | /people | owner | Retired | no design screen · state absent | N/A | N/A |
-| history-evry | /people | owner | Ask Evry → History | #/people · overlay | 0.3% below | 4.29% below |
+| history-evry | /people | owner | Ask Evry → History | #/people · overlay | 0.3% below | 4.37% below |
 | opt-out | /people | owner | Ask Evry → Leave out | no design screen · state absent | N/A | N/A |
 | walk-in | `/meetings/[meetingId]/check-in` | owner | Add a walk-in | no design screen · no desktop route | N/A | N/A |
 | door-search | `/meetings/[meetingId]/check-in` | owner | input → James | no design screen · no desktop route | N/A | N/A |
@@ -223,11 +229,11 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | triage | /home | triage | Open → /feedback/triage | no design screen · role or destination | N/A | N/A |
 | signup | /home | signup | Open → /onboarding | no design screen · role or destination | N/A | N/A |
 | other-pairs | /people/duplicates | `hopeOwner` | Open | no design screen · state absent | N/A | N/A |
-| first | /people | `hopeEmpty` | Open | #/people · page | 80.92% below | 81.89% below |
-| maria | `/people/[personId]` | owner | Open | #/people/maria-santos · page | 54.22% below | 55.66% below |
-| vision-detail | `/meetings/[meetingId]` | owner | Open | #/meetings/vision-12 · page | 47.63% below | 46.58% below |
+| first | /people | `hopeEmpty` | Open | #/people · page | 81.85% below | 82.72% below |
+| maria | `/people/[personId]` | owner | Open | #/people/maria-santos · page | 54.48% below | 55.71% below |
+| vision-detail | `/meetings/[meetingId]` | owner | Open | #/meetings/vision-12 · page | 47.28% below | 45.72% below |
 | launch-hover | /people | owner | Hover Meetings | #/people · shell | 84.12% below | 84.3% below |
-| pair | /people/duplicates | `hopeOwner` | Review | #/people/duplicates · page | 55.47% below | 54.64% below |
+| pair | /people/duplicates | `hopeOwner` | Review | #/people/duplicates · page | 53.72% below | 52.4% below |
 | toast | /overview | owner | Later: Set | no design screen · state absent | N/A | N/A |
 | older | /me/check-in | owner | Older weeks | no design screen · state absent | N/A | N/A |
 | call-contact | `/follow-ups/[taskId]` | owner | Contacted | no design screen · no desktop route | N/A | N/A |
@@ -248,20 +254,20 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | team-edit | `/ministries/[teamId]` | owner | More actions → Edit details | no design screen · state absent | N/A | N/A |
 | team-archive | `/ministries/[teamId]` | owner | More actions → Archive ministry | no design screen · state absent | N/A | N/A |
 | meeting-delete | `/meetings/[meetingId]` | owner | More actions → Delete meeting | no design screen · state absent | N/A | N/A |
-| member-tasks | /tasks | member | Open | #/tasks · page | 58.06% below | 56.7% below |
-| member-person | `/people/[personId]` | member | Open | #/people/maria-santos · page | 59.63% below | 59.91% below |
-| member-meetings | /meetings | member | Open | #/meetings · page | 59.85% below | 58.35% below |
-| member-teams | /ministries | member | Open | #/ministries · page | 44.72% below | 43.87% below |
-| hope-overview | /overview | `hopeOwner` | Open | #/overview · page | 43.41% below | 41.34% below |
+| member-tasks | /tasks | member | Open | #/tasks · page | 54.76% below | 53.48% below |
+| member-person | `/people/[personId]` | member | Open | #/people/maria-santos · page | 59.15% below | 59.14% below |
+| member-meetings | /meetings | member | Open | #/meetings · page | 57.06% below | 55.64% below |
+| member-teams | /ministries | member | Open | #/ministries · page | 43.58% below | 42.29% below |
+| hope-overview | /overview | `hopeOwner` | Open | #/overview · page | 45.02% below | 42.72% below |
 | network-member | /home | `graceStaff` | Open → /network | no design screen · role or destination | N/A | N/A |
 | network-director | /home | `graceDirector` | Open → /network | no design screen · role or destination | N/A | N/A |
 | catch-later | /overview/catch-up | `hopeOwner` | Open | no design screen · no desktop route | N/A | N/A |
-| saved | /overview | owner | Open | #/overview · page · first week | 47.57% below | 47.82% below |
+| saved | /overview | owner | Open | #/overview · page · first week | 46.79% below | 47.01% below |
 | call-done | `/follow-ups/[taskId]` | owner | Done without contact | no design screen · no desktop route | N/A | N/A |
 | move | /people | owner | Pipeline → Move Mia | no design screen · state absent | N/A | N/A |
 | pair-confirm | /people/duplicates | `hopeOwner` | Review → Merge | no design screen · state absent | N/A | N/A |
 | pair-dismiss | /people/duplicates | `hopeOwner` | Review → Not a duplicate | no design screen · state absent | N/A | N/A |
-| pair-reverse | /people/duplicates | `hopeOwner` | Review → Keep Casey Brooks instead | #/people/duplicates · page | 54.16% below | 54.04% below |
+| pair-reverse | /people/duplicates | `hopeOwner` | Review → Keep Casey Brooks instead | #/people/duplicates · page | 52.47% below | 51.83% below |
 | notices-member | /notifications | member | Open | #/notifications · fixture differs, see member-feed-full | N/A | N/A |
 | notices-admin | /notifications | admin | Open | no design screen · role or destination | N/A | N/A |
 | notices-`hopeOwner` | /notifications | `hopeOwner` | Open | no design screen · state absent | N/A | N/A |
@@ -281,42 +287,42 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | place-add | /meetings | owner | Places → Add | no design screen · state absent | N/A | N/A |
 | denied | /communication | member | Open | no design screen · state absent | N/A | N/A |
 | member-team | `/ministries/[teamId]` | member | Open | #/ministries/worship · fixture differs, see member-team-full | N/A | N/A |
-| member-meeting | `/meetings/[meetingId]` | member | Open | #/meetings/vision-12 · page | 52.64% below | 50.8% below |
+| member-meeting | `/meetings/[meetingId]` | member | Open | #/meetings/vision-12 · page | 52.88% below | 50.52% below |
 | owner-notices | /notifications | riverside | Open | no design screen · role or destination | N/A | N/A |
 | home-invite | /home | `endedResident` | Open → /my-discovery | no design screen · role or destination | N/A | N/A |
 | overview-admin | /overview | admin | Open | no design screen · role or destination | N/A | N/A |
 | admin-menu | /people | admin | Lena | no design screen · role or destination | N/A | N/A |
-| member-menu | /people | member | Ruth | #/people · overlay | 23.08% below | 34.26% below |
+| member-menu | /people | member | Ruth | #/people · overlay | 24.11% below | 34.75% below |
 | admin-rail | /people | admin | Hover Launch | no design screen · role or destination | N/A | N/A |
 | member-rail | /people | member | Hover Launch | #/people · shell | 81.1% below | 82.1% below |
-| home-empty | /home | `hopeEmpty` | Open → /overview | #/overview · page · first week | 45.33% below | 45.63% below |
+| home-empty | /home | `hopeEmpty` | Open → /overview | #/overview · page · first week | 44.34% below | 44.36% below |
 | catch-empty | /overview/catch-up | `hopeEmpty` | Open | no design screen · no desktop route | N/A | N/A |
 | dismissed-hope | /people/duplicates | `hopeOwner` | Dismissed | no design screen · state absent | N/A | N/A |
 | admin-bell | /people | admin | Notifications | no design screen · role or destination | N/A | N/A |
 | member-bell | /people | member | Notifications | #/people · fixture differs, see member-bell-full | N/A | N/A |
 | member-notifications | /notifications | member | Open | #/notifications · fixture differs, see member-feed-full | N/A | N/A |
 | toast-next | /overview | owner | Later: | no design screen · state absent | N/A | N/A |
-| invite | `/home?returnTo=/tasks` | member | Open → /tasks | #/tasks · page | 58.06% below | 56.72% below |
-| home-recursive | `/home?returnTo=/home` | owner | Open → /overview | #/overview · page · first week | 47.87% below | 48.03% below |
+| invite | `/home?returnTo=/tasks` | member | Open → /tasks | #/tasks · page | 54.76% below | 53.5% below |
+| home-recursive | `/home?returnTo=/home` | owner | Open → /overview | #/overview · page · first week | 47.04% below | 47.22% below |
 | person-join | `/people/[personId]` | owner | Add to a household | no design screen · state absent | N/A | N/A |
-| more-people | /people | `hopeOwner` | Open | #/people · page | 65.95% below | 65.74% below |
+| more-people | /people | `hopeOwner` | Open | #/people · page | 58.18% below | 57.58% below |
 | door-board | `/meetings/[meetingId]/check-in` | owner | Open | mobile · phone only | N/A | N/A |
 | call-board | `/follow-ups/[taskId]` | owner | Open | mobile · phone only | N/A | N/A |
 | bulk-date | /tasks | owner | Select sound check → Reschedule | no design screen · state absent | N/A | N/A |
 | review-send | /people/import | `hopeEmpty` | Choose CSV → Import 2 people | no design screen · state absent | N/A | N/A |
 | import-done | /people/import | `hopeEmpty` | Choose CSV → Import 2 people | no design screen · state absent | N/A | N/A |
-| page-two | /people | `hopeOwner` | Pager 2 | #/people · page | 66.41% below | 66.16% below |
-| feed-full | /notifications | owner | All with reminders | #/notifications · page | 69.95% below | 70.17% below |
-| bell-full | /people | owner | Notifications with reminders | #/people · overlay | 31.07% below | 37.36% below |
-| member-bell-full | /people | member | Notifications with reminders | #/people · overlay | 34.68% below | 38.58% below |
-| member-feed-full | /notifications | member | All with reminders | #/notifications · page | 62.22% below | 62.13% below |
-| member-team-full | `/ministries/[teamId]` | member | Worship with seven assignments | #/ministries/worship · page | 53.42% below | 54.93% below |
-| team-full | `/ministries/[teamId]` | owner | Worship with seven assignments | #/ministries/worship · page | 52.08% below | 54.6% below |
+| page-two | /people | `hopeOwner` | Pager 2 | #/people · page | 58.54% below | 57.94% below |
+| feed-full | /notifications | owner | All with reminders | #/notifications · page | 70.63% below | 70.85% below |
+| bell-full | /people | owner | Notifications with reminders | #/people · overlay | 31.14% below | 37.36% below |
+| member-bell-full | /people | member | Notifications with reminders | #/people · overlay | 34.74% below | 38.71% below |
+| member-feed-full | /notifications | member | All with reminders | #/notifications · page | 62.75% below | 62.67% below |
+| member-team-full | `/ministries/[teamId]` | member | Worship with seven assignments | #/ministries/worship · page | 51.6% below | 53.01% below |
+| team-full | `/ministries/[teamId]` | owner | Worship with seven assignments | #/ministries/worship · page | 49.98% below | 52.36% below |
 | member-add | `/ministries/[teamId]` | owner | Add member | no design screen · state absent | N/A | N/A |
 | role-fill | `/ministries/[teamId]` | owner | Fill Sound | no design screen · state absent | N/A | N/A |
 | role-actions | `/ministries/[teamId]` | owner | More for Sound | no design screen · state absent | N/A | N/A |
-| tagged | /people | owner | URL tag Sunday | #/people · page | 45.86% below | 45.55% below |
-| csv-check | /people/import | owner | Review matching contacts | #/people/import · page | 83.34% below | 84.04% below |
+| tagged | /people | owner | URL tag Sunday | #/people · page | 40.23% below | 39.05% below |
+| csv-check | /people/import | owner | Review matching contacts | #/people/import · page | 82.57% below | 83.15% below |
 | tag-cleared | /people | owner | Remove tag filter | no design screen · state absent | N/A | N/A |
 | partial | /overview/catch-up | riverside | Select first step | no design screen · state absent | N/A | N/A |
 | csv-bulk | /people/import | owner | Choose for all | no design screen · state absent | N/A | N/A |
@@ -325,7 +331,7 @@ Headed Chrome captured 263 states in two themes. 58 desktop comparisons yielded 
 | csv-invalid | /people/import | owner | Need a fix | no design screen · state absent | N/A | N/A |
 | phone-call | `/follow-ups/[taskId]` | owner | James with phone and email | mobile · phone only | N/A | N/A |
 | here | `/meetings/[meetingId]/check-in` | owner | James arrives | no design screen · state absent | N/A | N/A |
-| bulk-visible | /tasks | owner | Select Confirm · bar detail | #/tasks · bulk | 50.34% below | 50.78% below |
+| bulk-visible | /tasks | owner | Select Confirm · bar detail | #/tasks · bulk | 49.58% below | 50.0% below |
 | phone-result | `/follow-ups/[taskId]` | owner | Contacted with phone | no design screen · state absent | N/A | N/A |
 | undone | `/meetings/[meetingId]/check-in` | owner | Undo James | no design screen · state absent | N/A | N/A |
 | finish-here | `/meetings/[meetingId]/check-in` | owner | Finish with one guest | no design screen · state absent | N/A | N/A |
@@ -648,7 +654,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member | All people | Large total at top left | Only pager shows total | shots/member-light-pair.png | wiring-only | T-1040 · `peopleReader.listPeople` total |
 | member | Monthly additions | Green change chip | Missing | shots/member-light-pair.png | wiring-only | T-1040 · `plantPerson` `createdAt` in `listPeople` pages |
 | member | Core group | Green headline count | Only in pipeline or filtered list | shots/member-light-pair.png | wiring-only | T-1040 · `listPeople` stages=core_group total |
-| member | Benchmark | Progress against 50 | No benchmark here | shots/member-light-pair.png | wiring-only | T-1040 · `committedAdults.target` (ADULT_TARGET) and committed adult facts |
+| member | Core group benchmark | Change of 9 beside a target of 50 | No corresponding stage benchmark | shots/member-light-pair.png | not built yet | Deferred · No target for the core_group stage population |
 | member | Following up | Stage total | Only in board | shots/member-light-pair.png | wiring-only | T-1040 · `getPipelineData` groups[].total |
 | member | Overdue count | Red submetric | Only individual warnings | shots/member-light-pair.png | wiring-only | T-1040 · `pipelineCard.activeParentDuties` warning |
 | member | No contact | 14-day count | No total | shots/member-light-pair.png | wiring-only | T-1040 · `plantFacts.contact` people[].`lastContactedAt` and `recentDays` |
@@ -658,6 +664,27 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member | Directory surface | Second row under summary | First card below title | shots/member-light-pair.png | drift | T-1037 |
 | member | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/member-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | member | Additional filters | Single plus Filter | Individual controls | shots/member-light-pair.png | drift | T-1038 |
+| member | Stage Any filter · y | 631 | 309.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | Stage filter icon · y | 643 | 321.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | Stage filter value · y | 640.9 | 319.5 | shots/member-light-pair.png | drift | T-1038 |
+| member | Source Any filter · x | 758.9 | 601.4 | shots/member-light-pair.png | drift | T-1038 |
+| member | Source Any filter · y | 631 | 309.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | Source filter value · x | 827.1 | 669.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | Source filter value · y | 640.9 | 319.5 | shots/member-light-pair.png | drift | T-1038 |
+| member | Filter row · y | 629 | 307.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | Directory search icon · y | 642 | 320.6 | shots/member-light-pair.png | drift | T-1037 |
+| member | View switch container · x | 1128.5 | 1093.4 | shots/member-light-pair.png | drift | T-1038 |
+| member | View switch container · y | 630 | 308.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | View switch container · width | 185.5 | 276.6 | shots/member-light-pair.png | drift | T-1038 |
+| member | List glyph | Three outlined rows | Bulleted list | shots/member-light-pair.png | drift | T-1038 |
+| member | Pipeline glyph | Four-square grid | Kanban board | shots/member-light-pair.png | drift | T-1038 |
+| member | Cards glyph | No Cards option | Four-square grid | shots/member-light-pair.png | drift | T-1038 |
+| member | More filters icon | 16 × 16 plus at [890, 643] | Absent | shots/member-light-pair.png | drift | T-1038 |
+| member | Adult or child · Any placement | No dedicated chip | 149.2 × 40 at (720.5, 309.6) | shots/member-light-pair.png | drift | T-1038 |
+| member | Retired · Hidden placement | No dedicated chip | 129.7 × 40 at (881.7, 309.6) | shots/member-light-pair.png | drift | T-1038 |
+| member | Stage Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1038 |
+| member | Stage filter icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1038 |
+| member | Source Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/member-dark-pair.png | drift | T-1038 |
 | member | Age filter | No dedicated button | Adult or child visible | shots/member-light-pair.png | drift | T-1038 |
 | member | View switch | Two choices | Cards between List and Pipeline | shots/member-light-pair.png | drift | T-1038 |
 | member | Person secondary line | Household, invitation or first visit | Contact detail or fallback | shots/member-light-pair.png | drift | T-1040 |
@@ -728,7 +755,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member | Account · width | 194.8 | 177.4 | shots/member-light-pair.png | drift | T-1038 |
 | member | Account avatar · x | 1216.2 | 1233.6 | shots/member-light-pair.png | drift | T-1038 |
 | member | Page title · width | 332.9 | 1269 | shots/member-light-pair.png | drift | T-1038 |
-| member | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-light-pair.png | drift | T-1037 |
 | member | List icon · x | 1146.5 | 1111.4 | shots/member-light-pair.png | drift | T-1037 |
 | member | List icon · y | 643 | 321.6 | shots/member-light-pair.png | drift | T-1037 |
 | member | Pipeline icon · x | 1222.1 | 1278.1 | shots/member-light-pair.png | drift | T-1037 |
@@ -845,7 +871,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-return | All people | Large total at top left | Only pager shows total | shots/home-return-light-pair.png | wiring-only | T-1040 · `peopleReader.listPeople` total |
 | home-return | Monthly additions | Green change chip | Missing | shots/home-return-light-pair.png | wiring-only | T-1040 · `plantPerson` `createdAt` in `listPeople` pages |
 | home-return | Core group | Green headline count | Only in pipeline or filtered list | shots/home-return-light-pair.png | wiring-only | T-1040 · `listPeople` stages=core_group total |
-| home-return | Benchmark | Progress against 50 | No benchmark here | shots/home-return-light-pair.png | wiring-only | T-1040 · `committedAdults.target` (ADULT_TARGET) and committed adult facts |
+| home-return | Core group benchmark | Change of 9 beside a target of 50 | No corresponding stage benchmark | shots/home-return-light-pair.png | not built yet | Deferred · No target for the core_group stage population |
 | home-return | Following up | Stage total | Only in board | shots/home-return-light-pair.png | wiring-only | T-1040 · `getPipelineData` groups[].total |
 | home-return | Overdue count | Red submetric | Only individual warnings | shots/home-return-light-pair.png | wiring-only | T-1040 · `pipelineCard.activeParentDuties` warning |
 | home-return | No contact | 14-day count | No total | shots/home-return-light-pair.png | wiring-only | T-1040 · `plantFacts.contact` people[].`lastContactedAt` and `recentDays` |
@@ -855,6 +881,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-return | Directory surface | Second row under summary | First card below title | shots/home-return-light-pair.png | drift | T-1037 |
 | home-return | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/home-return-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | home-return | Additional filters | Single plus Filter | Individual controls | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Stage Any filter · y | 555 | 247.3 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Stage filter icon · y | 567 | 259.3 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Stage filter value · y | 564.9 | 257.2 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Source Any filter · x | 758.9 | 601.4 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Source Any filter · y | 555 | 247.3 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Source filter value · x | 827.1 | 669.6 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Source filter value · y | 564.9 | 257.2 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Filter row · y | 553 | 245.3 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Filter row · height | 44 | 98 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Directory search icon · y | 566 | 258.3 | shots/home-return-light-pair.png | drift | T-1037 |
+| home-return | View switch container · x | 1128.5 | 135 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | View switch container · y | 554 | 301.3 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | View switch container · width | 185.5 | 276.6 | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | List glyph | Three outlined rows | Bulleted list | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Pipeline glyph | Four-square grid | Kanban board | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Cards glyph | No Cards option | Four-square grid | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | More filters icon | 16 × 16 plus at [890, 567] | Absent | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Adult or child · Any placement | No dedicated chip | 149.2 × 40 at (720.5, 247.3) | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Commitment · Any placement | No dedicated chip | 148.7 × 40 at (881.7, 247.3) | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Retired · Hidden placement | No dedicated chip | 129.7 × 40 at (1042.3, 247.3) | shots/home-return-light-pair.png | drift | T-1038 |
+| home-return | Stage Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1038 |
+| home-return | Stage filter icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1038 |
+| home-return | Source Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/home-return-dark-pair.png | drift | T-1038 |
 | home-return | Age filter | No dedicated button | Adult or child visible | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Commitment filter | No dedicated button | Visible to manager | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | View switch | Two choices | Cards between List and Pipeline | shots/home-return-light-pair.png | drift | T-1038 |
@@ -924,7 +973,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | home-return | Dark mode control · padding | 1px 6px | 0px | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Search control · padding | 1px 6px | 0px | shots/home-return-light-pair.png | drift | T-1038 |
 | home-return | Page title · width | 332.9 | 819.8 | shots/home-return-light-pair.png | drift | T-1038 |
-| home-return | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/home-return-light-pair.png | drift | T-1037 |
 | home-return | List icon · x | 1146.5 | 153 | shots/home-return-light-pair.png | drift | T-1037 |
 | home-return | List icon · y | 567 | 314.3 | shots/home-return-light-pair.png | drift | T-1037 |
 | home-return | Pipeline icon · x | 1222.1 | 319.7 | shots/home-return-light-pair.png | drift | T-1037 |
@@ -993,7 +1041,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | list | All people | Large total at top left | Only pager shows total | shots/list-light-pair.png | wiring-only | T-1040 · `peopleReader.listPeople` total |
 | list | Monthly additions | Green change chip | Missing | shots/list-light-pair.png | wiring-only | T-1040 · `plantPerson` `createdAt` in `listPeople` pages |
 | list | Core group | Green headline count | Only in pipeline or filtered list | shots/list-light-pair.png | wiring-only | T-1040 · `listPeople` stages=core_group total |
-| list | Benchmark | Progress against 50 | No benchmark here | shots/list-light-pair.png | wiring-only | T-1040 · `committedAdults.target` (ADULT_TARGET) and committed adult facts |
+| list | Core group benchmark | Change of 9 beside a target of 50 | No corresponding stage benchmark | shots/list-light-pair.png | not built yet | Deferred · No target for the core_group stage population |
 | list | Following up | Stage total | Only in board | shots/list-light-pair.png | wiring-only | T-1040 · `getPipelineData` groups[].total |
 | list | Overdue count | Red submetric | Only individual warnings | shots/list-light-pair.png | wiring-only | T-1040 · `pipelineCard.activeParentDuties` warning |
 | list | No contact | 14-day count | No total | shots/list-light-pair.png | wiring-only | T-1040 · `plantFacts.contact` people[].`lastContactedAt` and `recentDays` |
@@ -1003,6 +1051,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | list | Directory surface | Second row under summary | First card below title | shots/list-light-pair.png | drift | T-1037 |
 | list | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/list-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | list | Additional filters | Single plus Filter | Individual controls | shots/list-light-pair.png | drift | T-1038 |
+| list | Stage Any filter · y | 555 | 247.3 | shots/list-light-pair.png | drift | T-1038 |
+| list | Stage filter icon · y | 567 | 259.3 | shots/list-light-pair.png | drift | T-1038 |
+| list | Stage filter value · y | 564.9 | 257.2 | shots/list-light-pair.png | drift | T-1038 |
+| list | Source Any filter · x | 758.9 | 601.4 | shots/list-light-pair.png | drift | T-1038 |
+| list | Source Any filter · y | 555 | 247.3 | shots/list-light-pair.png | drift | T-1038 |
+| list | Source filter value · x | 827.1 | 669.6 | shots/list-light-pair.png | drift | T-1038 |
+| list | Source filter value · y | 564.9 | 257.2 | shots/list-light-pair.png | drift | T-1038 |
+| list | Filter row · y | 553 | 245.3 | shots/list-light-pair.png | drift | T-1038 |
+| list | Filter row · height | 44 | 98 | shots/list-light-pair.png | drift | T-1038 |
+| list | Directory search icon · y | 566 | 258.3 | shots/list-light-pair.png | drift | T-1037 |
+| list | View switch container · x | 1128.5 | 135 | shots/list-light-pair.png | drift | T-1038 |
+| list | View switch container · y | 554 | 301.3 | shots/list-light-pair.png | drift | T-1038 |
+| list | View switch container · width | 185.5 | 276.6 | shots/list-light-pair.png | drift | T-1038 |
+| list | List glyph | Three outlined rows | Bulleted list | shots/list-light-pair.png | drift | T-1038 |
+| list | Pipeline glyph | Four-square grid | Kanban board | shots/list-light-pair.png | drift | T-1038 |
+| list | Cards glyph | No Cards option | Four-square grid | shots/list-light-pair.png | drift | T-1038 |
+| list | More filters icon | 16 × 16 plus at [890, 567] | Absent | shots/list-light-pair.png | drift | T-1038 |
+| list | Adult or child · Any placement | No dedicated chip | 149.2 × 40 at (720.5, 247.3) | shots/list-light-pair.png | drift | T-1038 |
+| list | Commitment · Any placement | No dedicated chip | 148.7 × 40 at (881.7, 247.3) | shots/list-light-pair.png | drift | T-1038 |
+| list | Retired · Hidden placement | No dedicated chip | 129.7 × 40 at (1042.3, 247.3) | shots/list-light-pair.png | drift | T-1038 |
+| list | Stage Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1038 |
+| list | Stage filter icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1038 |
+| list | Source Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/list-dark-pair.png | drift | T-1038 |
 | list | Age filter | No dedicated button | Adult or child visible | shots/list-light-pair.png | drift | T-1038 |
 | list | Commitment filter | No dedicated button | Visible to manager | shots/list-light-pair.png | drift | T-1038 |
 | list | View switch | Two choices | Cards between List and Pipeline | shots/list-light-pair.png | drift | T-1038 |
@@ -1072,7 +1143,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | list | Dark mode control · padding | 1px 6px | 0px | shots/list-light-pair.png | drift | T-1038 |
 | list | Search control · padding | 1px 6px | 0px | shots/list-light-pair.png | drift | T-1038 |
 | list | Page title · width | 332.9 | 819.8 | shots/list-light-pair.png | drift | T-1038 |
-| list | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/list-light-pair.png | drift | T-1037 |
 | list | List icon · x | 1146.5 | 153 | shots/list-light-pair.png | drift | T-1037 |
 | list | List icon · y | 567 | 314.3 | shots/list-light-pair.png | drift | T-1037 |
 | list | Pipeline icon · x | 1222.1 | 319.7 | shots/list-light-pair.png | drift | T-1037 |
@@ -1083,7 +1153,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | pipeline | All people | Large total at top left | Only pager shows total | shots/pipeline-light-pair.png | wiring-only | T-1040 · `peopleReader.listPeople` total |
 | pipeline | Monthly additions | Green change chip | Missing | shots/pipeline-light-pair.png | wiring-only | T-1040 · `plantPerson` `createdAt` in `listPeople` pages |
 | pipeline | Core group | Green headline count | Only in pipeline or filtered list | shots/pipeline-light-pair.png | wiring-only | T-1040 · `listPeople` stages=core_group total |
-| pipeline | Benchmark | Progress against 50 | No benchmark here | shots/pipeline-light-pair.png | wiring-only | T-1040 · `committedAdults.target` (ADULT_TARGET) and committed adult facts |
+| pipeline | Core group benchmark | Change of 9 beside a target of 50 | No corresponding stage benchmark | shots/pipeline-light-pair.png | not built yet | Deferred · No target for the core_group stage population |
 | pipeline | Following up | Stage total | Only in board | shots/pipeline-light-pair.png | wiring-only | T-1040 · `getPipelineData` groups[].total |
 | pipeline | Overdue count | Red submetric | Only individual warnings | shots/pipeline-light-pair.png | wiring-only | T-1040 · `pipelineCard.activeParentDuties` warning |
 | pipeline | No contact | 14-day count | No total | shots/pipeline-light-pair.png | wiring-only | T-1040 · `plantFacts.contact` people[].`lastContactedAt` and `recentDays` |
@@ -1093,6 +1163,27 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | pipeline | Directory surface | Second row under summary | First card below title | shots/pipeline-light-pair.png | drift | T-1037 |
 | pipeline | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/pipeline-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | pipeline | Additional filters | Single plus Filter | Individual controls | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Stage Any filter · y | 555 | 247.3 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Stage filter icon · y | 567 | 259.3 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Stage filter value · y | 564.9 | 257.2 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Source Any filter · x | 758.9 | 601.4 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Source Any filter · y | 555 | 247.3 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Source filter value · x | 827.1 | 669.6 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Source filter value · y | 564.9 | 257.2 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Filter row · y | 553 | 245.3 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Directory search icon · y | 566 | 258.3 | shots/pipeline-light-pair.png | drift | T-1037 |
+| pipeline | View switch container · x | 1128.5 | 1093.4 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | View switch container · y | 554 | 246.3 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | View switch container · width | 185.5 | 276.6 | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | List glyph | Three outlined rows | Bulleted list | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Pipeline glyph | Four-square grid | Kanban board | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Cards glyph | No Cards option | Four-square grid | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | More filters icon | 16 × 16 plus at [890, 567] | Absent | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Adult or child · Any placement | No dedicated chip | 149.2 × 40 at (720.5, 247.3) | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Commitment · Any placement | No dedicated chip | 148.7 × 40 at (881.7, 247.3) | shots/pipeline-light-pair.png | drift | T-1038 |
+| pipeline | Stage Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1038 |
+| pipeline | Stage filter icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1038 |
+| pipeline | Source Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1038 |
 | pipeline | Age filter | No dedicated button | Adult or child visible | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Commitment filter | No dedicated button | Visible to manager | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | View switch | Two choices | Cards between List and Pipeline | shots/pipeline-light-pair.png | drift | T-1038 |
@@ -1146,26 +1237,10 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | pipeline | Dark mode control · padding | 1px 6px | 0px | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Search control · padding | 1px 6px | 0px | shots/pipeline-light-pair.png | drift | T-1038 |
 | pipeline | Page title · width | 332.9 | 819.8 | shots/pipeline-light-pair.png | drift | T-1038 |
-| pipeline | Stage · y | 555 | 247.3 | shots/pipeline-light-pair.png | drift | T-1040 |
-| pipeline | Stage · fill | rgb(255, 255, 255) | rgba(0, 0, 0, 0) | shots/pipeline-light-pair.png | drift | T-1040 |
-| pipeline | Stage · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/pipeline-light-pair.png | drift | T-1040 |
-| pipeline | Stage icon · y | 567 | 259.3 | shots/pipeline-light-pair.png | drift | T-1040 |
-| pipeline | Source · x | 758.9 | 601.4 | shots/pipeline-light-pair.png | drift | T-1040 |
-| pipeline | Source · y | 555 | 247.3 | shots/pipeline-light-pair.png | drift | T-1040 |
-| pipeline | Source · fill | rgb(255, 255, 255) | rgba(0, 0, 0, 0) | shots/pipeline-light-pair.png | drift | T-1040 |
-| pipeline | Source · shadow | rgba(22, 30, 46, 0.075) 0px 0px 0px 1px inset | none | shots/pipeline-light-pair.png | drift | T-1040 |
 | pipeline | List icon · x | 1146.5 | 1111.4 | shots/pipeline-light-pair.png | drift | T-1037 |
 | pipeline | List icon · y | 567 | 259.3 | shots/pipeline-light-pair.png | drift | T-1037 |
-| pipeline | Pipeline · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/pipeline-light-pair.png | drift | T-1037 |
 | pipeline | Pipeline icon · x | 1222.1 | 1278.1 | shots/pipeline-light-pair.png | drift | T-1037 |
 | pipeline | Pipeline icon · y | 567 | 259.3 | shots/pipeline-light-pair.png | drift | T-1037 |
-| pipeline | Stage · fill | rgb(28, 32, 38) | rgba(0, 0, 0, 0) | shots/pipeline-dark-pair.png | drift | T-1040 |
-| pipeline | Stage · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/pipeline-dark-pair.png | drift | T-1040 |
-| pipeline | Stage · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1040 |
-| pipeline | Stage icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1040 |
-| pipeline | Source · fill | rgb(28, 32, 38) | rgba(0, 0, 0, 0) | shots/pipeline-dark-pair.png | drift | T-1040 |
-| pipeline | Source · shadow | rgba(255, 255, 255, 0.07) 0px 0px 0px 1px inset | none | shots/pipeline-dark-pair.png | drift | T-1040 |
-| pipeline | Source · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/pipeline-dark-pair.png | drift | T-1040 |
 | profile | Messages position | Communication · third rail slot | Fourth Main link | shots/profile-light-pair.png | drift | T-1038 |
 | profile | Rail order | Intelligence before Launch | Launch before Intelligence | shots/profile-light-pair.png | drift | T-1038 |
 | profile | Avatar | Colored ring | Neutral circle with photo affordance for managers | shots/profile-light-pair.png | drift | T-1037 |
@@ -1359,7 +1434,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | meetings | Page title · width | 317.8 | 985.6 | shots/meetings-light-pair.png | drift | T-1038 |
 | meetings | All meetings · y | 460.6 | 784.6 | shots/meetings-light-pair.png | drift | T-1040 |
 | meetings | All meetings · width | 730.5 | 461.1 | shots/meetings-light-pair.png | drift | T-1040 |
-| meetings | All types · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/meetings-light-pair.png | drift | T-1037 |
 | meetings | Meeting · y | 522.6 | 844.6 | shots/meetings-light-pair.png | drift | T-1040 |
 | meetings | Meeting · width | 321.8 | 269.2 | shots/meetings-light-pair.png | drift | T-1040 |
 | meetings | Meeting · height | 31.8 | 31.6 | shots/meetings-light-pair.png | drift | T-1040 |
@@ -1470,8 +1544,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | upcoming | Page title · width | 317.8 | 985.6 | shots/upcoming-light-pair.png | drift | T-1038 |
 | upcoming | All meetings · y | 460.6 | 784.6 | shots/upcoming-light-pair.png | drift | T-1040 |
 | upcoming | All meetings · width | 730.5 | 461.1 | shots/upcoming-light-pair.png | drift | T-1040 |
-| upcoming | Upcoming · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/upcoming-light-pair.png | drift | T-1037 |
-| upcoming | All types · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/upcoming-light-pair.png | drift | T-1037 |
 | upcoming | Meeting · y | 522.6 | 844.6 | shots/upcoming-light-pair.png | drift | T-1040 |
 | upcoming | Meeting · width | 321.8 | 269.2 | shots/upcoming-light-pair.png | drift | T-1040 |
 | upcoming | Meeting · height | 31.8 | 31.6 | shots/upcoming-light-pair.png | drift | T-1040 |
@@ -1584,7 +1656,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | vision | Page title · width | 317.8 | 985.6 | shots/vision-light-pair.png | drift | T-1038 |
 | vision | All meetings · y | 460.6 | 784.6 | shots/vision-light-pair.png | drift | T-1040 |
 | vision | All meetings · width | 730.5 | 461.1 | shots/vision-light-pair.png | drift | T-1040 |
-| vision | Vision · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/vision-light-pair.png | drift | T-1037 |
 | vision | Meeting · y | 522.6 | 844.6 | shots/vision-light-pair.png | drift | T-1040 |
 | vision | Meeting · width | 321.8 | 269.2 | shots/vision-light-pair.png | drift | T-1040 |
 | vision | Meeting · height | 31.8 | 31.6 | shots/vision-light-pair.png | drift | T-1040 |
@@ -1702,7 +1773,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | meeting | All · y | 630.3 | 576.3 | shots/meeting-light-pair.png | drift | T-1037 |
 | meeting | All · width | 65.2 | 65.1 | shots/meeting-light-pair.png | drift | T-1037 |
 | meeting | All · height | 34 | 30 | shots/meeting-light-pair.png | drift | T-1037 |
-| meeting | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/meeting-light-pair.png | drift | T-1037 |
 | meeting | All · size | 14px | 13px | shots/meeting-light-pair.png | drift | T-1037 |
 | meeting | All · line height | 20.3px | 18.5714px | shots/meeting-light-pair.png | drift | T-1037 |
 | meeting | All · padding | 0px 14px | 0px 12px | shots/meeting-light-pair.png | drift | T-1037 |
@@ -2072,7 +2142,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | notifications | Dark mode control · padding | 1px 6px | 0px | shots/notifications-light-pair.png | drift | T-1038 |
 | notifications | Page title · width | 448.7 | 960.3 | shots/notifications-light-pair.png | drift | T-1038 |
 | notifications | All · y | 243.3 | 250.3 | shots/notifications-light-pair.png | drift | T-1037 |
-| notifications | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/notifications-light-pair.png | drift | T-1037 |
 | notifications | Unread · y | 243.3 | 250.3 | shots/notifications-light-pair.png | drift | T-1037 |
 | notifications | Unread · width | 89.8 | 101.2 | shots/notifications-light-pair.png | drift | T-1037 |
 | tasks | Messages position | Communication · third rail slot | Fourth Main link | shots/tasks-light-pair.png | drift | T-1038 |
@@ -2126,7 +2195,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tasks | Page title · width | 306 | 704.5 | shots/tasks-light-pair.png | drift | T-1038 |
 | tasks | Mine · x | 999.1 | 838.5 | shots/tasks-light-pair.png | drift | T-1037 |
 | tasks | Mine · width | 78.5 | 59.8 | shots/tasks-light-pair.png | drift | T-1037 |
-| tasks | Mine · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/tasks-light-pair.png | drift | T-1037 |
 | tasks | All · x | 1214.4 | 900.3 | shots/tasks-light-pair.png | drift | T-1037 |
 | selected | Messages position | Communication · third rail slot | Fourth Main link | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Rail order | Intelligence before Launch | Launch before Intelligence | shots/selected-light-pair.png | drift | T-1038 |
@@ -2179,7 +2247,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | selected | Page title · width | 306 | 704.5 | shots/selected-light-pair.png | drift | T-1038 |
 | selected | Mine · x | 999.1 | 838.5 | shots/selected-light-pair.png | drift | T-1037 |
 | selected | Mine · width | 78.5 | 59.8 | shots/selected-light-pair.png | drift | T-1037 |
-| selected | Mine · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/selected-light-pair.png | drift | T-1037 |
 | selected | All · x | 1214.4 | 900.3 | shots/selected-light-pair.png | drift | T-1037 |
 | ministries | Messages position | Communication · third rail slot | Fourth Main link | shots/ministries-light-pair.png | drift | T-1038 |
 | ministries | Rail order | Intelligence before Launch | Launch before Intelligence | shots/ministries-light-pair.png | drift | T-1038 |
@@ -2368,7 +2435,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | review | All · y | 506.8 | 508.5 | shots/review-light-pair.png | drift | T-1037 |
 | review | All · width | 65.2 | 65.1 | shots/review-light-pair.png | drift | T-1037 |
 | review | All · height | 34 | 30 | shots/review-light-pair.png | drift | T-1037 |
-| review | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/review-light-pair.png | drift | T-1037 |
 | review | All · ink | rgb(77, 83, 97) | rgb(24, 29, 25) | shots/review-light-pair.png | drift | T-1037 |
 | review | All · size | 14px | 13px | shots/review-light-pair.png | drift | T-1037 |
 | review | All · line height | 20.3px | 18.5714px | shots/review-light-pair.png | drift | T-1037 |
@@ -2631,7 +2697,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | vision-detail | All · y | 630.3 | 604 | shots/vision-detail-light-pair.png | drift | T-1037 |
 | vision-detail | All · width | 65.2 | 65.1 | shots/vision-detail-light-pair.png | drift | T-1037 |
 | vision-detail | All · height | 34 | 30 | shots/vision-detail-light-pair.png | drift | T-1037 |
-| vision-detail | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/vision-detail-light-pair.png | drift | T-1037 |
 | vision-detail | All · size | 14px | 13px | shots/vision-detail-light-pair.png | drift | T-1037 |
 | vision-detail | All · line height | 20.3px | 18.5714px | shots/vision-detail-light-pair.png | drift | T-1037 |
 | vision-detail | All · padding | 0px 14px | 0px 12px | shots/vision-detail-light-pair.png | drift | T-1037 |
@@ -2797,7 +2862,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | review-dup | Duplicates · y | 506.8 | 508.5 | shots/review-dup-light-pair.png | drift | T-1037 |
 | review-dup | Duplicates · width | 110.6 | 115 | shots/review-dup-light-pair.png | drift | T-1037 |
 | review-dup | Duplicates · height | 34 | 30 | shots/review-dup-light-pair.png | drift | T-1037 |
-| review-dup | Duplicates · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/review-dup-light-pair.png | drift | T-1037 |
 | review-dup | Duplicates · size | 14px | 13px | shots/review-dup-light-pair.png | drift | T-1037 |
 | review-dup | Duplicates · line height | 20.3px | 18.5714px | shots/review-dup-light-pair.png | drift | T-1037 |
 | review-dup | Duplicates · padding | 0px 14px | 0px 12px | shots/review-dup-light-pair.png | drift | T-1037 |
@@ -2863,7 +2927,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-tasks | Mine · x | 1274.7 | 1164.5 | shots/member-tasks-light-pair.png | drift | T-1037 |
 | member-tasks | Mine · y | 230.3 | 215.6 | shots/member-tasks-light-pair.png | drift | T-1037 |
 | member-tasks | Mine · width | 74.1 | 59.8 | shots/member-tasks-light-pair.png | drift | T-1037 |
-| member-tasks | Mine · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-tasks-light-pair.png | drift | T-1037 |
 | member-tasks | All · x | 1350.9 | 1226.3 | shots/member-tasks-light-pair.png | drift | T-1037 |
 | member-tasks | All · y | 230.3 | 215.6 | shots/member-tasks-light-pair.png | drift | T-1037 |
 | member-person | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-person-light-pair.png | drift | T-1038 |
@@ -3013,7 +3076,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-meetings | Places icon · y | 237.3 | 223.6 | shots/member-meetings-light-pair.png | drift | T-1037 |
 | member-meetings | All meetings · y | 536.6 | 465.8 | shots/member-meetings-light-pair.png | drift | T-1040 |
 | member-meetings | All meetings · width | 730.5 | 461.1 | shots/member-meetings-light-pair.png | drift | T-1040 |
-| member-meetings | All types · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-meetings-light-pair.png | drift | T-1037 |
 | member-meetings | Meeting · y | 598.6 | 525.8 | shots/member-meetings-light-pair.png | drift | T-1040 |
 | member-meetings | Meeting · width | 321.8 | 269.2 | shots/member-meetings-light-pair.png | drift | T-1040 |
 | member-meetings | Meeting · height | 31.8 | 31.6 | shots/member-meetings-light-pair.png | drift | T-1040 |
@@ -3285,7 +3347,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | notices-member | Preferences icon · y | 237.3 | 223.6 | shots/notices-member-light-pair.png | drift | T-1040 |
 | notices-member | Mark all read icon · y | 237.3 | 223.6 | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | All · y | 319.3 | 312.6 | shots/notices-member-light-pair.png | drift | T-1037 |
-| notices-member | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | Unread · y | 319.3 | 312.6 | shots/notices-member-light-pair.png | drift | T-1037 |
 | notices-member | Unread · width | 89.8 | 101.2 | shots/notices-member-light-pair.png | drift | T-1037 |
 | member-team | Rail order | Intelligence before Launch | Launch without Intelligence | shots/member-team-light-pair.png | drift | T-1038 |
@@ -3445,7 +3506,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-meeting | All · y | 706.3 | 638.6 | shots/member-meeting-light-pair.png | drift | T-1037 |
 | member-meeting | All · width | 65.2 | 65.1 | shots/member-meeting-light-pair.png | drift | T-1037 |
 | member-meeting | All · height | 34 | 30 | shots/member-meeting-light-pair.png | drift | T-1037 |
-| member-meeting | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-meeting-light-pair.png | drift | T-1037 |
 | member-meeting | All · size | 14px | 13px | shots/member-meeting-light-pair.png | drift | T-1037 |
 | member-meeting | All · line height | 20.3px | 18.5714px | shots/member-meeting-light-pair.png | drift | T-1037 |
 | member-meeting | All · padding | 0px 14px | 0px 12px | shots/member-meeting-light-pair.png | drift | T-1037 |
@@ -3672,7 +3732,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-notifications | Preferences icon · y | 237.3 | 223.6 | shots/member-notifications-light-pair.png | drift | T-1040 |
 | member-notifications | Mark all read icon · y | 237.3 | 223.6 | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | All · y | 319.3 | 312.6 | shots/member-notifications-light-pair.png | drift | T-1037 |
-| member-notifications | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | Unread · y | 319.3 | 312.6 | shots/member-notifications-light-pair.png | drift | T-1037 |
 | member-notifications | Unread · width | 89.8 | 101.2 | shots/member-notifications-light-pair.png | drift | T-1037 |
 | invite | Rail order | Intelligence before Launch | Launch without Intelligence | shots/invite-light-pair.png | drift | T-1038 |
@@ -3729,7 +3788,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | invite | Mine · x | 1274.7 | 1164.5 | shots/invite-light-pair.png | drift | T-1037 |
 | invite | Mine · y | 230.3 | 215.6 | shots/invite-light-pair.png | drift | T-1037 |
 | invite | Mine · width | 74.1 | 59.8 | shots/invite-light-pair.png | drift | T-1037 |
-| invite | Mine · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/invite-light-pair.png | drift | T-1037 |
 | invite | All · x | 1350.9 | 1226.3 | shots/invite-light-pair.png | drift | T-1037 |
 | invite | All · y | 230.3 | 215.6 | shots/invite-light-pair.png | drift | T-1037 |
 | home-recursive | Messages position | Communication · third rail slot | Fourth Main link | shots/home-recursive-light-pair.png | drift | T-1038 |
@@ -3791,7 +3849,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | more-people | All people | Large total at top left | Only pager shows total | shots/more-people-light-pair.png | wiring-only | T-1040 · `peopleReader.listPeople` total |
 | more-people | Monthly additions | Green change chip | Missing | shots/more-people-light-pair.png | wiring-only | T-1040 · `plantPerson` `createdAt` in `listPeople` pages |
 | more-people | Core group | Green headline count | Only in pipeline or filtered list | shots/more-people-light-pair.png | wiring-only | T-1040 · `listPeople` stages=core_group total |
-| more-people | Benchmark | Progress against 50 | No benchmark here | shots/more-people-light-pair.png | wiring-only | T-1040 · `committedAdults.target` (ADULT_TARGET) and committed adult facts |
+| more-people | Core group benchmark | Change of 9 beside a target of 50 | No corresponding stage benchmark | shots/more-people-light-pair.png | not built yet | Deferred · No target for the core_group stage population |
 | more-people | Following up | Stage total | Only in board | shots/more-people-light-pair.png | wiring-only | T-1040 · `getPipelineData` groups[].total |
 | more-people | Overdue count | Red submetric | Only individual warnings | shots/more-people-light-pair.png | wiring-only | T-1040 · `pipelineCard.activeParentDuties` warning |
 | more-people | No contact | 14-day count | No total | shots/more-people-light-pair.png | wiring-only | T-1040 · `plantFacts.contact` people[].`lastContactedAt` and `recentDays` |
@@ -3801,6 +3859,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | more-people | Directory surface | Second row under summary | First card below title | shots/more-people-light-pair.png | drift | T-1037 |
 | more-people | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/more-people-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | more-people | Additional filters | Single plus Filter | Individual controls | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Stage Any filter · y | 555 | 247.3 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Stage filter icon · y | 567 | 259.3 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Stage filter value · y | 564.9 | 257.2 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Source Any filter · x | 758.9 | 601.4 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Source Any filter · y | 555 | 247.3 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Source filter value · x | 827.1 | 669.6 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Source filter value · y | 564.9 | 257.2 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Filter row · y | 553 | 245.3 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Filter row · height | 44 | 98 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Directory search icon · y | 566 | 258.3 | shots/more-people-light-pair.png | drift | T-1037 |
+| more-people | View switch container · x | 1128.5 | 135 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | View switch container · y | 554 | 301.3 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | View switch container · width | 185.5 | 276.6 | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | List glyph | Three outlined rows | Bulleted list | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Pipeline glyph | Four-square grid | Kanban board | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Cards glyph | No Cards option | Four-square grid | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | More filters icon | 16 × 16 plus at [890, 567] | Absent | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Adult or child · Any placement | No dedicated chip | 149.2 × 40 at (720.5, 247.3) | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Commitment · Any placement | No dedicated chip | 148.7 × 40 at (881.7, 247.3) | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Retired · Hidden placement | No dedicated chip | 129.7 × 40 at (1042.3, 247.3) | shots/more-people-light-pair.png | drift | T-1038 |
+| more-people | Stage Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1038 |
+| more-people | Stage filter icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1038 |
+| more-people | Source Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/more-people-dark-pair.png | drift | T-1038 |
 | more-people | Age filter | No dedicated button | Adult or child visible | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Commitment filter | No dedicated button | Visible to manager | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | View switch | Two choices | Cards between List and Pipeline | shots/more-people-light-pair.png | drift | T-1038 |
@@ -3879,7 +3960,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | more-people | Account · width | 194.8 | 170 | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Account avatar · x | 1216.2 | 1241 | shots/more-people-light-pair.png | drift | T-1038 |
 | more-people | Page title · width | 332.9 | 819.8 | shots/more-people-light-pair.png | drift | T-1038 |
-| more-people | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/more-people-light-pair.png | drift | T-1037 |
 | more-people | List icon · x | 1146.5 | 153 | shots/more-people-light-pair.png | drift | T-1037 |
 | more-people | List icon · y | 567 | 314.3 | shots/more-people-light-pair.png | drift | T-1037 |
 | more-people | Pipeline icon · x | 1222.1 | 319.7 | shots/more-people-light-pair.png | drift | T-1037 |
@@ -3895,7 +3975,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | page-two | All people | Large total at top left | Only pager shows total | shots/page-two-light-pair.png | wiring-only | T-1040 · `peopleReader.listPeople` total |
 | page-two | Monthly additions | Green change chip | Missing | shots/page-two-light-pair.png | wiring-only | T-1040 · `plantPerson` `createdAt` in `listPeople` pages |
 | page-two | Core group | Green headline count | Only in pipeline or filtered list | shots/page-two-light-pair.png | wiring-only | T-1040 · `listPeople` stages=core_group total |
-| page-two | Benchmark | Progress against 50 | No benchmark here | shots/page-two-light-pair.png | wiring-only | T-1040 · `committedAdults.target` (ADULT_TARGET) and committed adult facts |
+| page-two | Core group benchmark | Change of 9 beside a target of 50 | No corresponding stage benchmark | shots/page-two-light-pair.png | not built yet | Deferred · No target for the core_group stage population |
 | page-two | Following up | Stage total | Only in board | shots/page-two-light-pair.png | wiring-only | T-1040 · `getPipelineData` groups[].total |
 | page-two | Overdue count | Red submetric | Only individual warnings | shots/page-two-light-pair.png | wiring-only | T-1040 · `pipelineCard.activeParentDuties` warning |
 | page-two | No contact | 14-day count | No total | shots/page-two-light-pair.png | wiring-only | T-1040 · `plantFacts.contact` people[].`lastContactedAt` and `recentDays` |
@@ -3905,6 +3985,29 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | page-two | Directory surface | Second row under summary | First card below title | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | Tag filter | Tag shown in filter strip | No chooser to apply one at rest | shots/page-two-light-pair.png | wiring-only | T-1040 · `personFields.listTags` and `listPeopleRequest.tags` |
 | page-two | Additional filters | Single plus Filter | Individual controls | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Stage Any filter · y | 555 | 247.3 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Stage filter icon · y | 567 | 259.3 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Stage filter value · y | 564.9 | 257.2 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Source Any filter · x | 758.9 | 601.4 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Source Any filter · y | 555 | 247.3 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Source filter value · x | 827.1 | 669.6 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Source filter value · y | 564.9 | 257.2 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Filter row · y | 553 | 245.3 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Filter row · height | 44 | 98 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Directory search icon · y | 566 | 258.3 | shots/page-two-light-pair.png | drift | T-1037 |
+| page-two | View switch container · x | 1128.5 | 135 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | View switch container · y | 554 | 301.3 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | View switch container · width | 185.5 | 276.6 | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | List glyph | Three outlined rows | Bulleted list | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Pipeline glyph | Four-square grid | Kanban board | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Cards glyph | No Cards option | Four-square grid | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | More filters icon | 16 × 16 plus at [890, 567] | Absent | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Adult or child · Any placement | No dedicated chip | 149.2 × 40 at (720.5, 247.3) | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Commitment · Any placement | No dedicated chip | 148.7 × 40 at (881.7, 247.3) | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Retired · Hidden placement | No dedicated chip | 129.7 × 40 at (1042.3, 247.3) | shots/page-two-light-pair.png | drift | T-1038 |
+| page-two | Stage Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1038 |
+| page-two | Stage filter icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1038 |
+| page-two | Source Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/page-two-dark-pair.png | drift | T-1038 |
 | page-two | Age filter | No dedicated button | Adult or child visible | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Commitment filter | No dedicated button | Visible to manager | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | View switch | Two choices | Cards between List and Pipeline | shots/page-two-light-pair.png | drift | T-1038 |
@@ -3983,7 +4086,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | page-two | Account · width | 194.8 | 170 | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Account avatar · x | 1216.2 | 1241 | shots/page-two-light-pair.png | drift | T-1038 |
 | page-two | Page title · width | 332.9 | 819.8 | shots/page-two-light-pair.png | drift | T-1038 |
-| page-two | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | List icon · x | 1146.5 | 153 | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | List icon · y | 567 | 314.3 | shots/page-two-light-pair.png | drift | T-1037 |
 | page-two | Pipeline icon · x | 1222.1 | 319.7 | shots/page-two-light-pair.png | drift | T-1037 |
@@ -4169,7 +4271,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | feed-full | Feed surface · gap | normal | 8px | shots/feed-full-light-pair.png | drift | T-1040 |
 | feed-full | Page title · width | 448.7 | 960.3 | shots/feed-full-light-pair.png | drift | T-1038 |
 | feed-full | All · y | 243.3 | 250.3 | shots/feed-full-light-pair.png | drift | T-1037 |
-| feed-full | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/feed-full-light-pair.png | drift | T-1037 |
 | feed-full | Unread · y | 243.3 | 250.3 | shots/feed-full-light-pair.png | drift | T-1037 |
 | feed-full | Unread · width | 89.8 | 101.2 | shots/feed-full-light-pair.png | drift | T-1037 |
 | feed-full | Today · y | 287.3 | 307.3 | shots/feed-full-light-pair.png | drift | T-1040 |
@@ -4694,7 +4795,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | member-feed-full | Mark all read · y | 224.3 | 210.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
 | member-feed-full | Mark all read icon · y | 237.3 | 223.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
 | member-feed-full | All · y | 319.3 | 312.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
-| member-feed-full | All · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/member-feed-full-light-pair.png | drift | T-1037 |
 | member-feed-full | Unread · y | 319.3 | 312.6 | shots/member-feed-full-light-pair.png | drift | T-1037 |
 | member-feed-full | Unread · width | 89.8 | 101.2 | shots/member-feed-full-light-pair.png | drift | T-1037 |
 | member-feed-full | Today · y | 363.3 | 369.6 | shots/member-feed-full-light-pair.png | drift | T-1040 |
@@ -5317,7 +5417,7 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tagged | All people | Large total at top left | Only pager shows total | shots/tagged-light-pair.png | wiring-only | T-1040 · `peopleReader.listPeople` total |
 | tagged | Monthly additions | Green change chip | Missing | shots/tagged-light-pair.png | wiring-only | T-1040 · `plantPerson` `createdAt` in `listPeople` pages |
 | tagged | Core group | Green headline count | Only in pipeline or filtered list | shots/tagged-light-pair.png | wiring-only | T-1040 · `listPeople` stages=core_group total |
-| tagged | Benchmark | Progress against 50 | No benchmark here | shots/tagged-light-pair.png | wiring-only | T-1040 · `committedAdults.target` (ADULT_TARGET) and committed adult facts |
+| tagged | Core group benchmark | Change of 9 beside a target of 50 | No corresponding stage benchmark | shots/tagged-light-pair.png | not built yet | Deferred · No target for the core_group stage population |
 | tagged | Following up | Stage total | Only in board | shots/tagged-light-pair.png | wiring-only | T-1040 · `getPipelineData` groups[].total |
 | tagged | Overdue count | Red submetric | Only individual warnings | shots/tagged-light-pair.png | wiring-only | T-1040 · `pipelineCard.activeParentDuties` warning |
 | tagged | No contact | 14-day count | No total | shots/tagged-light-pair.png | wiring-only | T-1040 · `plantFacts.contact` people[].`lastContactedAt` and `recentDays` |
@@ -5326,6 +5426,35 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tagged | Ready to talk | Green recommendation with avatars and Plan interviews | No equivalent | shots/tagged-light-pair.png | not built yet | Deferred · No matching three-visit interview recommendation or batch planner in People |
 | tagged | Directory surface | Second row under summary | First card below title | shots/tagged-light-pair.png | drift | T-1037 |
 | tagged | Additional filters | Single plus Filter | Individual controls | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Stage Any filter · y | 555 | 247.3 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Stage filter icon · y | 567 | 259.3 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Stage filter value · y | 564.9 | 257.2 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Source Any filter · x | 758.9 | 601.4 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Source Any filter · y | 555 | 247.3 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Source filter value · x | 827.1 | 669.6 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Source filter value · y | 564.9 | 257.2 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Filter row · y | 553 | 245.3 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Filter row · height | 44 | 98 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Directory search icon · y | 566 | 258.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | View switch container · x | 1128.5 | 135 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | View switch container · y | 554 | 301.3 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | View switch container · width | 185.5 | 276.6 | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | List glyph | Three outlined rows | Bulleted list | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Pipeline glyph | Four-square grid | Kanban board | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Cards glyph | No Cards option | Four-square grid | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | More filters icon | 16 × 16 plus at [890, 567] | Absent | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Adult or child · Any placement | No dedicated chip | 149.2 × 40 at (720.5, 247.3) | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Commitment · Any placement | No dedicated chip | 148.7 × 40 at (881.7, 247.3) | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Retired · Hidden placement | No dedicated chip | 129.7 × 40 at (1042.3, 247.3) | shots/tagged-light-pair.png | drift | T-1038 |
+| tagged | Search surface · y | 553 | 245.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Search input · y | 563.9 | 245.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Search input · height | 22.3 | 44 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Search input · padding | 1px 2px | 0px | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Directory card · y | 526 | 218.3 | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Directory card · gap | normal | 24px | shots/tagged-light-pair.png | drift | T-1037 |
+| tagged | Stage Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Stage filter icon · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/tagged-dark-pair.png | drift | T-1038 |
+| tagged | Source Any filter · ink | rgb(236, 238, 242) | rgb(238, 240, 244) | shots/tagged-dark-pair.png | drift | T-1038 |
 | tagged | Age filter | No dedicated button | Adult or child visible | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Commitment filter | No dedicated button | Visible to manager | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | View switch | Two choices | Cards between List and Pipeline | shots/tagged-light-pair.png | drift | T-1038 |
@@ -5377,7 +5506,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tagged | Tag chip · x | 601.4 | 1184 | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Tag chip · y | 555 | 247.3 | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Tag chip · width | 145.5 | 149.7 | shots/tagged-light-pair.png | drift | T-1038 |
-| tagged | Tag chip · shadow | rgba(255, 165, 82, 0.35) 0px 0px 0px 1px inset | color(srgb 1 0.647059 0.321569 / 0.35) 0px 0px 0px 1px inset | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Tag chip · padding | 0px 14px | 0px 6px 0px 14px | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Tag chip icon · x | 718.9 | 1302.7 | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | Tag chip icon · y | 568 | 259.3 | shots/tagged-light-pair.png | drift | T-1038 |
@@ -5390,7 +5518,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | tagged | Page title · width | 332.9 | 819.8 | shots/tagged-light-pair.png | drift | T-1038 |
 | tagged | List · x | 1132.5 | 139 | shots/tagged-light-pair.png | drift | T-1037 |
 | tagged | List · y | 558 | 305.3 | shots/tagged-light-pair.png | drift | T-1037 |
-| tagged | List · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/tagged-light-pair.png | drift | T-1037 |
 | tagged | List icon · x | 1146.5 | 153 | shots/tagged-light-pair.png | drift | T-1037 |
 | tagged | List icon · y | 567 | 314.3 | shots/tagged-light-pair.png | drift | T-1037 |
 | tagged | Pipeline · x | 1208.1 | 305.7 | shots/tagged-light-pair.png | drift | T-1037 |
@@ -5487,7 +5614,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | csv-check | Duplicate 1 Skip · y | 623.3 | 704.7 | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 1 Skip · width | 56 | 50 | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 1 Skip · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
-| csv-check | Duplicate 1 Skip · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 1 Skip · ink | rgb(77, 83, 97) | rgb(24, 29, 25) | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 1 Skip · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 1 Skip · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
@@ -5529,7 +5655,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | csv-check | Duplicate 2 Skip · y | 694.3 | 772.5 | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 2 Skip · width | 56 | 50 | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 2 Skip · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
-| csv-check | Duplicate 2 Skip · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 2 Skip · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 2 Skip · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 2 Skip · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1040 |
@@ -5570,7 +5695,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | csv-check | Duplicate 3 Skip · y | 765.3 | 840.4 | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 3 Skip · width | 56 | 50 | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 3 Skip · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1040 |
-| csv-check | Duplicate 3 Skip · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 3 Skip · ink | rgb(77, 83, 97) | rgb(24, 29, 25) | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 3 Skip · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1040 |
 | csv-check | Duplicate 3 Skip · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1040 |
@@ -5584,7 +5708,6 @@ Measurements are CSS pixels unless shown otherwise. Shared differences appear un
 | csv-check | Duplicates · y | 506.8 | 508.5 | shots/csv-check-light-pair.png | drift | T-1037 |
 | csv-check | Duplicates · width | 110.6 | 115.3 | shots/csv-check-light-pair.png | drift | T-1037 |
 | csv-check | Duplicates · height | 34 | 30 | shots/csv-check-light-pair.png | drift | T-1037 |
-| csv-check | Duplicates · shadow | none | rgba(0, 0, 0, 0) 0px 0px 0px 1px inset | shots/csv-check-light-pair.png | drift | T-1037 |
 | csv-check | Duplicates · size | 14px | 13px | shots/csv-check-light-pair.png | drift | T-1037 |
 | csv-check | Duplicates · line height | 20.3px | 18.5714px | shots/csv-check-light-pair.png | drift | T-1037 |
 | csv-check | Duplicates · padding | 0px 14px | 0px 12px | shots/csv-check-light-pair.png | drift | T-1037 |
