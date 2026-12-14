@@ -28,7 +28,14 @@ import {
 import { downloadPdf, printCopy } from "./fetch.ts";
 import { useOpenSettings, useSettingsLink } from "../settings/opener.tsx";
 import { ARTICLE_FIXED, BELOW_WIDE_ONLY, GRID_FIXED, RAIL_FIXED, RAIL_TOC_PAD } from "./layout.ts";
-import { percentLabel, type ArticleVersion, preferredOrder, type SourceOrder, type SourceRow } from "./model.ts";
+import {
+	percentLabel,
+	readingPercent,
+	type ArticleVersion,
+	preferredOrder,
+	type SourceOrder,
+	type SourceRow,
+} from "./model.ts";
 import { preloadOverlays, useWikiChrome } from "./chrome.tsx";
 import { lost } from "@everyfield/contracts/common";
 
@@ -177,7 +184,7 @@ export function ArticleTools() {
 function ReadingProgress() {
 	const { store } = useSession();
 	const percent = useStore(store, (state) => state.percent);
-	const value = Math.round(Math.min(1, Math.max(0, Number(percent) || 0)) * 100);
+	const value = readingPercent(percent);
 	return (
 		<div className="mt-4">
 			<div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-2">

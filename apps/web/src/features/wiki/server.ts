@@ -241,7 +241,7 @@ export async function loadWiki(
 		const organization = !slug && organizationSeatOf(actor);
 		const [nav, recent, marks, recommended, defaults, own, prompts] = await Promise.all([
 			mount.producer.navigation(mount.db, actor, { source: { kind: "current" } }),
-			editing ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}),
+			editing ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}, slug ? "unfinished" : "all"),
 			slug ? Promise.resolve(null) : mount.producer.bookmarksList(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.recommendForPhase(mount.db, actor, {}),
 			slug && seat.plantId && !editing ? defaultSource(mount, actor) : null,
