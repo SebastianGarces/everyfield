@@ -98,17 +98,27 @@ function CenteredContent({
 	const container = usePortalContainer();
 	const focus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
 	const modal = size === "settings" || size === "sm";
+	const content = (
+		<DialogPrimitive.Content
+			aria-modal="true"
+			className={cn(PANEL, WIDTH[size], modal && MODAL, className)}
+			{...props}
+			{...focus}
+		>
+			<DialogLayoutContext value={modal ? "modal" : "dialog"}>{children}</DialogLayoutContext>
+		</DialogPrimitive.Content>
+	);
+	if (size === "settings") {
+		return (
+			<DialogPrimitive.Portal container={container}>
+				<DialogPrimitive.Overlay className={MODAL_SCRIM}>{content}</DialogPrimitive.Overlay>
+			</DialogPrimitive.Portal>
+		);
+	}
 	return (
 		<DialogPrimitive.Portal container={container}>
 			<DialogPrimitive.Overlay className={modal ? MODAL_SCRIM : SCRIM} />
-			<DialogPrimitive.Content
-				aria-modal="true"
-				className={cn(PANEL, WIDTH[size], modal && MODAL, className)}
-				{...props}
-				{...focus}
-			>
-				<DialogLayoutContext value={modal ? "modal" : "dialog"}>{children}</DialogLayoutContext>
-			</DialogPrimitive.Content>
+			{content}
 		</DialogPrimitive.Portal>
 	);
 }
