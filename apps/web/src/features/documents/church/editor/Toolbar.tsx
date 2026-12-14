@@ -210,6 +210,12 @@ export function EditorToolbar({
 	const fields = s.fields;
 	const noFields = noConditionReason(fields);
 	const styles = church ? TEXT_STYLES : TEXT_STYLES.filter((t) => NATIVE_STYLES.has(t.style));
+	const undoRedo = (
+		<ToolbarGroup>
+			<UndoRedoButton editor={editor} action="undo" />
+			<UndoRedoButton editor={editor} action="redo" />
+		</ToolbarGroup>
+	);
 	return (
 		<Toolbar
 			className={
@@ -222,10 +228,7 @@ export function EditorToolbar({
 		>
 			{church ? (
 				<>
-					<ToolbarGroup>
-						<UndoRedoButton editor={editor} action="undo" />
-						<UndoRedoButton editor={editor} action="redo" />
-					</ToolbarGroup>
+					{undoRedo}
 					<ToolbarSeparator />
 				</>
 			) : null}
@@ -317,18 +320,9 @@ export function EditorToolbar({
 				<ListButton editor={editor} type="orderedList" />
 				<BlockquoteButton editor={editor} />
 			</ToolbarGroup>
-			{!church ? (
-				<>
-					<ToolbarSeparator />
-					<ToolbarGroup>
-						<UndoRedoButton editor={editor} action="undo" />
-						<UndoRedoButton editor={editor} action="redo" />
-					</ToolbarGroup>
-				</>
-			) : null}
+			<ToolbarSeparator />
 			{church ? (
 				<>
-					<ToolbarSeparator />
 					<ToolbarGroup>
 						<Action
 							editor={editor}
@@ -353,9 +347,11 @@ export function EditorToolbar({
 							run={() => insertBlock(editor, "pageBreak")}
 						/>
 					</ToolbarGroup>
+					<ToolbarSeparator />
 				</>
-			) : null}
-			{church ? <ToolbarSeparator /> : null}
+			) : (
+				undoRedo
+			)}
 			<ToolbarGroup>
 				{church ? (
 					<DropdownMenu>

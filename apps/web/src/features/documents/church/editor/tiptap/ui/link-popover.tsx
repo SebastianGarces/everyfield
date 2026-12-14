@@ -64,6 +64,12 @@ const LinkMain: React.FC<LinkMainProps> = ({
 	openLink,
 	isActive,
 }) => {
+	const disabled = !url && !isActive;
+	const openButton = (
+		<Button type="button" onClick={openLink} title="Open in new window" disabled={disabled}>
+			<ExternalLinkIcon className={BUTTON_ICON} />
+		</Button>
+	);
 	const handleKeyDown = (event: React.KeyboardEvent) => {
 		if (event.key === "Enter") {
 			event.preventDefault();
@@ -99,14 +105,12 @@ const LinkMain: React.FC<LinkMainProps> = ({
 
 				{labelled ? (
 					<>
-						<Button type="button" onClick={openLink} title="Open in new window" disabled={!url && !isActive}>
-							<ExternalLinkIcon className={BUTTON_ICON} />
-						</Button>
+						{openButton}
 						<div className="flex flex-1 justify-end gap-2">
-							<ActionButton variant="ghost" size="sm" onClick={removeLink} disabled={!url && !isActive}>
+							<ActionButton variant="ghost" size="sm" onClick={removeLink} disabled={disabled}>
 								Remove link
 							</ActionButton>
-							<ActionButton variant="primary" size="sm" onClick={setLink} disabled={!url && !isActive}>
+							<ActionButton variant="primary" size="sm" onClick={setLink} disabled={disabled}>
 								Apply link
 							</ActionButton>
 						</div>
@@ -114,16 +118,14 @@ const LinkMain: React.FC<LinkMainProps> = ({
 				) : (
 					<>
 						<ButtonGroup orientation="horizontal">
-							<Button type="button" onClick={setLink} title="Apply link" disabled={!url && !isActive}>
+							<Button type="button" onClick={setLink} title="Apply link" disabled={disabled}>
 								<CornerDownLeftIcon className={BUTTON_ICON} />
 							</Button>
 						</ButtonGroup>
 						<Separator />
 						<ButtonGroup orientation="horizontal">
-							<Button type="button" onClick={openLink} title="Open in new window" disabled={!url && !isActive}>
-								<ExternalLinkIcon className={BUTTON_ICON} />
-							</Button>
-							<Button type="button" onClick={removeLink} title="Remove link" disabled={!url && !isActive}>
+							{openButton}
+							<Button type="button" onClick={removeLink} title="Remove link" disabled={disabled}>
 								<TrashIcon className={BUTTON_ICON} />
 							</Button>
 						</ButtonGroup>
