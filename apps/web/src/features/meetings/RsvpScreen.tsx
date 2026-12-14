@@ -206,7 +206,7 @@ function Receipt({
 			<LogoMark className="size-[30px] text-green-600" />
 			<div className="mt-[22px] mb-1.5 text-center">
 				<span className="mx-auto grid size-[52px] place-items-center rounded-full bg-green-500 text-ink-fixed">
-					<Icon icon={Tick02Icon} size={26} />
+					<Icon icon={Tick02Icon} size={24} />
 				</span>
 				<h1 className="mt-2.5 font-display text-[24px] tracking-[-0.02em]">
 					{confirmed ? "See you there" : "Thanks for letting us know"}
