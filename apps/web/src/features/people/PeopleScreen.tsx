@@ -100,8 +100,6 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 	const [chosen, setChosen] = useOptimistic(view);
 	const current = shownOf(views);
 	const shown = current ?? loaded;
-	const moves = usePipelineMoves(shown.data, store.getState().actions.invalidateRows);
-	const { summary } = moves;
 	const query: PeopleQuery = current ? { ...current.query, view } : loaded.query;
 
 	const go = (next: PeopleQuery, replace = false) =>
@@ -122,6 +120,12 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 			if (currentAddress() === from && store.getState().wanted === next) go(target, true);
 		});
 	};
+	const moves = usePipelineMoves(shown.data, () => {
+		const paginated = shown.data.kind === "pipeline" && shown.data.pipeline.groups.some((group) => group.next != null);
+		store.getState().actions.invalidateAfterMove(loaded, paginated);
+		if (paginated) switchView("pipeline");
+	});
+	const { summary } = moves;
 
 	return (
 		<>

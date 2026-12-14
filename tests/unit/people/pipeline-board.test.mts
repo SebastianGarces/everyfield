@@ -119,13 +119,13 @@ function pipelineProps(data: ReturnType<typeof board>, filter = "") {
 	return { loaded: { query, data }, canWrite: false };
 }
 
-async function submitMove(page: Awaited<ReturnType<typeof mount>>, index: number) {
+async function submitMove(page: Awaited<ReturnType<typeof mount>>, index: number, target = -1) {
 	const card = page.all().filter((n) => propsOf(n).onDragStart)[index]!;
 	await page.run(() => propsOf(card).onDragStart!({ dataTransfer: { setData() {} } }));
 	const column = page
 		.all()
 		.filter((n) => propsOf(n).onDrop)
-		.at(-1)!;
+		.at(target)!;
 	await page.run(() => propsOf(column).onDrop!({ preventDefault() {} }));
 	await page.click("Submit");
 }
@@ -282,5 +282,59 @@ test("BUG-51d3a4a BUG-29ae7af: view switches preserve saved stages, order and re
 	await page.click("Pipeline");
 	assert.match(core(), /Ana.*Ben/);
 	assert.deepEqual(revisions(), ["1", "1", "2", "1", "3"]);
+	await page.unmount();
+});
+
+test("BUG-769c817: moving a later prospect survives List, Show more exhaustion and reload exactly once", async () => {
+	const names = Array.from({ length: 24 }, (_, i) => "Person " + i);
+	const data = board("1", names);
+	for (const group of data.pipeline.groups.slice(1)) {
+		group.cards = [];
+		group.total = 0;
+		data.summary.stages[group.column] = 0;
+	}
+	Object.assign(data.pipeline.groups[0]!, { next: 2, total: 26 });
+	data.summary.stages.prospect = 26;
+	const [dana, last] = board("1", ["Dana Barnes", "Lee"]).pipeline.groups[0]!.cards;
+	more = { cards: [dana, last], details: [], next: null };
+	const saved = structuredClone(data);
+	saved.pipeline.groups[0]!.total = saved.summary.stages.prospect = 25;
+	saved.pipeline.groups[1]!.total = saved.summary.stages.attendee = 1;
+	saved.pipeline.groups[1]!.cards.push({ ...dana!, person: { ...dana!.person, stage: "attendee" } });
+	savedColumns = undefined;
+	view = (search) => ({
+		query: parseQuery(new URLSearchParams(search)),
+		data: search.includes("pipeline")
+			? saved
+			: {
+					kind: "list",
+					summary: saved.summary,
+					page: { items: [], photos: [], total: 26, next: null },
+					details: [],
+				},
+	});
+	const props = (source: typeof data) => ({ ...pipelineProps(source), canWrite: true });
+	let page = await mount(PeopleScreen, props(data));
+	await page.click("Show more");
+	await submitMove(page, 24, 1);
+	more = { cards: [last], details: [], next: null };
+	await page.click("Save");
+	await page.click("List");
+	await page.click("Pipeline");
+	const check = async () => {
+		assert.match(page.byTag("UL")[0]!.textContent, /Prospect25.*Attendee1/);
+		assert.equal(page.byTag("H3")[0]!.textContent, "Prospect25 people");
+		assert.equal(page.byTag("H3")[1]!.textContent, "Attendee1 person");
+		await page.click("Show more");
+		assert.doesNotMatch(page.text(), /Show more/);
+		assert.deepEqual(
+			page.byTag("ARTICLE").map((n) => n.getAttribute("aria-label")),
+			[...names, "Lee", "Dana Barnes"],
+		);
+	};
+	await check();
+	await page.unmount();
+	page = await mount(PeopleScreen, props(structuredClone(saved)));
+	await check();
 	await page.unmount();
 });
