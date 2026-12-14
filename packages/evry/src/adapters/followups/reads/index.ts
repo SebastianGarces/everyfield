@@ -117,9 +117,7 @@ export const followUpCoverage: ReadAdapter<z.infer<typeof coverageInput>> = {
 				tx,
 				actor.authority,
 				followUpCoverageRequest.parse(
-					actor.guestCoverage
-						? { guestGaps: true, page: input.page, limit: input.limit ?? 50 }
-						: { ...input, limit: input.limit ?? 50 },
+					actor.guestCoverage ? { guestGaps: true, page: input.page, limit: input.limit } : input,
 				),
 			),
 		);
