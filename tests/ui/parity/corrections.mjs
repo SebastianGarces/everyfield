@@ -134,7 +134,6 @@ async function listed(s, filter, name) {
 
 async function committedAdults(s) {
 	await s.go("/intelligence");
-	// The "What changed" table puts the previous count before Now.
 	const evidence = s.main().locator('[data-criterion="committed_adults"] [data-citation="committedAdults.atLeast"]');
 	const firstAssessment = s.main().getByRole("link", { name: /^Record commitments as people join/ });
 	const metric = evidence.or(firstAssessment);
