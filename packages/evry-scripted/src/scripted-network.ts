@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { afterUser } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, dayText } from "@everyfield/contracts/common";
 import { captured, INTELLIGENCE_RULES, MEMBER_INTELLIGENCE, OVERSIGHT_RULES, PIPELINE_RULES } from "@everyfield/evry";
@@ -22,16 +23,13 @@ const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }]
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
 
 function turnOutputs(prompt: LanguageModelV4CallOptions["prompt"]): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
+	return afterUser(prompt).flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) =>
+					p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
+				)
+			: [],
+	);
 }
 
 type Turn = {

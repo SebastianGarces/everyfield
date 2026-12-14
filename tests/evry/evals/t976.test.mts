@@ -24,10 +24,15 @@ test("INV-followups: the Owner reviews one balanced split of unassigned guests o
 	assert.equal(ambiguous.proposals.length, 0);
 	assert.match(ambiguous.answer, /full names/i);
 	const fullNames = splitPrompt.replace("Carlos and Ana", "Carlos Mendez and Ana Rivera");
+	const names = "Carlos Mendez and Ana Rivera";
+	assert.equal((await ask(owner, names)).proposals.length, 0);
+	const clarified = await ask(owner, names, ambiguous.conversationId);
+	assert.equal(clarified.proposals.length, 1);
 	const { proposals } = await ask(owner, fullNames);
 	assert.equal(proposals.length, 1);
 	const [split] = proposals;
 	assert.ok(split);
+	assert.deepEqual(clarified.proposals[0]?.review.changes, split.review.changes);
 	const pairs = split.review.changes.map((c) => [c.field, c.after]);
 	assert.deepEqual(pairs.map(([guest]) => guest).sort(), [...NEW_GUESTS].sort());
 	for (const name of ["Ana Rivera", "Carlos Mendez"]) assert.equal(pairs.filter(([, who]) => who === name).length, 3);
@@ -124,6 +129,9 @@ test("BUG-21b39fcd8: giving all six to one owner keeps the verified guests and r
 		assert.match(turn.answer, /give all 6/i);
 		return turn.conversationId;
 	};
+	const conflict = await ask(owner, "give all 5 to Carlos Mendez", await start());
+	assert.equal(conflict.proposals.length, 0);
+	assert.match(conflict.answer, /which guests/i);
 	const wrong = await ask(owner, "give all 6 to Carlos Gomez", await start());
 	for (const reply of ["give all 6 to Carlos Mendez", "give them all to Carlos"]) {
 		const right = await ask(owner, reply, await start());

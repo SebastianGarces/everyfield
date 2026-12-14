@@ -4,6 +4,7 @@
 		"IntelligenceTabs.tsx": "the intelligence tabs the phases journey page embeds",
 		"ReadinessSection.tsx": "the readiness attestations section the phases journey page embeds",
 		"assessment-model.ts": "assessment labels and texts that oversight and the overview show",
-		"path.ts": "evryOff, which the shell reads to hide Evry on the private check-in"
+		"path.ts": "evryOff, which the shell reads to hide Evry on the private check-in",
+		"reminder.ts": "Overview can read the signed-in manager’s reminder status without receiving private answers"
 	}
 }

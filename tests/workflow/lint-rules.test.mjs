@@ -4397,3 +4397,21 @@ export function useOther() {
 		].sort(),
 	);
 });
+
+test("INV-scripted-turn: only the turn module identifies user messages, handlers can still read history", () => {
+	const source = 'const start = prompt.findLastIndex((m) => m.role === "user");';
+	const handler = "packages/evry-scripted/src/handlers/people.ts";
+	assert.deepEqual(
+		lint({
+			"packages/evry-scripted/src/scripted-turn.ts": source,
+			"packages/evry/src/runtime/other.ts": source,
+			[handler]: [
+				source,
+				'for (const m of prompt) if ("user" === m.role) break;',
+				'const answer = history.findLast((m) => m.role === "assistant");',
+				"const prior = userMessages(prompt).at(-2);",
+			].join("\n"),
+		}).filter((hit) => hit.endsWith(" scripted-turn")),
+		[`${handler}:1 scripted-turn`, `${handler}:2 scripted-turn`],
+	);
+});

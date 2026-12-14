@@ -86,7 +86,7 @@ test("past the first week the noted invite item shows in Next steps even when it
 			frame: frame({ firstWeek: false, prompts: [], notSentInvitations: 1 }),
 		}),
 	);
-	assert.match(text(alone), /^Next steps 1 Invite your team Your invitation was not sent/);
+	assert.match(text(alone), /0 of 1 done\. Next steps 1 Invite your team Your invitation was not sent/);
 	assert.doesNotMatch(alone, /Dismiss/);
 });
 
