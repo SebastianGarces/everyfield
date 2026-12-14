@@ -53,8 +53,18 @@ test("a Discovery planter has a home, the Wiki and Documents, and sees the churc
 });
 
 test("Messages shows in the church nav for an Owner and an Admin, and not for a Member", () => {
-	assert.ok(labels({ context: "plant", role: "owner" }).links.includes("Messages"));
-	assert.ok(labels({ context: "plant", role: "admin" }).links.includes("Messages"));
+	for (const role of ["owner", "admin"] as const) {
+		const { main, pages } = shellNav({ context: "plant", role });
+		assert.deepEqual(
+			main.map((link) => link.label),
+			["Overview", "People", "Meetings", "Tasks", "Ministries", "Wiki"],
+		);
+		assert.deepEqual(
+			pages.map((link) => link.href),
+			["/intelligence", "/launch", "/communication", "/documents"],
+		);
+		assert.equal(pages[2]?.label, "Messages");
+	}
 	assert.deepEqual(labels({ context: "plant", role: "member" }), {
 		links: ["Overview", "People", "Meetings", "Tasks", "Ministries", "Wiki", "Launch", "Documents"],
 		guide: true,

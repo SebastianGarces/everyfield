@@ -9,18 +9,23 @@ import {
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
 import { MenuItem, MenuLabel, MenuSeparator, toast } from "@everyfield/ui/controls";
+import { Avatar } from "@everyfield/ui/display";
 import { leavePage } from "../../components/save/leave.ts";
 import { identityApi, loadPage } from "../identity/api";
 import { SECTION_LABEL } from "./model";
 
 export function AccountMenu({
 	name,
+	email,
+	photo,
 	detail,
 	onAccount,
 	checkIn = false,
 	seats = true,
 }: {
 	name: string;
+	email: string | null;
+	photo?: string;
 	detail: string;
 	onAccount: () => void;
 	checkIn?: boolean;
@@ -34,9 +39,13 @@ export function AccountMenu({
 
 	return (
 		<>
-			<div className="px-2.5 pt-2 pb-2.5">
-				<div className="truncate font-semibold text-ink">{name}</div>
-				{detail ? <div className="truncate text-xs text-text-3">{detail}</div> : null}
+			<div className="flex items-center gap-3 px-2.5 pt-2.5 pb-3">
+				<Avatar name={name} src={photo} tone="green" decorative className="text-md" />
+				<div className="min-w-0 [overflow-wrap:anywhere]">
+					<div className="font-semibold text-ink">{name}</div>
+					{email ? <div className="text-xs leading-[1.45] text-text-3">{email}</div> : null}
+					{detail ? <div className="text-xs leading-[1.45] text-text-3">{detail}</div> : null}
+				</div>
 			</div>
 			<MenuSeparator />
 			<MenuLabel>Settings</MenuLabel>

@@ -27,7 +27,7 @@ export function Breadcrumb({ items, className }: { items: Crumb[]; className?: s
 							) : (
 								<span>{item.label}</span>
 							)}
-							{last ? null : <Icon icon={ArrowRight01Icon} size={16} />}
+							{last ? null : <Icon icon={ArrowRight01Icon} size={16} className="size-3.5" />}
 						</li>
 					);
 				})}
