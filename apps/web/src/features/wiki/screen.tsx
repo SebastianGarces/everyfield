@@ -257,20 +257,14 @@ function WikiPage({ data, source, backdrop = false }: ScreenProps & { backdrop?:
 				)
 			}
 			actions={
-				article ? (
-					<>
-						{!data.editing ? <WikiSearchButton /> : null}
-						{data.editing ? (
-							back
-						) : (
-							<>
-								{article.sources.length ? null : editLink}
-								<ArticleTools />
-							</>
-						)}
-					</>
+				article && data.editing ? (
+					back
 				) : (
-					<WikiSearchButton />
+					<>
+						<WikiSearchButton />
+						{article && !article.sources.length ? editLink : null}
+						{article ? <ArticleTools /> : null}
+					</>
 				)
 			}
 		/>

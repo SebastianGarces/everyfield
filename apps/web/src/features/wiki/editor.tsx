@@ -406,8 +406,6 @@ export function WikiEditor({
 	const { rows } = doc;
 	const baseline = baselineBody ? editorBlocksFromBody(baselineContentType, baselineBody) : [];
 	const blocks = rows.map((row) => row.block);
-	const changes = changedSectionLabels(baseline, blocks);
-	const consequences = [...changes, "Finished readers will see Updated since you read it."];
 	const textChanged = articleTextChanged(baseline, blocks);
 
 	function writeBody(): string {
@@ -504,9 +502,10 @@ export function WikiEditor({
 	const hiding = confirm === "hide";
 	const details = hiding
 		? ["Readers of this source see that it is hidden, not its text.", "People can still open another published source."]
-		: textChanged
-			? consequences
-			: ["Finished readers will see Updated since you read it."];
+		: [
+				...(textChanged ? changedSectionLabels(baseline, blocks) : []),
+				"Finished readers will see Updated since you read it.",
+			];
 	const locked = saving || confirm !== null;
 	const canHide = saved.revision !== "0" && saved.state !== "hide";
 
