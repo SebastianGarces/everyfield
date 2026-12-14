@@ -320,7 +320,8 @@ export function ownEmailText(report: SuppressionReport, zone: string): string {
 	return `Church email to this address is off: ${causes.join(", and ")}. You still get updates in Everyfield.`;
 }
 
-export function restoreText(report: RestoreReport): string {
+export function restoreText(report: RestoreReport, current?: SuppressionReport): string | null {
+	if (current && ownEmailOff(current)) return null;
 	if (report.suppressionClears > 0 || report.optOutsLifted > 0)
 		return "Church email reaches this address again. No new email was sent.";
 	return "This address was already clear. No new email was sent.";

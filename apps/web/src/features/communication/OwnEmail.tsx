@@ -18,9 +18,11 @@ export const ownSuppression = createRead(() => readOwnSuppression(), {
 });
 
 export function OwnEmail({
+	settings = false,
 	checking = "Checking your email address.",
 	unavailable = "Your email status is not available right now.",
 }: {
+	settings?: boolean;
 	checking?: string;
 	unavailable?: string;
 }) {
@@ -49,10 +51,11 @@ export function OwnEmail({
 				setRestored({ text: outcomeText(result) ?? "Church email was not turned back on.", tone: "alert" });
 				return;
 			}
-			setRestored({ text: restoreText(result.value), tone: "status" });
 			setReason("");
 			const fresh = await readOwnSuppression().catch(() => lost);
 			if (fresh.status === "ok") ownSuppression.patch(() => fresh);
+			const text = restoreText(result.value, settings && fresh.status === "ok" ? fresh.value : undefined);
+			setRestored(text ? { text, tone: "status" } : null);
 		});
 	};
 
@@ -76,15 +79,79 @@ export function OwnEmail({
 		);
 	if (!report) return null;
 	const off = ownEmailOff(report);
+	const feedback = restored ? (
+		<p
+			role={restored.tone}
+			className={restored.tone === "alert" ? "text-sm font-medium text-magenta-600" : "text-md text-ink"}
+		>
+			{restored.text}
+		</p>
+	) : null;
+	const details = (
+		<>
+			{off ? (
+				<CalloutLabel tone={settings ? "amber" : "ink"} icon={Mail01Icon}>
+					Email is paused
+				</CalloutLabel>
+			) : null}
+			<CalloutText>{report.address}</CalloutText>
+			<CalloutText>{ownEmailText(report, zone)}</CalloutText>
+		</>
+	);
+	const restore = off ? (
+		<div
+			className={
+				settings
+					? "flex min-w-0 flex-col items-start gap-3 max-app-md:items-stretch"
+					: "flex flex-col items-start gap-4"
+			}
+		>
+			<Field
+				label="Reason"
+				hint={settings && reasonError ? undefined : "Say why church email should reach you again."}
+				error={reasonError}
+			>
+				<Input
+					ref={reasonRef}
+					value={reason}
+					maxLength={500}
+					onChange={(event) => {
+						setReason(event.target.value);
+						setReasonError(undefined);
+					}}
+				/>
+			</Field>
+			<Button
+				variant={settings ? "secondary" : "primary"}
+				size={settings ? "sm" : undefined}
+				onClick={onRestore}
+				loading={pending}
+				disabled={pending}
+			>
+				Turn church email back on
+			</Button>
+		</div>
+	) : null;
+	if (settings)
+		return (
+			<Card variant="callout" tone={off ? "amber" : "ink"} as="section" aria-labelledby="own-email-title">
+				<div className="flex flex-col gap-4 app-md:flex-row app-md:gap-6">
+					<div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+						<h3 id="own-email-title" className="mb-2 font-medium text-ink">
+							Church email to you
+						</h3>
+						{details}
+						{feedback ? <div className="mt-1.5">{feedback}</div> : null}
+					</div>
+					{restore}
+				</div>
+			</Card>
+		);
 	return (
 		<div className="flex flex-col gap-4">
 			{off ? (
 				<Card variant="callout" tone="ink">
-					<CalloutLabel tone="ink" icon={Mail01Icon}>
-						Email is paused
-					</CalloutLabel>
-					<CalloutText>{report.address}</CalloutText>
-					<CalloutText>{ownEmailText(report, zone)}</CalloutText>
+					{details}
 				</Card>
 			) : (
 				<div className="flex flex-col gap-1">
@@ -92,32 +159,8 @@ export function OwnEmail({
 					<p className="text-md text-ink">{ownEmailText(report, zone)}</p>
 				</div>
 			)}
-			{restored ? (
-				<p
-					role={restored.tone}
-					className={restored.tone === "alert" ? "text-sm font-medium text-magenta-600" : "text-md text-ink"}
-				>
-					{restored.text}
-				</p>
-			) : null}
-			{off ? (
-				<div className="flex flex-col items-start gap-4">
-					<Field label="Reason" hint="Say why church email should reach you again." error={reasonError}>
-						<Input
-							ref={reasonRef}
-							value={reason}
-							maxLength={500}
-							onChange={(event) => {
-								setReason(event.target.value);
-								setReasonError(undefined);
-							}}
-						/>
-					</Field>
-					<Button variant="primary" onClick={onRestore} loading={pending} disabled={pending}>
-						Turn church email back on
-					</Button>
-				</div>
-			) : null}
+			{feedback}
+			{restore}
 		</div>
 	);
 }

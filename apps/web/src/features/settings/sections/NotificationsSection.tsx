@@ -16,6 +16,7 @@ import { useSection, useSettings } from "../store";
 type Notifications = Extract<SectionResult, { section: "notifications" }>;
 
 export function NotificationsSection() {
+	const { viewer } = useSettings();
 	const { state, replace, reload } = useSection({ section: "notifications" });
 	return (
 		<>
@@ -35,7 +36,7 @@ export function NotificationsSection() {
 			>
 				{(section) => <Preferences section={section} replace={replace} reload={reload} />}
 			</LoadableView>
-			<AutoSaveFooter />
+			<AutoSaveFooter standalone={viewer.context !== "plant"} />
 		</>
 	);
 }
@@ -88,7 +89,7 @@ function Preferences({
 
 	const cell = (choice: NotificationChoice | undefined, label: string, channel: string) =>
 		choice ? (
-			<span className="inline-flex items-center gap-2">
+			<span className="relative inline-flex">
 				<Switch
 					checked={shown(choice)}
 					onCheckedChange={toggle(choice)}
@@ -96,7 +97,7 @@ function Preferences({
 					aria-label={`${label}, ${channel}`}
 					aria-busy={pending?.key === pairKey(choice) || undefined}
 				/>
-				<span className="inline-grid w-4">
+				<span className="absolute top-1/2 left-full ml-1 -translate-y-1/2">
 					{pending?.key === pairKey(choice) ? (
 						<>
 							<Spinner size={14} className="text-text-3" />
@@ -130,76 +131,77 @@ function Preferences({
 	);
 
 	return (
-		<SectionBody>
-			<div aria-live="polite" className="empty:sr-only">
-				{refusal ? (
-					<SaveError
-						message={refusal.refusal.message}
-						reference={refusal.refusal.reference}
-						action={
-							refusal.refusal.code === "conflict" || refusal.refusal.code === "unknown" ? (
-								<Button
-									size="sm"
-									variant="secondary"
-									onClick={() => {
-										setRefusal(null);
-										reload();
-									}}
-								>
-									Load latest
-								</Button>
-							) : undefined
-						}
-					/>
-				) : null}
-			</div>
-			{viewer.context === "plant" && viewer.role === "owner" && due ? (
-				<PhoneReminders account={viewer.accountId} due={shown(due)} />
-			) : null}
-			{rows.length === 0 ? (
-				<p className="py-6 text-text-2">Nothing here sends you notifications yet.</p>
-			) : (
-				<table className="mt-4 w-full border-collapse">
-					<caption className="sr-only">Notifications by category and channel</caption>
-					<thead>
-						<tr className="text-sm text-text-3">
-							<th scope="col" className="pb-2.5 text-left font-medium">
-								What
-							</th>
-							<th scope="col" className="w-[120px] pb-2.5 text-center font-medium max-app-sm:w-[84px]">
-								In Everyfield
-							</th>
-							<th scope="col" className="w-[120px] pb-2.5 text-center font-medium max-app-sm:w-[84px]">
-								Email
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{rows.map((row) => (
-							<tr key={row.category} className="border-t border-line">
-								<th scope="row" className="py-3 pr-2 text-left font-normal">
-									<span className="block font-medium text-ink">{row.label}</span>
-									<span className="block text-sm text-text-3">{row.description}</span>
-									{row.category === "planter_digest" && values.planterCadence
-										? cadence("planter_cadence", values.planterCadence, row.label)
-										: null}
-									{row.category === "oversight_digest" && values.oversightCadence
-										? cadence("oversight_cadence", values.oversightCadence, row.label)
-										: null}
+		<div className="min-h-0 flex-1 overflow-y-auto app-md:flex app-md:flex-col">
+			<SectionBody className="overflow-visible pb-0 app-md:min-h-48 app-md:overflow-y-auto">
+				<div aria-live="polite" className="empty:sr-only">
+					{refusal ? (
+						<SaveError
+							message={refusal.refusal.message}
+							reference={refusal.refusal.reference}
+							action={
+								refusal.refusal.code === "conflict" || refusal.refusal.code === "unknown" ? (
+									<Button
+										size="sm"
+										variant="secondary"
+										onClick={() => {
+											setRefusal(null);
+											reload();
+										}}
+									>
+										Load latest
+									</Button>
+								) : undefined
+							}
+						/>
+					) : null}
+				</div>
+				{rows.length === 0 ? (
+					<p className="py-6 text-text-2">Nothing here sends you notifications yet.</p>
+				) : (
+					<table className="w-full border-collapse">
+						<caption className="sr-only">Notifications by category and channel</caption>
+						<thead>
+							<tr className="text-sm leading-[1.45] text-text-3">
+								<th scope="col" className="px-2 pb-2.5 text-left font-medium">
+									What
 								</th>
-								<td className="py-3 text-center">{cell(row.inApp, row.label, "in Everyfield")}</td>
-								<td className="py-3 text-center">{cell(row.email, row.label, "email")}</td>
+								<th scope="col" className="w-[110px] px-2 pb-2.5 text-center font-medium max-app-sm:w-[84px]">
+									In Everyfield
+								</th>
+								<th scope="col" className="w-[110px] px-2 pb-2.5 text-center font-medium max-app-sm:w-[84px]">
+									Email
+								</th>
 							</tr>
-						))}
-					</tbody>
-				</table>
-			)}
-			<section aria-labelledby="own-email-title" className="mt-6 flex flex-col gap-3 border-t border-line pt-6">
-				<h3 id="own-email-title" className="text-md font-medium text-ink">
-					Church email to you
-				</h3>
-				<OwnEmail />
-			</section>
-		</SectionBody>
+						</thead>
+						<tbody>
+							{rows.map((row) => (
+								<tr key={row.category}>
+									<th scope="row" className="border-t border-line px-2 py-3 text-left font-normal">
+										<span className="block font-medium text-ink">{row.label}</span>
+										<span className="block text-sm leading-[1.45] text-text-3">{row.description}</span>
+										{row.category === "planter_digest" && values.planterCadence
+											? cadence("planter_cadence", values.planterCadence, row.label)
+											: null}
+										{row.category === "oversight_digest" && values.oversightCadence
+											? cadence("oversight_cadence", values.oversightCadence, row.label)
+											: null}
+									</th>
+									<td className="border-t border-line px-2 py-3 text-center">
+										{cell(row.inApp, row.label, "in Everyfield")}
+									</td>
+									<td className="border-t border-line px-2 py-3 text-center">{cell(row.email, row.label, "email")}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				)}
+				{viewer.context === "plant" && viewer.role === "owner" && due ? (
+					<PhoneReminders account={viewer.accountId} due={shown(due)} />
+				) : null}
+			</SectionBody>
+			<div className="shrink-0 px-8 pt-6 pb-4 empty:hidden max-app-sm:px-5">
+				<OwnEmail settings />
+			</div>
+		</div>
 	);
 }
