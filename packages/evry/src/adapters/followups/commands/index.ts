@@ -177,8 +177,8 @@ export const createFollowUp = reviewed<z.infer<typeof createInput>>({
 	allowed: ownerOrAdmin,
 	async review(actor, v, context) {
 		const owners = await namedAccounts(context, actor, v.assigneeIds ?? [], "committed_follow_up");
-		const due = nativeDue(v.due);
-		const dueAs = v.due ? dueWords(v.due, await ownerZone(context.db, actor)) : null;
+		const due = nativeDue(v.due, context.dueOffset);
+		const dueAs = v.due ? dueWords(v.due, await ownerZone(context.db, actor), context.dueOffset) : null;
 		const input = {
 			personId: v.personId,
 			...(v.title ? { title: v.title } : {}),

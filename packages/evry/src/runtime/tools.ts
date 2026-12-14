@@ -63,7 +63,7 @@ async function composeReads(
 export type ToolHandlers = {
 	read(adapter: ReadAdapter<unknown>, input: unknown): Promise<ModelReply>;
 	select(call: { resultId: number; ids: string[] }): Promise<ModelReply>;
-	propose(call: { operation: string; input: unknown }): Promise<ModelReply>;
+	propose(call: { operation: string; input: unknown; offsetSeconds?: number }): Promise<ModelReply>;
 	readNotes(): Promise<ModelReply>;
 	updateNotes(call: { notes: string; expectedRevision: number }): Promise<ModelReply>;
 	readReview(call: { proposalId?: string }): Promise<ModelReply>;

@@ -219,7 +219,7 @@ function ruleText(rule: Recurrence, first: string | null, zone: SQL) {
 }
 const churchZone = (actor: EvryActor) => sql`(SELECT timezone FROM plant WHERE id=${actor.owner.id}::uuid)`;
 const dueText = async (context: ReviewContext, actor: EvryActor, due: string | undefined) =>
-	json(due ? dueWords(due, await ownerZone(context.db, actor)) : null);
+	json(due ? dueWords(due, await ownerZone(context.db, actor), context.dueOffset) : null);
 
 function requestedReminder(actor: EvryActor, context: ReviewContext, taskTitle: string) {
 	return sql`EXISTS(
@@ -252,7 +252,7 @@ const createTask = reviewed<z.infer<typeof createInput>>({
 	allowed: ownerOrAdmin,
 	async review(actor, v, context) {
 		const owners = await namedAccounts(context, actor, v.assigneeIds ?? [], "any");
-		const due = nativeDue(v.due);
+		const due = nativeDue(v.due, context.dueOffset);
 		const zone = churchZone(actor);
 		const input = {
 			title: v.title,
@@ -352,21 +352,22 @@ const storedEdit = z.strictObject({
 		due: z
 			.discriminatedUnion("kind", [
 				z.strictObject({ kind: z.literal("local_date"), date: localDue }),
-				z.strictObject({ kind: z.literal("resolved_instant"), local: z.string() }),
+				z.strictObject({ kind: z.literal("resolved_instant"), local: z.string(), offsetSeconds: z.int().optional() }),
 			])
 			.optional(),
 	}),
 });
-const editTask = reviewed<z.infer<typeof editInput>>({
+const editTask = reviewed<z.infer<typeof editInput> & { offsetSeconds?: number }>({
 	operation: "tasks.edit",
 	description: "Propose changing one task's title, description, priority, category, due date, owners or link.",
 	input: editInput,
 	allowed: ownerOrAdmin,
-	async review(actor, v, context) {
+	async review(actor, v, ctx) {
+		const context = { ...ctx, dueOffset: v.offsetSeconds ?? ctx.dueOffset };
 		const owners = v.patch.assigneeIds ? await namedAccounts(context, actor, v.patch.assigneeIds, "any") : null;
 		const patch = {
 			...v.patch,
-			...(v.patch.due ? { due: nativeDue(v.patch.due) } : {}),
+			...(v.patch.due ? { due: nativeDue(v.patch.due, context.dueOffset) } : {}),
 			...(owners ? { assigneeIds: owners.ids } : {}),
 		};
 		const rows = [
@@ -388,10 +389,13 @@ const editTask = reviewed<z.infer<typeof editInput>>({
 	again(args) {
 		const { taskId: edited, patch } = storedEdit.parse(saved.parse(args).input);
 		const { due, ...rest } = patch;
-		return editInput.parse({
-			taskId: edited,
-			patch: { ...rest, ...(due && { due: due.kind === "local_date" ? due.date : due.local.slice(0, 16) }) },
-		});
+		return {
+			...(due?.kind === "resolved_instant" && { offsetSeconds: due.offsetSeconds }),
+			...editInput.parse({
+				taskId: edited,
+				patch: { ...rest, ...(due && { due: due.kind === "local_date" ? due.date : due.local.slice(0, 16) }) },
+			}),
+		};
 	},
 	async run(tx, context, args, key, reminders) {
 		const a = saved.parse(args);

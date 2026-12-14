@@ -24,6 +24,10 @@ async function peopleSearch(s, query) {
 }
 
 export async function wikiSearch(s, query) {
+	return (await wikiSearchResults(s, query)).text;
+}
+
+export async function wikiSearchResults(s, query) {
 	await s.go("/wiki");
 	await s.page.getByRole("searchbox", { name: "Search the wiki" }).click();
 	const results = s.page.getByRole("dialog", { name: "Search the wiki" });
@@ -36,9 +40,9 @@ export async function wikiSearch(s, query) {
 		seen = now === text ? seen + 1 : 0;
 		text = now;
 	}
-	text = text.replaceAll(query, "<query>");
+	const hrefs = await results.getByRole("option").evaluateAll((rows) => rows.map((row) => row.getAttribute("href")));
 	await s.page.keyboard.press("Escape");
-	return text;
+	return { text: text.replaceAll(query, "<query>"), hrefs };
 }
 
 const peopleSearchRow = (role) =>
