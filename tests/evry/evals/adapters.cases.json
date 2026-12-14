@@ -1843,6 +1843,22 @@
 		}
 	},
 	{
+		"case_id": "ADP-F-07",
+		"extra": true,
+		"adapter": "followups/reads",
+		"operation": "tasks.followUpCoverage",
+		"near_miss": false,
+		"question": "which guests have nobody on them",
+		"eval": {
+			"calls": [{ "operation": "tasks.followUpCoverage", "input": {} }],
+			"proposals": [],
+			"names": { "cardsOnly": 41 },
+			"require": ["/6|six/i", "35", "/no open follow.up/i"],
+			"forbid": ["Hannah Barnes", "Isaac Barnes", "Daniel Cruz"],
+			"derivation": "Six unassigned guests and 35 without open work, including Casey Morgan. Two of the 43 recorded guests have owners."
+		}
+	},
+	{
 		"case_id": "ADP-F-06",
 		"extra": true,
 		"adapter": "followups/reads",

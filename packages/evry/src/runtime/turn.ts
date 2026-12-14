@@ -3,6 +3,8 @@ import { reminderTurn, type Pending } from "./reminder.ts";
 import { streamText, type ModelMessage, type StopCondition, type ToolSet } from "ai";
 import { READ_DRAFT, readCatalog, SELECT_RETURNED_ROWS } from "../catalog/catalog.ts";
 import { invokeRead } from "../catalog/invoke.ts";
+import { guestCoverageQuestion } from "@everyfield/contracts/followups";
+import { onlyCoverage } from "../adapters/followups/reads/index.ts";
 import { teamComparison } from "../adapters/oversight/reads/index.ts";
 import { ownerZone } from "../adapters/clock.ts";
 import { verifyPeople } from "../adapters/people/reads/index.ts";
@@ -257,8 +259,10 @@ async function run(
 		const initial = networkHistory ?? (await recent());
 		const previous = initial.findLast((e) => e.kind === "user_message")?.body.text;
 		const meetingPlanning = meetingRequest(request) || (typeof previous === "string" && meetingRequest(previous));
-		const turnActor = { ...actor, meetingPlanning };
-		const catalog = readCatalog(turnActor);
+		const guestCoverage = actor.contextKind === "plant" && guestCoverageQuestion(request);
+		const offered = guestCoverage ? onlyCoverage : undefined;
+		const turnActor = { ...actor, meetingPlanning, guestCoverage };
+		const catalog = readCatalog(turnActor, offered);
 		const compile = async (history: typeof initial) => {
 			const references = await resolveReferences(db, actor, turn.message.body.references);
 			const state = await conversationState(db, actor, turn.conversation_id);
@@ -349,7 +353,7 @@ async function run(
 				fail(new EvryRefusal("access_denied"));
 				return null;
 			}
-			return (current = { ...fresh, ...held, meetingPlanning });
+			return (current = { ...fresh, ...held, meetingPlanning, guestCoverage });
 		};
 		const runRead = async <I>(adapter: ReadAdapter<I>, input: I) => {
 			const fresh = await admit();
@@ -484,14 +488,16 @@ async function run(
 				return sequence === null ? { error: "cancelled" } : resultForModel(sequence, result);
 			},
 		};
-		const reminder = await reminderTurn(db, actor, zone, now, turn.message, initial, runRead, handlers.propose);
+		const reminder = guestCoverage
+			? null
+			: await reminderTurn(db, actor, zone, now, turn.message, initial, runRead, handlers.propose);
 		if (reminder) {
 			text = reminder.text;
 			deadline = reminder.pending;
 			await save("assistant_text", { text });
 			return await finish();
 		}
-		const tools = modelTools(turnActor, handlers);
+		const tools = modelTools(turnActor, handlers, offered);
 		const before = { ...usage };
 		const budget: StopCondition<ToolSet> = ({ steps }) => {
 			const input = before.inputTokens + Math.max(0, ...steps.map((s) => s.usage.inputTokens ?? 0));
