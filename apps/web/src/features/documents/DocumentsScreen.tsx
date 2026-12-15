@@ -496,7 +496,7 @@ export function DocumentsScreen({
 						label: item.value === "all" ? item.label + " " + templates.length : item.label,
 					}))}
 				/>
-				<div className="w-full sm:w-[280px]">
+				<label className="w-full sm:w-[280px]">
 					<SearchInput
 						className="h-auto px-0.5 py-px"
 						aria-label="Search templates"
@@ -505,7 +505,7 @@ export function DocumentsScreen({
 						maxLength={80}
 						onChange={(event) => navigate({ q: event.target.value })}
 					/>
-				</div>
+				</label>
 			</div>
 			<section
 				aria-labelledby="templates-heading"
