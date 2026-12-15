@@ -15,12 +15,6 @@ import { PERSON_STAGES } from "@everyfield/contracts/oversight";
 import {
 	AlertCircleIcon,
 	Tick02Icon,
-	ViewIcon,
-	Queue02Icon,
-	HandPrayerIcon,
-	Coins01Icon,
-	FavouriteIcon,
-	Dumbbell01Icon,
 	ArrowRight01Icon,
 	BookOpen01Icon,
 	Calendar03Icon,
@@ -52,6 +46,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LENSES } from "@everyfield/contracts/intelligence";
 import { PHASE_NAME } from "@everyfield/contracts/phases";
+import { LENS_ICON } from "../../components/lens-icons.ts";
 import { factText } from "../intelligence/assessment-model.ts";
 import { IntelligenceBody } from "./Intelligence.tsx";
 import {
@@ -467,16 +462,6 @@ function MilestoneCard({ plantName, path }: { plantName: string; path: Extract<P
 	);
 }
 
-const lensIcons = {
-	vision: ViewIcon,
-	ownership: UserMultipleIcon,
-	critical_mass: UserGroupIcon,
-	cohesion: Queue02Icon,
-	prayer: HandPrayerIcon,
-	generosity: Coins01Icon,
-	leadership: FavouriteIcon,
-	training: Dumbbell01Icon,
-};
 const LENS_LABEL = Object.fromEntries(LENSES.map((l) => [l.key, l.label])) as Record<string, string>;
 function RegionCard({
 	plantName,
@@ -542,7 +527,7 @@ function HealthSection({ view }: { view: PlantView }) {
 									<span className="flex items-center gap-2 font-medium text-ink">
 										<CardIcon
 											className="rounded-full"
-											icon={c.lens ? lensIcons[c.lens] : StartUp02Icon}
+											icon={c.lens ? LENS_ICON[c.lens] : StartUp02Icon}
 											tone={c.severity === "high" ? "magenta" : "amber"}
 											size={36}
 										/>
@@ -838,7 +823,6 @@ function SectionCounts({
 		}
 		case "meetings": {
 			const m = c as Extract<Section<"meetings">, { status: "shared" }>["counts"];
-
 			const peak = Math.max(1, ...m.meetings.map((x) => x.attended ?? 0));
 			return (
 				<>
