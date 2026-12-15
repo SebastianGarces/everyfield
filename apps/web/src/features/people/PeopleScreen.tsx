@@ -311,7 +311,9 @@ function DirectorySummary({ summary }: { summary: Summary }) {
 						<li key={s} className="flex items-center gap-2">
 							<span className={`size-2.5 rounded-full ${STAGE_DOT[STAGE_KEY[s]]}`} />
 							{STAGE_LABEL[s]}
-							<span className="bg-surface-2 px-[7px] py-px text-sm font-semibold text-ink">{stages[s] ?? 0}</span>
+							<span className="rounded-pill bg-surface-2 px-[7px] py-px text-sm font-semibold text-ink">
+								{stages[s] ?? 0}
+							</span>
 						</li>
 					))}
 				</ul>
@@ -731,7 +733,7 @@ function avatarTone(p: PlantPerson) {
 
 function RemovableChip({ label, value, onRemove }: { label: string; value: string; onRemove: () => void }) {
 	return (
-		<span className="inline-flex h-10 flex-none items-center gap-2 rounded-md bg-amber-100 pr-1.5 pl-3.5 font-medium whitespace-nowrap text-amber-600 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-amber-500)_35%,transparent)]">
+		<span className="inline-flex h-10 flex-none items-center gap-2 rounded-pill bg-amber-100 pr-1.5 pl-3.5 font-medium whitespace-nowrap text-amber-600 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-amber-500)_35%,transparent)]">
 			{label}
 			<span className="font-normal">{value}</span>
 			<IconButton icon={Cancel01Icon} label={`Remove ${label.toLowerCase()} filter`} size="sm" onClick={onRemove} />

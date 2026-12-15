@@ -920,7 +920,7 @@ function RoleSlot({
 		<div
 			aria-busy={pending || undefined}
 			className={cn(
-				"flex min-h-[68px] items-center gap-3 rounded-md bg-surface-2 px-3.5 py-3",
+				"flex min-h-[68px] items-center gap-3 rounded-card bg-surface-2 px-3.5 py-3",
 				!r.occupantPersonId && "border border-dashed border-line-2 bg-transparent",
 				pending && "opacity-60",
 			)}

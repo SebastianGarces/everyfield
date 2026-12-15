@@ -83,10 +83,13 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 			) : steps.some((s) => s.dismissible) ? (
 				<InsightText className="leading-[1.45]">Optional. Dismiss one you don&apos;t need.</InsightText>
 			) : null}
-			<ol className="mt-6 flex flex-col border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5 max-app-sm:px-3">
+			<ol className="mt-6 flex flex-col rounded-card border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5 max-app-sm:px-3">
 				{milestones.map((title) => (
 					<li key={title} className="flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0">
-						<span aria-hidden="true" className="grid size-7 shrink-0 place-items-center bg-green-500 text-ink">
+						<span
+							aria-hidden="true"
+							className="grid size-7 shrink-0 place-items-center rounded-pill bg-green-500 text-ink"
+						>
 							<Icon icon={Tick02Icon} size={16} />
 						</span>
 						<p className="text-md font-medium text-text-3 line-through">

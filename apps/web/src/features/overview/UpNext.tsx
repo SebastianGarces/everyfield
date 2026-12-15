@@ -158,7 +158,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				</CardHeading>
 			</CardHeader>
 			{intro ? (
-				<section aria-labelledby="catch-up-intro" className="mb-4 rounded-md bg-surface-2 px-4 py-3.5">
+				<section aria-labelledby="catch-up-intro" className="mb-4 rounded-card bg-surface-2 px-4 py-3.5">
 					<h3 id="catch-up-intro" className="text-[15px] font-semibold text-ink">
 						Starting partway through?
 					</h3>
@@ -178,7 +178,7 @@ export function UpNextCard({ data }: { data: UpNext }) {
 				</section>
 			) : null}
 			{ready ? (
-				<div className="mb-4 rounded-md bg-green-50 px-4 py-3.5">
+				<div className="mb-4 rounded-card bg-green-50 px-4 py-3.5">
 					<h3 className="text-[15px] font-semibold text-ink">{current} looks ready</h3>
 					<p className="mt-1 text-md text-text-2 text-pretty">
 						Every sign for {current} shows Met. Moving to {phaseShort(ready.next.phase)} is your call, whenever it feels

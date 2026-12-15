@@ -307,7 +307,7 @@ function Proof({
 				) : null}
 			</header>
 			{notice ? (
-				<p role="status" className="rounded-md bg-surface px-4 py-3 text-sm text-ink-2">
+				<p role="status" className="rounded-card bg-surface px-4 py-3 text-sm text-ink-2">
 					{notice}
 				</p>
 			) : null}

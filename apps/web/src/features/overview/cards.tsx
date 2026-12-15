@@ -125,7 +125,7 @@ export function MemberStart({ frame }: { frame: Pick<OverviewFrame, "plantName" 
 					<InsightPill icon={Plant01Icon}>What you can do here</InsightPill>
 				</h3>
 			</InsightTop>
-			<div className="mt-6 border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5">
+			<div className="mt-6 rounded-card border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5">
 				<List>
 					{MEMBER_START.map((m) => (
 						<ListRow

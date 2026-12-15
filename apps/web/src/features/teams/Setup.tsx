@@ -228,7 +228,7 @@ function SetupBody({ lane, present = NONE, into, onDone, form }: SetupProps & { 
 						{picked.map(({ team: t, selection: s }) => {
 							const here = !into && present.has(s.teamKey);
 							return (
-								<li key={s.teamKey} className="rounded-md bg-surface-2 px-4 py-3">
+								<li key={s.teamKey} className="rounded-card bg-surface-2 px-4 py-3">
 									<p className="font-medium text-ink">
 										{into
 											? `Adds ${counted(s.roleKeys.length, "role")} to ${into.name}`
