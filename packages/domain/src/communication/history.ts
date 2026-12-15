@@ -18,6 +18,7 @@ import {
 	type CommunicationContext,
 	type Tx,
 } from "./core.ts";
+import { PeopleReadContext, missingEmailCount } from "../people/index.ts";
 import { z } from "zod";
 
 const one = (result: { rows: unknown[] }) => result.rows[0];
@@ -86,12 +87,14 @@ const sentToSql = sql`CASE WHEN m.refusal = 'guardian' THEN (
 function mailOn(plantId: string) {
 	return sql`m.tenant_id = ${plantId}::uuid AND m.communication_id = c.id`;
 }
+const sentMail = sql`(m.sent_at IS NOT NULL OR m.delivered_at IS NOT NULL OR m.state = 'sent')`;
+const sentTime = sql`min(coalesce(m.sent_at, m.delivered_at, CASE WHEN m.scheduled_at IS NULL THEN m.accepted_at END))`;
 function hubState(plantId: string) {
 	const on = mailOn(plantId);
 	const any = (where: SQL) => sql`EXISTS (SELECT 1 FROM mail m WHERE ${on} AND ${where})`;
 	return sql`CASE
 		WHEN c.state = 'draft' THEN 'draft'
-		WHEN ${any(sql`(m.sent_at IS NOT NULL OR m.delivered_at IS NOT NULL OR m.state = 'sent')`)} THEN 'sent'
+		WHEN ${any(sentMail)} THEN 'sent'
 		WHEN ${any(sql`m.state = 'dispatched'`)} THEN 'sending'
 		WHEN ${any(sql`true`)} AND NOT ${any(sql`m.refusal IS DISTINCT FROM 'unsubscribed'`)} THEN 'unsubscribed'
 		WHEN ${any(sql`true`)} AND NOT ${any(sql`m.refusal IS NULL AND NOT ${heldChild}`)} AND NOT ${any(sql`m.refusal = 'guardian'`)} THEN 'child'
@@ -132,7 +135,7 @@ function reachableSql(plantId: string) {
 }
 function sentAtSql(plantId: string) {
 	return stamp(
-		sql`(SELECT min(coalesce(m.sent_at, m.delivered_at, CASE WHEN m.scheduled_at IS NULL THEN m.accepted_at END))
+		sql`(SELECT ${sentTime}
 			FROM mail m WHERE ${mailOn(plantId)})`,
 	);
 }
@@ -405,6 +408,71 @@ const totalsShape = z.object({
 	sentForAll: z.boolean(),
 });
 
+const deliveryCounts = sql`
+	count(*) FILTER (WHERE m.state = 'sent' OR m.sent_at IS NOT NULL)::int AS sent,
+	count(*) FILTER (WHERE m.delivered_at IS NOT NULL)::int AS delivered,
+	count(*) FILTER (WHERE m.opened_at IS NOT NULL)::int AS opened,
+	count(*) FILTER (WHERE m.bounced_at IS NOT NULL)::int AS bounced`;
+const summaryShape = z.object({
+	messages: z.number(),
+	sent: z.number(),
+	delivered: z.number(),
+	reachable: z.number(),
+	opened: z.number(),
+	bounced: z.number(),
+	previousOpened: z.number(),
+	previousDelivered: z.number(),
+	audience: z.number(),
+	missing: z.number().nullable(),
+	latest: z.object({ id: z.string(), subject: z.string().nullable(), sentAt: z.string() }).nullable(),
+	rows: z.record(z.string(), totalsShape.pick({ opened: true, delivered: true, bounced: true })),
+});
+
+export async function historyMetrics(tx: Tx, authority: RequestActor, asOf: string, visible: string[]) {
+	const reader = readerOf(authority);
+	const plant = reader.plantId;
+	const result = one(
+		await tx.execute(
+			whenLive(
+				communicationAccess(reader, reader.session, true),
+				sql`
+				WITH sends AS (
+					SELECT c.id, c.subject, date_trunc('milliseconds', ${sentTime}) AS at
+					FROM communication c JOIN mail m ON ${mailOn(plant)}
+					WHERE c.plant_id = ${plant}::uuid AND c.state <> 'draft'
+					GROUP BY c.id HAVING bool_or(${sentMail}) AND ${sentTime} IS NOT NULL
+				), periods AS (
+					SELECT id, at >= ${asOf}::timestamptz - interval '720 hours' AS recent
+					FROM sends WHERE at BETWEEN ${asOf}::timestamptz - interval '1440 hours' AND ${asOf}::timestamptz
+				), totals AS (
+					SELECT c.id, p.recent, ${deliveryCounts},
+					CASE WHEN p.recent THEN ${reachableSql(plant)} END AS reachable
+					FROM sends c LEFT JOIN periods p USING (id) JOIN mail m ON ${mailOn(plant)}
+					WHERE p.recent IS NOT NULL OR c.id = ANY(${sql.param(visible)}::uuid[])
+					GROUP BY c.id, p.recent
+				)
+				SELECT jsonb_build_object(
+					'messages', count(*) FILTER (WHERE recent),
+					'sent', coalesce(sum(sent) FILTER (WHERE recent), 0),
+					'opened', coalesce(sum(opened) FILTER (WHERE recent), 0),
+					'delivered', coalesce(sum(delivered) FILTER (WHERE recent), 0),
+					'reachable', coalesce(sum(reachable), 0),
+					'bounced', coalesce(sum(bounced) FILTER (WHERE recent), 0),
+					'previousOpened', coalesce(sum(opened) FILTER (WHERE NOT recent), 0),
+					'previousDelivered', coalesce(sum(delivered) FILTER (WHERE NOT recent), 0),
+					'audience', (SELECT count(DISTINCT m.recipient_person_id) FROM periods c JOIN mail m ON ${mailOn(plant)} WHERE c.recent),
+					'missing', ${missingEmailCount(new PeopleReadContext(authority))},
+					'latest', (SELECT jsonb_build_object('id', id, 'subject', subject, 'sentAt', ${stamp(sql`at`)}) FROM sends ORDER BY at DESC, id DESC LIMIT 1),
+					'rows', coalesce(jsonb_object_agg(id, jsonb_build_object('opened', opened, 'delivered', delivered, 'bounced', bounced))
+					FILTER (WHERE id = ANY(${sql.param(visible)}::uuid[])), '{}'::jsonb)
+				) AS payload FROM totals`,
+			),
+		),
+	) as { allowed: boolean; payload: unknown };
+	requireAllowed(result.allowed);
+	return summaryShape.parse(asJson(result.payload));
+}
+
 export async function getDeliveryTotals(tx: Tx, authority: RequestActor, request: unknown) {
 	const input = parse(c.deliveryTotalsRequest, request);
 	const reader = readerOf(authority);
@@ -444,11 +512,8 @@ export async function getDeliveryTotals(tx: Tx, authority: RequestActor, request
 						count(*) FILTER (WHERE m.state NOT IN ('pending', 'scheduled') AND m.refusal IS NULL)::int AS attempted,
 						count(*) FILTER (WHERE m.bounced_at IS NULL AND m.state NOT IN ('refused', 'failed')
 							AND (m.state IN ('accepted', 'sent') OR m.accepted_at IS NOT NULL))::int AS accepted,
-						count(*) FILTER (WHERE m.state = 'sent' OR m.sent_at IS NOT NULL)::int AS sent,
-						count(*) FILTER (WHERE m.delivered_at IS NOT NULL)::int AS delivered,
-						count(*) FILTER (WHERE m.opened_at IS NOT NULL)::int AS opened,
+						${deliveryCounts},
 						count(*) FILTER (WHERE m.clicked_at IS NOT NULL)::int AS clicked,
-						count(*) FILTER (WHERE m.bounced_at IS NOT NULL)::int AS bounced,
 						count(*) FILTER (WHERE m.state IN ('refused', 'failed') AND m.refusal IS NULL)::int AS failed,
 						count(*) FILTER (WHERE m.refusal = 'unsubscribed')::int AS unsubscribed,
 						count(*) FILTER (WHERE ${childLeftOut})::int AS child,

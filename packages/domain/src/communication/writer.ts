@@ -40,6 +40,7 @@ import {
 	getExecutionResult,
 	listForMeeting,
 	listForPerson,
+	historyMetrics,
 	listHistory,
 	listHistoryRecipients,
 	listMeetingTracking,
@@ -382,6 +383,8 @@ export const communicationWriter = {
 		transport: DeliveryTransport,
 		keys: DeliveryKeys,
 	) => sendTransactionalMail(db, authority, raw, transport, keys),
+	historyMetrics: (tx: Tx, authority: RequestActor, asOf: string, visible: string[]) =>
+		readReply(() => historyMetrics(tx, authority, asOf, visible)),
 	listHistory: (tx: Tx, authority: RequestActor, raw: unknown) => readReply(() => listHistory(tx, authority, raw)),
 	getDetail: (tx: Tx, authority: RequestActor, raw: unknown, keys?: DeliveryKeys) =>
 		readReply(() => getDetail(tx, authority, raw, keys)),

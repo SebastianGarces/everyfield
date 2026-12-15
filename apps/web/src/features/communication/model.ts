@@ -144,7 +144,6 @@ export function overLimitText(field: "name" | "subject", value: string): string 
 }
 
 export type PageData = {
-	summary?: import("./summary.ts").Summary | null;
 	templates: Template[];
 	teams: Team[];
 	churchName: string;
@@ -363,6 +362,7 @@ export const hubLabel: Record<HubState, string> = {
 };
 
 export type HistoryItem = {
+	counts?: Pick<DeliveryTotals, "opened" | "delivered" | "bounced">;
 	id: string;
 	subject: string | null;
 	state: HubState;
@@ -379,6 +379,7 @@ export type HistoryItem = {
 };
 
 export type HistoryPage = {
+	summary?: import("./summary.ts").Summary;
 	items: HistoryItem[];
 	nextCursor: string | null;
 	visibleCount: number;

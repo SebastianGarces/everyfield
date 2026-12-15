@@ -7,7 +7,7 @@ import { addAddressRule, useAddress, writeAddress } from "../../components/locat
 import { Address } from "./Address.tsx";
 import { ownSuppression } from "./OwnEmail.tsx";
 import { Compose } from "./Compose.tsx";
-import { History } from "./HistoryPanel.tsx";
+import { History, forgetHistory } from "./HistoryPanel.tsx";
 import { parseRoute, routeHref, type PageData, type Route, type Step, type Template } from "./model.ts";
 import { Templates } from "./Templates.tsx";
 
@@ -113,6 +113,7 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 						go({ kind: "history", message: null, meeting: null, person: null });
 					}}
 					onDone={(messageId, text) => {
+						forgetHistory(messageId);
 						setBanner(text);
 						go({ kind: "history", message: messageId, meeting: null, person: null });
 					}}
@@ -133,7 +134,6 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 						<Address />
 					) : (
 						<History
-							summary={data.summary}
 							personId={route.kind === "history" ? route.person : null}
 							meetingId={route.kind === "history" ? route.meeting : null}
 							selected={route.kind === "history" ? route.message : null}

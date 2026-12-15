@@ -3,6 +3,7 @@ import { Mail01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { StatusBadge } from "@everyfield/ui/display";
 import { counted, countWord } from "@everyfield/contracts/common";
+import type { HistoryItem } from "./model.ts";
 import { rate, type Summary } from "./summary.ts";
 function percent(value: number | null) {
 	return value === null ? "N/A" : Math.round(value) + "%";
@@ -33,7 +34,12 @@ export function MessageSummary({
 		{
 			label: "Sent, last 30 days",
 			value: summary.messages,
-			note: counted(summary.sent, "email") + " to " + counted(summary.audience, "person", "people"),
+			note: (
+				<>
+					<span className="block">{counted(summary.sent, "email")}</span>
+					<span>Audience · {counted(summary.audience, "person", "people")}</span>
+				</>
+			),
 		},
 		{
 			label: "Delivered",
@@ -79,7 +85,7 @@ export function MessageSummary({
 						>
 							{value}
 						</div>
-						<div className="min-h-[26px] text-sm leading-6">{note}</div>
+						<div className="min-h-8 text-sm leading-4">{note}</div>
 					</div>
 				))}
 			</Card>
@@ -110,7 +116,7 @@ export function MessageSummary({
 		</div>
 	);
 }
-export function DeliveryBar({ counts }: { counts: Summary["rows"][string] }) {
+export function DeliveryBar({ counts }: { counts: NonNullable<HistoryItem["counts"]> }) {
 	const { opened, delivered, bounced } = counts;
 	return (
 		<span className="flex flex-col gap-1 text-sm text-text-3">

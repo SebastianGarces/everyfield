@@ -1,4 +1,3 @@
-import { readSummary } from "./summary.server.ts";
 import { type Outcome, lost } from "@everyfield/contracts/common";
 import { requestDatabase } from "@/server/database";
 import { getViewer, seatOf, type PlantSeat } from "@/server/request-context";
@@ -102,7 +101,6 @@ export function loadCommunicationPage(viewer: Viewer): Promise<Outcome<PageData>
 		return {
 			status: "ok",
 			value: {
-				summary: await readSummary(tx, viewer),
 				templates: templates.value.templates,
 				teams: teams.value.teams,
 				churchName,

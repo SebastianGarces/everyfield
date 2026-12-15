@@ -1,6 +1,5 @@
 "use client";
 import { MessageSummary, DeliveryBar } from "./MessageSummary.tsx";
-import type { Summary } from "./summary.ts";
 import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
@@ -22,7 +21,7 @@ import { useState, type ReactNode } from "react";
 import { useChurchZone } from "../../components/church-zone.ts";
 import { currentAddress } from "../../components/location.ts";
 import { instantOfInput, zonedFieldLabel } from "../../components/time.ts";
-import { createRead, useRead } from "../../components/read.tsx";
+import { createRead, useRead, useReadWith } from "../../components/read.tsx";
 import { useLocalStore, useStore } from "../../components/store.ts";
 import {
 	cancelScheduled,
@@ -121,6 +120,10 @@ const firstPages = createRead((list: ListQuery) => loadPage(list, null), {
 	failed: () => lost,
 });
 const messages = createRead((id: string) => openMessage(id), { failed: () => lost });
+export function forgetHistory(id: string) {
+	firstPages.forget();
+	messages.forget(id);
+}
 const meetingTrackings = createRead((meetingId: string) => readMeetingTracking(meetingId), {
 	failed: () => lost,
 });
@@ -141,7 +144,7 @@ const patchItems = (items: HistoryItem[], id: string, view: MessageView) =>
 	);
 
 function useHistory(list: ListQuery) {
-	const first = useRead(firstPages, list);
+	const first = useReadWith(firstPages, [list], { showPrevious: list.kind === "hub" });
 	const key = firstPages.key(list);
 	const emptyPage = { key, more: null, loadingMore: false, moreError: null };
 	const [extra, setExtra] = useState<{
@@ -198,7 +201,7 @@ function useHistory(list: ListQuery) {
 		);
 	};
 
-	return { items, page, error, pending, more: loadMore, reload, patch };
+	return { items, summary: firstPage?.summary, page, error, pending, more: loadMore, reload, patch };
 }
 
 const stateTone: Record<HubState, PillTone> = {
@@ -685,7 +688,6 @@ type BrowserProps = {
 	emptyBody: string;
 	list: ListQuery;
 	header?: ReactNode;
-	summary?: Summary | null;
 	filters?: ReactNode;
 	refinements?: ReactNode;
 	onOpen: (draft: Draft, people: PersonName[]) => void;
@@ -708,7 +710,6 @@ function Browser({
 	emptyTitle,
 	emptyBody,
 	list,
-	summary,
 	refinements,
 	filters,
 	header,
@@ -727,6 +728,7 @@ function Browser({
 }: BrowserProps) {
 	const when = useWhen();
 	const history = useHistory(list);
+	const summary = history.summary;
 	const overview = list.kind === "hub" && !selected;
 	const keys = useKeys();
 	const opened = useRead(selected ? messages : null, selected ?? "");
@@ -964,7 +966,7 @@ function Browser({
 								<span>Status</span>
 							</div>
 							{history.items.map((item) => {
-								const counts = summary?.rows[item.id];
+								const counts = item.counts;
 								return (
 									<RowButton
 										key={item.id}
@@ -1120,6 +1122,7 @@ function Browser({
 						tone: result.value.status === "accepted" ? "status" : "alert",
 					});
 					await refresh(id);
+					history.reload();
 					if (result.value.status === "failed") return { refused: deliveryText(result.value) };
 				}}
 			/>
@@ -1226,7 +1229,6 @@ function ContactLog({
 }
 
 export function History({
-	summary,
 	personId,
 	meetingId,
 	onOpen,
@@ -1240,7 +1242,6 @@ export function History({
 	origin,
 	banner = null,
 }: {
-	summary?: Summary | null;
 	personId: string | null;
 	meetingId: string | null;
 	onOpen: (draft: Draft, people: PersonName[]) => void;
@@ -1303,7 +1304,6 @@ export function History({
 			)}
 			{scopeNote ? <Alert role="alert">{scopeNote}</Alert> : null}
 			<Browser
-				summary={hub ? summary : null}
 				refinements={
 					hub ? (
 						<div className="flex flex-wrap gap-1 rounded-md bg-surface-2 p-1 w-full max-w-[392px]">
