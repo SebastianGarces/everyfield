@@ -138,7 +138,10 @@ test("INV-intelligence: only a cited Vision interval on this assessment supplies
 	for (const value of [0, 17, 40]) {
 		assert.deepEqual(focusDays({ ...fact, value }), { days: value, label });
 	}
-	for (const other of [{ ...fact, kind: "passage" }, { ...fact, key: "growth.daysSince" }]) {
+	for (const other of [
+		{ ...fact, kind: "passage" },
+		{ ...fact, key: "growth.daysSince" },
+	]) {
 		assert.equal(citesVisionInterval({ citations: [other] }), false);
 		assert.equal(focusDays({ ...other, value: 40 }), null);
 	}

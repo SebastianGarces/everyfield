@@ -619,7 +619,7 @@ function LensTile({ lens, onCite }: { lens: Lens; onCite: (key: string, label: s
 			<LensNote lens={lens} onCite={onCite} />
 			<p className="mt-auto flex items-center justify-between gap-2 text-xs text-text-3">
 				<span className="order-last ml-auto inline-flex items-center gap-1.5 font-medium text-ink-2">
-					<Icon icon={QUALITY_ICON[lens.quality]} size={14} />
+					<Icon icon={QUALITY_ICON[lens.quality]} className="size-3.5" />
 					{QUALITY[lens.quality].label}
 				</span>
 				{lens.points.length ? (
