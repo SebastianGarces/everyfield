@@ -194,6 +194,17 @@ function PlantList({ plants, caption }: { plants: readonly PlantDirectoryRow[]; 
 	);
 }
 
+function byLaunchDate(a: PlantDirectoryRow, b: PlantDirectoryRow) {
+	const first = a.path.kind === "launch_sunday" ? a.path.date : null;
+	const second = b.path.kind === "launch_sunday" ? b.path.date : null;
+	if (first !== second) {
+		if (first === null) return 1;
+		if (second === null) return -1;
+		return first < second ? -1 : 1;
+	}
+	return a.name.localeCompare(b.name, "en") || a.plantId.localeCompare(b.plantId, "en");
+}
+
 export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory; kind: OrganizationKind }) {
 	const { organizationName, plants } = directory;
 	return (
@@ -215,9 +226,10 @@ export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory
 				{plants.length ? (
 					<>
 						<p className="mt-1 mb-3 text-text-2">
-							In order of name. Select a church plant to see what it shares with you.
+							In order of launch date, earliest first. Church plants without a launch date appear last. Select a church
+							plant to see what it shares with you.
 						</p>
-						<PlantList plants={plants} caption={HOME_HEADING[kind]} />
+						<PlantList plants={plants.toSorted(byLaunchDate)} caption={HOME_HEADING[kind]} />
 					</>
 				) : (
 					<EmptyState

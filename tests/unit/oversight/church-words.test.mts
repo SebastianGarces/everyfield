@@ -256,6 +256,36 @@ const VIEWS = LEVELS.flatMap((l) => [
 	intelligence(l, { run: null, history: [], groups: [], canRefresh: false }),
 ]);
 
+test("BUG-5e83f3d2c: directory links follow Launch Sunday, then name and plant ID, with milestones and undated plants last", async () => {
+	signedIn = church;
+	const dated = [
+		{ ...row(), plantId: plantNumber(1), name: "Zion", path: { kind: "launch_sunday", date: "2025-12-28" } },
+		row({ plantId: plantNumber(2), name: "Hope" }),
+		row({ plantId: plantNumber(3), name: "Hope" }),
+		row({ plantId: plantNumber(4), name: "River" }),
+	];
+	const undated = [
+		row({ plantId: plantNumber(5), name: "Cedar", path: milestone({ status: "not_reached" }) }),
+		row({ plantId: plantNumber(6), name: "Cedar", path: { kind: "launch_sunday", date: null } }),
+		row({ plantId: plantNumber(7), name: "Oak", path: milestone({ status: "reached", date: "2024-01-07" }) }),
+	];
+	for (const expected of [[...dated, ...undated], undated]) {
+		loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants: expected.toReversed() }) };
+		const element = await routes.NetworkPage();
+		const page = await mount(() => element, {});
+		const links = page
+			.byTag("A")
+			.map((a) => a.getAttribute("href"))
+			.filter((href) => href?.startsWith("/network/plants/"));
+		assert.deepEqual(
+			links,
+			expected.map((p) => `/network/plants/${p.plantId}`),
+		);
+		assert.ok(page.lines().some((line) => line.includes("In order of launch date, earliest first.")));
+		await page.unmount();
+	}
+});
+
 test("AC:TARGET-IDN-024 a sending church's plants home, plant page and Intelligence page never say network, filled or empty", async () => {
 	signedIn = church;
 	for (const plants of [[], rows]) {
