@@ -593,7 +593,12 @@ export function referenceExcerpt(db: Database, authority: RequestActor, raw: unk
 		} satisfies z.output<typeof excerptResult>;
 	});
 }
-export function readingRecent(db: Database | Transaction, authority: RequestActor, raw: unknown) {
+export function readingRecent(
+	db: Database | Transaction,
+	authority: RequestActor,
+	raw: unknown,
+	history: "all" | "unfinished" = "all",
+) {
 	return runRead(async () => {
 		const input = parse(readingRecentRequest, raw ?? {});
 		const page = input.page ?? 1;
@@ -604,6 +609,7 @@ export function readingRecent(db: Database | Transaction, authority: RequestActo
 				FROM picked p
 				JOIN reading r ON r.article_id = p.article_id AND r.account_id = (SELECT account_id FROM me)
 				WHERE r.last_viewed_at IS NOT NULL AND NOT p.hidden
+					${history === "unfinished" ? sql`AND r.completed_at IS NULL` : sql``}
 			),
 			recent AS (
 				SELECT * FROM viewed ORDER BY last_viewed_at DESC, article_id OFFSET ${(page - 1) * PAGE} LIMIT ${PAGE}

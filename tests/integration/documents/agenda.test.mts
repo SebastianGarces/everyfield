@@ -254,7 +254,7 @@ describe("AC:DOC-007 AC:DOC-011 agendas from the meeting", () => {
 		assert.ok(r.bytes.length < 8 * 1024 * 1024);
 		r.text.forEach((page, i) => {
 			assert.ok(
-				page.some((l) => l.includes("Vision meeting agenda")),
+				page.some((l) => l.includes("Vision Meeting agenda")),
 				`footer text on page ${i + 1}`,
 			);
 			assert.ok(

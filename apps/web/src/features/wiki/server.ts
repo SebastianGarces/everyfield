@@ -25,6 +25,7 @@ import {
 	copyFrom,
 	defaultCopyId,
 	listed,
+	resumeArticle,
 	personalDefault,
 	pdfFilename,
 	sourceInput,
@@ -240,7 +241,7 @@ export async function loadWiki(
 		const organization = !slug && organizationSeatOf(actor);
 		const [nav, recent, marks, recommended, defaults, own, prompts] = await Promise.all([
 			mount.producer.navigation(mount.db, actor, { source: { kind: "current" } }),
-			slug ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}),
+			editing ? Promise.resolve(null) : mount.producer.readingRecent(mount.db, actor, {}, slug ? "unfinished" : "all"),
 			slug ? Promise.resolve(null) : mount.producer.bookmarksList(mount.db, actor, {}),
 			slug ? Promise.resolve(null) : mount.producer.recommendForPhase(mount.db, actor, {}),
 			slug && seat.plantId && !editing ? defaultSource(mount, actor) : null,
@@ -451,12 +452,13 @@ export async function loadWiki(
 			}
 		}
 		if (!article) editorName = null;
+		const resume = recent?.status === "ok" ? resumeArticle(recent.value.articles, article?.article.articleId) : null;
 		return {
 			tree,
 			readCount,
 			articleCount,
 			phaseRead,
-			resume: recent?.status === "ok" && recent.value.articles[0] ? listed(recent.value.articles[0]) : null,
+			resume: resume ? listed(resume) : null,
 			recent: recent && recent.status === "ok" ? recent.value.articles.slice(0, 5).map(listed) : [],
 			bookmarks: marks && marks.status === "ok" ? marks.value.articles.map(listed) : [],
 			recommended: recommended && recommended.status === "ok" ? recommended.value.articles.slice(0, 4).map(listed) : [],

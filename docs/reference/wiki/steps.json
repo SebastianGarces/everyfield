@@ -79,7 +79,7 @@
 			"steps": [
 				{
 					"key": "set-date",
-					"title": "Set the vision meeting date and time",
+					"title": "Set the Vision Meeting date and time",
 					"description": "Every invitation, booking and reminder counts from this. Pick an evening people can actually come.",
 					"reason": "A fixed date gives your invitations and bookings a deadline to work toward",
 					"lenses": [
@@ -130,7 +130,7 @@
 					"key": "invite-list",
 					"title": "Ask each core group member to personally invite at least five people",
 					"description": "Personal invitations fill the room; posters do not. Ask each member for their five names, so you know who to expect.",
-					"reason": "Most people who come to a vision meeting were asked by someone they know",
+					"reason": "Most people who come to a Vision Meeting were asked by someone they know",
 					"lenses": [
 						"critical_mass",
 						"ownership"
@@ -242,7 +242,7 @@
 					"key": "note-declines",
 					"title": "Note why anyone declined",
 					"description": "A no is information. Write down the reason so you can see a pattern and know who to stay friends with.",
-					"reason": "Patterns in the reasons can sharpen the next vision meeting",
+					"reason": "Patterns in the reasons can sharpen the next Vision Meeting",
 					"release": {
 						"on": "first_vision_meeting"
 					}

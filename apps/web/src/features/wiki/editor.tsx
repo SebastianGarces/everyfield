@@ -1,9 +1,24 @@
 "use client";
 
 import { articlePath, organizationBodyFits } from "@everyfield/contracts/wiki";
-import { Button, ConfirmDialog, Field, InlineAlert, Select, Textarea, toast } from "@everyfield/ui/controls";
-import { useFocusRequest } from "@everyfield/ui/foundations";
-import { useReducer, useRef, useState, useTransition } from "react";
+import {
+	Button,
+	Dialog,
+	DialogContent,
+	PageHeader,
+	DialogHeader,
+	DialogBody,
+	DialogFooter,
+	Field,
+	InlineAlert,
+	Select,
+	Textarea,
+	toast,
+} from "@everyfield/ui/controls";
+import { StatusBadge } from "@everyfield/ui/display";
+import { PencilEdit02Icon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
+import { Icon, useFocusRequest } from "@everyfield/ui/foundations";
+import { type ReactNode, useReducer, useRef, useState, useTransition } from "react";
 import { hideWikiSource, publishWikiArticle, saveWikiDraft, type OrgResult } from "./actions.ts";
 import {
 	articleTextChanged,
@@ -139,42 +154,47 @@ function FixedView({ block }: { block: FixedBlock }) {
 	return (
 		<div className="flex flex-col gap-2">
 			<p className="text-sm text-text-2">{name}. It stays as it is when you save. You can move it or remove it.</p>
-			<div className="rounded-card border border-line px-4 py-1">
-				<ArticleBlocks blocks={[block]} size="sm" />
+			<div className="border-l-2 border-line pl-4">
+				<ArticleBlocks blocks={[block]} size="sm" className="[&>aside]:my-0 [&>aside]:bg-transparent [&>aside]:p-0" />
 			</div>
 		</div>
 	);
 }
 
 function TextFields({
+	compact,
 	block,
 	index,
 	error,
 	focusRequest,
 	onChange,
 }: {
+	compact: boolean;
 	block: TextBlock;
 	index: number;
 	error: string | undefined;
 	focusRequest: number;
 	onChange: (block: EditorBlock) => void;
 }) {
+	const typography =
+		block.kind === "heading"
+			? block.level === 3
+				? "font-title text-[19px] leading-tight text-ink"
+				: "font-display text-[26px] leading-tight text-ink"
+			: index === 0
+				? "text-[18px] leading-[1.7] text-ink"
+				: "text-base leading-[1.7]";
 	const focusText = useFocusRequest<HTMLTextAreaElement>(focusRequest);
 	return (
 		<>
-			<Field label={`Block ${index + 1} type`}>
-				<Select
-					options={KINDS}
-					value={kindValue(block)}
-					onValueChange={(value) => onChange(applyKind(block, value as Kind))}
-				/>
-			</Field>
 			<Field
+				className={compact ? "lg:[&>label]:sr-only" : undefined}
 				label={textLabel(block)}
 				hint={block.kind === "list" ? "Put one item on each line." : undefined}
 				error={error}
 			>
 				<Textarea
+					className={`[field-sizing:content] ${compact ? "lg:min-h-0 lg:py-0 lg:disabled:bg-surface lg:resize-none lg:scroll-mt-44" : ""} min-h-12 bg-surface px-0 py-1 text-ink-2 shadow-none focus-visible:bg-surface-raised ${typography}`}
 					ref={focusText}
 					value={block.text}
 					rows={block.kind === "paragraph" || block.kind === "list" ? 5 : 2}
@@ -188,67 +208,147 @@ function TextFields({
 export { edit as editBlocks, seedDoc as seedBlocks };
 
 export function BlockList({
+	title,
 	doc,
 	dispatch,
 	locked,
 	error,
 }: {
+	title?: string;
 	doc: Doc;
 	dispatch: (change: Edit) => void;
 	locked: boolean;
 	error: string | undefined;
 }) {
 	const { rows } = doc;
+	const [current, setCurrent] = useState<string | null>(null);
+	const active = Math.max(
+		0,
+		rows.findIndex((row) => row.key === current),
+	);
+	const controls = (index: number, body?: ReactNode) => {
+		const toolbar = body === undefined;
+		const row = rows[index];
+		if (!row) return null;
+		const { block, key } = row;
+		const onChange = (block: EditorBlock) => dispatch({ type: "update", key, block });
+		return (
+			<>
+				{block.kind === "fixed" ? null : (
+					<Field
+						className={
+							toolbar
+								? "w-44 [&>label]:sr-only"
+								: title
+									? "lg:scroll-mt-44 lg:[&:not(:focus-within,:has([aria-expanded=true]))]:sr-only"
+									: undefined
+						}
+						label={`Block ${index + 1} type`}
+					>
+						<Select
+							className={toolbar ? "h-9 bg-transparent shadow-none" : undefined}
+							options={KINDS}
+							value={kindValue(block)}
+							onValueChange={(value) => onChange(applyKind(block, value as Kind))}
+						/>
+					</Field>
+				)}
+				{body}
+				<div
+					className={
+						!toolbar && title
+							? "flex flex-wrap gap-2 lg:scroll-mt-44 lg:not-focus-within:sr-only"
+							: "flex flex-wrap gap-2"
+					}
+				>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={index === 0}
+						onClick={() => dispatch({ type: "move", index, direction: -1 })}
+					>
+						Move up
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={index === rows.length - 1}
+						onClick={() => dispatch({ type: "move", index, direction: 1 })}
+					>
+						Move down
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						disabled={rows.length < 2}
+						onClick={() => dispatch({ type: "remove", key: row.key })}
+					>
+						Remove
+					</Button>
+				</div>
+			</>
+		);
+	};
 	return (
 		<>
-			<ol className="flex flex-col gap-8">
+			{title ? (
+				<>
+					<fieldset
+						disabled={locked}
+						className="sticky top-24 z-[2] mb-1 flex min-w-0 flex-wrap items-center gap-2 rounded-card bg-surface-raised p-1.5 shadow-raised max-lg:hidden"
+					>
+						<legend className="sr-only">Block {active + 1}</legend>
+						<span aria-hidden className="px-2 text-sm font-medium">
+							Block {active + 1}
+						</span>
+						{controls(active)}
+					</fieldset>
+					<h2 className="font-display text-[38px] leading-[1.12] tracking-[-0.02em] text-ink max-app-sm:text-[28px]">
+						{title}
+					</h2>
+				</>
+			) : null}
+			<ol className={title ? "flex max-w-[700px] flex-col gap-8 lg:gap-3.5 lg:min-h-[520px]" : "flex flex-col gap-8"}>
 				{rows.map((row, index) => (
-					<li key={row.key}>
-						<fieldset className="flex flex-col gap-4" disabled={locked}>
-							<legend className="text-sm font-medium text-ink">Block {index + 1}</legend>
-							{row.block.kind === "fixed" ? (
-								<FixedView block={row.block.block} />
-							) : (
-								<TextFields
-									block={row.block}
-									index={index}
-									error={
-										error &&
-										!row.block.text.trim() &&
-										rows.findIndex((item) => item.block.kind !== "fixed" && !item.block.text.trim()) === index
-											? error
-											: undefined
-									}
-									focusRequest={doc.focus?.key === row.key ? doc.focus.n : 0}
-									onChange={(block) => dispatch({ type: "update", key: row.key, block })}
-								/>
+					<li key={row.key} className={title && row.block.kind === "heading" ? "lg:mt-5 lg:-mb-1" : undefined}>
+						<fieldset
+							className={
+								title && index === active
+									? "min-w-0 flex flex-col gap-2 lg:border-l-2 lg:border-blue-500 lg:-ml-6 lg:pl-[22px]"
+									: "min-w-0 flex flex-col gap-2"
+							}
+							disabled={locked}
+							onFocus={title ? () => setCurrent(row.key) : undefined}
+						>
+							<legend className={title ? "text-sm font-medium text-ink lg:sr-only" : "text-sm font-medium text-ink"}>
+								Block {index + 1}
+							</legend>
+							{controls(
+								index,
+								row.block.kind === "fixed" ? (
+									<div tabIndex={title ? 0 : undefined}>
+										<FixedView block={row.block.block} />
+									</div>
+								) : (
+									<TextFields
+										compact={Boolean(title)}
+										block={row.block}
+										index={index}
+										error={
+											error &&
+											!row.block.text.trim() &&
+											rows.findIndex((item) => item.block.kind !== "fixed" && !item.block.text.trim()) === index
+												? error
+												: undefined
+										}
+										focusRequest={doc.focus?.key === row.key ? doc.focus.n : 0}
+										onChange={(block) => dispatch({ type: "update", key: row.key, block })}
+									/>
+								),
 							)}
-							<div className="flex flex-wrap gap-2">
-								<Button
-									type="button"
-									variant="ghost"
-									disabled={index === 0}
-									onClick={() => dispatch({ type: "move", index, direction: -1 })}
-								>
-									Move up
-								</Button>
-								<Button
-									type="button"
-									variant="ghost"
-									disabled={index === rows.length - 1}
-									onClick={() => dispatch({ type: "move", index, direction: 1 })}
-								>
-									Move down
-								</Button>
-								<Button
-									type="button"
-									variant="ghost"
-									disabled={rows.length < 2}
-									onClick={() => dispatch({ type: "remove", key: row.key })}
-								>
-									Remove
-								</Button>
-							</div>
 						</fieldset>
 					</li>
 				))}
@@ -263,6 +363,11 @@ export function BlockList({
 }
 
 export function WikiEditor({
+	reader,
+	breadcrumb,
+	back,
+	subtitle,
+	title,
 	articleId,
 	slug,
 	organizationId,
@@ -274,6 +379,11 @@ export function WikiEditor({
 	baselineContentType,
 	steps,
 }: {
+	reader: ReactNode;
+	breadcrumb?: { label: string; href?: string }[];
+	back: ReactNode;
+	subtitle: string;
+	title: string;
 	articleId: string;
 	slug: string;
 	organizationId: string;
@@ -290,13 +400,12 @@ export function WikiEditor({
 	const [saved, setSaved] = useState({ revision: initialRevision, state: initialState });
 	const [notice, setNotice] = useState({ status: "", error: "" });
 	const [confirm, setConfirm] = useState<"publish" | "hide" | null>(null);
+
 	const [saving, startSave] = useTransition();
 	const lock = useRef(false);
 	const { rows } = doc;
 	const baseline = baselineBody ? editorBlocksFromBody(baselineContentType, baselineBody) : [];
 	const blocks = rows.map((row) => row.block);
-	const changes = changedSectionLabels(baseline, blocks);
-	const consequences = [...changes, "Finished readers will see Updated since you read it."];
 	const textChanged = articleTextChanged(baseline, blocks);
 
 	function writeBody(): string {
@@ -384,73 +493,166 @@ export function WikiEditor({
 		setConfirm("hide");
 	}
 
-	const formError = notice.error;
+	const formError = confirm ? "" : notice.error;
+	function closeReview() {
+		if (saving || lock.current) return;
+		setConfirm(null);
+		setNotice((current) => ({ ...current, error: "" }));
+	}
+	const hiding = confirm === "hide";
+	const details = hiding
+		? ["Readers of this source see that it is hidden, not its text.", "People can still open another published source."]
+		: [
+				...(textChanged ? changedSectionLabels(baseline, blocks) : []),
+				"Finished readers will see Updated since you read it.",
+			];
 	const locked = saving || confirm !== null;
 	const canHide = saved.revision !== "0" && saved.state !== "hide";
 
 	return (
-		<div data-wiki-editor className="rounded-card bg-surface px-6 py-8 shadow-card max-app-sm:px-4 sm:px-11">
-			<form
-				className="mx-auto flex max-w-[700px] flex-col gap-8"
-				aria-label="Organization version"
-				onSubmit={(event) => event.preventDefault()}
-			>
-				<BlockList
-					doc={doc}
-					dispatch={dispatch}
-					locked={locked}
-					error={formError === EMPTY_TEXT ? formError : undefined}
-				/>
-				<StepsEditor view={steps} state={stepList} disabled={locked} />
-				<div className="sticky bottom-0 z-[2] -mx-6 -mb-8 flex flex-col gap-3 rounded-b-card border-t border-line bg-surface px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] max-app-sm:-mx-4 max-app-sm:px-4 sm:-mx-11 sm:px-11">
-					<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
-					<p role="status" className="min-h-6 text-sm text-text-2">
-						{notice.status}
-					</p>
-					<p className="text-sm text-text-3">Your list goes live when you publish this article.</p>
-					<div className="flex flex-wrap gap-3">
-						<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
-							Save draft
-						</Button>
-						<Button type="button" variant="primary" disabled={locked} onClick={openPublish}>
+		<div data-wiki-editor>
+			{hiding && reader ? <div inert>{reader}</div> : null}
+			<div hidden={hiding && Boolean(reader)}>
+				<PageHeader
+					title={`Edit ${title}`}
+					breadcrumb={breadcrumb}
+					subtitle={
+						<span className="inline-flex flex-wrap items-center gap-3">
+							{saved.state === "draft" ? (
+								<StatusBadge status="attention" size="sm">
+									Draft
+								</StatusBadge>
+							) : null}
+							{subtitle}
+						</span>
+					}
+					actions={
+						<Button
+							type="button"
+							variant="primary"
+							className={confirm ? "disabled:opacity-100" : undefined}
+							disabled={locked}
+							onClick={openPublish}
+						>
 							Review and publish
 						</Button>
-						{canHide ? (
-							<Button type="button" variant="danger" disabled={locked} onClick={openHide}>
-								Hide this source
-							</Button>
-						) : null}
-					</div>
+					}
+				/>
+				<div className="mb-5 flex min-h-[72px] flex-wrap items-center justify-between gap-3 rounded-card bg-surface-raised px-5 py-3 shadow-card">
+					<p className="text-sm text-ink">Your list goes live when you publish this article.</p>
+					{back}
 				</div>
-				<ConfirmDialog
-					open={confirm === "publish"}
-					onOpenChange={(open) => setConfirm(open ? "publish" : null)}
-					title="Publish this article?"
-					description="Readers of this wiki will see this version."
-					consequences={textChanged ? consequences : ["Finished readers will see Updated since you read it."]}
-					confirmLabel="Publish article"
-					onConfirm={async () => {
-						const message = await commit("publish");
-						if (message) return { refused: message };
-					}}
-				/>
-				<ConfirmDialog
-					open={confirm === "hide"}
-					onOpenChange={(open) => setConfirm(open ? "hide" : null)}
-					title="Hide this source?"
-					description="You can publish this source again later."
-					tone="danger"
-					consequences={[
-						"Readers of this source see that it is hidden, not its text.",
-						"People can still open another published source.",
-					]}
-					confirmLabel="Hide this source"
-					onConfirm={async () => {
-						const message = await commit("hide");
-						if (message) return { refused: message };
-					}}
-				/>
-			</form>
+				<form
+					className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
+					aria-label="Organization version"
+					onSubmit={(event) => event.preventDefault()}
+				>
+					<div className="min-w-0 rounded-card bg-surface px-6 pt-[22px] pb-11 shadow-card max-app-sm:px-4 sm:px-11">
+						<div className="flex flex-col gap-3.5">
+							<BlockList
+								title={title}
+								doc={doc}
+								dispatch={dispatch}
+								locked={locked}
+								error={formError === EMPTY_TEXT ? formError : undefined}
+							/>
+						</div>
+					</div>
+					<aside className="contents lg:sticky lg:top-24 lg:flex lg:h-[calc(100dvh-116px)] lg:min-h-80 lg:flex-col lg:gap-4">
+						<div className="min-w-0 rounded-card bg-surface px-[22px] py-5 shadow-card lg:flex-1 lg:overflow-y-auto lg:[&_div:has(>input:not(:focus))]:bg-surface lg:[&_textarea:not(:focus)]:bg-surface">
+							<StepsEditor sidebar view={steps} state={stepList} disabled={locked} />
+						</div>
+						<div className="sticky bottom-0 z-[2] flex flex-col gap-3 rounded-card bg-surface px-[22px] py-5 shadow-card lg:static lg:order-first lg:gap-4">
+							<p className="font-title text-[19px] leading-tight text-ink">{steps.organizationName}</p>
+							<InlineAlert>{formError && formError !== EMPTY_TEXT ? formError : null}</InlineAlert>
+							<p role="status" className="empty:sr-only text-sm text-text-2">
+								{notice.status}
+							</p>
+
+							<div className="flex flex-wrap gap-3">
+								<Button type="button" loading={saving} disabled={locked && !saving} onClick={save}>
+									Save draft
+								</Button>
+
+								{canHide ? (
+									<Button type="button" variant="danger" disabled={locked} onClick={openHide}>
+										Hide this source
+									</Button>
+								) : null}
+							</div>
+						</div>
+					</aside>
+				</form>
+			</div>
+			<Dialog
+				open={confirm !== null}
+				onOpenChange={(open) => {
+					if (!open) closeReview();
+				}}
+			>
+				<DialogContent size="sm">
+					<DialogHeader
+						title={hiding ? "Hide this source?" : "Publish this article?"}
+						description={
+							<>
+								{title} · {steps.organizationName}
+							</>
+						}
+						closable={!saving}
+					/>
+					<DialogBody className={hiding ? undefined : "flex flex-col gap-6 pt-7 pb-8"}>
+						{hiding ? (
+							<p className="my-1.5 text-sm font-medium text-ink">You can publish this source again later.</p>
+						) : null}
+						<ul className={hiding ? "list-disc pl-5 leading-[1.7]" : "flex flex-col gap-2"}>
+							{details.map((detail, i) => (
+								<li
+									className={hiding ? undefined : "flex items-center gap-3 rounded-card bg-surface-2 px-3 py-2.5"}
+									key={i}
+								>
+									{hiding ? null : <Icon icon={PencilEdit02Icon} size={18} className="flex-none text-blue-600" />}
+									{detail}
+								</li>
+							))}
+						</ul>
+						{hiding ? null : (
+							<div className="flex flex-col gap-4">
+								<p className="text-sm font-medium text-ink">{steps.organizationName}</p>
+								<p>Readers of this wiki will see this version.</p>
+								<p>Your list goes live when you publish this article.</p>
+							</div>
+						)}
+						<InlineAlert>{notice.error}</InlineAlert>
+					</DialogBody>
+					<DialogFooter>
+						<Button type="button" variant="ghost" disabled={saving} onClick={closeReview}>
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							variant={hiding ? "danger" : "primary"}
+							loading={saving}
+							onClick={() => {
+								if (confirm)
+									startSave(async () => {
+										const error = await commit(confirm);
+										if (error) setNotice((current) => ({ ...current, error }));
+										else setConfirm(null);
+									});
+							}}
+						>
+							{hiding ? (
+								<>
+									<Icon icon={ViewOffSlashIcon} size={18} />
+									Hide this source
+								</>
+							) : (
+								"Publish article"
+							)}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 }

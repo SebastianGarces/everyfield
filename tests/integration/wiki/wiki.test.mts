@@ -2233,6 +2233,29 @@ describe("AC:CASE-WIKI-008 wiki versions and the Guide", { concurrency: 1 }, () 
 		},
 	);
 
+	test("BUG-d3959549c: article resume finds unfinished reading beyond the first history page and preserves the index visit", async () => {
+		const reader = await actor(await enroll("member", { kind: "plant", id: R1 }));
+		const articles = Array.from({ length: 21 }, id);
+		for (const [index, articleId] of articles.entries()) {
+			await globalArticle(articleId, `resume-${index}`, `Resume ${index}`, LONG);
+			const input = { articleId, plantId: R1 };
+			ok(await api.recordView(db, reader, reading(input)));
+			if (index > 0 && index < 20)
+				ok(await api.updateProgress(db, reader, reading({ ...input, fraction: "0.900000" })));
+		}
+		const index = ok(await api.readingRecent(db, reader, {}));
+		assert.equal(index.articles[0]?.articleId, articles[20]);
+		assert.equal(
+			index.articles.some((article) => article.articleId === articles[0]),
+			false,
+		);
+		const unfinished = ok(await api.readingRecent(db, reader, {}, "unfinished"));
+		assert.deepEqual(
+			unfinished.articles.map((article) => article.articleId),
+			[articles[20], articles[0]],
+		);
+	});
+
 	test("AC:CASE-WIKI-008 the Guide registry holds Nora's 13 routes and matches whole addresses only", () => {
 		assert.deepEqual(
 			GUIDE_ROUTES.map((entry) => [entry.route, entry.slug, entry.heading]),
