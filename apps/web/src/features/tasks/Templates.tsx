@@ -121,9 +121,9 @@ export function Templates({ year, onImported }: { year: number; onImported: (tas
 	return (
 		<Card variant="callout" tone="green">
 			<CalloutLabel tone="green" icon={CheckListIcon}>
-				Phase checklists
+				Ready-made task lists for each phase.
 			</CalloutLabel>
-			<CalloutText>Ready-made task lists for each phase. Preview one, then add its tasks to your list.</CalloutText>
+			<CalloutText>Preview one, then add its tasks to your list.</CalloutText>
 			<Sheet
 				open={open}
 				onOpenChange={onOpenChange}

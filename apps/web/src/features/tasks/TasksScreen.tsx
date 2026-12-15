@@ -279,6 +279,15 @@ export function TasksScreen({
 	const query = loaded.query;
 	const assigned = (rows: TaskItem[]) =>
 		rows.filter((t) => t.assignees.some((a) => a.accountId === viewer.accountId)).length;
+	const duties = (rows: TaskItem[]) =>
+		rows.filter(
+			(t) =>
+				t.category === "follow_up" &&
+				t.relation?.kind === "person" &&
+				!isSettled(t.status) &&
+				(admin || t.assignees.some((a) => a.accountId === viewer.accountId)),
+		).length;
+	const queue = loaded.queue + duties(shown) - duties(loaded.page.items);
 	const mineCount =
 		query.view === "my" ? counts.topLevelTotal : loaded.mine + assigned(items) - assigned(loaded.page.items);
 	const addTasks = (tasks: TaskItem[]) => {
@@ -968,7 +977,7 @@ export function TasksScreen({
 					) : null}
 				</Card>
 				<aside aria-label="Task summary" className="flex flex-col gap-5">
-					<QueueAlert count={loaded.queue} overdue={counts.byDue.overdue} />
+					<QueueAlert count={queue} overdue={counts.byDue.overdue} />
 					<Week loaded={loaded} rows={shown} />
 					{admin ? <Templates year={year} onImported={addTasks} /> : null}
 					{admin ? null : <MemberCallout />}
@@ -1085,7 +1094,7 @@ function TaskRow({
 		<li
 			data-done={settled || undefined}
 			data-selected={selected || undefined}
-			className="group/row flex flex-wrap items-center gap-x-3.5 rounded-card border-t border-line px-3 py-3.5 first:border-t-0 data-selected:bg-surface-raised data-selected:shadow-[inset_0_0_0_1.5px_var(--ef-ink)] max-app-sm:gap-2 max-app-sm:px-2 [[data-selected]+&]:border-t-transparent"
+			className="group/row flex flex-wrap items-center gap-x-3.5 border-t border-line px-3 py-3.5 first:border-t-0 data-selected:bg-surface-raised data-selected:shadow-[inset_0_0_0_1.5px_var(--ef-ink)] max-app-sm:gap-2 max-app-sm:px-2 [[data-selected]+&]:border-t-transparent"
 		>
 			{selected !== null ? (
 				<label className="-m-3 grid size-11 flex-none place-items-center">
@@ -1243,7 +1252,8 @@ function Toolbar({
 							query.priorities.length ||
 							query.relation !== "any" ||
 							query.teamId ||
-							query.statuses.length !== OPEN_STATUSES.length
+							query.statuses.length !== OPEN_STATUSES.length ||
+							query.statuses.some(isSettled)
 								? "soft"
 								: "default"
 						}
