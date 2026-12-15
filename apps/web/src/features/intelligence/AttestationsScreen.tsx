@@ -378,7 +378,7 @@ function SignalRow({ entry, first, onOpen }: { entry: SignalEntry; first: boolea
 				(def.group === "launch" || (def.group === "prayer" && entry.key !== "prayer_in_gatherings")) && "min-h-[119px]",
 			)}
 		>
-			<div className="max-app-md:col-span-2">
+			<div className="min-w-0 max-app-md:col-span-2">
 				<div className="font-semibold text-ink">{def.label}</div>
 				<div className="mt-[3px] text-sm leading-[1.45] text-text-2">{def.description}</div>
 			</div>
@@ -630,7 +630,7 @@ function AnswerDialog({
 					</DialogBody>
 					<DialogFooter>
 						{opened.state !== "answered" ? (
-							<span className="mr-auto text-sm text-text-3 max-app-sm:basis-full">
+							<span className="mr-auto text-sm text-text-3 max-app-sm:min-w-full">
 								Recorded as your statement, with the date you choose.
 							</span>
 						) : null}

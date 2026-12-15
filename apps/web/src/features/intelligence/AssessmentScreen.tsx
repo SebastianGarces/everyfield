@@ -13,7 +13,10 @@ import type {
 } from "@everyfield/contracts/intelligence";
 import { coldStartGuidance } from "@everyfield/contracts/intelligence";
 import {
+	Analytics01Icon,
+	HelpCircleIcon,
 	MagicWand01Icon,
+	UserCheck01Icon,
 	ArrowRight01Icon,
 	Coins01Icon,
 	Dumbbell01Icon,
@@ -85,6 +88,8 @@ type Point = Assessment["focus"];
 
 const FRESHNESS_RULE =
 	"It goes out of date when a record it counts changes: commitments, held meetings and attendance, follow-ups, ministry roles, training or your answers.";
+
+const QUALITY_ICON = { measured: Analytics01Icon, attested: UserCheck01Icon, unknown: HelpCircleIcon };
 
 const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
 	vision: ViewIcon,
@@ -216,7 +221,7 @@ function Current({
 								{a.criteria.map((x) => (
 									<li
 										key={x.key}
-										className="flex flex-col items-start gap-2 rounded-md bg-surface-raised p-3 text-xs text-ink"
+										className="flex flex-col items-start gap-2 rounded-md bg-surface-raised p-3 text-xs text-ink max-app-sm:flex-row max-app-sm:items-center max-app-sm:justify-between"
 									>
 										{x.label}
 										<StatusBadge size="sm" status={CRITERION[x.status].status}>
@@ -260,7 +265,9 @@ function Current({
 							</div>
 						))}
 					</dl>
-					<p className="mt-auto rounded-md bg-surface-raised p-4 text-sm text-text-2 text-pretty">{FRESHNESS_RULE}</p>
+					<p className="mt-auto rounded-md border border-line bg-surface-raised p-4 text-sm text-text-2 text-pretty">
+						{FRESHNESS_RULE}
+					</p>
 				</Card>
 			</div>
 			<div className="grid grid-cols-2 items-start gap-5 max-app-md:grid-cols-1">
@@ -611,7 +618,10 @@ function LensTile({ lens, onCite }: { lens: Lens; onCite: (key: string, label: s
 			</div>
 			<LensNote lens={lens} onCite={onCite} />
 			<p className="mt-auto flex items-center justify-between gap-2 text-xs text-text-3">
-				<span className="font-medium text-ink-2">{QUALITY[lens.quality].label}</span>
+				<span className="order-last ml-auto inline-flex items-center gap-1.5 font-medium text-ink-2">
+					<Icon icon={QUALITY_ICON[lens.quality]} size={14} />
+					{QUALITY[lens.quality].label}
+				</span>
 				{lens.points.length ? (
 					<a href="#focus" className="hover:text-ink">
 						{`${counted(lens.points.length, "point cites", "points cite")} this`}
