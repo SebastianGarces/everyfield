@@ -6,6 +6,7 @@ import * as S from "../organizations/support.mts";
 import { RequestActor } from "../../../packages/domain/src/access/index.ts";
 import {
 	getPlant,
+	sharedSections,
 	getSendingChurch,
 	listPlants,
 	listSendingChurches,
@@ -248,6 +249,15 @@ test("AC:TARGET-IDN-023 AC:ORG55-004 AC:ORG55-005 AC:AF-039 the directory lists 
 
 test("AC:TARGET-IDN-023 AC:AF-028 AC:AF-035 Harvest Point's sections: shared counts, shared but empty and not shared", async () => {
 	const view = await getPlant(S.runtime, await as(networkAdmin), HP.id);
+	const coverage = await sharedSections(S.runtime, await as(networkAdmin));
+	assert.deepEqual(
+		coverage.get(HP.id)?.sort(),
+		Object.entries(view!.sections)
+			.filter(([, s]) => s.status === "shared" || s.status === "empty")
+			.map(([k]) => k)
+			.sort(),
+	);
+	assert.equal((await sharedSections(S.runtime, await as(hpOwner))).size, 0);
 	assert.deepEqual(view!.sections, {
 		people: {
 			status: "shared",

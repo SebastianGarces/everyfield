@@ -2,6 +2,7 @@ import type { Database } from "@everyfield/db/client";
 import type { Level } from "@everyfield/contracts/oversight";
 import {
 	getPlant,
+	sharedSections,
 	getSendingChurch,
 	listPlants,
 	listSendingChurches,
@@ -36,4 +37,24 @@ export const loadRoster = (v: OrganizationSeat) => load((db) => listSendingChurc
 export const loadSendingChurch = (v: OrganizationSeat, churchId: string) =>
 	load((db) => getSendingChurch(db, v.authority, churchId));
 export const loadIntelligence = (v: OrganizationSeat, level: Level, runId: string | null) =>
-	load((db) => readIntelligence(db, v.authority, { level, runId }));
+	load((db) => readReport(db, v, level, runId));
+
+export async function readReport(db: Database, v: OrganizationSeat, level: Level, runId: string | null) {
+	const view = await readIntelligence(db, v.authority, { level, runId });
+	if (!view) return null;
+	const month = new Intl.DateTimeFormat("sv-SE", { timeZone: view.timeZone, year: "numeric", month: "2-digit" }).format(
+		new Date(),
+	);
+	const ids = new Set(view.groups.flatMap((g) => g.rows.map((r) => r.plantId)));
+	if (!ids.size) return { ...view, month, plants: [] };
+	const directory = await listPlants(db, v.authority);
+	if (!directory) return null;
+	const sections = await sharedSections(db, v.authority);
+	return {
+		...view,
+		month,
+		plants: directory.plants
+			.filter((p) => ids.has(p.plantId))
+			.map(({ plantId, phase, path }) => ({ plantId, phase, path, sections: sections.get(plantId) ?? [] })),
+	};
+}

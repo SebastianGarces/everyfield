@@ -306,3 +306,44 @@ test("directory search intersects named areas, leaving chip counts independent o
 	assert.deepEqual(visiblePlants(rows, "grace", null), [north, other]);
 	assert.deepEqual(visiblePlants(rows, "", null), rows);
 });
+
+test("run groups intersect current sharing, phases and scheduled launch months by plant", async () => {
+	const { totals } = await import("../../../apps/web/src/features/oversight/report.ts");
+	const plant = (plantId, phase, date, sections) => ({
+		plantId,
+		phase,
+		path: { kind: "launch_sunday", date },
+		sections,
+	});
+	const data = totals(
+		{
+			rows: [
+				{ plantId: "a", status: "shared" },
+				{ plantId: "b", status: "not_shared" },
+				{ plantId: "c", status: "shared" },
+			],
+		},
+		{
+			month: "2026-12",
+			plants: [
+				plant("a", 0, "2027-01-01", ["tasks"]),
+				plant("b", 6, null, ["people"]),
+				plant("c", 6, "2027-01-31", ["tasks", "wiki"]),
+				plant("elsewhere", 2, "2027-01-01", ["wiki"]),
+			],
+		},
+	);
+	assert.equal(data.shared, 2);
+	assert.deepEqual(
+		data.phases.map((p) => p.count),
+		[1, 0, 0, 0, 0, 0, 2],
+	);
+	assert.deepEqual(
+		data.months.filter((m) => m.count).map((m) => [m.month, m.count]),
+		[["2027-01", 2]],
+	);
+	assert.equal(data.coverage("tasks"), 2);
+	assert.equal(data.coverage("people"), 1);
+	assert.equal(data.coverage("wiki"), 1);
+	assert.equal(data.coverage("meetings"), 0);
+});

@@ -1,7 +1,6 @@
 import { Directory, PlantList, SharingTotal } from "./Directory";
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
-	IntelligenceView,
 	PlantDirectory,
 	BulkPlant,
 	PlantPath,
@@ -49,6 +48,7 @@ import { LENSES } from "@everyfield/contracts/intelligence";
 import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { LENS_ICON } from "../../components/lens-icons.ts";
 import { factText } from "../intelligence/assessment-model.ts";
+import type { Report } from "./report.ts";
 import { IntelligenceBody } from "./Intelligence.tsx";
 import {
 	attendanceText,
@@ -549,24 +549,12 @@ function SummaryCard({ view, summary }: { view: PlantView; summary: NonNullable<
 	);
 }
 
-export function IntelligenceScreen({ view, kind }: { view: IntelligenceView; kind: OrganizationKind }) {
+export function IntelligenceScreen({ view, kind }: { view: Report; kind: OrganizationKind }) {
 	const words = intelligenceWords(kind, view.organizationName);
 	return (
-		<div className="flex flex-col">
-			<PageHeader
-				size="xl"
-				title={words.title}
-				subtitle="Patterns across your church plants, from what each one shares with you. A pattern needs at least 2 church plants."
-			/>
+		<IntelligenceBody network={kind === "sending_network"} initial={view} words={words}>
 			<ViewTabs kind={kind} current="intelligence" />
-			<Card variant="callout" tone="ink" className="mb-5">
-				<CalloutLabel tone="ink" icon={ShieldUserIcon}>
-					How this works
-				</CalloutLabel>
-				<CalloutText className="text-md">{words.howItWorks}</CalloutText>
-			</Card>
-			<IntelligenceBody initial={view} words={words} />
-		</div>
+		</IntelligenceBody>
 	);
 }
 
