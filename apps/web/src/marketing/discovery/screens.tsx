@@ -209,7 +209,7 @@ const TEMPLATES = [
 		"What the church plant asks of each core group member, with a place to sign.",
 	],
 	["Launch Team Commitment", "The commitment of a launch team member, with a place to sign."],
-	["Vision Meeting Follow-up Letter", "A thank-you letter to a guest of a vision meeting."],
+	["Vision Meeting Follow-up Letter", "A thank-you letter to a guest of a Vision Meeting."],
 	["Prayer Letter", "A letter from the pastor that tells supporters how to pray for the church plant."],
 ] as const;
 
@@ -362,7 +362,7 @@ export function TemplateScreen() {
 					</div>
 					<p>Dear friend,</p>
 					<p className="mt-2.5">
-						Thank you for coming to our vision meeting. It meant a great deal to us that you gave an evening to hear
+						Thank you for coming to our Vision Meeting. It meant a great deal to us that you gave an evening to hear
 						about <span className={BLANK}>[church name]</span>, a new church plant.
 					</p>
 					<p className="mt-2.5 @max-[639px]:hidden">
@@ -512,7 +512,7 @@ export function EvryScreen() {
 		<Shell
 			nav="Documents"
 			evry
-			label="Evry in Discovery: next to your private document What I'm learning about our city, you ask Evry how your notes fit what the wiki says about a first vision meeting, and Evry answers from both."
+			label="Evry in Discovery: next to your private document What I'm learning about our city, you ask Evry how your notes fit what the wiki says about a first Vision Meeting, and Evry answers from both."
 		>
 			<div className="grid flex-1 grid-cols-[minmax(0,1fr)_440px] items-stretch gap-6 @max-[1000px]:grid-cols-[minmax(0,1fr)]">
 				<div className="flex min-w-0 flex-col @max-[1000px]:hidden">
@@ -547,7 +547,7 @@ export function EvryScreen() {
 					</div>
 					<div className="flex flex-1 flex-col gap-4 px-6 py-5 @max-[639px]:px-4">
 						<p className="max-w-[85%] self-end rounded-card bg-ink px-[15px] py-[11px] text-on-ink">
-							How do my notes on the east side fit what the wiki says about a first vision meeting?
+							How do my notes on the east side fit what the wiki says about a first Vision Meeting?
 						</p>
 						<div className="flex gap-2.5">
 							<span className="grid size-[30px] flex-none place-items-center">

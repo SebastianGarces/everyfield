@@ -2,9 +2,9 @@ import type { HeroDemo } from "../hero/HeroAnimation";
 import type { MondayDemo } from "../visuals/MondayOverview";
 
 export const HERO: HeroDemo = {
-	meeting: { title: "Vision meeting #12", sub: "Sun, Oct 12 · 6:00 PM" },
+	meeting: { title: "Vision Meeting #12", sub: "Sun, Oct 12 · 6:00 PM" },
 	task: {
-		title: "Follow up with Emily Carter after vision meeting #12",
+		title: "Follow up with Emily Carter after Vision Meeting #12",
 		assignee: "Jen Park",
 		initials: "JP",
 		due: "due Tue, Oct 14",
@@ -20,11 +20,11 @@ export const MONDAY: MondayDemo = {
 	nextMeeting: "Next Oct 12",
 	focus: {
 		num: "16 d",
-		title: "Hold your next vision meeting this week",
-		text: "Vision meeting #12 is set for Sun Oct 12. Invite the 9 guests from #11.",
+		title: "Hold your next Vision Meeting this week",
+		text: "Vision Meeting #12 is set for Sun Oct 12. Invite the 9 guests from #11.",
 	},
 	coming: [
-		["Vision meeting #12", "Sun Oct 12 · Reyes home · 38 RSVPs"],
+		["Vision Meeting #12", "Sun Oct 12 · Reyes home · 38 RSVPs"],
 		["Worship team training", "Wed Oct 15 · 8 of 9 confirmed"],
 		["Interview David Kim", "Fri Oct 17 · 4 pm at the Reyes home"],
 	],

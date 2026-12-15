@@ -46,7 +46,7 @@ export function MondayOverview({ demo: d }: { demo: MondayDemo }) {
 							label="Focus this week"
 							count="Plant Intelligence"
 							num={d.focus.num}
-							unit="since the last vision meeting"
+							unit="since the last Vision Meeting"
 							title={d.focus.title}
 							text={d.focus.text}
 							footer={
@@ -82,7 +82,7 @@ function CoreGroup({ d }: { d: MondayDemo }) {
 						<Delta dir="up">3 people</Delta>
 					</span>
 				</Kv>
-				<Kv k="Last vision meeting">
+				<Kv k="Last Vision Meeting">
 					<span className="flex items-center gap-2">
 						<span className={KV_V}>{d.lastMeeting}</span>
 						<Badge status="measured" size="sm">
@@ -108,7 +108,7 @@ const BARS = [38, 44, 41, 52, 55, 50, 61, 66, 70];
 function Meetings() {
 	return (
 		<DashCard>
-			<DashHead title="Vision meetings" right={<span className="type-sm text-text-3">Attendance, last 10</span>} />
+			<DashHead title="Vision Meetings" right={<span className="type-sm text-text-3">Attendance, last 10</span>} />
 			<div className="mt-[26px] flex h-[150px] items-end gap-2">
 				{BARS.map((h, i) => (
 					<div

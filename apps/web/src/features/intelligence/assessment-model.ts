@@ -130,7 +130,7 @@ export function refreshProblem(outcome: ActionOutcome<unknown>): string | null {
 type Reading = (n: (key: string) => string) => string;
 const ALERT_READING: Record<AlertFamily, Reading> = {
 	critical_mass: (n) => `${n("growth.daysSince")} days since the newest committed adult`,
-	vision: (n) => `${n("vision.daysSince")} days since the last Vision meeting`,
+	vision: (n) => `${n("vision.daysSince")} days since the last Vision Meeting`,
 	ownership: (n) => `${n("followUps.onTime")} of ${n("followUps.measured")} follow-ups done within 48 hours`,
 	cohesion: (n) =>
 		`${n("cohesion.disengaged")} of ${n("cohesion.committed")} committed people with no recent attendance`,

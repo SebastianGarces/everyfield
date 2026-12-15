@@ -954,7 +954,7 @@ function meetingsStep(
 			const m = rowsOf(last, "meeting")[0];
 			return m
 				? read("meetings.listKit", { meetingId: m.id, only: "unchecked" })
-				: say("No Vision meeting is coming up.");
+				: say("No Vision Meeting is coming up.");
 		}
 		const items = rowsOf(last, "item");
 		return say(
@@ -967,8 +967,12 @@ function meetingsStep(
 	if (trend) {
 		if (!outputs.length) return read("meetings.attendanceTrend", { limit: Number(/\d+/.exec(text)?.[0] ?? 3) });
 		const points = rowsOf(last, "item");
+		const heading =
+			points.length === 1
+				? "Attendance at the last Vision Meeting"
+				: `Attendance at the last ${points.length} Vision Meetings, oldest first`;
 		return say(
-			`Attendance at the last ${points.length} Vision nights, oldest first:\n\n${points.map((p) => `- ${dayText(String(p.fields.date), { weekday: "long", year: "never" })}: ${p.fields.attended === "not recorded" ? "not recorded" : `${String(p.fields.attended)} attended`}`).join("\n")}\n\nA night with no attendance recorded is not counted as zero.`,
+			`${heading}:\n\n${points.map((p) => `- ${dayText(String(p.fields.date), { weekday: "long", year: "never" })}: ${p.fields.attended === "not recorded" ? "not recorded" : `${String(p.fields.attended)} attended`}`).join("\n")}\n\nA meeting with no attendance recorded is not counted as zero.`,
 		);
 	}
 	const walkIn = /\badd a walk-in,? ([A-Z][\w'-]+)/i.exec(text);
@@ -995,7 +999,7 @@ function meetingsStep(
 					Math.abs(Date.parse(String(a.fields.date)) - Date.parse(target)) -
 					Math.abs(Date.parse(String(b.fields.date)) - Date.parse(target)),
 			)[0];
-			return m ? read("meetings.listAttendance", { meetingId: m.id }) : say("I can't find last week's Vision meeting.");
+			return m ? read("meetings.listAttendance", { meetingId: m.id }) : say("I can't find last week's Vision Meeting.");
 		}
 		const [head, ...people] = rowsOf(last);
 		const chosen = people.filter((p) => names.some((n) => p.label.toLowerCase().startsWith(n.toLowerCase())));
@@ -1013,7 +1017,7 @@ function meetingsStep(
 	if (scored) {
 		if (!outputs.length) return read("meetings.list", { window: "past", types: ["vision_meeting"], limit: 1 });
 		const m = rowsOf(last, "meeting")[0];
-		if (!m) return say("I can't find last night's Vision meeting.");
+		if (!m) return say("I can't find last night's Vision Meeting.");
 		return propose("meetings.recordEvaluation", {
 			meetingId: m.id,
 			scores: Object.fromEntries(FACTORS.map((f, i) => [f, scores[i]])),

@@ -125,10 +125,10 @@
 		"limit": 7
 	},
 	"GET /wiki/[slug]": {
-		"limit": 8
+		"limit": 9
 	},
 	"GET /wiki/[slug] (default source)": {
-		"limit": 8
+		"limit": 9
 	},
 	"GET /wiki/[slug] (crawler)": {
 		"limit": 1

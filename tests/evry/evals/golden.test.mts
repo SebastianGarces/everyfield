@@ -406,7 +406,7 @@ function score(spec: Checks, c: Conversation, context: { area: string; given: st
 				) &&
 				(!want.refusal || pattern(want.refusal).test(p.review?.refusal ?? "")),
 		);
-		if (want.optional) continue;
+		if (want.optional && !c.proposals.some((p) => p.operation === want.operation && p.prepared)) continue;
 		add(
 			`proposes ${want.operation}${want.input ? " " + JSON.stringify(want.input) : ""}`,
 			mine.length > 0,

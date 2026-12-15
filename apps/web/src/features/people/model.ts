@@ -47,7 +47,7 @@ export const STAGE_KEY = {
 export const SOURCE_LABEL: Record<SourceValue, string> = {
 	personal_referral: "Personal referral",
 	social_media: "Social media",
-	vision_meeting: "Vision meeting",
+	vision_meeting: "Vision Meeting",
 	website: "Website",
 	event: "Event",
 	partner_church: "Partner church",

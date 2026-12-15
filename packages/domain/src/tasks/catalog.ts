@@ -45,7 +45,7 @@ export const CATALOG: Catalog = {
 		{
 			key: "vision-meeting-preparation",
 			name: "Vision Meeting Preparation",
-			description: "Everything between setting a vision meeting date and standing up to give the talk.",
+			description: "Everything between setting a Vision Meeting date and standing up to give the talk.",
 			phase: 1,
 			category: "vision_meeting",
 			items: [
@@ -64,7 +64,7 @@ export const CATALOG: Catalog = {
 		{
 			key: "post-meeting-follow-up",
 			name: "Post-Meeting Follow-Up",
-			description: "The week after a vision meeting, where interest either becomes a core group or evaporates.",
+			description: "The week after a Vision Meeting, where interest either becomes a core group or evaporates.",
 			phase: 1,
 			category: "follow_up",
 			items: [

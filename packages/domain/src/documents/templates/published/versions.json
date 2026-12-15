@@ -43,12 +43,20 @@
 		{
 			"version": 1,
 			"hash": "sha256:7840d223ffc98b98d66e38c6ae3d4a33ab00ae27784e95e2df3e602b0b48a898"
+		},
+		{
+			"version": 2,
+			"hash": "sha256:2c122f6d8b362dc4fd6ac8be45e65955905c0aa47de320560d86348da51a6a33"
 		}
 	],
 	"guest-sign-in-sheet": [
 		{
 			"version": 1,
 			"hash": "sha256:cf1f4fd7a6a5853060ba42d3aca12a30a9a89f83604b28465f9487f688179b58"
+		},
+		{
+			"version": 2,
+			"hash": "sha256:1f3b35aa7ce4a9147430aff1bbe562beaf7a26fcc13ea1d859b6cce40a8e969d"
 		}
 	],
 	"launch-team-commitment": [

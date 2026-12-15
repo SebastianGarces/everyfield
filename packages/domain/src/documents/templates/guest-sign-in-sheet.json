@@ -2,9 +2,9 @@
 	"format": "everyfield.doc/1",
 	"kind": "template",
 	"id": "guest-sign-in-sheet",
-	"version": 1,
+	"version": 2,
 	"title": "Guest Sign-in Sheet",
-	"description": "A sign-in sheet for a vision meeting, with rows to write in.",
+	"description": "A sign-in sheet for a Vision Meeting, with rows to write in.",
 	"class": "operational",
 	"exports": ["pdf", "docx"],
 	"fields": [
@@ -140,7 +140,7 @@
 								"content": [
 									{
 										"type": "text",
-										"text": "Vision meeting"
+										"text": "Vision Meeting"
 									}
 								]
 							}
