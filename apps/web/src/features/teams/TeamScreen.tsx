@@ -418,11 +418,11 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	return (
 		<>
 			<PageHeader
-				className="[&>div:last-child]:flex-none max-app-md:[&>div:last-child]:flex-initial"
+				className="mb-5 [&>div:last-child:not(:first-child)]:flex-none max-app-md:[&>div:last-child]:flex-initial"
 				breadcrumb={[{ label: "Ministries", href: "/ministries" }, { label: short(t.name) }]}
 				title={
-					<span className="flex items-center gap-4">
-						<span aria-hidden="true" className="flex-none">
+					<span className="relative flex items-center gap-3 app-sm:pl-20">
+						<span aria-hidden="true" className="flex-none app-sm:absolute app-sm:left-0 app-sm:top-1">
 							<TeamIcon team={t} size={64} />
 						</span>
 						<span className="min-w-0 wrap-anywhere">{t.name}</span>
@@ -533,10 +533,10 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 																		? p.completedIds?.includes(person.personId)
 																			? "Done"
 																			: "Not started"
-																		: "—"}
+																		: "N/A"}
 																</td>
 															))}
-														<td>{progress ? progress.done + " of " + progress.total : "—"}</td>
+														<td>{progress ? progress.done + " of " + progress.total : "N/A"}</td>
 													</tr>
 												);
 											})}
@@ -891,7 +891,7 @@ function Health({
 		(m) => m.status === "completed" && Date.parse(now) - Date.parse(m.startsAt) <= 28 * 86400000,
 	).length;
 	return (
-		<Card className="[&_svg]:size-[72px]">
+		<Card className="[&_svg]:size-[72px] [&_svg]:stroke-[3.5] [&>div]:py-2">
 			<CardTitle size="sm">Team health</CardTitle>
 			<Ring
 				label="Roles filled"
@@ -900,7 +900,7 @@ function Health({
 				rate={roles.length ? filled / roles.length : null}
 			/>
 			<Ring label="Training done" value={percent(rate)} colour="text-blue-500" rate={rate} />
-			<Ring label="Meetings in 4 weeks" value={String(recent ?? "—")} colour="text-green-500" rate={recent ? 1 : 0} />
+			<Ring label="Meetings in 4 weeks" value={String(recent ?? "N/A")} colour="text-green-500" rate={recent ? 1 : 0} />
 		</Card>
 	);
 }
@@ -1016,15 +1016,24 @@ function RoleSlot({
 		>
 			{r.occupantName ? (
 				<Avatar
-					tone={r.leadership ? "magenta" : "blue"}
+					tone={
+						r.leadership
+							? "magenta"
+							: (["blue", "green", "amber", "teal", "violet", "ink"] as const)[r.occupantName.charCodeAt(0) % 6]
+					}
 					className="leading-[1.45]"
 					name={r.occupantName}
 					size="sm"
 					decorative
 				/>
 			) : (
-				<Avatar name="" size="sm" decorative className="shadow-none">
-					<Icon icon={UserAdd01Icon} size={16} className="text-text-3" />
+				<Avatar
+					name=""
+					size="sm"
+					decorative
+					className="border border-dashed border-line-2 bg-transparent text-text-3 shadow-none"
+				>
+					<Icon icon={UserAdd01Icon} size={16} className="size-3.5 text-text-3" />
 				</Avatar>
 			)}
 			<div className="min-w-0 flex-1">
@@ -1032,7 +1041,7 @@ function RoleSlot({
 					{r.name}
 					{r.leadership ? (
 						<>
-							<Icon icon={CrownIcon} size={14} className="flex-none text-amber-600" />
+							<Icon icon={CrownIcon} size={16} className="size-3.5 flex-none text-amber-600" />
 							<span className="sr-only">, leadership role</span>
 						</>
 					) : null}
@@ -1068,7 +1077,7 @@ function RoleSlot({
 					<MenuTrigger asChild>
 						<button
 							type="button"
-							className="absolute inset-0 rounded-card focus-visible:outline-2"
+							className="absolute inset-0 rounded-card hover:shadow-raised focus-visible:outline-2"
 							aria-label={`More for ${r.name}`}
 							disabled={busy}
 						/>

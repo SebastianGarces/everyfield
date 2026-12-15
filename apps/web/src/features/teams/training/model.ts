@@ -21,7 +21,7 @@ export type ShownProgram = Program & {
 export type TrainingLoad = {
 	programs: Program[];
 	assigned:
-		{ id: string; personIds: string[]; people: { personId: string; name: string; complete?: boolean }[] }[] | null;
+		{ id: string; personIds: string[]; people: { personId: string; name: string; complete: boolean }[] }[] | null;
 };
 
 export type PersonLoad = {

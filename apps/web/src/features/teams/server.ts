@@ -85,7 +85,13 @@ export async function loadTeams(viewer: Viewer) {
 		read(viewer, (db, a) => trainingReader.readAggregateHealth(db, a, {})),
 		suggestions(viewer, teams?.filter((t) => !t.archived && !t.leaderPersonId) ?? []),
 	]);
-	return { teams, nodes: teams ? chartOf(teams) : [], health: value(health)?.teams ?? [], candidates };
+	return {
+		teams,
+		since: new Date(Date.now() - 28 * 86400000).toISOString().slice(0, 10),
+		nodes: teams ? chartOf(teams) : [],
+		health: value(health)?.teams ?? [],
+		candidates,
+	};
 }
 
 async function ministryDocuments(viewer: Viewer, teamId: string) {

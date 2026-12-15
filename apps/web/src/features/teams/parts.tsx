@@ -7,14 +7,31 @@ import { Avatar, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { ICONS, iconKey, teamBadge, type ListedTeam, type Team } from "./model.ts";
 
-export function TeamIcon({ team, size = 44 }: { team: Pick<Team, "icon" | "templateKey">; size?: 36 | 44 | 48 | 64 }) {
-	const i = ICONS[iconKey(team)];
+export function TeamIcon({
+	team,
+	size = 44,
+}: {
+	team: Pick<Team, "icon" | "templateKey" | "name">;
+	size?: 36 | 44 | 48 | 64;
+}) {
+	const fallback = Object.values(ICONS).find((entry) => entry.label.toLowerCase() === team.name.toLowerCase());
+	const i =
+		!team.icon && !team.templateKey && size !== 36
+			? ((
+					{ worship: ICONS.music, hospitality: ICONS.welcome, kids: ICONS.children } as Record<
+						string,
+						(typeof ICONS)[keyof typeof ICONS]
+					>
+				)[team.name.toLowerCase()] ??
+				fallback ??
+				ICONS.team)
+			: ICONS[iconKey(team)];
 	return (
 		<CardIcon
 			icon={i.icon}
 			tone={i.tone}
 			size={size === 36 ? 36 : 44}
-			className={cn(size === 48 && "size-12", size === 64 && "size-16 [&_svg]:size-7")}
+			className={cn(size === 48 && "size-12 [&_svg]:size-[22px]", size === 64 && "size-16 [&_svg]:size-7")}
 		/>
 	);
 }
@@ -52,7 +69,7 @@ export function LeaderLine({ name, className }: { name: string | null; className
 }
 
 export function percent(rate: number | null) {
-	return rate === null ? "—" : Math.round(rate * 100) + "%";
+	return rate === null ? "N/A" : Math.round(rate * 100) + "%";
 }
 
 export function Ring({
@@ -121,6 +138,7 @@ export function MinistryCard({ team, health }: { team: ListedTeam; health?: Team
 				<TeamBadge team={team} size="sm" />
 			</span>
 			<LeaderLine name={team.leaderName} className="order-3 mt-2 mb-4" />
+			<span className="sr-only">Serving {team.people}</span>
 			<span className="order-4 grid gap-2 text-sm text-text-2">
 				<span className="flex justify-between">
 					Roles
@@ -133,6 +151,7 @@ export function MinistryCard({ team, health }: { team: ListedTeam; health?: Team
 				<span className="mt-1 flex justify-between">
 					Training<b className="font-semibold text-ink">{percent(health?.trainingRate ?? null)}</b>
 				</span>
+				<Track rate={health?.trainingRate ?? null} />
 			</span>
 		</IntentLink>
 	);

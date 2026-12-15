@@ -68,7 +68,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 			: undefined;
 	const rates = view.health.flatMap((h) => (h.trainingRate === null ? [] : [h.trainingRate]));
 	const rate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
-	const met = view.health.filter((h) => h.window.meetings > 0).length;
+	const met = view.health.filter((h) => h.window.to && h.window.to >= view.since).length;
 	const ordered = [...current.filter(isLeadership), ...current.filter((t) => !isLeadership(t))];
 
 	const [refreshing, startRefresh] = useTransition();
@@ -203,7 +203,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 								/>
 								<Ring label="Required training" colour="text-blue-500" value={percent(rate)} rate={rate} />
 								<Ring
-									label="Meetings"
+									label="Met in last 4 weeks"
 									colour="text-amber-500"
 									value={met + " of " + current.length}
 									rate={current.length ? met / current.length : null}
