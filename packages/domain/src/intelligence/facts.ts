@@ -391,21 +391,7 @@ export function buildFacts(
 					: "steady",
 	};
 
-	const measures = inputs.followUps.map((f) =>
-		measure({ originAt: f.originAt, state: f.state, completion: f.state === "complete" ? f.completion : null }, asOf),
-	);
-	const measured = measures.filter((m) => m.eligible).length;
-	const followUps: z.input<typeof c.followUps> = {
-		status: measured ? "measured" : "unknown",
-		onTime: measures.filter((m) => m.success === true).length,
-		measured,
-		noLongerNeeded: measures.filter((m) => m.reason === "waived").length,
-		pending: measures.filter((m) => m.reason === "immature").length,
-		unmeasured: measures.filter((m) => !m.eligible && m.reason !== "waived" && m.reason !== "immature").length,
-		contacted: inputs.followUps.filter((f) => f.contacted && f.state !== "superseded").length,
-		total: inputs.followUps.length,
-	};
-
+	const followUps = followUpFacts(inputs.followUps, asOf);
 	const holders = (key: string) =>
 		inputs.roles
 			.filter((r) => r.key === key)
@@ -572,6 +558,42 @@ export const peopleJson = (
   FROM person p WHERE p.tenant_id=${plant} AND p.state='live'
   AND EXISTS(SELECT FROM commitment k WHERE k.person_id=p.id AND k.plant_id=p.tenant_id AND k.voided_at IS NULL)),'[]'::jsonb)`;
 
+export function followUpFacts(items: FactInputs["followUps"], asOf: Instant) {
+	const measures = items.map((f) =>
+		measure({ originAt: f.originAt, state: f.state, completion: f.state === "complete" ? f.completion : null }, asOf),
+	);
+	const measured = measures.filter((m) => m.eligible).length;
+	const followUps: z.input<typeof c.followUps> = {
+		status: measured ? "measured" : "unknown",
+		onTime: measures.filter((m) => m.success === true).length,
+		measured,
+		noLongerNeeded: measures.filter((m) => m.reason === "waived").length,
+		pending: measures.filter((m) => m.reason === "immature").length,
+		unmeasured: measures.filter((m) => !m.eligible && m.reason !== "waived" && m.reason !== "immature").length,
+		contacted: items.filter((f) => f.contacted && f.state !== "superseded").length,
+		total: items.length,
+	};
+
+	return followUps;
+}
+
+export function followUpInputsSql(plant: SQL) {
+	const evidence = outcomeEvidence(sql`e`, sql`o`);
+	return sql`coalesce((SELECT jsonb_agg(jsonb_build_object('originAt',${iso(sql`o.origin_at`)},
+   'state',CASE WHEN o.superseded_at IS NOT NULL THEN 'superseded'
+    WHEN o.waived_at IS NOT NULL OR (t.deleted_at IS NULL AND t.status='no_longer_needed') THEN 'no_longer_needed'
+    WHEN t.deleted_at IS NULL AND t.status='complete' THEN 'complete' ELSE 'open' END,
+   'completion',(SELECT ${iso(sql`e.occurred_at`)} FROM contact_outcome e WHERE e.plant_id=o.plant_id AND ${evidence}
+    AND e.voided_at IS NULL AND e.completes_task ORDER BY e.occurred_at,e.id LIMIT 1),
+   'contacted',EXISTS(SELECT FROM contact_outcome e WHERE e.plant_id=o.plant_id AND ${evidence}
+    AND e.voided_at IS NULL AND e.outcome='contacted'),
+   'owned',t.deleted_at IS NULL AND EXISTS(SELECT FROM task_assignee ta WHERE ta.task_id=t.id
+    AND ${eligibleOwner(sql`ta.account_id`, sql`t.plant_id`)})) ORDER BY o.origin_at,o.id)
+  FROM obligation o LEFT JOIN LATERAL (SELECT k.* FROM task k WHERE k.obligation_id=o.id AND k.plant_id=o.plant_id
+   ORDER BY k.deleted_at NULLS FIRST,k.created_at DESC LIMIT 1) t ON true
+  WHERE o.plant_id=${plant} AND o.kind='follow_up' AND o.superseded_at IS NULL),'[]'::jsonb)`;
+}
+
 function inputsSql() {
 	const touched = (...subjects: SQL[]) => sql`EXISTS(SELECT FROM audit_event ev WHERE ev.tenant_id=x.plant
  AND ev.subject_id IN (${sql.join(subjects, sql`,`)}) AND ev.recorded_at>x.at)`;
@@ -581,7 +603,7 @@ function inputsSql() {
 	const attended = (m: SQL) =>
 		sql`(SELECT count(*)::int FROM participation pa WHERE pa.meeting_id=${m}.id AND pa.plant_id=${m}.plant_id
  AND pa.removed_at IS NULL AND pa.presence='attended')`;
-	const evidence = outcomeEvidence(sql`e`, sql`o`);
+
 	return sql`jsonb_build_object(
  'zone',x.zone,
  'phase',(SELECT ph.phase FROM plant ph WHERE ph.id=x.plant),
@@ -600,19 +622,7 @@ function inputsSql() {
    AND pa.presence='attended'
   WHERE ${held(sql`m`)} AND ${heldOn(sql`m`)}>=x.today-${2 * c.WINDOW_DAYS - 1}::int
   GROUP BY pa.person_id) q),'[]'::jsonb),
- 'followUps',coalesce((SELECT jsonb_agg(jsonb_build_object('originAt',${iso(sql`o.origin_at`)},
-   'state',CASE WHEN o.superseded_at IS NOT NULL THEN 'superseded'
-    WHEN o.waived_at IS NOT NULL OR (t.deleted_at IS NULL AND t.status='no_longer_needed') THEN 'no_longer_needed'
-    WHEN t.deleted_at IS NULL AND t.status='complete' THEN 'complete' ELSE 'open' END,
-   'completion',(SELECT ${iso(sql`e.occurred_at`)} FROM contact_outcome e WHERE e.plant_id=o.plant_id AND ${evidence}
-    AND e.voided_at IS NULL AND e.completes_task ORDER BY e.occurred_at,e.id LIMIT 1),
-   'contacted',EXISTS(SELECT FROM contact_outcome e WHERE e.plant_id=o.plant_id AND ${evidence}
-    AND e.voided_at IS NULL AND e.outcome='contacted'),
-   'owned',t.deleted_at IS NULL AND EXISTS(SELECT FROM task_assignee ta WHERE ta.task_id=t.id
-    AND ${eligibleOwner(sql`ta.account_id`, sql`t.plant_id`)})) ORDER BY o.origin_at,o.id)
-  FROM obligation o LEFT JOIN LATERAL (SELECT k.* FROM task k WHERE k.obligation_id=o.id AND k.plant_id=o.plant_id
-   ORDER BY k.deleted_at NULLS FIRST,k.created_at DESC LIMIT 1) t ON true
-  WHERE o.plant_id=x.plant AND o.kind='follow_up' AND o.superseded_at IS NULL),'[]'::jsonb),
+ 'followUps',${followUpInputsSql(sql`x.plant`)},
  'roles',coalesce((SELECT jsonb_agg(jsonb_build_object('key',r.responsibility_key,'id',p.id,'name',p.display_name)
    ORDER BY r.responsibility_key,p.id,r.id)
   FROM team_role r JOIN team tm ON tm.id=r.team_id AND tm.plant_id=r.plant_id AND tm.archived_at IS NULL

@@ -1,3 +1,4 @@
+import { guestHistoryColumns, guestHistory } from "./page.ts";
 import { type Clock, MEETING_TYPE_TITLE } from "@everyfield/contracts/common";
 import * as c from "@everyfield/contracts/meetings";
 import { sql, type SQL } from "@everyfield/db/query";
@@ -70,21 +71,20 @@ export async function readVisionReminders(db: Reader, authority: RequestActor, c
 	});
 }
 
-export const meetingsReader = {
-	async list(db: Reader, authority: RequestActor, raw: unknown) {
-		return read(authority, async (v) => {
-			const i = parse(c.listMeetingsRequest, raw);
-			const types = [...new Set(i.types)],
-				statuses = [...new Set(i.statuses)];
-			const search = i.search ? "%" + i.search.replace(/[\\%_]/g, (ch) => "\\" + ch) + "%" : null;
-			const title = sql`coalesce(nullif(btrim(m.title), ''), (${JSON.stringify(MEETING_TYPE_TITLE)}::jsonb ->> m.type)
+async function list(db: Reader, authority: RequestActor, raw: unknown, clamp: boolean) {
+	return read(authority, async (v) => {
+		const i = parse(c.listMeetingsRequest, raw);
+		const types = [...new Set(i.types)],
+			statuses = [...new Set(i.statuses)];
+		const search = i.search ? "%" + i.search.replace(/[\\%_]/g, (ch) => "\\" + ch) + "%" : null;
+		const title = sql`coalesce(nullif(btrim(m.title), ''), (${JSON.stringify(MEETING_TYPE_TITLE)}::jsonb ->> m.type)
 				|| coalesce(' #' || nullif(m.vision_number, 0), ''))`;
-			const unchecked = sql`EXISTS (SELECT FROM meeting_kit_item k WHERE k.meeting_id = m.id AND NOT k.checked)`;
-			const order = i.window === "upcoming" ? sql`f.starts_at ASC, f.id ASC` : sql`f.starts_at DESC, f.id DESC`;
-			const { row } = await one(
-				db,
-				v,
-				sql`WITH f AS (SELECT m.id, m.starts_at FROM meeting m WHERE m.plant_id = ${v.plantId}::uuid AND m.retired_at IS NULL
+		const unchecked = sql`EXISTS (SELECT FROM meeting_kit_item k WHERE k.meeting_id = m.id AND NOT k.checked)`;
+		const order = i.window === "upcoming" ? sql`f.starts_at ASC, f.id ASC` : sql`f.starts_at DESC, f.id DESC`;
+		const { row } = await one(
+			db,
+			v,
+			sql`WITH f AS (SELECT m.id, m.starts_at FROM meeting m WHERE m.plant_id = ${v.plantId}::uuid AND m.retired_at IS NULL
 					AND (${i.teamId ?? null}::uuid IS NULL OR m.team_id = ${i.teamId ?? null}::uuid)
 					AND (${search}::text IS NULL OR ${title} ILIKE ${search})
 					AND (cardinality(${sql.param(types)}::text[]) = 0 OR m.type = ANY(${sql.param(types)}::text[]))
@@ -94,20 +94,23 @@ export const meetingsReader = {
 					AND CASE ${i.preparation} WHEN 'complete' THEN m.kit_version IS NOT NULL AND NOT ${unchecked}
 						WHEN 'incomplete' THEN m.type = 'vision_meeting' AND (m.kit_version IS NULL OR ${unchecked}) ELSE true END),
 				page AS (SELECT f.id, row_number() OVER (ORDER BY ${order}) AS n FROM f ORDER BY ${order}
-					LIMIT ${i.limit} OFFSET ${(i.page - 1) * i.limit})
+					LIMIT ${i.limit} OFFSET ${clamp ? sql`least(${i.page - 1}::int, greatest(0, ((SELECT count(*) FROM f)-1)/${i.limit}::int))*${i.limit}::int` : sql`${(i.page - 1) * i.limit}`})
 				SELECT (SELECT count(*) FROM f)::int AS total,
 					(SELECT coalesce(json_agg(x ORDER BY x.n), '[]') FROM (SELECT ${meetingColumns}, page.n FROM page
 						JOIN meeting m ON m.id = page.id) x) AS items`,
-			);
-			const page = z.object({ total: z.number().int(), items: z.array(meetingRow) }).parse(row);
-			return {
-				items: page.items.map(summary),
-				page: i.page,
-				total: page.total,
-				next: i.page * i.limit < page.total ? i.page + 1 : null,
-			} satisfies z.output<typeof c.meetingPage>;
-		});
-	},
+		);
+		const page = z.object({ total: z.number().int(), items: z.array(meetingRow) }).parse(row);
+		return {
+			items: page.items.map(summary),
+			page: clamp ? Math.min(i.page, Math.max(1, Math.ceil(page.total / i.limit))) : i.page,
+			total: page.total,
+			next: i.page * i.limit < page.total ? i.page + 1 : null,
+		} satisfies z.output<typeof c.meetingPage>;
+	});
+}
+export const listMeetingPage = (db: Reader, authority: RequestActor, raw: unknown) => list(db, authority, raw, true);
+export const meetingsReader = {
+	list: (db: Reader, authority: RequestActor, raw: unknown) => list(db, authority, raw, false),
 	async get(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (v) => {
 			const i = parse(c.meetingRequest, raw);
@@ -193,7 +196,7 @@ export const meetingsReader = {
 				db,
 				v,
 				sql`SELECT ${guests(sql`true`)} AS guests, ${emailOpens} AS email_opens, ${guestPhotos} AS photos,
-					${attendanceColumns(list, v.accountId)} FROM meeting m WHERE ${current(v.plantId, i.meetingId)}`,
+					${guestHistoryColumns}, ${attendanceColumns(list, v.accountId)} FROM meeting m WHERE ${current(v.plantId, i.meetingId)}`,
 			);
 			if (!row) deny("unavailable");
 			const rows = z.array(guestRow).parse(row.guests);
@@ -209,6 +212,7 @@ export const meetingsReader = {
 					cards: rows.filter((g) => g.card_response !== null).map((g) => card(g, admin)),
 				}),
 				attendance: attendanceValue(row, list, { admin }),
+				...guestHistory(row),
 			};
 		});
 	},
