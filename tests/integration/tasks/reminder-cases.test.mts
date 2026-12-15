@@ -142,3 +142,34 @@ for (const outcome of [...outcomes, "unknown, retried first"])
 		await pass();
 		assert.equal(w.sent.length - start, allowed, "the new due day brings no second due reminder");
 	});
+
+test("Overdue mail shows only the live linked guest's initials for the current assignee", async () => {
+	w = await clockedWorld("reminder_guest", "2026-10-12T16:00:00Z");
+	for (const title of ["First", "Second", "Unlinked", "Removed"]) {
+		const id = randomUUID();
+		if (title !== "Unlinked") {
+			await w.admin
+				.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,pipeline_position,state,created_at)
+ VALUES(${id},${w.plant.id},${w.plant.id},${title === "First" ? "Kim Wu" : "Eli Park"},'other','prospect','adult','unknown',0,'live',clock_timestamp())`);
+		}
+		const t = await w.create(w.owner, {
+			title,
+			...(title === "Unlinked" ? {} : { relation: { kind: "person", id } }),
+			assigneeIds: [w.adminActor.id],
+			due: { kind: "local_date", date: "2026-10-13" },
+		});
+		if (title === "Removed") await w.admin.execute(sql`DELETE FROM task_assignee WHERE task_id=${t.id}`);
+	}
+	await w.at("2026-10-13T14:01:00Z");
+	await pass();
+	await w.at("2026-10-14T14:01:00Z");
+	await pass();
+	const overdue = w.sent.filter((m) => m.subject.startsWith("Task overdue:"));
+	assert.equal(overdue.length, 3);
+	const html = (title: string) =>
+		overdue.find((m) => m.subject === "Task overdue: " + title)?.html ?? assert.fail(title);
+	assert.match(html("First"), />KW</);
+	assert.match(html("Second"), />EP</);
+	assert.doesNotMatch(html("Unlinked"), />KW<|>EP</);
+	assert.ok(overdue.every((m) => !m.html.includes("Kim Wu") && !m.html.includes("Eli Park")));
+});
