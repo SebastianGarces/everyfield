@@ -1087,7 +1087,7 @@ function RsvpSummary({
 	const c = rsvpCounts(guests ?? []);
 	const total = guests?.filter((g) => !g.walkIn).length ?? 0;
 	return (
-		<Card as="section" aria-labelledby="rsvps-title" className="max-app-sm:p-4 app-lg:min-h-[331px]">
+		<Card as="section" aria-labelledby="rsvps-title" className="max-app-sm:p-4 app-lg:min-h-[330px]">
 			<CardHeader className="mb-3.5 max-app-sm:mb-1">
 				<CardHeading>
 					<CardTitle id="rsvps-title">RSVPs</CardTitle>
@@ -1100,10 +1100,10 @@ function RsvpSummary({
 				<span className="font-display text-display-md leading-none tracking-[-0.02em] text-ink tabular-nums">
 					{c.confirmed}
 				</span>
-				<span className="pb-1.5 text-text-2">said yes</span>
+				<span className="pb-2 text-text-2">said yes</span>
 			</p>
 			<RsvpBar yes={c.confirmed} no={c.declined} pending={c.pending} size="lg" className="mt-[18px] max-app-sm:mt-2" />
-			<dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+			<dl className="mt-3 flex flex-wrap gap-x-[18px] gap-y-1 text-sm max-app-sm:gap-x-3">
 				{(
 					[
 						["confirmed", "bg-green-500"],
@@ -1111,10 +1111,10 @@ function RsvpSummary({
 						["pending", "bg-amber-500"],
 					] as const
 				).map(([k, dot]) => (
-					<div key={k} className="flex items-center gap-1.5">
-						<span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
+					<div key={k} className="flex items-center gap-2">
+						<span aria-hidden="true" className={`size-[9px] rounded-full ${dot}`} />
 						<dt className="text-text-2">{RSVP_LABEL[k]}</dt>
-						<dd className="font-semibold text-ink tabular-nums">{c[k]}</dd>
+						<dd className="rounded-pill bg-surface-2 px-[7px] py-px font-semibold text-ink tabular-nums">{c[k]}</dd>
 					</div>
 				))}
 			</dl>
