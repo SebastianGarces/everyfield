@@ -21,7 +21,7 @@ import {
 	Toaster,
 	InlineAlert,
 } from "@everyfield/ui/controls";
-import { StatusBadge } from "@everyfield/ui/display";
+import { Avatar, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon, prefersReducedMotion } from "@everyfield/ui/foundations";
 import { useRef, useState } from "react";
 import { addWalkIn, setPresence, settleAttendance } from "./actions.ts";
@@ -90,7 +90,8 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 	};
 	const here = guests.filter((g) => listed(g) === "attended");
 	const q = search.trim().toLowerCase();
-	const rows = guests
+	const [segment, setSegment] = useState<"expected" | "here">("expected");
+	const rows = (segment === "here" ? here : guests)
 		.filter((g) => !q || g.person.displayName.toLowerCase().includes(q))
 		.sort((a, b) => rank(a) - rank(b) || a.person.displayName.localeCompare(b.person.displayName));
 
@@ -241,6 +242,15 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 						setArrived(null);
 					}}
 				/>
+				<SegmentedControl
+					label="Guests"
+					value={segment}
+					onValueChange={setSegment}
+					options={[
+						{ value: "expected", label: "Expected", count: guests.length },
+						{ value: "here", label: "Here", count: here.length },
+					]}
+				/>
 			</header>
 
 			<main className="flex flex-1 flex-col px-4 pb-4">
@@ -249,9 +259,11 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 				<h2 className="sr-only">Guests</h2>
 				{rows.length === 0 ? (
 					<p className="px-1 py-8 text-center text-md text-text-3" aria-live="polite">
-						{q
-							? "No one on the list matches. Add them as a walk-in."
-							: "The guest list is empty. Add people as they arrive."}
+						{segment === "here" && here.length === 0
+							? "Nobody is here yet. Tap a name when they arrive."
+							: q
+								? "No one on the list matches. Add them as a walk-in."
+								: "The guest list is empty. Add people as they arrive."}
 					</p>
 				) : (
 					<>
@@ -264,9 +276,9 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 										: `Everyone on the list is here.${finalizer ? " Finish check-in when you are ready." : ""}`}
 							</p>
 						)}
-						<ul className="overflow-hidden rounded-card bg-surface-raised shadow-[inset_0_0_0_1px_var(--ef-line),var(--ef-shadow-raised)]">
+						<ul className="flex flex-col gap-2.5">
 							{rows.map((g) => (
-								<li key={g.id} className="border-line not-first:border-t">
+								<li key={g.id} className="bg-surface-raised shadow-card">
 									<Row
 										guest={g}
 										highlight={g.id === arrived}
@@ -292,7 +304,7 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 					)}
 					<div className={finalizer ? "grid grid-cols-2 gap-2" : "grid grid-cols-1 gap-2"}>
 						<Button
-							variant="outline"
+							variant="primary"
 							icon={UserAdd01Icon}
 							className="h-12"
 							disabled={doorBusy}
@@ -302,7 +314,7 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 						</Button>
 						{finalizer ? (
 							<Button
-								variant="primary"
+								variant="secondary"
 								icon={CheckListIcon}
 								className="h-12"
 								loading={door.saving && !draft}
@@ -406,13 +418,14 @@ function Row({
 			aria-disabled={disabled || saving || undefined}
 			onClick={() => !saving && !disabled && onToggle()}
 			className={cn(
+				here && "bg-green-50",
 				"flex min-h-14 w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus aria-disabled:hover:bg-transparent motion-reduce:transition-none",
 			)}
 		>
 			<span
 				aria-hidden="true"
 				className={cn(
-					"grid size-6 flex-none place-items-center rounded-full transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none",
+					"order-last grid size-8 flex-none place-items-center rounded-full transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none",
 					here
 						? "bg-green-500 text-ink-fixed shadow-[inset_0_0_0_1px_var(--ef-green-700)]"
 						: "bg-surface-raised shadow-[inset_0_0_0_1.5px_var(--ef-text-3)]",
@@ -420,27 +433,12 @@ function Row({
 			>
 				{here ? <Icon icon={Tick02Icon} size={16} /> : null}
 			</span>
+			<Avatar name={g.person.displayName} size="sm" decorative />
 			<span className="min-w-0 flex-1">
 				<span className="block truncate font-medium text-ink">{g.person.displayName}</span>
 				{detail ? <span className="block truncate text-sm text-text-3">{detail}</span> : null}
 			</span>
-			<StatusBadge
-				aria-hidden="true"
-				plain
-				size="sm"
-				status="positive"
-				fill={here ? "soft" : "outline"}
-				className="w-[76px] justify-center"
-			>
-				{here ? (
-					<span className="inline-flex items-center gap-1 text-green-700">
-						<Icon icon={Tick02Icon} size={16} />
-						Here
-					</span>
-				) : (
-					"Not here"
-				)}
-			</StatusBadge>
+			<span className="sr-only">{here ? "Here" : "Not here"}</span>
 		</button>
 	);
 }

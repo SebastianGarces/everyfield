@@ -74,7 +74,7 @@ export function AgendaCard({
 	const { sections, totalMinutes } = meeting.agenda;
 	const starts = sectionStarts(meeting.localTime, sections);
 	return (
-		<Card as="section" aria-labelledby="agenda-title">
+		<Card className="border-line" as="section" aria-labelledby="agenda-title">
 			<CardHeader>
 				<CardHeading>
 					<CardTitle id="agenda-title">Agenda</CardTitle>

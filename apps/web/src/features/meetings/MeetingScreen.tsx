@@ -15,6 +15,11 @@ import {
 import { counted, countWord, localDate, lost, namesText } from "@everyfield/contracts/common";
 import {
 	Button,
+	InsightCard,
+	InsightPill,
+	InsightTop,
+	InsightTitle,
+	InsightMetric,
 	buttonVariants,
 	Card,
 	CardDescription,
@@ -87,7 +92,7 @@ import { AgendaCard } from "./Agenda.tsx";
 import { ReasonDialog } from "./dialogs.tsx";
 import { ADD_GUEST, GuestList, useGuestLane } from "./GuestList.tsx";
 import { createMeetingScreenStore } from "./MeetingScreen.store.ts";
-import { KitCard } from "./Kit.tsx";
+import { KitCard, KitRing } from "./Kit.tsx";
 import {
 	CARD_LABEL,
 	CARD_RESPONSES,
@@ -122,9 +127,9 @@ import { RosterUpdate } from "./RosterUpdate.tsx";
 import type { MeetingPageData } from "./server.ts";
 
 const FILL_FRAME = "app-md:-mb-[72px] app-md:flex app-md:h-[var(--frame-h,calc(100dvh-420px))] app-md:flex-col";
-const FILL_GRID = "app-md:min-h-0 app-md:flex-1 app-md:grid-rows-[auto_minmax(0,1fr)] app-md:items-stretch";
+const FILL_GRID = "app-md:min-h-0 app-md:flex-1 app-md:grid-rows-[minmax(0,1fr)] app-md:items-stretch";
 const FILL_PANEL = "app-md:flex app-md:min-h-0 app-md:flex-col";
-const PANEL_CELL = "app-md:col-start-1 app-md:row-start-2 app-md:pt-0";
+const PANEL_CELL = "app-md:col-start-2 app-md:row-start-1 app-md:pt-0";
 const FILL_ASIDE = "app-md:-mx-1 app-md:min-h-0 app-md:overflow-y-auto app-md:px-1 app-md:pb-1";
 
 type Reason = "void" | "restore" | "not_held";
@@ -427,17 +432,18 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 	const inviteHref = `/communication?meeting=${m.id}&template=invitation&recipients=guests`;
 	const checkInHref = `/meetings/${m.id}/check-in`;
 	const chosen = next.primary;
+	const promote = next.secondary.includes("check-in");
 	const primary = chosen ? (
 		chosen === "send-invites" || chosen === "check-in" ? (
 			<IntentLink
 				href={chosen === "check-in" ? checkInHref : inviteHref}
-				className={buttonVariants({ variant: "primary" })}
+				className={buttonVariants({ variant: promote ? "secondary" : "primary" })}
 			>
 				{PRIMARY_LABEL[chosen]}
 			</IntentLink>
 		) : (
 			<Button
-				variant="primary"
+				variant={promote ? "secondary" : "primary"}
 				aria-disabled={waiting && chosen === "finalize" ? true : undefined}
 				className={HELD}
 				onClick={() => runPrimary(chosen)}
@@ -448,7 +454,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 	) : null;
 	const secondary = next.secondary.map((s) =>
 		s === "check-in" ? (
-			<IntentLink key={s} href={checkInHref} className={buttonVariants({ variant: "secondary" })}>
+			<IntentLink key={s} href={checkInHref} className={buttonVariants({ variant: "primary" })}>
 				Start check-in
 			</IntentLink>
 		) : (
@@ -463,10 +469,14 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 			</Button>
 		),
 	);
-	const actions = canWrite ? (
+	const actions = (
 		<>
 			{primary}
 			{secondary}
+		</>
+	);
+	const management = canWrite ? (
+		<>
 			<Menu>
 				<MenuTrigger asChild>
 					<Button variant="secondary">
@@ -553,13 +563,10 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 				</MenuContent>
 			</Menu>
 		</>
-	) : (
-		<>
-			{primary}
-			{secondary}
-		</>
-	);
-
+	) : null;
+	const first = view.attendance?.items.filter((a) => a.presence === "attended" && a.classification === "first_time");
+	const follow = data.follow;
+	const kit = data.kit?.items;
 	return (
 		<>
 			<PageHeader
@@ -582,7 +589,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 					</span>
 				}
 				subtitle={
-					<span className="flex flex-wrap gap-x-5 gap-y-1.5">
+					<span className="flex flex-wrap gap-x-4 gap-y-1.5 text-md">
 						<span className="inline-flex items-center gap-2">
 							<Icon icon={Calendar03Icon} size={16} className="text-text-3" />
 							{whenText(m, thisYear)}
@@ -610,27 +617,101 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 				{view.own && !final && m.status !== "completed" ? (
 					<OwnRsvp own={view.own} title={m.displayTitle} lane={ownLane} onChoose={chooseOwn} />
 				) : null}
-				<FixedFrame fixed={fill} className={FILL_FRAME}>
-					<div
-						className={cn(
-							"grid grid-cols-[minmax(0,1fr)_320px] items-start gap-5 app-md:gap-y-6 max-app-md:grid-cols-1",
-							fill && FILL_GRID,
-						)}
-					>
-						<Tabs value={tab} onValueChange={(v) => selectTab(v as TabId)} className="min-w-0 app-md:contents">
-							<TabsList aria-label="Meeting work" className="app-md:col-start-1 app-md:row-start-1">
-								<Tab value="guests" count={view.guests ? guestList.length : undefined}>
-									Guests
-								</Tab>
-								{vision ? <Tab value="kit">Kit</Tab> : null}
-								<Tab value="results">Results</Tab>
-							</TabsList>
+				<Tabs value={tab} onValueChange={(v) => selectTab(v as TabId)} className="contents">
+					<div className={cn("grid gap-5", tab === "guests" && "app-lg:grid-cols-[1fr_1fr_1.1fr]")}>
+						{tab === "guests" ? (
+							<RsvpSummary
+								guests={view.guests}
+								attended={attendedCount}
+								started={checkInStarted}
+								first={first?.length}
+								pending={first?.filter((a) => follow?.current.includes(a.person.personId)).length}
+							/>
+						) : null}
+						<div
+							className={
+								tab === "guests"
+									? "flex min-w-0 flex-col gap-3 border border-line bg-surface px-7 py-[26px] shadow-card"
+									: "flex flex-wrap items-center justify-between gap-3"
+							}
+						>
+							{tab === "guests" ? (
+								vision ? (
+									<div>
+										<CardHeader className="mb-2">
+											<CardHeading>
+												<CardTitle>Vision kit</CardTitle>
+												<CardDescription>
+													{kit?.length
+														? `${kit.filter((k) => k.checked).length} of ${kit.length} ready`
+														: "Not added yet"}
+												</CardDescription>
+											</CardHeading>
+											{kit?.length ? <KitRing done={kit.filter((k) => k.checked).length} total={kit.length} /> : null}
+										</CardHeader>
+										{kit?.slice(0, 4).map((k) => (
+											<p
+												key={k.id}
+												className={cn(
+													"flex items-center gap-2 border-line py-2 not-last:border-b",
+													k.checked && "text-text-3 line-through",
+												)}
+											>
+												{k.checked ? (
+													<Icon icon={CheckmarkCircle02Icon} size={18} />
+												) : (
+													<span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-text-3" />
+												)}
+												{k.text}
+											</p>
+										))}
+									</div>
+								) : (
+									<div>
+										<CardTitle>{TYPE_LABEL[m.type]}</CardTitle>
+										<CardDescription>{whenText(m, thisYear)}</CardDescription>
+										<p className="mt-5 flex items-center gap-2 text-text-2">
+											<Icon icon={Location01Icon} size={16} />
+											{m.venue?.name ?? "No place yet"}
+										</p>
+									</div>
+								)
+							) : null}
+							{!vision || tab !== "guests" ? <div className="flex flex-wrap gap-2">{management}</div> : null}
+							<div className="mt-auto">
+								<TabsList aria-label="Meeting work">
+									<Tab value="guests" count={view.guests ? guestList.length : undefined}>
+										Guests
+									</Tab>
+									{vision ? <Tab value="kit">Kit</Tab> : null}
+									<Tab value="results">Results</Tab>
+								</TabsList>
+							</div>
+						</div>
+						{tab === "guests" ? (
+							<InsightCard tone="sky" className="px-6 py-[22px]">
+								<InsightTop>
+									<InsightPill icon={Clock01Icon}>{follow?.prior?.label ?? "Prior meeting"}</InsightPill>
+									{follow?.due ? <time dateTime={follow.due}>{follow.due}</time> : null}
+								</InsightTop>
+								<InsightMetric size="sm" value={follow?.prior ? `${follow.open}/${follow.total}` : "—"} />
+								<InsightTitle size="sm">48-hour follow-up</InsightTitle>
+								<p className="mt-3">{follow?.names.join(", ")}</p>
+							</InsightCard>
+						) : null}
+					</div>
+					<FixedFrame fixed={fill} className={FILL_FRAME}>
+						<div
+							className={cn(
+								"grid grid-cols-[minmax(0,0.625fr)_minmax(0,1fr)] items-start gap-5 app-md:gap-y-0 max-app-md:grid-cols-1",
+								fill && FILL_GRID,
+							)}
+						>
 							<TabsPanel
 								value="guests"
 								forceMount
 								className={cn("flex flex-col gap-5 data-[state=inactive]:hidden", PANEL_CELL)}
 							>
-								<RsvpSummary guests={view.guests} attended={attendedCount} started={checkInStarted} />
 								<RosterUpdate
 									meeting={m}
 									canWrite={canWrite}
@@ -644,6 +725,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 									}}
 								/>
 								<GuestList
+									visits={data.visits}
 									meeting={m}
 									guests={view.guests && presence.shown(view.guests)}
 									emailOpens={data.emailOpens}
@@ -748,26 +830,30 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 									</p>
 								) : null}
 							</TabsPanel>
-						</Tabs>
-						<aside
-							aria-label="Agenda and notes"
-							tabIndex={fill ? 0 : undefined}
-							className={cn("flex min-w-0 flex-col gap-5 app-md:col-start-2 app-md:row-start-2", fill && FILL_ASIDE)}
-						>
-							<AgendaCard
-								meeting={m}
-								canWrite={canWrite}
-								printable={data.agendaTemplate !== null}
-								project={project}
-								onStale={stale}
-								onSaved={(agenda) =>
-									setData((d) => ({ ...d, meeting: { ...d.meeting, agenda, revision: agenda.revision } }))
-								}
-							/>
-							<NotesCard notes={m.notes} canWrite={canWrite} />
-						</aside>
-					</div>
-				</FixedFrame>
+
+							<aside
+								aria-label="Agenda and notes"
+								tabIndex={fill ? 0 : undefined}
+								className={cn("flex min-w-0 flex-col gap-5 app-md:col-start-1 app-md:row-start-1", fill && FILL_ASIDE)}
+							>
+								<AgendaCard
+									meeting={m}
+									canWrite={canWrite}
+									printable={data.agendaTemplate !== null}
+									project={project}
+									onStale={stale}
+									onSaved={(agenda) =>
+										setData((d) => ({ ...d, meeting: { ...d.meeting, agenda, revision: agenda.revision } }))
+									}
+								/>
+								{vision && tab === "guests" && canWrite ? (
+									<div className="flex flex-wrap gap-2">{management}</div>
+								) : null}
+								<NotesCard notes={m.notes} canWrite={canWrite} />
+							</aside>
+						</div>
+					</FixedFrame>
+				</Tabs>
 			</div>
 
 			{saved ? (
@@ -980,11 +1066,23 @@ function OccurrenceDialog({
 	);
 }
 
-function RsvpSummary({ guests, attended, started }: { guests: GuestRow[] | null; attended: number; started: boolean }) {
+function RsvpSummary({
+	guests,
+	attended,
+	started,
+	first,
+	pending,
+}: {
+	first: number | undefined;
+	pending: number | undefined;
+	guests: GuestRow[] | null;
+	attended: number;
+	started: boolean;
+}) {
 	const c = rsvpCounts(guests ?? []);
 	const total = guests?.filter((g) => !g.walkIn).length ?? 0;
 	return (
-		<Card as="section" aria-labelledby="rsvps-title">
+		<Card as="section" aria-labelledby="rsvps-title" className="border-line app-lg:min-h-[330px]">
 			<CardHeader>
 				<CardHeading>
 					<CardTitle id="rsvps-title">RSVPs</CardTitle>
@@ -994,7 +1092,7 @@ function RsvpSummary({ guests, attended, started }: { guests: GuestRow[] | null;
 				</CardHeading>
 			</CardHeader>
 			<p className="flex items-end gap-3">
-				<span className="font-display text-[40px] leading-none tracking-[-0.02em] text-ink tabular-nums">
+				<span className="font-display text-[52px] leading-none tracking-[-0.02em] text-ink tabular-nums">
 					{c.confirmed}
 				</span>
 				<span className="pb-1.5 text-text-2">said yes</span>
@@ -1015,6 +1113,10 @@ function RsvpSummary({ guests, attended, started }: { guests: GuestRow[] | null;
 					</div>
 				))}
 			</dl>
+			<div className="mt-4 bg-surface-raised px-5 py-4 shadow-card">
+				<p className="font-medium text-ink">{first ?? "—"} first-timers</p>
+				<p className="text-sm text-text-3">{pending ? `${pending} pending · ` : ""}48-hour follow-up</p>
+			</div>
 		</Card>
 	);
 }
