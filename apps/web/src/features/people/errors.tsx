@@ -1,7 +1,7 @@
 "use client";
 
 import { PeopleHeader } from "./PeopleHeader.tsx";
-import { ReportProblem } from "../../components/FrameActions.tsx";
+import { errorReference, ReportProblem } from "../../components/FrameActions.tsx";
 import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button, Card, StatePanel } from "@everyfield/ui/controls";
 
@@ -14,7 +14,7 @@ export function PeopleError({ error, reset }: { error: Error & { digest?: string
 					tone="error"
 					title="We could not load your people"
 					headingLevel="h2"
-					meta={error.digest ? `Error reference ${error.digest}` : undefined}
+					meta={errorReference(error.digest)}
 					actions={
 						<>
 							<Button icon={RefreshIcon} variant="primary" onClick={reset}>

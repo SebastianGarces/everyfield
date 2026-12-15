@@ -20,6 +20,7 @@ registerHooks({
 				}
 			: next(specifier, context),
 });
+const { PeopleError } = await import("../../../apps/web/src/features/people/errors.tsx");
 const { FrameNotFound, RootNotFound } = await import("../../../apps/web/src/features/boundaries/NotFound.tsx");
 const { landingFor } = await import("../../../packages/contracts/src/identity/navigation.ts");
 const { FrameError, GlobalErrorDocument, RootError } =
@@ -28,7 +29,8 @@ const { FrameError, GlobalErrorDocument, RootError } =
 type Props = { error: Error & { digest?: string }; reset: () => void };
 type Boundary = (props: Props) => import("react").ReactNode;
 
-const ERRORS: [string, Boundary][] = [
+const ERRORS: [string, Boundary, RegExp?][] = [
+	["people error", PeopleError, /<h1[^>]*>People<\/h1>/],
 	["frame error", FrameError],
 	["root error", RootError],
 	["global error", GlobalErrorDocument],
@@ -100,15 +102,15 @@ test("the root not-found home button takes a signed-out visitor to / and a signe
 });
 
 test("BUG-PR551: an error boundary says something went wrong, shows the digest and never the error's message", () => {
-	for (const [name, Boundary] of ERRORS) {
+	for (const [name, Boundary, heading = /<h1[^>]*>Something went wrong<\/h1>/] of ERRORS) {
 		const html = renderToStaticMarkup(createElement(Boundary, { error: boundaryError(), reset: () => {} }));
 		const body = text(html);
-		assert.match(html, /<h1[^>]*>Something went wrong<\/h1>/, `${name}: the h1`);
+		assert.match(html, heading, `${name}: the h1`);
 		assert.match(body, /Try again/, `${name}: offers Try again`);
 		assert.match(body, /Error reference 4096123/, `${name}: the digest as a reference`);
 		assert.doesNotMatch(body, /hunter2|query\.ts/, `${name}: no message or stack`);
-		const plain = text(renderToStaticMarkup(createElement(Boundary, { error: new Error("x"), reset: () => {} })));
-		assert.doesNotMatch(plain, /Error reference/, `${name}: no reference line without a digest`);
+		const plain = text(renderToStaticMarkup(createElement(Boundary, { error: new Error("private"), reset: () => {} })));
+		assert.doesNotMatch(plain, /Error reference|private/, `${name}: no reference line without a digest`);
 	}
 });
 
@@ -129,13 +131,4 @@ test("BUG-PR551: global-error renders its own html and body, so it needs nothing
 	);
 	assert.match(html, /^<html lang="en" class="fonts">/);
 	assert.match(html, /<body>[\s\S]*<\/body><\/html>$/);
-});
-
-test("INV-people: a failed directory exposes only the supplied reference", async () => {
-	const { PeopleError } = await import("../../../apps/web/src/features/people/errors.tsx");
-	const render = (error: Error) => text(renderToStaticMarkup(createElement(PeopleError, { error, reset: () => {} })));
-	const body = render(boundaryError());
-	assert.match(body, /Error reference 4096123/);
-	assert.doesNotMatch(body, /hunter2|query\.ts/);
-	assert.doesNotMatch(render(new Error("private")), /Error reference|private/);
 });

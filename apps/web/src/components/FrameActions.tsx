@@ -7,6 +7,10 @@ export const FrameActionsContext = createContext<{ greeting: string; report: () 
 	null,
 );
 
+export function errorReference(digest?: string) {
+	return digest ? `Error reference ${digest}` : undefined;
+}
+
 export function ReportProblem() {
 	const frame = use(FrameActionsContext);
 	return frame ? (

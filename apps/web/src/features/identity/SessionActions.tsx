@@ -43,26 +43,27 @@ export function SessionActions({ className, alternate = false }: { className?: s
 		setMessage({ tone: "error", text: refusalMessage("session", result) });
 	}
 
+	const signOutButton = (
+		<Button
+			variant={alternate ? "ghost" : "secondary"}
+			icon={alternate ? undefined : Logout01Icon}
+			loading={busy === "sign_out"}
+			onClick={() => leavePage(() => void signOut())}
+		>
+			{alternate ? "Sign in with another account" : "Sign out"}
+		</Button>
+	);
 	if (alternate)
 		return (
 			<div>
-				<Button variant="ghost" loading={busy === "sign_out"} onClick={() => leavePage(() => void signOut())}>
-					Sign in with another account
-				</Button>
+				{signOutButton}
 				<FormMessage tone="error">{message?.text}</FormMessage>
 			</div>
 		);
 	return (
 		<div className={className}>
 			<div className="flex flex-wrap gap-3">
-				<Button
-					variant="secondary"
-					icon={Logout01Icon}
-					loading={busy === "sign_out"}
-					onClick={() => leavePage(() => void signOut())}
-				>
-					Sign out
-				</Button>
+				{signOutButton}
 				<Button variant="ghost" icon={LaptopPhoneSyncIcon} loading={busy === "others"} onClick={signOutOthers}>
 					Sign out other devices
 				</Button>

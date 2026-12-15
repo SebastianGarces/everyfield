@@ -1,7 +1,7 @@
 "use client";
 
 import { use } from "react";
-import { FrameActionsContext, OverviewHeader, ReportProblem } from "../../components/FrameActions.tsx";
+import { errorReference, FrameActionsContext, OverviewHeader, ReportProblem } from "../../components/FrameActions.tsx";
 import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button, Card, StatePanel } from "@everyfield/ui/controls";
 import Link from "next/link";
@@ -11,10 +11,6 @@ import { RootState } from "./RootState";
 export type BoundaryProps = { error: Error & { digest?: string }; reset: () => void };
 
 const MESSAGE = "This page ran into a problem. Try again, and if it keeps happening, come back in a few minutes.";
-
-function reference(error: BoundaryProps["error"]) {
-	return error.digest ? `Error reference ${error.digest}` : undefined;
-}
 
 export function FrameError({ error, reset }: BoundaryProps) {
 	return (
@@ -44,7 +40,7 @@ function FrameFailure({ error, actions }: { error: BoundaryProps["error"]; actio
 					tone="error"
 					title="Something went wrong"
 					headingLevel={overview ? "h2" : "h1"}
-					meta={reference(error)}
+					meta={errorReference(error.digest)}
 					actions={actions}
 				>
 					{MESSAGE}
@@ -55,7 +51,7 @@ function FrameFailure({ error, actions }: { error: BoundaryProps["error"]; actio
 }
 
 export function RootError({ error, reset }: BoundaryProps) {
-	const ref = reference(error);
+	const ref = errorReference(error.digest);
 	return (
 		<RootState
 			title="Something went wrong"
