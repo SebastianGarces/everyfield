@@ -27,25 +27,29 @@ export function NotificationItem({
 	const due = dueLabel(item);
 	const body = (
 		<>
-			<CardIcon icon={icon} tone={tone} size={36} />
+			<CardIcon icon={icon} tone={tone} size={36} className={compact ? undefined : "[&>svg]:size-[17px]"} />
 			<span className="min-w-0">
-				<span className={cn("block text-md leading-[1.4] text-ink text-pretty", !item.read && "font-semibold")}>
+				<span
+					className={cn("block text-md leading-[1.4] text-ink text-pretty", compact && !item.read && "font-semibold")}
+				>
 					{item.title}
 				</span>
 				{item.body && !compact ? (
 					<span className="mt-0.5 block text-sm leading-[1.45] text-text-2 text-pretty">{item.body}</span>
 				) : null}
-				<span className="mt-[3px] flex flex-wrap items-center gap-x-1.5 text-xs text-text-3">
+				<span
+					className={cn("mt-[3px] text-xs text-text-3", compact ? "flex flex-wrap items-center gap-x-1.5" : "block")}
+				>
 					<span>{area}</span>
 					{clock ? (
 						<>
-							<span aria-hidden="true">·</span>
+							<span aria-hidden="true"> · </span>
 							<time dateTime={item.eligibleAt}>{timeLabel(item.eligibleAt, clock)}</time>
 						</>
 					) : null}
 					{due ? (
 						<>
-							<span aria-hidden="true">·</span>
+							<span aria-hidden="true"> · </span>
 							<span className={cn(item.overdue && "font-medium text-magenta-600")}>{due}</span>
 						</>
 					) : null}

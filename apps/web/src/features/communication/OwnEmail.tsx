@@ -1,7 +1,17 @@
 "use client";
 import { type Outcome, lost } from "@everyfield/contracts/common";
 import { Mail01Icon } from "@hugeicons/core-free-icons";
-import { Button, CalloutLabel, CalloutText, Card, Field, InlineAlert, Input } from "@everyfield/ui/controls";
+import {
+	buttonVariants,
+	IntentLink,
+	Button,
+	CalloutLabel,
+	CalloutText,
+	Card,
+	Field,
+	InlineAlert,
+	Input,
+} from "@everyfield/ui/controls";
 import { useRef, useState, useTransition } from "react";
 import { useChurchZone } from "../../components/church-zone.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -161,5 +171,25 @@ export function OwnEmail({
 			{feedback}
 			{restore}
 		</div>
+	);
+}
+
+export function EmailPause() {
+	const zone = useChurchZone();
+	const { value } = useRead(ownSuppression);
+	if (value?.status !== "ok" || !ownEmailOff(value.value)) return null;
+	return (
+		<Card variant="callout" tone="ink">
+			<CalloutLabel tone="ink" icon={Mail01Icon}>
+				Email is paused
+			</CalloutLabel>
+			<CalloutText>{ownEmailText(value.value, zone)}</CalloutText>
+			<IntentLink
+				className={buttonVariants({ variant: "secondary", size: "sm", className: "mt-3 self-start" })}
+				href="/settings/notifications"
+			>
+				Fix in settings
+			</IntentLink>
+		</Card>
 	);
 }

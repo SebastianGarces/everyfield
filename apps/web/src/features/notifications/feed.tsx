@@ -5,12 +5,13 @@ import type { Loadable } from "@everyfield/ui/display";
 import { useDocumentHidden, useViewerNow } from "@everyfield/ui/foundations";
 import { useChurchZone } from "../../components/church-zone.ts";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { createRead, useReadWith } from "../../components/read.tsx";
+import { createRead, useLocalRead, useReadWith } from "../../components/read.tsx";
 import { storeContext, useLocalStore } from "../../components/store.ts";
 import { createAccountStore, type AccountState } from "./account.store.ts";
 import { markAllVisibleRead, markRead, markSelectedRead } from "./actions.ts";
-import { readFirstPage, readMore, readRevision, readUnreadCount } from "./fetch.ts";
+import { createAreaReader, readFirstPage, readMore, readRevision, readUnreadCount } from "./fetch.ts";
 import {
+	unreadByArea,
 	cutoffOf,
 	markedRead,
 	markProblem,
@@ -94,6 +95,7 @@ export function useClock(): Clock | null {
 }
 
 type Ready = {
+	areaSource: FeedPage | number;
 	items: FeedItem[];
 	nextCursor: string | null;
 	unread: number;
@@ -104,7 +106,8 @@ type FeedState = { status: "loading" } | { status: "lost" | "failed" } | ({ stat
 type Marked = Outcome<{ markedIds: string[] }>;
 type Envelope = { requestKey: string; expectedRevision: string };
 
-const fromPage = (page: FeedPage): Ready => ({
+const fromPage = (page: FeedPage, filtered: boolean): Ready => ({
+	areaSource: filtered ? page.at : page,
 	items: page.feed.items,
 	nextCursor: page.feed.nextCursor,
 	unread: page.unread,
@@ -112,12 +115,12 @@ const fromPage = (page: FeedPage): Ready => ({
 	more: "idle",
 });
 
-export function useFeed(query: FeedQuery, initial: FeedPage | null) {
+export function useFeed(query: FeedQuery, initial: FeedPage | null, initiallyFiltered = false) {
 	const { stand, withdraw, confirm } = Account.useSelect((s) => s.actions);
 	const marks = Account.useSelect((s) => s.marks);
 	const account = Account.useSelect((s) => s.account);
 	const [state, setState] = useState<FeedState>(() =>
-		initial ? { status: "ready", ...fromPage(initial) } : { status: "loading" },
+		initial ? { status: "ready", ...fromPage(initial, initiallyFiltered) } : { status: "loading" },
 	);
 	const [refreshing, setRefreshing] = useState(false);
 	const latest = useRef(0);
@@ -147,13 +150,13 @@ export function useFeed(query: FeedQuery, initial: FeedPage | null) {
 		if (ticket !== latest.current) return;
 		setRefreshing(false);
 		if (r.status !== "ok") return setState({ status: r.status === "failed" ? "failed" : "lost" });
-		setState({ status: "ready", ...fromPage(r.value) });
+		setState({ status: "ready", ...fromPage(r.value, q.unread || q.category !== null) });
 		revision.current = r.value.revision;
 		if (!q.category) setCount(account, r.value.unread, r.value.at);
 	};
 
 	const more = async () => {
-		if (state.status !== "ready" || !state.nextCursor || state.more === "loading") return;
+		if (refreshing || state.status !== "ready" || !state.nextCursor || state.more === "loading") return;
 		const ticket = latest.current;
 		setState({ ...state, more: "loading" });
 		const r = await readMore(query, state.nextCursor);
@@ -262,4 +265,13 @@ export function useFeed(query: FeedQuery, initial: FeedPage | null) {
 					onRetry: () => void load(query),
 				};
 	return { state: loadable, count: count?.count ?? null, refreshing, load, more, markOne, markAll };
+}
+
+export function useAreas(source: Ready["areaSource"]) {
+	const marks = Account.useSelect((s) => s.marks);
+	const [readAreas] = useState(createAreaReader);
+	const read = useLocalRead(readAreas, { failed: () => null, limit: 1 }, source);
+	if (read.status !== "ready") return { counts: undefined, retry: read.retry };
+	const counts = read.value ? unreadByArea(withStandingMarks(read.value, marks).items) : null;
+	return { counts, retry: read.retry };
 }
