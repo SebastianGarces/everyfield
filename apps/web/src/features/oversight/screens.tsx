@@ -275,12 +275,8 @@ export function PlantScreen({ view, settingsLink }: { view: PlantView; settingsL
 					{ label: "Church plants", href: "/network" },
 					{ label: plant.name },
 				]}
-				title={
-					<span className="flex flex-wrap items-center gap-3">
-						{plant.name}
-						<Tag>{phaseLabel(plant.phase)}</Tag>
-					</span>
-				}
+				title={plant.name}
+				titleBadge={<Tag>{phaseLabel(plant.phase)}</Tag>}
 				subtitle={
 					<span className="flex items-start gap-2">
 						<Icon icon={MapsLocation01Icon} size={16} className="mt-1 flex-none" />
@@ -312,13 +308,18 @@ export function PlantScreen({ view, settingsLink }: { view: PlantView; settingsL
 				))}
 			</div>
 			<div className="mt-5 grid grid-cols-[1.6fr_1fr] items-start gap-x-5 max-app-lg:grid-cols-1">
-				<HealthCard view={view} />
-
+				<Card className="mb-5">
+					<HealthSection view={view} />
+					{view.guidedSteps ? (
+						<GuidedStepsCard
+							section={view.guidedSteps}
+							plantName={plant.name}
+							organizationName={view.organizationName}
+						/>
+					) : null}
+				</Card>
 				{view.summary ? <SummaryCard view={view} summary={view.summary} /> : null}
 			</div>
-			{view.guidedSteps ? (
-				<GuidedStepsCard section={view.guidedSteps} plantName={plant.name} organizationName={view.organizationName} />
-			) : null}
 			<PrivacyNote />
 		</div>
 	);
@@ -506,11 +507,11 @@ function RegionCard({
 	);
 }
 
-function HealthCard({ view }: { view: PlantView }) {
+function HealthSection({ view }: { view: PlantView }) {
 	const { plant, assessment } = view;
 	const health = HEALTH[plant.health];
 	return (
-		<Card as="section" aria-labelledby="health-title" className="mb-5" data-assessment={assessment.status}>
+		<section aria-labelledby="health-title" data-assessment={assessment.status}>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 				<div className="min-w-0 flex-1">
 					<h2 id="health-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
@@ -576,7 +577,7 @@ function HealthCard({ view }: { view: PlantView }) {
 			<p className="mt-2.5 rounded-lg border border-dashed border-line px-3.5 py-7 text-sm leading-6 text-text-2 text-pretty">
 				{plant.name} sees each assessment first. You see it once they open it, or 72 hours after it is ready.
 			</p>
-		</Card>
+		</section>
 	);
 }
 
@@ -688,7 +689,8 @@ function GuidedStepsCard({
 			as="section"
 			size="sm"
 			aria-labelledby="guided-steps-title"
-			className="mt-4"
+			variant="raised"
+			className="mt-2.5"
 			data-section="guidedSteps"
 			data-share={section.status}
 		>
