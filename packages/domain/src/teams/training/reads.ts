@@ -78,7 +78,7 @@ const participants = sql`coalesce((SELECT json_agg(json_build_object('personId',
 const ownOrChurchWide = (teamId: string | undefined) =>
 	teamId === undefined ? sql`true` : sql`(g.team_id = ${teamId}::uuid OR g.team_id IS NULL)`;
 
-export function trainingListSql(plantId: string, teamId?: string) {
+function trainingListSql(plantId: string, teamId?: string) {
 	return sql`SELECT coalesce((SELECT json_agg(json_build_object(
 			'id', g.id, 'teamId', g.team_id, 'name', g.name, 'required', g.required, 'version', g.version,
 			'revision', g.revision::text, 'archived', (g.archived_at IS NOT NULL),

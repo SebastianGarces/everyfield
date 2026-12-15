@@ -319,13 +319,15 @@ export function progressFor(
 	return { done: assigned.filter((p) => p.completedIds?.includes(personId)).length, total: assigned.length };
 }
 
-export function trainingRate(
-	programs: readonly Pick<Program, "archived" | "required" | "requiredPeople" | "compatibleCredits">[],
-) {
+export function trainingRate(programs: readonly ShownProgram[]) {
+	const team = programs.filter((p) => p.teamId !== null && !p.archived && p.required);
+	return team.every((p) => p.countsKnown) ? assignmentRate(team) : null;
+}
+
+export function assignmentRate(totals: readonly Pick<Program, "requiredPeople" | "compatibleCredits">[]) {
 	let done = 0,
 		total = 0;
-	for (const program of programs) {
-		if (program.archived || !program.required) continue;
+	for (const program of totals) {
 		done += program.compatibleCredits;
 		total += program.requiredPeople;
 	}

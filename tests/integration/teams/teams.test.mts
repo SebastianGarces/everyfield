@@ -1217,7 +1217,7 @@ test("AC:TARGET-TEAM-004 a leader is appointed only from a live person of this c
 	assert.equal(ok(await appoint(live)).outcome, "noop");
 });
 
-test("the ministry directory preserves the seat's teams, health, training and skilled leader candidates", async () => {
+test("INV-training: the ministry directory preserves the seat's teams, health, training and skilled leader candidates", async () => {
 	const team = await makeTeam("Directory team");
 	await makeRole(team.id, "Open");
 	const local = await person("Directory local");
@@ -1225,15 +1225,29 @@ test("the ministry directory preserves the seat's teams, health, training and sk
 	await admin.execute(
 		sql`insert into person_skill(plant_id,person_id,name,category) values (${P},${local},'Keys','worship'),(${Q},${away},'Bass','worship')`,
 	);
-	await admin.execute(
-		sql`insert into training_program(plant_id,team_id,name,required) values (${P},${team.id},'Practice',true)`,
-	);
+	await admin.execute(sql`INSERT INTO training_program(plant_id,team_id,name,required,archived_at)
+		SELECT ${P},${team.id},'Archived ' || n,true,now() FROM generate_series(1,100) n`);
+	await admin.execute(sql`WITH programs AS (
+		INSERT INTO training_program(plant_id,team_id,name,required) VALUES
+			(${P},${team.id},'Practice',true), (${P},${team.id},'Sound',true),
+			(${P},${team.id},'Optional',false), (${P},NULL,'Churchwide',true)
+		RETURNING id,version,name
+	), assignments AS (
+		INSERT INTO training_assignment(plant_id,program_id,person_id,version,state,effective_on)
+		SELECT ${P},id,${local},version,'active',current_date FROM programs RETURNING *
+	)
+	INSERT INTO training_credit(plant_id,person_id,program_id,kind,version,earned_on)
+	SELECT plant_id,person_id,program_id,'earned',version,current_date FROM assignments
+	WHERE program_id = (SELECT id FROM programs WHERE name = 'Practice')`);
 	for (const seat of [0, 1, 3]) {
 		const actor = await viewer(seat);
 		const directory = ok(await readTeamDirectory(db, actor));
 		assert.deepEqual(directory.items, ok(await teamsReader.list(db, actor, { includeArchived: true })).items);
 		assert.deepEqual(directory.health, ok(await trainingReader.readAggregateHealth(db, actor, {})).teams);
-		assert.deepEqual(directory.programs, ok(await trainingReader.listTraining(db, actor, {})).programs);
+		assert.deepEqual(
+			directory.training,
+			seat === 3 ? [] : [{ teamId: team.id, requiredPeople: 2, compatibleCredits: 1 }],
+		);
 		assert.deepEqual(directory.people, ok(await teamsReader.listLeaderCandidates(db, actor, {})).people);
 		const ids = directory.matches.flatMap((m) => m.skills?.map((s) => s.name) ?? []);
 		assert.equal(ids.includes("Keys"), seat !== 3);

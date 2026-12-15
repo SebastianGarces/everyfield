@@ -150,10 +150,10 @@ export function teamsCases(t: Tenancy, who: TenancyOwner) {
 	};
 	return [
 		casesFor("teams:")("readTeamDirectory", () => readTeamDirectory(db, who.actor), {
-			value: { items: [], health: [], programs: [], people: [], matches: [] },
+			value: { items: [], health: [], training: [], people: [], matches: [] },
 			control: (directory) => {
 				assert.ok(directory.items.some((team) => team.id === a.ministry));
-				assert.ok(directory.programs.some((program) => program.id === a.program));
+				assert.ok(directory.training.some((row) => row.teamId === a.ministry && row.compatibleCredits === 1));
 				assert.ok(directory.matches.some((person) => person.personId === a.avery));
 			},
 		}),

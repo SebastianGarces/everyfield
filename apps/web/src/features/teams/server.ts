@@ -7,7 +7,7 @@ import type { TeamsReply } from "@everyfield/contracts/teams";
 import type { Database } from "@everyfield/db/client";
 import { readMinistryDocuments } from "@everyfield/domain/documents";
 import { logFailure } from "@everyfield/domain/log";
-import { trainingRate } from "./training/model.ts";
+import { assignmentRate } from "./training/model.ts";
 import {
 	readTeamDirectory,
 	responsibilityReader,
@@ -77,16 +77,16 @@ export async function loadTeams(viewer: Viewer) {
 	const since = new Date(Date.now() - 28 * 86400000).toISOString().slice(0, 10);
 	const facts = directory?.health ?? [];
 	const active = new Set(facts.map((h) => h.teamId));
-	const programs = directory?.programs.filter((p) => p.teamId !== null && active.has(p.teamId)) ?? [];
+	const training = directory?.training.filter((row) => active.has(row.teamId)) ?? [];
 	return {
 		teams,
-		trainingRate: trainingRate(programs),
+		trainingRate: assignmentRate(training),
 		met: facts.filter((h) => h.window.to && h.window.to >= since).length,
 		nodes: teams ? chartOf(teams) : [],
 		health: facts.map(({ teamId, filledSlots, openSlots }) => ({
 			teamId,
 			totalSlots: filledSlots + openSlots,
-			trainingRate: trainingRate(programs.filter((p) => p.teamId === teamId)),
+			trainingRate: assignmentRate(training.filter((p) => p.teamId === teamId)),
 		})),
 		candidates: directory ? suggestions(directory) : [],
 	};

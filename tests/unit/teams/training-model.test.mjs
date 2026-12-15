@@ -20,6 +20,7 @@ const program = (id, extra = {}) => ({
 	version: 1,
 	revision: "1",
 	archived: false,
+	countsKnown: true,
 	requiredPeople: 0,
 	compatibleCredits: 0,
 	...extra,
@@ -86,7 +87,7 @@ test("role progress counts only assigned required programs and follows each pers
 	assert.deepEqual(progressFor(applyCredit(done, { ...credit, kind: "revoked" }), "p"), { done: 1, total: 2 });
 });
 
-test("directory training is weighted by required assignments and distinguishes no assignments from zero credit", () => {
+test("ministry training is weighted by required assignments and distinguishes no assignments from zero credit", () => {
 	assert.equal(trainingRate([program("empty")]), null);
 	assert.equal(trainingRate([program("a", { requiredPeople: 2 })]), 0);
 	assert.equal(
@@ -98,4 +99,29 @@ test("directory training is weighted by required assignments and distinguishes n
 		]),
 		2 / 3,
 	);
+});
+
+test("INV-training: churchwide assignments affect individual badges but never ministry health", () => {
+	const rows = toShown(
+		{
+			programs: [
+				program("practice", { requiredPeople: 1, compatibleCredits: 1 }),
+				program("church", { teamId: null, requiredPeople: 2 }),
+			],
+			assigned: [
+				{ id: "practice", personIds: ["singer"], people: [{ personId: "singer", complete: true }] },
+				{
+					id: "church",
+					personIds: ["singer", "outside"],
+					people: [
+						{ personId: "singer", complete: false },
+						{ personId: "outside", complete: false },
+					],
+				},
+			],
+		},
+		team,
+	);
+	assert.deepEqual(progressFor(rows, "singer"), { done: 1, total: 2 });
+	assert.equal(trainingRate(rows), 1);
 });

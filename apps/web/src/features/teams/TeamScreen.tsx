@@ -889,7 +889,7 @@ function Health({
 	now: string;
 }) {
 	const filled = roles.filter((r) => r.occupantPersonId).length;
-	const rate = programs.every((p) => p.countsKnown) ? trainingRate(programs) : null;
+	const rate = trainingRate(programs);
 	const recent = meetings?.items.filter(
 		(m) => m.status === "completed" && Date.parse(now) - Date.parse(m.startsAt) <= 28 * 86400000,
 	).length;
