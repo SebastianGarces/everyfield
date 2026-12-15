@@ -310,9 +310,45 @@ async function readSection<T>(
 	);
 	if (!rows) return { status: "unavailable" };
 	const row = rows[0];
+	return sectionResult(s, row);
+}
+
+async function sectionResult<T>(s: SectionRead<T>, row: Record<string, unknown> | undefined): Promise<SectionOf<T>> {
 	if (row?.shared !== true) return { status: "withheld" };
 	const counts = await s.parse(row.counts);
 	return counts ? { status: "shared", counts } : { status: "empty" };
+}
+
+export async function sharedSections(db: Reader, authority: RequestActor) {
+	const org = organizationOf(authority);
+	const result = new Map<string, C.SectionKey[]>();
+	if (!org) return result;
+	const o = uuid(org.id);
+	for (const key of KEYS) {
+		const section = SECTIONS[key];
+		const share = sql.raw(section.share);
+		try {
+			const rows = await liveRows(
+				db,
+				live(authority),
+				sql`SELECT k.plant_id,k.${share} AS shared,
+			CASE WHEN k.${share} THEN (${section.body(sql`k.plant_id`)}) END AS counts
+			FROM affiliation k WHERE k.plant_id IS NOT NULL AND k.organization_id=${o} AND ${linkActive("k")}`,
+			);
+			for (const row of rows ?? []) {
+				const id = recordId.parse(row.plant_id);
+				try {
+					const { status } = await sectionResult<object>(section, row);
+					if (status === "shared" || status === "empty") result.set(id, [...(result.get(id) ?? []), key]);
+				} catch (error) {
+					logFailure({ component: "oversight", outcome: "section_failed", section: key }, error);
+				}
+			}
+		} catch (error) {
+			logFailure({ component: "oversight", outcome: "section_failed", section: key }, error);
+		}
+	}
+	return result;
 }
 
 const KEYS = Object.keys(SECTIONS) as C.SectionKey[];
