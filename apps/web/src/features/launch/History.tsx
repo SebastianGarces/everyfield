@@ -17,8 +17,8 @@ import { type ReactNode } from "react";
 import { readLaunchHistory } from "./fetch.ts";
 import { actorText, historyText, refusalMessage } from "./model.ts";
 
-export function LaunchHistory({ today, revision, action }: { today: string; revision: string; action: ReactNode }) {
-	const journal = useLocalRead((_revision: string) => readLaunchHistory(), { failed: () => lost }, revision);
+export function LaunchHistory({ today, action }: { today: string; action: ReactNode }) {
+	const journal = useLocalRead(readLaunchHistory, { failed: () => lost });
 	const loading = journal.status !== "ready" || journal.reloading;
 	const history = journal.value?.status === "ok" ? journal.value.value : null;
 	const error = journal.value && journal.value.status !== "ok" ? refusalMessage(journal.value) : null;

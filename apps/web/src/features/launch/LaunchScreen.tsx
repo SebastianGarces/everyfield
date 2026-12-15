@@ -273,7 +273,7 @@ export function LaunchScreen({
 					{viewer.admin ? (
 						<LaunchHistory
 							today={plan.today}
-							revision={plan.revision}
+							key={plan.revision}
 							action={
 								dated && !milestone ? (
 									<Button variant="ghost" onClick={() => open("postpone")}>
@@ -375,7 +375,6 @@ function Countdown({
 						: "No launch has been recorded for this date.",
 				};
 			case "ahead":
-				// Count Sundays after today and before launch, in church-local civil days.
 				return {
 					metric: String(c.days),
 					unit: date
@@ -512,14 +511,19 @@ function Readiness({ plan }: { plan: Plan }) {
 function Stat({ label, done, total, blue }: { label: string; done: number; total: number; blue?: boolean }) {
 	return (
 		<div className="flex items-center gap-4">
-			<span
-				aria-hidden="true"
-				className={cn(
-					"grid size-24 shrink-0 place-items-center rounded-full bg-[conic-gradient(var(--track)_var(--progress),var(--ef-surface-2)_0)]",
-					blue ? "[--track:var(--ef-blue-500)]" : "[--track:var(--ef-green-500)]",
-				)}
-				style={{ "--progress": (total ? (done / total) * 100 : 0) + "%" } as CSSProperties}
-			>
+			<span aria-hidden="true" className="relative grid size-24 shrink-0 place-items-center rounded-full bg-surface-2">
+				<svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 96 96">
+					<circle
+						cx="48"
+						cy="48"
+						r="45"
+						pathLength="100"
+						fill="none"
+						strokeWidth="6"
+						className={blue ? "stroke-blue-500" : "stroke-green-500"}
+						strokeDasharray={`${total ? (done / total) * 100 : 0} 100`}
+					/>
+				</svg>
 				<span className="grid size-[84px] place-items-center rounded-full bg-surface font-title text-md">
 					{done}/{total}
 				</span>
@@ -549,7 +553,6 @@ function Milestones({
 }) {
 	const [expanded, setExpanded] = useState<string | null>(() => {
 		const pending = plan.milestones.filter((m) => m.needsReview || !m.completion);
-		// The reference opens the third Operations row. Fall back to the first pending milestone.
 		const focus = plan.milestones.filter((m) => m.area === "operations")[2];
 		return focus && pending.includes(focus) ? focus.id : (pending[0]?.id ?? null);
 	});

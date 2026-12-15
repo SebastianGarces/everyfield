@@ -7,9 +7,9 @@ import { CheckListIcon, File02Icon, BookOpen01Icon, ArrowRight01Icon } from "@hu
 import Link from "next/link";
 import type { PlantSeat } from "@/server/request-context";
 import { readDb } from "../../server/platform/tx.ts";
-import { wikiMount } from "../wiki/server.ts";
-import { loadAttestations } from "../intelligence/signals-server.ts";
-import { answerLabel, groupOf, definitionOf } from "../intelligence/signals-model.ts";
+import { createWikiProducer } from "@everyfield/domain/wiki";
+import { createSignals } from "@everyfield/domain/intelligence";
+import { SIGNAL_DEFINITIONS } from "@everyfield/contracts/intelligence";
 import { requireSeat } from "@/server/sign-in";
 import { Skeleton, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
@@ -62,12 +62,25 @@ export function LaunchLoading() {
 	);
 }
 
+const signalsReader = createSignals();
+const wiki = createWikiProducer();
 async function Signals({ viewer }: { viewer: PlantSeat }) {
-	const result = await loadAttestations(viewer);
+	const result = await readDb("signals", (db) => signalsReader.readAttestations(db, viewer.authority, {}));
 	if (result.status !== "ok") return null;
-	const signals = result.value.signals.filter(
-		(s) => s.key === "financial_base_established" || s.key === "systems_tested",
-	);
+	const signals = SIGNAL_DEFINITIONS.flatMap((def) => {
+		if (def.key !== "financial_base_established" && def.key !== "systems_tested") return [];
+		const entry = result.value.signals.find((s) => s.key === def.key);
+		if (!entry) return [];
+		const answer =
+			entry.state === "retracted"
+				? "Retracted"
+				: entry.state !== "answered"
+					? "Not answered"
+					: entry.value === "yes"
+						? "Yes"
+						: "Not yet";
+		return [{ ...def, answer }];
+	});
 	if (!signals.length) return null;
 	return (
 		<Card className="min-h-[188px]">
@@ -77,10 +90,10 @@ async function Signals({ viewer }: { viewer: PlantSeat }) {
 					<Link
 						prefetch={false}
 						key={s.key}
-						href={"/intelligence/attestations#att-" + groupOf(s.key).id}
+						href={"/intelligence/attestations#att-" + s.group}
 						className="rounded-md bg-surface-2 px-3 py-2 text-sm hover:underline"
 					>
-						<b className="font-semibold">{definitionOf(s.key).label}</b> · {answerLabel(s)}
+						<b className="font-semibold">{s.label}</b> · {s.answer}
 					</Link>
 				))}
 			</div>
@@ -90,10 +103,10 @@ async function Signals({ viewer }: { viewer: PlantSeat }) {
 
 async function Resources({ viewer }: { viewer: PlantSeat }) {
 	const { authority } = viewer;
-	const wiki = wikiMount();
+
 	const [docs, nav] = await Promise.all([
 		readDb("documents", (db) => documentsReader["templates.list"](db, authority, {})),
-		readDb("wiki", (db) => wiki.producer.navigation(db, authority, { source: { kind: "current" } })),
+		readDb("wiki", (db) => wiki.navigation(db, authority, { source: { kind: "current" } })),
 	]);
 	const templates = docs.status === "ok" ? docs.value.templates : [];
 	const articles =
