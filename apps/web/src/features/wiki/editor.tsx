@@ -27,7 +27,6 @@ import { Icon, useFocusRequest } from "@everyfield/ui/foundations";
 import { type ReactNode, useReducer, useRef, useState, useTransition } from "react";
 import { hideWikiSource, publishWikiArticle, saveWikiDraft, type OrgResult } from "./actions.ts";
 import {
-	articleTextChanged,
 	changedSectionLabels,
 	editorBlocksFromBody,
 	editorHasText,
@@ -433,7 +432,6 @@ export function WikiEditor({
 	const { rows } = doc;
 	const baseline = baselineBody ? editorBlocksFromBody(baselineContentType, baselineBody) : [];
 	const blocks = rows.map((row) => row.block);
-	const textChanged = articleTextChanged(baseline, blocks);
 
 	function writeBody(): string {
 		return editorWriteBody(initialBody, initialContentType, blocks);
@@ -527,7 +525,7 @@ export function WikiEditor({
 		setNotice((current) => ({ ...current, error: "" }));
 	}
 	const hiding = confirm === "hide";
-	const changes = confirm === "publish" && textChanged ? changedSectionLabels(baseline, blocks) : [];
+	const changes = confirm === "publish" ? changedSectionLabels(baseline, blocks) : [];
 	const locked = saving || confirm !== null;
 	const canHide = saved.revision !== "0" && saved.state !== "hide";
 

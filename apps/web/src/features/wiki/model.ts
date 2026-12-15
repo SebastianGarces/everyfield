@@ -487,7 +487,3 @@ export function changedSectionLabels(before: EditorBlock[], after: EditorBlock[]
 	}
 	return changes;
 }
-
-export function articleTextChanged(before: EditorBlock[], after: EditorBlock[]): boolean {
-	return editorDocumentJson(before) !== editorDocumentJson(after);
-}
