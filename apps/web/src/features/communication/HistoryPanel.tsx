@@ -143,13 +143,14 @@ const patchItems = (items: HistoryItem[], id: string, view: MessageView) =>
 function useHistory(list: ListQuery) {
 	const first = useRead(firstPages, list);
 	const key = firstPages.key(list);
+	const emptyPage = { key, more: null, loadingMore: false, moreError: null };
 	const [extra, setExtra] = useState<{
 		key: string;
 		more: MoreItems | null;
 		loadingMore: boolean;
 		moreError: string | null;
-	}>({ key, more: null, loadingMore: false, moreError: null });
-	if (extra.key !== key) setExtra({ key, more: null, loadingMore: false, moreError: null });
+	}>(emptyPage);
+	if (extra.key !== key) setExtra(emptyPage);
 	const { more, loadingMore, moreError } = extra;
 	const listPending = first.value === undefined || first.status === "loading";
 	const firstPage = first.value?.status === "ok" ? first.value.value : null;
@@ -178,7 +179,7 @@ function useHistory(list: ListQuery) {
 			});
 	};
 	const reload = () => {
-		setExtra({ key, more: null, loadingMore: false, moreError: null });
+		setExtra(emptyPage);
 		first.reload();
 	};
 
@@ -218,16 +219,9 @@ const stateTone: Record<HubState, PillTone> = {
 };
 
 function badgeStatus(state: HubState) {
-	switch (stateTone[state]) {
-		case "positive":
-			return "positive";
-		case "attention":
-			return "attention";
-		case "error":
-			return "risk";
-		default:
-			return "unknown";
-	}
+	const tone = stateTone[state];
+	if (tone === "positive" || tone === "attention") return tone;
+	return tone === "error" ? "risk" : "unknown";
 }
 
 function StateBadge({ state }: { state: HubState }) {
@@ -733,6 +727,7 @@ function Browser({
 }: BrowserProps) {
 	const when = useWhen();
 	const history = useHistory(list);
+	const overview = list.kind === "hub" && !selected;
 	const keys = useKeys();
 	const opened = useRead(selected ? messages : null, selected ?? "");
 	const [acting, setActing] = useState<string | null>(null);
@@ -891,7 +886,7 @@ function Browser({
 			) : null}
 			{summary ? (
 				<MessageSummary summary={summary} busy={!!detailPending} onReview={onReview} />
-			) : !filters && history.items.length > 0 ? (
+			) : list.kind !== "hub" && history.items.length > 0 ? (
 				<div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Message counts">
 					<Tile label="Messages shown" value={history.items.length} />
 					<Tile label="Sent" value={count("sent")} />
@@ -901,7 +896,7 @@ function Browser({
 			) : null}
 			<div
 				className={
-					filters && !selected
+					overview
 						? "grid gap-5 lg:grid-cols-[1.65fr_1fr]"
 						: "grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]"
 				}
@@ -909,25 +904,25 @@ function Browser({
 				<section
 					aria-label={title}
 					className={
-						filters && !selected
+						overview
 							? "flex min-w-0 flex-col gap-3 rounded-card border border-[var(--ef-card-edge)] bg-surface px-7 py-[26px] shadow-card"
 							: "flex min-w-0 flex-col gap-3 rounded-lg bg-surface p-3"
 					}
 				>
-					<div className={filters && !selected ? "flex flex-wrap items-start justify-between gap-3" : "px-2 pt-1"}>
+					<div className={overview ? "flex flex-wrap items-start justify-between gap-3" : "px-2 pt-1"}>
 						<div>
 							<h2
 								className={
-									filters && !selected
+									overview
 										? "font-title text-[22px] leading-7 tracking-[-0.02em] text-ink"
 										: "font-title text-title-sm tracking-[-0.01em] text-ink"
 								}
 							>
 								{title}
 							</h2>
-							{(!filters || selected) && <p className="text-sm text-text-3">{intro}</p>}
+							{!overview && <p className="text-sm text-text-3">{intro}</p>}
 						</div>
-						{!selected && refinements}
+						{overview && refinements}
 					</div>
 					{history.pending === "list" ? (
 						<p role="status" className="px-2 text-sm text-text-2">
@@ -959,7 +954,7 @@ function Browser({
 							) : null}
 						</EmptyState>
 					) : null}
-					{filters && !selected && history.items.length > 0 ? (
+					{overview && history.items.length > 0 ? (
 						<div className="divide-y divide-line">
 							<div className="hidden grid-cols-[2fr_1fr_1.5fr_0.75fr_64px] gap-3 px-3.5 py-3.5 text-sm text-text-3 md:grid">
 								<span>Email</span>
@@ -1016,7 +1011,7 @@ function Browser({
 						<p className="mt-auto self-end px-2 text-sm text-text-3">Counts as of {when(history.page.asOf)}.</p>
 					) : null}
 				</section>
-				{filters && !selected ? (
+				{overview ? (
 					<Card as="section" className="order-first gap-5 lg:order-last lg:min-h-[31rem] lg:self-start">
 						<div>
 							<h2 className="font-title text-[22px] leading-7 tracking-[-0.02em] text-ink">Choose a message</h2>
@@ -1267,10 +1262,10 @@ export function History({
 	const { scope, filters, query, ownSelected, actions } = useStore(store, (state) => state);
 	const openId = selected === undefined ? ownSelected : selected;
 	const choose = onSelected ?? actions.choose;
-	const list: ListQuery =
-		scope.kind === "hub"
-			? { kind: "hub", query: filters.query, state: filters.state, channel: filters.channel }
-			: scope;
+	const hub = scope.kind === "hub";
+	const list: ListQuery = hub
+		? { kind: "hub", query: filters.query, state: filters.state, channel: filters.channel }
+		: scope;
 	const first = useRead(firstPages, list);
 	const personPage =
 		scope.kind === "person" && first.value?.status === "ok" ? (first.value.value as PersonHistory) : null;
@@ -1301,16 +1296,16 @@ export function History({
 
 	return (
 		<div className="flex flex-col gap-4">
-			{scope.kind === "hub" ? null : keepScope ? null : (
+			{hub || keepScope ? null : (
 				<Button variant="ghost" onClick={() => actions.show({ kind: "hub" })}>
 					All messages
 				</Button>
 			)}
 			{scopeNote ? <Alert role="alert">{scopeNote}</Alert> : null}
 			<Browser
-				summary={scope.kind === "hub" ? summary : null}
+				summary={hub ? summary : null}
 				refinements={
-					scope.kind === "hub" ? (
+					hub ? (
 						<div className="flex flex-wrap gap-1 rounded-md bg-surface-2 p-1 w-full max-w-[392px]">
 							<Field label="Status" className="flex-[2] [&>label]:sr-only">
 								<Select
@@ -1338,7 +1333,7 @@ export function History({
 					) : null
 				}
 				filters={
-					scope.kind === "hub" ? (
+					hub ? (
 						<>
 							<Field label="Subject or message">
 								<Input
@@ -1348,7 +1343,7 @@ export function History({
 								/>
 							</Field>
 
-							{scope.kind === "hub" && filtered ? (
+							{filtered ? (
 								<Button variant="ghost" onClick={actions.clear}>
 									Clear filters
 								</Button>
@@ -1356,7 +1351,7 @@ export function History({
 						</>
 					) : null
 				}
-				key={scope.kind === "hub" ? "hub" : firstPages.key(list)}
+				key={hub ? "hub" : firstPages.key(list)}
 				selected={openId}
 				onSelected={choose}
 				onCompose={onCompose}
