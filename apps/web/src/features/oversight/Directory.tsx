@@ -40,16 +40,17 @@ export function Directory({ plants, caption }: { plants: readonly BulkPlant[]; c
 	);
 	return (
 		<>
-			<div className="flex flex-wrap items-start justify-between gap-4">
-				<div>
+			<div className="flex flex-wrap items-start justify-between gap-4 max-app-sm:gap-2">
+				<div className="min-w-60 flex-1">
 					<h2 id="plants-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
 						{caption}
 					</h2>
 					<p className="mt-1 text-md text-text-2">
-						In order of name. Select a church plant to see what it shares with you.
+						In order of launch date, earliest first. Church plants without a launch date appear last. Select a church
+						plant to see what it shares with you.
 					</p>
 				</div>
-				<div className="w-[260px] max-w-full max-app-sm:w-full">
+				<div className="w-[260px] shrink-0 max-w-full max-app-sm:w-full">
 					<SearchInput
 						boxClassName="h-10"
 						aria-label="Search church plants"
@@ -58,7 +59,7 @@ export function Directory({ plants, caption }: { plants: readonly BulkPlant[]; c
 					/>
 				</div>
 			</div>
-			<div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+			<div className="mt-5 max-app-sm:mt-3 flex flex-wrap items-center justify-between gap-3">
 				<div className="flex flex-wrap items-center gap-2" role="group" aria-label="Area">
 					<span className="mr-1 text-md text-text-2">Area</span>
 					{chip(null, plants.length)}

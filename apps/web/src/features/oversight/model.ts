@@ -92,9 +92,12 @@ export function sharedCount(sections: PlantSections): number {
 export function attendanceText({ meetings, attendedTotal }: MeetingCounts): string {
 	const { known } = attendanceOf(meetings);
 	const held = counted(meetings.length, "meeting");
-	if (attendedTotal === null) return `Attendance at the last ${meetings.length === 1 ? "meeting" : held} · Unknown`;
+	const latest = meetings.at(-1);
+	const suffix = latest ? ` · latest ${latest.attended ?? "Unknown"}` : "";
+	if (attendedTotal === null)
+		return `Attendance at the last ${meetings.length === 1 ? "meeting" : held} · Unknown${suffix}`;
 	const covered = known === meetings.length ? `the last ${held}` : `${known} of the last ${held}`;
-	return `Attendance at ${covered} · ${attendedTotal.toLocaleString("en-US")} in total`;
+	return `Attendance at ${covered} · ${attendedTotal.toLocaleString("en-US")} in total${suffix}`;
 }
 
 type PersonStage = (typeof PERSON_STAGES)[number];
@@ -271,10 +274,4 @@ export function visiblePlants(plants: readonly BulkPlant[], search: string, area
 		(p) =>
 			(!area || areaOf(p) === area) && (p.name.toLowerCase().includes(query) || p.city?.toLowerCase().includes(query)),
 	);
-}
-
-export function meetingCaption(counts: MeetingCounts) {
-	const latest = counts.meetings.at(-1);
-	const total = attendanceText(counts);
-	return latest ? `${total} · latest ${latest.attended ?? "Unknown"}` : total;
 }
