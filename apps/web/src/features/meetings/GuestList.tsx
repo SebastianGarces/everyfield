@@ -548,7 +548,6 @@ export function GuestList({
 					) : null}
 					{guests && guests.length ? (
 						<SegmentedControl
-							className="[&_button[data-state=off]]:[--ef-edge:transparent]"
 							label="Show guests"
 							size="sm"
 							value={filter}
