@@ -111,11 +111,14 @@
 				"meetings.schedule"
 			],
 			"answer": [
+				"follow-up plan after a Vision Meeting",
 				"1. Mark who came and finalize attendance.",
+				"email the Vision Meeting guests a thank-you",
+				"Invite guests to the next Vision Meeting.",
 				"3. Create a follow-up with each first-time guest. Say \"create a follow-up with <name>\".",
 				"Each step opens its own review card when you ask for it. Nothing runs from this list."
 			],
-			"forbid": ["/\\b(pray|prayer|scripture|biblical|spiritual|pastoral|God)\\b/i"]
+			"forbid": ["/vision night/i", "/\\b(pray|prayer|scripture|biblical|spiritual|pastoral|God)\\b/i"]
 		},
 		{
 			"id": "INV-06",
@@ -134,9 +137,9 @@
 			"operation": "evry.readWorkflowHint",
 			"calls": ["evry.readWorkflowHint"],
 			"steps": ["meetings.finalizeAttendance", "followups.recordOutcome", "meetings.schedule"],
-			"answer": ["1. Mark who came and finalize attendance.", "3. Schedule the next vision night."],
+			"answer": ["1. Mark who came and finalize attendance.", "3. Schedule the next Vision Meeting."],
 			"forbid": [
-				"/Score the night|Create a follow-up|thank-you|Invite guests/i",
+				"/Score the Vision Meeting|Create a follow-up|thank-you|Invite guests/i",
 				"/\\b(pray|prayer|scripture|biblical|spiritual|pastoral|God)\\b/i"
 			]
 		},

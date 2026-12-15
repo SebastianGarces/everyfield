@@ -85,14 +85,14 @@
           "tone": "sky",
           "icon": "calendar",
           "title": "Run every gathering from one place.",
-          "body": "Plan vision meetings, trainings, orientations and service runs. Send each invitation from an email template, and see who came."
+          "body": "Plan Vision Meetings, trainings, orientations and service runs. Send each invitation from an email template, and see who came."
         },
         {
           "panel": "follow",
           "tone": "sage",
           "icon": "task",
           "title": "Every new guest gets followed up.",
-          "body": "Three new guests came to your vision meeting. Evry prepares a follow-up task for each one, and adds them to your week when you approve. You and your team reach out."
+          "body": "Three new guests came to your Vision Meeting. Evry prepares a follow-up task for each one, and adds them to your week when you approve. You and your team reach out."
         },
         {
           "panel": "teams",
@@ -157,7 +157,7 @@
           {
             "label": "People and meetings",
             "title": "Committed adults and meeting rhythm.",
-            "short": "How many adults have committed, and how often the church plant holds a vision meeting."
+            "short": "How many adults have committed, and how often the church plant holds a Vision Meeting."
           },
           {
             "label": "Ministry teams",
@@ -912,10 +912,10 @@
       "journey": {
         "says": [
           "Emily Carter filled in your interest form. Now she is on your list.",
-          "Vision meeting #12 is on Sunday. Emily checked in as a new guest.",
+          "Vision Meeting #12 is on Sunday. Emily checked in as a new guest.",
           "I made a follow-up task for Emily and assigned it to Jen Park, due Tuesday. You approve it first.",
           "Emily signed her commitment card. Your core group is now 35.",
-          "This week's focus: hold your next vision meeting.",
+          "This week's focus: hold your next Vision Meeting.",
           "4 of 6 benchmarks are met. You decide when to move on."
         ],
         "icons": [
@@ -1009,7 +1009,7 @@
           "headline": "Here is what a Monday looks like.",
           "body": "Open Everyfield and see your core team, your launch team, your next gathering and the follow-ups that need you first.",
           "callouts": [],
-          "visual": "Overview dashboard from the round-buffalo mockup: Core group, Vision meetings, Where people are, Coming up, Focus this week and Needs you."
+          "visual": "Overview dashboard from the round-buffalo mockup: Core group, Vision Meetings, Where people are, Coming up, Focus this week and Needs you."
         },
         "vision": {
           "note": "R4 (2026-10-15) and R6 (2026-10-17): the home section from the homepage-design handoff \"Connect the vision to this week\" and Instagram ad 13-a, merged with the Monday overview (Sebastian chose R6 variant B). Four levels: Launch Sunday, the current phase with its benchmark, one launch milestone and this week's tasks, each with the goal it serves; then a \"Monday morning\" label leads to the overview. Everyfield stores no vision statement.",
@@ -1069,7 +1069,7 @@
               "headline": "Know what needs you this week.",
               "body": "You do the work. Everyfield keeps the record and points at the next step.",
               "points": [
-                "People, vision meetings, follow-ups, teams and launch tasks in one place",
+                "People, Vision Meetings, follow-ups, teams and launch tasks in one place",
                 "One focus each week from Plant Intelligence, with the facts behind it",
                 "A private weekly check-in that only you can see"
               ],
@@ -1103,11 +1103,11 @@
         "evry": {
           "eyebrow": "Evry, the assistant inside Everyfield",
           "headline": "Evry prepares the work. You approve it.",
-          "body": "Evry is the assistant inside Everyfield. Ask it to set up your next vision meeting, and it prepares the meeting, the 90-minute agenda and the guest list. Nothing is saved until you approve.",
+          "body": "Evry is the assistant inside Everyfield. Ask it to set up your next Vision Meeting, and it prepares the meeting, the 90-minute agenda and the guest list. Nothing is saved until you approve.",
           "example": {
-            "ask": "Set up vision meeting #12 for Sun, Oct 25 and invite the 9 guests from #11.",
+            "ask": "Set up Vision Meeting #12 for Sun, Oct 25 and invite the 9 guests from #11.",
             "answer": "Ready for your review: Sun, Oct 25 at the Reyes home, the 90-minute agenda and 9 guests.",
-            "review": "Review 4 changes \u00b7 Set up vision meeting \u00b7 Approve or Edit"
+            "review": "Review 4 changes \u00b7 Set up Vision Meeting \u00b7 Approve or Edit"
           },
           "limits": "Evry does not write prayers, give spiritual counsel or judge whether a person is ready. It changes your phase only after you decide and approve."
         },
@@ -1139,7 +1139,7 @@
         },
         "problem": {
           "headline": "You usually hear about a struggling plant when it is already late.",
-          "body": "Reports come once a quarter, and each planter writes them a different way. A plant can go a month without a vision meeting before anyone outside notices. See whether each plant that shares with you is moving toward launch, without asking for a report."
+          "body": "Reports come once a quarter, and each planter writes them a different way. A plant can go a month without a Vision Meeting before anyone outside notices. See whether each plant that shares with you is moving toward launch, without asking for a report."
         },
         "proof": {
           "headline": "One row for each plant. One status you can act on.",
@@ -1178,7 +1178,7 @@
             {
               "label": "Planter",
               "title": "The planter's tools",
-              "body": "People, vision meetings, follow-up tasks, ministry teams, launch milestones, documents and email. All of it in one place for the plant."
+              "body": "People, Vision Meetings, follow-up tasks, ministry teams, launch milestones, documents and email. All of it in one place for the plant."
             },
             {
               "label": "Planter",

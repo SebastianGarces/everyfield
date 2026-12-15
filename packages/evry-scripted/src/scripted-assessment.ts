@@ -43,7 +43,7 @@ function lines(input: c.ModelInput): Line[] {
 			body:
 				adults === "met"
 					? `Your records show ${v("committedAdults.count")} committed adults, which meets the committed-adult target of ${v("committedAdults.target")}.`
-					: `Your records show ${v("committedAdults.count")} committed adults, and the committed-adult target is ${v("committedAdults.target")}. You might look at who has been coming to Vision meetings and is close to committing.`,
+					: `Your records show ${v("committedAdults.count")} committed adults, and the committed-adult target is ${v("committedAdults.target")}. You might look at who has been coming to Vision Meetings and is close to committing.`,
 			facts: ["committedAdults.count", "committedAdults.target", "committedAdults.status"],
 		});
 	const interviews = v("humanRecords.interviews");
@@ -81,15 +81,15 @@ function lines(input: c.ModelInput): Line[] {
 			? {
 					topic: "vision",
 					state: "concern",
-					title: "Vision meeting rhythm is unknown",
-					body: "There is no Vision meeting attendance recorded yet, so the rhythm is unknown. Recording who came to the next one would show it.",
+					title: "Vision Meeting rhythm is unknown",
+					body: "There is no Vision Meeting attendance recorded yet, so the rhythm is unknown. Recording who came to the next one would show it.",
 					facts: ["vision.status"],
 				}
 			: {
 					topic: "vision",
 					state: vision === "on_target" ? "good" : "concern",
-					title: vision === "on_target" ? "Vision meetings are on rhythm" : "Set the next Vision meeting",
-					body: `Your last Vision meeting was on ${held}, ${v("vision.daysSince")} days ago. The rhythm aims for one every ${v("vision.targetDays")} days.`,
+					title: vision === "on_target" ? "Vision Meetings are on rhythm" : "Set the next Vision Meeting",
+					body: `Your last Vision Meeting was on ${held}, ${v("vision.daysSince")} days ago. The rhythm aims for one every ${v("vision.targetDays")} days.`,
 					facts: ["vision.status", "vision.lastHeldOn", "vision.daysSince", "vision.targetDays"],
 				},
 	);

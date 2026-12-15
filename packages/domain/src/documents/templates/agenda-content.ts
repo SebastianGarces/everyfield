@@ -13,9 +13,9 @@ export const ACTION_ROWS = 4;
 
 export const VISION_AGENDA: AgendaSpec = {
 	title: "Vision Meeting Agenda",
-	subject: "Agenda for a vision meeting",
-	kicker: "Core group  ·  Vision meeting",
-	footer: "Vision meeting agenda",
+	subject: "Agenda for a Vision Meeting",
+	kicker: "Core group  ·  Vision Meeting",
+	footer: "Vision Meeting agenda",
 	purpose: (church) =>
 		`Share the vision for ${church}, a new church plant, and invite each guest to GROW, PRAY and GIVE.`,
 	facilitatorFromPastor: true,

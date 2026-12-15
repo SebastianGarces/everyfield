@@ -24,7 +24,7 @@ const PHASE_1 = [
 		href: "/people",
 	},
 	{
-		title: "Record your Vision meetings and who came",
+		title: "Record your Vision Meetings and who came",
 		detail: "Vision rhythm is measured from held meetings with their attendance.",
 		href: "/meetings",
 	},
@@ -51,7 +51,7 @@ test("a Phase 1 church plant with no assessment reads the same cold-start guidan
 	});
 });
 
-test("a church plant past Phase 1 is never pointed back to 30 committed adults or Vision meetings", () => {
+test("a church plant past Phase 1 is never pointed back to 30 committed adults or Vision Meetings", () => {
 	const stillFit = PHASE_1.filter((s) => s.href !== "/meetings" && s.title !== "Record commitments as people join");
 	for (const phase of [2, 3, 4, 5, 6] as const) {
 		const { steps } = coldStartGuidance(null, facts, phase);

@@ -2007,7 +2007,7 @@ function rowView(operation: string, row: SourceRow, churchZone?: string): RowVie
 				return {
 					...plain,
 					name: row.label,
-					line: "Printing is for Vision meeting agendas",
+					line: "Printing is for Vision Meeting agendas",
 					avatar: "meeting",
 					href: `/meetings/${row.id}`,
 				};

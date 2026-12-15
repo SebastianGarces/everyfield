@@ -95,7 +95,7 @@ export const PRIORITY_LABEL: Record<Priority, string> = {
 export const CATEGORY_LABEL: Record<Category, string> = {
 	general: "General",
 	follow_up: "Follow-up",
-	vision_meeting: "Vision meeting",
+	vision_meeting: "Vision Meeting",
 	launch_prep: "Launch prep",
 	administrative: "Administrative",
 	ministry_team: "Ministry team",

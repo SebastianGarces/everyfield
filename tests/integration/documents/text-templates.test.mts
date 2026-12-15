@@ -48,7 +48,7 @@ describe("AC:DOC-022 Church Document templates", () => {
 		for (const id of EDITABLE) {
 			const template = file(id);
 			assert.equal(template.class, classOf[id], id);
-			assert.equal(template.version, 1);
+			assert.equal(template.version, id === "follow-up-letter" ? 2 : 1, id);
 			assert.ok((template.body.content ?? []).length > 0);
 			assert.deepEqual(
 				template.fields.filter((f) => f.source === "church.name" || f.source === "church.pastor").map((f) => f.key),
@@ -136,10 +136,10 @@ describe("AC:DOC-011 text-document layout and fixed previews", () => {
 			"commitment-card": "97a1714c88898f90acf8fc5b1c44ff102005aa659e0af09d0a650ec8364d803e",
 			"response-card": "886b00c9c4f76b3c5c248fdf1123a7a36b46c091e543b1cfda0a1724db53361e",
 			"guest-sign-in-sheet": "db61a4b28bdcf8b875d4b506c3ae2d7731fd7f4fc8ad34bc8e7d60ed5f86693f",
-			"vision-meeting-agenda": "996d973a16c247e2d7ed79c2d2313976f2f5904e99e48206db4f165259ac4379",
+			"vision-meeting-agenda": "3ca6ed86fdabc51c686173661fa9f0afa21ecdb1f273755fb81e66e4f85ce461",
 			"member-expectations": "6c4e4fc357099b0a9fd53cefa35d94f1cf54f15f79c7cfa5ae81fc8a16059990",
 			"launch-team-commitment": "bfa24f939953620b05e0c9fd079f37894aeb4e0eafecca0f055f75c09c837790",
-			"follow-up-letter": "c939cef33c4b21b4ba8ce3ed9d477d9f1836cac93f775eed219ca739252485ab",
+			"follow-up-letter": "2c1708b38373b90c84ba66a97bc90124b57204c457906c6edf83f9ddfc47ede6",
 			"board-meeting-agenda": "8c1b2292542f0facb3f03073e1a8ee15ca7e85f8ab88f1b7da88e64727df1059",
 			"first-year-budget": "c948ac590a75abe546383e68846b7e4f12b26ad1d64d0e66c7651dde40105c80",
 			"budget-worksheet": "357615ae52c07533192975325d8bc8eab096b69d04da00bb876ba5a7b900216b",

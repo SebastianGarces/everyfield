@@ -595,7 +595,7 @@ function effectLines(
 				w.outcome === "closed"
 					? `Follow-up call with ${who(w.personId)} closes as no longer needed. Work already done stays.`
 					: w.meetingId !== meeting.id
-						? `Follow-up call with ${who(w.personId)} for a later Vision meeting · ${owned(w)}`
+						? `Follow-up call with ${who(w.personId)} for a later Vision Meeting · ${owned(w)}`
 						: `Follow-up call with ${who(w.personId)}, due ${due} · ${owned(w)}`,
 			),
 		...r.stageChanges.map((c) => `${who(c.personId)} moves from Prospect to Attendee.`),

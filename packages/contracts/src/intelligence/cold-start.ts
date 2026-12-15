@@ -40,7 +40,7 @@ function nextSteps(facts: PlantFacts, phase: PhaseNumber): ColdStartStep[] {
 		});
 	if (gatheringCoreGroup && facts.vision.status === "unknown")
 		steps.push({
-			title: "Record your Vision meetings and who came",
+			title: "Record your Vision Meetings and who came",
 			detail: "Vision rhythm is measured from held meetings with their attendance.",
 			href: "/meetings",
 		});
