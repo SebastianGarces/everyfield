@@ -27,6 +27,7 @@ import {
 	type Context,
 	type Tx,
 } from "./core.ts";
+import { personInviterSql } from "./directory.ts";
 import { personDuplicates, personDuplicatesJson } from "./duplicates.ts";
 import { personHousehold, personHouseholdJson } from "./households/index.ts";
 import { interviewsJson, interviewsOf } from "./interviews/index.ts";
@@ -82,6 +83,7 @@ export async function readPersonPage(
 				ministries: null,
 				training: null,
 				accountOwned: false,
+				inviter: null,
 			};
 		};
 		return "rollback" in db ? run(db) : gatedTransaction(db, run);
@@ -124,6 +126,7 @@ const pageRow = z.object({
 	ministries: z.unknown(),
 	training: z.unknown(),
 	account_owned: z.boolean(),
+	inviter: z.string().nullable(),
 });
 const link = (p: { id: string; linked_account_id: string | null }) =>
 	c.accountLinkResult.parse(p.linked_account_id ? { status: "linked", personId: p.id } : { status: "unlinked" });
@@ -146,6 +149,7 @@ async function plantPage(
    AND NOT EXISTS(SELECT FROM organization_person_removal w WHERE w.person_record_id=s.id AND w.organization_id=s.tenant_id)) AS survivor,
  ${activitiesJson(ctx, sql`person.id`, feed, sql`true`)} AS activities,
  ${parts.fields ? sql`CASE WHEN ${own} THEN ${personTagsJson(plant)} END` : sql`NULL`} AS tags,
+ ${parts.fields ? sql`CASE WHEN ${own} THEN ${personInviterSql(ctx)} END` : sql`NULL`} AS inviter,
  ${parts.fields ? sql`CASE WHEN ${own} THEN ${personSkillsJson(plant)} END` : sql`NULL`} AS skills,
  ${parts.fields ? sql`CASE WHEN ${own} THEN ${personHouseholdJson(plant)} END` : sql`NULL`} AS household,
  ${parts.fields ? sql`CASE WHEN ${own} THEN ${personTenuresJson(sql`person.id`, sql`${plant}::uuid`)} END` : sql`NULL`} AS ministries,
@@ -215,5 +219,6 @@ async function plantPage(
 		ministries: parts.fields && p.plant_id === plant ? personTenures(row.ministries) : null,
 		training: row.training === null ? null : personTraining(row.training),
 		accountOwned: row.account_owned,
+		inviter: row.inviter,
 	};
 }

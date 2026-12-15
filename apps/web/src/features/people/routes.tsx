@@ -14,7 +14,7 @@ import { parseQuery, querySearch } from "./model.ts";
 import { PeopleScreen } from "./PeopleScreen.tsx";
 import { PersonScreen } from "./PersonScreen.tsx";
 import { canWrite } from "../../components/seat-role.ts";
-import { loadInviter, loadPeople, loadPerson } from "./server.ts";
+import { loadPeople, loadPerson } from "./server.ts";
 import { params } from "../../components/search-params.ts";
 import { lost } from "@everyfield/contracts/common";
 
@@ -78,11 +78,7 @@ export async function PersonPage({
 
 	return (
 		<PersonScreen
-			inviter={
-				canWrite(viewer) && !person.email && !person.phone && person.lifecycle.state === "live"
-					? await loadInviter(viewer, person.id, person.displayName)
-					: null
-			}
+			inviter={loaded.value.inviter}
 			key={person.id}
 			person={person}
 			activities={
