@@ -161,7 +161,7 @@ const lines = (text: string | null, sep = "\n") => (text ?? "").split(sep).filte
 const testCount = (output: string) =>
 	[...output.matchAll(/(?:ℹ|#) tests (\d+)\s*$/gm)].reduce((sum, [, n]) => sum + Number(n), 0);
 
-function gather(root: string, home: string, full: boolean, gh: Gh) {
+function gather(root: string, home: string, skipMap: boolean, gh: Gh) {
 	const head = git(root, ["rev-parse", "HEAD"])?.trim() ?? null;
 	const mergeBase = git(root, ["merge-base", "HEAD", "origin/main"])?.trim() ?? null;
 	const diff = mergeBase ? git(root, ["diff", "--name-only", "-z", mergeBase]) : null;
@@ -180,8 +180,8 @@ function gather(root: string, home: string, full: boolean, gh: Gh) {
 			};
 			return { dir: f.slice(0, -"/package.json".length), name: pkg.name ?? "", scripts: pkg.scripts ?? {} };
 		});
-	const map: CoverageMap | MapProblem = full
-		? { problem: "a full run reads no coverage map" }
+	const map: CoverageMap | MapProblem = skipMap
+		? { problem: "explicit checks read no coverage map" }
 		: coverageMapFor(home, gh);
 	return { head, mergeBase, changed, packages, map, testFiles: files.filter((f) => suiteOf(f)).sort() };
 }
@@ -208,6 +208,7 @@ function checkEnv(tmp: string) {
 export type CheckOptions = {
 	root: string;
 	full: boolean;
+	only?: "tools-ci";
 	home?: string;
 	now?: Date;
 	run?: Runner;
@@ -215,9 +216,23 @@ export type CheckOptions = {
 	database?: Partial<Pick<PostgresOptions, "readyTimeoutMs" | "sleep" | "watch">>;
 };
 
+function focusedToolsCi(files: string[]): Selection {
+	const decision = (run: boolean) => ({ run, reason: "requested tools-ci only" });
+	return {
+		mode: "selected",
+		fullReasons: [],
+		packageFilters: [],
+		checks: Object.fromEntries(
+			Object.keys(CHECKS).map((id) => [id, decision(id === "tools-ci")]),
+		) as Selection["checks"],
+		tests: Object.fromEntries(files.map((file) => [file, decision(suiteOf(file) === "tools-ci")])),
+	};
+}
+
 export function check({
 	root,
 	full,
+	only,
 	home = ciHome(),
 	now = new Date(),
 	run = spawnRunner,
@@ -227,11 +242,13 @@ export function check({
 	root = resolve(root);
 	if (!relative(root, resolve(home)).startsWith("..")) throw new Error(`The CI home ${home} must be outside ${root}.`);
 	const started = Date.now();
-	const input = gather(root, home, full, gh);
+	const input = gather(root, home, full || !!only, gh);
 	const context = { testFiles: input.testFiles, packages: input.packages, unitTests: unitPackages(root), now };
-	const selection = full
-		? everything(["verifier run (--full) ignores selection"], context)
-		: selectChecks(input.changed, input.map, context);
+	const selection = only
+		? focusedToolsCi(input.testFiles)
+		: full
+			? everything(["verifier run (--full) ignores selection"], context)
+			: selectChecks(input.changed, input.map, context);
 	const env = checkEnv(checkTmp(root, home));
 	const failures: string[] = [];
 	const testRecords: CheckRecord["tests"] = Object.entries(selection.tests).map(([file, d]) => ({
@@ -555,13 +572,14 @@ export function censusCommand(args: string[], root: string): number {
 
 export function checkCommand(args: string[], root: string): number {
 	const full = args.includes("--full");
-	if (args.some((a) => a !== "--full")) {
-		console.error("usage: dev check [--full]");
+	const only = args.length === 1 && args[0] === "tools-ci" ? "tools-ci" : undefined;
+	if (!only && args.some((a) => a !== "--full")) {
+		console.error("usage: dev check [--full|tools-ci]");
 		return 2;
 	}
 	sweepCommand();
 	sweepQuietly(root);
-	const { record, recordPath } = check({ root, full });
+	const { record, recordPath } = check({ root, full, only });
 	const ran = record.checks.filter((c) => c.run).map((c) => c.id);
 	console.log(`check ${record.mode}: ${record.result}. Ran ${ran.join(", ") || "nothing"}.`);
 	if (record.mode === "full") console.log(`Full because ${record.fullReasons.join("; ")}.`);
