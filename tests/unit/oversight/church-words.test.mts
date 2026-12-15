@@ -13,7 +13,6 @@ import {
 	plantView,
 	RULE_IDS,
 	type IntelligencePattern,
-	type IntelligenceView,
 	type Level,
 	type PlantDirectoryRow,
 } from "../../../packages/contracts/src/oversight/index.ts";
@@ -233,8 +232,10 @@ const findings = [
 	})),
 ].map((finding, n) => ({ ...finding, plantId: plantNumber(n) }));
 const run = { runId: ID, ranAt: "2026-11-01T00:00:00.000Z" };
-const intelligence = (shownLevel: Level, over: object = {}): IntelligenceView =>
-	intelligenceView.parse({
+const intelligence = (shownLevel: Level, over: object = {}) => ({
+	month: "2026-11",
+	plants: [],
+	...intelligenceView.parse({
 		status: "ready",
 		organizationName: CHURCH,
 		timeZone: "America/Chicago",
@@ -249,7 +250,8 @@ const intelligence = (shownLevel: Level, over: object = {}): IntelligenceView =>
 		geographyReleases: [{ key: "g", credit: "US Census Bureau" }],
 		canRefresh: true,
 		...over,
-	});
+	}),
+});
 const VIEWS = LEVELS.flatMap((l) => [
 	intelligence(l),
 	intelligence(l, { canRefresh: false }),
