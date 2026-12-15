@@ -134,7 +134,7 @@ export function Track({ rate }: { rate: number | null }) {
 }
 
 export function MinistryCard({ team, health }: { team: ListedTeam; health?: TeamsView["health"][number] }) {
-	const total = health ? health.openSlots + health.filledSlots : null;
+	const total = health?.totalSlots ?? null;
 	return (
 		<IntentLink
 			href={`/ministries/${team.id}`}

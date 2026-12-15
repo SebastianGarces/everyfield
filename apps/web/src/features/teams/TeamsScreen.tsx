@@ -63,11 +63,8 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 	const led = current.length - leaderless.length;
 	const filled = current.reduce((n, t) => n + t.activeCount, 0);
 	const total =
-		view.health.length === current.length
-			? view.health.reduce((sum, h) => sum + h.filledSlots + h.openSlots, 0)
-			: undefined;
-	const rate = view.trainingRate;
-	const met = view.health.filter((h) => h.window.to && h.window.to >= view.since).length;
+		view.health.length === current.length ? view.health.reduce((sum, h) => sum + h.totalSlots, 0) : undefined;
+	const { trainingRate: rate, met } = view;
 	const ordered = [...current.filter(isLeadership), ...current.filter((t) => !isLeadership(t))];
 
 	const cards = (items: typeof current) => (

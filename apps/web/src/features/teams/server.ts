@@ -74,23 +74,21 @@ export type TeamsView = Awaited<ReturnType<typeof loadTeams>>;
 export async function loadTeams(viewer: Viewer) {
 	const directory = value(await read(viewer, readTeamDirectory));
 	const teams = directory?.items ?? null;
-	const candidates = directory ? suggestions(directory) : [];
+	const since = new Date(Date.now() - 28 * 86400000).toISOString().slice(0, 10);
 	const facts = directory?.health ?? [];
 	const active = new Set(facts.map((h) => h.teamId));
 	const programs = directory?.programs.filter((p) => p.teamId !== null && active.has(p.teamId)) ?? [];
 	return {
 		teams,
 		trainingRate: trainingRate(programs),
-		since: new Date(Date.now() - 28 * 86400000).toISOString().slice(0, 10),
+		met: facts.filter((h) => h.window.to && h.window.to >= since).length,
 		nodes: teams ? chartOf(teams) : [],
-		health: facts.map(({ teamId, filledSlots, openSlots, window }) => ({
+		health: facts.map(({ teamId, filledSlots, openSlots }) => ({
 			teamId,
-			filledSlots,
-			openSlots,
-			window,
+			totalSlots: filledSlots + openSlots,
 			trainingRate: trainingRate(programs.filter((p) => p.teamId === teamId)),
 		})),
-		candidates,
+		candidates: directory ? suggestions(directory) : [],
 	};
 }
 
