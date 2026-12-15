@@ -16,6 +16,7 @@ import {
 	locality,
 	pathText,
 	phaseLabel,
+	plantsByLens,
 	provenanceLabel,
 	sharedCount,
 	VIEWS,
@@ -150,6 +151,7 @@ test("a sending church's Intelligence page and view switch use its own name and 
 test("a network's Intelligence page and view switch keep their wording", () => {
 	assert.deepEqual(intelligenceWords("sending_network", "Hill Country Network"), {
 		title: "Network Intelligence",
+		sharingNote: "Each plant decides what it shares with your network.",
 		levels: { region: "Region", state: "State", country: "Country", portfolio: "Whole portfolio" },
 		howItWorks:
 			"Everyfield's network rubric v1 reads only counts and dates each church plant shares with you: launch dates, unfilled roles, overdue follow-ups, when its newest committed adult signed and required training, plus the concerns of its released Plant Intelligence assessment. It never names a person, ranks or scores church plants. A church plant that doesn't share counts as Not shared, never as zero.",
@@ -264,6 +266,32 @@ test("follow-up, growth and training results keep zero, the 21 and 28 day lines 
 	assert.equal(trainingResult(counts({ requiredTraining: 3, outstandingTraining: 0 })), "clear");
 	assert.equal(trainingResult(counts({ outstandingTraining: 0 })), "unknown");
 	assert.equal(trainingResult(counts({ requiredTraining: 3 })), "unknown");
+});
+
+test("INV-oversight: a lens lists each sharing plant with a matching released concern once", () => {
+	const plant = (plantId, ...lenses) => ({
+		plantId,
+		name: "Community",
+		status: "shared",
+		assessment: { status: "released", phase: 2, concerns: lenses.map((lens) => ({ lens })) },
+	});
+	const groups = plantsByLens([
+		plant("a", "leadership", "leadership", "training"),
+		plant("b", "leadership"),
+		plant("c", null),
+		plant("d"),
+		{ plantId: "e", status: "not_shared" },
+		{ plantId: "f", status: "shared", assessment: { status: "withheld" } },
+		{ plantId: "g", status: "shared", assessment: { status: "not_assessed" } },
+	]);
+	assert.deepEqual(
+		[...groups].map(([name, plants]) => [name, plants.map((p) => p.plantId)]),
+		[
+			["Emerging Leadership", ["a", "b"]],
+			["Comprehensive Training", ["a"]],
+			["Launch progress", ["c"]],
+		],
+	);
 });
 
 test("directory counts only dated launches from today until the anniversary and distinguishes attention from limited visibility", () => {

@@ -171,6 +171,7 @@ export type IntelligenceWords = {
 	title: string;
 	levels: Record<Level, string>;
 	howItWorks: string;
+	sharingNote: string;
 	notRun: string;
 	refused: string;
 	failed: string;
@@ -188,6 +189,9 @@ export function intelligenceWords(kind: OrganizationKind, organizationName: stri
 			country: "Country",
 			portfolio: church ? HOME_HEADING[kind] : "Whole portfolio",
 		},
+		sharingNote: church
+			? "Each plant decides what it shares with your church."
+			: "Each plant decides what it shares with your network.",
 		howItWorks: PRIVACY(church ? "Everyfield's rubric v1" : "Everyfield's network rubric v1"),
 		notRun: `${title} hasn't run yet`,
 		refused: `Only Owners and Admins can refresh ${title}.`,
@@ -227,9 +231,26 @@ export function resultLabels(row: IntelligenceRow): Label[] {
 	return RULE_IDS.map((id) => labelOf(id, row.results[id]));
 }
 
+function lensNames(a: Extract<ReleasedAssessment, { status: "released" }>) {
+	return [...new Set(a.concerns.map((c) => (c.lens ? lensLabel(c.lens) : "Launch progress")))];
+}
+
+export function plantsByLens(rows: IntelligenceRow[]) {
+	const groups = new Map<string, { plantId: IntelligenceRow["plantId"]; name: string; phase: number }[]>();
+	for (const row of rows) {
+		if (row.status !== "shared" || row.assessment.status !== "released") continue;
+		for (const lens of lensNames(row.assessment)) {
+			const plants = groups.get(lens) ?? [];
+			plants.push({ plantId: row.plantId, name: row.name, phase: row.assessment.phase });
+			groups.set(lens, plants);
+		}
+	}
+	return groups;
+}
+
 export function concernLenses(a: ReleasedAssessment): string | null {
 	if (a.status !== "released" || !a.concerns.length) return null;
-	const names = [...new Set(a.concerns.map((c) => (c.lens ? lensLabel(c.lens) : "Launch progress")))];
+	const names = lensNames(a);
 	return `${countWord(names.length, "Concern")}: ${names.join(", ")}`;
 }
 
