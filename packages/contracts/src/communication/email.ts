@@ -54,7 +54,7 @@ function inlineStyles(body: string): string {
 			/(<\/a><\/p>)<p>([^<]+)<br \/>([^<]+)<\/p>$/,
 			(_match, end: string, name: string, role: string) =>
 				end +
-				`<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px;font-size:14px;line-height:1.45;color:#181D19;"><tr><td align="center" style="width:40px;min-width:40px;height:40px;border-radius:50%;background:#CAFBDC;color:#0B5C38;font-weight:700;">${escapeHtml(emailInitials(name))}</td><td style="padding-left:12px;"><b>${name}</b><br><span style="font-size:14px;color:#666A64;">${role}</span></td></tr></table>`,
+				`<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:18px;font-size:14px;line-height:1.45;color:#181D19;"><tr><td align="center" width="40" style="width:40px;min-width:40px;height:40px;border-radius:50%;background:#CAFBDC;color:#0B5C38;font-weight:700;">${escapeHtml(emailInitials(name))}</td><td style="padding-left:12px;"><b>${name}</b><br><span style="font-size:14px;color:#666A64;">${role}</span></td></tr></table>`,
 		)
 		.replace(
 			/<p><a href="([^"]+)">([^<]+)<\/a><\/p>/g,
@@ -119,7 +119,7 @@ export function renderEmailHtml(
 		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;table-layout:fixed;overflow-wrap:anywhere;">` +
 		`<tr><td style="padding:22px 18px 26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td style="padding:4px 6px 16px 6px;font-size:14px;line-height:1.45;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
 		`<td width="34" height="34" align="center" valign="middle" bgcolor="${INK}" style="width:34px;height:34px;background-color:${INK};color:#F6F0E9;font-family:${FONT};font-size:13px;font-weight:700;line-height:1.45;">${escapeHtml(emailInitials(context.churchName))}</td>` +
-		`<td style="padding-left:10px;font-family:${FONT};font-size:15px;font-weight:600;line-height:1.45;color:${INK};"><span>${church}</span></td>` +
+		`<td style="padding-left:10px;font-family:${FONT};font-size:15px;font-weight:600;line-height:1.45;color:${INK};"><span style="display:block;">${church}</span></td>` +
 		`</tr></table></td></tr>` +
 		`<tr><td bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 30px 28px 30px;padding:clamp(24px,5vw,30px) clamp(20px,5vw,30px) clamp(24px,5vw,28px);font-family:${FONT};font-size:16px;line-height:1.6;color:#3A3F3B;">${guardianLine(context.guardianOf)}${content}</td></tr>` +
 		`<tr><td align="center" style="padding:18px 10px 0 10px;font-family:${FONT};font-size:12.5px;line-height:1.6;color:#666A64;">You get this email because you are part of ${church}.<br>${addressLine(church, context.mailingAddress)}${footerLinks(context)}</td></tr>` +
