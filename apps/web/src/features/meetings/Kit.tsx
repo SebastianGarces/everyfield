@@ -150,7 +150,7 @@ export function KitCard({
 	);
 }
 
-function KitRing({ done, total }: { done: number; total: number }) {
+export function KitRing({ done, total }: { done: number; total: number }) {
 	const r = 18;
 	const c = 2 * Math.PI * r;
 	const share = total ? done / total : 0;

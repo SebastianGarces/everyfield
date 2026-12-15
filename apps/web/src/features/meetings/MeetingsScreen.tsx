@@ -14,12 +14,14 @@ import {
 	SegmentedControl,
 	StatePanel,
 } from "@everyfield/ui/controls";
-import { DataTable, Pagination, StatusBadge, type Column } from "@everyfield/ui/display";
+import { Avatar, DataTable, DeltaChip, Pagination, StatusBadge, type Column } from "@everyfield/ui/display";
+
 import { Icon } from "@everyfield/ui/foundations";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
 	DEFAULT_QUERY,
+	scoreText,
 	isFiltered,
 	noMeetingsText,
 	pageCount,
@@ -111,12 +113,14 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 					</EmptyState>
 				</Card>
 			) : (
-				<div className="flex flex-col gap-5">
-					{next ? <NextMeeting meeting={next} now={now} thisYear={thisYear} /> : null}
-					{canWrite ? <VisionReport thisYear={thisYear} /> : null}
-					<Card as="section" aria-labelledby="all-meetings">
-						<CardHeader className="flex-wrap">
-							<CardHeading className="max-app-md:basis-full">
+				<div className="flex flex-col gap-5 max-app-sm:gap-3">
+					<div className="grid gap-5 max-app-sm:gap-3 app-lg:grid-cols-[2fr_1fr]">
+						<Metrics metrics={view.metrics} />
+						{next ? <NextMeeting meeting={next} responses={view.responses} now={now} thisYear={thisYear} /> : null}
+					</div>
+					<Card as="section" aria-labelledby="all-meetings" className="max-app-sm:py-3 app-lg:min-h-[428px]">
+						<CardHeader className="flex-wrap gap-2">
+							<CardHeading className="min-w-36 max-app-md:basis-full">
 								<CardTitle id="all-meetings">All meetings</CardTitle>
 							</CardHeading>
 							<SegmentedControl
@@ -189,6 +193,11 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 					</Card>
 				</div>
 			)}
+			{canWrite && hasHistory ? (
+				<div className="mt-5">
+					<VisionReport thisYear={thisYear} />
+				</div>
+			) : null}
 			{canWrite ? <PlanMeetingDialog open={planning} onOpenChange={setPlanning} lane={planLane} /> : null}
 			<VenuesSheet open={places} onOpenChange={setPlaces} canWrite={canWrite} />
 		</>
@@ -199,6 +208,7 @@ function columns(thisYear: number, now: string): Column<Summary>[] {
 	return [
 		{
 			key: "meeting",
+			width: "26%",
 			header: "Meeting",
 			cell: (m) => (
 				<div className="flex items-center gap-3">
@@ -217,16 +227,19 @@ function columns(thisYear: number, now: string): Column<Summary>[] {
 		},
 		{
 			key: "when",
+			width: "18%",
 			header: "When",
 			cell: (m) => <span className="whitespace-nowrap">{whenText(m, thisYear)}</span>,
 		},
 		{
 			key: "where",
+			width: "16%",
 			header: "Where",
 			cell: (m) => (m.venue ? m.venue.name : <span className="text-text-3">Not set</span>),
 		},
 		{
 			key: "rsvps",
+			width: "19.4%",
 			header: "RSVPs",
 			cell: (m) =>
 				m.guestCount === 0 ? (
@@ -242,6 +255,7 @@ function columns(thisYear: number, now: string): Column<Summary>[] {
 		},
 		{
 			key: "status",
+			width: "15.8%",
 			header: "Status",
 			cell: (m) => (
 				<span className="flex flex-wrap gap-1.5">
@@ -254,44 +268,130 @@ function columns(thisYear: number, now: string): Column<Summary>[] {
 				</span>
 			),
 		},
+		{
+			key: "open",
+			header: "Meeting",
+			srOnlyHeader: true,
+			width: "56px",
+			hideBelow: "app-sm",
+			cell: (m) => (
+				<IntentLink
+					href={`/meetings/${m.id}`}
+					aria-hidden="true"
+					tabIndex={-1}
+					className="grid size-7 place-items-center text-text-3 hover:text-ink"
+				>
+					<Icon icon={ArrowRight01Icon} size={16} />
+				</IntentLink>
+			),
+		},
 	];
 }
 
-function NextMeeting({ meeting: m, now, thisYear }: { meeting: Summary; now: string; thisYear: number }) {
-	const until = untilText(m, now);
+function Delta({ change }: { change: number | null }) {
+	if (change === null) return null;
+	if (change === 0) return <span className="text-text-3">0%</span>;
 	return (
-		<IntentLink href={`/meetings/${m.id}`} className="group rounded-card focus-visible:outline-none">
-			<Card className="flex-row flex-wrap items-center gap-x-8 gap-y-4 transition-shadow group-hover:shadow-raised group-focus-visible:shadow-[0_0_0_2px_var(--ef-ink)]">
-				<div className="flex min-w-0 flex-1 items-center gap-4">
-					<MeetingIcon type={m.type} size={44} />
-					<div className="min-w-0">
-						<p className="flex flex-wrap items-center gap-2">
-							<StatusBadge status="measured" size="sm">
-								Next
-							</StatusBadge>
-							<span className="text-sm text-text-3">{until}</span>
-						</p>
-						<p className="mt-1.5 font-title text-title-md tracking-[-0.02em] text-ink">{m.displayTitle}</p>
-						<p className="mt-1 text-md text-text-2">
-							{whenText(m, thisYear)}
-							{m.venue ? ` · ${m.venue.name}` : ""}
-						</p>
+		<DeltaChip dir={change > 0 ? "up" : "down"} size="sm">
+			{Math.abs(change)}%
+		</DeltaChip>
+	);
+}
+
+function Metrics({ metrics: m }: { metrics: MeetingsView["metrics"] }) {
+	return (
+		<Card className="justify-center max-app-sm:p-3 app-lg:min-h-[196px]">
+			<dl className="grid grid-cols-2 gap-y-5 max-app-sm:gap-3 app-md:grid-cols-4 app-md:divide-x app-md:divide-line">
+				{[
+					[
+						"Vision Meetings",
+						m.held ?? "–",
+						m.spacing != null ? `every ${counted(m.spacing, "day")} on average` : null,
+					],
+					[
+						"Avg attendance",
+						m.average != null ? scoreText(m.average) : "–",
+						m.change != null ? (
+							<span key="attendance">
+								<Delta change={m.change} /> last 4
+							</span>
+						) : null,
+					],
+					["First-timers", m.first ?? "–", "in the last 28 days"],
+					[
+						"Followed up in 48 h",
+						m.follow ? `${m.follow.percent}%` : "–",
+						m.follow ? (
+							<span key="rate" title={m.compared}>
+								<Delta change={m.follow.change} />
+							</span>
+						) : null,
+					],
+				].map(([label, value, note]) => (
+					<div
+						key={String(label)}
+						className="flex flex-col gap-2.5 py-0.5 text-text-3 max-app-sm:gap-1 app-md:pl-[26px] app-md:first:pl-0"
+					>
+						<dt className="text-md max-app-sm:text-sm">{label}</dt>
+						<dd className="font-display text-display-sm leading-none tracking-[-0.02em] text-ink tabular-nums">
+							{value}
+						</dd>
+						<dd className="min-h-5 text-sm max-app-sm:empty:hidden">{note}</dd>
 					</div>
+				))}
+			</dl>
+		</Card>
+	);
+}
+
+function NextMeeting({
+	meeting: m,
+	responses,
+	now,
+	thisYear,
+}: {
+	meeting: Summary;
+	responses: MeetingsView["responses"];
+	now: string;
+	thisYear: number;
+}) {
+	const yes = responses?.filter((g) => g.rsvp === "confirmed");
+	return (
+		<IntentLink href={`/meetings/${m.id}`} className="group rounded-card">
+			<Card className="h-full justify-between gap-3 max-app-sm:gap-1.5 max-app-sm:p-3 group-hover:shadow-raised">
+				<div className="flex items-center justify-between text-sm text-text-3">
+					<StatusBadge status="measured" size="sm">
+						Next
+					</StatusBadge>
+					{untilText(m, now)}
 				</div>
-				<div className="flex w-[240px] flex-col gap-2 max-app-sm:w-full">
+				<div>
+					<p className="font-title text-title-md tracking-[-0.02em] text-ink">{m.displayTitle}</p>
+					<p className="mt-1 text-sm text-text-2">
+						{whenText(m, thisYear)}
+						{m.venue ? ` · ${m.venue.name}` : ""}
+					</p>
+				</div>
+				<div className="flex items-center justify-between gap-2 text-md text-text-2">
+					<div className="flex -space-x-2">
+						{(yes?.length ? yes : responses)?.slice(0, 3).map((g, i) => (
+							<Avatar key={i} name={g.name} size="sm" decorative />
+						))}
+					</div>
 					{m.guestCount === 0 ? (
-						<p className="text-sm text-text-3">No guests yet</p>
+						"No guests yet"
 					) : (
-						<>
-							<p className="text-sm text-text-2">
-								<b className="font-title text-xl font-normal text-ink tabular-nums">{m.confirmedCount}</b> of{" "}
-								{m.guestCount} guests said yes
-							</p>
-							<RsvpBar yes={m.confirmedCount} other={m.guestCount - m.confirmedCount} className="max-w-none" />
-						</>
+						<span>
+							<b className="text-ink">{yes?.length ?? m.confirmedCount}</b> yes
+							{responses ? (
+								<>
+									{" "}
+									· <b className="text-ink">{responses.filter((g) => g.rsvp === "pending").length}</b> pending
+								</>
+							) : null}
+						</span>
 					)}
 				</div>
-				<Icon icon={ArrowRight01Icon} size={18} className="text-text-3 max-app-sm:hidden" />
 			</Card>
 		</IntentLink>
 	);
