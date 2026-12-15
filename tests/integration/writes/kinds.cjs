@@ -1,5 +1,7 @@
 const { createHash } = require("node:crypto");
 
+exports.startsRetry = (text) => /^BEGIN \/\* evf:retry \*\//i.test(text);
+
 exports.statementKind = function statementKind(text) {
 	if (/^\s*(?:BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE|START\s+TRANSACTION)\b/i.test(text)) return "transaction";
 	if (/\b(?:INSERT\s+INTO|DELETE\s+FROM|UPDATE\s+(?:"?[\w]+"?)(?:\s+\w+)?\s+SET)\b/i.test(text)) return "write";

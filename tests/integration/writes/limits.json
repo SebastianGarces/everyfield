@@ -167,7 +167,8 @@
 		"limit": 2
 	},
 	"POST people.addNote": {
-		"limit": 3
+		"limit": 3,
+		"retry": 9
 	},
 	"POST people.assessments.signCommitmentUpload": {
 		"limit": 2
@@ -210,6 +211,7 @@
 	},
 	"POST people.updatePerson (stale revision)": {
 		"limit": 7,
+		"retry": 7,
 		"reason": "A stale revision: the first attempt changes nothing, so the command reruns the established way (BEGIN, gate, locked reads, COMMIT) to answer the refusal exactly as before (RT-3). Its largest first run: 2 transaction, 2 locked read, 3 read."
 	},
 	"POST settings.saveSection (account)": {
