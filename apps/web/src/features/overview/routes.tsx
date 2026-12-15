@@ -238,10 +238,10 @@ export function OverviewLoading() {
 						<Skeleton height={120} />
 					</Card>
 				</div>
-				<Card className="gap-3 pb-[50px]">
+				<Card className="gap-3">
 					<Skeleton height={18} width="55%" />
 					<Skeleton height={12} width="40%" />
-					<div className="mt-2 flex flex-col gap-11">
+					<div className="mt-2 mb-6 flex flex-col gap-11">
 						{[1, 2, 3, 4, 5].map((row) => (
 							<Skeleton key={row} height={10} />
 						))}

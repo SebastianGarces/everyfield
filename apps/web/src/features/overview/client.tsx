@@ -91,7 +91,7 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 						<span aria-hidden="true" className="grid size-7 shrink-0 place-items-center bg-green-500 text-ink">
 							<Icon icon={Tick02Icon} size={16} />
 						</span>
-						<p className="text-md font-medium text-text-3 line-through">
+						<p className="text-md font-medium text-text-2 line-through">
 							{title}
 							<span className="sr-only"> (done)</span>
 						</p>
@@ -117,7 +117,7 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 								{isDone ? <Icon icon={Tick02Icon} size={16} /> : i + milestones.length + 1}
 							</span>
 							<div className="min-w-0 flex-1">
-								<p className={cn("text-md font-medium", isDone ? "text-text-3 line-through" : "text-ink")}>
+								<p className={cn("text-md font-medium", isDone ? "text-text-2 line-through" : "text-ink")}>
 									{!frame.firstWeek && prompt ? PROMPT_TEXT[prompt].title : text.title}
 									{isDone ? <span className="sr-only"> (done)</span> : null}
 								</p>
