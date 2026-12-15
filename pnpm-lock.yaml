@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  bun@1.4.4:
+    hash: b3d0850216b80dc2f19182a887caea2697b03fb4925113eb160af9b148e441a1
+    path: patches/bun@1.4.4.patch
   cmdk@1.1.1:
     hash: 5f68b8b9858b94c13e96732aa417eb627d17e7fcf1e5ab13e7e67d8360351a42
     path: patches/cmdk@1.1.1.patch
@@ -18,7 +21,7 @@ importers:
     devDependencies:
       bun:
         specifier: 1.4.4
-        version: 1.4.4
+        version: 1.4.4(patch_hash=b3d0850216b80dc2f19182a887caea2697b03fb4925113eb160af9b148e441a1)
       eslint-config-prettier:
         specifier: 10.1.8
         version: 10.1.8(eslint@9.39.5(jiti@2.7.0))
@@ -9344,7 +9347,7 @@ snapshots:
 
   buffers@0.1.1: {}
 
-  bun@1.4.4:
+  bun@1.4.4(patch_hash=b3d0850216b80dc2f19182a887caea2697b03fb4925113eb160af9b148e441a1):
     optionalDependencies:
       '@oven/bun-darwin-aarch64': 1.4.4
       '@oven/bun-darwin-x64': 1.4.4

@@ -10,7 +10,7 @@ const HELP = `Browser runs, the local preview stack, its logs and the fast pre-p
   dev stack up [--mode development|production] [--project <path>]    waits for a free preview slot, then starts it
   dev stack status|check|down [--project <path>]
   dev logs [--project <path>] [args...]    portless preview logs of this worktree's preview
-  dev check [--full]    the local checks this change needs (authors), or every check (--full, verifiers); writes a
+  dev check [--full|tools-ci]    the local checks this change needs, every check (--full), or just tools-ci; writes a
         checks.json record outside the repo and prints its path. It rewrites the record as each check starts
         ("complete": false, "running": <check>), so a run killed by a timeout names its check. Selection reads the coverage map of the latest
         green GitHub nightly (.github/workflows/nightly.yml), downloaded with gh; without one it runs everything

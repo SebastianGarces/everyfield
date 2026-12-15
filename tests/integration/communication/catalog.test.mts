@@ -12,10 +12,10 @@ const rsvpKeys = new Set([
 ]);
 
 const pinned = [
-	["vision-meeting-invitation", "Vision meeting invitation", "meeting_invitation", "vision_meeting"],
-	["vision-meeting-reminder", "Vision meeting reminder", "meeting_reminder", null],
-	["vision-meeting-follow-up-attended", "Vision meeting follow-up", "follow_up", null],
-	["vision-meeting-follow-up-no-show", "Vision meeting follow-up for a missed guest", "follow_up", null],
+	["vision-meeting-invitation", "Vision Meeting invitation", "meeting_invitation", "vision_meeting"],
+	["vision-meeting-reminder", "Vision Meeting reminder", "meeting_reminder", null],
+	["vision-meeting-follow-up-attended", "Vision Meeting follow-up", "follow_up", null],
+	["vision-meeting-follow-up-no-show", "Vision Meeting follow-up for a missed guest", "follow_up", null],
 	["orientation-invitation", "Orientation invitation", "meeting_invitation", "orientation"],
 	["team-meeting-invitation", "Team meeting invitation", "meeting_invitation", "team_meeting"],
 	["general-announcement", "General announcement", "announcement", null],
@@ -55,6 +55,11 @@ for (const template of systemTemplates) {
 			);
 		}
 		const text = plainText(renderBody(template.bodyHtml, { name: "Alex" }));
+		if (template.sourceKey.startsWith("vision-meeting-")) {
+			for (const copy of [template.description, template.subject, text]) {
+				assert.doesNotMatch(copy.replaceAll("Vision Meeting", ""), /vision (?:meeting|night)/i);
+			}
+		}
 		const outsideBrackets = text.replace(/\[[^\]]*\]/g, "");
 		assert.ok(
 			!/\bthe link\b|\bthe button\b|\bbelow\b|\bclick/i.test(outsideBrackets),

@@ -2,9 +2,9 @@
 	"format": "everyfield.doc/1",
 	"kind": "template",
 	"id": "follow-up-letter",
-	"version": 1,
+	"version": 2,
 	"title": "Vision Meeting Follow-up Letter",
-	"description": "A thank-you letter to a guest of a vision meeting.",
+	"description": "A thank-you letter to a guest of a Vision Meeting.",
 	"class": "outward-facing",
 	"exports": ["pdf", "docx"],
 	"fields": [
@@ -198,7 +198,7 @@
 				"content": [
 					{
 						"type": "text",
-						"text": "Thank you for coming to our vision meeting. It meant a great deal to us that you gave an evening to hear about "
+						"text": "Thank you for coming to our Vision Meeting. It meant a great deal to us that you gave an evening to hear about "
 					},
 					{
 						"type": "field",
@@ -241,7 +241,7 @@
 								"content": [
 									{
 										"type": "text",
-										"text": "Come to the next vision meeting and bring a friend."
+										"text": "Come to the next Vision Meeting and bring a friend."
 									}
 								]
 							}

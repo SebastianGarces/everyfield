@@ -17,7 +17,7 @@ export const RESPONSE_CARD: CardSpec = {
 	title: "Response Card",
 	subject: "Response card: how I would like to be involved",
 	heading: "Stay in touch",
-	kicker: "Vision meeting",
+	kicker: "Vision Meeting",
 	neutralTagline: WELCOME,
 	leadIn: "Thank you for coming. Check each way you would like to be involved:",
 	rows: [

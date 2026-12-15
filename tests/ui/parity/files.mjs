@@ -238,7 +238,7 @@ const IMPORT_ROWS = [
 const SOURCE_LABEL = {
 	personal_referral: "Personal referral",
 	social_media: "Social media",
-	vision_meeting: "Vision meeting",
+	vision_meeting: "Vision Meeting",
 	website: "Website",
 	event: "Event",
 	partner_church: "Partner church",
@@ -1156,7 +1156,11 @@ const ENDED_ROWS = [
 			try {
 				await beforeAndAfter(as, "graceDirector", ["avatar"], state, async () => {
 					const owner = await (await as("owner")).go("/settings/sharing");
-					await confirmIn(owner, owner.main().getByRole("button", { name: "Leave Grace Austin (QA)" }), "Leave");
+					await confirmIn(
+						owner,
+						owner.page.getByRole("dialog").getByRole("button", { name: "Leave Grace Austin (QA)" }),
+						"Leave",
+					);
 				});
 			} finally {
 				putBack(app, "affiliation", links);
