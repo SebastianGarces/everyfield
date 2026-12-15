@@ -35,7 +35,6 @@
 	--color-ink-fixed: #181d19;
 }
 
-/* Resolve the handoff aliases at their declaration site, including for portals. */
 :root:has([data-product-root]) {
 	--corner-card: 16px;
 	--corner-control: 12px;
