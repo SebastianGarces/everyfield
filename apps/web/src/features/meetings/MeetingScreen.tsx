@@ -46,7 +46,7 @@ import {
 	TabsPanel,
 	toast,
 } from "@everyfield/ui/controls";
-import { StatusBadge } from "@everyfield/ui/display";
+import { Avatar, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
 import { averageOf } from "@everyfield/contracts/meetings";
@@ -699,9 +699,25 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 									<InsightPill icon={Clock01Icon}>{follow?.prior?.label ?? "Prior meeting"}</InsightPill>
 									{follow?.due ? <time dateTime={follow.due}>{follow.due}</time> : null}
 								</InsightTop>
-								<InsightMetric size="sm" value={follow?.prior ? `${follow.open}/${follow.total}` : "–"} />
+								{follow?.prior ? (
+									<p className="num mt-4 text-[52px] leading-[.95]">
+										{follow.open}
+										<span className="text-[28px] text-[var(--on-3)]">/{follow.total}</span>
+									</p>
+								) : (
+									<InsightMetric size="sm" value="–" />
+								)}
 								<InsightTitle size="sm">48-hour follow-up</InsightTitle>
-								<p className="mt-3">{follow?.names.join(", ")}</p>
+								<p className="mt-3 flex items-center gap-2 text-sm text-[var(--on-2)]">
+									{follow?.names.length ? (
+										<span className="flex shrink-0 -space-x-2">
+											{follow.names.map((name, i) => (
+												<Avatar key={i} name={name} size="sm" decorative />
+											))}
+										</span>
+									) : null}
+									{follow?.names.join(", ")}
+								</p>
 							</InsightCard>
 						) : null}
 					</div>
