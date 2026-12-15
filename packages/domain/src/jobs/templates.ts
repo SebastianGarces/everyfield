@@ -69,10 +69,10 @@ function digestBody(d: z.infer<typeof digestLayout>) {
 	const tile = (value: number | null, label: string) =>
 		value === null
 			? ""
-			: `<div style="display:inline-block;vertical-align:top;box-sizing:border-box;width:31%;min-width:139px;line-height:1.45;padding:12px 14px;background:#F7F5F1;margin:0 8px 8px 0;"><b style="display:block;font:400 26px/1.45 ${DISPLAY};letter-spacing:-0.02em;">${value}</b><span style="font-size:13px;color:#666A64;">${label}</span></div>`;
+			: `<div style="line-height:1.45;padding:12px 14px;background:#F7F5F1;"><b style="display:block;font:400 26px/1.45 ${DISPLAY};letter-spacing:-0.02em;">${value}</b><span style="font-size:13px;color:#666A64;">${label}</span></div>`;
 	const stats = tile(d.core, "core group") + tile(d.sunday, "RSVPs for Sunday") + tile(d.overdue, "follow-ups overdue");
 	return (
-		`<div style="margin:14px 0 10px;">${stats}</div>` +
+		`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(139px,1fr));gap:8px;margin:14px 0 18px;">${stats}</div>` +
 		d.rows
 			.map(({ text, date, time }, i) => {
 				if (!date) return `<p>${lines(text)}</p>`;
@@ -89,13 +89,13 @@ function digestBody(d: z.infer<typeof digestLayout>) {
 function emailBody(m: EmailLayout) {
 	if (m.digest) return digestBody(m.digest);
 	if (m.overdueInitials !== undefined) {
-		const body = m.paragraphs
-			.map(lines)
-			.join("<br>")
-			.replace(
-				/^Overdue since [^.]+\./,
-				'<span style="background:#FFE5E9;color:#B02A4A;font-weight:600;font-size:12px;padding:3px 8px;">$&</span>',
-			);
+		const text = m.paragraphs.map(lines).join("<br>");
+		const date = text.match(/^Overdue since [^.]+\./)?.[0];
+		const body = date
+			? `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">` +
+				`<span style="flex:1 0 240px;max-width:100%;text-wrap:balance;">${text.slice(date.length).trimStart()}</span> ` +
+				`<span style="background:#FFE5E9;color:#B02A4A;font-weight:600;font-size:12px;padding:3px 8px;">${date}</span></div>`
+			: text;
 		return listRow(m.overdueInitials ?? "", body, "guest");
 	}
 	return m.paragraphs
