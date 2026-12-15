@@ -29,7 +29,6 @@ import {
 	LockKeyIcon,
 	MapsLocation01Icon,
 	News01Icon,
-	Pulse02Icon,
 	Route01Icon,
 	StartUp02Icon,
 	ShieldUserIcon,
@@ -474,12 +473,11 @@ function HealthCard({ view }: { view: PlantView }) {
 	return (
 		<Card as="section" aria-labelledby="health-title" className="mb-5" data-assessment={assessment.status}>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<CardIcon icon={Pulse02Icon} tone="green" size={36} />
 				<div className="min-w-0 flex-1">
 					<h2 id="health-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
 						Health
 					</h2>
-					<p className="font-medium text-ink">
+					<p className="mt-1 text-md text-text-2">
 						{assessment.status === "withheld"
 							? "Plant Intelligence findings are not shared with you"
 							: assessment.status === "not_assessed"
@@ -493,12 +491,12 @@ function HealthCard({ view }: { view: PlantView }) {
 			</div>
 			{assessment.status === "released" ? (
 				assessment.concerns.length || assessment.withheld ? (
-					<ul className="mt-5 grid gap-3 app-md:grid-cols-2">
+					<ul className="mt-5 grid gap-2.5 app-md:grid-cols-2">
 						{assessment.concerns.map((c) => (
 							<li
 								key={c.id}
 								data-concern={c.id}
-								className="rounded-lg border border-[var(--ef-card-edge)] bg-surface-raised px-3.5 py-3 shadow-card app-md:odd:last:col-span-2"
+								className="rounded-lg border border-line bg-surface-raised px-3.5 pt-3.5 pb-2 shadow-card app-md:odd:last:col-span-2"
 							>
 								<p className="flex flex-wrap items-center justify-between gap-2">
 									<span className="flex items-center gap-2 font-medium text-ink">
@@ -514,7 +512,7 @@ function HealthCard({ view }: { view: PlantView }) {
 									</StatusBadge>
 								</p>
 								{c.evidence.length ? (
-									<ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">
+									<ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">
 										{c.evidence.map((e) => (
 											<li key={e.key}>
 												{e.label}: <b className="font-semibold text-ink">{factText(e.value)}</b>
@@ -535,7 +533,7 @@ function HealthCard({ view }: { view: PlantView }) {
 					<p className="mt-3 text-sm text-text-2">This assessment raised no concern.</p>
 				)
 			) : null}
-			<p className="mt-5 rounded-lg border border-line bg-surface-raised px-4 py-3 text-md text-text-2">
+			<p className="mt-2.5 rounded-lg border border-line bg-surface-raised px-4 py-5 text-md text-text-2 shadow-card">
 				{plant.name} sees each assessment first. You see it once they open it, or 72 hours after it is ready.
 			</p>
 		</Card>
