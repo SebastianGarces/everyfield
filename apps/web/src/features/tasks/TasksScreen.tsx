@@ -90,6 +90,7 @@ import {
 	CATEGORY_LABEL,
 	clearFilters,
 	countsAfter,
+	queueAfter,
 	DUE_KIND_LABEL,
 	DUE_KINDS,
 	groupsOf,
@@ -201,7 +202,8 @@ const doneOf = (a: StatusAction): string =>
 				? "closed as no longer needed"
 				: `moved to ${STATUS_LABEL[a.status]}`;
 const STALE = new Set(["conflict", "open_successor"]);
-const pageFields = ({ items, counts, total, selected, report }: TasksPageState) => ({
+const pageFields = ({ items, counts, total, selected, report, queue }: TasksPageState) => ({
+	queue,
 	items,
 	counts,
 	total,
@@ -246,7 +248,7 @@ export function TasksScreen({
 	const arrived = list.answer === loaded ? null : loaded.opened;
 	if (list.answer !== loaded) setList({ answer: loaded, store: createTasksPageStore(loaded) });
 	const pageStore = list.store;
-	const { items, counts, total, selected, report } = useStore(pageStore, useShallow(pageFields));
+	const { items, counts, total, selected, report, queue } = useStore(pageStore, useShallow(pageFields));
 	const changePage = pageStore.getState().actions.change;
 	const setItems = (change: (rows: TaskItem[]) => TaskItem[]) => changePage((p) => ({ items: change(p.items) }));
 	const setCounts = (change: (c: TaskCounts) => TaskCounts) => changePage((p) => ({ counts: change(p.counts) }));
@@ -277,12 +279,12 @@ export function TasksScreen({
 	const shown = shownRows(items, pending);
 	const query = loaded.query;
 	const isMine = (t: TaskItem) => t.assignees.some((a) => a.accountId === viewer.accountId);
-	const duties = (rows: TaskItem[]) =>
-		rows.filter(
-			(t) =>
-				t.category === "follow_up" && t.relation?.kind === "person" && !isSettled(t.status) && (admin || isMine(t)),
-		).length;
-	const queue = loaded.queue + duties(shown) - duties(loaded.page.items);
+	const updateQueue = (before: TaskItem | null, task: TaskItem) =>
+		changePage((p) => ({ queue: queueAfter(p.queue, before, task, admin, viewer.accountId) }));
+	const pendingQueue = items.reduce((q, row) => {
+		const status = pending.status[row.id];
+		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
+	}, queue);
 	const mineCount =
 		query.view === "my"
 			? counts.topLevelTotal
@@ -357,6 +359,7 @@ export function TasksScreen({
 		};
 		if (!before && task.category === "follow_up" && task.relation?.kind === "person" && !task.followUpOrigin)
 			void refresh(task.id);
+		updateQueue(before, task);
 		const wasIn = before !== null && listed().some((r) => r.id === task.id);
 		const nowIn = task.deleted ? false : fields ? matches(query, task, viewer.accountId) : wasIn;
 		if (wasIn || nowIn) {
@@ -440,6 +443,7 @@ export function TasksScreen({
 	};
 
 	const addSuccessor = (pred: Pick<TaskItem, "id">, next: TaskDetail) => {
+		updateQueue(null, next);
 		if (matches(query, next, viewer.accountId) && !listed().some((r) => r.id === next.id)) {
 			setItems((rows) =>
 				rows.some((r) => r.id === pred.id)
@@ -477,15 +481,28 @@ export function TasksScreen({
 
 	const gone = (id: string, code: string) => {
 		if (code !== "unavailable") return;
+		const row = listed().find((x) => x.id === id);
+		if (row) updateQueue(row, { ...row, deleted: true });
 		setItems((rows) => rows.filter((x) => x.id !== id));
 		setTotal((t) => Math.max(0, t - 1));
 	};
+	const replaceRows = (fresh: ReadonlyMap<string, TaskItem>) =>
+		changePage((page) => {
+			let queue = page.queue;
+			const items = page.items.map((row) => {
+				const next = fresh.get(row.id);
+				if (!next) return row;
+				queue = queueAfter(queue, row, next, admin, viewer.accountId);
+				return next;
+			});
+			return { queue, items };
+		});
 	const refresh = (id: string): Promise<void> =>
 		loadTask(id)
 			.catch(() => lost)
 			.then((r) => {
 				if (r.status !== "ok") return;
-				setItems((rows) => rows.map((x) => (x.id === id ? r.value.task : x)));
+				replaceRows(new Map([[id, r.value.task]]));
 				setDetails((d) => ({ ...d, [id]: { status: "ok", ...r.value } }));
 			});
 
@@ -497,7 +514,7 @@ export function TasksScreen({
 			.then((r) => {
 				if (r.status !== "ok") return;
 				const fresh = new Map(r.value.items.map((t) => [t.id, t]));
-				setItems((rows) => rows.map((x) => fresh.get(x.id) ?? x));
+				replaceRows(fresh);
 				const shown = store.getState().openId;
 				setDetails((d) => Object.fromEntries(Object.entries(d).filter(([id]) => !again.has(id) || id === shown)));
 				if (shown && again.has(shown)) void refresh(shown);
@@ -686,25 +703,19 @@ export function TasksScreen({
 							const gone = new Set(
 								result.items.filter((i) => i.outcome === "deleted" || i.outcome === "not_found").map((i) => i.taskId),
 							);
-							const rows = listed();
-							let moved = 0;
-							const nextCounts = (c: TaskCounts) =>
-								rows.reduce((acc, row) => {
+							changePage((page) => {
+								let { queue, counts, total } = page;
+								const items = page.items.flatMap((row) => {
 									const revision = changedRevision(outcome.get(row.id));
-									if (revision !== null) return countsAfter(acc, row, after(row, revision));
-									if (gone.has(row.id)) return countsAfter(acc, row, null);
-									return acc;
-								}, c);
-							for (const row of rows) if (gone.has(row.id)) moved++;
-							setItems((list) =>
-								list.flatMap((row) => {
-									if (gone.has(row.id)) return [];
-									const revision = changedRevision(outcome.get(row.id));
-									return revision !== null ? [after(row, revision)] : [row];
-								}),
-							);
-							setCounts(nextCounts);
-							if (moved) setTotal((t) => Math.max(0, t - moved));
+									if (revision === null && !gone.has(row.id)) return [row];
+									const task = revision === null ? { ...row, deleted: true } : after(row, revision);
+									queue = queueAfter(queue, row, task, admin, viewer.accountId);
+									counts = countsAfter(counts, row, task.deleted ? null : task);
+									if (task.deleted) total--;
+									return task.deleted ? [] : [task];
+								});
+								return { items, queue, counts, total: Math.max(0, total) };
+							});
 							for (const i of result.items) if (i.successor) addSuccessor({ id: i.taskId }, i.successor);
 							const changed = new Set<string>(result.items.filter((i) => i.outcome === "changed").map((i) => i.taskId));
 							if (kind === "complete" && changed.size)
@@ -974,7 +985,7 @@ export function TasksScreen({
 					) : null}
 				</Card>
 				<aside aria-label="Task summary" className="flex flex-col gap-5">
-					<QueueAlert count={queue} overdue={counts.byDue.overdue} />
+					<QueueAlert count={pendingQueue.total} overdue={counts.byDue.overdue} />
 					<Week loaded={loaded} rows={shown} />
 					{admin ? <Templates year={year} onImported={addTasks} /> : null}
 					{admin ? null : <MemberCallout />}
@@ -1091,7 +1102,7 @@ function TaskRow({
 		<li
 			data-done={settled || undefined}
 			data-selected={selected || undefined}
-			className="group/row flex flex-wrap items-center gap-x-3.5 border-t border-line px-3 py-3.5 first:border-t-0 data-selected:bg-surface-raised data-selected:shadow-[inset_0_0_0_1.5px_var(--ef-ink)] max-app-sm:gap-2 max-app-sm:px-2 [[data-selected]+&]:border-t-transparent"
+			className="group/row flex flex-wrap items-center gap-x-3.5 border-t border-line px-3 py-3.5 first:border-t-0 data-selected:rounded-card data-selected:bg-surface-raised data-selected:shadow-[inset_0_0_0_1.5px_var(--ef-ink)] max-app-sm:gap-2 max-app-sm:px-2 [[data-selected]+&]:border-t-transparent"
 		>
 			{selected !== null ? (
 				<label className="-m-3 grid size-11 flex-none place-items-center">
@@ -1467,11 +1478,7 @@ function Clamped({ children }: { children: string }) {
 
 function QueueAlert({ count, overdue }: { count: number; overdue: number }) {
 	return (
-		<InsightCard
-			tone="rose"
-			size="sm"
-			className="min-h-[229px] items-start rounded-none [--insight-saturation:1] after:opacity-40"
-		>
+		<InsightCard tone="rose" size="sm" className="min-h-[229px] items-start [--insight-saturation:1] after:opacity-40">
 			<InsightTop>
 				<InsightPill icon={Clock01Icon}>Follow-ups</InsightPill>
 			</InsightTop>

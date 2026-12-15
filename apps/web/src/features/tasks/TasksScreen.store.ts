@@ -1,7 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { SaveLane, type LaneOptions, type Notice, type Wait } from "../../components/save/model.ts";
 import type { Report } from "./bulk.tsx";
-import { problemText, type Invitee, type TaskCounts, type TaskItem } from "./model.ts";
+import { problemText, type FollowUpQueue, type Invitee, type TaskCounts, type TaskItem } from "./model.ts";
 import type { EditForm } from "./TaskDialog.tsx";
 import type { DetailState, PanelEdit } from "./TaskSheet.tsx";
 import type { TasksAnswer } from "./TasksScreen.tsx";
@@ -64,6 +64,7 @@ export class Lanes {
 }
 
 export type TasksPageData = {
+	queue: FollowUpQueue;
 	items: TaskItem[];
 	counts: TaskCounts;
 	total: number;
@@ -79,6 +80,7 @@ export type TasksPageStore = StoreApi<TasksPageState>;
 
 export function createTasksPageStore(answer: TasksAnswer): TasksPageStore {
 	return createStore<TasksPageState>()((set, get) => ({
+		queue: { total: answer.queue, membership: new Map() },
 		items: answer.page.items,
 		counts: answer.counts,
 		total: answer.page.total,

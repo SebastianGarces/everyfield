@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
 	weeklyProgress,
+	queueAfter,
 	bulkActions,
 	countsAfter,
 	openTasksText,
@@ -376,4 +377,27 @@ test("INV-tasks: church week includes Monday through Sunday and excludes waived 
 				{ category: "follow_up", done: 1, total: 1 },
 			],
 		});
+});
+
+test("a filtered rename keeps the follow-up in the queue until completion, even outside the list", () => {
+	const james = {
+		id: "james",
+		title: "Follow up with James Okafor",
+		category: "follow_up",
+		relation: { kind: "person" },
+		status: "not_started",
+		assignees: [],
+	};
+	const query = parse("view=all&q=James");
+	const renamed = { ...james, title: "Follow up with J Okafor" };
+	assert.equal(matches(query, james, "owner"), true);
+	assert.equal(matches(query, renamed, "owner"), false);
+	const queue = queueAfter({ total: 2, membership: new Map() }, james, renamed, true, "owner");
+	assert.equal(queue.total, 2);
+	const complete = { ...renamed, status: "complete" };
+	const saved = queueAfter(queue, renamed, complete, true, "owner");
+	assert.equal(saved.total, 1);
+	assert.equal(queueAfter(saved, renamed, complete, true, "owner").total, 1);
+	assert.equal(queueAfter(saved, complete, renamed, true, "owner").total, 2);
+	assert.equal(queueAfter({ total: 0, membership: new Map() }, renamed, complete, false, "member").total, 0);
 });

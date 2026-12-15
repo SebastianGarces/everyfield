@@ -555,6 +555,28 @@ export function shownRows(items: readonly TaskItem[], p: Pending): TaskItem[] {
 	});
 }
 
+export type FollowUpQueue = { total: number; membership: ReadonlyMap<string, boolean> };
+
+export function queueAfter(
+	queue: FollowUpQueue,
+	before: TaskItem | null,
+	task: TaskItem,
+	admin: boolean,
+	you: string,
+): FollowUpQueue {
+	const belongs = (row: TaskItem) =>
+		!row.deleted &&
+		!row.parentId &&
+		row.category === "follow_up" &&
+		row.relation?.kind === "person" &&
+		!isSettled(row.status) &&
+		(admin || row.assignees.some((a) => a.accountId === you));
+	const was = queue.membership.get(task.id) ?? (before !== null && belongs(before));
+	const now = belongs(task);
+	if (was === now) return queue;
+	return { total: queue.total + (now ? 1 : -1), membership: new Map(queue.membership).set(task.id, now) };
+}
+
 export function matches(q: TaskQuery, t: TaskItem, you: string): boolean {
 	if (t.deleted || t.parentId) return false;
 	if (q.view === "my" && !t.assignees.some((a) => a.accountId === you)) return false;
