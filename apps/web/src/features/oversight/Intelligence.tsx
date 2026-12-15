@@ -33,27 +33,27 @@ import {
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";
-import { type ReactNode, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { writeAddress } from "../../components/location.ts";
 import { ratePattern, refreshIntelligence } from "./actions.ts";
 import { totals, type Report } from "./report.ts";
+import { ViewTabs } from "./ViewTabs.tsx";
 import { Results } from "./Results.tsx";
-import { SECTIONS, concernLenses, HEALTH, type IntelligenceWords, resultLabels, runLabel } from "./model.ts";
+import {
+	SECTIONS,
+	concernLenses,
+	HEALTH,
+	intelligenceWords,
+	type OrganizationKind,
+	resultLabels,
+	runLabel,
+} from "./model.ts";
 
 const href = (level: Level, runId: string | null) =>
 	`/network/intelligence?level=${level}${runId ? `&run=${runId}` : ""}`;
 
-export function IntelligenceBody({
-	initial,
-	words,
-	children,
-	network,
-}: {
-	children: ReactNode;
-	network: boolean;
-	initial: Report;
-	words: IntelligenceWords;
-}) {
+export function IntelligenceBody({ initial, kind }: { initial: Report; kind: OrganizationKind }) {
+	const words = intelligenceWords(kind, initial.organizationName);
 	const [view, setView] = useState(initial);
 	const [problem, setProblem] = useState<string | null>(null);
 	const [refreshing, startRefresh] = useTransition();
@@ -96,7 +96,7 @@ export function IntelligenceBody({
 			<PageHeader
 				size="xl"
 				title={words.title}
-				titleBadge={network ? <StatusBadge status="measured">Network view</StatusBadge> : null}
+				titleBadge={kind === "sending_network" ? <StatusBadge status="measured">Network view</StatusBadge> : null}
 				className="mb-5 [&_p]:max-w-none"
 				subtitle="Patterns across your church plants, from what each one shares with you. A pattern needs at least 2 church plants."
 				actions={
@@ -118,7 +118,7 @@ export function IntelligenceBody({
 					</>
 				}
 			/>
-			{children}
+			<ViewTabs kind={kind} current="intelligence" />
 			<div className="-mt-3 mb-[11px] flex gap-2 text-sm text-text-2">
 				<Icon icon={ShieldUserIcon} size={16} className="flex-none" />
 				<p>

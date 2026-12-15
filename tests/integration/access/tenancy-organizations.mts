@@ -18,6 +18,7 @@ import {
 	listPlants,
 	listSendingChurches,
 	readIntelligence,
+	sharedSections,
 	readPattern,
 	readLocationHistory,
 } from "../../../packages/domain/src/oversight/index.ts";
@@ -183,6 +184,11 @@ export function organizationsCases(t: Tenancy, who: TenancyOwner) {
 				assert.equal(entry.sharing.organizationDisplayName, `${MARK} network`);
 			},
 		}),
+		tenancyCase(
+			"oversight:sharedSections",
+			() => plain(async () => Array.from(await sharedSections(t.f.db, who.actor))),
+			{ value: [], control: null },
+		),
 		...(
 			[
 				["oversight:listPlants", () => listPlants(t.f.db, who.actor)],
