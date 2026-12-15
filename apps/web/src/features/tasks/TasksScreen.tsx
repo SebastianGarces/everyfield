@@ -1244,8 +1244,8 @@ function Toolbar({
 							query.relation !== "any" ||
 							query.teamId ||
 							query.statuses.length !== OPEN_STATUSES.length
-								? "default"
-								: "ghost"
+								? "soft"
+								: "default"
 						}
 					/>
 				</PopoverTrigger>
