@@ -2,12 +2,12 @@
 
 import { dayText, lost, nextRevision } from "@everyfield/contracts/common";
 import {
-	Link01Icon,
 	Calendar03Icon,
 	Cancel01Icon,
 	Coins01Icon,
 	CrownIcon,
 	HandPrayerIcon,
+	Link01Icon,
 	MapsLocation01Icon,
 	RefreshIcon,
 	StartUp02Icon,
@@ -570,6 +570,8 @@ function AnswerDialog({
 							<Field label="True as of" error={future ? "A statement cannot be dated in the future." : undefined}>
 								<Input
 									icon={Calendar03Icon}
+									boxClassName="relative"
+									className="[&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:left-2 [&::-webkit-calendar-picker-indicator]:size-7 [&::-webkit-calendar-picker-indicator]:opacity-0"
 									type="date"
 									value={draft.asOf}
 									max={page.today}
@@ -602,7 +604,7 @@ function AnswerDialog({
 						</p>
 						<div>
 							{answered ? <p className="mb-3 text-sm text-text-3">{statement}</p> : null}
-							<h3 className="mt-2.5 mb-1.5 section-label text-text-3">History</h3>
+							<h3 className="mt-2.5 mb-1.5 font-body section-label text-text-3">History</h3>
 							{history.length ? (
 								<ol className="flex flex-col">
 									{history.map((line, i) => (

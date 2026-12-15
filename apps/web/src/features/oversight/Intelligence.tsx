@@ -179,7 +179,7 @@ function ConcernLists({ rows, sharingNote }: Pick<IntelligenceGroup, "rows"> & P
 							title={
 								<span className="flex flex-wrap items-center gap-3">
 									{lens}
-									<StatusBadge status="risk" size="sm">
+									<StatusBadge status="risk" size="sm" className="font-body tracking-normal">
 										Concern
 									</StatusBadge>
 								</span>
@@ -187,8 +187,8 @@ function ConcernLists({ rows, sharingNote }: Pick<IntelligenceGroup, "rows"> & P
 							description={`${plants.length} of ${counted(rows.length, "plant")}`}
 						/>
 						<DialogBody className="max-h-[max(10rem,calc(100dvh-328px))] max-app-sm:max-h-none pt-0.5">
-							<h3 className="mb-1.5 flex items-center gap-2 section-label text-text-3">
-								<StatusBadge status="risk" size="sm">
+							<h3 className="mb-1.5 flex items-center gap-2 font-body section-label text-text-3">
+								<StatusBadge status="risk" size="sm" className="font-body tracking-normal">
 									Concern
 								</StatusBadge>
 								{counted(plants.length, "plant")}
