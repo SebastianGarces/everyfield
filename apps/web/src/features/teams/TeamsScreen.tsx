@@ -66,8 +66,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 		view.health.length === current.length
 			? view.health.reduce((sum, h) => sum + h.filledSlots + h.openSlots, 0)
 			: undefined;
-	const rates = view.health.flatMap((h) => (h.trainingRate === null ? [] : [h.trainingRate]));
-	const rate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
+	const rate = view.trainingRate;
 	const met = view.health.filter((h) => h.window.to && h.window.to >= view.since).length;
 	const ordered = [...current.filter(isLeadership), ...current.filter((t) => !isLeadership(t))];
 

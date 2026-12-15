@@ -71,7 +71,7 @@ import {
 	type RoleForm,
 	type TeamForm,
 } from "./dialogs.tsx";
-import { progressFor, type ShownProgram } from "./training/model.ts";
+import { trainingRate, progressFor, type ShownProgram } from "./training/model.ts";
 import { TrainingTab, trainings } from "./training/TrainingTab.tsx";
 import {
 	asPersonId,
@@ -359,7 +359,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	};
 
 	const training = useRead(trainings, t.id).value;
-	const programs = training?.status === "ok" ? training.value : [];
+	const programs = training?.status === "ok" ? training.value.filter((p) => p.required) : [];
 	const responsibilities = useRead(pages, t.id, 1).value;
 	const tasks = responsibilities?.status === "ok" ? responsibilities.value.items : [];
 	const leaderNote =
@@ -470,11 +470,11 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			<SaveNotice {...templatesLane.noticeProps} dialogOpen={templatesLane.editing !== null} />
 
 			<Tabs value={tab} onValueChange={chooseTab} className="min-w-0">
-				<TabsList aria-label="Ministry" className="mb-px">
+				<TabsList aria-label="Ministry" className="mb-px [&_button]:leading-[1.45]">
 					<Tab value="roles" count={roles?.length}>
 						Roles
 					</Tab>
-					<Tab value="responsibilities" count={tasks.length || undefined}>
+					<Tab value="responsibilities" count={responsibilities?.status === "ok" ? tasks.length : undefined}>
 						Responsibilities
 					</Tab>
 					<Tab value="training">Training</Tab>
@@ -488,7 +488,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 				</TabsList>
 				<TabsPanel value="roles">
 					<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(280px,1fr)] items-start gap-5 max-app-lg:grid-cols-1">
-						<div className="grid min-w-0 gap-5">
+						<div className="grid min-w-0 grid-cols-1 gap-5">
 							<RolesCard
 								programs={programs}
 								roles={roles}
@@ -521,11 +521,9 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 										<thead>
 											<tr>
 												<th className="py-2">Member</th>
-												{programs
-													.filter((p) => p.required)
-													.map((p) => (
-														<th key={p.id}>{p.name}</th>
-													))}
+												{programs.map((p) => (
+													<th key={p.id}>{p.name}</th>
+												))}
 												<th>Progress</th>
 											</tr>
 										</thead>
@@ -538,17 +536,15 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 															<Avatar size="xs" name={person.name} decorative />
 															{person.name}
 														</td>
-														{programs
-															.filter((p) => p.required)
-															.map((p) => (
-																<td key={p.id}>
-																	{p.countsKnown && p.assignedIds.includes(person.personId)
-																		? p.completedIds?.includes(person.personId)
-																			? "Done"
-																			: "Not started"
-																		: "N/A"}
-																</td>
-															))}
+														{programs.map((p) => (
+															<td key={p.id}>
+																{p.countsKnown && p.assignedIds.includes(person.personId)
+																	? p.completedIds?.includes(person.personId)
+																		? "Done"
+																		: "Not started"
+																	: "N/A"}
+															</td>
+														))}
 														<td>{progress ? progress.done + " of " + progress.total : "N/A"}</td>
 													</tr>
 												);
@@ -558,7 +554,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 								</div>
 							</Card>
 						</div>
-						<aside className="grid min-w-0 gap-5">
+						<aside className="grid min-w-0 grid-cols-1 gap-5">
 							<Health roles={roles ?? []} programs={programs} meetings={data.meetings} now={data.now} />
 							<Card>
 								<CardTitle size="sm">Responsibilities</CardTitle>
@@ -894,12 +890,7 @@ function Health({
 	now: string;
 }) {
 	const filled = roles.filter((r) => r.occupantPersonId).length;
-	const required = programs.filter((p) => p.required);
-	const total = required.reduce((n, p) => n + p.requiredPeople, 0);
-	const rate =
-		total && required.every((p) => p.countsKnown)
-			? required.reduce((n, p) => n + p.compatibleCredits, 0) / total
-			: null;
+	const rate = programs.every((p) => p.countsKnown) ? trainingRate(programs) : null;
 	const recent = meetings?.items.filter(
 		(m) => m.status === "completed" && Date.parse(now) - Date.parse(m.startsAt) <= 28 * 86400000,
 	).length;
@@ -989,9 +980,10 @@ function RolesCard({
 				</EmptyState>
 			) : (
 				<ul className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1">
-					{roles.map((r) => (
+					{roles.map((r, index) => (
 						<li key={r.id}>
 							<RoleSlot
+								index={index}
 								progress={r.occupantPersonId ? progressFor(programs, r.occupantPersonId) : null}
 								role={r}
 								can={can}
@@ -1014,7 +1006,9 @@ function RolesCard({
 	);
 }
 
+const avatarTones = ["violet", "blue", "green", "amber", "teal", "magenta", "ink"] as const;
 function RoleSlot({
+	index,
 	progress,
 	role: r,
 	can,
@@ -1024,6 +1018,7 @@ function RoleSlot({
 	onRetire,
 	onLeave,
 }: {
+	index: number;
 	progress: ReturnType<typeof progressFor>;
 	role: Role;
 	can: boolean;
@@ -1046,11 +1041,7 @@ function RoleSlot({
 		>
 			{r.occupantName ? (
 				<Avatar
-					tone={
-						r.leadership
-							? "magenta"
-							: (["blue", "green", "amber", "teal", "violet", "ink"] as const)[r.occupantName.charCodeAt(0) % 6]
-					}
+					tone={avatarTones[index % avatarTones.length]}
 					className="leading-[1.45]"
 					name={r.occupantName}
 					size="sm"

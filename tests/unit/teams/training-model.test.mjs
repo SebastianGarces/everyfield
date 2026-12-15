@@ -2,6 +2,7 @@ import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	trainingRate,
 	progressFor,
 	applyCredit,
 	applyRetire,
@@ -83,4 +84,18 @@ test("role progress counts only assigned required programs and follows each pers
 	const done = applyCredit(rows, credit);
 	assert.deepEqual(progressFor(done, "p"), { done: 2, total: 2 });
 	assert.deepEqual(progressFor(applyCredit(done, { ...credit, kind: "revoked" }), "p"), { done: 1, total: 2 });
+});
+
+test("directory training is weighted by required assignments and distinguishes no assignments from zero credit", () => {
+	assert.equal(trainingRate([program("empty")]), null);
+	assert.equal(trainingRate([program("a", { requiredPeople: 2 })]), 0);
+	assert.equal(
+		trainingRate([
+			program("a", { requiredPeople: 2, compatibleCredits: 1 }),
+			program("b", { requiredPeople: 1, compatibleCredits: 1 }),
+			program("optional", { required: false, requiredPeople: 5 }),
+			program("old", { archived: true, requiredPeople: 4 }),
+		]),
+		2 / 3,
+	);
 });

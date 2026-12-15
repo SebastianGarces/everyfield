@@ -7,6 +7,12 @@ import { Avatar, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { ICONS, iconKey, teamBadge, type ListedTeam, type Team } from "./model.ts";
 
+const defaults = new Map<string, (typeof ICONS)[keyof typeof ICONS]>([
+	["worship", ICONS.music],
+	["hospitality", ICONS.welcome],
+	["kids", ICONS.children],
+] as const);
+
 export function TeamIcon({
 	team,
 	size = 44,
@@ -14,11 +20,6 @@ export function TeamIcon({
 	team: Pick<Team, "icon" | "templateKey" | "name">;
 	size?: 36 | 44 | 48 | 64;
 }) {
-	const defaults = new Map<string, (typeof ICONS)[keyof typeof ICONS]>([
-		["worship", ICONS.music],
-		["hospitality", ICONS.welcome],
-		["kids", ICONS.children],
-	] as const);
 	const i =
 		(!team.icon && !team.templateKey && size !== 36 ? defaults.get(team.name.toLowerCase()) : undefined) ??
 		ICONS[iconKey(team)];
@@ -27,7 +28,7 @@ export function TeamIcon({
 			icon={i.icon}
 			tone={i.tone}
 			size={size === 36 ? 36 : 44}
-			className={cn(size === 48 && "size-12 [&_svg]:size-[22px]", size === 64 && "size-16 [&_svg]:size-7")}
+			className={cn(size === 48 && "size-12 [&_svg]:size-[22px]", size === 64 && "size-16 rounded-card [&_svg]:size-7")}
 		/>
 	);
 }

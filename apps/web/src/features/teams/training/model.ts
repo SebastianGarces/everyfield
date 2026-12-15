@@ -318,3 +318,16 @@ export function progressFor(
 	if (!assigned.length || assigned.some((p) => !p.countsKnown || !p.completedIds)) return null;
 	return { done: assigned.filter((p) => p.completedIds?.includes(personId)).length, total: assigned.length };
 }
+
+export function trainingRate(
+	programs: readonly Pick<Program, "archived" | "required" | "requiredPeople" | "compatibleCredits">[],
+) {
+	let done = 0,
+		total = 0;
+	for (const program of programs) {
+		if (program.archived || !program.required) continue;
+		done += program.compatibleCredits;
+		total += program.requiredPeople;
+	}
+	return total ? done / total : null;
+}

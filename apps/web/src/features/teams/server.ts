@@ -7,6 +7,7 @@ import type { TeamsReply } from "@everyfield/contracts/teams";
 import type { Database } from "@everyfield/db/client";
 import { readMinistryDocuments } from "@everyfield/domain/documents";
 import { logFailure } from "@everyfield/domain/log";
+import { trainingRate } from "./training/model.ts";
 import { peopleReader } from "@everyfield/domain/people";
 import { listPeopleRequest, skillCategory } from "@everyfield/contracts/people";
 import { read as readPeople } from "../people/server.ts";
@@ -81,15 +82,26 @@ export type TeamsView = Awaited<ReturnType<typeof loadTeams>>;
 export async function loadTeams(viewer: Viewer) {
 	const list = value(await read(viewer, (db, a) => teamsReader.list(db, a, { includeArchived: true })));
 	const teams = list?.items ?? null;
-	const [health, candidates] = await Promise.all([
+	const [health, candidates, training] = await Promise.all([
 		read(viewer, (db, a) => trainingReader.readAggregateHealth(db, a, {})),
 		suggestions(viewer, teams?.filter((t) => !t.archived && !t.leaderPersonId) ?? []),
+		read(viewer, (db, a) => trainingReader.listTraining(db, a, {})),
 	]);
+	const facts = value(health)?.teams ?? [];
+	const active = new Set(facts.map((h) => h.teamId));
+	const programs = value(training)?.programs.filter((p) => p.teamId !== null && active.has(p.teamId)) ?? [];
 	return {
 		teams,
+		trainingRate: trainingRate(programs),
 		since: new Date(Date.now() - 28 * 86400000).toISOString().slice(0, 10),
 		nodes: teams ? chartOf(teams) : [],
-		health: value(health)?.teams ?? [],
+		health: facts.map(({ teamId, filledSlots, openSlots, window }) => ({
+			teamId,
+			filledSlots,
+			openSlots,
+			window,
+			trainingRate: trainingRate(programs.filter((p) => p.teamId === teamId)),
+		})),
 		candidates,
 	};
 }
