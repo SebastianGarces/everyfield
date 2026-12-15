@@ -98,12 +98,23 @@ async function readAgendaTemplate(viewer: Viewer, meetingId: string) {
 	);
 }
 
+export async function readMeetingGuests(viewer: Viewer, meetingId: string) {
+	const page = value(await read(viewer, (db, a) => meetingsReader.pageGuests(db, a, { meetingId })));
+	return {
+		page,
+		history: {
+			follow: page ? priorFollowUps(page.obligations, meetingId) : null,
+			visits: page?.visits ?? null,
+		},
+	};
+}
+
 export async function loadMeeting(viewer: Viewer, meetingId: string) {
 	const request = { meetingId };
 	const meetingRead = read(viewer, (db, a) => meetingsReader.get(db, a, request));
-	const [meeting, people, kit, own, analytics, evaluation, agendaTemplate] = await Promise.all([
+	const [meeting, { page, history }, kit, own, analytics, evaluation, agendaTemplate] = await Promise.all([
 		meetingRead,
-		read(viewer, (db, a) => meetingsReader.pageGuests(db, a, request)),
+		readMeetingGuests(viewer, meetingId),
 		read(viewer, (db, a) => meetingsReader.listKit(db, a, request)),
 		read(viewer, (db, a) => meetingsReader.getOwnRsvp(db, a, request)),
 		canWrite(viewer) ? readAnalytics(viewer, meetingId) : null,
@@ -116,14 +127,12 @@ export async function loadMeeting(viewer: Viewer, meetingId: string) {
 	]);
 	if (meeting.status === "lost") return { status: "failed" } as const;
 	if (meeting.status === "refused" || meeting.value.status === "unavailable") return { status: "missing" } as const;
-	const page = value(people);
 	const detail = meeting.value.meeting;
 	return {
 		status: "found",
 		meeting: detail,
 		agendaTemplate,
-		follow: page ? priorFollowUps(page.obligations, meetingId, detail.occurrence.heldAt ?? detail.startsAt) : null,
-		visits: page?.visits ?? null,
+		...history,
 		guests: page?.guests.guests ?? null,
 		emailOpens: page?.guests.emailOpens ?? [],
 		photos: page?.guests.photos ?? [],

@@ -269,15 +269,6 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 					</p>
 				) : (
 					<>
-						{final ? null : (
-							<p className="px-1 pb-2 text-sm text-text-2" aria-live="polite">
-								{here.length === 0
-									? "Nobody is here yet. Tap a name when they arrive."
-									: here.length < guests.length
-										? "Tap a name to check them in. Tap again to undo."
-										: `Everyone on the list is here.${finalizer ? " Finish check-in when you are ready." : ""}`}
-							</p>
-						)}
 						<ul className="flex flex-col gap-2.5">
 							{rows.map((g) => (
 								<li key={g.id} className="bg-surface-raised shadow-card">
@@ -293,6 +284,15 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 								</li>
 							))}
 						</ul>
+						{final ? null : (
+							<p className="px-1 pt-3 text-sm text-text-2" aria-live="polite">
+								{here.length === 0
+									? "Nobody is here yet. Tap a name when they arrive."
+									: here.length < guests.length
+										? "Tap a name to check them in. Tap again to undo."
+										: `Everyone on the list is here.${finalizer ? " Finish check-in when you are ready." : ""}`}
+							</p>
+						)}
 					</>
 				)}
 			</main>
@@ -366,6 +366,8 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 	);
 }
 
+const initialsTones = ["teal", "violet", "blue", "amber", "magenta"] as const;
+
 const rank = (g: GuestRow) => (g.rsvp === "confirmed" ? 0 : g.rsvp === "pending" ? 1 : 2);
 
 const ARRIVAL_HOLD_MS = 3000;
@@ -415,6 +417,8 @@ function Row({
 			type="button"
 			ref={highlight ? showArrival : undefined}
 			data-guest={g.id}
+			aria-label={g.person.displayName}
+			aria-describedby={detail ? `guest-detail-${g.id}` : undefined}
 			aria-pressed={here}
 			aria-busy={state === "saving" || state === "checking" || undefined}
 			aria-disabled={disabled || saving || undefined}
@@ -435,12 +439,20 @@ function Row({
 			>
 				{here ? <Icon icon={Tick02Icon} size={16} /> : null}
 			</span>
-			<Avatar name={g.person.displayName} size="sm" decorative />
+			<Avatar
+				tone={initialsTones[g.person.displayName.charCodeAt(0) % initialsTones.length]}
+				name={g.person.displayName}
+				size="sm"
+				decorative
+			/>
 			<span className="min-w-0 flex-1">
 				<span className="block truncate font-medium text-ink">{g.person.displayName}</span>
-				{detail ? <span className="block truncate text-sm text-text-3">{detail}</span> : null}
+				{detail ? (
+					<span id={`guest-detail-${g.id}`} className="block truncate text-sm text-text-3">
+						{detail}
+					</span>
+				) : null}
 			</span>
-			<span className="sr-only">{here ? "Here" : "Not here"}</span>
 		</button>
 	);
 }

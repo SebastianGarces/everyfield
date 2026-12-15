@@ -113,12 +113,12 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 					</EmptyState>
 				</Card>
 			) : (
-				<div className="flex flex-col gap-5 [--ef-panel-rim:0_0_transparent]">
-					<div className="grid gap-5 app-lg:grid-cols-[2fr_1fr]">
+				<div className="flex flex-col gap-5 max-app-sm:gap-3 [--ef-panel-rim:0_0_transparent]">
+					<div className="grid gap-5 max-app-sm:gap-3 app-lg:grid-cols-[2fr_1fr]">
 						<Metrics metrics={view.metrics} />
 						{next ? <NextMeeting meeting={next} responses={view.responses} now={now} thisYear={thisYear} /> : null}
 					</div>
-					<Card as="section" aria-labelledby="all-meetings" className="app-lg:min-h-[428px]">
+					<Card as="section" aria-labelledby="all-meetings" className="max-app-sm:py-3 app-lg:min-h-[428px]">
 						<CardHeader className="flex-wrap gap-2">
 							<CardHeading className="min-w-36 max-app-md:basis-full">
 								<CardTitle id="all-meetings">All meetings</CardTitle>
@@ -299,8 +299,8 @@ function Delta({ change }: { change: number | null }) {
 
 function Metrics({ metrics: m }: { metrics: MeetingsView["metrics"] }) {
 	return (
-		<Card className="justify-center app-lg:min-h-[196px]">
-			<dl className="grid grid-cols-2 gap-y-5 app-md:grid-cols-4 app-md:divide-x app-md:divide-line">
+		<Card className="justify-center max-app-sm:p-3 app-lg:min-h-[196px]">
+			<dl className="grid grid-cols-2 gap-y-5 max-app-sm:gap-3 app-md:grid-cols-4 app-md:divide-x app-md:divide-line">
 				{[
 					[
 						"Vision Meetings",
@@ -329,13 +329,13 @@ function Metrics({ metrics: m }: { metrics: MeetingsView["metrics"] }) {
 				].map(([label, value, note]) => (
 					<div
 						key={String(label)}
-						className="flex flex-col gap-2.5 py-0.5 text-text-3 app-md:pl-[26px] app-md:first:pl-0"
+						className="flex flex-col gap-2.5 py-0.5 text-text-3 max-app-sm:gap-1 app-md:pl-[26px] app-md:first:pl-0"
 					>
-						<dt className="text-md">{label}</dt>
+						<dt className="text-md max-app-sm:text-sm">{label}</dt>
 						<dd className="font-display text-display-sm leading-none tracking-[-0.02em] text-ink tabular-nums">
 							{value}
 						</dd>
-						<dd className="min-h-5 text-sm">{note}</dd>
+						<dd className="min-h-5 text-sm max-app-sm:empty:hidden">{note}</dd>
 					</div>
 				))}
 			</dl>
@@ -357,7 +357,7 @@ function NextMeeting({
 	const yes = responses?.filter((g) => g.rsvp === "confirmed");
 	return (
 		<IntentLink href={`/meetings/${m.id}`} className="group rounded-card">
-			<Card className="h-full justify-between gap-3 group-hover:shadow-raised">
+			<Card className="h-full justify-between gap-3 max-app-sm:gap-1.5 max-app-sm:p-3 group-hover:shadow-raised">
 				<div className="flex items-center justify-between text-sm text-text-3">
 					<StatusBadge status="measured" size="sm">
 						Next

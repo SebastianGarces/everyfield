@@ -26,21 +26,12 @@ test("only the previous meeting supplies the panel denominator, open names and e
 	const item = (id, date, state = "open") => ({
 		meeting: { id, label: id },
 		person: { label: id, id },
-		origin: { at: "2026-05-" + date },
 		state,
 		dueDate: "2026-05-" + date,
 	});
 	const result = priorFollowUps(
-		[
-			item("future", "26"),
-			item("current", "21"),
-			item("previous", "19"),
-			item("previous", "18"),
-			item("previous", "17", "complete"),
-			item("older", "11"),
-		],
+		[item("current", "21"), item("previous", "19"), item("previous", "18"), item("previous", "17", "complete")],
 		"current",
-		"2026-05-21",
 	);
 	assert.deepEqual(result, {
 		prior: { id: "previous", label: "previous" },

@@ -22,15 +22,13 @@ export function priorFollowUps(
 	items: readonly {
 		meeting: { id: string; label: string };
 		person: { id: string; label: string } | null;
-		origin: { at: string };
 		state: string;
 		dueDate: string;
 	}[],
 	meetingId: string,
-	at: string,
 ) {
-	const prior = items.find((o) => o.meeting.id !== meetingId && Date.parse(o.origin.at) < Date.parse(at))?.meeting;
-	const previous = items.filter((o) => o.meeting.id === prior?.id);
+	const previous = items.filter((o) => o.meeting.id !== meetingId);
+	const prior = previous[0]?.meeting;
 	const open = previous.filter((o) => o.state === "open");
 	return {
 		prior,

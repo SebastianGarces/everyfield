@@ -272,19 +272,19 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 			done: mode === "finalize" ? "finalized" : "corrected",
 			form: { mode, input },
 			send: (key) => settleAttendance(mode, key, attendance.attendanceRevision, body),
-			ok: ({ result, analytics }) => {
+			ok: ({ result, history, analytics }) => {
 				setData((d) =>
 					withAttendees(
 						{
 							...d,
 							attendance: d.attendance && attendanceAfter(d.attendance, result),
+							...history,
 							analytics: analytics ?? d.analytics,
 						},
 						result.attendees,
 						result.attendanceRevision,
 					),
 				);
-				router.refresh();
 				toast({ message: settledText(result, m.displayTitle, mode), tone: "success" });
 			},
 			refused: (code) => code === "conflict" && settleConflict(mode, input, attendance),
@@ -615,7 +615,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 			/>
 
 			<SaveNotice {...meetingLane.noticeProps} dialogOpen={meetingLane.editing !== null || dialog === "edit"} />
-			<div className="flex flex-col gap-5 [--ef-panel-rim:0_0_transparent]">
+			<div className="flex flex-col gap-5 max-app-sm:gap-3 [--ef-panel-rim:0_0_transparent]">
 				{m.status === "cancelled" ? (
 					<Card as="section" aria-label="Cancelled">
 						<p className="font-semibold text-ink">This meeting is cancelled. Reopen it from the Status menu.</p>
@@ -625,7 +625,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 					<OwnRsvp own={view.own} title={m.displayTitle} lane={ownLane} onChoose={chooseOwn} />
 				) : null}
 				<Tabs value={tab} onValueChange={(v) => selectTab(v as TabId)} className="contents">
-					<div className={cn("grid gap-5", tab === "guests" && "app-lg:grid-cols-[1fr_1fr_1.1fr]")}>
+					<div className={cn("grid gap-5 max-app-sm:gap-3", tab === "guests" && "app-lg:grid-cols-[1fr_1fr_1.1fr]")}>
 						{tab === "guests" ? (
 							<RsvpSummary
 								guests={view.guests}
@@ -638,7 +638,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 						<div
 							className={
 								tab === "guests"
-									? "flex min-w-0 flex-col gap-3 border border-[var(--ef-card-edge)] bg-surface px-7 py-[26px] shadow-card"
+									? "flex min-w-0 flex-col gap-3 border border-[var(--ef-card-edge)] bg-surface px-7 py-[26px] shadow-card max-app-sm:p-4"
 									: "flex flex-wrap items-center justify-between gap-3"
 							}
 						>
@@ -683,7 +683,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 								)
 							) : null}
 							{!vision || tab !== "guests" ? <div className="flex flex-wrap gap-2">{management}</div> : null}
-							<div className="mt-auto">
+							<div className="mt-auto max-app-sm:order-first">
 								<TabsList aria-label="Meeting work">
 									<Tab value="guests" count={view.guests ? guestList.length : undefined}>
 										Guests
@@ -1087,8 +1087,8 @@ function RsvpSummary({
 	const c = rsvpCounts(guests ?? []);
 	const total = guests?.filter((g) => !g.walkIn).length ?? 0;
 	return (
-		<Card as="section" aria-labelledby="rsvps-title" className="app-lg:min-h-[331px]">
-			<CardHeader className="mb-3.5">
+		<Card as="section" aria-labelledby="rsvps-title" className="max-app-sm:p-4 app-lg:min-h-[331px]">
+			<CardHeader className="mb-3.5 max-app-sm:mb-1">
 				<CardHeading>
 					<CardTitle id="rsvps-title">RSVPs</CardTitle>
 					<CardDescription>
@@ -1102,7 +1102,7 @@ function RsvpSummary({
 				</span>
 				<span className="pb-1.5 text-text-2">said yes</span>
 			</p>
-			<RsvpBar yes={c.confirmed} no={c.declined} pending={c.pending} size="lg" className="mt-[18px]" />
+			<RsvpBar yes={c.confirmed} no={c.declined} pending={c.pending} size="lg" className="mt-[18px] max-app-sm:mt-2" />
 			<dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
 				{(
 					[
@@ -1118,7 +1118,7 @@ function RsvpSummary({
 					</div>
 				))}
 			</dl>
-			<div className="mt-4 flex items-center gap-3 bg-surface-raised px-5 py-[18px] shadow-card">
+			<div className="mt-4 flex items-center gap-3 bg-surface-raised px-5 py-[18px] shadow-card max-app-sm:mt-2 max-app-sm:p-2">
 				<CardIcon icon={StarIcon} tone="amber" size={36} />
 				<div>
 					<p className="font-medium text-ink">{first === undefined ? "–" : counted(first, "first-timer")}</p>
