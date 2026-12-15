@@ -14,18 +14,14 @@ export function TeamIcon({
 	team: Pick<Team, "icon" | "templateKey" | "name">;
 	size?: 36 | 44 | 48 | 64;
 }) {
-	const fallback = Object.values(ICONS).find((entry) => entry.label.toLowerCase() === team.name.toLowerCase());
+	const defaults = new Map<string, (typeof ICONS)[keyof typeof ICONS]>([
+		["worship", ICONS.music],
+		["hospitality", ICONS.welcome],
+		["kids", ICONS.children],
+	] as const);
 	const i =
-		!team.icon && !team.templateKey && size !== 36
-			? ((
-					{ worship: ICONS.music, hospitality: ICONS.welcome, kids: ICONS.children } as Record<
-						string,
-						(typeof ICONS)[keyof typeof ICONS]
-					>
-				)[team.name.toLowerCase()] ??
-				fallback ??
-				ICONS.team)
-			: ICONS[iconKey(team)];
+		(!team.icon && !team.templateKey && size !== 36 ? defaults.get(team.name.toLowerCase()) : undefined) ??
+		ICONS[iconKey(team)];
 	return (
 		<CardIcon
 			icon={i.icon}
@@ -77,41 +73,60 @@ export function Ring({
 	value,
 	rate,
 	colour,
+	detail,
 }: {
 	label: string;
 	value: string;
 	rate: number | null;
 	colour: string;
+	detail?: string;
 }) {
 	return (
-		<div className="flex items-center gap-3 py-3 text-sm text-text-2">
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 40 40"
-				className={cn("size-9 -rotate-90 shrink-0", colour)}
-				fill="none"
-				strokeWidth="6"
-			>
-				<circle cx="20" cy="20" r="17" stroke="currentColor" className="text-surface-2" />
-				<circle
-					cx="20"
-					cy="20"
-					r="17"
-					stroke="currentColor"
-					pathLength="100"
-					strokeDasharray={(rate ?? 0) * 100 + " 100"}
-				/>
-			</svg>
-			{label}
-			<span className="ml-auto font-title text-title-sm text-ink">{value}</span>
+		<div className={cn("flex items-center text-text-2", detail !== undefined ? "gap-4" : "gap-2 py-3.5 text-sm")}>
+			<span className="relative flex-none">
+				<svg
+					aria-hidden="true"
+					viewBox="0 0 40 40"
+					className={cn("size-9 -rotate-90 shrink-0", colour)}
+					fill="none"
+					strokeWidth={detail !== undefined ? 3.5 : 6}
+				>
+					<circle cx="20" cy="20" r="17" stroke="currentColor" className="text-surface-2" />
+					<circle
+						cx="20"
+						cy="20"
+						r="17"
+						stroke="currentColor"
+						pathLength="100"
+						strokeDasharray={(rate ?? 0) * 100 + " 100"}
+					/>
+				</svg>
+				{detail !== undefined ? (
+					<span className="absolute inset-0 grid place-items-center text-sm font-medium text-ink">{value}</span>
+				) : null}
+			</span>
+			{detail !== undefined ? (
+				<div className="min-w-0 wrap-anywhere">
+					<p className="font-medium text-ink">{label}</p>
+					{detail ? <p className="text-sm text-text-3">{detail}</p> : null}
+				</div>
+			) : (
+				<>
+					{label}
+					<span className="ml-auto font-title text-title-sm text-ink">{value}</span>
+				</>
+			)}
 		</div>
 	);
 }
 
 export function Track({ rate }: { rate: number | null }) {
 	return (
-		<span aria-hidden="true" className="block h-2.5 overflow-hidden rounded-pill bg-surface-2">
-			<span className="block h-full bg-green-500" style={{ width: percent(rate ?? 0) }} />
+		<span
+			aria-hidden="true"
+			className="block h-2.5 overflow-hidden rounded-pill bg-surface-raised shadow-[inset_0_0_0_1px_var(--ef-line)]"
+		>
+			<span className="hatch block h-full [--hatch:var(--ef-green-500)]" style={{ width: percent(rate ?? 0) }} />
 		</span>
 	);
 }
@@ -121,7 +136,7 @@ export function MinistryCard({ team, health }: { team: ListedTeam; health?: Team
 	return (
 		<IntentLink
 			href={`/ministries/${team.id}`}
-			className="group flex w-full flex-col rounded-card border border-[var(--ef-card-edge)] bg-surface px-[22px] py-5 app-sm:min-h-[308px] shadow-card transition-shadow duration-150 hover:shadow-raised focus-visible:shadow-[0_0_0_2px_var(--ef-ink)] focus-visible:outline-none"
+			className="group flex w-full flex-col rounded-card border border-[var(--ef-card-edge)] bg-surface px-[22px] py-5 shadow-card transition-shadow duration-150 hover:shadow-raised focus-visible:shadow-[0_0_0_2px_var(--ef-ink)] focus-visible:outline-none"
 		>
 			<span className="order-2 mt-4 flex items-center gap-1.5">
 				<span className="min-w-0 font-title text-title-sm leading-[1.2] tracking-[-0.02em] wrap-anywhere text-ink">

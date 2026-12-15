@@ -392,7 +392,12 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			{admin ? (
 				<Menu>
 					<MenuTrigger asChild>
-						<IconButton icon={MoreHorizontalIcon} label="More actions" />
+						<IconButton
+							className="app-md:absolute app-md:top-0 app-md:right-0"
+							size="sm"
+							icon={MoreHorizontalIcon}
+							label="More actions"
+						/>
 					</MenuTrigger>
 					<MenuContent align="end">
 						<MenuItem
@@ -418,7 +423,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	return (
 		<>
 			<PageHeader
-				className="mb-5 [&>div:last-child:not(:first-child)]:flex-none max-app-md:[&>div:last-child]:flex-initial"
+				className="relative mb-5 app-md:[&>div:nth-child(2)]:mb-3.5 [&>div:last-child:not(:first-child)]:flex-none max-app-md:[&>div:last-child]:flex-initial"
 				breadcrumb={[{ label: "Ministries", href: "/ministries" }, { label: short(t.name) }]}
 				title={
 					<span className="relative flex items-center gap-3 app-sm:pl-20">
@@ -426,11 +431,11 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 							<TeamIcon team={t} size={64} />
 						</span>
 						<span className="min-w-0 wrap-anywhere">{t.name}</span>
-						<TeamBadge team={t} size="sm" />
+						<TeamBadge team={t} size="md" />
 					</span>
 				}
 				subtitle={
-					<span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 app-sm:ml-20">
+					<span className="flex flex-wrap items-center gap-x-1 gap-y-1.5 app-sm:ml-20">
 						<span>
 							{t.leaderName ?? "Leader needed"}
 							{leaderNote ? " · " + leaderNote : ""}
@@ -465,7 +470,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			<SaveNotice {...templatesLane.noticeProps} dialogOpen={templatesLane.editing !== null} />
 
 			<Tabs value={tab} onValueChange={chooseTab} className="min-w-0">
-				<TabsList aria-label="Ministry">
+				<TabsList aria-label="Ministry" className="mb-px">
 					<Tab value="roles" count={roles?.length}>
 						Roles
 					</Tab>
@@ -505,8 +510,13 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 								}
 							/>
 							<Card>
-								<CardTitle>Training</CardTitle>
-								<div className="mt-4 overflow-x-auto">
+								<CardHeader>
+									<CardHeading>
+										<CardTitle>Training</CardTitle>
+										<CardDescription>Required programs for this team</CardDescription>
+									</CardHeading>
+								</CardHeader>
+								<div className="overflow-x-auto">
 									<table className="w-full text-left text-sm">
 										<thead>
 											<tr>
@@ -524,7 +534,10 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 												const progress = progressFor(programs, person.personId);
 												return (
 													<tr className="border-t border-line" key={person.personId}>
-														<td className="py-3">{person.name}</td>
+														<td className="flex items-center gap-3 py-3">
+															<Avatar size="xs" name={person.name} decorative />
+															{person.name}
+														</td>
 														{programs
 															.filter((p) => p.required)
 															.map((p) => (
@@ -891,16 +904,33 @@ function Health({
 		(m) => m.status === "completed" && Date.parse(now) - Date.parse(m.startsAt) <= 28 * 86400000,
 	).length;
 	return (
-		<Card className="[&_svg]:size-[72px] [&_svg]:stroke-[3.5] [&>div]:py-2">
-			<CardTitle size="sm">Team health</CardTitle>
-			<Ring
-				label="Roles filled"
-				value={filled + "/" + roles.length}
-				colour="text-green-500"
-				rate={roles.length ? filled / roles.length : null}
-			/>
-			<Ring label="Training done" value={percent(rate)} colour="text-blue-500" rate={rate} />
-			<Ring label="Meetings in 4 weeks" value={String(recent ?? "N/A")} colour="text-green-500" rate={recent ? 1 : 0} />
+		<Card className="[&_svg]:size-[72px]">
+			<CardHeader>
+				<CardHeading>
+					<CardTitle size="sm">Team health</CardTitle>
+					<CardDescription>{dayText(now.slice(0, 10))}</CardDescription>
+				</CardHeading>
+			</CardHeader>
+			<div className="grid gap-4">
+				<Ring
+					detail={roles
+						.filter((r) => !r.occupantPersonId)
+						.map((r) => r.name + " is open")
+						.join(", ")}
+					label="Roles filled"
+					value={filled + "/" + roles.length}
+					colour="text-green-500"
+					rate={roles.length ? filled / roles.length : null}
+				/>
+				<Ring detail="" label="Training done" value={percent(rate)} colour="text-blue-500" rate={rate} />
+				<Ring
+					detail=""
+					label="Meetings in 4 weeks"
+					value={String(recent ?? "N/A")}
+					colour="text-green-500"
+					rate={recent ? 1 : 0}
+				/>
+			</div>
 		</Card>
 	);
 }

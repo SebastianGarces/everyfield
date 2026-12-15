@@ -185,7 +185,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 				</Card>
 			) : (
 				<div className="flex flex-col gap-5">
-					<div className="grid grid-cols-[1fr_1fr_1.1fr] gap-5 app-lg:min-h-[282px] max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
+					<div className="grid grid-cols-[1fr_1fr_1.1fr] gap-5 max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
 						<Stat
 							label="Roles filled"
 							value={`${filled}`}
@@ -193,7 +193,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 							hint={filled === 0 ? "No one serves in a role yet." : "One person in each filled role."}
 						/>
 						<Card>
-							<h2 className="font-title text-title-sm">Health</h2>
+							<h2 className="font-title text-title-sm leading-[1.2]">Health</h2>
 							<div className="mt-3 divide-y divide-line">
 								<Ring
 									label="Leaders in place"
@@ -220,19 +220,28 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 								<InsightTop>
 									<InsightPill icon={Alert02Icon}>Needs a leader</InsightPill>
 								</InsightTop>
-								<InsightTitle id="leaderless-title" size="sm">
-									{firstLeaderless && leaderless.length === 1
-										? `${firstLeaderless.name} has no leader`
-										: `${counted(leaderless.length, "ministry", "ministries")} have no leader`}
-								</InsightTitle>
-								<InsightText className="wrap-anywhere">
+								<div className="mt-4 flex items-end gap-4">
+									<span aria-hidden="true" className="font-title text-[52px] leading-[0.95]">
+										{leaderless.length}
+									</span>
+									<div id="leaderless-title">
+										{firstLeaderless && leaderless.length === 1 ? (
+											`${firstLeaderless.name} has no leader`
+										) : (
+											<>
+												<span className="sr-only">{leaderless.length} </span>ministries have no leader
+											</>
+										)}
+									</div>
+								</div>
+								<InsightTitle className="mt-3 wrap-anywhere" size="sm">
 									{leaderless.length === 1
 										? "Open it to appoint someone, or fill a leadership role."
 										: `${leaderless
 												.slice(0, 4)
 												.map((t) => t.name)
 												.join(", ")}${leaderless.length > 4 ? ` and ${leaderless.length - 4} more` : ""}.`}
-								</InsightText>
+								</InsightTitle>
 								{view.candidates.map((c) => (
 									<InsightText key={c.name}>
 										{c.name} · {c.skill}
@@ -357,9 +366,9 @@ function Stat({ label, value, of, hint }: { label: string; value: string; of?: n
 	return (
 		<Card>
 			<p className="text-sm font-medium text-text-2">{label}</p>
-			<p className="mt-3 flex items-end gap-1 font-title text-ink">
-				<span className="text-[44px] leading-none tracking-[-0.03em] tabular-nums">{value}</span>
-				{of !== undefined ? <span className="pb-1 text-title-md text-text-3 tabular-nums">/{of}</span> : null}
+			<p className="mt-2.5 flex items-end font-title text-ink">
+				<span className="text-[56px] leading-none tracking-[-0.02em] tabular-nums">{value}</span>
+				{of !== undefined ? <span className="text-[28px] text-text-3 tabular-nums">/{of}</span> : null}
 			</p>
 			<p className="mt-3 mb-6 text-md text-text-2">{hint}</p>
 			<Track rate={of ? Number(value) / of : null} />
