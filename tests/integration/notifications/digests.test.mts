@@ -21,7 +21,8 @@ import { seeds } from "../../support/fixture.mts";
 
 const secret = "cron-" + randomUUID();
 const clock = { at: new Date() };
-const sent: { to: string; subject: string; text: string; headers?: Readonly<Record<string, string>> }[] = [];
+const sent: { to: string; html: string; subject: string; text: string; headers?: Readonly<Record<string, string>> }[] =
+	[];
 let mail: ReturnType<typeof createMailService>;
 let worker: ReturnType<typeof createDigestWorker>;
 let tick: (request: Request) => Promise<Response>;
@@ -49,7 +50,13 @@ before(async () => {
 		unsubscribe: { origin: "https://everyfield.test", keys: { current: optOutKey } },
 		transport: {
 			async send(payload) {
-				sent.push({ to: payload.to, subject: payload.subject, text: payload.text, headers: payload.headers });
+				sent.push({
+					to: payload.to,
+					html: payload.html,
+					subject: payload.subject,
+					text: payload.text,
+					headers: payload.headers,
+				});
 				return { kind: "accepted", id: randomUUID() };
 			},
 			async lookup() {
@@ -290,6 +297,10 @@ test("AC:NOTIFY47-004 the church digest reaches the bell and email at the church
 	await dispatchAll();
 	const email = sent.find((m) => m.to === both.email);
 	assert.equal(email?.subject, expected.title);
+	assert.match(email.html, /Phase \d/);
+	assert.match(email.html, /Launch team dinner\. · 19:00/);
+	assert.match(email.html, /core group/);
+	assert.doesNotMatch(email.html, /RSVPs for Sunday/);
 	for (const line of expected.body.split(/(?<=\.) /)) assert.ok(email?.text.includes(line), line);
 	assert.deepEqual(await notices(empty.id), []);
 	assert.deepEqual(await mails(empty.id), []);
@@ -649,4 +660,46 @@ test("AC:CASE-NTF-007 AC:CASE-NTF-008 each digest email carries the Unsubscribe 
 	await dispatchAll();
 	assert.equal(emails(overseer).length, 2);
 	assert.equal((await notices(overseer.id)).length, 3);
+});
+
+test("Planter email counts live core members, visible overdue follow-ups and confirmations for the next Sunday meeting", async () => {
+	const plant = await church("Sunday", "America/Chicago", { weekday: 1, hour: 8 });
+	const who = await person("digestowner"),
+		other = await person("restricted");
+	await seat(who.id, { plant });
+	await seat(other.id, { plant }, "member");
+	const read = (recipient = who.id) =>
+		compilePlanterDigest(admin, { plant, recipient, asOf: "2026-10-05T14:00:00Z", through: "2026-10-12" });
+	assert.equal((await read()).email?.core, 0);
+	await admin.execute(sql`UPDATE plant SET phase=2 WHERE id=${plant}`);
+	for (const title of ["Past", "Future", "Deleted", "General"]) {
+		await task(plant, who.id, title, title === "Future" ? "2026-10-10" : "2026-10-04");
+	}
+	await admin.execute(
+		sql`UPDATE task SET category='follow_up',deleted_at=CASE WHEN title='Deleted' THEN now() END WHERE plant_id=${plant} AND title<>'General'`,
+	);
+	await meeting(plant, "First", "2026-10-11", "2026-10-12T00:00Z", "America/Chicago");
+	await meeting(plant, "Later", "2026-10-11", "2026-10-12T01:00Z", "America/Chicago");
+	await meeting(plant, "Hidden", "2026-10-11", "2026-10-11T23:00Z", "America/Chicago");
+	await admin.execute(sql`UPDATE meeting SET retired_at=now() WHERE plant_id=${plant} AND title='Hidden'`);
+	for (const stage of ["core_group", "leader", "prospect"]) {
+		const id = randomUUID();
+		await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,pipeline_position,state,created_at)
+ VALUES(${id},${plant},${plant},${stage},'other',${stage},'adult','unknown',0,'live',clock_timestamp())`);
+		await admin.execute(sql`INSERT INTO participation(plant_id,meeting_id,person_id,roster_member,rsvp,presence)
+ SELECT ${plant},id,${id},false,CASE WHEN title='Later' OR ${stage}='leader' THEN 'confirmed' ELSE 'declined' END,'absent' FROM meeting WHERE plant_id=${plant}`);
+	}
+	const d = await read();
+	assert.equal(d.email?.phase, 2);
+	assert.equal(d.email?.core, 2);
+	assert.equal(d.email?.overdue, 1);
+	assert.equal(d.email?.sunday, 1);
+	assert.deepEqual(
+		d.email?.items.flatMap((i) => (i.time ? [i.time] : [])),
+		["19:00", "19:00"],
+	);
+	assert.ok(!d.lines.some((l) => l.title === "Hidden"));
+	await admin.execute(sql`UPDATE plant SET phase=3 WHERE id=${plant}`);
+	assert.equal((await read()).email?.phase, 3);
+	assert.equal((await read(other.id)).email, null);
 });

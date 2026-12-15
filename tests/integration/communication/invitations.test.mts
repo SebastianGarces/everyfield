@@ -251,7 +251,9 @@ test("a seat invitation email shows its expiry in the church's own time and a Re
 		);
 		assert.equal(firstRow(sent).subject, title);
 		assert.ok(text.includes(`This invitation expires ${expires}.`), `${expires} in ${text}`);
-		assert.ok(html.includes(`>${does}`), "the HTML says what the role does");
+		const role = c.role === "admin" ? "Admin" : "Member";
+		const emphasized = does.replace(role, `<strong>${role}</strong>`);
+		assert.ok(html.includes(`>${emphasized}`), "the HTML emphasizes the role and says what it does");
 		assert.ok(html.includes(`This invitation expires ${expires}.`), `${expires} in the HTML`);
 		for (const part of [text, html]) assert.doesNotMatch(part, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 		const code = made.invitation.code!;
