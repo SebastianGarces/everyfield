@@ -13,6 +13,7 @@ import { SIGNAL_DEFINITIONS } from "@everyfield/contracts/intelligence";
 import { requireSeat } from "@/server/sign-in";
 import { Skeleton, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
+import { answerLabel } from "../intelligence/signals-model.ts";
 import { LaunchScreen } from "./LaunchScreen.tsx";
 import { administers, loadOffers, loadPlan } from "./server.ts";
 
@@ -71,15 +72,7 @@ async function Signals({ viewer }: { viewer: PlantSeat }) {
 		if (def.key !== "financial_base_established" && def.key !== "systems_tested") return [];
 		const entry = result.value.signals.find((s) => s.key === def.key);
 		if (!entry) return [];
-		const answer =
-			entry.state === "retracted"
-				? "Retracted"
-				: entry.state !== "answered"
-					? "Not answered"
-					: entry.value === "yes"
-						? "Yes"
-						: "Not yet";
-		return [{ ...def, answer }];
+		return [{ ...def, answer: answerLabel(entry) }];
 	});
 	if (!signals.length) return null;
 	return (

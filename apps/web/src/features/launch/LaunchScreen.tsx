@@ -273,7 +273,7 @@ export function LaunchScreen({
 					{viewer.admin ? (
 						<LaunchHistory
 							today={plan.today}
-							key={plan.revision}
+							key={[plan.revision, ...plan.milestones.map((m) => m.revision)].join(":")}
 							action={
 								dated && !milestone ? (
 									<Button variant="ghost" onClick={() => open("postpone")}>

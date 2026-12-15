@@ -139,7 +139,7 @@ export function historyText(e: HistoryEntry, today: string): { title: string; li
 				],
 			};
 		case "milestone":
-			return { title: `Milestone ${c.event === "completed" ? "completed" : "reopened"}`, lines: [c.title] };
+			return { title: c.event === "completed" ? "Milestone completed" : "Milestone reopened", lines: [c.title] };
 		case "outcome":
 			return {
 				title: c.event === "recorded" ? "Launch Sunday recorded" : "Launch Sunday corrected",
