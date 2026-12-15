@@ -588,7 +588,7 @@ function FieldRow({
 			<Radio
 				value={side}
 				aria-label={`${FIELD_LABEL[field.field]} from ${name}: ${shown ?? "none"}`}
-				className="min-h-[46px] [&_button]:size-[18px] max-app-sm:px-2 max-app-sm:gap-1.5 items-center gap-2.5 py-1 rounded-card bg-surface-raised px-3.5 shadow-[inset_0_0_0_1px_var(--ef-line)] has-[[data-state=checked]]:shadow-[0_0_0_1.5px_var(--ef-edge)]"
+				className="min-h-[46px] max-app-sm:px-2 max-app-sm:gap-1.5 items-center gap-2 py-1 rounded-card bg-surface-raised px-3.5 shadow-[inset_0_0_0_1px_var(--ef-line)] has-[[data-state=checked]]:shadow-[0_0_0_1.5px_var(--ef-edge)]"
 				label={
 					<span className="flex min-w-0 items-center gap-2.5">
 						{photo ? <Avatar name={name} src={photo} size="sm" decorative /> : null}

@@ -376,15 +376,16 @@ export function ReviewStep({
 					<SegmentedControl
 						label="Show rows"
 						value={group}
-						className="max-app-sm:flex-wrap [&_button]:gap-1 [&_button_span]:bg-transparent [&_button_span]:p-0 [&_button_span]:text-md max-app-sm:[&_button]:px-2"
+						wrap
+						className="w-fit max-w-full"
 						onValueChange={(g) => {
 							setGroup(g);
 							setPage(1);
 						}}
 						options={[
-							{ value: "check", label: "Duplicates", count: toCheck },
-							{ value: "fix", label: "Need a fix", count: counts.invalid },
-							{ value: "all", label: "All", count: counts.rows },
+							{ value: "check", label: `Duplicates ${toCheck}` },
+							{ value: "fix", label: `Need a fix ${counts.invalid}` },
+							{ value: "all", label: `All ${counts.rows}` },
 						]}
 					/>
 				</CardHeader>
@@ -397,7 +398,7 @@ export function ReviewStep({
 						<ul aria-label="Rows" className="flex flex-col">
 							<li
 								aria-hidden="true"
-								className="grid grid-cols-[7.6%_35.5%_minmax(0,1fr)_300px] border-b border-line pb-3 *:px-3.5 text-sm text-text-3 max-app-md:hidden"
+								className="grid grid-cols-[7.6%_35.5%_minmax(0,1fr)_312px] border-b border-line pb-3 *:px-3.5 text-sm text-text-3 max-app-md:hidden"
 							>
 								<span>Row</span>
 								<span>In your file</span>
@@ -487,7 +488,7 @@ function RowItem({
 }) {
 	const name = row.status === "valid" ? row.values.displayName : `Row ${row.row}`;
 	return (
-		<li className="grid grid-cols-[7.6%_35.5%_minmax(0,1fr)_300px] min-h-[71px] items-center border-b border-line py-3 app-md:*:px-3.5 last:border-b-0 max-app-md:grid-cols-[40px_minmax(0,1fr)] max-app-md:gap-x-3 max-app-md:gap-y-2">
+		<li className="grid grid-cols-[7.6%_35.5%_minmax(0,1fr)_312px] min-h-[71px] items-center border-b border-line py-3 app-md:*:px-3.5 last:border-b-0 max-app-md:grid-cols-[40px_minmax(0,1fr)] max-app-md:gap-x-3 max-app-md:gap-y-2">
 			<span className="text-md text-text-3 tabular-nums">
 				<span className="sr-only">Row </span>
 				{row.row}
@@ -537,7 +538,8 @@ function RowItem({
 				{choice !== null && row.status === "valid" ? (
 					<SegmentedControl
 						label={`What to do with row ${row.row}, ${name}`}
-						className="flex-wrap [&_button]:px-2.5"
+						wrap
+						className="w-fit max-w-full"
 						value={choice}
 						onValueChange={onChoice}
 						options={(reviewable
