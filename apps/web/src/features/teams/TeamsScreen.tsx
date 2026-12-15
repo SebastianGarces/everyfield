@@ -220,7 +220,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 									<InsightPill icon={Alert02Icon}>Needs a leader</InsightPill>
 								</InsightTop>
 								<div className="mt-4 flex items-end gap-4">
-									<span aria-hidden="true" className="font-title text-[52px] leading-[0.95]">
+									<span aria-hidden="true" className="font-display text-[52px] leading-[0.95]">
 										{leaderless.length}
 									</span>
 									<div id="leaderless-title">

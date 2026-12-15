@@ -153,9 +153,9 @@ export function MinistryCard({ team, health }: { team: ListedTeam; health?: Team
 				<TeamIcon team={team} size={48} />
 				<TeamBadge team={team} size="sm" />
 			</span>
-			<LeaderLine name={team.leaderName} className="order-3 mt-2 mb-4" />
+			<LeaderLine name={team.leaderName} className="order-3 mt-2 mb-4 [&_svg]:hidden" />
 			<span className="sr-only">Serving {team.people}</span>
-			<span className="order-4 grid gap-2 text-sm text-text-2">
+			<span className="order-4 grid gap-2 text-sm leading-[1.45] text-text-2">
 				<span className="flex justify-between">
 					Roles
 					<b className="font-semibold text-ink">
@@ -167,7 +167,7 @@ export function MinistryCard({ team, health }: { team: ListedTeam; health?: Team
 				<span className="mt-1 flex justify-between">
 					Training<b className="font-semibold text-ink">{percent(health?.trainingRate ?? null)}</b>
 				</span>
-				<Track rate={health?.trainingRate ?? null} />
+				{health && health.trainingRate !== null ? <Track rate={health.trainingRate} /> : null}
 			</span>
 		</IntentLink>
 	);
