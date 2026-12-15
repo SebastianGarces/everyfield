@@ -361,7 +361,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	const training = useRead(trainings, t.id).value;
 	const programs = training?.status === "ok" ? training.value.filter((p) => p.required) : [];
 	const responsibilities = useRead(pages, t.id, 1).value;
-	const tasks = responsibilities?.status === "ok" ? responsibilities.value.items : [];
+	const tasks = responsibilities?.status === "ok" ? responsibilities.value.items : undefined;
 	const leaderNote =
 		t.leaderSource === "role_derived"
 			? "From a leadership role"
@@ -474,7 +474,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 					<Tab value="roles" count={roles?.length}>
 						Roles
 					</Tab>
-					<Tab value="responsibilities" count={responsibilities?.status === "ok" ? tasks.length : undefined}>
+					<Tab value="responsibilities" count={tasks?.length}>
 						Responsibilities
 					</Tab>
 					<Tab value="training">Training</Tab>
@@ -483,7 +483,6 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 					<Tab value="people" count={crew?.length}>
 						People
 					</Tab>
-
 					<Tab value="history">History</Tab>
 				</TabsList>
 				<TabsPanel value="roles">
@@ -558,7 +557,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 							<Health roles={roles ?? []} programs={programs} meetings={data.meetings} now={data.now} />
 							<Card>
 								<CardTitle size="sm">Responsibilities</CardTitle>
-								{tasks.map((task) => (
+								{tasks?.map((task) => (
 									<p key={task.id} className={cn("mt-3 text-sm wrap-anywhere", task.completedOn && "line-through")}>
 										{task.text}
 									</p>
@@ -1028,6 +1027,7 @@ function RoleSlot({
 	onRetire: (r: Role) => void;
 	onLeave: (r: Role) => void;
 }) {
+	const trained = progress && progress.done === progress.total;
 	const pending = r.id.startsWith("pending-");
 	const detail = [r.occupantName ?? "Open", r.timeCommitment].filter(Boolean).join(" · ");
 	return (
@@ -1076,8 +1076,8 @@ function RoleSlot({
 				) : null}
 			</div>
 			{progress ? (
-				<StatusBadge size="sm" status={progress.done === progress.total ? "positive" : "measured"}>
-					{progress.done === progress.total ? "Trained" : progress.done + " of " + progress.total}
+				<StatusBadge size="sm" status={trained ? "positive" : "measured"}>
+					{trained ? "Trained" : progress.done + " of " + progress.total}
 				</StatusBadge>
 			) : null}
 			{pending ? <Spinner size={16} /> : null}

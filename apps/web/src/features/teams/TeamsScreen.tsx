@@ -70,6 +70,16 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 	const met = view.health.filter((h) => h.window.to && h.window.to >= view.since).length;
 	const ordered = [...current.filter(isLeadership), ...current.filter((t) => !isLeadership(t))];
 
+	const cards = (items: typeof current) => (
+		<ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-5 app-lg:grid-cols-5">
+			{items.map((t) => (
+				<li key={t.id} className="flex">
+					<MinistryCard team={t} health={view.health.find((h) => h.teamId === t.id)} />
+				</li>
+			))}
+		</ul>
+	);
+
 	const [refreshing, startRefresh] = useTransition();
 	const refresh = () =>
 		startRefresh(async () => {
@@ -185,12 +195,17 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 			) : (
 				<div className="flex flex-col gap-5">
 					<div className="grid grid-cols-[1fr_1fr_1.1fr] gap-5 max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
-						<Stat
-							label="Roles filled"
-							value={`${filled}`}
-							of={total}
-							hint={filled === 0 ? "No one serves in a role yet." : "One person in each filled role."}
-						/>
+						<Card>
+							<p className="text-sm font-medium text-text-2">Roles filled</p>
+							<p className="mt-2.5 flex items-end font-title text-ink">
+								<span className="text-[56px] leading-none tracking-[-0.02em] tabular-nums">{filled}</span>
+								{total !== undefined ? <span className="text-[28px] text-text-3 tabular-nums">/{total}</span> : null}
+							</p>
+							<p className="mt-3 mb-6 text-md text-text-2">
+								{filled === 0 ? "No one serves in a role yet." : "One person in each filled role."}
+							</p>
+							<Track rate={total ? filled / total : null} />
+						</Card>
 						<Card>
 							<h2 className="font-title text-title-sm leading-[1.2]">Health</h2>
 							<div className="mt-3 divide-y divide-line">
@@ -250,15 +265,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 						) : null}
 					</div>
 					{ordered.length ? (
-						<section aria-label="Current ministries">
-							<ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-5 app-lg:grid-cols-5">
-								{ordered.map((t) => (
-									<li key={t.id} className="flex">
-										<MinistryCard team={t} health={view.health.find((h) => h.teamId === t.id)} />
-									</li>
-								))}
-							</ul>
-						</section>
+						<section aria-label="Current ministries">{cards(ordered)}</section>
 					) : (
 						<Card>
 							<EmptyState icon={UserGroupIcon} title="Every ministry is archived" headingLevel="h2">
@@ -276,13 +283,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 								<Switch checked={archived} onCheckedChange={setArchived} label={`Show ${gone.length} archived`} />
 							</div>
 							{archived ? (
-								<ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-5 app-lg:grid-cols-5">
-									{gone.map((t) => (
-										<li key={t.id} className="flex">
-											<MinistryCard team={t} health={view.health.find((h) => h.teamId === t.id)} />
-										</li>
-									))}
-								</ul>
+								cards(gone)
 							) : (
 								<p className="text-sm text-text-3">
 									Archived ministries keep their history. They are not on the chart or in counts.
@@ -359,18 +360,4 @@ function openedMinistry(form: TeamForm, nodes: TeamView["nodes"], admin: boolean
 		canChange: false,
 		admin,
 	};
-}
-
-function Stat({ label, value, of, hint }: { label: string; value: string; of?: number; hint: string }) {
-	return (
-		<Card>
-			<p className="text-sm font-medium text-text-2">{label}</p>
-			<p className="mt-2.5 flex items-end font-title text-ink">
-				<span className="text-[56px] leading-none tracking-[-0.02em] tabular-nums">{value}</span>
-				{of !== undefined ? <span className="text-[28px] text-text-3 tabular-nums">/{of}</span> : null}
-			</p>
-			<p className="mt-3 mb-6 text-md text-text-2">{hint}</p>
-			<Track rate={of ? Number(value) / of : null} />
-		</Card>
-	);
 }

@@ -82,15 +82,16 @@ export function Ring({
 	colour: string;
 	detail?: string;
 }) {
+	const large = detail !== undefined;
 	return (
-		<div className={cn("flex items-center text-text-2", detail !== undefined ? "gap-4" : "gap-2 py-3.5 text-sm")}>
+		<div className={cn("flex items-center text-text-2", large ? "gap-4" : "gap-2 py-3.5 text-sm")}>
 			<span className="relative flex-none">
 				<svg
 					aria-hidden="true"
 					viewBox="0 0 40 40"
 					className={cn("size-9 -rotate-90 shrink-0", colour)}
 					fill="none"
-					strokeWidth={detail !== undefined ? 3.5 : 6}
+					strokeWidth={large ? 3.5 : 6}
 				>
 					<circle cx="20" cy="20" r="17" stroke="currentColor" className="text-surface-2" />
 					<circle
@@ -102,11 +103,11 @@ export function Ring({
 						strokeDasharray={(rate ?? 0) * 100 + " 100"}
 					/>
 				</svg>
-				{detail !== undefined ? (
+				{large ? (
 					<span className="absolute inset-0 grid place-items-center text-sm font-medium text-ink">{value}</span>
 				) : null}
 			</span>
-			{detail !== undefined ? (
+			{large ? (
 				<div className="min-w-0 wrap-anywhere">
 					<p className="font-medium text-ink">{label}</p>
 					{detail ? <p className="text-sm text-text-3">{detail}</p> : null}
