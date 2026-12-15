@@ -507,7 +507,7 @@ function HealthCard({ view }: { view: PlantView }) {
 								: `Phase ${assessment.phase} assessment, as of ${dayOf(assessment.asOf, view.timeZone)}`}
 					</p>
 				</div>
-				<StatusBadge status={health.status} data-health={plant.health}>
+				<StatusBadge className="rounded-full" size="sm" status={health.status} data-health={plant.health}>
 					{health.label}
 				</StatusBadge>
 			</div>
@@ -523,18 +523,19 @@ function HealthCard({ view }: { view: PlantView }) {
 								<p className="flex flex-wrap items-center justify-between gap-2">
 									<span className="flex items-center gap-2 font-medium text-ink">
 										<CardIcon
+											className="rounded-full"
 											icon={c.lens ? lensIcons[c.lens] : StartUp02Icon}
 											tone={c.severity === "high" ? "magenta" : "amber"}
 											size={36}
 										/>
 										{c.lens ? LENS_LABEL[c.lens] : "Launch progress"}
 									</span>
-									<StatusBadge size="sm" status={c.severity === "high" ? "risk" : "attention"}>
+									<StatusBadge className="rounded-full" size="sm" status={c.severity === "high" ? "risk" : "attention"}>
 										{c.severity === "high" ? "Attention" : "Watch"}
 									</StatusBadge>
 								</p>
 								{c.evidence.length ? (
-									<ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">
+									<ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm leading-[18px] text-text-2">
 										{c.evidence.map((e) => (
 											<li key={e.key}>
 												{e.label}: <b className="font-semibold text-ink">{factText(e.value)}</b>
@@ -555,7 +556,7 @@ function HealthCard({ view }: { view: PlantView }) {
 					<p className="mt-3 text-sm text-text-2">This assessment raised no concern.</p>
 				)
 			) : null}
-			<p className="mt-5 max-w-prose border-t border-line py-5 text-text-2 text-pretty">
+			<p className="mt-2.5 rounded-lg border border-dashed border-line px-3.5 py-7 text-sm leading-6 text-text-2 text-pretty">
 				{plant.name} sees each assessment first. You see it once they open it, or 72 hours after it is ready.
 			</p>
 		</Card>
@@ -615,15 +616,20 @@ function SectionCard({
 	return (
 		<Card
 			as="section"
-			className={name === "ministryTeams" || name === "wiki" ? "min-h-[227px]" : "min-h-[223px]"}
+			className={name === "ministryTeams" || name === "wiki" ? "app-lg:min-h-[227px]" : "app-lg:min-h-[223px]"}
 			aria-label={label}
 			data-section={name}
 			data-share={section.status}
 		>
 			<div className="mb-4 flex flex-wrap items-center gap-3">
-				<CardIcon icon={section.status === "withheld" ? LockKeyIcon : icon} tone={tone} size={36} />
+				<CardIcon
+					icon={section.status === "withheld" ? LockKeyIcon : icon}
+					tone={tone}
+					size={36}
+					className="rounded-full"
+				/>
 				<h3 className="min-w-0 flex-1 font-semibold text-ink">{label}</h3>
-				<StatusBadge status={tag.status} size="sm" fill="soft" plain>
+				<StatusBadge status={tag.status} size="sm" fill="soft" plain className="rounded-full">
 					{section.status === "shared" ? <Icon icon={Tick02Icon} size={16} /> : null}
 					{tag.label}
 				</StatusBadge>
@@ -771,7 +777,7 @@ function SectionCounts({
 			const stages = PERSON_STAGES.filter((s) => p.byStage[s] > 0);
 			return (
 				<>
-					<div aria-hidden="true" className="mt-2 flex h-2.5 overflow-hidden rounded-pill bg-surface-2">
+					<div aria-hidden="true" className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-surface-2">
 						{stages.map((s) => (
 							<span key={s} className={STAGE_DOT[STAGE_OF[s]]} style={{ flex: p.byStage[s] }} />
 						))}
@@ -827,14 +833,14 @@ function SectionCounts({
 							<span
 								key={i}
 								className={cn(
-									"flex-1 rounded-pill",
+									"flex-1 rounded-full",
 									x.attended === null ? "bg-surface-2" : i === m.meetings.length - 1 ? "bg-blue-500" : "bg-blue-300",
 								)}
 								style={{ height: `${Math.max(8, ((x.attended ?? 0) / peak) * 100)}%` }}
 							/>
 						))}
 					</div>
-					<p className="mt-2 text-xs leading-normal text-text-2">{meetingCaption(m)}</p>
+					<p className="mt-2 text-xs leading-normal text-text-3">{meetingCaption(m)}</p>
 				</>
 			);
 		}
