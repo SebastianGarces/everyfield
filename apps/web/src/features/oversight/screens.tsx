@@ -533,7 +533,7 @@ function HealthCard({ view }: { view: PlantView }) {
 					<p className="mt-3 text-sm text-text-2">This assessment raised no concern.</p>
 				)
 			) : null}
-			<p className="mt-5 border-t border-line py-5 text-sm text-text-2 text-pretty">
+			<p className="mt-5 max-w-prose border-t border-line py-5 text-text-2 text-pretty">
 				{plant.name} sees each assessment first. You see it once they open it, or 72 hours after it is ready.
 			</p>
 		</Card>
@@ -812,7 +812,7 @@ function SectionCounts({
 							/>
 						))}
 					</div>
-					<p className="mt-1.5 text-xs text-text-2">{meetingCaption(m)}</p>
+					<p className="mt-2 text-xs leading-normal text-text-2">{meetingCaption(m)}</p>
 				</>
 			);
 		}
