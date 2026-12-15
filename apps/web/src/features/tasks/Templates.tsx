@@ -129,7 +129,7 @@ export function Templates({ year, onImported }: { year: number; onImported: (tas
 				onOpenChange={onOpenChange}
 				trigger={
 					<Button variant="secondary" size="sm" className="mt-3 self-start" onPointerEnter={warm} onFocus={warm}>
-						Preview and add
+						Phase checklists
 					</Button>
 				}
 				title={shown ? shown.checklist.name : "Phase checklists"}

@@ -38,6 +38,9 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	PageHeader,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 	SearchInput,
 	SegmentedControl,
 	TextButton,
@@ -75,6 +78,7 @@ import {
 	type Recount,
 	weeklyProgress,
 	type ProgressTask,
+	type WeekGroup,
 	dueText,
 	previewOverdue,
 	matches,
@@ -149,8 +153,8 @@ export type TasksAnswer = {
 	page: { items: TaskItem[]; total: number; page: number };
 	counts: TaskCounts;
 	mine: number;
-	queue: number | null;
-	progress: ProgressTask[] | null;
+	queue: number;
+	progress: WeekGroup[];
 	opened: TaskLoad | null;
 };
 
@@ -277,7 +281,6 @@ export function TasksScreen({
 		rows.filter((t) => t.assignees.some((a) => a.accountId === viewer.accountId)).length;
 	const mineCount =
 		query.view === "my" ? counts.topLevelTotal : loaded.mine + assigned(items) - assigned(loaded.page.items);
-	const visibleIds = new Set([...loaded.page.items, ...shown].map((t) => t.id));
 	const addTasks = (tasks: TaskItem[]) => {
 		const fresh = tasks.filter((t) => matches(query, t, viewer.accountId));
 		if (!fresh.length) return;
@@ -874,7 +877,10 @@ export function TasksScreen({
 					<Toolbar query={query} go={go} admin={admin} rows={items} />
 					{report ? <BulkReport report={report} onOpen={open} onClose={() => setReport(null)} /> : null}
 					<Notices lanes={listNotices} />
-					<div aria-busy={navigating || undefined} className="transition-opacity duration-150 aria-busy:opacity-60">
+					<div
+						aria-busy={navigating || undefined}
+						className="app-lg:min-h-[175px] transition-opacity duration-150 aria-busy:opacity-60"
+					>
 						{shown.length === 0 ? (
 							<Empty
 								query={query}
@@ -963,7 +969,7 @@ export function TasksScreen({
 				</Card>
 				<aside aria-label="Task summary" className="flex flex-col gap-5">
 					<QueueAlert count={loaded.queue} overdue={counts.byDue.overdue} />
-					{loaded.progress && <Week rows={loaded.progress.filter((t) => !visibleIds.has(t.id)).concat(shown)} />}
+					<Week loaded={loaded} rows={shown} />
 					{admin ? <Templates year={year} onImported={addTasks} /> : null}
 					{admin ? null : <MemberCallout />}
 					<Summary counts={counts} query={query} />
@@ -1156,6 +1162,8 @@ function SearchBox({ query, go }: { query: TaskQuery; go: (q: TaskQuery, replace
 		<div className="w-[280px] max-app-sm:w-full">
 			<SearchInput
 				ref={cancelOnDetach}
+				data-task-search=""
+				boxClassName="h-10"
 				aria-label="Search tasks by title"
 				placeholder="Search tasks"
 				value={box.text}
@@ -1211,53 +1219,12 @@ function Toolbar({
 		<div className="flex flex-wrap items-center gap-3 px-1.5 pb-1.5">
 			<SearchBox key={query.search === "" ? "empty" : "search"} query={query} go={go} />
 			<FilterChip
-				label="Status"
-				icon={FilterHorizontalIcon}
-				searchLabel="Search statuses"
-				anyText="Any"
-				options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
-				value={query.statuses}
-				onValueChange={(v) => go(withFilters(query, { statuses: STATUSES.filter((s) => v.includes(s)) }))}
-			/>
-			<FilterChip
-				label="Priority"
-				searchLabel="Search priorities"
-				options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))}
-				value={query.priorities}
-				onValueChange={(v) => go(withFilters(query, { priorities: PRIORITIES.filter((p) => v.includes(p)) }))}
-			/>
-			<FilterChip
 				label="Category"
 				searchLabel="Search categories"
 				options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))}
 				value={query.categories}
 				onValueChange={(v) => go(withFilters(query, { categories: CATEGORIES.filter((c) => v.includes(c)) }))}
 			/>
-			<FilterChip
-				label="Linked to"
-				searchLabel="Search links"
-				multiple={false}
-				options={RELATIONS.map((r) => ({ value: r, label: RELATION_LABEL[r] }))}
-				value={query.relation === "any" ? [] : [query.relation]}
-				onValueChange={(v) => go(withFilters(query, { relation: single(RELATIONS, v) ?? "any" }))}
-			/>
-			<span className="contents" onPointerOver={warmTeams} onFocusCapture={warmTeams}>
-				<FilterChip
-					label="Team"
-					searchLabel="Search teams"
-					multiple={false}
-					loading={teams === "loading"}
-					error={
-						teams === "lost" || teams === "failed"
-							? { message: teams === "failed" ? READ_FAILED : "The teams did not load.", onRetry: loadTeams }
-							: undefined
-					}
-					emptyText={admin ? "No active teams" : "No team is named on this page"}
-					options={teamOptions}
-					value={query.teamId ? [query.teamId] : []}
-					onValueChange={(v) => go(withFilters(query, { teamId: v.at(-1) ?? null }))}
-				/>
-			</span>
 			<FilterChip
 				label="Due"
 				searchLabel="Search due kinds"
@@ -1266,6 +1233,69 @@ function Toolbar({
 				value={query.due === "any" ? [] : [query.due]}
 				onValueChange={(v) => go(withFilters(query, { due: single(DUE_KINDS, v) ?? "any" }))}
 			/>
+			<Popover>
+				<PopoverTrigger asChild>
+					<IconButton
+						icon={FilterHorizontalIcon}
+						size="sm"
+						label="Status, Priority, Linked to, Team"
+						variant={
+							query.priorities.length ||
+							query.relation !== "any" ||
+							query.teamId ||
+							query.statuses.length !== OPEN_STATUSES.length
+								? "default"
+								: "ghost"
+						}
+					/>
+				</PopoverTrigger>
+				<PopoverContent
+					label="Status, Priority, Linked to, Team"
+					className="flex w-[280px] flex-col items-start gap-3 p-4"
+				>
+					<FilterChip
+						label="Status"
+						icon={FilterHorizontalIcon}
+						searchLabel="Search statuses"
+						anyText="Any"
+						options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+						value={query.statuses}
+						onValueChange={(v) => go(withFilters(query, { statuses: STATUSES.filter((s) => v.includes(s)) }))}
+					/>
+					<FilterChip
+						label="Priority"
+						searchLabel="Search priorities"
+						options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))}
+						value={query.priorities}
+						onValueChange={(v) => go(withFilters(query, { priorities: PRIORITIES.filter((p) => v.includes(p)) }))}
+					/>
+					<FilterChip
+						label="Linked to"
+						searchLabel="Search links"
+						multiple={false}
+						options={RELATIONS.map((r) => ({ value: r, label: RELATION_LABEL[r] }))}
+						value={query.relation === "any" ? [] : [query.relation]}
+						onValueChange={(v) => go(withFilters(query, { relation: single(RELATIONS, v) ?? "any" }))}
+					/>
+					<span className="contents" onPointerOver={warmTeams} onFocusCapture={warmTeams}>
+						<FilterChip
+							label="Team"
+							searchLabel="Search teams"
+							multiple={false}
+							loading={teams === "loading"}
+							error={
+								teams === "lost" || teams === "failed"
+									? { message: teams === "failed" ? READ_FAILED : "The teams did not load.", onRetry: loadTeams }
+									: undefined
+							}
+							emptyText={admin ? "No active teams" : "No team is named on this page"}
+							options={teamOptions}
+							value={query.teamId ? [query.teamId] : []}
+							onValueChange={(v) => go(withFilters(query, { teamId: v.at(-1) ?? null }))}
+						/>
+					</span>
+				</PopoverContent>
+			</Popover>
 			<span className="grow" />
 			<Menu>
 				<MenuTrigger asChild>
@@ -1428,7 +1458,7 @@ function Clamped({ children }: { children: string }) {
 	return <span className="line-clamp-2 wrap-anywhere">{children}</span>;
 }
 
-function QueueAlert({ count, overdue }: { count: number | null; overdue: number }) {
+function QueueAlert({ count, overdue }: { count: number; overdue: number }) {
 	return (
 		<InsightCard
 			tone="rose"
@@ -1440,7 +1470,7 @@ function QueueAlert({ count, overdue }: { count: number | null; overdue: number 
 			</InsightTop>
 			<div className="mt-4 flex items-end gap-4">
 				<span className="num text-[52px] leading-[.95]">{count}</span>
-				<span className="text-md">{count === null ? READ_FAILED : countWord(count, "open follow-up")}</span>
+				<span className="text-md">{countWord(count, "open follow-up")}</span>
 			</div>
 			<p className="mt-3 font-title text-[21px] leading-[1.18]">Overdue · {counted(overdue, "task")}</p>
 			<IntentLink href="/tasks/follow-ups" className={cn(buttonVariants({ variant: "primary", size: "sm" }), "mt-4")}>
@@ -1450,11 +1480,16 @@ function QueueAlert({ count, overdue }: { count: number | null; overdue: number 
 	);
 }
 
-function Week({ rows }: { rows: ProgressTask[] }) {
+function Week({ loaded, rows }: { loaded: TasksAnswer; rows: ProgressTask[] }) {
 	const zone = useChurchZone();
 	const now = useViewerNow();
 	if (now === null) return null;
-	const { done, total, groups } = weeklyProgress(rows, churchDay(new Date(now), zone));
+	const { done, total, groups } = weeklyProgress(
+		rows,
+		churchDay(new Date(now), zone),
+		loaded.progress,
+		loaded.page.items,
+	);
 	return (
 		<Card className="gap-[18px]">
 			<CardTitle size="sm">This week</CardTitle>

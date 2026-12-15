@@ -43,7 +43,7 @@ export const templates = createTemplateReader();
 export const reader = {
 	list: (tx: WriteTx, v: PlantSeat, q: TaskQuery) => taskReader.list(tx, v.authority, listRequest(q)).then(withError),
 	count: (tx: WriteTx, v: PlantSeat, q: TaskQuery) =>
-		taskReader.count(tx, v.authority, countRequest(q)).then(withError),
+		taskReader.pageCounts(tx, v.authority, countRequest(q)).then(withError),
 	get: (tx: WriteTx, v: PlantSeat, taskId: string) => taskReader.get(tx, v.authority, { taskId }).then(withError),
 	history: (tx: WriteTx, v: PlantSeat, taskId: string, page = 1) =>
 		taskReader.statusHistory(tx, v.authority, { taskId, page, limit: 50 }).then(withError),
@@ -142,30 +142,13 @@ export async function loadTasksPage(viewer: PlantSeat, query: TaskQuery, open: s
 		if (list.status !== "ok") return list;
 		const counts = await reader.count(tx, viewer, query);
 		if (counts.status !== "ok") return counts;
-		const mine = query.view === "my" ? counts : await reader.count(tx, viewer, { ...query, view: "my" });
-		if (mine.status !== "ok") return mine;
-		const queue = await followUpReader.listFollowUpOwners(tx, viewer.authority, {
-			...(viewer.role === "member" ? { owner: viewer.accountId } : {}),
-			limit: 1,
-		});
-		const progress = await taskReader.list(tx, viewer.authority, {
-			...countRequest(query),
-			statuses: [],
-			limit: 100,
-		});
 		const opened = open ? await loadTask(tx, viewer, open) : null;
 		return {
 			status: "ok",
 			value: {
 				query,
 				page: list.value,
-				counts: counts.value,
-				mine: mine.value.topLevelTotal,
-				queue: queue.status === "ok" ? queue.value.matched : null,
-				progress:
-					progress.status === "ok" && !progress.value.next
-						? progress.value.items.map(({ id, category, due, status }) => ({ id, category, due, status }))
-						: null,
+				...counts.value,
 				opened: opened?.status === "ok" ? opened.value : null,
 				missing: opened?.status === "refused",
 			},

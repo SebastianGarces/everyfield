@@ -2799,3 +2799,35 @@ test("BUG-b9474d5: Monday bursts drain at quarter-hour ticks even when earlier d
 	assert.equal(await deliverPhones(f.db, async () => "gone", "2099-06-08T15:00:00Z", Infinity), 1);
 	assert.equal(await phoneEnabled(f.db, owner.actor, subscription), false);
 });
+
+test("INV-tasks: weekly totals span pages and include completed work while the queue respects the seat", async () => {
+	const w = await f.workspace();
+	await f.admin.execute(sql`UPDATE plant SET timezone='America/Chicago' WHERE id=${w.id}`);
+	const a = await f.account(),
+		b = await f.account();
+	await f.seat(a, w, "owner");
+	await f.seat(b, w, "member");
+	const me = { actor: await f.actor(a.session) },
+		otherSeat = { actor: await f.actor(b.session) };
+	const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+	const due = { kind: "local_date", date };
+	for (let i = 0; i < 101; i++) await create(me, { due, assigneeIds: [b.id] });
+	const done = await create(me, { due, category: "training" });
+	ok(
+		await write(me, "complete", {
+			requestKey: randomUUID(),
+			expectedRevision: done.revision,
+			input: { taskId: done.id },
+		}),
+	);
+	await create(me, { category: "follow_up", relation: { kind: "person", id: await person("Kai", me) } });
+	const scope = { view: "all", statuses: ["not_started"] };
+	const all = ok(await read(me, "pageCounts", scope));
+	assert.deepEqual([all.counts.topLevelTotal, all.mine, all.queue], [102, 0, 1]);
+	assert.deepEqual(all.progress, [
+		{ category: "general", total: 101, done: 0 },
+		{ category: "training", total: 1, done: 1 },
+	]);
+	const own = ok(await read(otherSeat, "pageCounts", { ...scope, view: "my" }));
+	assert.deepEqual([own.mine, own.queue, own.progress], [101, 0, [{ category: "general", total: 101, done: 0 }]]);
+});
