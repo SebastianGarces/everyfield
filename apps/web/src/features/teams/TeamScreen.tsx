@@ -71,7 +71,7 @@ import {
 	type RoleForm,
 	type TeamForm,
 } from "./dialogs.tsx";
-import { trainingRate, progressFor, type ShownProgram } from "./training/model.ts";
+import { trainingRate, progressFor, type ShownProgram, type Remaining } from "./training/model.ts";
 import { TrainingTab, trainings } from "./training/TrainingTab.tsx";
 import {
 	asPersonId,
@@ -359,7 +359,8 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	};
 
 	const training = useRead(trainings, t.id).value;
-	const programs = training?.status === "ok" ? training.value.filter((p) => p.required) : [];
+	const programs = training?.status === "ok" ? training.value.programs.filter((p) => p.required) : [];
+	const remaining = training?.status === "ok" ? training.value.remaining : [];
 	const responsibilities = useRead(pages, t.id, 1).value;
 	const tasks = responsibilities?.status === "ok" ? responsibilities.value.items : undefined;
 	const leaderNote =
@@ -490,6 +491,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 						<div className="grid min-w-0 grid-cols-1 gap-5">
 							<RolesCard
 								programs={programs}
+								remaining={remaining}
 								roles={roles}
 								retired={retired}
 								can={can}
@@ -528,7 +530,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 										</thead>
 										<tbody>
 											{crew?.map((person) => {
-												const progress = progressFor(programs, person.personId);
+												const progress = progressFor(programs, person.personId, remaining);
 												return (
 													<tr className="border-t border-line" key={person.personId}>
 														<td className="flex items-center gap-3 py-3">
@@ -554,7 +556,13 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 							</Card>
 						</div>
 						<aside className="grid min-w-0 grid-cols-1 gap-5">
-							<Health roles={roles ?? []} programs={programs} meetings={data.meetings} now={data.now} />
+							<Health
+								roles={roles ?? []}
+								programs={programs}
+								remaining={remaining}
+								meetings={data.meetings}
+								now={data.now}
+							/>
 							<Card>
 								<CardTitle size="sm">Responsibilities</CardTitle>
 								{tasks?.map((task) => (
@@ -880,16 +888,18 @@ function AddRole({
 function Health({
 	roles,
 	programs,
+	remaining,
 	meetings,
 	now,
 }: {
 	roles: Role[];
 	programs: ShownProgram[];
+	remaining: Remaining;
 	meetings: TeamView["meetings"];
 	now: string;
 }) {
 	const filled = roles.filter((r) => r.occupantPersonId).length;
-	const rate = trainingRate(programs);
+	const rate = trainingRate(programs, remaining);
 	const recent = meetings?.items.filter(
 		(m) => m.status === "completed" && Date.parse(now) - Date.parse(m.startsAt) <= 28 * 86400000,
 	).length;
@@ -927,6 +937,7 @@ function Health({
 
 function RolesCard({
 	programs,
+	remaining,
 	roles,
 	retired,
 	can,
@@ -938,6 +949,7 @@ function RolesCard({
 	onLeave,
 }: {
 	programs: ShownProgram[];
+	remaining: Remaining;
 	roles: Role[] | null;
 	retired: number;
 	can: boolean;
@@ -983,7 +995,7 @@ function RolesCard({
 						<li key={r.id}>
 							<RoleSlot
 								index={index}
-								progress={r.occupantPersonId ? progressFor(programs, r.occupantPersonId) : null}
+								progress={r.occupantPersonId ? progressFor(programs, r.occupantPersonId, remaining) : null}
 								role={r}
 								can={can}
 								busy={busy}

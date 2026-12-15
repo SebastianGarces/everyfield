@@ -5,5 +5,6 @@ export { withTeamsWrite } from "./core.ts";
 export { teamsReader } from "./reads.ts";
 export { responsibilityReader, responsibilityWriter } from "./responsibilities/index.ts";
 export { reviewDigest, TEMPLATES } from "./templates.ts";
+export { readTeamTraining } from "./training/reads.ts";
 export { rosterDigest, trainingReader, trainingWriter } from "./training/index.ts";
 export { Refusal as TeamsRefusal } from "./core.ts";

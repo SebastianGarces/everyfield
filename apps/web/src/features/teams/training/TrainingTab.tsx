@@ -70,15 +70,18 @@ import {
 	toShown,
 	type Flow,
 	type ShownProgram,
+	type Remaining,
 } from "./model.ts";
 import { loadProblem, failedIcon } from "../../../components/read-failed.ts";
 import type { ReadFailure } from "../../../components/get-reads.ts";
 
-type ShownRead = Outcome<ShownProgram[]> | ReadFailure;
+type ShownRead = Outcome<{ programs: ShownProgram[]; remaining: Remaining }> | ReadFailure;
 
 const loadShown = (teamId: string): Promise<ShownRead> =>
 	loadTraining(teamId).then((result) =>
-		result.status === "ok" ? { status: "ok", value: toShown(result.value, teamId) } : result,
+		result.status === "ok"
+			? { status: "ok", value: { programs: toShown(result.value, teamId), remaining: result.value.remaining } }
+			: result,
 	);
 
 export const trainings = createRead(loadShown, { failed: (): ShownRead => lost });
@@ -101,12 +104,16 @@ export function TrainingTab({
 	const [reloading, startReload] = useTransition();
 	const [tick, setTick] = useState(0);
 	const loaded = training.value;
-	const programs = loaded?.status === "ok" ? loaded.value : null;
+	const programs = loaded?.status === "ok" ? loaded.value.programs : null;
 	const pending = training.status !== "ready" || reloading;
 	const busy = lane.wait !== null;
 
 	const setPrograms = (change: (rows: ShownProgram[]) => ShownProgram[]) =>
-		training.patch((current) => ({ status: "ok", value: change(current.status === "ok" ? current.value : []) }));
+		training.patch((current) =>
+			current.status === "ok"
+				? { status: "ok", value: { ...current.value, programs: change(current.value.programs) } }
+				: current,
+		);
 
 	function reload() {
 		if (busy || pending) return;

@@ -18,7 +18,9 @@ export type ShownProgram = Program & {
 	rosterKnown: boolean;
 };
 
+export type Remaining = (Pick<Program, "teamId" | "requiredPeople" | "compatibleCredits"> & { personId: string })[];
 export type TrainingLoad = {
+	remaining: Remaining;
 	programs: Program[];
 	assigned:
 		{ id: string; personIds: string[]; people: { personId: string; name: string; complete: boolean }[] }[] | null;
@@ -313,15 +315,25 @@ export const serviceForm = (person?: { id: string; name: string } | null): Servi
 export function progressFor(
 	programs: readonly Pick<ShownProgram, "required" | "assignedIds" | "completedIds" | "countsKnown">[],
 	personId: string,
+	remaining: Remaining = [],
 ) {
 	const assigned = programs.filter((p) => p.required && p.assignedIds.includes(personId));
-	if (!assigned.length || assigned.some((p) => !p.countsKnown || !p.completedIds)) return null;
-	return { done: assigned.filter((p) => p.completedIds?.includes(personId)).length, total: assigned.length };
+	if (assigned.some((p) => !p.countsKnown || !p.completedIds)) return null;
+	let done = assigned.filter((p) => p.completedIds?.includes(personId)).length;
+	let total = assigned.length;
+	for (const row of remaining) {
+		if (row.personId !== personId) continue;
+		done += row.compatibleCredits;
+		total += row.requiredPeople;
+	}
+	return total ? { done, total } : null;
 }
 
-export function trainingRate(programs: readonly ShownProgram[]) {
+export function trainingRate(programs: readonly ShownProgram[], remaining: Remaining = []) {
 	const team = programs.filter((p) => p.teamId !== null && !p.archived && p.required);
-	return team.every((p) => p.countsKnown) ? assignmentRate(team) : null;
+	return team.every((p) => p.countsKnown)
+		? assignmentRate([...team, ...remaining.filter((row) => row.teamId !== null)])
+		: null;
 }
 
 export function assignmentRate(totals: readonly Pick<Program, "requiredPeople" | "compatibleCredits">[]) {
