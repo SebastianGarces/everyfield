@@ -20,16 +20,29 @@ import { MeetingStatusBadge } from "../meetings/parts.tsx";
 import { PlanMeetingDialog } from "../meetings/PlanMeetingDialog.tsx";
 import type { TeamView } from "./server.ts";
 
-export function PlanTeamMeeting({ team }: { team: { id: string; name: string } }) {
+type Ministry = { id: string; name: string };
+
+function useMeetingPlan(team: Ministry, size?: "sm") {
 	const [planning, setPlanning] = useState(false);
 	const lane = useSaveIntent({ explain: problemText });
-	return (
-		<>
-			<Button variant="secondary" icon={CalendarAdd01Icon} onClick={() => setPlanning(true)}>
+	return {
+		button: (
+			<Button variant="secondary" size={size} icon={CalendarAdd01Icon} onClick={() => setPlanning(true)}>
 				Plan team meeting
 			</Button>
-			<SaveNotice {...lane.noticeProps} dialogOpen={planning} />
-			<PlanMeetingDialog open={planning} onOpenChange={setPlanning} lane={lane} ministry={team} />
+		),
+		notice: <SaveNotice {...lane.noticeProps} dialogOpen={planning} />,
+		dialog: <PlanMeetingDialog open={planning} onOpenChange={setPlanning} lane={lane} ministry={team} />,
+	};
+}
+
+export function PlanTeamMeeting({ team }: { team: Ministry }) {
+	const { button, notice, dialog } = useMeetingPlan(team);
+	return (
+		<>
+			{button}
+			{notice}
+			{dialog}
 		</>
 	);
 }
@@ -40,22 +53,17 @@ export function MeetingsCard({
 	now,
 	canPlan,
 }: {
-	team: { id: string; name: string };
+	team: Ministry;
 	meetings: TeamView["meetings"];
 	now: string;
 	canPlan: boolean;
 }) {
-	const [planning, setPlanning] = useState(false);
-	const lane = useSaveIntent({ explain: problemText });
+	const { button, notice, dialog } = useMeetingPlan(team, "sm");
 	const thisYear = Number(now.slice(0, 4));
 	const items = meetings?.items ?? [];
 	const upcoming = items.filter((m) => m.startsAt >= now).reverse();
 	const past = items.filter((m) => m.startsAt < now);
-	const plan = canPlan ? (
-		<Button variant="secondary" size="sm" icon={CalendarAdd01Icon} onClick={() => setPlanning(true)}>
-			Plan team meeting
-		</Button>
-	) : null;
+	const plan = canPlan ? button : null;
 	return (
 		<Card as="section" aria-labelledby="ministry-meetings">
 			<CardHeader className="flex-wrap items-start">
@@ -73,7 +81,7 @@ export function MeetingsCard({
 				</CardHeading>
 				{items.length ? plan : null}
 			</CardHeader>
-			{canPlan ? <SaveNotice {...lane.noticeProps} dialogOpen={planning} /> : null}
+			{canPlan ? notice : null}
 			{meetings === null ? (
 				<StatePanel tone="error" title="The meetings did not load" headingLevel="h3">
 					Nothing was changed. Reload the page in a moment.
@@ -90,7 +98,7 @@ export function MeetingsCard({
 					<Group title="Past" meetings={past} now={now} thisYear={thisYear} empty="None yet." />
 				</div>
 			)}
-			{canPlan ? <PlanMeetingDialog open={planning} onOpenChange={setPlanning} lane={lane} ministry={team} /> : null}
+			{canPlan ? dialog : null}
 		</Card>
 	);
 }
