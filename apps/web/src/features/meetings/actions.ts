@@ -19,7 +19,7 @@ import { tasksMount } from "../tasks/mount.ts";
 import type { MeetingsReply, rsvpTokenView } from "@everyfield/contracts/meetings";
 import { z } from "zod";
 import type { Finalization, Outcome } from "./model.ts";
-import { outcome, read, readAnalytics, readMeetingGuests, write } from "./server.ts";
+import { outcome, read, readAnalytics, readMeetingHistory, write } from "./server.ts";
 import { transient } from "../../server/platform/transient.ts";
 import type { WriteTx } from "@everyfield/domain/access";
 import { lost } from "@everyfield/contracts/common";
@@ -193,9 +193,9 @@ export async function settleAttendance(mode: unknown, requestKey: string, expect
 				}),
 		);
 		if (done.status !== "ok") return done;
-		const [report, { history }] = await Promise.all([
+		const [report, history] = await Promise.all([
 			readAnalytics(people, done.value.meetingId),
-			readMeetingGuests(people, done.value.meetingId),
+			readMeetingHistory(people, done.value.meetingId),
 		]);
 		return {
 			status: "ok" as const,

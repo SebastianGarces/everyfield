@@ -415,6 +415,10 @@ test("a Vision Meeting finalized six days ahead stays upcoming and counts as hel
 	assert.ok(overview.report);
 	assert.equal(ok(await meetingOverview(f.db, member.actor)).report, null);
 	const page = ok(await meetingsReader.pageGuests(f.db, member.actor, { meetingId: v }));
+	assert.deepEqual(ok(await meetingsReader.meetingHistory(f.db, member.actor, { meetingId: v })), {
+		visits: page.visits,
+		obligations: page.obligations,
+	});
 	assert.equal(page.visits[personId], 1);
 	assert.ok(page.obligations.some((o) => o.person?.id === personId && o.state === "open"));
 	assert.deepEqual(

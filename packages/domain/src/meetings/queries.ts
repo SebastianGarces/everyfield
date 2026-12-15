@@ -188,6 +188,18 @@ export const meetingsReader = {
 			});
 		});
 	},
+	async meetingHistory(db: Reader, authority: RequestActor, raw: unknown) {
+		return read(authority, async (v) => {
+			const i = parse(c.meetingRequest, raw);
+			const { row } = await one(
+				db,
+				v,
+				sql`SELECT ${guestHistoryColumns} FROM meeting m WHERE ${current(v.plantId, i.meetingId)}`,
+			);
+			if (!row) deny("unavailable");
+			return guestHistory(row);
+		});
+	},
 	async pageGuests(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (v) => {
 			const i = parse(c.meetingRequest, raw);

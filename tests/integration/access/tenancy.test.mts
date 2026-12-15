@@ -518,6 +518,11 @@ function cases(who: TenancyOwner) {
 	const unavailable = { refused: "unavailable" };
 	return new Map<string, TenancyCase[1]>([
 		tenancyCase(
+			"meetings:meetingsReader.meetingHistory",
+			() => gatedTransaction(f.db, (t) => meetingsReader.meetingHistory(t, who.actor, { meetingId: a.meeting })),
+			unavailable,
+		),
+		tenancyCase(
 			"meetings:meetingsReader.pageGuests",
 			() => gatedTransaction(f.db, (t) => meetingsReader.pageGuests(t, who.actor, { meetingId: a.meeting })),
 			unavailable,

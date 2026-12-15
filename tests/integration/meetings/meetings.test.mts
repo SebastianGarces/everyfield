@@ -1361,6 +1361,7 @@ test("AC:TARGET-MTG-001 INV-privacy: every read and write that takes a meeting a
 			"listKit",
 			"listGuests",
 			"pageGuests",
+			"meetingHistory",
 			"listCards",
 			"cardBreakdown",
 			"getOwnRsvp",

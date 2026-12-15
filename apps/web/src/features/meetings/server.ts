@@ -98,23 +98,27 @@ async function readAgendaTemplate(viewer: Viewer, meetingId: string) {
 	);
 }
 
-export async function readMeetingGuests(viewer: Viewer, meetingId: string) {
-	const page = value(await read(viewer, (db, a) => meetingsReader.pageGuests(db, a, { meetingId })));
+export async function readMeetingHistory(viewer: Viewer, meetingId: string) {
+	const history = value(await read(viewer, (db, a) => meetingsReader.meetingHistory(db, a, { meetingId })));
+	return displayHistory(history, meetingId);
+}
+
+function displayHistory(
+	history: { obligations: Parameters<typeof priorFollowUps>[0]; visits: Record<string, number> } | null,
+	meetingId: string,
+) {
 	return {
-		page,
-		history: {
-			follow: page ? priorFollowUps(page.obligations, meetingId) : null,
-			visits: page?.visits ?? null,
-		},
+		follow: history ? priorFollowUps(history.obligations, meetingId) : null,
+		visits: history?.visits ?? null,
 	};
 }
 
 export async function loadMeeting(viewer: Viewer, meetingId: string) {
 	const request = { meetingId };
 	const meetingRead = read(viewer, (db, a) => meetingsReader.get(db, a, request));
-	const [meeting, { page, history }, kit, own, analytics, evaluation, agendaTemplate] = await Promise.all([
+	const [meeting, guestRead, kit, own, analytics, evaluation, agendaTemplate] = await Promise.all([
 		meetingRead,
-		readMeetingGuests(viewer, meetingId),
+		read(viewer, (db, a) => meetingsReader.pageGuests(db, a, request)),
 		read(viewer, (db, a) => meetingsReader.listKit(db, a, request)),
 		read(viewer, (db, a) => meetingsReader.getOwnRsvp(db, a, request)),
 		canWrite(viewer) ? readAnalytics(viewer, meetingId) : null,
@@ -125,13 +129,14 @@ export async function loadMeeting(viewer: Viewer, meetingId: string) {
 		),
 		readAgendaTemplate(viewer, meetingId),
 	]);
+	const page = value(guestRead);
 	if (meeting.status === "lost") return { status: "failed" } as const;
 	if (meeting.status === "refused" || meeting.value.status === "unavailable") return { status: "missing" } as const;
 	return {
 		status: "found",
 		meeting: meeting.value.meeting,
 		agendaTemplate,
-		...history,
+		...displayHistory(page, meetingId),
 		guests: page?.guests.guests ?? null,
 		emailOpens: page?.guests.emailOpens ?? [],
 		photos: page?.guests.photos ?? [],
