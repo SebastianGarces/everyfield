@@ -14,6 +14,7 @@ import {
 	noticingIneligible,
 	problemText,
 	matches,
+	mineCountAfter,
 	ownerLabel,
 	assigneeNames,
 	assigneeSummary,
@@ -174,6 +175,25 @@ test("INV-optimistic: changes in flight show at once; the confirmed rows stand w
 		],
 	);
 	assert.deepEqual(shownSteps(steps, "p", NO_PENDING), steps);
+});
+
+test("INV-counts: Mine tracks single and bulk completion and reopening across scopes, including off-page tasks", () => {
+	const first = { id: "1", assignees: [{ accountId: "me" }], status: "not_started" };
+	const second = { ...first, id: "2" };
+	const other = { ...first, id: "3", assignees: [] };
+	const done = (row) => ({ ...row, status: "complete" });
+	for (const view of ["my", "all"]) {
+		const initial = view === "my" ? [first, second] : [first, second, other];
+		const single = [done(first), ...initial.slice(1)];
+		const bulk = initial.map(done);
+		const open = parse(`view=${view}`);
+		const any = parse(`view=${view}&status=any`);
+		assert.equal(mineCountAfter(open, "me", 3, initial, single), 2);
+		assert.equal(mineCountAfter(open, "me", 3, initial, bulk), 1);
+		assert.equal(mineCountAfter(open, "me", 3, initial, [first, ...bulk.slice(1)]), 2);
+		assert.equal(mineCountAfter(any, "me", 3, initial, bulk), 3);
+		assert.equal(mineCountAfter(any, "me", 3, bulk, initial), 3);
+	}
 });
 
 test("AC:TARGET-TSK-001 INV-membership: a saved task joins the list only when it matches the query", () => {

@@ -81,6 +81,7 @@ import {
 	dueText,
 	previewOverdue,
 	matches,
+	mineCountAfter,
 	NO_PENDING,
 	PENDING_PREFIX,
 	bulkActions,
@@ -286,10 +287,7 @@ export function TasksScreen({
 		const status = pending.status[row.id];
 		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
 	}, queue);
-	const mineCount =
-		query.view === "my"
-			? counts.topLevelTotal
-			: loaded.mine + items.filter(isMine).length - loaded.page.items.filter(isMine).length;
+	const mineCount = mineCountAfter(query, viewer.accountId, loaded.mine, loaded.page.items, shown);
 	const addTasks = (tasks: TaskItem[]) => {
 		const fresh = tasks.filter((t) => matches(query, t, viewer.accountId));
 		if (!fresh.length) return;

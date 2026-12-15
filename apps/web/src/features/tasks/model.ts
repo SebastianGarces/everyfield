@@ -594,6 +594,18 @@ export function matches(q: TaskQuery, t: TaskItem, you: string): boolean {
 	return true;
 }
 
+export function mineCountAfter(
+	query: TaskQuery,
+	you: string,
+	total: number,
+	initial: readonly TaskItem[],
+	shown: readonly TaskItem[],
+): number {
+	const mine: TaskQuery = { ...query, view: "my" };
+	const included = (row: TaskItem) => matches(mine, row, you);
+	return total + shown.filter(included).length - initial.filter(included).length;
+}
+
 export function checklistGroups(list: readonly ChecklistSummary[]) {
 	const phases = new Map<number, Map<Category, ChecklistSummary[]>>();
 	for (const k of list) {
