@@ -37,6 +37,8 @@ import {
 	UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
 import {
+	Breadcrumb,
+	type Crumb,
 	Button,
 	CalloutLabel,
 	CalloutText,
@@ -124,6 +126,36 @@ function PrivacyNote({ embedded = false }: { embedded?: boolean }) {
 	);
 }
 
+function OversightHeader({
+	title,
+	badge,
+	breadcrumb,
+	subtitle,
+	actions,
+}: {
+	title: string;
+	badge: ReactNode;
+	breadcrumb?: Crumb[];
+	subtitle: ReactNode;
+	actions?: ReactNode;
+}) {
+	return (
+		<header className="mb-[26px] flex items-end justify-between gap-6 max-app-md:flex-col max-app-md:items-start max-app-md:gap-4">
+			<div className="max-w-full min-w-0 flex-1 wrap-anywhere">
+				{breadcrumb ? <Breadcrumb items={breadcrumb} className="mb-2.5" /> : null}
+				<div className="flex flex-wrap items-center gap-3">
+					<h1 className="text-[52px] font-medium leading-[1.05] tracking-[-0.02em] text-text text-balance max-app-sm:text-[36px]">
+						{title}
+					</h1>
+					{badge}
+				</div>
+				<p className="mt-2 max-w-[760px] text-[15px] text-text-2 text-pretty">{subtitle}</p>
+			</div>
+			{actions}
+		</header>
+	);
+}
+
 export function DirectoryScreen({
 	directory,
 	kind,
@@ -143,14 +175,9 @@ export function DirectoryScreen({
 	];
 	return (
 		<div className="flex flex-col">
-			<PageHeader
-				size="xl"
-				title={
-					<span className="flex flex-wrap items-center gap-3">
-						{organizationName}
-						{kind === "sending_network" ? <StatusBadge status="measured">Network view</StatusBadge> : null}
-					</span>
-				}
+			<OversightHeader
+				title={organizationName}
+				badge={kind === "sending_network" ? <StatusBadge status="measured">Network view</StatusBadge> : null}
 				subtitle={
 					plants.length
 						? `${counted(plants.length, "church plant")} linked to you. You only see what each church plant chooses to share.`
@@ -225,19 +252,14 @@ export function PlantScreen({ view, settingsLink }: { view: PlantView; settingsL
 	const shared = sharedCount(sections);
 	return (
 		<div className="flex flex-col">
-			<PageHeader
-				size="xl"
+			<OversightHeader
 				breadcrumb={[
 					{ label: view.organizationName, href: "/network" },
 					{ label: "Church plants", href: "/network" },
 					{ label: plant.name },
 				]}
-				title={
-					<span className="flex flex-wrap items-center gap-3">
-						{plant.name}
-						<Tag>{phaseLabel(plant.phase)}</Tag>
-					</span>
-				}
+				title={plant.name}
+				badge={<Tag>{phaseLabel(plant.phase)}</Tag>}
 				subtitle={
 					<span className="flex items-start gap-2">
 						<Icon icon={MapsLocation01Icon} size={16} className="mt-1 flex-none" />
