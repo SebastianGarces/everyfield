@@ -699,7 +699,7 @@ function CommitmentForm(props: FormProps & { chosen: Extract<Chosen, { type: "co
 function History({ corrections, accountId, open }: { corrections: Correction[]; accountId: string; open?: boolean }) {
 	if (!corrections.length) return null;
 	return (
-		<details open={open} className="group rounded-md bg-surface px-4 py-3">
+		<details open={open} className="group rounded-card bg-surface px-4 py-3">
 			<summary className="text-sm font-semibold text-ink">Changes to this record ({corrections.length})</summary>
 			<ol className="mt-2 flex flex-col">
 				{corrections.map((c) => (

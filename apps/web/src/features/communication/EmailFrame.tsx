@@ -98,7 +98,7 @@ export function PreviewStage({
 					{toolbar}
 				</div>
 			</div>
-			<dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md bg-surface-raised px-4 py-3 text-sm shadow-[0_0_0_1px_var(--ef-line)]">
+			<dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-card bg-surface-raised px-4 py-3 text-sm shadow-[0_0_0_1px_var(--ef-line)]">
 				<dt className="text-text-3">From</dt>
 				<dd className="truncate text-ink">{chrome.from}</dd>
 				<dt className="text-text-3">To</dt>
@@ -106,7 +106,7 @@ export function PreviewStage({
 				<dt className="text-text-3">Subject</dt>
 				<dd className="truncate font-medium text-ink">{chrome.subject || "No subject yet"}</dd>
 			</dl>
-			<div className="min-h-[360px] rounded-md bg-surface-2 p-4" aria-live="polite">
+			<div className="min-h-[360px] rounded-card bg-surface-2 p-4" aria-live="polite">
 				{state && "html" in state ? (
 					<EmailFrame html={state.html} width={width} />
 				) : state ? (

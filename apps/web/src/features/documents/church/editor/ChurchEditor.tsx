@@ -277,7 +277,7 @@ export default function ChurchEditor({
 					</div>
 				</form>
 				{savedTemplate ? (
-					<div className="flex items-start gap-3 rounded-md bg-surface-raised px-4 py-3 shadow-[0_0_0_1px_var(--ef-line)]">
+					<div className="flex items-start gap-3 rounded-card bg-surface-raised px-4 py-3 shadow-[0_0_0_1px_var(--ef-line)]">
 						<p role="status" className="min-w-0 flex-1 text-md text-text-2 text-pretty">
 							{savedTemplate.updated ? (
 								<>
@@ -365,7 +365,7 @@ export default function ChurchEditor({
 									>
 										<button
 											type="button"
-											className="inline-flex items-center gap-1 rounded-sm bg-[var(--paper-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--paper-ink)]"
+											className="inline-flex items-center gap-1 rounded-pill bg-[var(--paper-muted)] px-2 py-0.5 text-xs font-semibold text-[var(--paper-ink)]"
 										>
 											<LockGlyph />
 											Locked
@@ -449,7 +449,7 @@ function TemplateNotice({ churchTemplate, onCompare }: { churchTemplate: string 
 			className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-card bg-surface-raised px-4 py-3 shadow-[0_0_0_1px_var(--ef-line)] app-sm:px-5"
 		>
 			<p className="flex min-w-0 flex-[1_1_18rem] flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-				<span className="inline-flex h-[26px] flex-none items-center rounded-md bg-blue-100 px-2.5 font-semibold text-blue-600">
+				<span className="inline-flex h-[26px] flex-none items-center rounded-pill bg-blue-100 px-2.5 font-semibold text-blue-600">
 					Template updated
 				</span>
 				<span className="min-w-0 flex-[1_1_14rem] text-pretty text-text-2">

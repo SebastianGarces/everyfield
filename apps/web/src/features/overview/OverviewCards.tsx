@@ -54,7 +54,7 @@ export async function CoreGroup({ live = false }: { live?: boolean }) {
 			</IntentLink>
 			{live ? (
 				<p className="mt-3 flex items-center gap-3 text-text-3">
-					<span className="inline-flex h-[30px] items-center bg-surface-raised px-[11px] font-semibold text-ink shadow-card">
+					<span className="inline-flex h-[30px] items-center rounded-pill bg-surface-raised px-[11px] font-semibold text-ink shadow-card">
 						{Math.max(0, benchmark - n)}
 					</span>{" "}
 					more to the {benchmark}-person benchmark
@@ -65,16 +65,19 @@ export async function CoreGroup({ live = false }: { live?: boolean }) {
 			</p>
 			<div
 				className={cn(
-					"relative",
+					"relative rounded-pill",
 					live ? "mt-6 h-3.5 border border-line bg-surface-raised p-px" : "mt-4 h-1.5 bg-surface-2",
 				)}
 			>
 				<div
-					className={cn("h-full", live ? "hatch [--hatch:var(--ef-green-500)]" : "bg-green-500")}
+					className={cn("h-full rounded-pill", live ? "hatch [--hatch:var(--ef-green-500)]" : "bg-green-500")}
 					style={{ width: `${(100 * n) / scale}%` }}
 				/>
 				{live ? (
-					<span className="absolute -top-2 h-7 w-0.5 bg-ink" style={{ left: `${(100 * benchmark) / scale}%` }} />
+					<span
+						className="absolute -top-2 h-7 w-0.5 rounded-card bg-ink"
+						style={{ left: `${(100 * benchmark) / scale}%` }}
+					/>
 				) : null}
 			</div>
 			{live ? (
@@ -94,7 +97,7 @@ export async function CoreGroup({ live = false }: { live?: boolean }) {
 								key={m.key}
 								href={m.href}
 								title={m.detail}
-								className="flex min-h-14 items-center justify-between border-t border-line text-md text-text-2 first:border-0 hover:bg-hover"
+								className="flex min-h-14 items-center justify-between border-t border-line text-md text-text-2 first:border-0 rounded-card hover:bg-hover"
 							>
 								{m.label}
 								<span className="num text-[20px] text-ink">{metrics.value[m.key]}</span>
@@ -130,7 +133,7 @@ export async function Playbook() {
 				{articles.map((article) => (
 					<li key={article.articleId} className="border-t border-line first:border-0">
 						<IntentLink
-							className="flex items-center justify-between py-4 text-[15px] hover:bg-hover"
+							className="flex items-center justify-between py-4 text-[15px] rounded-card hover:bg-hover"
 							href={articlePath(article.slug)}
 						>
 							<span>
@@ -171,7 +174,7 @@ export async function NeedsYou({ frame }: { frame: OverviewFrame }) {
 			<ul>
 				{links.map(({ href, title, count }) => (
 					<li key={href} className="border-t border-line first:border-0">
-						<IntentLink className="flex items-center gap-3 py-4 hover:bg-hover" href={href}>
+						<IntentLink className="flex items-center gap-3 py-4 rounded-card hover:bg-hover" href={href}>
 							<span className="flex-1">{title}</span>
 							{count}
 							<Icon icon={ArrowRight01Icon} size={16} />
@@ -187,8 +190,8 @@ export async function Reminder() {
 	const due = await checkInReminder();
 	if (!due) return null;
 	return (
-		<div className="flex items-center gap-3.5 text-md leading-[1.45] bg-violet-50 px-4 py-3.5 ring-1 ring-violet-100 ring-inset">
-			<span className="grid size-[38px] shrink-0 place-items-center bg-violet-100 text-violet-600">
+		<div className="flex items-center gap-3.5 text-md leading-[1.45] rounded-card bg-violet-50 px-4 py-3.5 ring-1 ring-violet-100 ring-inset">
+			<span className="grid size-[38px] shrink-0 place-items-center rounded-card bg-violet-100 text-violet-600">
 				<Icon icon={LockKeyIcon} size={20} />
 			</span>
 			<div className="flex-1">
@@ -239,9 +242,9 @@ export async function Stages({ today }: { today: string }) {
 							<StageChip stage={STAGE_KEY[s]}>{STAGE_LABEL[s]}</StageChip>
 							<span className="num text-lg">{counts[s]}</span>
 						</div>
-						<div className="relative mt-2 h-3 overflow-hidden bg-surface-raised shadow-[inset_0_0_0_1px_var(--ef-line)]">
+						<div className="relative mt-2 h-3 overflow-hidden rounded-pill bg-surface-raised shadow-[inset_0_0_0_1px_var(--ef-line)]">
 							<div
-								className={cn("absolute inset-y-0.5 left-0.5", fills[s])}
+								className={cn("absolute inset-y-0.5 left-0.5 rounded-pill", fills[s])}
 								style={{ width: `${(100 * counts[s]) / max}%` }}
 							/>
 						</div>
@@ -250,7 +253,7 @@ export async function Stages({ today }: { today: string }) {
 			</ul>
 			<IntentLink
 				href="/people?stage=interviewed"
-				className="mt-6 flex items-center justify-between gap-2 bg-surface-2 p-4 text-md hover:bg-hover"
+				className="mt-6 flex items-center justify-between gap-2 bg-surface-2 p-4 text-md rounded-card hover:bg-hover"
 			>
 				{STAGE_LABEL.interviewed} · {counted(counts.interviewed, "person", "people")}{" "}
 				<Icon icon={ArrowRight01Icon} size={16} />
@@ -287,7 +290,7 @@ export async function Momentum() {
 					<span
 						key={index}
 						style={{ height: `${(100 * value) / max}%` }}
-						className="flex-1 bg-[var(--spark)] last:bg-[var(--spark-hi)]"
+						className="flex-1 rounded-card bg-[var(--spark)] last:bg-[var(--spark-hi)]"
 					/>
 				))}
 			</div>

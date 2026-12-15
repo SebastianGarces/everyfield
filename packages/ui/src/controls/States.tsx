@@ -21,7 +21,7 @@ export function EmptyState({
 }) {
 	const Heading = headingLevel;
 	return (
-		<div className={cn("flex flex-col items-center gap-2.5 px-6 py-10 text-center", className)}>
+		<div className={cn("flex flex-col items-center gap-2.5 rounded-card px-6 py-10 text-center", className)}>
 			<div
 				aria-hidden="true"
 				className="relative mb-1.5 grid size-[72px] place-items-center rounded-card bg-surface-2 after:absolute after:-inset-2 after:rounded-card after:border-[1.5px] after:border-dashed after:border-line-2"
@@ -71,7 +71,10 @@ export function StatePanel({
 		<div
 			role={tone === "error" ? "alert" : undefined}
 			data-tone={tone}
-			className={cn("flex flex-col items-center gap-2.5 px-6 py-16 text-center max-app-sm:py-10", className)}
+			className={cn(
+				"flex flex-col items-center gap-2.5 rounded-card px-6 py-16 text-center max-app-sm:py-10",
+				className,
+			)}
 		>
 			{art ? (
 				<div aria-hidden="true" className={cn("mb-1.5 grid size-16 place-items-center rounded-card", ART[tone])}>

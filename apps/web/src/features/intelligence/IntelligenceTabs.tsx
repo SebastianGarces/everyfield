@@ -18,7 +18,7 @@ export function IntelligenceTabs({ current, count }: { current: View; count?: nu
 	return (
 		<nav
 			aria-label="Plant Intelligence views"
-			className="mb-5 flex w-max max-w-full gap-1 overflow-x-auto rounded-md bg-surface-2 p-1"
+			className="mb-5 flex w-max max-w-full gap-1 overflow-x-auto rounded-card bg-surface-2 p-1"
 		>
 			{VIEWS.map((v) => (
 				<Link

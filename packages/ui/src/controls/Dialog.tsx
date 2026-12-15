@@ -192,7 +192,7 @@ export function DialogBody({ className, ...props }: ComponentPropsWithRef<"div">
 const footerPadding = {
 	drawer: "px-7 pt-6 pb-[max(20px,env(safe-area-inset-bottom))]",
 	dialog: "px-7 pt-6 pb-[26px] max-app-sm:pb-5",
-	modal: "border-t border-line bg-surface py-3.5 pr-5 pl-8",
+	modal: "rounded-b-card border-t border-line bg-surface py-3.5 pr-5 pl-8",
 };
 
 export function DialogFooter({ className, ...props }: ComponentPropsWithRef<"div">) {

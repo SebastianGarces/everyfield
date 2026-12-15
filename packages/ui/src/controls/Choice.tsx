@@ -55,7 +55,7 @@ export function Checkbox({
 			onCheckedChange={unlessReset(onCheckedChange)}
 			className={cn(
 				"group/check grid size-5 flex-none place-items-center bg-surface-raised shadow-choice transition-[background-color,box-shadow] duration-150 disabled:opacity-45 data-[state=checked]:bg-ink data-[state=checked]:shadow-none data-[state=indeterminate]:bg-ink data-[state=indeterminate]:shadow-none",
-				shape === "round" ? "rounded-full" : "rounded-card",
+				shape === "round" ? "rounded-full" : "rounded-check",
 				!label && className,
 			)}
 			{...props}
@@ -67,7 +67,7 @@ export function Checkbox({
 				/>
 				<span
 					aria-hidden="true"
-					className="hidden h-0.5 w-[9px] bg-current group-data-[state=indeterminate]/check:block"
+					className="hidden h-0.5 w-[9px] rounded-card bg-current group-data-[state=indeterminate]/check:block"
 				/>
 			</CheckboxPrimitive.Indicator>
 		</CheckboxPrimitive.Root>

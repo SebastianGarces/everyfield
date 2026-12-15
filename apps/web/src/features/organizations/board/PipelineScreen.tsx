@@ -192,7 +192,7 @@ function Toolbar({ board }: { board: PipelineBoard }) {
 				</Link>
 			)}
 			{board.audience === "administrator" ? (
-				<nav aria-label="Pipeline lists" className="flex items-center gap-1 rounded-md bg-surface-2 p-1">
+				<nav aria-label="Pipeline lists" className="flex items-center gap-1 rounded-card bg-surface-2 p-1">
 					{(["board", "retired"] as const).map((view) => (
 						<Link
 							key={view}

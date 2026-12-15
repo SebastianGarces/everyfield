@@ -83,7 +83,7 @@ function ViewTabs({ kind, current }: { kind: OrganizationKind; current: Organiza
 		);
 	const { label, tabs } = VIEWS[kind];
 	return (
-		<nav aria-label={label} className="mb-5 flex w-max max-w-full gap-1 rounded-md bg-surface-2 p-1">
+		<nav aria-label={label} className="mb-5 flex w-max max-w-full gap-1 rounded-card bg-surface-2 p-1">
 			{tabs.map((t) => (
 				<Link
 					key={t.view}

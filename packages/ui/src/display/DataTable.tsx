@@ -105,6 +105,9 @@ export function DataTable<Row>({
 	fitBelow?: "app-sm";
 	className?: string;
 }) {
+	const compactColumns = columns.filter((column) => !column.hideBelow);
+	const first = selection ? undefined : compactColumns[0];
+	const last = compactColumns.at(-1);
 	const widthProps: { className: string; style: CSSProperties } = fitBelow
 		? {
 				className: "app-sm:min-w-(--table-min-width)",
@@ -125,7 +128,7 @@ export function DataTable<Row>({
 					aria-label={caption}
 					tabIndex={0}
 					data-focus-inset=""
-					className={cn("relative -mx-1 overflow-x-auto rounded-md px-1", className)}
+					className={cn("relative -mx-1 overflow-x-auto rounded-card px-1", className)}
 				>
 					<table
 						className={cn("w-full border-separate border-spacing-0", widthProps.className)}
@@ -144,7 +147,13 @@ export function DataTable<Row>({
 										key={c.key}
 										scope="col"
 										style={{ width: c.width }}
-										className={cn(TH, c.align === "right" && "text-right", c.hideBelow && HIDE_BELOW[c.hideBelow])}
+										className={cn(
+											TH,
+											c === first && "max-app-sm:rounded-tl-card",
+											c === last && "max-app-sm:rounded-tr-card",
+											c.align === "right" && "text-right",
+											c.hideBelow && HIDE_BELOW[c.hideBelow],
+										)}
 									>
 										{c.srOnlyHeader ? <span className="sr-only">{c.header}</span> : c.header}
 									</th>
@@ -181,6 +190,8 @@ export function DataTable<Row>({
 												key={c.key}
 												className={cn(
 													TD,
+													c === first && "max-app-sm:rounded-l-card",
+													c === last && "max-app-sm:rounded-r-card",
 													c.align === "right" && "text-right",
 													c.numeric && "text-lg tabular-nums",
 													c.hideBelow && HIDE_BELOW[c.hideBelow],
@@ -202,7 +213,7 @@ export function DataTable<Row>({
 
 const HIDE_BELOW = { "app-sm": "max-app-sm:hidden" } as const;
 const TH = "border-b border-line px-3.5 pb-3 text-left text-sm font-normal whitespace-nowrap text-text-3";
-const TD = "border-b border-line p-3.5 align-middle group-last/row:border-b-0 first:rounded-l-md last:rounded-r-md";
+const TD = "border-b border-line p-3.5 align-middle group-last/row:border-b-0";
 
 function SelectAll<Row>({
 	rows,

@@ -220,7 +220,7 @@ export function ChurchDocumentScreen({
 			{doc.archived ? (
 				<p
 					role="status"
-					className="mb-4 rounded-md bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
+					className="mb-4 rounded-card bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
 				>
 					Archived by {doc.archived.by ?? "a former member"} on <LocalTime iso={doc.archived.at} />. It is read-only;
 					its revisions and saved exports stay available.

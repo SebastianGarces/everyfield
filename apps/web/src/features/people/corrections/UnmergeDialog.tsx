@@ -216,7 +216,7 @@ export function UnmergeDialog({
 								</div>
 							) : null}
 							{blocked ? (
-								<div className="rounded-md bg-surface px-4 py-3.5">
+								<div className="rounded-card bg-surface px-4 py-3.5">
 									<CalloutLabel tone="magenta" icon={Alert02Icon}>
 										Cannot unmerge
 									</CalloutLabel>
@@ -228,7 +228,7 @@ export function UnmergeDialog({
 									<p className="mt-2 text-sm">{unmergeAdvice(p.conflicts, names)}</p>
 								</div>
 							) : added ? (
-								<p className="rounded-md bg-surface px-4 py-3.5 text-sm text-pretty text-ink-2">{added}</p>
+								<p className="rounded-card bg-surface px-4 py-3.5 text-sm text-pretty text-ink-2">{added}</p>
 							) : (
 								<CalloutLabel tone="green" icon={Tick02Icon}>
 									Nothing added since the merge

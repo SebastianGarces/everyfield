@@ -125,7 +125,7 @@ function SamplePage({ role, nav, lastAction }: { role: PreviewRole; nav: ShellNa
 
 function RoleSwitch({ current }: { current: PreviewRole }) {
 	return (
-		<HoverGroup current={current} className="flex flex-wrap gap-1 self-start rounded-md bg-surface-2 p-1">
+		<HoverGroup current={current} className="flex flex-wrap gap-1 self-start rounded-card bg-surface-2 p-1">
 			{PREVIEW_ROLES.map((r) => (
 				<RoleLink key={r} role={r} current={r === current} />
 			))}

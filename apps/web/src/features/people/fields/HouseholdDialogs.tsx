@@ -285,7 +285,7 @@ export function JoinHouseholdDialog({
 							maxLength={255}
 							onChange={(e) => actions.type(e.target.value)}
 						/>
-						<div className="max-h-[260px] min-h-[120px] overflow-y-auto rounded-md shadow-[0_0_0_1px_var(--ef-line)]">
+						<div className="max-h-[260px] min-h-[120px] overflow-y-auto rounded-card shadow-[0_0_0_1px_var(--ef-line)]">
 							{read.value === undefined ? (
 								<div className="flex items-center gap-2.5 px-4 py-4 text-sm text-text-3" role="status">
 									<Spinner size={14} />
@@ -407,7 +407,7 @@ export function CopyAddressDialog({
 				<p className="text-sm text-text-2">{h.household.name} has no address yet. Add one with Edit household first.</p>
 			) : (
 				<>
-					<div className="rounded-md bg-surface-2 px-4 py-3">
+					<div className="rounded-card bg-surface-2 px-4 py-3">
 						<p className="text-xs text-text-3">Household address</p>
 						<p className="mt-0.5 font-medium text-ink [overflow-wrap:anywhere]">{target}</p>
 					</div>

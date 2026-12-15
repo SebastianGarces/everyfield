@@ -450,7 +450,7 @@ function DeleteNoteDialog({
 				<DialogBody className="flex flex-col gap-4">
 					<p>The words are removed. The activity keeps a marker that you deleted a note and when.</p>
 					{note ? (
-						<blockquote className="line-clamp-3 rounded-md bg-surface px-4 py-3 text-ink-2">{note.body}</blockquote>
+						<blockquote className="line-clamp-3 rounded-card bg-surface px-4 py-3 text-ink-2">{note.body}</blockquote>
 					) : null}
 					<Field label="Reason" error={touched && !reason.trim() ? "Give a reason." : null}>
 						<Textarea
