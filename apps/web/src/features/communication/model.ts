@@ -362,6 +362,7 @@ export const hubLabel: Record<HubState, string> = {
 };
 
 export type HistoryItem = {
+	counts?: Pick<DeliveryTotals, "opened" | "delivered" | "bounced">;
 	id: string;
 	subject: string | null;
 	state: HubState;
@@ -378,6 +379,7 @@ export type HistoryItem = {
 };
 
 export type HistoryPage = {
+	summary?: import("./summary.ts").Summary;
 	items: HistoryItem[];
 	nextCursor: string | null;
 	visibleCount: number;

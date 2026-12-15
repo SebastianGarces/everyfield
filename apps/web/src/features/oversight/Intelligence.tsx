@@ -22,6 +22,9 @@ import {
 	InsightTop,
 	PageHeader,
 	Dialog,
+	DialogTrigger,
+	DialogClose,
+	DialogFooter,
 	DialogBody,
 	DialogContent,
 	DialogHeader,
@@ -40,6 +43,9 @@ import { totals, type Report } from "./report.ts";
 import { ViewTabs } from "./ViewTabs.tsx";
 import { Results } from "./Results.tsx";
 import {
+	plantsByLens,
+	phaseLabel,
+	type IntelligenceWords,
 	SECTIONS,
 	concernLenses,
 	HEALTH,
@@ -161,6 +167,7 @@ export function IntelligenceBody({ initial, kind }: { initial: Report; kind: Org
 								<Group
 									key={g.key}
 									report={view}
+									sharingNote={words.sharingNote}
 									group={g.key === "portfolio" ? { ...g, label: words.levels.portfolio } : g}
 									rate={rate}
 								/>
@@ -190,7 +197,79 @@ export function IntelligenceBody({ initial, kind }: { initial: Report; kind: Org
 
 type Rate = (pattern: IntelligencePattern, rating: "useful" | "not_useful") => void;
 
-function Group({ group, rate, report }: { report: Report; group: IntelligenceGroup; rate: Rate }) {
+function ConcernLists({ rows, sharingNote }: Pick<IntelligenceGroup, "rows"> & Pick<IntelligenceWords, "sharingNote">) {
+	const groups = plantsByLens(rows);
+	if (!groups.size) return null;
+	return (
+		<div className="mb-3 flex flex-wrap gap-2">
+			{[...groups].map(([lens, plants]) => (
+				<Dialog key={lens}>
+					<DialogTrigger asChild>
+						<Button variant="secondary" size="sm">
+							{lens}
+						</Button>
+					</DialogTrigger>
+					<DialogContent size="sm">
+						<DialogHeader
+							title={
+								<span className="flex flex-wrap items-center gap-3">
+									{lens}
+									<StatusBadge status="risk" size="sm" className="font-body tracking-normal">
+										Concern
+									</StatusBadge>
+								</span>
+							}
+							description={`${plants.length} of ${counted(rows.length, "plant")}`}
+						/>
+						<DialogBody className="max-h-[max(10rem,calc(100dvh-328px))] max-app-sm:max-h-none pt-0.5">
+							<h3 className="mb-1.5 flex items-center gap-2 font-body section-label text-text-3">
+								<StatusBadge status="risk" size="sm" className="font-body tracking-normal">
+									Concern
+								</StatusBadge>
+								{counted(plants.length, "plant")}
+							</h3>
+							<ul>
+								{plants.map((plant) => (
+									<li key={plant.plantId}>
+										<Link
+											href={`/network/plants/${plant.plantId}`}
+											data-focus-inset=""
+											className="flex items-center gap-3 rounded-card px-3 py-2.5 hover:bg-surface-2"
+										>
+											<span className="min-w-0 flex-1">
+												<span className="block font-semibold text-ink">{plant.name}</span>
+												<span className="mt-0.5 block text-sm text-text-2">{phaseLabel(plant.phase)}</span>
+											</span>
+											<Icon icon={ArrowRight01Icon} size={18} className="flex-none text-text-3" />
+										</Link>
+									</li>
+								))}
+							</ul>
+						</DialogBody>
+						<DialogFooter>
+							<span className="mr-auto text-sm text-text-3 max-app-sm:min-w-full">{sharingNote}</span>
+							<DialogClose asChild>
+								<Button variant="secondary">Close</Button>
+							</DialogClose>
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
+			))}
+		</div>
+	);
+}
+
+function Group({
+	group,
+	rate,
+	report,
+	sharingNote,
+}: {
+	sharingNote: string;
+	report: Report;
+	group: IntelligenceGroup;
+	rate: Rate;
+}) {
 	const data = totals(group, report);
 	const shared = data.shared.length;
 	const id = `group-${group.key.replace(/\W/g, "-")}`;
@@ -250,6 +329,7 @@ function Group({ group, rate, report }: { report: Report; group: IntelligenceGro
 				</Card>
 			)}
 			<Card>
+				<ConcernLists rows={group.rows} sharingNote={sharingNote} />
 				<ul aria-label={`Church plants in ${group.label}`}>
 					{group.rows.map((r) => (
 						<li

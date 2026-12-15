@@ -12,14 +12,21 @@ function lenses({ shared }: ReturnType<typeof totals>) {
 		assessment.status === "released" ? [{ plantId, name, assessment }] : [],
 	);
 	return [
-		...(["concerns", "strengths"] as const).map((key) => ({
-			label: key === "concerns" ? "Concerns" : "Strengths",
-			rows: released.map((r) => ({
-				plantId: r.plantId,
-				name: r.name,
-				value: key === "concerns" ? (concernLenses(r.assessment) ?? "0") : String(r.assessment.strengths.length),
+		{
+			label: "Concerns",
+			rows: released.flatMap(({ plantId, name, assessment }) => {
+				const value = concernLenses(assessment);
+				return value ? [{ plantId, name, value }] : [];
+			}),
+		},
+		{
+			label: "Strengths",
+			rows: released.map(({ plantId, name, assessment }) => ({
+				plantId,
+				name,
+				value: String(assessment.strengths.length),
 			})),
-		})),
+		},
 		...RULE_IDS.map((id) => ({
 			label: { "NIR-03": "Launch", "NIR-04": "Follow-ups", "NIR-05": "Growth", "NIR-06": "Training" }[id],
 			rows: shared

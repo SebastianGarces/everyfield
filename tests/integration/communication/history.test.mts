@@ -1,3 +1,5 @@
+import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
+import { communicationWriter } from "../../../packages/domain/src/communication/index.ts";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -710,4 +712,69 @@ test("AC:RECOVERY-DELETE-001 a pending-deletion witness on the plant hides commu
 		await f.admin.execute(sql`DELETE FROM lifecycle_witness WHERE id=${witness}`);
 	}
 	ok(await read(owner, "listMeetingTracking", { meetingId: meet }));
+});
+
+test("INV-history: metrics span all sends in fixed statements and return bars only for visible sends", async () => {
+	const isolate = await f.workspace("plant", MAILING);
+	const account = await f.account();
+	await f.seat(account, isolate, "owner");
+	const actor = await f.actor(account.session);
+	const options = { plant: isolate.id };
+	const id = await person("Pat", { ...options, email: "pat@example.test" });
+	await person("Missing", options);
+	const asOf = "2026-12-15T00:00:00.000Z";
+	async function send(days: number, opened = false, state = "reviewed") {
+		const communicationId = await message({ ...options, state });
+		const row = await mail(communicationId, id, "pat@example.test", { ...options, delivered: true, opened });
+		await f.admin.execute(
+			sql`UPDATE mail SET sent_at=${asOf}::timestamptz - make_interval(days=>${days}::int) WHERE id=${row.id}`,
+		);
+		return communicationId;
+	}
+	const latest = await send(0, true);
+	const metrics = async (anchor = asOf) =>
+		gatedTransaction(f.db, async (tx) => {
+			let statements = 0;
+			const counted = new Proxy(tx, {
+				get(target, key) {
+					if (key === "execute")
+						return (q: SQL) => {
+							statements++;
+							return target.execute(q);
+						};
+					return Reflect.get(target, key);
+				},
+			});
+			const result = ok(await communicationWriter.readHistoryMetrics(counted, actor, anchor, [latest]));
+			assert.equal(statements, 1);
+			return result;
+		});
+	assert.equal((await metrics()).messages, 1);
+	await send(60, true);
+	await send(31);
+	await send(61, true);
+	const draft = await send(1, true, "draft");
+	for (let i = 0; i < 100; i++) await send(30);
+	const initial = await metrics();
+	assert.deepEqual(initial, {
+		messages: 101,
+		sent: 101,
+		delivered: 101,
+		reachable: 101,
+		opened: 1,
+		bounced: 0,
+		previousOpened: 1,
+		previousDelivered: 2,
+		audience: 1,
+		missing: 1,
+		latest: { id: latest, subject: "Hello", sentAt: asOf },
+		rows: { [latest]: { opened: 1, delivered: 1, bounced: 0 } },
+	});
+
+	const afterBoundary = await metrics("2026-12-15T00:00:00.001Z");
+	assert.equal(afterBoundary.messages, 1);
+	assert.equal(afterBoundary.previousDelivered, 101);
+	const rows = await gatedTransaction(f.db, (tx) => communicationWriter.readHistoryRows(tx, actor, [latest, draft]));
+	assert.deepEqual(ok(rows), initial.rows);
+	assert.deepEqual(await metrics(asOf), initial);
 });
