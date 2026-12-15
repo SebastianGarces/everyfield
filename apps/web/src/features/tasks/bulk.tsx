@@ -55,7 +55,7 @@ export function BulkBar({
 		<div
 			role="toolbar"
 			aria-label="Selected tasks"
-			className="mt-[21px] flex flex-wrap items-center gap-3 rounded-card bg-ink py-2 pr-2 pl-[18px] text-on-ink shadow-pop"
+			className="mt-[20.125px] flex flex-wrap items-center gap-3 bg-ink py-2 pr-2 pl-[18px] text-on-ink shadow-pop"
 		>
 			<label className="-m-3 grid size-11 flex-none place-items-center">
 				<Checkbox
