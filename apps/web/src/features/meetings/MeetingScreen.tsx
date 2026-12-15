@@ -615,7 +615,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 			/>
 
 			<SaveNotice {...meetingLane.noticeProps} dialogOpen={meetingLane.editing !== null || dialog === "edit"} />
-			<div className="flex flex-col gap-5 max-app-sm:gap-3 [--ef-panel-rim:0_0_transparent]">
+			<div className="flex flex-col gap-5 max-app-sm:gap-3">
 				{m.status === "cancelled" ? (
 					<Card as="section" aria-label="Cancelled">
 						<p className="font-semibold text-ink">This meeting is cancelled. Reopen it from the Status menu.</p>

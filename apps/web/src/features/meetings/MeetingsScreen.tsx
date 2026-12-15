@@ -113,7 +113,7 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 					</EmptyState>
 				</Card>
 			) : (
-				<div className="flex flex-col gap-5 max-app-sm:gap-3 [--ef-panel-rim:0_0_transparent]">
+				<div className="flex flex-col gap-5 max-app-sm:gap-3">
 					<div className="grid gap-5 max-app-sm:gap-3 app-lg:grid-cols-[2fr_1fr]">
 						<Metrics metrics={view.metrics} />
 						{next ? <NextMeeting meeting={next} responses={view.responses} now={now} thisYear={thisYear} /> : null}
