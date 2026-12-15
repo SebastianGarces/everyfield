@@ -377,11 +377,10 @@ function Countdown({
 			case "ahead":
 				return {
 					metric: String(c.days),
-					unit: date
-						? countWord(c.days, "day to go", "days to go") +
-							", " +
-							counted(Math.floor((weekdayOf(plan.today) + c.days - 1) / 7), "Sunday")
-						: null,
+					unit:
+						countWord(c.days, "day to go", "days to go") +
+						", " +
+						counted(Math.floor((weekdayOf(plan.today) + c.days - 1) / 7), "Sunday"),
 					title: c.window ? "Inside the four-week launch window" : "Before the launch window",
 					text: c.window
 						? "These are the weeks the Playbook's final readiness milestones are for."
@@ -448,12 +447,7 @@ function Readiness({ plan }: { plan: Plan }) {
 				<>
 					<div className="mb-4 flex flex-wrap items-center gap-6">
 						<Stat label="Milestones" done={milestonesDone(plan)} total={plan.milestones.length} />
-						<Stat
-							label="Prep tasks done"
-							done={tasks.filter((t) => t.status === "complete").length}
-							total={tasks.length}
-							blue
-						/>
+						<Stat label="Prep tasks done" {...progressOf({ tasks })} blue />
 						<ul className="flex min-w-[165px] flex-1 flex-col gap-3 border-l border-line pl-5 max-app-sm:border-l-0 max-app-sm:pl-0">
 							{AREAS.map((a) => {
 								const milestones = plan.milestones.filter((m) => m.area === a);
