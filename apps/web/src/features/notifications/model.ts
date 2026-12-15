@@ -188,3 +188,12 @@ export function markProblem(outcome: Exclude<Outcome<unknown>, { status: "ok" }>
 }
 
 export const newRequestKey = () => `notifications-${crypto.randomUUID()}`;
+
+export function unreadByArea(items: readonly FeedItem[]) {
+	const counts = new Map<string, number>();
+	for (const item of items) {
+		const { area } = areaOf(item.category);
+		counts.set(area, (counts.get(area) ?? 0) + (item.read ? 0 : 1));
+	}
+	return counts;
+}
