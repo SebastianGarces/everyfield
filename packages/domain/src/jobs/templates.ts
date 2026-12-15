@@ -111,7 +111,7 @@ export function emailHtml(m: EmailLayout): string {
 			: `<span style="font-family:${DISPLAY};font-size:22px;line-height:1.2;">Everyfield</span>`;
 	const action = m.action ? escapeHtml(m.action.url) : null;
 	const label = m.action ? escapeHtml(m.action.label) : "";
-	const links = m.links?.length ? `<br>${m.links.slice().reverse().map(emailLinkHtml).join(" · ")}` : "";
+	const links = m.links?.length ? `<br>${m.links.map(emailLinkHtml).reverse().join(" · ")}` : "";
 	return (
 		`<!DOCTYPE html><html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
 		`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">` +
@@ -168,9 +168,9 @@ const email = (m: EmailLayout) => ({ subject: m.title, text: emailText(m), html:
 
 const EVERYFIELD_IS = "Everyfield is where a church planting team keeps its people, meetings and plans in one place.";
 const ROLE_DOES = {
-	member:
+	Member:
 		"As a Member, you can see the launch plan and upcoming meetings, RSVP to meetings and work on the tasks assigned to you.",
-	admin:
+	Admin:
 		"As an Admin, you help run the church in Everyfield: you can change its records, send its emails and invite others to its team.",
 } as const;
 
@@ -184,12 +184,12 @@ export function invitationTemplate(m: {
 	expiresAt: Date;
 	zone: string;
 }) {
-	const seat = m.purpose === "seat_invitation";
+	const seatRole = m.purpose === "seat_invitation" ? (m.role === "admin" ? "Admin" : "Member") : undefined;
 	return email({
-		seatRole: seat ? (m.role === "admin" ? "Admin" : "Member") : undefined,
-		title: seat ? `${m.inviter} invited you to ${m.workspace}` : "Your Everyfield invitation",
-		paragraphs: seat
-			? [EVERYFIELD_IS, ROLE_DOES[m.role === "admin" ? "admin" : "member"]]
+		seatRole,
+		title: seatRole ? `${m.inviter} invited you to ${m.workspace}` : "Your Everyfield invitation",
+		paragraphs: seatRole
+			? [EVERYFIELD_IS, ROLE_DOES[seatRole]]
 			: [
 					`${m.inviter} invited you to link your account to ${m.workspace}. You can accept or decline. This link does not add a seat in ${m.workspace}'s account.`,
 				],
