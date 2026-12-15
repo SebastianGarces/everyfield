@@ -287,22 +287,22 @@ function Metrics({ metrics: m }: { metrics: MeetingsView["metrics"] }) {
 				{[
 					[
 						"Vision Meetings",
-						m.held ?? m.stats?.held ?? "—",
+						m.held ?? m.stats?.held ?? "–",
 						m.spacing != null ? `every ${counted(m.spacing, "day")} on average` : null,
 					],
 					[
 						"Avg attendance",
-						average?.status === "known" ? scoreText(average.value) : "—",
+						average?.status === "known" ? scoreText(average.value) : "–",
 						m.change != null ? (
 							<span key="attendance">
 								<Delta change={m.change} /> last 4
 							</span>
 						) : null,
 					],
-					["First-timers", m.first ?? "—", "in the last 28 days"],
+					["First-timers", m.first ?? "–", "in the last 28 days"],
 					[
 						"Followed up in 48 h",
-						m.follow ? `${m.follow.percent}%` : "—",
+						m.follow ? `${m.follow.percent}%` : "–",
 						m.follow ? (
 							<span key="rate" title={m.compared}>
 								<Delta change={m.follow.change} />

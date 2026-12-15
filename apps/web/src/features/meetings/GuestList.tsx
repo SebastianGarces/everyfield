@@ -163,7 +163,9 @@ export function GuestList({
 	const marker = attendance?.viewerCanMarkAttendance === true;
 	const final = attendance?.finalized != null;
 	const classOf = new Map((attendance?.items ?? []).map((a) => [a.person.personId, a.classification]));
-	const first = shown.filter((g) => g.presence === "attended" && classOf.get(g.person.personId) === "first_time");
+	const first = shown.filter(
+		(g) => !isPending(g) && g.presence === "attended" && classOf.get(g.person.personId) === "first_time",
+	);
 	const rows =
 		filter === "all" ? shown : filter === "first_time" ? first : shown.filter((g) => rsvpBucket(g) === filter);
 	const open = answeringStatuses.includes(meeting.status);
@@ -390,7 +392,7 @@ export function GuestList({
 		{
 			key: "visits",
 			header: "Visits",
-			cell: (g) => (isPending(g) ? "—" : (visits?.[g.person.personId] ?? "—")),
+			cell: (g) => (isPending(g) ? "–" : (visits?.[g.person.personId] ?? "–")),
 		},
 		{
 			key: "rsvp",

@@ -694,7 +694,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 									<InsightPill icon={Clock01Icon}>{follow?.prior?.label ?? "Prior meeting"}</InsightPill>
 									{follow?.due ? <time dateTime={follow.due}>{follow.due}</time> : null}
 								</InsightTop>
-								<InsightMetric size="sm" value={follow?.prior ? `${follow.open}/${follow.total}` : "—"} />
+								<InsightMetric size="sm" value={follow?.prior ? `${follow.open}/${follow.total}` : "–"} />
 								<InsightTitle size="sm">48-hour follow-up</InsightTitle>
 								<p className="mt-3">{follow?.names.join(", ")}</p>
 							</InsightCard>
@@ -1114,7 +1114,7 @@ function RsvpSummary({
 				))}
 			</dl>
 			<div className="mt-4 bg-surface-raised px-5 py-4 shadow-card">
-				<p className="font-medium text-ink">{first ?? "—"} first-timers</p>
+				<p className="font-medium text-ink">{first ?? "–"} first-timers</p>
 				<p className="text-sm text-text-3">{pending ? `${pending} pending · ` : ""}48-hour follow-up</p>
 			</div>
 		</Card>

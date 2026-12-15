@@ -18,7 +18,6 @@ export function attendanceChange(points: readonly { attended: number }[]) {
 	return a.attended + b.attended ? Math.round(100 * ((c.attended + d.attended) / (a.attended + b.attended) - 1)) : null;
 }
 
-// readObligations returns newest origins first, including completed work.
 export function priorFollowUps(
 	items: readonly {
 		meeting: { id: string; label: string };

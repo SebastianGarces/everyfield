@@ -56,7 +56,10 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 	const setData = (change: (d: CheckInData) => CheckInData) =>
 		setLocal((last) => ({ from: loaded, value: change(last?.from === loaded ? last.value : loaded) }));
 	const [arrived, setArrived] = useState<string | null>(null);
-	const [search, setSearch] = useState("");
+	const [{ search, segment }, setRoster] = useState<{ search: string; segment: "here" | "expected" }>({
+		search: "",
+		segment: "expected",
+	});
 	const door = useSaveIntent<DoorForm>({ explain: problemText });
 	const [draft, setDraft] = useState<PendingGuest | null>(null);
 	const m = data.meeting;
@@ -90,7 +93,6 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 	};
 	const here = guests.filter((g) => listed(g) === "attended");
 	const q = search.trim().toLowerCase();
-	const [segment, setSegment] = useState<"expected" | "here">("expected");
 	const rows = (segment === "here" ? here : guests)
 		.filter((g) => !q || g.person.displayName.toLowerCase().includes(q))
 		.sort((a, b) => rank(a) - rank(b) || a.person.displayName.localeCompare(b.person.displayName));
@@ -238,14 +240,14 @@ function CheckIn({ loaded, admin }: { loaded: CheckInData; admin: boolean }) {
 					placeholder="Find a name"
 					value={search}
 					onChange={(e) => {
-						setSearch(e.target.value);
+						setRoster({ search: e.target.value, segment });
 						setArrived(null);
 					}}
 				/>
 				<SegmentedControl
 					label="Guests"
 					value={segment}
-					onValueChange={setSegment}
+					onValueChange={(segment: "expected" | "here") => setRoster({ search, segment })}
 					options={[
 						{ value: "expected", label: "Expected", count: guests.length },
 						{ value: "here", label: "Here", count: here.length },

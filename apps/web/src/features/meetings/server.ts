@@ -208,7 +208,6 @@ async function guestVisits(viewer: Viewer, ids: string[]) {
 	if (!ids.length) return counts;
 	const meetings = await heldMeetings(viewer, []);
 	if (!meetings) return null;
-	// The existing attendance reader is per meeting. Bound concurrent reads and keep only this roster's counts.
 	const batch = 4;
 	for (let i = 0; i < meetings.length; i += batch) {
 		const pages = await Promise.all(meetings.slice(i, i + batch).map((m) => readAttendance(viewer, m.id)));
