@@ -80,7 +80,7 @@ export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUpload
 			{upload.archived ? (
 				<p
 					role="status"
-					className="mb-4 rounded-md bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
+					className="mb-4 rounded-card bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
 				>
 					Archived by {upload.archived.by ?? "a former member"} on {savedWhen(upload.archived.at, zone)}. It can still
 					be downloaded.

@@ -47,8 +47,8 @@ export function SegmentedControl<V extends string>({
 				current={value}
 				className={cn(
 					wrap
-						? "flex w-full flex-wrap gap-0.5 rounded-md bg-surface-2 p-1"
-						: "inline-flex max-w-full gap-0.5 overflow-x-auto rounded-md [scrollbar-width:none] bg-surface-2 p-1",
+						? "flex w-full flex-wrap gap-0.5 rounded-card bg-surface-2 p-1"
+						: "inline-flex max-w-full gap-0.5 overflow-x-auto rounded-card [scrollbar-width:none] bg-surface-2 p-1",
 					className,
 				)}
 			>
@@ -120,7 +120,7 @@ export function TabsList({ className, ...props }: ComponentPropsWithRef<typeof T
 	return (
 		<TabsPrimitive.List
 			className={cn(
-				"-mx-1 flex gap-[26px] overflow-x-auto overflow-y-hidden px-1 shadow-[inset_0_-1px_0_var(--ef-line)] pt-1 max-app-sm:gap-5",
+				"-mx-1 flex gap-[26px] overflow-x-auto overflow-y-hidden rounded-md px-1 shadow-[inset_0_-1px_0_var(--ef-line)] pt-1 max-app-sm:gap-5",
 				className,
 			)}
 			{...props}
@@ -141,7 +141,7 @@ export function Tab({
 		<TabsPrimitive.Trigger
 			value={value}
 			className={cn(
-				"relative inline-flex flex-none items-center gap-2 rounded-t-xs pb-3 text-[15px] font-medium whitespace-nowrap text-text-3 transition-colors duration-150 hover:text-ink disabled:opacity-45 data-[state=active]:text-ink",
+				"relative inline-flex flex-none items-center gap-2 rounded-md pb-3 text-[15px] font-medium whitespace-nowrap text-text-3 transition-colors duration-150 hover:text-ink disabled:opacity-45 data-[state=active]:text-ink",
 				className,
 			)}
 			{...props}
@@ -153,7 +153,7 @@ export function Tab({
 					layoutId={tabs?.indicator}
 					transition={SLIDE}
 					aria-hidden="true"
-					className="absolute inset-x-0 bottom-0 h-0.5 bg-ink"
+					className="absolute inset-x-0 bottom-0 h-0.5 rounded-pill bg-ink"
 				/>
 			) : null}
 		</TabsPrimitive.Trigger>

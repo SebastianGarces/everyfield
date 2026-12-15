@@ -131,7 +131,7 @@ export function EmailChange({
 			{notice ? (
 				<div
 					role="status"
-					className="flex items-start gap-3 rounded-md bg-blue-50 px-4 py-3 text-sm text-ink-2"
+					className="flex items-start gap-3 rounded-card bg-blue-50 px-4 py-3 text-sm text-ink-2"
 					data-pending-email
 				>
 					<Icon icon={Mail01Icon} size={18} className="mt-px text-blue-600" />

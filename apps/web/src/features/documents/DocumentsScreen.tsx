@@ -744,7 +744,7 @@ function TemplatePanel({
 			{format === "pdf" && template.pageSize ? (
 				<div className="flex flex-col gap-2">
 					{preview.kind === "pdf" ? (
-						<div className="grid min-h-[180px] place-items-center bg-surface-2 py-3">
+						<div className="grid min-h-[180px] place-items-center rounded-card bg-surface-2 py-3">
 							<PdfPreview
 								compact
 								key={preview.key}

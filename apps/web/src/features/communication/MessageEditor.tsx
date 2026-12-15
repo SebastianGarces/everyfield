@@ -116,7 +116,7 @@ export function MessageEditor({
 						label="Fields"
 						hidden={!listed}
 						style={open ? { top: open.top, left: open.left } : undefined}
-						className="absolute z-10 w-[220px] rounded-md bg-surface-raised p-1 shadow-[var(--ef-shadow-pop),0_0_0_1px_var(--ef-line)]"
+						className="absolute z-10 w-[220px] rounded-card bg-surface-raised p-1 shadow-[var(--ef-shadow-pop),0_0_0_1px_var(--ef-line)]"
 					>
 						{listed
 							? shown.map((field) => (
@@ -144,7 +144,7 @@ export function MessageEditor({
 					This message had underline or span styling. The editor kept only the text.
 				</p>
 			) : null}
-			<section aria-label="Fields you can use" className="flex flex-col gap-2 rounded-md bg-surface p-3">
+			<section aria-label="Fields you can use" className="flex flex-col gap-2 rounded-card bg-surface p-3">
 				<h3 className="text-sm font-medium text-ink-2">Fields you can use</h3>
 				<ul className="flex flex-col gap-1">
 					{fields.map((field) => (

@@ -172,7 +172,7 @@ export function TemplateCompare({ docId, brand, onBack, onAccepted, revision }: 
 				{load.kind === "ready" && load.compare.churchTemplate ? (
 					<>
 						<p className="mt-2">
-							<span className="inline-flex h-[26px] items-center rounded-md bg-surface-sunken px-2.5 text-sm font-semibold text-ink shadow-[0_0_0_1px_var(--ef-line)]">
+							<span className="inline-flex h-[26px] items-center rounded-pill bg-surface-sunken px-2.5 text-sm font-semibold text-ink shadow-[0_0_0_1px_var(--ef-line)]">
 								Your church&rsquo;s template
 							</span>
 						</p>
@@ -421,7 +421,7 @@ function DifferenceCard({
 			className="flex flex-col gap-3 rounded-card bg-surface-raised p-4 shadow-[0_0_0_1px_var(--ef-line)] data-[kind=changed]:border-l-4 data-[kind=changed]:border-blue-600 data-[kind=document-only]:border-l-4 data-[kind=document-only]:border-amber-600 data-[kind=template-only]:border-l-4 data-[kind=template-only]:border-green-600 data-[kind=removed]:border-l-4 data-[kind=removed]:border-magenta-600 data-[kind=both]:border-l-4 data-[kind=both]:border-violet-600 app-sm:p-5"
 		>
 			<div className="flex flex-wrap items-center gap-2">
-				<span className={`inline-flex h-[26px] items-center rounded-md px-2.5 text-sm font-semibold ${kind.chip}`}>
+				<span className={`inline-flex h-[26px] items-center rounded-pill px-2.5 text-sm font-semibold ${kind.chip}`}>
 					{kind.label}
 				</span>
 				<span className="text-sm font-medium text-ink">{partLabel(d)}</span>

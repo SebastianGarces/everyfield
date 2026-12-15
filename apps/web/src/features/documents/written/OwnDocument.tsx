@@ -222,8 +222,8 @@ function OwnVersions({ documentId }: { documentId: string }) {
 function OwnVersion({ documentId, version, current }: { documentId: string; version: number; current: boolean }) {
 	const read = useRead(versions, documentId, version);
 	return (
-		<div className="flex min-w-0 flex-col gap-[18px] bg-canvas p-3 lg:overflow-y-auto lg:px-6 lg:pt-0 lg:pb-7">
-			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:sticky lg:top-0 lg:z-10 lg:-mx-6 lg:border-b lg:border-line lg:bg-canvas lg:px-6 lg:py-3 lg:min-h-[86px]">
+		<div className="flex min-w-0 flex-col gap-[18px] rounded-card bg-canvas p-3 lg:overflow-y-auto lg:px-6 lg:pt-0 lg:pb-7">
+			<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:sticky lg:top-0 lg:z-10 lg:-mx-6 lg:rounded-t-card lg:border-b lg:border-line lg:bg-canvas lg:px-6 lg:py-3 lg:min-h-[86px]">
 				<p role="status" className="text-sm text-text-2">
 					<span className="font-semibold text-ink tabular-nums">Version {version}</span>
 					{current ? ", your current version" : ", read-only"}

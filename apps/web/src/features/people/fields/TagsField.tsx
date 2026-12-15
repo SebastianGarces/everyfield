@@ -301,7 +301,7 @@ function TagPicker({
 										<span
 											aria-hidden="true"
 											className={cn(
-												"grid size-[18px] flex-none place-items-center rounded-xs",
+												"grid size-[18px] flex-none place-items-center rounded-check",
 												on ? "bg-ink text-on-ink" : "shadow-[inset_0_0_0_1.5px_var(--ef-text-3)]",
 											)}
 										>

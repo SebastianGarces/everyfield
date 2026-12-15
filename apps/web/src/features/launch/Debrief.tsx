@@ -330,7 +330,7 @@ export function SummaryCard({
 			{preview ? (
 				<section aria-label="Preview" className="flex flex-col gap-3">
 					<p className="text-sm text-text-2">This is exactly what will be published.</p>
-					<div className="rounded-md bg-surface-2 px-4 py-3 text-sm break-words whitespace-pre-line text-ink">
+					<div className="rounded-card bg-surface-2 px-4 py-3 text-sm break-words whitespace-pre-line text-ink">
 						{body.trim()}
 					</div>
 					<InlineAlert>{error}</InlineAlert>
