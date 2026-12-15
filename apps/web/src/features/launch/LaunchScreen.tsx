@@ -823,6 +823,7 @@ function TaskRow({
 			<div className="min-w-0 flex-1">
 				<Link
 					href={`/tasks?task=${encodeURIComponent(task.id)}`}
+					prefetch={false}
 					className={cn("text-ink hover:underline", task.status === "complete" && "text-text-3 line-through")}
 				>
 					{task.title}
