@@ -64,7 +64,7 @@ function Sheet({ theme }: { theme: DocumentTheme }) {
 		<div
 			data-theme-kind={theme.kind}
 			data-class={layout.documentClass}
-			className="overflow-hidden rounded-md border border-line shadow-raised"
+			className="overflow-hidden rounded-card border border-line shadow-raised"
 			style={style}
 		>
 			{layout.documentClass === "formal/legal" ? <Formal theme={theme} layout={layout} /> : null}

@@ -20,6 +20,7 @@ registerHooks({
 				}
 			: next(specifier, context),
 });
+const { PeopleError } = await import("../../../apps/web/src/features/people/errors.tsx");
 const { FrameNotFound, RootNotFound } = await import("../../../apps/web/src/features/boundaries/NotFound.tsx");
 const { landingFor } = await import("../../../packages/contracts/src/identity/navigation.ts");
 const { FrameError, GlobalErrorDocument, RootError } =
@@ -28,7 +29,8 @@ const { FrameError, GlobalErrorDocument, RootError } =
 type Props = { error: Error & { digest?: string }; reset: () => void };
 type Boundary = (props: Props) => import("react").ReactNode;
 
-const ERRORS: [string, Boundary][] = [
+const ERRORS: [string, Boundary, RegExp?][] = [
+	["people error", PeopleError, /<h1[^>]*>People<\/h1>/],
 	["frame error", FrameError],
 	["root error", RootError],
 	["global error", GlobalErrorDocument],
@@ -100,23 +102,28 @@ test("the root not-found home button takes a signed-out visitor to / and a signe
 });
 
 test("BUG-PR551: an error boundary says something went wrong, shows the digest and never the error's message", () => {
-	for (const [name, Boundary] of ERRORS) {
+	for (const [name, Boundary, heading = /<h1[^>]*>Something went wrong<\/h1>/] of ERRORS) {
 		const html = renderToStaticMarkup(createElement(Boundary, { error: boundaryError(), reset: () => {} }));
 		const body = text(html);
-		assert.match(html, /<h1[^>]*>Something went wrong<\/h1>/, `${name}: the h1`);
+		assert.match(html, heading, `${name}: the h1`);
 		assert.match(body, /Try again/, `${name}: offers Try again`);
 		assert.match(body, /Error reference 4096123/, `${name}: the digest as a reference`);
 		assert.doesNotMatch(body, /hunter2|query\.ts/, `${name}: no message or stack`);
-		const plain = text(renderToStaticMarkup(createElement(Boundary, { error: new Error("x"), reset: () => {} })));
-		assert.doesNotMatch(plain, /Error reference/, `${name}: no reference line without a digest`);
+		const plain = text(renderToStaticMarkup(createElement(Boundary, { error: new Error("private"), reset: () => {} })));
+		assert.doesNotMatch(plain, /Error reference|private/, `${name}: no reference line without a digest`);
 	}
 });
 
 test("BUG-PR551: Try again calls the boundary's reset once", () => {
 	for (const [name, Boundary] of ERRORS) {
 		let resets = 0;
-		const tree = Boundary({ error: boundaryError(), reset: () => resets++ });
-		const button = clickable(tree, "Try again");
+		let button: ReturnType<typeof clickable>;
+		function CaptureRetry() {
+			const tree = Boundary({ error: boundaryError(), reset: () => resets++ });
+			button = clickable(tree, "Try again");
+			return null;
+		}
+		renderToStaticMarkup(createElement(CaptureRetry));
 		assert.ok(button, `${name}: has a Try again control`);
 		button.onClick();
 		assert.equal(resets, 1, `${name}: reset called once`);

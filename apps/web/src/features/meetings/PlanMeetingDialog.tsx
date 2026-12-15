@@ -418,7 +418,7 @@ function Form<E extends { problem?: string }>({
 						</Field>
 					</div>
 					{choices ? (
-						<fieldset className="flex flex-col gap-1 rounded-md bg-amber-50 px-4 py-3">
+						<fieldset className="flex flex-col gap-1 rounded-card bg-amber-50 px-4 py-3">
 							<legend className="sr-only">Which {timeText(draft.time)}?</legend>
 							<p className="text-sm font-medium text-ink" aria-hidden="true">
 								{timeText(draft.time)} happens twice that night, because the clocks fall back. Which one?

@@ -182,7 +182,7 @@ export function JourneyScreen({
 						{receipt}
 					</p>
 					{journey.state.declarable ? (
-						<div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-2 px-4 py-3">
+						<div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface-2 px-4 py-3">
 							<p className="text-sm text-ink-2">Already further along? Declare your current phase.</p>
 							<Button variant="secondary" size="sm" disabled={busy} onClick={openDeclare}>
 								Declare phase
@@ -529,7 +529,7 @@ function MoveDialog({
 							/>
 						</Field>
 						{readiness.verdict !== "terminal" && !readiness.ready ? (
-							<div className="rounded-md bg-surface-2 px-4 py-3 text-sm">
+							<div className="rounded-card bg-surface-2 px-4 py-3 text-sm">
 								<p className="font-semibold text-ink">
 									Advisory: Phase {current} is {readiness.measured ? "not ready yet" : "not measured yet"}
 								</p>

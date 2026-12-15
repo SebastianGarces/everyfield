@@ -9,6 +9,7 @@ import { useViewerZone } from "@everyfield/ui/foundations";
 import { AppShell, RoleBanner, type ShellNav } from "@everyfield/ui/shell";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { FrameActionsContext } from "../../components/FrameActions.tsx";
 import { ChurchZoneContext, frameZone } from "../../components/church-zone.ts";
 import { EvryOpenerContext } from "../../components/evry-opener.ts";
 import { useEvryPanel } from "../evry/conversation/panel.tsx";
@@ -33,6 +34,7 @@ const PEOPLE_SEARCH = ["/people", "/organization/pipeline"];
 
 type FrameProps = {
 	name: string;
+	greeting: string;
 	photo?: AppAssetPath;
 	settings: SettingsViewer | null;
 	settingsDialog?: ReactNode;
@@ -89,6 +91,7 @@ export function ProductFrame({ settings: initial, residency = null, churchZone, 
 }
 
 function Frame({
+	greeting,
 	name,
 	photo,
 	settings,
@@ -146,14 +149,20 @@ function Frame({
 				}
 			: undefined,
 	} as const;
+	const frameActions = useMemo(
+		() => ({
+			greeting,
+			overview: pathname === "/overview",
+			report: () => whenFeedbackLoaded(() => setFeedback(true)),
+		}),
+		[greeting, pathname],
+	);
 	const feedbackAction = {
 		kind: "action",
 		key: "feedback",
 		label: "Send feedback",
 		icon: MessageEdit01Icon,
-		onSelect: () => {
-			whenFeedbackLoaded(() => setFeedback(true));
-		},
+		onSelect: frameActions.report,
 	} as const;
 	const organization = settings?.context === "organization";
 	const rail = shellNav(
@@ -222,7 +231,9 @@ function Frame({
 		>
 			<SettingsDialogContext value={dialog.parts}>
 				<SettingsOpenerContext value={dialog.open}>
-					<EvryOpenerContext value={privatePage ? null : openEvry}>{children}</EvryOpenerContext>
+					<EvryOpenerContext value={privatePage ? null : openEvry}>
+						<FrameActionsContext value={frameActions}>{children}</FrameActionsContext>
+					</EvryOpenerContext>
 				</SettingsOpenerContext>
 				{settingsDialog ?? <ProductSettingsDialog seed={null} />}
 			</SettingsDialogContext>

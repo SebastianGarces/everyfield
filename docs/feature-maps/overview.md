@@ -18,6 +18,7 @@ flowchart LR
   s0 -.- s0_st2(("no-church"))
   s0 -.- s0_st3(("signed-out"))
   s0 -.- s0_st4(("loading (manual)"))
+  s0 -.- s0_st5(("seat-changed (manual)"))
   s0 --- s0_b0["numbers-and-activity<br/>tests + cases + browser presence"]
   s0 --- s0_b1["add-person<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["home-routing<br/>tests + cases"]
@@ -102,6 +103,7 @@ agent-browser wait --url "**/signin?returnTo=%2Foverview"
 ```
 
 - **loading** (`loading.tsx`): text "Loading your overview". Not scripted: shows only while the server renders Overview.
+- **seat-changed**: heading "You do not have access to this church"; button "Sign in with another account". Not scripted: On scratch QA, pause admin at dashboardReader.readAvailableActions on /overview. As Owner change that Admin to Member, then resume. The frame denies the stale role but the seat remains active. Choose alternate sign-in and verify /signin on revisit.
 
 #### overview.home#numbers-and-activity
 

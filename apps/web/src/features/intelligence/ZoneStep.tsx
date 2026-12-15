@@ -87,7 +87,7 @@ export function ZoneStep({ name }: { name: string }) {
 						</p>
 					) : null}
 					{preview && week && !stale ? (
-						<p role="status" data-zone-preview className="rounded-md bg-surface-2 px-4 py-3 text-ink-2">
+						<p role="status" data-zone-preview className="rounded-card bg-surface-2 px-4 py-3 text-ink-2">
 							Your check-in will open for the week of <b className="font-semibold text-ink">{week}</b>. Your weeks start
 							on Monday at midnight in <b className="font-semibold text-ink">{zoneLabel(preview.newZone)}</b>. Nothing
 							is saved until you confirm.

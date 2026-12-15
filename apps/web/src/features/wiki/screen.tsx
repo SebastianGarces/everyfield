@@ -63,7 +63,7 @@ function ArticleList({ title, articles }: { title: string; articles: Listed[] })
 					<li key={article.articleId}>
 						<Link
 							href={articlePath(article.slug)}
-							className="block rounded-md bg-surface px-4 py-3 shadow-card hover:bg-surface-2"
+							className="block rounded-card bg-surface px-4 py-3 shadow-card hover:bg-surface-2"
 						>
 							<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
 								<span className="font-medium text-ink">{article.title}</span>
@@ -142,7 +142,7 @@ function StepCard({ step, direction }: { step: Step; direction: "previous" | "ne
 	return (
 		<Link
 			href={step.href}
-			className={`group flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${next ? "flex-row-reverse text-right app-sm:col-start-2" : ""}`}
+			className={`group flex items-center gap-2 rounded-card border border-line bg-surface px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${next ? "flex-row-reverse text-right app-sm:col-start-2" : ""}`}
 		>
 			<Icon
 				icon={next ? ArrowRight01Icon : ArrowLeft01Icon}

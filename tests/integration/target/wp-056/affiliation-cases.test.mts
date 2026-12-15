@@ -328,21 +328,27 @@ test("AC:AF-027 an organization Admin's acceptance opens the bounded directory, 
 		consentRevision: "1",
 		choices: allChoices(true),
 	});
-	const [row] = (await listed(w.S1.admin))!;
+	const directory = (await listed(w.S1.admin))!;
+	assert.equal(directory.length, 1);
+	const [row] = directory;
 	assert.deepEqual(Object.keys(row!).sort(), [
+		"assessment",
 		"city",
 		"country",
 		"health",
 		"leadPlanter",
 		"name",
 		"path",
+		"people",
 		"phase",
 		"plantId",
 		"provenance",
 		"region",
 		"stateProvince",
 	]);
-	const text = JSON.stringify([await bodies(w, w.S1, await as(w.S1.admin)), await listed(w.S1.admin)]);
+	assert.deepEqual(row!.people, { status: "shared", counts: { core_group: 0 } });
+	assert.deepEqual(row!.assessment, { status: "not_assessed" });
+	const text = JSON.stringify([await bodies(w, w.S1, await as(w.S1.admin)), directory]);
 	for (const secret of [
 		"private street",
 		"12 Private Lane",
@@ -826,7 +832,15 @@ test("AC:AF-037 AC:ORG55-004 AC:ORG55-005 AC:TARGET-IDN-023 the directory names 
 	const directory = async () => {
 		const native = (await listed(w.S1.admin))!.find((r) => r.plantId === w.p.id)!;
 		const page = (await view(w.S1, w))!;
-		assert.deepEqual(page.plant, native);
+		const { people } = page.sections;
+		assert.deepEqual(native, {
+			...page.plant,
+			people:
+				people.status === "shared"
+					? { status: "shared", counts: { core_group: people.counts.byStage.core_group } }
+					: people,
+			assessment: { status: "withheld" },
+		});
 		const asked = await invokeRead(
 			S.runtime,
 			evryActor(await as(w.S1.admin)),

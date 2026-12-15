@@ -14,7 +14,7 @@ export function InsightCard({ tone = "field", size = "md", className, ...props }
 			data-tone={tone}
 			data-size={size}
 			className={cn(
-				"ef-insight ef-light-island relative flex flex-col overflow-hidden rounded-card text-[var(--on)]",
+				"ef-insight ef-light-island relative flex flex-col overflow-hidden rounded-media text-[var(--on)]",
 				size === "md"
 					? "min-h-[300px] px-[30px] py-7 max-app-sm:min-h-0 max-app-sm:px-[22px] max-app-sm:py-[22px]"
 					: "px-6 py-[22px]",
@@ -85,7 +85,7 @@ export function InsightSpark({ values, label }: { values: number[]; label: strin
 				<span
 					key={i}
 					style={{ height: `${Math.max((v / max) * 100, 4)}%` }}
-					className={cn("flex-1 rounded-md", i === values.length - 1 ? "bg-[var(--spark-hi)]" : "bg-[var(--spark)]")}
+					className={cn("flex-1 rounded-card", i === values.length - 1 ? "bg-[var(--spark-hi)]" : "bg-[var(--spark)]")}
 				/>
 			))}
 		</div>

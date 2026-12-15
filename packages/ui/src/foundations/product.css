@@ -1,4 +1,6 @@
 @theme inline {
+	--radius-media: var(--corner-media);
+	--radius-check: calc(var(--corner-control) / 2);
 	--radius-nav: var(--ef-nav-radius);
 	--radius-nav-item: var(--ef-nav-item-radius);
 	--spacing-topbar: var(--ef-topbar-h);
@@ -31,6 +33,14 @@
 
 @theme {
 	--color-ink-fixed: #181d19;
+}
+
+:root:has([data-product-root]) {
+	--corner-card: 16px;
+	--corner-control: 12px;
+	--corner-pill: 999px;
+	--corner-petal: var(--corner-pill);
+	--corner-media: 26px;
 }
 
 :root {
@@ -113,6 +123,31 @@
 }
 
 @layer components {
+	[data-product-root] table {
+		border-radius: var(--ef-radius-card);
+
+		& > thead > tr:first-child > :first-child {
+			border-top-left-radius: var(--ef-radius-card);
+		}
+		& > thead > tr:first-child > :last-child {
+			border-top-right-radius: var(--ef-radius-card);
+		}
+		& > tbody > tr:last-child > :first-child {
+			border-bottom-left-radius: var(--ef-radius-card);
+		}
+		& > tbody > tr:last-child > :last-child {
+			border-bottom-right-radius: var(--ef-radius-card);
+		}
+		& > tbody > tr:is(:hover, [data-highlight]) > :first-child {
+			border-top-left-radius: var(--ef-radius-card);
+			border-bottom-left-radius: var(--ef-radius-card);
+		}
+		& > tbody > tr:is(:hover, [data-highlight]) > :last-child {
+			border-top-right-radius: var(--ef-radius-card);
+			border-bottom-right-radius: var(--ef-radius-card);
+		}
+	}
+
 	[data-product-root] .ef-brand-fixed {
 		--ef-ink: #181d19;
 		--ef-green-700: #0b5c38;

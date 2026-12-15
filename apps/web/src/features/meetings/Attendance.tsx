@@ -940,7 +940,7 @@ function EvaluationForm({
 							);
 						})}
 					</div>
-					<p className="flex items-center justify-between gap-3 rounded-md bg-surface-2 px-4 py-3" aria-live="polite">
+					<p className="flex items-center justify-between gap-3 rounded-card bg-surface-2 px-4 py-3" aria-live="polite">
 						<span className="text-text-2">Average</span>
 						<span className="font-semibold text-ink tabular-nums">
 							{complete ? (
