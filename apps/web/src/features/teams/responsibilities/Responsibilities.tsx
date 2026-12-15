@@ -313,6 +313,7 @@ export function ResponsibilitiesPanel({
 	const busy = lane.wait !== null;
 	const doneCount = (rows ?? []).filter((row) => row.completedOn !== null).length;
 	const total = responsibilityTotal(page, rows?.length);
+	const fullPage = (rows?.length ?? 0) >= c.RESPONSIBILITY_PAGE;
 	const description = [
 		total ? `${doneCount} of ${total} done` : null,
 		"Checking one off does not move a phase.",
@@ -398,18 +399,13 @@ export function ResponsibilitiesPanel({
 						))}
 					</ul>
 				)}
-				{page > 1 || (rows?.length ?? 0) >= c.RESPONSIBILITY_PAGE ? (
+				{page > 1 || fullPage ? (
 					<div className="mt-4 flex flex-wrap items-center gap-2.5">
 						<Button variant="secondary" size="sm" onClick={() => setPage(page - 1)} disabled={page === 1}>
 							Previous
 						</Button>
 						<span className="text-sm text-text-3">Page {page}</span>
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={() => setPage(page + 1)}
-							disabled={(rows?.length ?? 0) < c.RESPONSIBILITY_PAGE}
-						>
+						<Button variant="secondary" size="sm" onClick={() => setPage(page + 1)} disabled={!fullPage}>
 							Next
 						</Button>
 					</div>
