@@ -21,7 +21,7 @@ import {
 	toast,
 	ProblemText,
 } from "@everyfield/ui/controls";
-import type * as c from "@everyfield/contracts/teams/responsibilities";
+import * as c from "@everyfield/contracts/teams/responsibilities";
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
 import type { z } from "zod";
 import { createRead, useRead } from "../../../components/read.tsx";
@@ -33,7 +33,7 @@ import {
 	useSaveIntent,
 	type SaveIntent,
 } from "../../../components/save/parts.tsx";
-import { asRecordId, asRevision, problemText } from "../model.ts";
+import { asRecordId, asRevision, problemText, responsibilityTotal } from "../model.ts";
 import {
 	addResponsibility,
 	completeResponsibility,
@@ -185,7 +185,10 @@ export function ResponsibilitiesPanel({
 		if (added === null) reload();
 		else if (page === 1)
 			startTransition(() =>
-				edit((current) => ({ ...current, items: [...added, ...current.items].sort(byOrder).slice(0, 24) })),
+				edit((current) => ({
+					...current,
+					items: [...added, ...current.items].sort(byOrder).slice(0, c.RESPONSIBILITY_PAGE),
+				})),
 			);
 		else setPage(1);
 	}
@@ -309,9 +312,9 @@ export function ResponsibilitiesPanel({
 
 	const busy = lane.wait !== null;
 	const doneCount = (rows ?? []).filter((row) => row.completedOn !== null).length;
-	const fullList = page === 1 && (rows?.length ?? 0) < 24;
+	const total = responsibilityTotal(page, rows?.length);
 	const description = [
-		fullList && rows?.length ? `${doneCount} of ${rows.length} done` : null,
+		total ? `${doneCount} of ${total} done` : null,
 		"Checking one off does not move a phase.",
 		offer === "declined" ? "Playbook lines were declined and stay off." : null,
 	]
@@ -395,13 +398,18 @@ export function ResponsibilitiesPanel({
 						))}
 					</ul>
 				)}
-				{page > 1 || (rows?.length ?? 0) >= 24 ? (
+				{page > 1 || (rows?.length ?? 0) >= c.RESPONSIBILITY_PAGE ? (
 					<div className="mt-4 flex flex-wrap items-center gap-2.5">
 						<Button variant="secondary" size="sm" onClick={() => setPage(page - 1)} disabled={page === 1}>
 							Previous
 						</Button>
 						<span className="text-sm text-text-3">Page {page}</span>
-						<Button variant="secondary" size="sm" onClick={() => setPage(page + 1)} disabled={(rows?.length ?? 0) < 24}>
+						<Button
+							variant="secondary"
+							size="sm"
+							onClick={() => setPage(page + 1)}
+							disabled={(rows?.length ?? 0) < c.RESPONSIBILITY_PAGE}
+						>
 							Next
 						</Button>
 					</div>

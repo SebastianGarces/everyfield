@@ -6,6 +6,7 @@ import {
 	historyTitle,
 	iconKey,
 	planTeamEdit,
+	responsibilityTotal,
 	shownValue,
 } from "../../../apps/web/src/features/teams/model.ts";
 import { apply } from "../../../apps/web/src/features/teams/page-state.ts";
@@ -127,4 +128,11 @@ test("a role's Playbook responsibility change reads by its label in the history"
 		}),
 		[{ label: "Playbook responsibility", from: "None", to: "Administration/Finance" }],
 	);
+});
+
+test("BUG-100b36191: only a short first page gives an exact Responsibilities total", () => {
+	assert.equal(responsibilityTotal(1, 23), 23);
+	assert.equal(responsibilityTotal(1, 24), undefined);
+	assert.equal(responsibilityTotal(1, 25), undefined);
+	assert.equal(responsibilityTotal(2, 1), undefined);
 });
