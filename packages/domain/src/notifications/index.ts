@@ -81,6 +81,7 @@ export {
 	previewOversightDigest,
 	previewPlanterDigest,
 	renderOversightDigest,
+	digestRange,
 	renderPlanterDigest,
 } from "./digest.ts";
 

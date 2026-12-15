@@ -291,12 +291,6 @@ export function listRequest(q: MeetingsQuery) {
 	};
 }
 
-export const NEXT_REQUEST = {
-	window: "upcoming",
-	statuses: ["planning", "ready", "in_progress"],
-	limit: 1,
-} as const satisfies { window: Window; statuses: readonly MeetingStatus[]; limit: number };
-
 export const isFiltered = (q: MeetingsQuery) => q.window !== "all" || q.type !== null || q.status !== null;
 export const pageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE));
 

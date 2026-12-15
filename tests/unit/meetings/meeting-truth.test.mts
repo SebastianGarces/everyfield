@@ -160,6 +160,7 @@ function Guests({ list = guests }: { list?: typeof guests }) {
 		meeting: detail,
 		guests: list,
 		emailOpens: [],
+		visits: Object.fromEntries(list.map((g) => [g.person.personId, 2])),
 		photos: [],
 		cards: [],
 		attendance: attendance(null),
@@ -214,7 +215,7 @@ test("an invited guest who checks in without answering reads Attended, one who s
 	const rows = [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, row]) => textOf(row!));
 	const row = (name: string) => rows.find((r) => r.includes(name)) ?? assert.fail(rows.join("\n"));
 	assert.match(row("Priya Walkin"), /Walk-in/);
-	assert.match(row("Ben Checkedin"), /Not recorded Attended No open/);
+	assert.match(row("Ben Checkedin"), /Not recorded 2 Attended/);
 	assert.doesNotMatch(row("Ben Checkedin"), /Walk-in|Pending/);
 	assert.match(row("Cara Yes"), /\bYes\b/);
 	assert.doesNotMatch(row("Cara Yes"), /Walk-in/);
@@ -252,6 +253,11 @@ const screen = (guestCount: number, confirmedCount: number) => {
 		query: DEFAULT_QUERY,
 		page: { items: [next], page: 1, total: 1, next: null },
 		next,
+		metrics: { held: 0, spacing: null },
+		responses: Array.from({ length: guestCount }, (_, i) => ({
+			name: `Guest ${i}`,
+			rsvp: i < confirmedCount ? "confirmed" : i === confirmedCount ? "declined" : "pending",
+		})),
 		hasHistory: true,
 		now: "2026-12-02T18:00:00.000Z",
 	};
@@ -264,7 +270,7 @@ test("the next-meeting card says No guests yet for a meeting with no guests, and
 	const empty = screen(0, 0);
 	assert.match(empty, /No guests yet/);
 	assert.doesNotMatch(empty, /of 0/);
-	assert.match(screen(3, 1), /1 of 3 guests said yes/);
+	assert.match(screen(3, 1), /1 yes · 1 pending/);
 });
 
 test("the final attendance card names one first visit in the singular and two in the plural", () => {

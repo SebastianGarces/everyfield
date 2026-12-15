@@ -9,6 +9,11 @@ flowchart LR
   s0_link1(["link /communication?message={communicationId}"])
   s3_link0(["email unsubscribeUrl"])
   s3_link1(["email preferencesUrl"])
+  s4_link0(["link /tmp/mail0.html"])
+  s5_link0(["link /tmp/mail1.html"])
+  s6_link0(["link /tmp/mail2.html"])
+  s7_link0(["link /tmp/mail3.html"])
+  s8_link0(["link /tmp/mail4.html"])
   s0["communication.messages<br/>/communication"]
   rail -- "Messages" --> s0
   s0_link1 --> s0
@@ -39,6 +44,21 @@ flowchart LR
   s3 -.- s3_st0(("invalid"))
   s3 -.- s3_st1(("open (setup)"))
   s3 --- s3_b0["unsubscribe-and-undo<br/>tests + cases + browser behavior"]
+  s4["communication.mail0<br/>no page"]
+  s4_link0 --> s4
+  s4 -.- s4_st0(("received (manual)"))
+  s5["communication.mail1<br/>no page"]
+  s5_link0 --> s5
+  s5 -.- s5_st0(("received (manual)"))
+  s6["communication.mail2<br/>no page"]
+  s6_link0 --> s6
+  s6 -.- s6_st0(("received (manual)"))
+  s7["communication.mail3<br/>no page"]
+  s7_link0 --> s7
+  s7 -.- s7_st0(("received (manual)"))
+  s8["communication.mail4<br/>no page"]
+  s8_link0 --> s8
+  s8 -.- s8_st0(("received (manual)"))
 ```
 
 ## Surfaces
@@ -426,3 +446,78 @@ agent-browser find role button click --name "Undo" --exact
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "You will get email from"
 ```
+
+### communication.mail0
+
+Seat invitation with the invited role and code
+
+- Routes: none
+- Personas: `visitor` read
+
+Reach:
+
+- Link `/tmp/mail0.html`
+
+States:
+
+- **received**: text containing "invitation". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail0 > /tmp/mail0.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Accept invitation and HARVEST.
+
+### communication.mail1
+
+Meeting invitation with an RSVP action
+
+- Routes: none
+- Personas: `visitor` read
+
+Reach:
+
+- Link `/tmp/mail1.html`
+
+States:
+
+- **received**: text containing "Tell us if you can come". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail1 > /tmp/mail1.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Tell us if you can come.
+
+### communication.mail2
+
+Personalized announcement with the church signature
+
+- Routes: none
+- Personas: `visitor` read
+
+Reach:
+
+- Link `/tmp/mail2.html`
+
+States:
+
+- **received**: text containing "Unsubscribe". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail2 > /tmp/mail2.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Hi Maria and See how you can help.
+
+### communication.mail3
+
+Overdue reminder for the assigned task with a linked guest
+
+- Routes: none
+- Personas: `member` read
+
+Reach:
+
+- Link `/tmp/mail3.html`
+
+States:
+
+- **received**: text containing "Overdue". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail3 > /tmp/mail3.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for ML and Follow up with Maria Lopez.
+
+### communication.mail4
+
+Weekly digest with local meeting times and church totals
+
+- Routes: none
+- Personas: `owner` read
+
+Reach:
+
+- Link `/tmp/mail4.html`
+
+States:
+
+- **received**: text containing "18:30". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail4 > /tmp/mail4.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Vision meeting and 18:30.
