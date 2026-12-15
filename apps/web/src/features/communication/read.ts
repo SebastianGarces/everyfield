@@ -1,4 +1,5 @@
 import { meetingPlaceText, meetingWhenText, type Outcome } from "@everyfield/contracts/common";
+import { historyWithMetrics } from "./summary.server.ts";
 import { historyQuery } from "@everyfield/contracts/communication";
 import { communicationWriter } from "@everyfield/domain/communication";
 import { meetingsReader } from "@everyfield/domain/meetings";
@@ -61,9 +62,7 @@ export const GET = defineReads(seat, "access_denied", (get) => ({
 		return { status: "ok", value: { address: result.value.address, active, reason, optedOutAt, restores } };
 	}),
 	history: get(historyQuery, ({ viewer }, query): Promise<Outcome<HistoryPage>> =>
-		canWrite(viewer)
-			? read(viewer, (tx) => communicationWriter.listHistory(tx, viewer.authority, query))
-			: Promise.resolve(denied),
+		canWrite(viewer) ? read(viewer, (tx) => historyWithMetrics(tx, viewer, query)) : Promise.resolve(denied),
 	),
 	person: get(z.strictObject({ personId: z.string(), ...page }), ({ viewer }, v): Promise<Outcome<PersonHistory>> =>
 		canWrite(viewer)

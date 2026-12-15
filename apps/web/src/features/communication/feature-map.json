@@ -550,7 +550,7 @@
 					"path": [
 						{
 							"click": {
-								"role": "radio",
+								"role": "button",
 								"name": "Templates"
 							}
 						},
