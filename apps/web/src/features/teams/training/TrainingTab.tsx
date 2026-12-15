@@ -81,7 +81,7 @@ const loadShown = (teamId: string): Promise<ShownRead> =>
 		result.status === "ok" ? { status: "ok", value: toShown(result.value, teamId) } : result,
 	);
 
-const trainings = createRead(loadShown, { failed: (): ShownRead => lost });
+export const trainings = createRead(loadShown, { failed: (): ShownRead => lost });
 
 export function TrainingTab({
 	teamId,

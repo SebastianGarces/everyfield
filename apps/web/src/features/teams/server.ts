@@ -7,7 +7,16 @@ import type { TeamsReply } from "@everyfield/contracts/teams";
 import type { Database } from "@everyfield/db/client";
 import { readMinistryDocuments } from "@everyfield/domain/documents";
 import { logFailure } from "@everyfield/domain/log";
-import { responsibilityReader, teamsReader, withParents, withTeamsWrite } from "@everyfield/domain/teams";
+import { peopleReader } from "@everyfield/domain/people";
+import { listPeopleRequest, skillCategory } from "@everyfield/contracts/people";
+import { read as readPeople } from "../people/server.ts";
+import {
+	trainingReader,
+	responsibilityReader,
+	teamsReader,
+	withParents,
+	withTeamsWrite,
+} from "@everyfield/domain/teams";
 import "server-only";
 import type { ChartNode, ListedTeam, Member, Role, Team } from "./model.ts";
 import { readDb, guardedWrite } from "../../server/platform/tx.ts";
@@ -46,11 +55,37 @@ const chartOf = (teams: readonly ListedTeam[]): ChartNode[] =>
 const canChange = (viewer: Viewer, team: Pick<Team, "leaderPersonId">) =>
 	isAdmin(viewer) || (viewer.ownPersonId !== null && team.leaderPersonId === viewer.ownPersonId);
 
+async function suggestions(viewer: Viewer, gaps: ListedTeam[]) {
+	if (!gaps.length) return [];
+	const [leaders, skilled] = await Promise.all([
+		read(viewer, (db, a) => teamsReader.listLeaderCandidates(db, a, {})),
+		readPeople(viewer, (tx, ctx) =>
+			peopleReader.listPeople(tx, ctx, listPeopleRequest.parse({ skillCategories: skillCategory.options, limit: 100 })),
+		),
+	]);
+	if (leaders.status !== "ok" || skilled.status !== "ok") return [];
+	const names = new Map(leaders.value.people.map((p) => [p.personId, p.name]));
+	return (skilled.value.matches ?? [])
+		.flatMap(({ personId, skills }) => {
+			const name = names.get(personId);
+			const skill =
+				skills?.find((s) =>
+					gaps.some((t) => [s.name, s.category].some((term) => t.name.toLowerCase().includes(term.toLowerCase()))),
+				) ?? skills?.find((s) => s.category === "leadership");
+			return name && skill ? [{ name, skill: skill.name }] : [];
+		})
+		.slice(0, 2);
+}
+
 export type TeamsView = Awaited<ReturnType<typeof loadTeams>>;
 export async function loadTeams(viewer: Viewer) {
 	const list = value(await read(viewer, (db, a) => teamsReader.list(db, a, { includeArchived: true })));
 	const teams = list?.items ?? null;
-	return { teams, nodes: teams ? chartOf(teams) : [] };
+	const [health, candidates] = await Promise.all([
+		read(viewer, (db, a) => trainingReader.readAggregateHealth(db, a, {})),
+		suggestions(viewer, teams?.filter((t) => !t.archived && !t.leaderPersonId) ?? []),
+	]);
+	return { teams, nodes: teams ? chartOf(teams) : [], health: value(health)?.teams ?? [], candidates };
 }
 
 async function ministryDocuments(viewer: Viewer, teamId: string) {

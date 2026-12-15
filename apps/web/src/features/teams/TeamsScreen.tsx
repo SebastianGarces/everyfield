@@ -33,7 +33,7 @@ import { reloadTeams } from "./fetch.ts";
 import { optional, TeamDialog, type TeamForm } from "./dialogs.tsx";
 import { isLeadership, newSetup, problemText, type SetupForm, type Team } from "./model.ts";
 import { OrgChart } from "./OrgChart.tsx";
-import { MinistryCard } from "./parts.tsx";
+import { MinistryCard, Track, Ring, percent } from "./parts.tsx";
 import type { TeamView, TeamsView } from "./server.ts";
 import { TeamScreen } from "./TeamScreen.tsx";
 import { SetupDialog } from "./Setup.tsx";
@@ -62,6 +62,13 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 	const [firstLeaderless] = leaderless;
 	const led = current.length - leaderless.length;
 	const filled = current.reduce((n, t) => n + t.activeCount, 0);
+	const total =
+		view.health.length === current.length
+			? view.health.reduce((sum, h) => sum + h.filledSlots + h.openSlots, 0)
+			: undefined;
+	const rates = view.health.flatMap((h) => (h.trainingRate === null ? [] : [h.trainingRate]));
+	const rate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
+	const met = view.health.filter((h) => h.window.meetings > 0).length;
 	const ordered = [...current.filter(isLeadership), ...current.filter((t) => !isLeadership(t))];
 
 	const [refreshing, startRefresh] = useTransition();
@@ -133,7 +140,6 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 							value={tab}
 							onValueChange={choose}
 						/>
-						{setup}
 						{newTeam}
 					</>
 				}
@@ -179,13 +185,31 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 				</Card>
 			) : (
 				<div className="flex flex-col gap-5">
-					<div className="grid grid-cols-[1fr_1fr_1.15fr] gap-5 max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
-						<Stat label="Leaders in place" value={`${led}`} of={current.length} hint={leaderHint(leaderless.length)} />
+					<div className="grid grid-cols-[1fr_1fr_1.1fr] gap-5 app-lg:min-h-[282px] max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
 						<Stat
 							label="Roles filled"
 							value={`${filled}`}
+							of={total}
 							hint={filled === 0 ? "No one serves in a role yet." : "One person in each filled role."}
 						/>
+						<Card>
+							<h2 className="font-title text-title-sm">Health</h2>
+							<div className="mt-3 divide-y divide-line">
+								<Ring
+									label="Leaders in place"
+									colour="text-green-500"
+									value={led + " of " + current.length}
+									rate={current.length ? led / current.length : null}
+								/>
+								<Ring label="Required training" colour="text-blue-500" value={percent(rate)} rate={rate} />
+								<Ring
+									label="Meetings"
+									colour="text-amber-500"
+									value={met + " of " + current.length}
+									rate={current.length ? met / current.length : null}
+								/>
+							</div>
+						</Card>
 						{leaderless.length ? (
 							<InsightCard
 								tone="rose"
@@ -209,15 +233,20 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 												.map((t) => t.name)
 												.join(", ")}${leaderless.length > 4 ? ` and ${leaderless.length - 4} more` : ""}.`}
 								</InsightText>
+								{view.candidates.map((c) => (
+									<InsightText key={c.name}>
+										{c.name} · {c.skill}
+									</InsightText>
+								))}
 							</InsightCard>
 						) : null}
 					</div>
 					{ordered.length ? (
 						<section aria-label="Current ministries">
-							<ul className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-4">
+							<ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-5 app-lg:grid-cols-5">
 								{ordered.map((t) => (
 									<li key={t.id} className="flex">
-										<MinistryCard team={t} />
+										<MinistryCard team={t} health={view.health.find((h) => h.teamId === t.id)} />
 									</li>
 								))}
 							</ul>
@@ -229,6 +258,7 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 							</EmptyState>
 						</Card>
 					)}
+					<div>{setup}</div>
 					{gone.length ? (
 						<section aria-labelledby="archived-title" className="flex flex-col gap-4">
 							<div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
@@ -238,10 +268,10 @@ export function TeamsScreen({ view: initial, admin }: { view: TeamsView; admin: 
 								<Switch checked={archived} onCheckedChange={setArchived} label={`Show ${gone.length} archived`} />
 							</div>
 							{archived ? (
-								<ul className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-4">
+								<ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-5 app-lg:grid-cols-5">
 									{gone.map((t) => (
 										<li key={t.id} className="flex">
-											<MinistryCard team={t} />
+											<MinistryCard team={t} health={view.health.find((h) => h.teamId === t.id)} />
 										</li>
 									))}
 								</ul>
@@ -323,11 +353,6 @@ function openedMinistry(form: TeamForm, nodes: TeamView["nodes"], admin: boolean
 	};
 }
 
-const leaderHint = (missing: number) =>
-	missing === 0
-		? "Every current ministry has a leader."
-		: `${counted(missing, "ministry", "ministries")} need a leader.`;
-
 function Stat({ label, value, of, hint }: { label: string; value: string; of?: number; hint: string }) {
 	return (
 		<Card>
@@ -336,7 +361,8 @@ function Stat({ label, value, of, hint }: { label: string; value: string; of?: n
 				<span className="text-[44px] leading-none tracking-[-0.03em] tabular-nums">{value}</span>
 				{of !== undefined ? <span className="pb-1 text-title-md text-text-3 tabular-nums">/{of}</span> : null}
 			</p>
-			<p className="mt-3 text-md text-text-2">{hint}</p>
+			<p className="mt-3 mb-6 text-md text-text-2">{hint}</p>
+			<Track rate={of ? Number(value) / of : null} />
 		</Card>
 	);
 }

@@ -108,7 +108,7 @@ function acceptedRows(
 }
 
 const loadPage = (teamId: string, page: number) => listResponsibilities(teamId, page);
-const pages = createRead(loadPage, { failed: () => lost });
+export const pages = createRead(loadPage, { failed: () => lost });
 const previews = createRead((teamId: string) => previewResponsibilities(teamId), {
 	failed: (): Outcome<Preview> | ReadFailure => lost,
 });

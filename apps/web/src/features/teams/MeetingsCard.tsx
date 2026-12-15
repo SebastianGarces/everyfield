@@ -20,6 +20,20 @@ import { MeetingStatusBadge } from "../meetings/parts.tsx";
 import { PlanMeetingDialog } from "../meetings/PlanMeetingDialog.tsx";
 import type { TeamView } from "./server.ts";
 
+export function PlanTeamMeeting({ team }: { team: { id: string; name: string } }) {
+	const [planning, setPlanning] = useState(false);
+	const lane = useSaveIntent({ explain: problemText });
+	return (
+		<>
+			<Button variant="secondary" icon={CalendarAdd01Icon} onClick={() => setPlanning(true)}>
+				Plan team meeting
+			</Button>
+			<SaveNotice {...lane.noticeProps} dialogOpen={planning} />
+			<PlanMeetingDialog open={planning} onOpenChange={setPlanning} lane={lane} ministry={team} />
+		</>
+	);
+}
+
 export function MeetingsCard({
 	team,
 	meetings,
