@@ -1,7 +1,8 @@
 "use client";
 
-import { churchTime } from "@everyfield/contracts/common";
-import type { History } from "@everyfield/contracts/launch";
+import { cn } from "@everyfield/ui/foundations";
+import { churchTime, lost } from "@everyfield/contracts/common";
+import { useLocalRead } from "../../components/read.tsx";
 import {
 	Button,
 	Card,
@@ -12,37 +13,27 @@ import {
 	CardTitle,
 	InlineAlert,
 } from "@everyfield/ui/controls";
-import { useState } from "react";
+import { type ReactNode } from "react";
 import { readLaunchHistory } from "./fetch.ts";
-import { actorText, historyText, refusalMessage, sent } from "./model.ts";
+import { actorText, historyText, refusalMessage } from "./model.ts";
 
-export function LaunchHistory({ today }: { today: string }) {
-	const [history, setHistory] = useState<History | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const [loading, setLoading] = useState(false);
-
-	async function load() {
-		setLoading(true);
-		const r = await sent(() => readLaunchHistory());
-		setLoading(false);
-		if (r.status === "ok") {
-			setError(null);
-			return setHistory(r.value);
-		}
-		setError(refusalMessage(r));
-	}
-
+export function LaunchHistory({ today, revision, action }: { today: string; revision: string; action: ReactNode }) {
+	const journal = useLocalRead((_revision: string) => readLaunchHistory(), { failed: () => lost }, revision);
+	const loading = journal.status !== "ready" || journal.reloading;
+	const history = journal.value?.status === "ok" ? journal.value.value : null;
+	const error = journal.value && journal.value.status !== "ok" ? refusalMessage(journal.value) : null;
 	return (
-		<Card className="mt-5" aria-labelledby="launch-history">
-			<CardHeader>
-				<CardHeading>
+		<Card className="min-h-[332px] max-app-md:min-h-0" aria-labelledby="launch-history">
+			<CardHeader className="flex-wrap">
+				<CardHeading className="basis-full">
 					<CardTitle id="launch-history">Launch history</CardTitle>
 					<CardDescription>
 						Every date change, milestone, outcome and launch-team goal, with who made it and when.
 					</CardDescription>
 				</CardHeading>
 				<CardActions>
-					<Button variant="secondary" size="sm" disabled={loading} onClick={load}>
+					{action}
+					<Button variant="secondary" size="sm" disabled={loading} onClick={journal.reload}>
 						{loading ? "Loading" : history ? "Refresh" : "Show history"}
 					</Button>
 				</CardActions>
@@ -54,7 +45,23 @@ export function LaunchHistory({ today }: { today: string }) {
 						{history.entries.map((e) => {
 							const t = historyText(e, today);
 							return (
-								<li key={e.id} className="border-t border-line py-3.5 first:border-t-0 first:pt-0">
+								<li
+									key={e.id}
+									className="relative ml-1 border-l border-line pb-4 pl-4 last:border-transparent last:pb-0"
+								>
+									<span
+										aria-hidden="true"
+										className={cn(
+											"absolute top-1.5 -left-1 size-2 rounded-full",
+											e.change.kind !== "date"
+												? "bg-text-3"
+												: e.change.event === "postponed"
+													? "bg-amber-500"
+													: e.change.event === "moved"
+														? "bg-blue-500"
+														: "bg-green-500",
+										)}
+									/>
 									<p className="font-semibold text-ink">{t.title}</p>
 									{t.lines.map((line, i) => (
 										<p key={i} className="text-sm break-words whitespace-pre-line text-ink-2">
