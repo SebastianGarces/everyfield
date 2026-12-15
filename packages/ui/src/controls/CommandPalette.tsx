@@ -60,7 +60,7 @@ export function CommandPalette({
 				>
 					<DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
 					<Command shouldFilter={filter} loop label="Search">
-						<div className="flex items-center gap-3 border-b border-line px-5 py-[18px] shadow-edge-inset">
+						<div className="flex items-center gap-3 border-b border-line px-5 py-[18px]">
 							<Icon icon={Search01Icon} size={20} className="text-text-3" />
 							<Command.Input
 								value={query}
