@@ -13,24 +13,6 @@ export type BoundaryProps = { error: Error & { digest?: string }; reset: () => v
 const MESSAGE = "This page ran into a problem. Try again, and if it keeps happening, come back in a few minutes.";
 
 export function FrameError({ error, reset }: BoundaryProps) {
-	return (
-		<FrameFailure
-			error={error}
-			actions={
-				<>
-					<Button icon={RefreshIcon} variant="primary" onClick={() => reset()}>
-						Try again
-					</Button>
-					<ReportProblem />
-					<Button asChild>
-						<Link href="/home">Go to home</Link>
-					</Button>
-				</>
-			}
-		/>
-	);
-}
-function FrameFailure({ error, actions }: { error: BoundaryProps["error"]; actions: React.ReactNode }) {
 	const overview = use(FrameActionsContext)?.overview;
 	return (
 		<>
@@ -41,7 +23,17 @@ function FrameFailure({ error, actions }: { error: BoundaryProps["error"]; actio
 					title="Something went wrong"
 					headingLevel={overview ? "h2" : "h1"}
 					meta={errorReference(error.digest)}
-					actions={actions}
+					actions={
+						<>
+							<Button icon={RefreshIcon} variant="primary" onClick={() => reset()}>
+								Try again
+							</Button>
+							<ReportProblem />
+							<Button asChild>
+								<Link href="/home">Go to home</Link>
+							</Button>
+						</>
+					}
 				>
 					{MESSAGE}
 				</StatePanel>

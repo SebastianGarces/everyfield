@@ -125,7 +125,7 @@
 					"id": "inside-frame",
 					"file": "apps/web/src/app/(product)/(frame)/error.tsx",
 					"reach": {
-						"manual": "shows when a signed-in page throws while it renders and the frame layout itself still works; no seed, step or outside action we know of causes it; the unit tests in tests/unit/shell/boundaries.test.mts render it"
+						"manual": "In a disposable QA checkout running bin/app up --mode dev, temporarily replace the loadFrame cache callback in features/overview/server.ts with () => Promise.reject(new Error(\"Scratch frame render\")). Open /overview as owner, dismiss the dev overlay with Escape and choose Report a problem to open Feedback. Restore server.ts and reload"
 					},
 					"expect": [
 						{
@@ -139,6 +139,10 @@
 						{
 							"role": "link",
 							"name": "Go to home"
+						},
+						{
+							"role": "button",
+							"name": "Report a problem"
 						}
 					]
 				},

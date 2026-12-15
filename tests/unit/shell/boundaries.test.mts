@@ -117,8 +117,13 @@ test("BUG-PR551: an error boundary says something went wrong, shows the digest a
 test("BUG-PR551: Try again calls the boundary's reset once", () => {
 	for (const [name, Boundary] of ERRORS) {
 		let resets = 0;
-		const tree = Boundary({ error: boundaryError(), reset: () => resets++ });
-		const button = clickable(tree, "Try again");
+		let button: ReturnType<typeof clickable>;
+		function CaptureRetry() {
+			const tree = Boundary({ error: boundaryError(), reset: () => resets++ });
+			button = clickable(tree, "Try again");
+			return null;
+		}
+		renderToStaticMarkup(createElement(CaptureRetry));
 		assert.ok(button, `${name}: has a Try again control`);
 		button.onClick();
 		assert.equal(resets, 1, `${name}: reset called once`);
