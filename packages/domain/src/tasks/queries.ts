@@ -121,9 +121,14 @@ const checklist = sql`(SELECT jsonb_agg(jsonb_build_object('id',k.id,'revision',
 	EXISTS(SELECT FROM task n WHERE n.predecessor_id=t.id AND n.series_id=t.series_id AND n.plant_id=t.plant_id
 		AND n.deleted_at IS NULL) AS has_successor,
 	(t.person_id IS NULL OR p.state='live') AND (t.team_id IS NULL OR tm.archived_at IS NULL) AS relation_live`;
+const personJoin = sql`LEFT JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id`;
+export const reminderPerson = sql`(SELECT p.display_name FROM tasks t ${personJoin}
+	 WHERE t.id=i.source AND t.plant_id=p.plant_id AND t.revision=i.revision
+	 AND t.deleted_at IS NULL AND p.state='live' AND ${assignedTo("t", sql`i.recipient`)}
+	 AND EXISTS(SELECT FROM seats s WHERE s.account_id=i.recipient))`;
 const joins = sql`FROM task t JOIN plant pl ON pl.id=t.plant_id
 	LEFT JOIN obligation o ON o.id=t.obligation_id AND o.plant_id=t.plant_id
-	LEFT JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id
+	${personJoin}
 	LEFT JOIN meeting m ON m.id=t.meeting_id AND m.plant_id=t.plant_id
 	LEFT JOIN team tm ON tm.id=t.team_id AND tm.plant_id=t.plant_id`;
 
@@ -289,7 +294,7 @@ function scope(viewer: Viewer, f: z.infer<typeof c.countTasksRequest>): SQL {
 	return sql.join(parts, sql` AND `);
 }
 const DUE_GROUPS = ["overdue", "upcoming", "undated", "settled"] as const;
-const dueGroup = (asOf: string) => sql`(CASE WHEN t.status IN ('complete','no_longer_needed') THEN 'settled'
+export const dueGroup = (asOf: string) => sql`(CASE WHEN t.status IN ('complete','no_longer_needed') THEN 'settled'
 	WHEN t.due_kind='undated' THEN 'undated'
 	WHEN coalesce(t.due_at < ${asOf}::timestamptz, ((t.due_date + 1)::timestamp AT TIME ZONE pl.timezone) <= ${asOf}::timestamptz)
 	THEN 'overdue' ELSE 'upcoming' END)`;

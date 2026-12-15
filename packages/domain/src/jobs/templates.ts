@@ -1,4 +1,5 @@
 import "server-only";
+import { emailWordmark } from "./wordmark.ts";
 import { z } from "zod";
 import { FONT, escapeHtml } from "@everyfield/contracts/communication";
 import { IDENTITY_LINK_SECONDS } from "@everyfield/contracts/identity";
@@ -19,8 +20,20 @@ const EXPIRY = `The link expires in ${counted(IDENTITY_LINK_SECONDS / 3600, "hou
 export const mailSender = (address: string) => `Everyfield <${address}>`;
 
 export type EmailLink = Readonly<{ label: string; url: string }>;
+export const digestLayout = z.strictObject({
+	phase: z.number().int(),
+	period: z.string(),
+	core: z.number().int().nullable(),
+	sunday: z.number().int().nullable(),
+	overdue: z.number().int().nullable(),
+	offset: z.number().int(),
+	items: z.array(z.object({ date: z.iso.date(), time: z.string().nullable() })),
+});
 type EmailLayout = Readonly<{
 	title: string;
+	digest?: z.infer<typeof digestLayout>;
+	overdueInitials?: string | null;
+	seatRole?: string;
 	about?: string | null;
 	paragraphs: readonly string[];
 	code?: string | null;
@@ -32,12 +45,73 @@ type EmailLayout = Readonly<{
 
 const lines = (text: string) => escapeHtml(text).replaceAll("\n", "<br>");
 export const emailLinkHtml = (l: EmailLink) =>
-	`<a href="${escapeHtml(l.url)}" style="color:#4A4E48;text-decoration:underline;">${escapeHtml(l.label)}</a>`;
+	`<a href="${escapeHtml(l.url)}" style="color:#4D5361;text-decoration:underline;">${escapeHtml(l.label)}</a>`;
+
+function listRow(badge: string, text: string, kind: "meeting" | "task" | "guest", divider = false) {
+	const colors = { meeting: ["#CAFBDC", "#0B5C38"], task: ["#EEE8FF", "#6244CC"], guest: ["#E6EFF9", "#2A6296"] };
+	const [bg, ink] = colors[kind];
+	return (
+		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${divider ? "border-top:1px solid #F0EDE7;" : ""}"><tr>` +
+		(badge
+			? `<td width="42"><div style="background:${bg};color:${ink};width:30px;line-height:30px;text-align:center;border-radius:50%;font-size:11px;font-weight:700;">${escapeHtml(badge)}</div></td>`
+			: "") +
+		`<td style="padding:10px 0;font-size:15px;line-height:1.45;">${text}</td></tr></table>`
+	);
+}
+function digestBody(d: z.infer<typeof digestLayout>, paragraphs: readonly string[]) {
+	const tile = (value: number | null, label: string) =>
+		value === null
+			? ""
+			: `<div style="display:inline-block;vertical-align:top;box-sizing:border-box;width:31%;min-width:139px;line-height:1.45;padding:12px 14px;background:#F7F5F1;margin:0 8px 8px 0;"><b style="display:block;font:400 26px/1.45 ${DISPLAY};letter-spacing:-0.02em;">${value}</b><span style="font-size:13px;color:#666A64;">${label}</span></div>`;
+	const stats = tile(d.core, "core group") + tile(d.sunday, "RSVPs for Sunday") + tile(d.overdue, "follow-ups overdue");
+	return (
+		`<div style="margin:14px 0 10px;">${stats}</div>` +
+		paragraphs
+			.flatMap((p) => p.split("\n"))
+			.map((p, i) => {
+				const item = d.items[i - d.offset];
+				if (!item) return `<p>${lines(p)}</p>`;
+				return listRow(
+					item.date.slice(-2),
+					lines(p) + (item.time ? ` · ${escapeHtml(item.time)}` : ""),
+					item.time ? "meeting" : "task",
+					i > d.offset,
+				);
+			})
+			.join("")
+	);
+}
+function emailBody(m: EmailLayout) {
+	if (m.digest) return digestBody(m.digest, m.paragraphs);
+	if (m.overdueInitials !== undefined) {
+		const body = m.paragraphs
+			.map(lines)
+			.join("<br>")
+			.replace(
+				/^Overdue since [^.]+\./,
+				'<span style="background:#FFE5E9;color:#B02A4A;font-weight:600;font-size:12px;padding:3px 8px;">$&</span>',
+			);
+		return listRow(m.overdueInitials ?? "", body, "guest");
+	}
+	return m.paragraphs
+		.map((p) => {
+			const text = lines(p);
+			const lead =
+				m.seatRole && p.startsWith("As a") ? text.replace(m.seatRole, `<strong>${m.seatRole}</strong>`) : text;
+			return `<p style="margin:0 0 14px 0;font-size:17px;line-height:1.6;color:${INK};">${lead}</p>`;
+		})
+		.join("");
+}
 
 export function emailHtml(m: EmailLayout): string {
+	const heading = m.digest ? m.title.replace(", " + m.digest.period, "") : m.title;
+	const brand =
+		m.seatRole || m.digest || m.overdueInitials !== undefined
+			? `<img alt="Everyfield" width="87" height="20" style="display:block;color:${INK};font-family:${DISPLAY};font-size:18px;" src="${emailWordmark}">`
+			: `<span style="font-family:${DISPLAY};font-size:22px;line-height:1.2;">Everyfield</span>`;
 	const action = m.action ? escapeHtml(m.action.url) : null;
 	const label = m.action ? escapeHtml(m.action.label) : "";
-	const links = m.links?.length ? `<br>${m.links.map(emailLinkHtml).join(" · ")}` : "";
+	const links = m.links?.length ? `<br>${m.links.slice().reverse().map(emailLinkHtml).join(" · ")}` : "";
 	return (
 		`<!DOCTYPE html><html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
 		`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">` +
@@ -46,33 +120,34 @@ export function emailHtml(m: EmailLayout): string {
 		`<title>${escapeHtml(m.title)}</title></head>` +
 		`<body style="margin:0;padding:0;background-color:#F4F2EE;font-family:${FONT};color:${INK};">` +
 		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F4F2EE" style="background-color:#F4F2EE;"><tr>` +
-		`<td align="center" style="padding:22px 18px 26px 18px;">` +
+		`<td align="center">` +
 		`<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->` +
 		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;table-layout:fixed;">` +
-		`<tr><td data-email-brand style="padding:4px 6px 16px 6px;font-family:${DISPLAY};font-size:22px;line-height:1.2;color:${INK};">Everyfield</td></tr>` +
+		`<tr><td style="padding:22px 18px 26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td data-email-brand style="padding:4px 6px 16px 6px;font-family:${FONT};font-size:14px;line-height:1.45;color:${INK};">${brand}</td></tr>` +
 		`<tr><td class="ef-card" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 30px 28px 30px;font-family:${FONT};overflow-wrap:anywhere;word-break:break-word;">` +
-		`<h1 class="ef-h1" style="margin:0 0 12px 0;font-family:${DISPLAY};font-size:28px;line-height:1.15;font-weight:400;letter-spacing:-0.02em;color:${INK};">${escapeHtml(m.title)}</h1>` +
-		(m.about
-			? `<p data-email-about style="margin:-4px 0 14px 0;font-size:15px;line-height:1.5;color:${MUTED};">${escapeHtml(m.about)}</p>`
+		(m.digest
+			? `<p style="font-size:14px;line-height:1.6;color:#666A64;margin:0 0 6px;">${escapeHtml(m.digest.period)} · Phase ${m.digest.phase}</p>`
 			: "") +
-		m.paragraphs
-			.map((p) => `<p style="margin:0 0 14px 0;font-size:17px;line-height:1.6;color:${INK};">${lines(p)}</p>`)
-			.join("") +
+		`<h1 class="ef-h1" style="margin:0 0 12px 0;font-family:${DISPLAY};font-size:28px;line-height:1.15;font-weight:400;letter-spacing:-0.02em;color:${INK};">${escapeHtml(heading)}</h1>` +
+		(m.about
+			? `<p data-email-about style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#3A3F3B;">${escapeHtml(m.about)}</p>`
+			: "") +
+		emailBody(m) +
 		(m.code
 			? `<p style="margin:0 0 4px 0;font-size:14px;line-height:1.6;color:${MUTED};">Your invitation code</p>` +
-				`<p style="margin:0 0 14px 0;font-family:Menlo,Consolas,'Courier New',monospace;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:0.12em;color:${INK};">${escapeHtml(m.code)}</p>`
+				`<p style="margin:0 0 14px 0;font-family:Menlo,Consolas,'Courier New',monospace;font-size:17px;line-height:1.3;font-weight:600;letter-spacing:0.06em;color:${INK};">${escapeHtml(m.code)}</p>`
 			: "") +
 		(action
 			? `<table class="ef-btn" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;"><tr>` +
 				`<td align="center" bgcolor="${INK}" style="background-color:${INK};">` +
-				`<!--[if mso]><v:rect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${action}" style="height:46px;v-text-anchor:middle;width:220px;" stroke="f" fillcolor="${INK}"><w:anchorlock/><center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${label}</center></v:rect><![endif]-->` +
-				`<!--[if !mso]><!--><a data-email-action href="${action}" style="display:inline-block;padding:13px 22px;background-color:${INK};color:#FFFFFF;font-family:${FONT};font-size:15px;font-weight:600;line-height:20px;text-align:center;text-decoration:none;">${label}</a><!--<![endif]-->` +
+				`<!--[if mso]><v:rect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${action}" style="height:48px;v-text-anchor:middle;width:220px;" stroke="f" fillcolor="${INK}"><w:anchorlock/><center style="color:#FFFFFF;font-family:Arial,sans-serif;font-size:15px;font-weight:600;">${label}</center></v:rect><![endif]-->` +
+				`<!--[if !mso]><!--><a data-email-action href="${action}" style="display:inline-block;padding:13px 22px;background-color:${INK};color:#FFFFFF;font-family:${FONT};font-size:15px;font-weight:600;line-height:1.45;text-align:center;text-decoration:none;">${label}</a><!--<![endif]-->` +
 				`</td></tr></table>`
 			: "") +
 		(m.note ? `<p style="margin:12px 0 0 0;font-size:14px;line-height:1.6;color:${MUTED};">${lines(m.note)}</p>` : "") +
 		`</td></tr>` +
-		`<tr><td data-email-footer align="center" style="padding:18px 10px 0 10px;font-family:${FONT};font-size:12.5px;line-height:1.6;color:#666A64;overflow-wrap:anywhere;">${escapeHtml(m.reason)}${links}<br>${escapeHtml(FOOTER)}</td></tr>` +
-		`</table>` +
+		`<tr><td data-email-footer align="center" style="padding:18px 10px 0 10px;font-family:${FONT};font-size:12.5px;line-height:1.6;color:#666A64;overflow-wrap:anywhere;">${escapeHtml(m.reason)}<br>${escapeHtml(FOOTER)}${links}</td></tr>` +
+		`</table></td></tr></table>` +
 		`<!--[if mso]></td></tr></table><![endif]-->` +
 		`</td></tr></table></body></html>`
 	);
@@ -111,6 +186,7 @@ export function invitationTemplate(m: {
 }) {
 	const seat = m.purpose === "seat_invitation";
 	return email({
+		seatRole: seat ? (m.role === "admin" ? "Admin" : "Member") : undefined,
 		title: seat ? `${m.inviter} invited you to ${m.workspace}` : "Your Everyfield invitation",
 		paragraphs: seat
 			? [EVERYFIELD_IS, ROLE_DOES[m.role === "admin" ? "admin" : "member"]]

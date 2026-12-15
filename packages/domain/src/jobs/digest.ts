@@ -6,6 +6,7 @@ import { sql } from "@everyfield/db/query";
 import {
 	compileOversightDigest,
 	compilePlanterDigest,
+	digestRange,
 	digestRecipientLive,
 	OVERSIGHT_SLOT,
 	owedPeriod,
@@ -187,6 +188,15 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 							eligibleAt: new Date().toISOString(),
 							content: {
 								subject: text.title,
+								...("email" in digest && digest.email
+									? {
+											digest: {
+												...digest.email,
+												offset: upNext ? 1 : 0,
+												period: digestRange(period.start, period.end),
+											},
+										}
+									: {}),
 								text: text.lines.join("\n"),
 								action: upNext
 									? { label: "Open Up next", href: UP_NEXT_PATH }
