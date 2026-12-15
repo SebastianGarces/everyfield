@@ -234,9 +234,7 @@ export const runLabel = (instant: string, timeZone: string) =>
 export const dayOf = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone }).format(new Date(instant));
 
-type DirectoryEntry = Pick<PlantDirectoryRow, "name" | "city" | "region" | "stateProvince" | "path" | "health">;
-
-export function directorySummary(plants: readonly DirectoryEntry[], today: string) {
+export function directorySummary(plants: readonly PlantDirectoryRow[], today: string) {
 	const end = new Date(today);
 	end.setUTCFullYear(end.getUTCFullYear() + 1);
 	const until = end.toISOString().slice(0, 10);
@@ -253,11 +251,11 @@ export function directorySummary(plants: readonly DirectoryEntry[], today: strin
 	};
 }
 
-function areaOf({ region, city }: Pick<DirectoryEntry, "region" | "city">) {
+function areaOf({ region, city }: PlantDirectoryRow) {
 	return region?.title ?? city;
 }
 
-export function directoryAreas(plants: readonly DirectoryEntry[]) {
+export function directoryAreas(plants: readonly PlantDirectoryRow[]) {
 	const areas = new Map<string, number>();
 	for (const plant of plants) {
 		const area = areaOf(plant);
@@ -266,7 +264,7 @@ export function directoryAreas(plants: readonly DirectoryEntry[]) {
 	return [...areas];
 }
 
-export function visiblePlants<T extends DirectoryEntry>(plants: readonly T[], search: string, area: string | null) {
+export function visiblePlants(plants: readonly PlantDirectoryRow[], search: string, area: string | null) {
 	const query = search.trim().toLowerCase();
 	return plants.filter(
 		(p) =>
