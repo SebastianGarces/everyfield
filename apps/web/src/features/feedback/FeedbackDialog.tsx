@@ -203,7 +203,7 @@ function FeedbackForm({
 	];
 
 	return (
-		<DialogContent size="sm">
+		<DialogContent size="sm" className="[&_button[aria-label=Close]]:px-1.5 [&_button[aria-label=Close]]:py-px">
 			<DialogHeader
 				title="Send feedback"
 				description="Tell us what went wrong or what would help. The Everyfield team reads every message."
