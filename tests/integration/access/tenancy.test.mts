@@ -26,6 +26,7 @@ import {
 	listDuplicatePairs,
 	listOrganizationDuplicatePairs,
 	listedDuplicatePair,
+	directorySkillMatches,
 	missingEmailCount,
 	peopleCsv,
 	peopleMerge,
@@ -684,6 +685,19 @@ function cases(who: TenancyOwner) {
 			},
 		),
 
+		ppl(
+			"directorySkillMatches",
+			() =>
+				reads((tx, ctx) =>
+					plain(async () => {
+						const result = await tx.execute<{ matches: unknown[] }>(
+							sql`SELECT (${directorySkillMatches(ctx)}) AS matches`,
+						);
+						return result.rows[0]!.matches;
+					}),
+				),
+			{ value: [], control: (matches) => assert.ok(matches.length > 0) },
+		),
 		ppl(
 			"missingEmailCount",
 			() =>
