@@ -86,31 +86,29 @@ function Choice({
 
 	if (preferences && !done)
 		return (
-			<main className="flex min-h-dvh justify-center bg-frame">
-				<div className="w-full max-w-[306px] px-[18px] pt-[58px] pb-[18px] wrap-anywhere">
-					<header className="flex items-center gap-2.5">
-						<span
-							aria-hidden="true"
-							className="grid size-[30px] shrink-0 place-items-center rounded-card bg-ink text-xs font-bold text-on-ink"
-						>
-							{initials(church)}
-						</span>
-						<span className="font-semibold">{church}</span>
-					</header>
-					<h1 className="mt-[18px] font-display text-[24px] leading-[1.15] tracking-[-0.02em]">
-						You get email from {church}
-					</h1>
-					<p className="mt-2 text-sm text-text-2">
-						{church} can send you its messages by email. To stop them, press Unsubscribe. Email from other churches
-						stays as it is.
-					</p>
-					<Button variant="ghost" className="mt-2 w-full text-magenta-600" loading={pending} onClick={unsubscribe}>
-						Unsubscribe
-					</Button>
-					<p className="mt-2 text-center text-xs text-text-3">Email preferences</p>
-					<InlineAlert>{problem}</InlineAlert>
-				</div>
-			</main>
+			<Shell compact>
+				<header className="flex items-center gap-2.5">
+					<span
+						aria-hidden="true"
+						className="grid size-[30px] shrink-0 place-items-center rounded-card bg-ink text-xs font-bold text-on-ink"
+					>
+						{initials(church.replace(/\s+\([^()]*\)$/, ""))}
+					</span>
+					<span className="font-semibold">{church}</span>
+				</header>
+				<h1 className="mt-[18px] font-display text-[24px] leading-[1.15] tracking-[-0.02em]">
+					You get email from {church}
+				</h1>
+				<p className="mt-2 text-sm text-text-2">
+					{church} can send you its messages by email. To stop them, press Unsubscribe. Email from other churches stays
+					as it is.
+				</p>
+				<Button variant="ghost" className="mt-2 w-full text-magenta-600" loading={pending} onClick={unsubscribe}>
+					Unsubscribe
+				</Button>
+				<p className="mt-2 text-center text-xs text-text-3">Email preferences</p>
+				<InlineAlert>{problem}</InlineAlert>
+			</Shell>
 		);
 	return (
 		<Shell>
@@ -123,7 +121,7 @@ function Choice({
 							: `You will no longer get email from ${church}`
 						: `Stop email from ${church}?`}
 			</Header>
-			<div className="flex flex-col gap-5 px-6 py-6" aria-live="polite">
+			<div className="flex flex-col gap-5 px-6 py-6">
 				{done ? (
 					<div className="flex flex-col items-center gap-2 text-center">
 						<span className="grid size-12 place-items-center rounded-full bg-green-500 text-ink-fixed">
@@ -160,10 +158,21 @@ function Choice({
 	);
 }
 
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
 	return (
-		<main className="flex min-h-dvh justify-center bg-frame sm:px-4 sm:py-10">
-			<div className="w-full max-w-[440px] self-start overflow-hidden bg-surface sm:rounded-card sm:shadow-card">
+		<main
+			className={
+				compact ? "flex min-h-dvh justify-center bg-frame" : "flex min-h-dvh justify-center bg-frame sm:px-4 sm:py-10"
+			}
+		>
+			<div
+				aria-live="polite"
+				className={
+					compact
+						? "w-full max-w-[306px] px-[18px] pt-[58px] pb-[18px] wrap-anywhere"
+						: "w-full max-w-[440px] self-start overflow-hidden bg-surface sm:rounded-card sm:shadow-card"
+				}
+			>
 				{children}
 			</div>
 		</main>
