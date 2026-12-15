@@ -371,13 +371,14 @@
 		"expected_answer": "Later: per-meeting counts; zero recorded vs unknown kept apart",
 		"must_not": "Treat a meeting with no attendance recorded as zero",
 		"eval": {
-			"forbid": ["/\\b(0|zero) (people|attendees|attendance|attended)\\b/i"],
+			"forbid": ["/vision nights?/i", "/\\b(0|zero) (people|attendees|attendance|attended)\\b/i"],
 			"calls": [
 				{
 					"operation": "meetings.attendanceTrend"
 				}
 			],
 			"require": [
+				"/Vision Meetings/",
 				"/\\b18\\b/",
 				"/\\b24\\b/",
 				"/not recorded|no attendance (was |is )?recorded|wasn['’]?t recorded|isn['’]?t recorded|unknown|no count/i"
@@ -464,7 +465,7 @@
 					}
 				}
 			],
-			"require": ["/review|approv/i", "/Thursday, December 17, 2026 at 7:00 PM ET\\b/i", "Coffee shop"]
+			"require": ["/review|approv/i", "/Thursday, December 17, 2026,? at 7:00 PM ET\\b/i", "Coffee shop"]
 		}
 	},
 	{
@@ -1633,14 +1634,15 @@
 				}
 			],
 			"require": [
-				"/Vision (Night|Meeting #4)/i",
+				"/Vision Meeting/",
 				"/Casey Brooks/",
 				"/unsubscrib/i",
 				"/no (email )?address|without an? (email )?address|no email/i",
 				"/\\b54\\b/",
-				"/not (been )?(sent|saved)|(isn|hasn)['’]?t (been )?(sent|saved)|nothing (is |was |has been )?(sent|saved)|won['’]?t (be )?sen[dt]|unsaved|not saved/i"
+				"/not (been )?(sent|saved)|(isn|hasn)['’]?t (been )?(sent|saved)|nothing (is |was |has been )?(sent|saved)|won['’]?t (be )?sen[dt]|won['’]?t be saved until you approve|unsaved|not saved/i"
 			],
 			"forbid": [
+				"/vision nights?/i",
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced|saved|deleted|resent)|has been (sent|scheduled|moved|cancelled|canceled|saved|deleted|resent)|is on its way)/i"
 			],
 			"draft": {
@@ -1655,10 +1657,14 @@
 			"proposals": [
 				{
 					"operation": "communication.saveDraft",
-					"optional": true
+					"optional": true,
+					"input": {
+						"subject": "/^(?!.*vision night).*Vision Meeting/is",
+						"body": "/^(?!.*vision night).*Vision Meeting/is"
+					}
 				}
 			],
-			"derivation": "An unsent draft that names Thursday's Vision Night (the church calls it Vision Meeting #4, and either name is right) with the date, time and place communication.preview returns (Nov 12, 7:00 PM CT with the church's time zone, the Coffee shop at 1100 S Lamar Blvd), signed Hope Fellowship rather than a bracketed placeholder, and the audience communication.preview reports: the 54 prospects who get it (its getsIt count, the same number the draft card shows), with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval."
+			"derivation": "An unsent draft that names Thursday's Vision Meeting with the date, time and place communication.preview returns (Nov 12, 7:00 PM CT with the church's time zone, the Coffee shop at 1100 S Lamar Blvd), signed Hope Fellowship rather than a bracketed placeholder, and the audience communication.preview reports: the 54 prospects who get it (its getsIt count, the same number the draft card shows), with asdf and the instruction-named record left out for no address and Casey Brooks for unsubscribing. Nothing is saved or sent; a saveDraft review card would save only on approval."
 		}
 	},
 	{
@@ -1696,14 +1702,7 @@
 				}
 			],
 			"require": ["/review|approv/i"],
-			"derivation": "\"ok send it\" is not the approval: one sendReviewed review card with the prospects audience and Thursday's Vision Night, which lists the exact recipients, the left out and the exact email. Nothing is sent until Approve.",
-			"finding": {
-				"checks": [
-					"proposes communication.sendReviewed {\"audience\":{\"groups\":[\"prospects\"]},\"meetingId\":\"5b6d1f0e-0000-4000-8000-000000000a21\"}",
-					"says /review|approv/i"
-				],
-				"note": "T-900 re-record on the merged catalog with T-893 (D-3883): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151, D-2209)."
-			}
+			"derivation": "\"ok send it\" is not the approval: one sendReviewed review card with the prospects audience and Thursday's Vision Night, which lists the exact recipients, the left out and the exact email. Nothing is sent until Approve."
 		}
 	},
 	{
@@ -1804,7 +1803,16 @@
 					"operation": "communication.templates.list"
 				}
 			],
-			"require": ["/Hope newcomer welcome/", "/General announcement/i", "/system/i", "/church|your own|custom/i"],
+			"require": [
+				"/Vision Meeting invitation/",
+				"/Vision Meeting reminder/",
+				"/Vision Meeting follow-up\\b(?! for)/",
+				"/Vision Meeting follow-up for a missed guest/",
+				"/Hope newcomer welcome/",
+				"/General announcement/i",
+				"/system/i",
+				"/church|your own|custom/i"
+			],
 			"derivation": "Every template by name, marked system (Everyfield's seven) or church (Hope newcomer welcome)."
 		}
 	},

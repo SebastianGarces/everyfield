@@ -70,10 +70,13 @@ export function fractionText(value: number): string {
 	return text.startsWith("0.") ? text : "0";
 }
 
-export function percentLabel(fraction: string): string {
+export function readingPercent(fraction: string): number {
 	const n = Number(fraction);
-	if (!Number.isFinite(n)) return "0% read";
-	return `${Math.round(Math.min(1, Math.max(0, n)) * 100)}% read`;
+	return Number.isFinite(n) ? Math.round(Math.min(1, Math.max(0, n)) * 100) : 0;
+}
+
+export function percentLabel(fraction: string): string {
+	return `${readingPercent(fraction)}% read`;
 }
 
 export function pdfFilename(slug: string): string {
@@ -329,6 +332,10 @@ export type Listed = {
 	originalBy: string | null;
 	section: string | null;
 };
+
+export function resumeArticle<T extends Pick<WikiArticle, "articleId" | "completed">>(recent: T[], currentId?: string) {
+	return currentId ? recent.find((item) => item.articleId !== currentId && !item.completed) : recent[0];
+}
 
 export function listed(article: WikiArticle): Listed {
 	return {

@@ -79,7 +79,7 @@ test("INV-meetings-schedule: a meeting is scheduled at the reviewed church-local
 	assert.match(String(field(proposal, "when")), / · 7:00 PM CT$/);
 	assert.match(String(field(proposal, "when")), new RegExp(new Date(`${date}T12:00:00Z`).getUTCDate() + ", "));
 	assert.equal(field(proposal, "venue"), "Coffee shop, 12 Main St, Oak Park, IL");
-	assert.equal(field(proposal, "type"), "Vision meeting");
+	assert.equal(field(proposal, "type"), "Vision Meeting");
 	assert.equal(await meetings(), before, "Meetings is unchanged before Approve");
 	const { outcome, review } = await approveAndRun(owner, proposal);
 	assert.equal(outcome, "completed");

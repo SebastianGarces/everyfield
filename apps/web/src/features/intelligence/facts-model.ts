@@ -64,9 +64,9 @@ export const visionValue = (v: VisionRhythm) => (v.daysSince === null ? "Unknown
 export function visionDetail(v: VisionRhythm): string {
 	if (v.reason === "no_attendance") return "No attendance is recorded yet, so the Vision rhythm cannot be measured.";
 	const next = v.nextScheduledOn ? ` Next scheduled ${dayText(v.nextScheduledOn)}; it counts once it is held.` : "";
-	if (v.reason === "no_vision_meeting") return `No Vision meeting has been held with attendance yet.${next}`;
+	if (v.reason === "no_vision_meeting") return `No Vision Meeting has been held with attendance yet.${next}`;
 	const seen = v.lastAttendance.length === 2 ? ` ${v.lastAttendance[1]} then ${v.lastAttendance[0]} attended.` : "";
-	return `Since the last Vision meeting, held ${knownDay(v.lastHeldOn, "The last Vision meeting")}.${seen}${next}`;
+	return `Since the last Vision Meeting, held ${knownDay(v.lastHeldOn, "The last Vision Meeting")}.${seen}${next}`;
 }
 
 export const COHESION_LABEL: Record<Cohesion["status"], Verdict> = {

@@ -624,7 +624,7 @@ test("INV-result-card-views: assessments over time show each run's stored alerts
 		],
 	});
 	const FACTS =
-		"Phase 1 · Committed adults known: 2 · New adults in the last 28 days: 2 · Days since the last Vision meeting: 2 · Follow-ups done within 48 hours: 2 · Ministry responsibilities filled (of 8): 2 · Required training completed: 2 · Alerts: ";
+		"Phase 1 · Committed adults known: 2 · New adults in the last 28 days: 2 · Days since the last Vision Meeting: 2 · Follow-ups done within 48 hours: 2 · Ministry responsibilities filled (of 8): 2 · Required training completed: 2 · Alerts: ";
 	const rows = historyRows(history);
 	const view = cardView(
 		"intelligence.readAssessmentHistory",

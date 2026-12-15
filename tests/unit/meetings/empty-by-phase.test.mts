@@ -41,7 +41,7 @@ const emptyState = (phase: number | null, canWrite = true): string => {
 test("a Phase 1 church plant with no meetings reads the core-group line it always has", () => {
 	assert.match(
 		emptyState(1),
-		/No meetings yet Vision meetings are how a core group starts\. The Playbook suggests one every 14 days\./,
+		/No meetings yet Vision Meetings are how a core group starts\. The Playbook suggests one every 14 days\./,
 	);
 });
 
@@ -57,10 +57,10 @@ test("a Phase 4 Pre-launch church plant with no meetings reads about pre-launch 
 	assert.doesNotMatch(text, /core group starts|every 14 days/);
 });
 
-test("phases 2 to 6 each have their own line and none says Vision meetings start a core group", () => {
+test("phases 2 to 6 each have their own line and none says Vision Meetings start a core group", () => {
 	const lines = [2, 3, 4, 5, 6].map((p) => emptyState(p));
 	assert.equal(new Set(lines).size, 5);
-	for (const line of lines) assert.doesNotMatch(line, /Vision meetings are how a core group starts|every 14 days/);
+	for (const line of lines) assert.doesNotMatch(line, /Vision Meetings are how a core group starts|every 14 days/);
 });
 
 test("a person who cannot plan meetings reads the same line in every phase", () => {

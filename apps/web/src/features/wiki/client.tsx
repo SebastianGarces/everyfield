@@ -27,8 +27,15 @@ import {
 } from "./ArticleSession.store.ts";
 import { downloadPdf, printCopy } from "./fetch.ts";
 import { useOpenSettings, useSettingsLink } from "../settings/opener.tsx";
-import { ARTICLE_FIXED, BELOW_WIDE_ONLY, GRID, GRID_FIXED, RAIL_FIXED, RAIL_STICKY, RAIL_TOC_PAD } from "./layout.ts";
-import { type ArticleVersion, preferredOrder, type SourceOrder, type SourceRow } from "./model.ts";
+import { ARTICLE_FIXED, BELOW_WIDE_ONLY, GRID_FIXED, RAIL_FIXED, RAIL_TOC_PAD } from "./layout.ts";
+import {
+	percentLabel,
+	readingPercent,
+	type ArticleVersion,
+	preferredOrder,
+	type SourceOrder,
+	type SourceRow,
+} from "./model.ts";
 import { preloadOverlays, useWikiChrome } from "./chrome.tsx";
 import { lost } from "@everyfield/contracts/common";
 
@@ -37,7 +44,7 @@ export function WikiSearchButton() {
 	const open = () => wiki?.openSearch();
 	return (
 		<>
-			<div className="max-app-sm:hidden">
+			<div className="w-[clamp(200px,15vw,280px)] max-w-full max-app-sm:hidden">
 				<SearchInput
 					readOnly
 					placeholder="Search the wiki"
@@ -84,15 +91,19 @@ function useSession(): Session {
 
 const SESSION_PORT: SessionPort = { recordView: recordArticleView, saveProgress, saveBookmark, downloadPdf, printCopy };
 
-export function ArticleSession({ children, ...seed }: SessionSeed & { children: ReactNode }) {
+export function ArticleSession({
+	children,
+	backdrop,
+	...seed
+}: SessionSeed & { children: ReactNode; backdrop: boolean }) {
 	const store = useLocalStore(() => createArticleSessionStore(seed, SESSION_PORT));
 	const [exporting, startExport] = useTransition();
 	useEffect(() => {
-		store.getState().actions.recordView();
-	}, [store]);
+		if (!backdrop) store.getState().actions.recordView();
+	}, [store, backdrop]);
 	const track = useCallback(
-		(column: HTMLElement | null) => (column ? store.getState().actions.track(column) : undefined),
-		[store],
+		(column: HTMLElement | null) => (column && !backdrop ? store.getState().actions.track(column) : undefined),
+		[store, backdrop],
 	);
 	const session = useMemo(
 		() => ({
@@ -106,7 +117,7 @@ export function ArticleSession({ children, ...seed }: SessionSeed & { children: 
 	return (
 		<SessionContext value={session}>
 			{children}
-			<ProgressBeacon store={store} />
+			{!backdrop ? <ProgressBeacon store={store} /> : null}
 		</SessionContext>
 	);
 }
@@ -145,7 +156,7 @@ function MeterBar({ label, done, total }: MeterProps) {
 				aria-valuenow={done}
 				aria-label={label}
 			>
-				<div className="h-full bg-ink" style={{ width: `${width}%` }} />
+				<div className="h-full bg-green-500" style={{ width: `${width}%` }} />
 			</div>
 		</div>
 	);
@@ -170,13 +181,27 @@ export function ArticleTools() {
 	);
 }
 
+function ReadingProgress() {
+	const { store } = useSession();
+	const percent = useStore(store, (state) => state.percent);
+	const value = readingPercent(percent);
+	return (
+		<div className="mt-4">
+			<div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-2">
+				<div className="h-full bg-green-500" style={{ width: value + "%" }} />
+			</div>
+			<p className="mt-2 text-xs text-text-3">{value}% read</p>
+		</div>
+	);
+}
+
 export function ReadStatus({ credit, version }: { credit: string | null; version: ArticleVersion | null }) {
 	const { store } = useSession();
 	const { percent, done, updated, note } = useStore(
 		store,
 		useShallow(({ percent, done, updated, note }) => ({ percent, done, updated, note })),
 	);
-	const text = `${Math.round(Math.min(1, Math.max(0, Number(percent) || 0)) * 100)}% read`;
+	const text = percentLabel(percent);
 	return (
 		<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 align-middle">
 			{done ? (
@@ -224,6 +249,8 @@ function refusedText(reply: Exclude<OrderSave, { status: "ok" }>): string {
 }
 
 export function SourceBar({
+	admin,
+	adminLabel,
 	sources,
 	currentId,
 	preferredId,
@@ -234,6 +261,8 @@ export function SourceBar({
 	canOrder,
 	order,
 }: {
+	admin?: ReactNode;
+	adminLabel?: string;
 	sources: SourceRow[];
 	currentId: string;
 	preferredId: string;
@@ -297,6 +326,8 @@ export function SourceBar({
 	})();
 	return (
 		<WikiSourceBar
+			admin={admin}
+			adminLabel={adminLabel}
 			sources={sources.map((source) => ({
 				id: source.id,
 				short: source.short,
@@ -393,6 +424,7 @@ function ArticleTree({
 }) {
 	return (
 		<div className="flex flex-col gap-4">
+			{meter}
 			{phases.length ? <WikiTree phases={phases} currentId={currentId} linkAs={Link} /> : null}
 			{more.map((group) => (
 				<nav key={group.name} aria-label={group.name}>
@@ -418,12 +450,12 @@ function ArticleTree({
 					</ul>
 				</nav>
 			))}
-			{meter}
 		</div>
 	);
 }
 
 export function ArticleColumns({
+	sidebar,
 	phases,
 	more,
 	currentId,
@@ -435,6 +467,7 @@ export function ArticleColumns({
 	phases: WikiPhase[];
 	more: Groups;
 	currentId?: string;
+	sidebar?: ReactNode;
 	headings: Heading[];
 	children: ReactNode;
 	meter: ReactNode;
@@ -454,6 +487,7 @@ export function ArticleColumns({
 			}),
 		[ids],
 	);
+	if (!fixed) return children;
 	const toc = headings.length ? <Toc items={headings} current={heading} /> : null;
 	return (
 		<>
@@ -466,26 +500,27 @@ export function ArticleColumns({
 				<DialogContent>
 					<DialogHeader title="Articles" />
 					<DialogBody>
+						{sidebar ? <div className="mb-5">{sidebar}</div> : null}
 						<ArticleTree phases={phases} more={more} currentId={currentId} meter={meter} />
 					</DialogBody>
 				</DialogContent>
 			</Dialog>
-			<div className={fixed ? GRID_FIXED : GRID}>
+			<div className={GRID_FIXED}>
 				<div
 					ref={keepSidenavPlace}
 					onScroll={(event) => {
 						sidenavTop = event.currentTarget.scrollTop;
 					}}
-					className={fixed ? RAIL : RAIL_STICKY}
+					className={`${RAIL} rounded-card bg-surface px-2.5 pt-3.5 shadow-card [&_a[aria-current=page]]:bg-surface-raised`}
 				>
 					<ArticleTree phases={phases} more={more} currentId={currentId} meter={meter} />
 				</div>
 				<div
 					ref={session?.track}
-					id={fixed ? ARTICLE_SCROLL_ID : undefined}
-					tabIndex={fixed ? 0 : undefined}
-					aria-label={fixed ? "Article" : undefined}
-					className={fixed ? `${ARTICLE_FIXED} ${SCROLL}` : "min-w-0"}
+					id={ARTICLE_SCROLL_ID}
+					tabIndex={0}
+					aria-label="Article"
+					className={`${ARTICLE_FIXED} ${SCROLL}`}
 				>
 					{headings.length ? (
 						<TocDisclosure
@@ -498,8 +533,14 @@ export function ArticleColumns({
 					) : null}
 					{children}
 				</div>
-				<div ref={watchHeadings} className={fixed ? `${RAIL} ${RAIL_TOC_PAD}` : RAIL_STICKY}>
-					{toc}
+				<div ref={watchHeadings} className={`${RAIL} ${RAIL_TOC_PAD}`}>
+					{toc ? (
+						<div className="rounded-card bg-surface px-[22px] py-5 shadow-card">
+							{toc}
+							{session ? <ReadingProgress /> : null}
+						</div>
+					) : null}
+					{sidebar}
 				</div>
 			</div>
 		</>

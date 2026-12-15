@@ -36,7 +36,7 @@ const ORDER: StepKey[] = ["church", "journey", "launch", "team", "finish"];
 
 export const PHASES = [
 	{ phase: 0, name: "Discovery", detail: "Discerning the call, values and readiness" },
-	{ phase: 1, name: "Core group development", detail: "Vision meetings, follow-up, building commitment" },
+	{ phase: 1, name: "Core group development", detail: "Vision Meetings, follow-up, building commitment" },
 	{ phase: 2, name: "Launch team formation", detail: "Launch date set, leaders filling roles" },
 	{ phase: 3, name: "Training and preparation", detail: "Training teams and testing systems" },
 	{ phase: 4, name: "Pre-launch", detail: "Pre-launch services and promotion" },

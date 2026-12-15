@@ -50,7 +50,7 @@ const DESCRIPTION: Record<SectionKey, string> = {
 
 export type SettingsDialogProps = {
 	section: SectionKey | null;
-	seatsDescription?: string;
+	pageDescription?: string;
 	onNavigate: (section: SectionKey | null) => void;
 	hrefFor: (section: SectionKey) => string;
 	slots?: Partial<Record<SectionKey, ReactNode>>;
@@ -64,7 +64,7 @@ export function SettingsDialog({
 	onNavigate,
 	hrefFor,
 	slots = {},
-	seatsDescription,
+	pageDescription,
 	pages,
 	onDeletionRequested,
 	headerActions,
@@ -91,11 +91,12 @@ export function SettingsDialog({
 		confirming || root.contains(root.ownerDocument.activeElement) ? null : currentNavLink(root),
 	);
 
+	const isPage = shown !== null && pages?.sections.includes(shown);
 	const hasDirty = dirty.keys.length > 0;
 	const frame = useMemo(
 		() => ({
 			requestClose: () => {
-				if (shown === "seats") onNavigate(null);
+				if (isPage) onNavigate(null);
 				else if (hasDirty) setConfirming(true);
 				else {
 					setShown(null);
@@ -103,7 +104,7 @@ export function SettingsDialog({
 				}
 			},
 		}),
-		[hasDirty, onNavigate, shown],
+		[hasDirty, isPage, onNavigate],
 	);
 	const { requestClose } = frame;
 	const discarded = useRef(false);
@@ -139,12 +140,14 @@ export function SettingsDialog({
 	const go = (key: SectionKey) => (e: MouseEvent<HTMLAnchorElement>) => {
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 		e.preventDefault();
-		if (shown !== "seats" && pages?.sections.includes(key)) openPage(key);
+		if (!isPage && pages?.sections.includes(key)) openPage(key);
 		else if (key !== shown) onNavigate(key);
 	};
 
 	const current = shown;
-	const allowed = current !== null && offered.includes(current);
+	const allowed =
+		current !== null &&
+		(offered.includes(current) || (current === "sharing" && viewer.context === "organization" && !!slots.sharing));
 	const unsavedNames = dirty.keys.map((k) => SECTION_LABEL[k]);
 
 	return (
@@ -216,13 +219,7 @@ export function SettingsDialog({
 							<div className="shrink-0 app-sm:px-0.5">
 								<DialogHeader
 									title={current ? SECTION_LABEL[current] : "Settings"}
-									description={
-										allowed && current
-											? current === "seats"
-												? (seatsDescription ?? DESCRIPTION.seats)
-												: DESCRIPTION[current]
-											: undefined
-									}
+									description={allowed && current ? (pageDescription ?? DESCRIPTION[current]) : undefined}
 									actions={headerActions}
 								/>
 							</div>

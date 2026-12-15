@@ -472,7 +472,7 @@ test("AC:NI-005 AC:NI-038 with people sharing off the people input is never capt
 		for (const c of r.assessment.concerns)
 			for (const f of c.evidence) assert.doesNotMatch(f.key, /^(committedAdults|growth|humanRecords|cohesion)\./);
 		const vision = r.assessment.concerns.find((c) => c.lens === "vision")!;
-		assert.deepEqual(vision.evidence, [{ key: "vision.status", label: "Vision meeting rhythm", value: "unknown" }]);
+		assert.deepEqual(vision.evidence, [{ key: "vision.status", label: "Vision Meeting rhythm", value: "unknown" }]);
 	}
 	assert.equal(lensPattern(v, "critical_mass"), null, "no people-derived pattern");
 	assert.equal(lensPattern(v)?.support, 2, "the shared finding still makes its pattern");

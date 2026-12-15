@@ -80,7 +80,7 @@ function PhaseTrack() {
 
 const TASKS = [
 	["Set the launch team's personal invitation goal", "Launch prep", "green", "Promotion plan chosen"],
-	["Invite the 9 guests from #11", "Vision meeting #12", "blue", "Committed adults"],
+	["Invite the 9 guests from #11", "Vision Meeting #12", "blue", "Committed adults"],
 	["Interview David Kim", "Close to committing", "blue", "Committed adults"],
 ] as const satisfies readonly (readonly [string, string, Tone, string])[];
 
