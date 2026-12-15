@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { meetingCounts } from "../../../packages/contracts/src/oversight/index.ts";
 import {
 	attendanceText,
-	meetingCaption,
 	chosenText,
 	HOME_HEADING,
 	intelligenceWords,
@@ -50,7 +49,7 @@ test("a milestone-path row is labelled Milestone with its progress, never read a
 	);
 });
 
-test("the attendance line covers only meetings whose attendance is known, and says Unknown when none is", () => {
+test("INV-attendance: totals cover known observations and the latest count distinguishes zero from unknown", () => {
 	const line = (...attended) => {
 		const known = attended.filter((n) => n !== null);
 		return attendanceText(
@@ -61,30 +60,15 @@ test("the attendance line covers only meetings whose attendance is known, and sa
 			}),
 		);
 	};
-	assert.equal(line(1, 2, 3, 1, 2, 3), "Attendance at the last 6 meetings · 12 in total");
-	assert.equal(line(0, 0), "Attendance at the last 2 meetings · 0 in total");
-	assert.equal(line(4), "Attendance at the last 1 meeting · 4 in total");
-	assert.equal(line(1200, 34), "Attendance at the last 2 meetings · 1,234 in total");
-	assert.equal(line(3, 2, null), "Attendance at 2 of the last 3 meetings · 5 in total");
-	assert.equal(line(0, null), "Attendance at 1 of the last 2 meetings · 0 in total");
-	assert.equal(line(null, null, null), "Attendance at the last 3 meetings · Unknown");
-	assert.equal(line(null), "Attendance at the last meeting · Unknown");
-});
-
-test("the latest attendance distinguishes zero from an unknown final observation", () => {
-	const caption = (attended) =>
-		meetingCaption(
-			meetingCounts.parse({
-				meetings: [
-					{ date: "2026-09-01", attended: 14 },
-					{ date: "2026-09-02", attended },
-				],
-				averageDaysBetween: 1,
-				attendedTotal: 14,
-			}),
-		);
-	assert.equal(caption(0), "Attendance at the last 2 meetings · 14 in total · latest 0");
-	assert.equal(caption(null), "Attendance at 1 of the last 2 meetings · 14 in total · latest Unknown");
+	assert.equal(line(1, 2, 3, 1, 2, 3), "Attendance at the last 6 meetings · 12 in total · latest 3");
+	assert.equal(line(0, 0), "Attendance at the last 2 meetings · 0 in total · latest 0");
+	assert.equal(line(14, 0), "Attendance at the last 2 meetings · 14 in total · latest 0");
+	assert.equal(line(4), "Attendance at the last 1 meeting · 4 in total · latest 4");
+	assert.equal(line(1200, 34), "Attendance at the last 2 meetings · 1,234 in total · latest 34");
+	assert.equal(line(3, 2, null), "Attendance at 2 of the last 3 meetings · 5 in total · latest Unknown");
+	assert.equal(line(0, null), "Attendance at 1 of the last 2 meetings · 0 in total · latest Unknown");
+	assert.equal(line(null, null, null), "Attendance at the last 3 meetings · Unknown · latest Unknown");
+	assert.equal(line(null), "Attendance at the last meeting · Unknown · latest Unknown");
 });
 
 test("a meetings total that disagrees with its meetings is refused", () => {

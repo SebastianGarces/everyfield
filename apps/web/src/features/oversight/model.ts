@@ -91,9 +91,12 @@ export function sharedCount(sections: PlantSections): number {
 export function attendanceText({ meetings, attendedTotal }: MeetingCounts): string {
 	const { known } = attendanceOf(meetings);
 	const held = counted(meetings.length, "meeting");
-	if (attendedTotal === null) return `Attendance at the last ${meetings.length === 1 ? "meeting" : held} · Unknown`;
+	const latest = meetings.at(-1);
+	const suffix = latest ? ` · latest ${latest.attended ?? "Unknown"}` : "";
+	if (attendedTotal === null)
+		return `Attendance at the last ${meetings.length === 1 ? "meeting" : held} · Unknown${suffix}`;
 	const covered = known === meetings.length ? `the last ${held}` : `${known} of the last ${held}`;
-	return `Attendance at ${covered} · ${attendedTotal.toLocaleString("en-US")} in total`;
+	return `Attendance at ${covered} · ${attendedTotal.toLocaleString("en-US")} in total${suffix}`;
 }
 
 type PersonStage = (typeof PERSON_STAGES)[number];
@@ -233,9 +236,3 @@ export const runLabel = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "medium", timeZone }).format(new Date(instant));
 export const dayOf = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone }).format(new Date(instant));
-
-export function meetingCaption(counts: MeetingCounts) {
-	const latest = counts.meetings.at(-1);
-	const total = attendanceText(counts);
-	return latest ? `${total} · latest ${latest.attended ?? "Unknown"}` : total;
-}

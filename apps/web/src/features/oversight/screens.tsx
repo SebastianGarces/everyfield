@@ -55,7 +55,7 @@ import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { factText } from "../intelligence/assessment-model.ts";
 import { IntelligenceBody } from "./Intelligence.tsx";
 import {
-	meetingCaption,
+	attendanceText,
 	dayOf,
 	chosenText,
 	daysText,
@@ -857,7 +857,7 @@ function SectionCounts({
 							/>
 						))}
 					</div>
-					<p className="mt-2 text-xs leading-normal text-text-3">{meetingCaption(m)}</p>
+					<p className="mt-2 text-xs leading-normal text-text-3">{attendanceText(m)}</p>
 				</>
 			);
 		}
