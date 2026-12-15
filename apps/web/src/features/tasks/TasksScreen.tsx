@@ -1439,7 +1439,7 @@ function QueueAlert({ count, overdue }: { count: number | null; overdue: number 
 				<InsightPill icon={Clock01Icon}>Follow-ups</InsightPill>
 			</InsightTop>
 			<div className="mt-4 flex items-end gap-4">
-				<span className="num text-[52px] leading-[.95]">{count ?? "—"}</span>
+				<span className="num text-[52px] leading-[.95]">{count}</span>
 				<span className="text-md">{count === null ? READ_FAILED : countWord(count, "open follow-up")}</span>
 			</div>
 			<p className="mt-3 font-title text-[21px] leading-[1.18]">Overdue · {counted(overdue, "task")}</p>

@@ -148,7 +148,6 @@ export async function loadTasksPage(viewer: PlantSeat, query: TaskQuery, open: s
 			...(viewer.role === "member" ? { owner: viewer.accountId } : {}),
 			limit: 1,
 		});
-		// The visible list normally excludes completed work. Never report a partial week as a total.
 		const progress = await taskReader.list(tx, viewer.authority, {
 			...countRequest(query),
 			statuses: [],
