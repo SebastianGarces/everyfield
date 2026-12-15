@@ -1001,8 +1001,7 @@ export function TasksScreen({
 				<aside aria-label="Task summary" className="flex flex-col gap-5">
 					<QueueAlert count={pendingQueue.total} overdue={counts.byDue.overdue} />
 					{today && <Week progress={weeklyProgress(optimistic, today, progress, items, query, viewer.accountId)} />}
-					{admin ? <Templates year={year} onImported={addTasks} /> : null}
-					{admin ? null : <MemberCallout />}
+					{admin ? <Templates year={year} onImported={addTasks} /> : <MemberCallout />}
 					<Summary counts={counts} query={query} />
 				</aside>
 			</div>
