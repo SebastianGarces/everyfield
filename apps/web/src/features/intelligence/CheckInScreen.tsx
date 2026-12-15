@@ -213,30 +213,26 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 			<div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
 				<Card ref={cardRef} className="scroll-mt-28 scroll-mb-6">
 					{correcting ? (
-						<Alert
-							tone="warning"
-							icon={Edit02Icon}
-							className="mb-3"
-							actions={
-								<Button variant="ghost" size="sm" onClick={() => choose(null)}>
-									Back to this week
-								</Button>
-							}
-						>
-							Correcting the week of <b className="font-semibold">{dayText(editing.startsOn, { year: "never" })}</b>.
-							Your earlier answers stay in your history.
-						</Alert>
+						<div className="mb-3 flex items-center gap-3 rounded-md bg-amber-50 px-5 py-[18px] text-sm text-text shadow-[inset_0_0_0_1px_var(--ef-amber-100)] max-app-sm:flex-wrap">
+							<Icon icon={Edit02Icon} size={16} className="flex-none text-amber-600" />
+							<span className="flex-1 max-app-sm:basis-3/4">
+								Correcting the week of <b className="font-semibold">{dayText(editing.startsOn, { year: "never" })}</b>.
+								Your earlier answers stay in your history.
+							</span>
+							<Button variant="ghost" size="sm" onClick={() => choose(null)}>
+								Back to this week
+							</Button>
+						</div>
 					) : null}
 					<CardHeader>
-						<CardHeading>
-							<CardTitle ref={formRef} tabIndex={-1} className="outline-none">
+						{/* Reserve the saved timestamp column before the first save. */}
+						<CardHeading className="sm:max-w-[79%]">
+							<CardTitle ref={formRef} tabIndex={-1} className="text-text outline-none">
 								{correcting ? `Week of ${dayText(editing.startsOn, { year: "never" })}` : "This week"}
 							</CardTitle>
 							<CardDescription>Pick the word that fits. There is no score.</CardDescription>
 						</CardHeading>
-						{saved ? (
-							<span className="flex-none pt-1 text-sm text-text-3">Saved {savedAt(saved, shown.zone)}</span>
-						) : null}
+						{saved ? <span className="flex-none text-sm text-text-3">Saved {savedAt(saved, shown.zone)}</span> : null}
 					</CardHeader>
 					<div>
 						{CARE_AREAS.map((area, i) => (
@@ -254,7 +250,14 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 						label="A note for yourself"
 						optional
 						className="mt-3"
-						hint={`Up to ${NOTE_MAX.toLocaleString("en-US")} characters. ${draft.note.length.toLocaleString("en-US")} / ${NOTE_MAX.toLocaleString("en-US")}`}
+						hint={
+							<span className="flex flex-wrap justify-between gap-x-2">
+								<span>Up to {NOTE_MAX.toLocaleString("en-US")} characters.</span>
+								<span>
+									{draft.note.length.toLocaleString("en-US")} / {NOTE_MAX.toLocaleString("en-US")}
+								</span>
+							</span>
+						}
 					>
 						<Textarea
 							value={draft.note}
@@ -297,7 +300,7 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 							{submitLabel(editing, correcting)}
 						</Button>
 					</div>
-					<p role="status" className="mt-2 min-h-5 text-right text-sm text-text-3">
+					<p role="status" className="mt-2 text-right text-sm text-text-3 empty:sr-only">
 						{status}
 					</p>
 					{history.length ? (
@@ -333,38 +336,26 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 						<CalloutLabel tone="violet" icon={LockKeyIcon}>
 							Private to you
 						</CalloutLabel>
-						<CalloutText className="leading-(--text-sm--line-height)">
+						<CalloutText>
 							Only you can read your check-ins. They are never shown to your team, other Admins, your network or sending
 							church, and never sent to Evry. They do not affect Plant Intelligence or any score. Evry is off while this
 							page is open.
 						</CalloutText>
 					</Card>
-					{support ? (
-						<Card as="section" aria-labelledby="support-heading" data-support={support.current ? "current" : "earlier"}>
-							<CardHeading>
-								<CardTitle id="support-heading" size="sm">
-									{support.title}
-								</CardTitle>
-								<CardDescription className="leading-(--text-sm--line-height)">{support.body}</CardDescription>
-							</CardHeading>
-						</Card>
-					) : null}
 					<Card>
 						<CardHeader>
 							<CardHeading>
 								<CardTitle size="sm">{older ? `Earlier weeks, page ${older.page}` : "Your last 12 weeks"}</CardTitle>
-								<CardDescription className="leading-(--text-sm--line-height)">
-									Select the pencil to correct a past week
-								</CardDescription>
+								<CardDescription>Select the pencil to correct a past week</CardDescription>
 							</CardHeading>
 						</CardHeader>
 						<Strip page={shown} editing={editing.ordinal} onCorrect={choose} />
 						<Legend />
 						{shown.pageCount > 1 ? (
-							<div className="mt-4 flex items-center justify-between gap-3">
+							<div className="mt-2 flex flex-wrap items-center justify-between gap-3">
 								<Button
 									size="sm"
-									variant="secondary"
+									variant="ghost"
 									icon={ArrowLeft01Icon}
 									disabled={shown.page >= shown.pageCount || paging}
 									onClick={() => load(shown.page + 1)}
@@ -376,7 +367,7 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 								</span>
 								<Button
 									size="sm"
-									variant="secondary"
+									variant="ghost"
 									disabled={shown.page === 1 || paging}
 									onClick={() => (shown.page === 2 ? setOlder(null) : load(shown.page - 1))}
 								>
@@ -386,6 +377,16 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 							</div>
 						) : null}
 					</Card>
+					{support ? (
+						<Card as="section" aria-labelledby="support-heading" data-support={support.current ? "current" : "earlier"}>
+							<CardHeading>
+								<CardTitle id="support-heading" size="sm">
+									{support.title}
+								</CardTitle>
+								<CardDescription className="leading-(--text-sm--line-height)">{support.body}</CardDescription>
+							</CardHeading>
+						</Card>
+					) : null}
 				</div>
 			</div>
 		</>
@@ -431,7 +432,7 @@ function Question({
 					<RadioGroup.Item
 						key={level}
 						value={level}
-						className="inline-flex h-10 flex-1 items-center justify-center gap-[7px] rounded-md bg-surface-2 px-3.5 text-[14px] font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)] max-app-sm:px-2"
+						className="inline-flex h-10 flex-1 items-center justify-center gap-[7px] rounded-md bg-surface-2 px-3.5 text-[14px] font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:underline data-[state=checked]:underline-offset-4 data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-line-2),var(--ef-shadow-raised)] max-app-sm:px-2"
 					>
 						<Dot level={level} className="size-[9px] flex-none rounded-full" />
 						{LEVEL_LABEL[level]}
@@ -454,70 +455,76 @@ function Dot({ level, className, title }: { level: CareLevel | "none"; className
 
 function Strip({ page, editing, onCorrect }: { page: CarePage; editing: number; onCorrect: (week: CareWeek) => void }) {
 	return (
-		<table className="w-full border-separate border-spacing-x-2.5 border-spacing-y-1.5 text-sm max-app-sm:border-spacing-x-1.5">
-			<caption className="sr-only">Your answers by week, newest first</caption>
-			<thead>
-				<tr>
-					<th scope="col" className="w-[110px] text-left text-xs font-semibold text-text-3 max-app-sm:w-[92px]">
-						Week of
-					</th>
-					{CARE_AREAS.map((a) => (
-						<th key={a} scope="col" className="text-left text-xs font-semibold text-text-3">
-							{AREA[a].short}
-						</th>
-					))}
-					<th scope="col" className="w-7">
-						<span className="sr-only">Correct</span>
-					</th>
-				</tr>
-			</thead>
-			<tbody>
-				{page.weeks.map((week) => {
-					const note = weekNote(week, page.zone);
-					return (
-						<tr key={week.ordinal} aria-current={week.ordinal === editing ? "true" : undefined}>
-							<th scope="row" className="text-left align-middle font-medium text-ink">
-								{dayText(week.startsOn, { year: "never" })}
-								{note ? (
-									<small
-										className={cn(
-											"block text-[11.5px] font-normal",
-											note.tone === "amber" ? "text-amber-600" : "text-text-3",
-										)}
-									>
-										{note.text}
-									</small>
-								) : null}
+		<div className="@container">
+			<div className="-mx-2.5 -my-1.5 @max-md:-mx-0.5">
+				<table
+					aria-label="Your answers by week, newest first"
+					className="w-full table-fixed border-separate border-spacing-x-2.5 border-spacing-y-1.5 text-sm @max-md:table-auto @max-md:border-spacing-x-0.5"
+				>
+					<thead>
+						<tr>
+							<th scope="col" className="w-[110px] text-left text-xs font-semibold text-text-3 @max-md:w-20">
+								Week of
 							</th>
-							{CARE_AREAS.map((a) => {
-								const level = week.answer?.answers[a];
-								return (
-									<td key={a} className="align-middle">
-										<Dot
-											level={level ?? "none"}
-											className="block h-2.5 w-full rounded-pill"
-											title={`${AREA[a].title}: ${level ? LEVEL_LABEL[level] : "No answer"}`}
-										/>
-									</td>
-								);
-							})}
-							<td className="align-middle">
-								{week.answer && week.id ? (
-									<IconButton
-										icon={Edit02Icon}
-										size="sm"
-										label={`Correct the week of ${dayText(week.startsOn, { year: "never" })}`}
-										title="Correct this week"
-										onClick={() => onCorrect(week)}
-										className="text-text-3 shadow-none hover:text-ink"
-									/>
-								) : null}
-							</td>
+							{CARE_AREAS.map((a) => (
+								<th key={a} scope="col" className="text-left text-xs font-semibold text-text-3">
+									{AREA[a].short}
+								</th>
+							))}
+							<th scope="col" className="w-7">
+								<span className="sr-only">Correct</span>
+							</th>
 						</tr>
-					);
-				})}
-			</tbody>
-		</table>
+					</thead>
+					<tbody>
+						{page.weeks.map((week) => {
+							const note = weekNote(week, page.zone);
+							return (
+								<tr key={week.ordinal} aria-current={week.ordinal === editing ? "true" : undefined}>
+									<th scope="row" className="text-left align-middle font-medium text-ink">
+										{dayText(week.startsOn, { year: "never" })}
+										{note ? (
+											<small
+												className={cn(
+													"block text-[11.5px] font-normal",
+													note.tone === "amber" ? "text-amber-600" : "text-text-3",
+												)}
+											>
+												{note.text}
+											</small>
+										) : null}
+									</th>
+									{CARE_AREAS.map((a) => {
+										const level = week.answer?.answers[a];
+										return (
+											<td key={a} className="align-middle">
+												<Dot
+													level={level ?? "none"}
+													className="block h-2.5 w-full rounded-pill"
+													title={`${AREA[a].title}: ${level ? LEVEL_LABEL[level] : "No answer"}`}
+												/>
+											</td>
+										);
+									})}
+									<td className="align-middle">
+										{week.answer && week.id ? (
+											<IconButton
+												icon={Edit02Icon}
+												size="sm"
+												label={`Correct the week of ${dayText(week.startsOn, { year: "never" })}`}
+												title="Correct this week"
+												onClick={() => onCorrect(week)}
+												className="size-7 text-text-3 shadow-none hover:text-ink"
+											/>
+										) : null}
+									</td>
+								</tr>
+							);
+						})}
+					</tbody>
+				</table>
+			</div>
+		</div>
 	);
 }
 
