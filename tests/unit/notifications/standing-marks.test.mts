@@ -109,3 +109,27 @@ test("INV-notifications: areas combine categories and retain fully read areas af
 		],
 	);
 });
+
+test("BUG-3d08ef3b5: fresh filtered reads reveal new areas and remote reads across pages", async (t) => {
+	const { createAreaReader } = await import("../../../apps/web/src/features/notifications/fetch.ts");
+	const read = createAreaReader();
+	const meeting: FeedItem = { ...late, category: "meeting_reminder" };
+	const task: FeedItem = { ...early, category: "task_due" };
+	const empty = { feed: { items: [], nextCursor: null }, revision: "1", unread: 0, at: 1 };
+	assert.deepEqual(await read(empty), []);
+	t.mock.method(globalThis, "fetch", async (path: string) => {
+		const page = new URL(path, "http://localhost").searchParams.get("what") === "page";
+		const value = page
+			? { ...empty, unread: task.read ? 1 : 2, feed: { items: [meeting], nextCursor: "older" } }
+			: { items: [task], nextCursor: null };
+		return Response.json({ status: "ok", value });
+	});
+	const counts = async (at: number) => {
+		const rows = await read(at);
+		assert.ok(rows);
+		return Object.fromEntries(unreadByArea(rows));
+	};
+	assert.deepEqual(await counts(2), { Meetings: 1, Tasks: 1 });
+	task.read = true;
+	assert.deepEqual(await counts(3), { Meetings: 1, Tasks: 0 });
+});

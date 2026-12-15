@@ -35,9 +35,8 @@ const ANY = "any";
 
 export function NotificationsScreen({ initial, initiallyFiltered }: { initial: FeedPage; initiallyFiltered: boolean }) {
 	const query = parseQuery(useAddress().params);
-	const feed = useFeed(query, initial);
+	const feed = useFeed(query, initial, initiallyFiltered);
 	const clock = useClock();
-	const areas = useAreas(initial, initiallyFiltered);
 
 	const go = (next: FeedQuery) => {
 		writeAddress(`/notifications${querySearch(next)}`, { replace: true });
@@ -55,6 +54,7 @@ export function NotificationsScreen({ initial, initiallyFiltered }: { initial: F
 		/>
 	);
 	const ready = feed.state.status === "ready" ? feed.state.data : null;
+	const areas = useAreas(ready?.areaSource ?? initial.at);
 	const openShown = ready?.items.filter((i) => !i.read).length ?? 0;
 	const markLabel = query.category ? "Mark shown as read" : "Mark all read";
 	const canMark = query.category ? openShown > 0 : (ready?.unread ?? 0) > 0 || openShown > 0;
@@ -185,9 +185,9 @@ export function NotificationsScreen({ initial, initiallyFiltered }: { initial: F
 					</LoadableView>
 				</Card>
 				<aside className="flex min-w-0 flex-col gap-5">
-					<Card size="sm">
+					<Card size="sm" className={areas.counts?.size === 0 ? "max-app-lg:hidden" : undefined}>
 						<CardTitle size="sm">By area</CardTitle>
-						{areas.counts ? (
+						{areas.counts?.size ? (
 							<dl className="mt-3">
 								{Array.from(areas.counts, ([area, count]) => (
 									<div

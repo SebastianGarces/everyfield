@@ -1,3 +1,4 @@
+import { createRead } from "../../components/read.tsx";
 import { readsFrom, type ReadFailure } from "../../components/get-reads.ts";
 import type { Feed, FeedPage, FeedQuery, Outcome, UnreadCount } from "./model.ts";
 import type { GET } from "./read.ts";
@@ -11,14 +12,23 @@ export const readMore = (query: FeedQuery, cursor: string): Promise<Outcome<Feed
 	get("more", { ...query, cursor });
 export const readRevision = (): Promise<Outcome<{ revision: string }> | ReadFailure> => get("revision");
 
-export async function readAreaItems(initial: Feed | null) {
-	const all = { category: null, unread: false };
-	let page = initial;
-	if (!page) {
-		const first = await readFirstPage(all);
-		if (first.status !== "ok") return null;
-		page = first.value.feed;
-	}
+const all = { category: null, unread: false };
+
+export function createAreaReader() {
+	const history = createRead(readAreaItems, { failed: () => null, keep: Boolean, limit: 1, fresh: Infinity });
+	return async (source: FeedPage | number) => {
+		if (typeof source === "number") {
+			const first = await readFirstPage(all);
+			if (first.status !== "ok") return null;
+			source = first.value;
+		}
+		const { feed, revision, unread } = source;
+		return history.get({ feed, revision, unread });
+	};
+}
+
+async function readAreaItems({ feed }: Omit<FeedPage, "at">) {
+	let page = feed;
 	const rows = new Map(page.items.map((item) => [item.id, item]));
 	while (page.nextCursor) {
 		const more = await readMore(all, page.nextCursor);
