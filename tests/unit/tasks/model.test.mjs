@@ -3,6 +3,7 @@ import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	weeklyProgress,
 	bulkActions,
 	countsAfter,
 	openTasksText,
@@ -349,4 +350,30 @@ test("BUG-PR551 (messages/com-21): every chosen assignee is held in the picker, 
 	const mine = { assigneeIds: [viewer], ineligible: viewer };
 	const seen = { assigneeIds: [viewer] };
 	assert.equal(mergeDraft({ base: seen, mine, latest: seen, picks: {}, fields: [] }).values.ineligible, viewer);
+});
+
+test("INV-tasks: church week includes Monday through Sunday and excludes waived and undated work", () => {
+	const task = (date, status, category = "general") => ({ due: { kind: "local_date", date }, status, category });
+	const rows = [
+		task("2026-12-13", "complete"),
+		task("2026-12-14", "complete"),
+		task("2026-12-15", "blocked"),
+		task("2026-12-16", "no_longer_needed"),
+		{ due: { kind: "undated" }, status: "not_started", category: "general" },
+		{
+			due: { kind: "resolved_instant", local: "2026-12-20T23:45", instant: "2026-12-21T05:45:00Z" },
+			status: "complete",
+			category: "follow_up",
+		},
+		task("2026-12-21", "not_started"),
+	];
+	for (const today of ["2026-12-14", "2026-12-20"])
+		assert.deepEqual(weeklyProgress(rows, today), {
+			done: 2,
+			total: 3,
+			groups: [
+				{ category: "general", done: 1, total: 2 },
+				{ category: "follow_up", done: 1, total: 1 },
+			],
+		});
 });

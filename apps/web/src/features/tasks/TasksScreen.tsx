@@ -1,9 +1,11 @@
 "use client";
 
-import { counted, countWord, lost, namesText, recordId } from "@everyfield/contracts/common";
+import { churchDay, counted, countWord, lost, namesText, recordId } from "@everyfield/contracts/common";
 import { FIRST_TASK_PARAM, UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Add01Icon,
+	Clock01Icon,
+	ArrowRight01Icon,
 	Delete02Icon,
 	FilterHorizontalIcon,
 	LockKeyIcon,
@@ -15,6 +17,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import {
 	Button,
+	InsightCard,
+	InsightPill,
+	InsightTop,
 	buttonVariants,
 	Card,
 	CardTitle,
@@ -39,9 +44,10 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList, Pagination, StatusBadge } from "@everyfield/ui/display";
-import { cn, createDebouncer, Icon } from "@everyfield/ui/foundations";
+import { cn, createDebouncer, Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useOptimistic, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { localToday } from "../../components/clock.ts";
 import { useAddress, writeAddress, type AddressParams } from "../../components/location.ts";
 import type { SaveSpec, Wait } from "../../components/save/model.ts";
@@ -67,6 +73,8 @@ import {
 	withBlockers,
 	type Blocker,
 	type Recount,
+	weeklyProgress,
+	type ProgressTask,
 	dueText,
 	previewOverdue,
 	matches,
@@ -140,6 +148,9 @@ export type TasksAnswer = {
 	query: TaskQuery;
 	page: { items: TaskItem[]; total: number; page: number };
 	counts: TaskCounts;
+	mine: number;
+	queue: number | null;
+	progress: ProgressTask[] | null;
 	opened: TaskLoad | null;
 };
 
@@ -262,6 +273,11 @@ export function TasksScreen({
 	const [pending, setPending] = useOptimistic(NO_PENDING, withChange);
 	const shown = shownRows(items, pending);
 	const query = loaded.query;
+	const assigned = (rows: TaskItem[]) =>
+		rows.filter((t) => t.assignees.some((a) => a.accountId === viewer.accountId)).length;
+	const mineCount =
+		query.view === "my" ? counts.topLevelTotal : loaded.mine + assigned(items) - assigned(loaded.page.items);
+	const visibleIds = new Set([...loaded.page.items, ...shown].map((t) => t.id));
 	const addTasks = (tasks: TaskItem[]) => {
 		const fresh = tasks.filter((t) => matches(query, t, viewer.accountId));
 		if (!fresh.length) return;
@@ -836,14 +852,10 @@ export function TasksScreen({
 							value={query.view}
 							onValueChange={(view) => go(withFilters(query, { view }))}
 							options={[
-								{ value: "my", label: "Mine" },
+								{ value: "my", label: "Mine", count: mineCount },
 								{ value: "all", label: "All" },
 							]}
 						/>
-						<IntentLink href="/tasks/follow-ups" className={buttonVariants({ variant: "secondary" })}>
-							Follow-ups
-						</IntentLink>
-						{admin ? <Templates year={year} onImported={addTasks} /> : null}
 						{admin ? (
 							<Button
 								variant="primary"
@@ -858,7 +870,7 @@ export function TasksScreen({
 				}
 			/>
 			<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
-				<Card className="gap-2 px-[18px] py-5">
+				<Card className="gap-2 px-[18px] py-5 app-md:min-h-[calc(100vh-216px)]">
 					<Toolbar query={query} go={go} admin={admin} rows={items} />
 					{report ? <BulkReport report={report} onOpen={open} onClose={() => setReport(null)} /> : null}
 					<Notices lanes={listNotices} />
@@ -950,8 +962,11 @@ export function TasksScreen({
 					) : null}
 				</Card>
 				<aside aria-label="Task summary" className="flex flex-col gap-5">
-					<Summary counts={counts} query={query} />
+					<QueueAlert count={loaded.queue} overdue={counts.byDue.overdue} />
+					{loaded.progress && <Week rows={loaded.progress.filter((t) => !visibleIds.has(t.id)).concat(shown)} />}
+					{admin ? <Templates year={year} onImported={addTasks} /> : null}
 					{admin ? null : <MemberCallout />}
+					<Summary counts={counts} query={query} />
 				</aside>
 			</div>
 			<TaskSheet
@@ -1397,7 +1412,7 @@ function MemberCallout() {
 		</li>
 	);
 	return (
-		<Card>
+		<Card variant="callout" tone="ink">
 			<CardTitle size="sm">What your Member seat can do</CardTitle>
 			<ul className="mt-2">
 				{item(Tick02Icon, "Complete, reopen or change the status of a task assigned to you")}
@@ -1411,4 +1426,68 @@ function MemberCallout() {
 
 function Clamped({ children }: { children: string }) {
 	return <span className="line-clamp-2 wrap-anywhere">{children}</span>;
+}
+
+function QueueAlert({ count, overdue }: { count: number | null; overdue: number }) {
+	return (
+		<InsightCard
+			tone="rose"
+			size="sm"
+			className="min-h-[229px] items-start rounded-none [--insight-saturation:1] after:opacity-40"
+		>
+			<InsightTop>
+				<InsightPill icon={Clock01Icon}>Follow-ups</InsightPill>
+			</InsightTop>
+			<div className="mt-4 flex items-end gap-4">
+				<span className="num text-[52px] leading-[.95]">{count ?? "—"}</span>
+				<span className="text-md">{count === null ? READ_FAILED : countWord(count, "open follow-up")}</span>
+			</div>
+			<p className="mt-3 font-title text-[21px] leading-[1.18]">Overdue · {counted(overdue, "task")}</p>
+			<IntentLink href="/tasks/follow-ups" className={cn(buttonVariants({ variant: "primary", size: "sm" }), "mt-4")}>
+				Follow-ups <Icon icon={ArrowRight01Icon} size={16} />
+			</IntentLink>
+		</InsightCard>
+	);
+}
+
+function Week({ rows }: { rows: ProgressTask[] }) {
+	const zone = useChurchZone();
+	const now = useViewerNow();
+	if (now === null) return null;
+	const { done, total, groups } = weeklyProgress(rows, churchDay(new Date(now), zone));
+	return (
+		<Card className="gap-[18px]">
+			<CardTitle size="sm">This week</CardTitle>
+			<div className="flex items-center gap-4">
+				<div className="relative grid size-[84px] shrink-0 place-items-center text-sm font-medium tabular-nums">
+					<svg className="absolute inset-0 -rotate-90" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+						<circle cx="42" cy="42" r="39" strokeWidth="6" stroke="currentColor" className="text-surface-2" />
+						{done > 0 && (
+							<circle
+								cx="42"
+								cy="42"
+								r="39"
+								strokeWidth="6"
+								stroke="currentColor"
+								className="text-green-500"
+								pathLength="1"
+								strokeDasharray={`${done / total} 1`}
+							/>
+						)}
+					</svg>
+					{done}/{total}
+				</div>
+				<dl className="flex grow flex-col gap-2 text-sm">
+					{groups.map((g) => (
+						<div key={g.category} className="flex flex-wrap justify-between gap-x-2">
+							<dt className="text-text-2">{CATEGORY_LABEL[g.category]}</dt>
+							<dd className="font-semibold tabular-nums">
+								{g.done} of {g.total}
+							</dd>
+						</div>
+					))}
+				</dl>
+			</div>
+		</Card>
+	);
 }

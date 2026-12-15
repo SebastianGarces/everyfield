@@ -107,10 +107,17 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 	}
 
 	return (
-		<div className="mx-auto flex w-full max-w-[560px] flex-col gap-4">
-			<Breadcrumb items={[{ label: "Tasks", href: "/tasks" }, { label: "Follow-up" }]} />
+		<div className="mx-auto flex w-full max-w-[440px] flex-col gap-4">
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<Breadcrumb items={[{ label: "Tasks", href: "/tasks" }, { label: "Follow-up" }]} />
+				{left48?.open ? (
+					<StatusBadge status={left48.hoursLeft < 24 ? "risk" : "attention"} size="sm">
+						{left48.hoursLeft < 1 ? "Under 1 h left of 48 h" : `${left48.hoursLeft} h left of 48 h`}
+					</StatusBadge>
+				) : null}
+			</div>
 			<Card className="gap-4">
-				<div className="flex items-start gap-4">
+				<div className="flex flex-col items-center gap-2 text-center">
 					<Avatar name={person.label} size="lg" decorative />
 					<div className="min-w-0 flex-1">
 						<h1 className="text-title-lg leading-tight tracking-[-0.02em] text-ink text-balance">
@@ -119,12 +126,7 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 							</IntentLink>
 						</h1>
 						<p className="mt-1 text-sm text-text-2">{task.title}</p>
-						<div className="mt-2 flex flex-wrap items-center gap-1.5">
-							{left48?.open ? (
-								<StatusBadge status={left48.hoursLeft < 24 ? "risk" : "attention"} size="sm">
-									{left48.hoursLeft < 1 ? "Under 1 h left of 48 h" : `${left48.hoursLeft} h left of 48 h`}
-								</StatusBadge>
-							) : null}
+						<div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
 							{open && due ? (
 								<StatusBadge status={task.overdue ? "risk" : "measured"} size="sm">
 									{task.overdue ? `Overdue · due ${due}` : `Due ${due}`}
@@ -172,36 +174,29 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 						</div>
 					</div>
 				</div>
-				{person.phone || person.email ? (
-					<div className="grid grid-cols-2 gap-2 max-app-sm:grid-cols-2">
-						{person.phone ? (
-							<>
-								<a href={`tel:${person.phone}`} className={cn(buttonVariants({ variant: "primary" }), "w-full")}>
-									<Icon icon={Call02Icon} size={18} />
-									Call
-								</a>
-								<a href={`sms:${person.phone}`} className={cn(buttonVariants({ variant: "secondary" }), "w-full")}>
-									<Icon icon={Message01Icon} size={18} />
-									Text
-								</a>
-							</>
-						) : null}
-						{person.email ? (
-							<a
-								href={`mailto:${person.email}`}
-								className={cn(buttonVariants({ variant: "secondary" }), "w-full", person.phone && "col-span-2")}
-							>
-								<Icon icon={Mail01Icon} size={18} />
-								Email
-							</a>
-						) : null}
+				{person.phone ? (
+					<div className="grid grid-cols-2 gap-2">
+						<a href={`tel:${person.phone}`} className={cn(buttonVariants({ variant: "primary" }), "w-full")}>
+							<Icon icon={Call02Icon} size={18} />
+							Call
+						</a>
+						<a href={`sms:${person.phone}`} className={cn(buttonVariants({ variant: "secondary" }), "w-full")}>
+							<Icon icon={Message01Icon} size={18} />
+							Text
+						</a>
 					</div>
 				) : (
-					<p className="text-sm text-text-3">No phone or email on file.</p>
+					!person.email && <p className="text-sm text-text-3">No phone or email on file.</p>
 				)}
-				<p className="text-sm text-text-2">
+				<div className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-2">
 					<LastContact at={call.recent?.lastConfirmedContactAt ?? null} />
-				</p>
+					{person.email ? (
+						<a href={`mailto:${person.email}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+							<Icon icon={Mail01Icon} size={18} />
+							Email
+						</a>
+					) : null}
+				</div>
 			</Card>
 
 			{saved ? (

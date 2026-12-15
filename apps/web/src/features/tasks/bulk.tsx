@@ -55,9 +55,9 @@ export function BulkBar({
 		<div
 			role="toolbar"
 			aria-label="Selected tasks"
-			className="mt-4 flex flex-wrap items-center gap-2 rounded-card bg-ink py-2 pr-2 pl-3 text-on-ink shadow-pop"
+			className="mt-[21px] flex flex-wrap items-center gap-3 rounded-card bg-ink py-2 pr-2 pl-[18px] text-on-ink shadow-pop"
 		>
-			<label className="-my-1 grid size-11 flex-none place-items-center">
+			<label className="-m-3 grid size-11 flex-none place-items-center">
 				<Checkbox
 					aria-label="Select every task on this page"
 					checked={all ? true : "indeterminate"}
@@ -65,7 +65,7 @@ export function BulkBar({
 					className="data-[state=checked]:bg-on-ink-soft data-[state=indeterminate]:bg-on-ink-soft"
 				/>
 			</label>
-			<span className="flex flex-1 flex-col app-sm:min-w-48">
+			<span className="flex flex-1 flex-col font-medium app-sm:min-w-32">
 				<span className="font-medium" aria-live="polite">
 					{count} selected
 				</span>
@@ -81,7 +81,7 @@ export function BulkBar({
 				) : null}
 			</span>
 			{actions.kind !== "settled" ? (
-				<div className="flex flex-wrap items-center gap-2 max-app-sm:order-last max-app-sm:grid max-app-sm:basis-full max-app-sm:grid-cols-2">
+				<div className="flex flex-wrap items-center gap-3 max-app-sm:order-last max-app-sm:grid max-app-sm:basis-full max-app-sm:grid-cols-2">
 					{mixed ? (
 						<Button variant="ghost" size="sm" className={`${onInk} max-app-sm:col-span-2`} onClick={onKeepOpen}>
 							Keep only the open ones
@@ -127,7 +127,7 @@ export function BulkBar({
 				icon={Cancel01Icon}
 				label="Clear the selection"
 				size="sm"
-				className="shadow-none text-on-ink focus-visible:outline-on-ink"
+				className="px-1.5 py-px shadow-none text-on-ink focus-visible:outline-on-ink app-lg:ml-[114px]"
 				onClick={onClear}
 			/>
 		</div>

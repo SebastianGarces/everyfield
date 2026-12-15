@@ -1,5 +1,13 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { counted, countWord, dateText, localChurchTime, recordId } from "@everyfield/contracts/common";
+import {
+	addDays,
+	weekdayOf,
+	counted,
+	countWord,
+	dateText,
+	localChurchTime,
+	recordId,
+} from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/tasks";
 import type { z } from "zod";
 import { READ_FAILED } from "../../components/read-failed.ts";
@@ -577,3 +585,27 @@ export function checklistGroups(list: readonly ChecklistSummary[]) {
 }
 
 export type Viewer = { accountId: string; role: "owner" | "admin" | "member"; name: string | null };
+
+export type ProgressTask = Pick<TaskItem, "id" | "due" | "category" | "status">;
+
+export function weeklyProgress(rows: readonly ProgressTask[], today: string) {
+	const start = addDays(today, -((weekdayOf(today) + 6) % 7));
+	const end = addDays(start, 7);
+	const groups = new Map<Category, { done: number; total: number }>();
+	let done = 0;
+	let total = 0;
+	for (const { due, category, status } of rows) {
+		if (due.kind === "undated" || status === "no_longer_needed") continue;
+		const date = due.kind === "local_date" ? due.date : due.local.slice(0, 10);
+		if (date < start || date >= end) continue;
+		const group = groups.get(category) ?? { done: 0, total: 0 };
+		group.total++;
+		total++;
+		if (status === "complete") {
+			group.done++;
+			done++;
+		}
+		groups.set(category, group);
+	}
+	return { done, total, groups: Array.from(groups, ([category, count]) => ({ category, ...count })) };
+}

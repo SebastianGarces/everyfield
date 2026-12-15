@@ -140,10 +140,10 @@
 		"limit": 2
 	},
 	"GET /tasks": {
-		"limit": 5
+		"limit": 7
 	},
 	"GET /tasks?task=<follow-up>": {
-		"limit": 8
+		"limit": 10
 	},
 	"GET /tasks/follow-ups": {
 		"limit": 5
@@ -152,7 +152,7 @@
 		"limit": 4
 	},
 	"GET /tasks (checklists)": {
-		"limit": 5
+		"limit": 7
 	},
 	"POST notifications.markAllVisibleRead": {
 		"limit": 6

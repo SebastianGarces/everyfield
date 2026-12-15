@@ -2,7 +2,17 @@
 
 import { counted, dateText, lost } from "@everyfield/contracts/common";
 import { ArrowLeft01Icon, CheckListIcon } from "@hugeicons/core-free-icons";
-import { Alert, Button, Sheet, Skeleton, StatePanel, toast } from "@everyfield/ui/controls";
+import {
+	Alert,
+	Button,
+	Card,
+	CalloutLabel,
+	CalloutText,
+	Sheet,
+	Skeleton,
+	StatePanel,
+	toast,
+} from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import { useId, useRef, useState, useTransition } from "react";
@@ -109,41 +119,47 @@ export function Templates({ year, onImported }: { year: number; onImported: (tas
 	const shown = chosen && preview.status === "ok" ? preview.value : null;
 	const missing = shown ? shown.checklist.tasks.filter((t) => !t.inTasks).length : 0;
 	return (
-		<Sheet
-			open={open}
-			onOpenChange={onOpenChange}
-			trigger={
-				<Button variant="secondary" icon={CheckListIcon} onPointerEnter={warm} onFocus={warm}>
-					Phase checklists
-				</Button>
-			}
-			title={shown ? shown.checklist.name : "Phase checklists"}
-			description={
-				shown
-					? `${phaseName(shown.checklist.phase)} · ${CATEGORY_LABEL[shown.checklist.category]}`
-					: "Ready-made task lists for each phase. Preview one, then add its tasks to your list."
-			}
-			size="xl"
-			footer={
-				chosen ? (
-					<>
-						<Button variant="ghost" icon={ArrowLeft01Icon} onClick={() => choose(null)}>
-							All checklists
-						</Button>
-						<span className="flex-1" />
-						<Button variant="primary" disabled={!shown} loading={saving} onClick={() => shown && add(shown)}>
-							{missing ? `Add ${counted(missing, "task")}` : "Add tasks"}
-						</Button>
-					</>
-				) : undefined
-			}
-		>
-			{chosen ? (
-				<PreviewBody state={preview} shown={shown} year={year} problem={problem} onRetry={read.retry} />
-			) : (
-				<CatalogBody state={catalog} onRetry={readCatalog} onChoose={choose} />
-			)}
-		</Sheet>
+		<Card variant="callout" tone="green">
+			<CalloutLabel tone="green" icon={CheckListIcon}>
+				Phase checklists
+			</CalloutLabel>
+			<CalloutText>Ready-made task lists for each phase. Preview one, then add its tasks to your list.</CalloutText>
+			<Sheet
+				open={open}
+				onOpenChange={onOpenChange}
+				trigger={
+					<Button variant="secondary" size="sm" className="mt-3 self-start" onPointerEnter={warm} onFocus={warm}>
+						Preview and add
+					</Button>
+				}
+				title={shown ? shown.checklist.name : "Phase checklists"}
+				description={
+					shown
+						? `${phaseName(shown.checklist.phase)} · ${CATEGORY_LABEL[shown.checklist.category]}`
+						: "Ready-made task lists for each phase. Preview one, then add its tasks to your list."
+				}
+				size="xl"
+				footer={
+					chosen ? (
+						<>
+							<Button variant="ghost" icon={ArrowLeft01Icon} onClick={() => choose(null)}>
+								All checklists
+							</Button>
+							<span className="flex-1" />
+							<Button variant="primary" disabled={!shown} loading={saving} onClick={() => shown && add(shown)}>
+								{missing ? `Add ${counted(missing, "task")}` : "Add tasks"}
+							</Button>
+						</>
+					) : undefined
+				}
+			>
+				{chosen ? (
+					<PreviewBody state={preview} shown={shown} year={year} problem={problem} onRetry={read.retry} />
+				) : (
+					<CatalogBody state={catalog} onRetry={readCatalog} onChoose={choose} />
+				)}
+			</Sheet>
+		</Card>
 	);
 }
 
