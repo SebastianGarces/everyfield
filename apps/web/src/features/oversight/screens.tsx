@@ -498,7 +498,7 @@ function HealthCard({ view }: { view: PlantView }) {
 							<li
 								key={c.id}
 								data-concern={c.id}
-								className="rounded-lg border border-[var(--ef-card-edge)] bg-surface-raised px-3.5 py-3 shadow-card"
+								className="rounded-lg border border-[var(--ef-card-edge)] bg-surface-raised px-3.5 py-3 shadow-card app-md:odd:last:col-span-2"
 							>
 								<p className="flex flex-wrap items-center justify-between gap-2">
 									<span className="flex items-center gap-2 font-medium text-ink">
@@ -535,7 +535,7 @@ function HealthCard({ view }: { view: PlantView }) {
 					<p className="mt-3 text-sm text-text-2">This assessment raised no concern.</p>
 				)
 			) : null}
-			<p className="mt-5 border-t border-line pt-5 text-md text-text-2">
+			<p className="mt-5 rounded-lg border border-line bg-surface-raised px-4 py-3 text-md text-text-2">
 				{plant.name} sees each assessment first. You see it once they open it, or 72 hours after it is ready.
 			</p>
 		</Card>
