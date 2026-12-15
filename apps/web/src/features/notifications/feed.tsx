@@ -5,12 +5,13 @@ import type { Loadable } from "@everyfield/ui/display";
 import { useDocumentHidden, useViewerNow } from "@everyfield/ui/foundations";
 import { useChurchZone } from "../../components/church-zone.ts";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { createRead, useReadWith } from "../../components/read.tsx";
+import { createRead, useRead, useReadWith } from "../../components/read.tsx";
 import { storeContext, useLocalStore } from "../../components/store.ts";
 import { createAccountStore, type AccountState } from "./account.store.ts";
 import { markAllVisibleRead, markRead, markSelectedRead } from "./actions.ts";
 import { readFirstPage, readMore, readRevision, readUnreadCount } from "./fetch.ts";
 import {
+	unreadByArea,
 	cutoffOf,
 	markedRead,
 	markProblem,
@@ -153,7 +154,7 @@ export function useFeed(query: FeedQuery, initial: FeedPage | null) {
 	};
 
 	const more = async () => {
-		if (state.status !== "ready" || !state.nextCursor || state.more === "loading") return;
+		if (refreshing || state.status !== "ready" || !state.nextCursor || state.more === "loading") return;
 		const ticket = latest.current;
 		setState({ ...state, more: "loading" });
 		const r = await readMore(query, state.nextCursor);
@@ -262,4 +263,32 @@ export function useFeed(query: FeedQuery, initial: FeedPage | null) {
 					onRetry: () => void load(query),
 				};
 	return { state: loadable, count: count?.count ?? null, refreshing, load, more, markOne, markAll };
+}
+
+// Keep the area totals independent of the current filter and the visible page.
+export function useAreas(initial: FeedPage, filtered: boolean) {
+	const marks = Account.useSelect((s) => s.marks);
+	const reader = useMemo(
+		() =>
+			createRead(
+				async () => {
+					const all = { category: null, unread: false };
+					const first = filtered ? await readFirstPage(all) : null;
+					if (first && first.status !== "ok") return null;
+					let page = first?.value.feed ?? initial.feed;
+					const rows = new Map(page.items.map((item) => [item.id, item]));
+					while (page.nextCursor) {
+						const more = await readMore(all, page.nextCursor);
+						if (more.status !== "ok") return null;
+						page = more.value;
+						for (const item of page.items) rows.set(item.id, item);
+					}
+					return [...rows.values()];
+				},
+				{ failed: () => null },
+			),
+		[initial, filtered],
+	);
+	const read = useRead(reader);
+	return { counts: read.value && unreadByArea(withStandingMarks(read.value, marks).items), retry: read.retry };
 }

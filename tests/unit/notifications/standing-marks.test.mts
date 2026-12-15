@@ -6,7 +6,7 @@ import type { FeedItem } from "../../../apps/web/src/features/notifications/mode
 import type { StandingMark } from "../../../apps/web/src/features/notifications/account.store.ts";
 
 const { createAccountStore } = await import("../../../apps/web/src/features/notifications/account.store.ts");
-const { withStandingMarks } = await import("../../../apps/web/src/features/notifications/model.ts");
+const { withStandingMarks, unreadByArea } = await import("../../../apps/web/src/features/notifications/model.ts");
 
 const item = (id: string, at: string): FeedItem => ({
 	id,
@@ -93,3 +93,19 @@ for (const [name, marks] of cases) {
 		}
 	});
 }
+
+test("INV-notifications: areas combine categories and retain fully read areas after a mark", () => {
+	const items: FeedItem[] = [
+		{ ...early, category: "task_due" },
+		{ ...middle, category: "task_overdue" },
+		{ ...late, category: "meeting_reminder" },
+	];
+	const shown = withStandingMarks(items, [mark([late])]);
+	assert.deepEqual(
+		[...unreadByArea(shown.items)],
+		[
+			["Tasks", 2],
+			["Meetings", 0],
+		],
+	);
+});
