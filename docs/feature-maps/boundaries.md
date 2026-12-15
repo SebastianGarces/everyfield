@@ -85,6 +85,6 @@ Reach:
 
 States:
 
-- **inside-frame** (`error.tsx`): heading "Something went wrong"; button "Try again"; link "Go to home". Not scripted: shows when a signed-in page throws while it renders and the frame layout itself still works; no seed, step or outside action we know of causes it; the unit tests in tests/unit/shell/boundaries.test.mts render it.
+- **inside-frame** (`error.tsx`): heading "Something went wrong"; button "Try again"; link "Go to home"; button "Report a problem". Not scripted: In a disposable QA checkout running bin/app up --mode dev, temporarily replace the `loadFrame` cache callback in features/overview/server.ts with () => Promise.reject(new Error("Scratch frame render")). Open /overview as owner, dismiss the dev overlay with Escape and choose Report a problem to open Feedback. Restore server.ts and reload.
 - **outside-frame** (`error.tsx`): heading "Something went wrong"; button "Try again"; link "Go to the home page". Not scripted: shows when a page outside the product frame throws, and also for a frame page whose frame layout throws; to see it, stop the app's database (on a proof slot, docker stop its Postgres) and open any signed-in page such as /overview.
 - **root-layout** (`global-error.tsx`): heading "Something went wrong". Not scripted: shows when the root layout itself fails; no seed, step or outside action we know of causes it; the unit tests in tests/unit/shell/boundaries.test.mts render it.

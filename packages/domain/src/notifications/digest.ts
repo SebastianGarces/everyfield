@@ -25,6 +25,9 @@ import type { Database } from "@everyfield/db/client";
 import { sql } from "@everyfield/db/query";
 import { churchDigestCadence, defaultDigestCadence } from "@everyfield/contracts/settings";
 import { z } from "zod";
+import { confirmedCount, meetingLocalTime } from "../meetings/index.ts";
+import { committedStagesSql } from "../people/index.ts";
+import { dueGroup } from "../tasks/index.ts";
 import { PHASE_NAME } from "@everyfield/contracts/phases";
 import { RequestActor, deny, jsonValue, parse, readReply, seatAccess } from "./core.ts";
 
@@ -210,36 +213,61 @@ export async function compilePlanterDigest(
 		released?: { after: string; through: string };
 	},
 ) {
-	const r = await db.execute(sql`WITH items AS (
-			SELECT 'task' AS kind, coalesce(t.due_date, (t.due_at AT TIME ZONE p.timezone)::date) AS date, t.title
+	const r = await db.execute(sql`WITH upcoming AS (
+			SELECT m.id,m.local_date,m.starts_at,${meetingTitleSql} AS title,${meetingLocalTime} AS local_time
+			FROM meeting m
+			WHERE m.plant_id = ${input.plant}::uuid AND m.retired_at IS NULL AND m.status NOT IN ('cancelled','completed')
+			AND m.starts_at > ${input.asOf}::timestamptz AND m.local_date <= ${input.through}::date
+		), items AS (
+			SELECT 'task' AS kind, coalesce(t.due_date, (t.due_at AT TIME ZONE p.timezone)::date) AS date, t.title, NULL::text AS local_time
 			FROM task t JOIN plant p ON p.id = t.plant_id
 			WHERE t.plant_id = ${input.plant}::uuid AND t.deleted_at IS NULL AND t.due_kind <> 'undated'
 				AND t.status NOT IN ('complete','no_longer_needed')
 				AND EXISTS (SELECT FROM task_assignee ta WHERE ta.task_id = t.id AND ta.account_id = ${input.recipient}::uuid)
 				AND coalesce(t.due_date, (t.due_at AT TIME ZONE p.timezone)::date) <= ${input.through}::date
 			UNION ALL
-			SELECT 'meeting', m.local_date, ${meetingTitleSql}
-			FROM meeting m
-			WHERE m.plant_id = ${input.plant}::uuid AND m.retired_at IS NULL AND m.status NOT IN ('cancelled','completed')
-				AND m.starts_at > ${input.asOf}::timestamptz AND m.local_date <= ${input.through}::date
+			SELECT 'meeting', local_date, title, local_time FROM upcoming
 		), live AS (SELECT ${liveRecipient(input.plant, input.recipient)} AS ok)
 		SELECT (SELECT ok FROM live) AS live,
 			CASE WHEN (SELECT ok FROM live) THEN (SELECT count(*) FROM items) ELSE 0 END::int AS total,
-			CASE WHEN (SELECT ok FROM live) THEN coalesce((SELECT json_agg(json_build_object('kind', kind, 'date', date, 'title', title))
-				FROM (SELECT * FROM items ORDER BY date, kind DESC, title LIMIT ${DIGEST_LINES}) shown), '[]'::json) ELSE '[]'::json END AS lines,
+			CASE WHEN (SELECT ok FROM live) THEN coalesce((SELECT json_agg(json_build_object('kind', kind, 'date', date, 'title', title, 'time', local_time))
+				FROM (SELECT * FROM items ORDER BY date, kind DESC, title, local_time LIMIT ${DIGEST_LINES}) shown), '[]'::json) ELSE '[]'::json END AS lines,
 			CASE WHEN (SELECT ok FROM live) AND ${input.released?.after ?? null}::timestamptz IS NOT NULL THEN (SELECT count(*)::int
 				FROM up_next_step u JOIN plant p ON p.id = u.plant_id WHERE u.plant_id = ${input.plant}::uuid AND u.phase = p.phase
 				AND u.released_at > ${input.released?.after ?? null}::timestamptz
 				AND u.released_at <= ${input.released?.through ?? null}::timestamptz) END AS up_next,
-			(SELECT phase FROM plant WHERE id = ${input.plant}::uuid) AS phase`);
-	const row = compiled(planterItem)
-		.extend({ up_next: z.number().int().nullable(), phase: z.number().int() })
+			(SELECT phase FROM plant WHERE id = ${input.plant}::uuid AND (SELECT ok FROM live)) AS phase,
+			CASE WHEN (SELECT ok FROM live) THEN (SELECT count(*)::int FROM person WHERE plant_id=${input.plant}::uuid
+			AND state='live' AND stage=ANY(${committedStagesSql()})) END AS core,
+			CASE WHEN (SELECT ok FROM live) THEN (SELECT ${confirmedCount} FROM upcoming m
+			WHERE extract(dow FROM m.local_date)=0 ORDER BY m.starts_at,m.id LIMIT 1) END AS sunday,
+			CASE WHEN (SELECT ok FROM live) THEN (SELECT count(*)::int FROM task t JOIN plant pl ON pl.id=t.plant_id
+			WHERE t.plant_id=${input.plant}::uuid AND t.parent_id IS NULL AND t.deleted_at IS NULL
+			AND t.category='follow_up' AND ${dueGroup(input.asOf)}='overdue') END AS overdue`);
+	const row = compiled(planterItem.extend({ time: z.string().nullable() }))
+		.extend({
+			up_next: z.number().int().nullable(),
+			phase: z.number().int().nullable(),
+			core: z.number().nullable(),
+			sunday: z.number().nullable(),
+			overdue: z.number().nullable(),
+		})
 		.parse({ ...r.rows[0], lines: jsonValue(r.rows[0]?.lines) });
-	const phaseName = row.up_next ? PHASE_NAME[row.phase] : undefined;
+	const phaseName = row.up_next && row.phase !== null ? PHASE_NAME[row.phase] : undefined;
 	return {
 		live: row.live,
 		total: row.total,
-		lines: row.lines,
+		lines: row.lines.map(({ kind, date, title }) => ({ kind, date, title })),
+		email:
+			row.phase === null
+				? null
+				: {
+						phase: row.phase,
+						core: row.core,
+						sunday: row.sunday,
+						overdue: row.overdue,
+						items: row.lines.map(({ date, time }) => ({ date, time })),
+					},
 		upNext: row.up_next && phaseName ? { count: row.up_next, phaseName } : null,
 	};
 }
@@ -282,7 +310,8 @@ export async function compileOversightDigest(
 		.parse({ ...r.rows[0], lines: jsonValue(r.rows[0]?.lines) });
 }
 
-const range = (start: string, end: string) => (start === end ? dayText(start) : `${dayText(start)} to ${dayText(end)}`);
+export const digestRange = (start: string, end: string) =>
+	start === end ? dayText(start) : `${dayText(start)} to ${dayText(end)}`;
 
 export function renderPlanterDigest(input: {
 	start: string;
@@ -298,7 +327,7 @@ export function renderPlanterDigest(input: {
 		...(up ? [counted(up.count, "new suggested step")] : []),
 	].join(" and ");
 	return {
-		title: `Church digest: ${heading}, ${range(input.start, input.end)}`,
+		title: `Church digest: ${heading}, ${digestRange(input.start, input.end)}`,
 		lines: [
 			...(up ? [`Up next: ${counted(up.count, "new suggested step")} for ${up.phaseName}.`] : []),
 			...input.lines.map((l) =>
@@ -321,7 +350,7 @@ export function renderOversightDigest(input: {
 }) {
 	const shown = input.lines.reduce((sum, l) => sum + l.count, 0);
 	return {
-		title: `Oversight digest: ${counted(input.total, "activity", "activities")}, ${range(input.start, input.end)}`,
+		title: `Oversight digest: ${counted(input.total, "activity", "activities")}, ${digestRange(input.start, input.end)}`,
 		lines: [
 			...input.lines.map((l) => `${l.plant}: ${counted(l.count, "activity", "activities")} on ${dayText(l.date)}.`),
 			...(input.total > shown

@@ -1,5 +1,5 @@
 import "server-only";
-export { columnStages } from "./pipeline.ts";
+export { committedStagesSql, columnStages } from "./pipeline.ts";
 export { accountPersonProducer, peopleWriter } from "./people.ts";
 export { getAccountLink, readDirectory, peopleReader, peopleViewer, readColumnOrders } from "./queries.ts";
 export { readPersonPage, type PersonPageParts } from "./page.ts";

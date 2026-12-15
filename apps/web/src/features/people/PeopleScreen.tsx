@@ -1,5 +1,6 @@
 "use client";
 
+import { PeopleHeader } from "./PeopleHeader.tsx";
 import type { AppAssetPath } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
@@ -25,7 +26,6 @@ import {
 	FilterChip,
 	IconButton,
 	IntentLink,
-	PageHeader,
 	Popover,
 	PopoverTrigger,
 	PopoverContent,
@@ -130,10 +130,7 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 	return (
 		<>
 			<div className={canWrite ? undefined : "app-sm:pt-3.5"}>
-				<PageHeader
-					size="xl"
-					title="People"
-					subtitle="Everyone you have met, from first visit to leader."
+				<PeopleHeader
 					actions={
 						<>
 							{loaded.review ? (
@@ -159,7 +156,7 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 			</div>
 			{shown.workspaceEmpty ? (
 				<Card>
-					<div className="flex flex-col items-center gap-2.5 py-10 text-center app-sm:pt-16 app-sm:pb-[98px]">
+					<div className="flex flex-col items-center gap-2.5 py-10 text-center app-sm:px-6 app-sm:pt-16 app-sm:pb-[98px]">
 						<span className="mb-1.5 grid size-16 place-items-center rounded-card bg-surface-2 text-text-2">
 							<Icon icon={UserMultipleIcon} size={24} className="size-7" />
 						</span>
