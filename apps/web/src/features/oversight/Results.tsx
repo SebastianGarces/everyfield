@@ -75,7 +75,7 @@ export function Results({
 								aria-label={label}
 								disabled={!rows.length}
 								onClick={() => setOpened(label)}
-								className="flex size-8 cursor-pointer items-center justify-center rounded-pill bg-surface-2 hover:bg-hover disabled:cursor-default disabled:opacity-50"
+								className="flex size-8 items-center justify-center rounded-pill bg-surface-2 hover:bg-hover disabled:opacity-50"
 							>
 								<Icon icon={ArrowUpRight01Icon} size={16} />
 							</button>

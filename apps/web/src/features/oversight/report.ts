@@ -14,13 +14,14 @@ export function totals(group: IntelligenceGroup, report: Pick<Report, "month" | 
 	const ids = new Set(group.rows.map((r) => r.plantId));
 	const plants = report.plants.filter((p) => ids.has(p.plantId));
 	const phases = PHASE_NAME.map((name, i) => ({ name, count: plants.filter((p) => p.phase === i).length }));
+	const first = Number(report.month.slice(5)) - 1;
+	const year = Number(report.month.slice(0, 4));
 	const months = Array.from({ length: 12 }, (_, i) => {
-		const date = new Date(report.month + "-01T00:00:00Z");
-		date.setUTCMonth(date.getUTCMonth() + i);
-		const month = date.toISOString().slice(0, 7);
+		const index = first + i;
+		const month = String(year + Math.floor(index / 12)) + "-" + String((index % 12) + 1).padStart(2, "0");
 		return {
 			month,
-			label: date.toLocaleString("en-US", { month: "short", timeZone: "UTC" }),
+			label: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][index % 12],
 			count: plants.filter((p) => p.path.kind === "launch_sunday" && p.path.date?.startsWith(month)).length,
 		};
 	});

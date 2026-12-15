@@ -319,8 +319,6 @@ async function sectionResult<T>(s: SectionRead<T>, row: Record<string, unknown> 
 	return counts ? { status: "shared", counts } : { status: "empty" };
 }
 
-// The network report needs getPlant availability, never the section contents.
-// Read once per category so a failed category stays isolated, regardless of plant count.
 export async function sharedSections(db: Reader, authority: RequestActor) {
 	const org = organizationOf(authority);
 	const result = new Map<string, C.SectionKey[]>();

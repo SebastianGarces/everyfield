@@ -347,7 +347,7 @@ function Pattern({ pattern, rate, group }: { group: IntelligenceGroup; pattern: 
 			) : null}
 			<div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
 				<Button variant="primary" onClick={() => setOpen(true)}>
-					See the plants <Icon icon={ArrowRight01Icon} size={16} />
+					See the church plants <Icon icon={ArrowRight01Icon} size={16} />
 				</Button>
 				<span className="text-sm text-text-2">Was this useful? Only you see your answer.</span>
 				<Button
