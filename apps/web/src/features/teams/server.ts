@@ -7,7 +7,7 @@ import type { TeamsReply } from "@everyfield/contracts/teams";
 import type { Database } from "@everyfield/db/client";
 import { readMinistryDocuments } from "@everyfield/domain/documents";
 import { logFailure } from "@everyfield/domain/log";
-import { assignmentRate } from "./training/model.ts";
+import { assignmentRate } from "./training/progress.ts";
 import {
 	readTeamDirectory,
 	responsibilityReader,

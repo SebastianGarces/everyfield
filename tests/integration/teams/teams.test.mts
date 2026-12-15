@@ -1,4 +1,5 @@
-import { progressFor, trainingRate, toShown } from "../../../apps/web/src/features/teams/training/model.ts";
+import { toShown } from "../../../apps/web/src/features/teams/training/model.ts";
+import { progressFor, trainingRate } from "../../../apps/web/src/features/teams/training/progress.ts";
 import { fixture, ok, refused } from "../../support/fixture.mts";
 import { sql, type SQL } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import test, { after } from "node:test";

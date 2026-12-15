@@ -71,7 +71,7 @@ import {
 	type RoleForm,
 	type TeamForm,
 } from "./dialogs.tsx";
-import { trainingRate, progressFor } from "./training/model.ts";
+import { trainingRate, progressFor } from "./training/progress.ts";
 import { TrainingTab, trainings } from "./training/TrainingTab.tsx";
 import {
 	asPersonId,

@@ -2,14 +2,13 @@ import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-	trainingRate,
-	progressFor,
 	applyCredit,
 	applyRetire,
 	applyRoster,
 	assignForm,
 	toShown,
 } from "../../../apps/web/src/features/teams/training/model.ts";
+import { progressFor, trainingRate } from "../../../apps/web/src/features/teams/training/progress.ts";
 
 const team = "11111111-1111-4111-8111-111111111111";
 const program = (id, extra = {}) => ({
