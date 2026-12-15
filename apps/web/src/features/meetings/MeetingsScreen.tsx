@@ -14,7 +14,7 @@ import {
 	SegmentedControl,
 	StatePanel,
 } from "@everyfield/ui/controls";
-import { Avatar, DataTable, Pagination, StatusBadge, type Column } from "@everyfield/ui/display";
+import { Avatar, DataTable, DeltaChip, Pagination, StatusBadge, type Column } from "@everyfield/ui/display";
 
 import { Icon } from "@everyfield/ui/foundations";
 import { usePathname, useRouter } from "next/navigation";
@@ -289,11 +289,12 @@ function columns(thisYear: number, now: string): Column<Summary>[] {
 }
 
 function Delta({ change }: { change: number | null }) {
-	return change === null ? null : (
-		<span className="bg-surface-raised px-2 py-1 text-ink shadow-card">
-			{change > 0 ? "+" : ""}
-			{change}%
-		</span>
+	if (change === null) return null;
+	if (change === 0) return <span className="text-text-3">0%</span>;
+	return (
+		<DeltaChip dir={change > 0 ? "up" : "down"} size="sm">
+			{Math.abs(change)}%
+		</DeltaChip>
 	);
 }
 
