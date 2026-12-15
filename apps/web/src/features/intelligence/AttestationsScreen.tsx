@@ -455,8 +455,8 @@ function Choice({
 					key={v}
 					value={v}
 					className={cn(
-						"inline-flex items-center justify-center gap-2 rounded-md bg-surface-2 font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]",
-						size === "sm" ? "h-[34px] px-3 text-md data-[state=checked]:shadow-raised" : "h-11 px-3",
+						"inline-flex items-center justify-center gap-2 rounded-md bg-surface-2 px-3 font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]",
+						size === "sm" ? "h-[34px] text-md data-[state=checked]:shadow-raised" : "h-11",
 					)}
 				>
 					{size !== "sm" ? <Icon icon={v === "yes" ? Tick02Icon : Cancel01Icon} size={16} /> : null}
@@ -513,6 +513,8 @@ function AnswerDialog({
 		setDraft(draftOf(entry, page.today));
 		setError(null);
 	}
+	const answered = opened.state === "answered";
+	const statement = "Recorded as your statement, with the date you choose.";
 	const what = intent(opened, draft);
 	const history = historyOf(page, entry.key);
 	const future = statedAsOf(draft, page.today) > page.today;
@@ -543,7 +545,7 @@ function AnswerDialog({
 					onSubmit={(event) => {
 						event.preventDefault();
 						if (what === "none" || future || busy) return;
-						void run(() => onSave(opened, draft), opened.state === "answered" ? "Answer corrected." : "Answer saved.");
+						void run(() => onSave(opened, draft), answered ? "Answer corrected." : "Answer saved.");
 					}}
 				>
 					<DialogBody className="flex flex-col gap-4">
@@ -553,7 +555,7 @@ function AnswerDialog({
 								Your answer
 							</div>
 							<Choice label="Your answer" value={draft.value} onChange={(value) => setDraft({ ...draft, value })} />
-							{opened.state === "answered" && draft.value === opened.value ? (
+							{answered && draft.value === opened.value ? (
 								<p className="mt-2 text-sm text-text-3">
 									This is the current answer. Choose the other answer to correct it
 									{def.reaffirms ? ", or use Still true to renew it" : ""}.
@@ -595,9 +597,7 @@ function AnswerDialog({
 								: "This answer does not expire. Update it if anything changes."}
 						</p>
 						<div>
-							{opened.state === "answered" ? (
-								<p className="mb-3 text-sm text-text-3">Recorded as your statement, with the date you choose.</p>
-							) : null}
+							{answered ? <p className="mb-3 text-sm text-text-3">{statement}</p> : null}
 							<h3 className="mb-2 section-label text-text-3">History</h3>
 							{history.length ? (
 								<ol className="flex flex-col">
@@ -629,12 +629,9 @@ function AnswerDialog({
 						</div>
 					</DialogBody>
 					<DialogFooter>
-						{opened.state !== "answered" ? (
-							<span className="mr-auto text-sm text-text-3 max-app-sm:min-w-full">
-								Recorded as your statement, with the date you choose.
-							</span>
-						) : null}
-						{opened.state === "answered" ? (
+						{!answered ? (
+							<span className="mr-auto text-sm text-text-3 max-app-sm:min-w-full">{statement}</span>
+						) : (
 							<Button
 								type="button"
 								variant="ghost"
@@ -644,8 +641,8 @@ function AnswerDialog({
 							>
 								Retract answer
 							</Button>
-						) : null}
-						{opened.state === "answered" && def.reaffirms ? (
+						)}
+						{answered && def.reaffirms ? (
 							<Button
 								type="button"
 								variant="secondary"
