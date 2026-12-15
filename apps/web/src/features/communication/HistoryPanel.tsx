@@ -5,7 +5,17 @@ import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import { Mail01Icon } from "@hugeicons/core-free-icons";
-import { Alert, Button, ConfirmDialog, EmptyState, Field, Input, RowButton, Select } from "@everyfield/ui/controls";
+import {
+	Alert,
+	Card,
+	Button,
+	ConfirmDialog,
+	EmptyState,
+	Field,
+	Input,
+	RowButton,
+	Select,
+} from "@everyfield/ui/controls";
 import { TonePill, type PillTone } from "@everyfield/ui/display";
 import { useViewerNow } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
@@ -885,7 +895,7 @@ function Browser({
 					aria-label={title}
 					className={
 						filters && !selected
-							? "flex min-w-0 flex-col gap-3 rounded-card border border-line bg-surface p-7 shadow-card"
+							? "flex min-w-0 flex-col gap-3 rounded-card border border-[var(--ef-card-edge)] bg-surface px-7 py-[26px] shadow-card"
 							: "flex min-w-0 flex-col gap-3 rounded-lg bg-surface p-3"
 					}
 				>
@@ -975,15 +985,14 @@ function Browser({
 					) : null}
 				</section>
 				{filters && !selected ? (
-					<section className="order-first grid content-start gap-5 rounded-card border border-line bg-surface p-7 shadow-card lg:order-last">
-						<div>
-							<h2 className="font-title text-title-sm text-ink">Choose a message</h2>
-							<p className="text-sm text-text-3">
-								The email as sent, its time, sender and each recipient result open here.
-							</p>
-						</div>
+					<Card as="section" className="order-first gap-5 lg:order-last">
 						{filters}
-					</section>
+						<div className="hidden border-t border-line pt-5 lg:block">
+							<EmptyState icon={Mail01Icon} title="Choose a message">
+								The email as sent, its time, sender and each recipient result open here.
+							</EmptyState>
+						</div>
+					</Card>
 				) : (
 					<section
 						aria-label="Message"

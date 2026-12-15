@@ -1,4 +1,4 @@
-import { Button, InsightCard, InsightPill, InsightTop, InsightCount } from "@everyfield/ui/controls";
+import { Card, Button, InsightCard, InsightPill, InsightTop, InsightCount } from "@everyfield/ui/controls";
 import { Mail01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { counted, countWord } from "@everyfield/contracts/common";
@@ -67,10 +67,7 @@ export function MessageSummary({
 	];
 	return (
 		<div className={follow ? "grid gap-5 xl:grid-cols-[2fr_1fr]" : "grid"}>
-			<section
-				aria-label="Message counts"
-				className="grid min-w-0 grid-cols-2 items-center gap-y-5 rounded-card border border-line bg-surface px-4 py-[26px] shadow-card md:grid-cols-4 md:px-7"
-			>
+			<Card as="section" aria-label="Message counts" className="grid grid-cols-2 items-center gap-y-5 md:grid-cols-4">
 				{metrics.map(({ label, value, note }) => (
 					<div
 						key={label}
@@ -82,10 +79,10 @@ export function MessageSummary({
 						>
 							{value}
 						</div>
-						<div className="min-h-6 text-sm leading-6">{note}</div>
+						<div className="min-h-[26px] text-sm leading-6">{note}</div>
 					</div>
 				))}
-			</section>
+			</Card>
 			{follow ? (
 				<InsightCard tone="sky" size="sm">
 					<InsightTop>
