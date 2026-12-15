@@ -535,7 +535,7 @@ export function GuestList({
 
 	const form = lane.editing;
 	return (
-		<Card className="border-line" as="section" aria-labelledby="guests-title">
+		<Card as="section" aria-labelledby="guests-title">
 			<CardHeader className="flex-wrap">
 				<CardHeading>
 					<CardTitle id="guests-title">Guest list</CardTitle>

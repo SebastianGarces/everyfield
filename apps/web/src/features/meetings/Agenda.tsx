@@ -74,7 +74,7 @@ export function AgendaCard({
 	const { sections, totalMinutes } = meeting.agenda;
 	const starts = sectionStarts(meeting.localTime, sections);
 	return (
-		<Card className="border-line" as="section" aria-labelledby="agenda-title">
+		<Card as="section" aria-labelledby="agenda-title">
 			<CardHeader>
 				<CardHeading>
 					<CardTitle id="agenda-title">Agenda</CardTitle>
@@ -88,20 +88,22 @@ export function AgendaCard({
 			</CardHeader>
 			<SaveNotice {...lane.noticeProps} dialogOpen={lane.editing !== null} />
 			{sections.length === 0 ? (
-				<EmptyState
-					icon={Note01Icon}
-					title="No agenda yet"
-					headingLevel="h3"
-					action={
-						canWrite ? (
-							<Button variant="secondary" size="sm" icon={Add01Icon} disabled={lane.wait !== null} onClick={edit}>
-								Add sections
-							</Button>
-						) : null
-					}
-				>
-					Plan the order and the time for each part.
-				</EmptyState>
+				<div className="rounded-card border border-line bg-surface-raised">
+					<EmptyState
+						icon={Note01Icon}
+						title="No agenda yet"
+						headingLevel="h3"
+						action={
+							canWrite ? (
+								<Button variant="secondary" size="sm" icon={Add01Icon} disabled={lane.wait !== null} onClick={edit}>
+									Add sections
+								</Button>
+							) : null
+						}
+					>
+						Plan the order and the time for each part.
+					</EmptyState>
+				</div>
 			) : (
 				<ol className="flex flex-col gap-2.5">
 					{sections.map((s, i) => {

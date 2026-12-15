@@ -614,7 +614,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 			/>
 
 			<SaveNotice {...meetingLane.noticeProps} dialogOpen={meetingLane.editing !== null || dialog === "edit"} />
-			<div className="flex flex-col gap-5">
+			<div className="flex flex-col gap-5 [--ef-panel-rim:0_0_transparent]">
 				{m.status === "cancelled" ? (
 					<Card as="section" aria-label="Cancelled">
 						<p className="font-semibold text-ink">This meeting is cancelled. Reopen it from the Status menu.</p>
@@ -637,7 +637,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 						<div
 							className={
 								tab === "guests"
-									? "flex min-w-0 flex-col gap-3 border border-line bg-surface px-7 py-[26px] shadow-card"
+									? "flex min-w-0 flex-col gap-3 border border-[var(--ef-card-edge)] bg-surface px-7 py-[26px] shadow-card"
 									: "flex flex-wrap items-center justify-between gap-3"
 							}
 						>
@@ -1088,7 +1088,7 @@ function RsvpSummary({
 	const c = rsvpCounts(guests ?? []);
 	const total = guests?.filter((g) => !g.walkIn).length ?? 0;
 	return (
-		<Card as="section" aria-labelledby="rsvps-title" className="border-line app-lg:min-h-[331px]">
+		<Card as="section" aria-labelledby="rsvps-title" className="app-lg:min-h-[331px]">
 			<CardHeader className="mb-3.5">
 				<CardHeading>
 					<CardTitle id="rsvps-title">RSVPs</CardTitle>
