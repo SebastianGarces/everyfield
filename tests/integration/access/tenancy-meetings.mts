@@ -156,6 +156,7 @@ export function meetingsCases(t: Tenancy, who: TenancyOwner) {
 			control: (value) => assert.ok(value.history && value.dates.length > 0),
 		}),
 		m("list", () => meetingsReader.list(db, who.actor, {}), { value: { items: [], page: 1, total: 0, next: null } }),
+		m("meetingHistory", () => meetingsReader.meetingHistory(db, who.actor, meeting), gone),
 		m("get", () => meetingsReader.get(db, who.actor, meeting), { value: { status: "unavailable" }, echo: [a.vision] }),
 		m("hasHistory", () => meetingsReader.hasHistory(db, who.actor, {}), {
 			value: { hasHistory: false, types: [] },
