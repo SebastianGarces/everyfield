@@ -141,6 +141,7 @@ export function ReadOnlySteps({ view }: { view: StepsView }) {
 }
 
 export function StepsEditor({
+	sidebar = false,
 	view,
 	state,
 	readOnly = false,
@@ -148,6 +149,7 @@ export function StepsEditor({
 }: {
 	view: StepsView;
 	state: StepList;
+	sidebar?: boolean;
 	readOnly?: boolean;
 	disabled?: boolean;
 }) {
@@ -170,7 +172,10 @@ export function StepsEditor({
 			? "No suggested tasks. Church plants reading your version won't see a Suggested tasks section."
 			: null;
 	return (
-		<section aria-labelledby={headingId} className="flex flex-col gap-5 border-t border-line pt-8">
+		<section
+			aria-labelledby={headingId}
+			className={sidebar ? "flex flex-col gap-4" : "flex flex-col gap-5 border-t border-line pt-8"}
+		>
 			<div className="flex flex-col gap-2">
 				<h2 id={headingId} className="font-title text-[22px] tracking-[-0.02em] text-ink">
 					Suggested tasks
@@ -268,7 +273,7 @@ function StepRow({
 	return (
 		<fieldset
 			ref={focusRow}
-			className="flex flex-col gap-4 rounded-card border border-line px-4 py-4"
+			className="flex min-w-0 flex-col gap-4 rounded-card border border-line px-4 py-4"
 			disabled={disabled}
 		>
 			<legend className="sr-only">Task {index + 1}</legend>

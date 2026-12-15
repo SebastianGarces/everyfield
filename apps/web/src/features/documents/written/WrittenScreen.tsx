@@ -1,5 +1,6 @@
 "use client";
 
+import { WrittenSidebar } from "./WrittenSidebar.tsx";
 import { PageHeader, Skeleton } from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
 import dynamic from "next/dynamic";
@@ -12,7 +13,7 @@ import { CopiedNote, SECTION } from "./notes.tsx";
 const NativeEditor = dynamic(() => import("./NativeEditor.tsx"), {
 	ssr: false,
 	loading: () => (
-		<div aria-busy="true" className="flex flex-col gap-4">
+		<div aria-busy="true" className="col-span-full flex flex-col gap-4">
 			<span className="sr-only" role="status">
 				Loading the editor
 			</span>
@@ -27,46 +28,48 @@ export function WrittenScreen({
 	doc,
 	scope,
 	canEdit,
+	canCreate,
 	canStore,
 }: {
 	doc: WrittenView | null;
 	scope: "church" | "account";
 	canEdit: boolean;
+	canCreate: boolean;
 	canStore: boolean;
 }) {
 	const [view, setView] = useState<OwnView>("text");
-	if (canEdit && !doc?.archived) return <NativeEditor doc={doc} scope={scope} canStore={canStore} />;
-	if (!doc) return null;
 	return (
-		<div className="flex flex-col gap-4">
-			<PageHeader
-				breadcrumb={[{ label: "Documents", href: "/documents" }]}
-				title={doc.title}
-				subtitle={SECTION[scope]}
-			/>
-			<OwnDocument
-				saved={scope === "account" ? { id: doc.id, title: doc.title, revision: doc.revision } : null}
-				canEdit={false}
-				unsaved={false}
-				view={view}
-				onView={setView}
-			>
-				<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
-					{doc.kind === "core_values" || doc.archived ? (
-						<div className="flex flex-wrap gap-1.5">
-							{doc.kind === "core_values" ? <Tag>Core values</Tag> : null}
-							{doc.archived ? <Tag>Archived</Tag> : null}
-						</div>
-					) : null}
-					{doc.copied ? <CopiedNote /> : null}
-					<p className="text-sm text-text-2">
-						{doc.archived
-							? "This document is archived. Its text stays here to read."
-							: "You can read this document. Only an Owner or an Admin can change it."}
-					</p>
-				</div>
-				<NativeProse body={doc.body} label={doc.title} />
-			</OwnDocument>
-		</div>
+		<>
+			<PageHeader breadcrumb={[{ label: "Documents", href: "/documents" }]} title={SECTION[scope]} />
+			{canEdit && !doc?.archived ? (
+				<NativeEditor key={doc?.id} doc={doc} scope={scope} canCreate={canCreate} canStore={canStore} />
+			) : doc ? (
+				<OwnDocument
+					sidebar={<WrittenSidebar scope={scope} saved={doc} canCreate={canCreate} />}
+					heading={<h2 className="font-title text-title-md text-ink wrap-anywhere">{doc.title}</h2>}
+					saved={scope === "account" ? { id: doc.id, title: doc.title, revision: doc.revision } : null}
+					canEdit={false}
+					unsaved={false}
+					view={view}
+					onView={setView}
+				>
+					<div className="flex w-full max-w-[816px] flex-col gap-2 self-center">
+						{doc.kind === "core_values" || doc.archived ? (
+							<div className="flex flex-wrap gap-1.5">
+								{doc.kind === "core_values" ? <Tag tone="green">Core values</Tag> : null}
+								{doc.archived ? <Tag>Archived</Tag> : null}
+							</div>
+						) : null}
+						{doc.copied ? <CopiedNote /> : null}
+						<p className="text-sm text-text-2">
+							{doc.archived
+								? "This document is archived. Its text stays here to read."
+								: "You can read this document. Only an Owner or an Admin can change it."}
+						</p>
+					</div>
+					<NativeProse body={doc.body} label={doc.title} />
+				</OwnDocument>
+			) : null}
+		</>
 	);
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { countWord } from "@everyfield/contracts/common";
-import { Button } from "@everyfield/ui/controls";
+import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { Button, Card, CardIcon } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn } from "@everyfield/ui/foundations";
 import { createContext, use, useId, type ReactNode } from "react";
@@ -28,6 +29,14 @@ export function SectionBody({ children, className }: { children: ReactNode; clas
 		>
 			{children}
 		</div>
+	);
+}
+
+export function ReadOnlyValue({ children }: { children: ReactNode }) {
+	return (
+		<span className="flex min-h-11 min-w-0 flex-1 items-center rounded-md bg-surface-raised px-3.5 text-md text-ink shadow-control [overflow-wrap:anywhere]">
+			{children}
+		</span>
 	);
 }
 
@@ -123,10 +132,22 @@ export function SaveFooter({
 	);
 }
 
-export function AutoSaveFooter() {
+export function AutoSaveFooter({ standalone = false }: { standalone?: boolean }) {
+	const message = "Changes here save as you make them.";
+	if (standalone)
+		return (
+			<div className="shrink-0 px-8 pt-6 pb-20 max-app-md:py-4 max-app-sm:px-5">
+				<Card variant="raised">
+					<div className="flex items-center gap-3 text-ink-2">
+						<CardIcon icon={CheckmarkCircle02Icon} />
+						{message}
+					</div>
+				</Card>
+			</div>
+		);
 	return (
 		<div className="flex-none border-t border-line bg-surface px-8 py-4 text-sm text-text-3 max-app-sm:px-5">
-			Changes here save as you make them.
+			{message}
 		</div>
 	);
 }

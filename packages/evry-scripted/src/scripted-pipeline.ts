@@ -1,9 +1,9 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { systemText, turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import { captured, PIPELINE_RULES } from "@everyfield/evry";
 
-type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind?: string; id: string; label: string; fields: Record<string, unknown> };
 type Output = Record<string, unknown> & { rows?: Row[]; facts?: Record<string, unknown> };
 
@@ -11,20 +11,6 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 	{ type: "tool-call", toolCallId: randomUUID(), toolName, input: JSON.stringify(input) },
 ];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
-
-function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
-}
-const systemText = (prompt: Prompt) => prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
 const WIKI = /\bwhat does the wiki say about\b/i;
 const LOG = /\b(?:log|record|add|write)\b.*\b(?:conversation|call|note|assessment)s?\b/i;
@@ -183,7 +169,7 @@ export function pipelineStep(options: LanguageModelV4CallOptions, text: string):
 		return r ? say(r) : null;
 	};
 	const quoted = (reply: string) => (system.includes(reply) ? `${reply} ` : "");
-	const outputs = turnOutputs(options.prompt);
+	const outputs = turnOutputs<Output>(options.prompt);
 	const last = outputs.at(-1);
 	const board = outputs.findLast((o) => o.operation === "pipeline.listPeople");
 	const plan = outputs.findLast((o) => o.operation === "development.draftPlan");

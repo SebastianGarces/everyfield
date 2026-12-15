@@ -12,11 +12,22 @@ import {
 	CalloutTitle,
 	Card,
 	EmptyState,
+	InsightCard,
+	InsightPill,
+	InsightText,
+	InsightTitle,
 	PageHeader,
 	StatePanel,
 } from "@everyfield/ui/controls";
-import { articlePath, humanCredit, stepsAround, type Step, wikiSectionName } from "@everyfield/contracts/wiki";
-import { PHASE_NAME } from "@everyfield/contracts/phases";
+import {
+	articlePath,
+	humanCredit,
+	phaseLabel,
+	stepsAround,
+	type Step,
+	wikiSectionName,
+} from "@everyfield/contracts/wiki";
+
 import { Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import {
@@ -30,7 +41,7 @@ import {
 	WikiSearchButton,
 } from "./client.tsx";
 import { FixedFrame } from "../../components/frame/FixedFrame.tsx";
-import { FRAME, HEADER_GAP, SOURCE_BAR_GAP } from "./layout.ts";
+import { ARTICLE_HEADER, FRAME, SOURCE_BAR_GAP } from "./layout.ts";
 import { WikiEditor } from "./editor.tsx";
 import { ReadOnlySteps } from "./steps-editor.tsx";
 import { ArticleFeedback } from "./feedback.tsx";
@@ -131,7 +142,7 @@ function StepCard({ step, direction }: { step: Step; direction: "previous" | "ne
 	return (
 		<Link
 			href={step.href}
-			className={`group flex items-center gap-4 rounded-card bg-surface p-5 shadow-card transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${next ? "flex-row-reverse text-right app-sm:col-start-2" : ""}`}
+			className={`group flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-3 transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${next ? "flex-row-reverse text-right app-sm:col-start-2" : ""}`}
 		>
 			<Icon
 				icon={next ? ArrowRight01Icon : ArrowLeft01Icon}
@@ -141,9 +152,7 @@ function StepCard({ step, direction }: { step: Step; direction: "previous" | "ne
 			<span className="min-w-0">
 				<span className="block text-sm text-text-3">{next ? "Next" : "Previous"}</span>
 				{step.group ? <span className="mt-0.5 block text-sm text-text-2">{step.group}</span> : null}
-				<span className="mt-1 block font-title text-[20px] leading-tight tracking-[-0.02em] text-ink">
-					{step.title}
-				</span>
+				<span className="block text-sm font-medium text-ink">{step.title}</span>
 			</span>
 		</Link>
 	);
@@ -167,7 +176,13 @@ function OrderPrompt({ fallback }: { fallback: ArticleVersion | null }) {
 	);
 }
 
-export function WikiScreen({ data, source }: { data: WikiPageData; source: string | null }) {
+type ScreenProps = { data: WikiPageData; source: string | null };
+
+export function WikiScreen(props: ScreenProps) {
+	return <WikiPage {...props} />;
+}
+
+function WikiPage({ data, source, backdrop = false }: ScreenProps & { backdrop?: boolean }) {
 	const article = data.article;
 	const headings =
 		!data.editing && article?.article.body
@@ -179,30 +194,62 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 	const phase = article?.article.phase;
 	const credit = article && !article.version ? humanCredit(article.article.credit) : null;
 	const fixed = !data.editing;
+	const resume = article?.article.body && !data.editing ? data.resume : null;
+	const editLink =
+		data.editorName && article ? (
+			<Button asChild variant="outline" size="sm">
+				<Link href={editPath(article.article.slug)}>Edit article</Link>
+			</Button>
+		) : null;
+	const breadcrumb = article
+		? [
+				{ label: "Wiki", href: "/wiki" },
+				...(phase != null ? [{ label: phaseLabel(phase) }] : []),
+				data.editing
+					? { label: article.article.title, href: articlePath(article.article.slug) }
+					: { label: article.article.title },
+				...(data.editing ? [{ label: "Edit" }] : []),
+			]
+		: undefined;
+	const back = article ? (
+		<Button asChild variant="outline" size="sm">
+			<Link href={articlePath(article.article.slug)}>Back to article</Link>
+		</Button>
+	) : null;
+	const editorSubtitle = data.editorName ? `This version belongs to ${data.editorName}` : "Organization version";
+	if (data.editing && article && data.draft && !data.draftLost && !data.missing)
+		return (
+			<WikiEditor
+				reader={
+					article.article.body && !article.block ? (
+						<WikiPage data={{ ...data, editing: false, draft: null }} source={source} backdrop />
+					) : null
+				}
+				breadcrumb={breadcrumb}
+				back={back}
+				subtitle={editorSubtitle}
+				title={article.article.title}
+				articleId={article.article.articleId}
+				slug={article.article.slug}
+				organizationId={data.draft.organizationId}
+				revision={data.draft.revision}
+				state={data.draft.state}
+				initialBody={data.draft.initialBody}
+				initialContentType={data.draft.initialContentType}
+				baselineBody={data.draft.baselineBody}
+				baselineContentType={data.draft.baselineContentType}
+				steps={data.draft.steps}
+			/>
+		);
 	const header = (
 		<PageHeader
-			className={fixed ? HEADER_GAP : undefined}
 			title={title}
-			size={article ? "default" : "xl"}
-			breadcrumb={
-				article
-					? [
-							{ label: "Wiki", href: "/wiki" },
-							...(phase != null ? [{ label: PHASE_NAME[phase] ?? `Phase ${phase}` }] : []),
-							data.editing
-								? { label: article.article.title, href: articlePath(article.article.slug) }
-								: { label: article.article.title },
-							...(data.editing ? [{ label: "Edit" }] : []),
-						]
-					: undefined
-			}
+			className={article ? ARTICLE_HEADER : undefined}
+			size={data.editing ? "default" : "xl"}
+			breadcrumb={breadcrumb}
 			subtitle={
 				data.editing ? (
-					data.editorName ? (
-						`This version belongs to ${data.editorName}`
-					) : (
-						"Organization version"
-					)
+					editorSubtitle
 				) : article ? (
 					<ReadStatus credit={credit} version={article.version} />
 				) : (
@@ -210,26 +257,14 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 				)
 			}
 			actions={
-				article ? (
+				article && data.editing ? (
+					back
+				) : (
 					<>
 						<WikiSearchButton />
-						{data.editing ? (
-							<Button asChild variant="outline">
-								<Link href={articlePath(article.article.slug)}>Back to article</Link>
-							</Button>
-						) : (
-							<>
-								{data.editorName ? (
-									<Button asChild variant="outline">
-										<Link href={editPath(article.article.slug)}>Edit article</Link>
-									</Button>
-								) : null}
-								<ArticleTools />
-							</>
-						)}
+						{article && !article.sources.length ? editLink : null}
+						{article ? <ArticleTools /> : null}
 					</>
-				) : (
-					<WikiSearchButton />
 				)
 			}
 		/>
@@ -241,6 +276,8 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 			{article && article.sources.length && !data.editing ? (
 				<div className={SOURCE_BAR_GAP}>
 					<SourceBar
+						admin={editLink}
+						adminLabel={data.editorName ?? undefined}
 						sources={article.sources}
 						currentId={article.currentSourceId}
 						preferredId={article.preferredSourceId}
@@ -254,6 +291,17 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 				</div>
 			) : null}
 			<ArticleColumns
+				sidebar={
+					resume ? (
+						<InsightCard size="sm" className="min-h-0">
+							<InsightPill icon={BookOpen01Icon}>Continue reading</InsightPill>
+							<InsightTitle size="sm" className="mt-3.5 text-[20px]">
+								<Link href={articlePath(resume.slug)}>{resume.title}</Link>
+							</InsightTitle>
+							<InsightText>{percentLabel(resume.observedFraction)}</InsightText>
+						</InsightCard>
+					) : null
+				}
 				fixed={fixed}
 				phases={data.tree.phases}
 				more={data.tree.more}
@@ -300,19 +348,6 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 							This is a loading problem. Try again in a moment.
 						</StatePanel>
 					</Card>
-				) : data.editing && article && data.draft ? (
-					<WikiEditor
-						articleId={article.article.articleId}
-						slug={article.article.slug}
-						organizationId={data.draft.organizationId}
-						revision={data.draft.revision}
-						state={data.draft.state}
-						initialBody={data.draft.initialBody}
-						initialContentType={data.draft.initialContentType}
-						baselineBody={data.draft.baselineBody}
-						baselineContentType={data.draft.baselineContentType}
-						steps={data.draft.steps}
-					/>
 				) : data.editing ? (
 					<>
 						<Card>
@@ -344,7 +379,7 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 				) : article?.article.body ? (
 					<>
 						{article.orderPrompt ? <OrderPrompt fallback={article.version} /> : null}
-						<div id="wiki-article" className="rounded-card bg-surface px-6 py-8 shadow-card max-app-sm:px-4 sm:px-11">
+						<div id="wiki-article" className="rounded-card bg-surface px-6 py-9 shadow-card max-app-sm:px-4 sm:px-11">
 							{article.article.originalBy ? (
 								<div className="mx-auto mb-6 flex max-w-[700px] flex-col gap-2 border-b border-line pb-5">
 									<div className="flex flex-wrap items-center gap-2 text-sm text-text-2">
@@ -354,7 +389,11 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 									{article.article.excerpt ? <p className="text-text-2">{article.article.excerpt}</p> : null}
 								</div>
 							) : null}
-							<ArticleBody contentType={article.article.contentType} body={article.article.body} />
+							<ArticleBody
+								className="[&>p:first-child]:text-[18px] [&>p:first-child]:text-ink"
+								contentType={article.article.contentType}
+								body={article.article.body}
+							/>
 							{article.suggestions ? <SuggestedTasks data={article.suggestions} /> : null}
 							{data.feedback ? (
 								<ArticleFeedback articleId={article.article.articleId} vote={data.feedback.vote} />
@@ -376,13 +415,16 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 									</ul>
 								</section>
 							) : null}
+							{steps && (steps.previous || steps.next) ? (
+								<nav
+									aria-label="More articles"
+									className="mt-6 grid gap-3 border-t border-line pt-5 app-sm:grid-cols-2"
+								>
+									{steps.previous ? <StepCard step={steps.previous} direction="previous" /> : null}
+									{steps.next ? <StepCard step={steps.next} direction="next" /> : null}
+								</nav>
+							) : null}
 						</div>
-						{steps && (steps.previous || steps.next) ? (
-							<nav aria-label="More articles" className="mt-6 grid gap-4 app-sm:grid-cols-2">
-								{steps.previous ? <StepCard step={steps.previous} direction="previous" /> : null}
-								{steps.next ? <StepCard step={steps.next} direction="next" /> : null}
-							</nav>
-						) : null}
 					</>
 				) : (
 					<>
@@ -408,6 +450,7 @@ export function WikiScreen({ data, source }: { data: WikiPageData; source: strin
 	);
 	return article && !data.editing ? (
 		<ArticleSession
+			backdrop={backdrop}
 			key={article.article.articleId}
 			articleId={article.article.articleId}
 			slug={article.article.slug}

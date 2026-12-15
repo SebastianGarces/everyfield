@@ -99,10 +99,8 @@ function offer(out: Output) {
 
 export function peopleStep(options: LanguageModelV4CallOptions, text: string): Content | null {
 	const ask = asked(text, systemText(options.prompt));
-	const { offers, of } = turnOf(options);
+	const { offers, of, previous } = turnOf(options);
 	if (/^put those two on that team[.!]?$/i.test(text)) {
-		const start = options.prompt.findLastIndex((m) => m.role === "user");
-		const previous = options.prompt[start - 1];
 		const answer =
 			previous?.role === "assistant"
 				? previous.content.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("")

@@ -26,12 +26,7 @@ function Loaded(props: SettingsDialogProps) {
 function Failed({ section, onNavigate, failure }: SettingsDialogProps & { failure: Failure }) {
 	return (
 		<Dialog open={section !== null} onOpenChange={(open) => (open ? undefined : onNavigate(null))}>
-			<DialogContent
-				size="lg"
-				aria-describedby={undefined}
-				onCloseAutoFocus={failure.keepFocusOnRetry}
-				className="h-[min(720px,calc(100dvh-24px))] max-w-[1040px] overflow-hidden bg-surface"
-			>
+			<DialogContent size="settings" aria-describedby={undefined} onCloseAutoFocus={failure.keepFocusOnRetry}>
 				<DialogHeader title="Settings" />
 				<DialogBody className="grid place-items-center">
 					<LoadFailed what="Settings" retry={failure.retry} />

@@ -1,4 +1,5 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { systemText, turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, dayText } from "@everyfield/contracts/common";
 import { captured, INTELLIGENCE_RULES, MEMBER_INTELLIGENCE, OVERSIGHT_RULES, PIPELINE_RULES } from "@everyfield/evry";
@@ -20,19 +21,6 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 ];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
-
-function turnOutputs(prompt: LanguageModelV4CallOptions["prompt"]): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
-}
 
 type Turn = {
 	text: string;
@@ -551,10 +539,10 @@ function programStep(t: Turn): Step {
 
 export function networkStep(options: LanguageModelV4CallOptions, asked: string): Step {
 	const tools = JSON.stringify(options.tools ?? []);
-	const outputs = turnOutputs(options.prompt);
+	const outputs = turnOutputs<Output>(options.prompt);
 	const t: Turn = {
 		text: asked,
-		system: options.prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n"),
+		system: systemText(options.prompt),
 		last: outputs.at(-1),
 		of: (operation) => outputs.findLast((o) => o.operation === operation),
 		all: (operation) => outputs.filter((o) => o.operation === operation),

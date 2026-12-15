@@ -150,6 +150,11 @@ export type TemplateFilter = {
 	q: string;
 };
 
+export function libraryOrder(templates: Template[]) {
+	const rank = (template: Template) => CATEGORIES.findIndex((item) => item.value === template.category);
+	return templates.toSorted((a, b) => rank(a) - rank(b));
+}
+
 export function filterTemplates(templates: Template[], filter: TemplateFilter) {
 	const q = filter.q.trim().toLowerCase();
 	return templates.filter((template) => {
@@ -224,6 +229,16 @@ export type SavedFile = Pick<
 >;
 
 export type OwnedView = Pick<z.infer<typeof ownedListItem>, "id" | "kind" | "title" | "archived">;
+
+export type SavedRow = Pick<OwnedView, "title" | "kind"> & { id: string | null };
+
+export function writtenRows(documents: OwnedView[], saved: SavedRow, query: string) {
+	const search = query.trim().toLowerCase();
+	return documents
+		.map((row) => (row.id === saved.id ? { ...row, title: saved.title, kind: saved.kind } : row))
+		.filter((row) => row.title.toLowerCase().includes(search));
+}
+
 const written = z
 	.object(ownedDocument.shape)
 	.pick({ id: true, kind: true, title: true, body: true, revision: true, archived: true, textRevision: true })

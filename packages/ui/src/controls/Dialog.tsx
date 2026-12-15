@@ -20,10 +20,9 @@ import { usePortalContainer, useReturnFocus } from "./overlay-portal";
 
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
-export const DialogTitle = DialogPrimitive.Title;
 
 const PHONE = "(width < 640px)";
-const DrawerContext = createContext(false);
+const DialogLayoutContext = createContext<"drawer" | "modal" | "dialog">("dialog");
 
 export function usePhone() {
 	return useMediaQuery(PHONE);
@@ -35,9 +34,9 @@ export function Dialog({ drawer = false, dismissible, ...props }: DialogProps) {
 	const phone = usePhone();
 	if (!drawer || !phone) return <DialogPrimitive.Root {...props} />;
 	return (
-		<DrawerContext value>
+		<DialogLayoutContext value="drawer">
 			<Drawer.Root autoFocus dismissible={dismissible} {...props} />
-		</DrawerContext>
+		</DialogLayoutContext>
 	);
 }
 
@@ -65,16 +64,27 @@ function DrawerContent({
 }
 
 const SCRIM = "ef-scrim fixed inset-0 z-50 bg-ink-fixed/28 backdrop-blur-[2px]";
+const MODAL_SCRIM = "ef-scrim fixed inset-0 z-50 bg-ink-fixed/32 backdrop-blur-[3px]";
 const PANEL =
 	"ef-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-card bg-surface-raised text-md text-ink shadow-pop outline-none wrap-anywhere";
-const WIDTH = { sm: "max-w-[440px]", md: "max-w-[560px]", lg: "max-w-[720px]" } as const;
+const MODAL = "bg-surface shadow-modal";
+const WIDTH = {
+	sm: "max-w-[620px]",
+	settings: "h-[min(720px,calc(100dvh-24px))] max-w-[1040px] overflow-hidden",
+	md: "max-w-[560px]",
+	lg: "max-w-[720px]",
+} as const;
 
 type DialogContentProps = ComponentPropsWithRef<typeof DialogPrimitive.Content> & {
 	size?: keyof typeof WIDTH;
 };
 
 export function DialogContent({ size, ...props }: DialogContentProps) {
-	return use(DrawerContext) ? <DrawerContent {...props} /> : <CenteredContent size={size} {...props} />;
+	return use(DialogLayoutContext) === "drawer" ? (
+		<DrawerContent {...props} />
+	) : (
+		<CenteredContent size={size} {...props} />
+	);
 }
 
 function CenteredContent({
@@ -87,12 +97,28 @@ function CenteredContent({
 }: DialogContentProps) {
 	const container = usePortalContainer();
 	const focus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
+	const modal = size === "settings" || size === "sm";
+	const content = (
+		<DialogPrimitive.Content
+			aria-modal="true"
+			className={cn(PANEL, WIDTH[size], modal && MODAL, className)}
+			{...props}
+			{...focus}
+		>
+			<DialogLayoutContext value={modal ? "modal" : "dialog"}>{children}</DialogLayoutContext>
+		</DialogPrimitive.Content>
+	);
+	if (size === "settings") {
+		return (
+			<DialogPrimitive.Portal container={container}>
+				<DialogPrimitive.Overlay className={MODAL_SCRIM}>{content}</DialogPrimitive.Overlay>
+			</DialogPrimitive.Portal>
+		);
+	}
 	return (
 		<DialogPrimitive.Portal container={container}>
-			<DialogPrimitive.Overlay className={SCRIM} />
-			<DialogPrimitive.Content aria-modal="true" className={cn(PANEL, WIDTH[size], className)} {...props} {...focus}>
-				{children}
-			</DialogPrimitive.Content>
+			<DialogPrimitive.Overlay className={modal ? MODAL_SCRIM : SCRIM} />
+			{content}
 		</DialogPrimitive.Portal>
 	);
 }
@@ -107,18 +133,37 @@ type DialogHeaderProps = {
 };
 
 const HEAD = "flex flex-none items-start gap-4 px-7 pb-4 max-app-sm:px-5";
-const headTop = (drawer: boolean) => (drawer ? "pt-3" : "pt-[26px] max-app-sm:pt-5");
+const headPadding = {
+	drawer: "pt-3",
+	dialog: "pt-[26px] max-app-sm:pt-5",
+	modal: "gap-3 px-[30px] pt-[26px]",
+};
+
+const MODAL_TITLE = "font-display text-[26px] leading-[1.45] tracking-[-0.02em] text-ink text-balance";
+const DIALOG_TITLE = "font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance";
+
+export function DialogTitle({ className, ...props }: ComponentPropsWithRef<typeof DialogPrimitive.Title>) {
+	return (
+		<DialogPrimitive.Title
+			className={cn(use(DialogLayoutContext) === "modal" ? MODAL_TITLE : DIALOG_TITLE, className)}
+			{...props}
+		/>
+	);
+}
 
 export function DialogHeader({ title, description, icon, tone = "ink", closable = true, actions }: DialogHeaderProps) {
+	const layout = use(DialogLayoutContext);
 	return (
-		<div className={cn(HEAD, headTop(use(DrawerContext)))}>
+		<div className={cn(HEAD, headPadding[layout])}>
 			{icon ? <CardIcon icon={icon} tone={tone} /> : null}
 			<div className="min-w-0 flex-1">
-				<DialogPrimitive.Title className="font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance">
-					{title}
-				</DialogPrimitive.Title>
+				<DialogTitle>{title}</DialogTitle>
 				{description ? (
-					<DialogPrimitive.Description className="mt-1 text-md text-text-3">{description}</DialogPrimitive.Description>
+					<DialogPrimitive.Description
+						className={layout === "modal" ? "mt-2 text-md text-text-2" : "mt-1 text-md text-text-3"}
+					>
+						{description}
+					</DialogPrimitive.Description>
 				) : null}
 			</div>
 			{actions}
@@ -133,16 +178,29 @@ export function DialogHeader({ title, description, icon, tone = "ink", closable 
 
 export function DialogBody({ className, ...props }: ComponentPropsWithRef<"div">) {
 	return (
-		<div className={cn("min-h-0 flex-1 overflow-y-auto px-7 text-text-2 max-app-sm:px-5", className)} {...props} />
+		<div
+			className={cn(
+				"min-h-0 flex-1 overflow-y-auto text-text-2 max-app-sm:px-5",
+				use(DialogLayoutContext) === "modal" ? "px-[30px] pb-[22px]" : "px-7",
+				className,
+			)}
+			{...props}
+		/>
 	);
 }
+
+const footerPadding = {
+	drawer: "px-7 pt-6 pb-[max(20px,env(safe-area-inset-bottom))]",
+	dialog: "px-7 pt-6 pb-[26px] max-app-sm:pb-5",
+	modal: "border-t border-line bg-surface py-3.5 pr-5 pl-8",
+};
 
 export function DialogFooter({ className, ...props }: ComponentPropsWithRef<"div">) {
 	return (
 		<div
 			className={cn(
-				"flex flex-none flex-wrap items-center justify-end gap-2.5 px-7 pt-6 max-app-sm:px-5 max-app-sm:*:flex-1",
-				use(DrawerContext) ? "pb-[max(20px,env(safe-area-inset-bottom))]" : "pb-[26px] max-app-sm:pb-5",
+				"flex flex-none flex-wrap items-center justify-end gap-2.5 max-app-sm:px-5 max-app-sm:*:flex-1",
+				footerPadding[use(DialogLayoutContext)],
 				className,
 			)}
 			{...props}
@@ -216,17 +274,19 @@ export function ConfirmDialog({
 	const P = phone ? DRAWER_PARTS : ALERT_PARTS;
 	const body = (
 		<>
-			<div className={cn(HEAD, headTop(phone))}>
+			<div
+				className={cn(HEAD, headPadding[phone ? "drawer" : "modal"], !phone && !consequences?.length && "pb-[22px]")}
+			>
 				{tone === "danger" ? <CardIcon icon={Alert02Icon} tone="magenta" /> : null}
 				<div className="min-w-0 flex-1">
-					<P.Title className="font-title text-title-md leading-[1.2] tracking-[-0.02em] text-ink text-balance">
-						{title}
-					</P.Title>
-					{description ? <P.Description className="mt-1 text-md text-text-2">{description}</P.Description> : null}
+					<P.Title className={phone ? DIALOG_TITLE : MODAL_TITLE}>{title}</P.Title>
+					{description ? (
+						<P.Description className={cn("text-md text-text-2", phone ? "mt-1" : "mt-2")}>{description}</P.Description>
+					) : null}
 				</div>
 			</div>
 			{consequences?.length ? (
-				<div className="min-h-0 flex-1 overflow-y-auto px-7 max-app-sm:px-5">
+				<DialogBody>
 					<ul className="flex flex-col gap-2 rounded-md bg-surface px-5 py-4 text-text-2">
 						{consequences.map((c, i) => (
 							<li key={i} className="flex gap-2.5">
@@ -235,12 +295,12 @@ export function ConfirmDialog({
 							</li>
 						))}
 					</ul>
-				</div>
+				</DialogBody>
 			) : null}
-			<InlineAlert className="px-7 pt-4 max-app-sm:px-5">{error}</InlineAlert>
+			<InlineAlert className={phone ? "px-5 pt-4" : "px-[30px] pb-[22px]"}>{error}</InlineAlert>
 			<DialogFooter>
 				<P.Cancel asChild>
-					<Button variant="secondary" disabled={pending}>
+					<Button variant={phone ? "secondary" : "ghost"} disabled={pending}>
 						{cancelLabel}
 					</Button>
 				</P.Cancel>
@@ -262,9 +322,9 @@ export function ConfirmDialog({
 		<AlertDialog.Root open={isOpen} onOpenChange={setOpen}>
 			{trigger ? <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger> : null}
 			<AlertDialog.Portal container={container}>
-				<AlertDialog.Overlay className={SCRIM} />
-				<AlertDialog.Content aria-modal="true" className={cn(PANEL, WIDTH.sm)} {...focus}>
-					{body}
+				<AlertDialog.Overlay className={MODAL_SCRIM} />
+				<AlertDialog.Content aria-modal="true" className={cn(PANEL, WIDTH.sm, MODAL)} {...focus}>
+					<DialogLayoutContext value="modal">{body}</DialogLayoutContext>
 				</AlertDialog.Content>
 			</AlertDialog.Portal>
 		</AlertDialog.Root>

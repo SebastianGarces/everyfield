@@ -1,8 +1,8 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { captured, LAUNCH_RULES } from "@everyfield/evry";
 
-type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind?: string; id: string; label: string; fields: Record<string, unknown> };
 type Output = Record<string, unknown> & {
 	operation?: string;
@@ -16,19 +16,6 @@ const call = (toolName: string, input: unknown): LanguageModelV4Content[] => [
 ];
 const say = (text: string): LanguageModelV4Content[] => [{ type: "text", text }];
 const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
-
-function turnOutputs(prompt: Prompt): Output[] {
-	const start = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
-}
 
 const NAME = "([A-Z][\\w'’-]*(?:\\s+[A-Z][\\w'’-]*)*)";
 const RESTORE = new RegExp(`\\b(?:bring|get)\\s+${NAME}\\s+back\\b|\\b[Rr]estore\\s+${NAME}`);
@@ -79,7 +66,7 @@ export function planterStep(options: LanguageModelV4CallOptions, text: string): 
 	const tools = JSON.stringify(options.tools ?? []);
 	const offers = (operation: string) => tools.includes(`"${operation}"`);
 	const has = (name: string) => options.tools?.some((t) => t.name === name) ?? false;
-	const outputs = turnOutputs(options.prompt);
+	const outputs = turnOutputs<Output>(options.prompt);
 	const last = outputs.at(-1);
 	const read = (domain: string, operation: string, input: unknown) => call(`${domain}_read`, { operation, input });
 	const found = (operation: string) => outputs.findLast((o) => o.operation === operation);

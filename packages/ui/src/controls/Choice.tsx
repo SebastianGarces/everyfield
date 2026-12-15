@@ -22,7 +22,7 @@ function ChoiceLabel({
 				htmlFor={htmlFor}
 				data-toggle-label
 				data-disabled={disabled ? "" : undefined}
-				className={cn("font-medium text-ink", disabled && "opacity-60")}
+				className={cn("font-medium text-ink", disabled && "text-text-3")}
 			>
 				{label}
 			</label>
@@ -54,29 +54,17 @@ export function Checkbox({
 			id={boxId}
 			onCheckedChange={unlessReset(onCheckedChange)}
 			className={cn(
-				"group/check grid size-5 flex-none place-items-center bg-surface-raised shadow-[inset_0_0_0_1.5px_var(--ef-text-3)] transition-[background-color,box-shadow] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--ef-ink-2)] disabled:opacity-45 data-[state=checked]:bg-ink data-[state=checked]:shadow-none data-[state=indeterminate]:bg-ink data-[state=indeterminate]:shadow-none",
-				shape === "round" ? "rounded-full" : "rounded-xs",
+				"group/check grid size-5 flex-none place-items-center bg-surface-raised shadow-edge-inset transition-[background-color,box-shadow] duration-150 disabled:bg-surface-3 data-[state=checked]:bg-ink data-[state=checked]:shadow-none data-[state=indeterminate]:bg-ink data-[state=indeterminate]:shadow-none",
+				shape === "round" ? "rounded-full" : "rounded-card",
 				!label && className,
 			)}
 			{...props}
 		>
 			<CheckboxPrimitive.Indicator className="grid place-items-center text-on-ink">
-				<svg
-					viewBox="0 0 12 12"
-					width="12"
-					height="12"
+				<span
 					aria-hidden="true"
-					className="group-data-[state=indeterminate]/check:hidden"
-				>
-					<path
-						d="M2.5 6.2 4.9 8.5 9.5 3.6"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					/>
-				</svg>
+					className="h-[5px] w-[9px] border-b-2 border-l-2 [transform:rotate(-45deg)_translate(1px,-1px)] group-data-[state=indeterminate]/check:hidden"
+				/>
 				<span
 					aria-hidden="true"
 					className="hidden h-0.5 w-[9px] bg-current group-data-[state=indeterminate]/check:block"
@@ -122,7 +110,7 @@ export function Radio({ label, description, id, className, ...props }: RadioProp
 		<div className={cn("flex min-h-11 items-start gap-3 py-3", className)}>
 			<RadioPrimitive.Item
 				id={itemId}
-				className="size-5 flex-none rounded-full bg-surface-raised shadow-[inset_0_0_0_1.5px_var(--ef-text-3)] transition-[box-shadow] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--ef-ink-2)] disabled:opacity-45 data-[state=checked]:shadow-[inset_0_0_0_6px_var(--ef-ink)]"
+				className="size-5 flex-none rounded-full bg-on-ink shadow-edge-inset transition-[box-shadow] duration-150 disabled:bg-surface-3 data-[state=checked]:shadow-[inset_0_0_0_6px_var(--ef-ink)]"
 				{...props}
 			/>
 			<ChoiceLabel htmlFor={itemId} label={label} description={description} disabled={props.disabled} />
@@ -145,15 +133,13 @@ export function Switch({ label, description, tone = "green", id, className, onCh
 			id={switchId}
 			onCheckedChange={unlessReset(onCheckedChange)}
 			className={cn(
-				"relative h-7 w-12 flex-none rounded-pill bg-[var(--ef-switch-off)] p-0 shadow-[inset_0_0_0_1px_var(--ef-text-3)] transition-[background-color,box-shadow] duration-200 disabled:opacity-45",
-				tone === "blue"
-					? "data-[state=checked]:bg-blue-500 data-[state=checked]:shadow-[inset_0_0_0_1px_var(--ef-blue-600)]"
-					: "data-[state=checked]:bg-green-500 data-[state=checked]:shadow-[inset_0_0_0_1px_var(--ef-green-700)]",
+				"relative h-7 w-12 flex-none rounded-pill bg-[var(--ef-switch-off)] p-0 shadow-switch transition-[background-color,box-shadow] duration-200 disabled:opacity-45",
+				tone === "blue" ? "data-[state=checked]:bg-blue-500" : "data-[state=checked]:bg-green-500",
 				!label && className,
 			)}
 			{...props}
 		>
-			<SwitchPrimitive.Thumb className="absolute top-[3px] left-[3px] size-[22px] rounded-pill bg-white shadow-raised transition-transform duration-200 data-[state=checked]:translate-x-5 motion-reduce:transition-none" />
+			<SwitchPrimitive.Thumb className="absolute top-[3px] left-[3px] size-[22px] rounded-md bg-white shadow-thumb transition-transform duration-200 data-[state=checked]:translate-x-5 motion-reduce:transition-none" />
 		</SwitchPrimitive.Root>
 	);
 	if (!label) return control;

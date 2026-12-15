@@ -29,7 +29,7 @@ function Loaded(props: FeedbackProps) {
 function Failed({ open, onOpenChange, failure }: FeedbackProps & { failure: Failure }) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent style={{ maxWidth: 620 }} aria-describedby={undefined} onCloseAutoFocus={failure.keepFocusOnRetry}>
+			<DialogContent size="sm" aria-describedby={undefined} onCloseAutoFocus={failure.keepFocusOnRetry}>
 				<DialogHeader title="Send feedback" />
 				<DialogBody>
 					<LoadFailed what="Feedback" retry={failure.retry} />

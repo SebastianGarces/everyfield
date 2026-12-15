@@ -15,7 +15,7 @@ import { Button } from "./tiptap/primitives/button.tsx";
 import { BUTTON_ICON } from "./tiptap/styles.ts";
 
 const SELECT =
-	"h-9 max-w-full min-w-0 rounded-sm bg-surface px-2 text-md text-ink shadow-[0_0_0_1px_var(--ef-line-2)] outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)] disabled:opacity-45";
+	"h-9 max-w-full min-w-0 rounded-sm bg-surface px-2 text-md text-ink shadow-control outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)]";
 
 const attrsFor = (c: Condition) => ({ field: c.field, test: c.test, value: c.value });
 
@@ -39,7 +39,7 @@ function ValueField({ editor, target, condition }: { editor: Editor; target: Tar
 					value={shown}
 					aria-invalid={problem ? true : undefined}
 					aria-describedby={problem ? `${id}-problem` : undefined}
-					className="h-9 w-20 rounded-sm bg-surface px-2 text-md text-ink tabular-nums shadow-[0_0_0_1px_var(--ef-line-2)] outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)] aria-[invalid=true]:shadow-[0_0_0_1px_var(--ef-magenta-500)]"
+					className="h-9 w-20 rounded-sm bg-surface px-2 text-md text-ink tabular-nums shadow-control outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)] aria-[invalid=true]:shadow-[0_0_0_1px_var(--ef-magenta-500)]"
 					onMouseDown={(event) => event.stopPropagation()}
 					onChange={(event) => {
 						const text = event.target.value;

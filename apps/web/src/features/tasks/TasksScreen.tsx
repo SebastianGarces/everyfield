@@ -858,7 +858,7 @@ export function TasksScreen({
 				}
 			/>
 			<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
-				<Card className="gap-2 px-[18px]">
+				<Card className="gap-2 px-[18px] py-5">
 					<Toolbar query={query} go={go} admin={admin} rows={items} />
 					{report ? <BulkReport report={report} onOpen={open} onClose={() => setReport(null)} /> : null}
 					<Notices lanes={listNotices} />
@@ -1193,7 +1193,7 @@ function Toolbar({
 			: []),
 	];
 	return (
-		<div className="flex flex-wrap items-center gap-2.5 px-1.5 pb-1.5">
+		<div className="flex flex-wrap items-center gap-3 px-1.5 pb-1.5">
 			<SearchBox key={query.search === "" ? "empty" : "search"} query={query} go={go} />
 			<FilterChip
 				label="Status"

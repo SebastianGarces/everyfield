@@ -1,92 +1,61 @@
-"use client";
-
-import { File02Icon, Table01Icon } from "@hugeicons/core-free-icons";
-import { Skeleton } from "@everyfield/ui/controls";
-import { Icon, observeIntersection } from "@everyfield/ui/foundations";
-import { useState } from "react";
+import "./thumbnail.css";
+import { cn } from "@everyfield/ui/foundations";
 import type { Template } from "./model.ts";
-import { closePdf, drawPage, openPdf } from "./pdf.ts";
-import { bytesOf, sharedPreview } from "./preview-client.ts";
-import { NativeImage } from "@/components/native";
 
-const WIDTH = 200;
-const pictures = new Map<string, Promise<string | null>>();
-let queue: Promise<unknown> = Promise.resolve();
-
-function picture(template: Template, key: string) {
-	let known = pictures.get(key);
-	if (!known) {
-		known = new Promise<string | null>((resolve) => {
-			queue = queue.then(async () => {
-				try {
-					const reply = await sharedPreview(key, template.id, "pdf", {});
-					const artifact = reply.status === "ok" ? reply.value.artifact : null;
-					if (!artifact) return resolve(null);
-					const doc = await openPdf(bytesOf(artifact));
-					const canvas = document.createElement("canvas");
-					await drawPage(doc, 1, canvas, WIDTH, 2);
-					closePdf(doc);
-					resolve(canvas.toDataURL("image/png"));
-				} catch {
-					resolve(null);
-				}
-			});
-		});
-		pictures.set(key, known);
-		void known.then((url) => url === null && pictures.delete(key));
-	}
-	return known;
+function Rules({ sheet = false, grid = false }: { sheet?: boolean; grid?: boolean }) {
+	const ruled = sheet || grid;
+	return (
+		<span className={cn("ef-template-lines", sheet && "ef-template-columns", grid && "ef-template-grid")}>
+			<svg className="absolute inset-0 size-full" stroke="currentColor">
+				{Array.from({ length: 12 }, (_, index) => {
+					const y = ruled ? index * 8 + 0.5 : index * 7 + 1.5;
+					return <line key={y} x2="100%" y1={y} y2={y} strokeWidth={ruled ? 1 : 3} />;
+				})}
+				{grid ? [0, 14, 28, 42, 56, 70].map((x) => <line key={x} x1={x + 0.5} x2={x + 0.5} y2="100%" />) : null}
+			</svg>
+		</span>
+	);
 }
 
-export function Thumbnail({
-	template,
-	renderKey,
-	enabled,
-}: {
-	template: Template;
-	renderKey: string;
-	enabled: boolean;
-}) {
-	const [url, setUrl] = useState<string | null>(null);
-	const [loading, setLoading] = useState(false);
-	const pdf = template.formats[0] === "pdf" && template.pageSize !== null;
-	const [watch] = useState(() =>
-		pdf && enabled
-			? observeIntersection<HTMLSpanElement>(
-					(entry, stop) => {
-						if (!entry.isIntersecting) return;
-						stop();
-						setLoading(true);
-						void picture(template, renderKey).then((next) => {
-							setUrl(next);
-							setLoading(false);
-						});
-					},
-					{ rootMargin: "200px" },
-				)
-			: undefined,
-	);
-
-	const size = template.pageSize;
+export function Thumbnail({ template }: { template: Template }) {
+	const card = template.id === "response-card" || template.id === "commitment-card";
+	const sheet = template.id === "guest-sign-in-sheet";
+	const paper = "ef-template-paper flex flex-col gap-1 bg-white px-2 py-[9px]";
 	return (
-		<span
-			ref={watch}
-			className="flex h-56 w-full items-center justify-center overflow-hidden rounded-md bg-surface-2 p-3"
-			data-thumbnail={url ? "ready" : "pending"}
-		>
-			{url && size ? (
-				<NativeImage
-					src={url}
-					alt={`Page 1 of ${template.name}`}
-					width={size.width}
-					height={size.height}
-					className="h-auto max-h-full w-auto max-w-full bg-white shadow-[0_0_0_1px_var(--ef-line),0_4px_12px_-6px_color-mix(in_srgb,var(--ef-ink)_30%,transparent)]"
+		<span aria-hidden="true" className="relative grid h-[150px] place-items-center overflow-hidden bg-surface-2">
+			{card ? (
+				<span
+					className={cn(paper, "absolute h-[66px] w-[104px] [transform:rotate(5deg)_translate(24px,18px)] opacity-90")}
+				>
+					<span className="h-[5px]" />
+					<span className="h-[3px]" />
+					<Rules />
+				</span>
+			) : null}
+			<span
+				className={cn(
+					paper,
+					card
+						? "w-[104px] aspect-[5/3.2] [transform:rotate(-3deg)_translateY(4px)]"
+						: "w-[92px] aspect-[8.5/11] [transform:rotate(-2deg)_translateY(10px)]",
+				)}
+			>
+				<span
+					className={cn(
+						"h-[5px] w-3/5",
+						template.category === "commitment"
+							? "bg-green-700"
+							: sheet || card
+								? "bg-magenta-600"
+								: template.formats.includes("xlsx")
+									? "bg-amber-600"
+									: "bg-blue-600",
+					)}
 				/>
-			) : loading ? (
-				<Skeleton shape="block" className="h-full w-32 rounded-none" />
-			) : (
-				<Icon icon={pdf ? File02Icon : Table01Icon} size={24} className="text-text-3" />
-			)}
+				<span className="ef-template-rule h-[3px]" />
+				<span className="ef-template-rule h-[3px] w-[70%]" />
+				<Rules sheet={sheet} grid={template.formats.includes("xlsx")} />
+			</span>
 		</span>
 	);
 }

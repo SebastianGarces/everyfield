@@ -1,0 +1,24 @@
+.ef-template-paper {
+	box-shadow:
+		0 1px 2px rgb(0 0 0 / 8%),
+		0 8px 18px -10px rgb(0 0 0 / 35%);
+	--rule: #e3e6eb;
+}
+.ef-template-rule {
+	background: var(--rule);
+}
+.ef-template-lines {
+	position: relative;
+	flex: 1;
+	overflow: hidden;
+	color: #eef0f3;
+}
+.ef-template-grid {
+	color: var(--rule);
+}
+.ef-template-columns::after {
+	content: "";
+	position: absolute;
+	inset: 0 33%;
+	border-inline: 1px solid var(--rule);
+}

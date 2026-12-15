@@ -70,19 +70,22 @@ const EVERY: SetupStep[] = [
 ];
 
 const GROUPS: { phases: number[]; steps: string[] }[] = [
-	{ phases: [0, 1], steps: [ADD, VISION, INVITE, LAUNCH] },
-	{ phases: [2], steps: [ADD, VISION, INVITE, LAUNCH] },
-	{ phases: [3], steps: [ADD, PRACTICE, INVITE, LAUNCH] },
-	{ phases: [4], steps: [ADD, PRACTICE, PROMOTION, INVITE, LAUNCH] },
-	{ phases: [5, 6], steps: [ADD, INVITE, LAUNCH] },
+	{ phases: [0, 1, 2], steps: [ADD, VISION, LAUNCH, INVITE] },
+	{ phases: [3], steps: [ADD, PRACTICE, LAUNCH, INVITE] },
+	{ phases: [4], steps: [ADD, PRACTICE, PROMOTION, LAUNCH, INVITE] },
+	{ phases: [5, 6], steps: [ADD, LAUNCH, INVITE] },
 ];
 for (const { phases, steps } of GROUPS)
 	for (const phase of phases)
-		test(`a Phase ${phase} Owner's first week lists ${steps.length} steps for its phase and counts only those`, () => {
+		test(`INV-overview: Phase ${phase} progress includes church and phase, then the applicable steps with Invite last`, () => {
 			const markup = overview(phase, ["plan_vision_meeting", "plan_practice_service", "choose_promotion_plan"]);
-			assert.deepEqual(titles(markup), steps);
+			assert.deepEqual(titles(markup), [
+				"Create Harvest Point",
+				`Phase ${phase} · ${["Discovery", "Core group", "Launch team", "Training", "Pre-launch", "Launch Sunday", "Post-launch"][phase]}`,
+				...steps,
+			]);
 			const meetingSteps = steps.filter((s) => s === VISION || s === PRACTICE || s === PROMOTION).length;
-			assert.match(text(markup), new RegExp(`${steps.length - meetingSteps} of ${steps.length} done\\.`));
+			assert.match(text(markup), new RegExp(`${steps.length + 2 - meetingSteps} of ${steps.length + 2} done\\.`));
 		});
 
 test("a Pre-launch Owner's practice service step opens Meetings and the promotion step opens Launch", () => {
@@ -102,13 +105,25 @@ test("a Pre-launch Owner's practice service and promotion steps show done once t
 	const markup = overview(4, ["add_people", "invite_team", "set_launch_date"]);
 	assert.match(text(markup), new RegExp(`${PRACTICE} \\(done\\)`));
 	assert.match(text(markup), new RegExp(`${PROMOTION} \\(done\\)`));
-	assert.match(text(markup), /2 of 5 done\./);
+	assert.match(text(markup), /4 of 7 done\./);
 });
 
 test("past the first week, Next steps offers only the dismissible prompts, the same in every phase", () => {
 	for (let phase = 0; phase <= 6; phase++) {
 		const markup = overview(phase, EVERY, { firstWeek: false, prompts: ["import_people", "invite_team"] });
-		assert.deepEqual(titles(markup), ["Import your people", "Invite your team"], `Phase ${phase}`);
+		assert.deepEqual(titles(markup).slice(2), ["Import your people", "Invite your team"], `Phase ${phase}`);
 		assert.match(text(markup), /Next steps Optional\. Dismiss one you don(&#x27;|')t need\./);
 	}
+});
+
+test("INV-overview: an empty plant retains its completed launch date and only offers the outstanding prompts", () => {
+	const markup = overview(4, ["add_people", "invite_team"], {
+		firstWeek: false,
+		prompts: ["import_people", "invite_team"],
+	});
+	assert.match(text(markup), /3 of 5 done/);
+	assert.deepEqual(links(markup), [
+		["Import", "/people/import"],
+		["Invite", "/settings/seats"],
+	]);
 });

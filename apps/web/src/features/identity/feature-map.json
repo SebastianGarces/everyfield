@@ -1263,11 +1263,11 @@
 				{
 					"id": "expired-invitation",
 					"reach": {
-						"manual": "as owner, set a pending invitation's created_at 31 days back"
+						"manual": "as owner, set a pending seat invitation's created_at 31 days back"
 					},
 					"expect": [
 						{
-							"text": "Invite them again above",
+							"text": "Send again",
 							"match": "contains"
 						}
 					]

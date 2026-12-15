@@ -1,9 +1,9 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
+import { turnOutputs, userMessages, messageText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, weekdayOf } from "@everyfield/contracts/common";
 import { present } from "@everyfield/evry";
 
-type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Result = {
 	operation?: string;
@@ -28,28 +28,6 @@ const propose = (operation: string, input: unknown) => [call("propose_change", {
 export const proposesOn = (options: LanguageModelV4CallOptions, domain: string) =>
 	JSON.stringify(options.tools?.find((t) => t.name === "propose_change") ?? {}).includes(`"${domain}.`);
 
-function userTexts(prompt: Prompt) {
-	return prompt
-		.filter((m) => m.role === "user")
-		.map((m) =>
-			m.content
-				.filter((p) => p.type === "text")
-				.map((p) => p.text)
-				.join(" "),
-		);
-}
-function turnResults(prompt: Prompt): Result[] {
-	const last = prompt.findLastIndex((m) => m.role === "user");
-	return prompt
-		.slice(last + 1)
-		.flatMap((m) =>
-			m.role !== "tool"
-				? []
-				: m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Result] : [],
-					),
-		);
-}
 const rowsOf = (r: Result | undefined, kind: string) => (r?.rows ?? []).filter((x) => x.kind === kind);
 const list = (names: string[]) =>
 	names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -336,10 +314,10 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 	const tools = new Set(options.tools?.map((t) => t.name) ?? []);
 	const canRead = tools.has("communication_read");
 	const canPropose = proposesOn(options, "communication");
-	const asks = userTexts(options.prompt);
+	const asks = userMessages(options.prompt).map(messageText);
 	const ask = asks.at(-1) ?? "";
 	const earlier = asks.slice(0, -1).join("\n");
-	const results = turnResults(options.prompt);
+	const results = turnOutputs<Result>(options.prompt);
 	const last = results.at(-1);
 	if (!canRead) return null;
 	if (/^\s*(ok|okay|yes|yep|sure)[.!]?\s*$/i.test(ask) && /\b(template|fix it)\b/i.test(earlier))

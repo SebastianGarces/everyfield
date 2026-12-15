@@ -70,6 +70,7 @@ export async function DuplicatesPage({
 		return (
 			<>
 				<PageHeader
+					size="xl"
 					title="Possible duplicates"
 					breadcrumb={listCrumbs}
 					actions={

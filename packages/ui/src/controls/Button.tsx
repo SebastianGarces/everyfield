@@ -10,15 +10,13 @@ export const buttonVariants = cva(
 		variants: {
 			variant: {
 				primary: "bg-ink text-on-ink shadow-pill hover:bg-[color-mix(in_srgb,var(--ef-ink)_88%,var(--ef-frame))]",
-				brand:
-					"bg-green-600 text-on-ink shadow-raised hover:bg-[color-mix(in_srgb,var(--ef-green-600)_90%,var(--ef-ink))]",
-				secondary: "bg-surface-2 text-ink hover:bg-surface-3",
-				outline: "bg-surface-raised text-ink shadow-[0_0_0_1px_var(--control-edge,var(--ef-line-2))] hover:bg-surface",
+				brand: "bg-green-600 text-on-ink shadow-brand",
+				secondary: "bg-surface-2 text-ink shadow-control hover:bg-surface-3",
+				outline: "bg-surface-raised text-ink shadow-control",
 				ghost: "bg-transparent text-ink hover:bg-hover",
-				light: "bg-white text-ink-fixed shadow-raised hover:bg-surface-2",
-				glass: "bg-white/14 text-white ring-1 ring-white/25 ring-inset hover:bg-white/20",
-				danger:
-					"bg-magenta-100 text-magenta-600 hover:bg-[color-mix(in_srgb,var(--ef-magenta-100)_80%,var(--ef-magenta-300))]",
+				light: "bg-white text-ink-fixed shadow-raised",
+				glass: "bg-white/14 text-white ring-1 ring-white/25 ring-inset",
+				danger: "bg-magenta-100 text-magenta-600",
 			},
 			size: {
 				md: "h-11 rounded-md text-[15px]",
@@ -74,10 +72,9 @@ export const iconButtonVariants = cva(
 	{
 		variants: {
 			variant: {
-				default:
-					"rounded-md bg-transparent shadow-[0_0_0_1px_var(--control-edge,var(--ef-line-2))] hover:bg-surface-raised",
-				soft: "rounded-md bg-surface-2 hover:bg-surface-3",
-				square: "rounded-sm bg-transparent shadow-[0_0_0_1px_var(--ef-line-2)] hover:bg-surface-raised",
+				default: "rounded-md bg-transparent shadow-control hover:bg-surface-raised",
+				soft: "rounded-md bg-surface-2 shadow-control",
+				square: "rounded-sm bg-transparent shadow-control hover:bg-surface-raised",
 			},
 			size: { md: "size-11", sm: "size-[34px]" },
 		},

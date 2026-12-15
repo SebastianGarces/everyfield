@@ -7,6 +7,7 @@ const kindOf = (view: ViewValue): Kind => (view === "pipeline" ? "pipeline" : "r
 
 type Views = {
 	base: PeopleView;
+	stalePipeline?: PeopleView;
 	loaded: Partial<Record<Kind, PeopleView>>;
 	view: ViewValue;
 	wanted: ViewValue;
@@ -14,6 +15,7 @@ type Views = {
 
 export type PeopleViewsState = Views & {
 	actions: {
+		invalidateAfterMove: (base: PeopleView, paginated: boolean) => void;
 		want: (base: PeopleView, next: ViewValue) => PeopleView | null;
 		arrived: (base: PeopleView, next: ViewValue, got: PeopleView) => void;
 	};
@@ -28,12 +30,17 @@ const viewsFor = (base: PeopleView): Views => ({
 
 export const viewsOf = (s: Views, base: PeopleView): Views => (s.base === base ? s : viewsFor(base));
 
-export const shownOf = (s: Views): PeopleView | undefined => s.loaded[kindOf(s.view)];
+export const shownOf = (s: Views): PeopleView | undefined => s.loaded[kindOf(s.view)] ?? s.stalePipeline;
 
 export function createPeopleViewsStore(base: PeopleView): StoreApi<PeopleViewsState> {
 	return createStore<PeopleViewsState>()((set, get) => ({
 		...viewsFor(base),
 		actions: {
+			invalidateAfterMove: (from, paginated) => {
+				const s = viewsOf(get(), from);
+				const pipeline = shownOf(s);
+				set({ ...s, loaded: paginated ? {} : { pipeline }, stalePipeline: paginated ? pipeline : undefined });
+			},
 			want: (from, next) => {
 				const s = viewsOf(get(), from);
 				const have = s.loaded[kindOf(next)] ?? null;
@@ -43,7 +50,11 @@ export function createPeopleViewsStore(base: PeopleView): StoreApi<PeopleViewsSt
 			arrived: (from, next, got) => {
 				const s = get();
 				if (s.base !== from) return;
-				set({ loaded: { ...s.loaded, [kindOf(next)]: got }, view: s.wanted === next ? next : s.view });
+				set({
+					stalePipeline: undefined,
+					loaded: { ...s.loaded, [kindOf(next)]: got },
+					view: s.wanted === next ? next : s.view,
+				});
 			},
 		},
 	}));

@@ -68,7 +68,7 @@ function Segment<V extends string>({ option, size }: { option: SegmentOption<V>;
 			disabled={option.disabled}
 			{...handlers}
 			className={cn(
-				"relative inline-flex flex-none items-center gap-1.5 rounded-md font-medium whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-ink disabled:opacity-45 data-[state=on]:text-ink data-[state=on]:shadow-[inset_0_0_0_1px_var(--control-edge,transparent)]",
+				"relative inline-flex flex-none items-center gap-1.5 rounded-md font-medium whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-ink disabled:text-text-3 data-[state=on]:text-ink",
 				size === "sm" ? "h-[30px] px-3 text-sm" : "h-[34px] px-3.5 text-md",
 			)}
 		>
@@ -82,7 +82,7 @@ function Segment<V extends string>({ option, size }: { option: SegmentOption<V>;
 
 export function CountChip({ value }: { value: number }) {
 	return (
-		<span className="num rounded-pill bg-surface-2 px-[7px] py-px font-title text-xs tracking-[-0.02em] text-text-2">
+		<span className="rounded-pill bg-surface-2 px-[7px] py-px text-xs text-text-2">
 			<Count value={value} />
 		</span>
 	);

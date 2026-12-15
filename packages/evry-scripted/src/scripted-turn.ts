@@ -2,7 +2,37 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { dayText } from "@everyfield/contracts/common";
 import { randomUUID } from "node:crypto";
 
-export const systemText = (prompt: LanguageModelV4CallOptions["prompt"]) =>
+type Prompt = LanguageModelV4CallOptions["prompt"];
+const isUser = (message: Prompt[number]) => message.role === "user";
+const userIndex = (prompt: Prompt) => prompt.findLastIndex(isUser);
+export const userMessages = (prompt: Prompt) => prompt.filter(isUser);
+export const previousUser = (prompt: Prompt) => userMessages(prompt).at(-2);
+export const messageText = (message: Extract<Prompt[number], { role: "user" | "assistant" }>) =>
+	message.content.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ");
+
+export function lastUserText(prompt: Prompt) {
+	const user = prompt.findLast(isUser);
+	return user ? messageText(user) : "";
+}
+
+function turnMessages(prompt: Prompt) {
+	const start = userIndex(prompt);
+	return { previous: prompt[start - 1], after: prompt.slice(start + 1) };
+}
+
+export const afterUser = (prompt: Prompt) => turnMessages(prompt).after;
+
+export function previousAssistant(prompt: Prompt) {
+	const start = userIndex(prompt);
+	return start < 0 ? undefined : prompt.slice(0, start).findLast((m) => m.role === "assistant");
+}
+
+export function lastAssistantText(prompt: Prompt) {
+	const answer = previousAssistant(prompt);
+	return answer ? messageText(answer) : "";
+}
+
+export const systemText = (prompt: Prompt) =>
 	prompt.flatMap((m) => (m.role === "system" ? [m.content] : [])).join("\n");
 
 export function churchDayText(system: string) {
@@ -20,19 +50,22 @@ export const call = (toolName: string, input: unknown): Content => [
 export const say = (text: string): Content => [{ type: "text", text }];
 export const propose = (operation: string, input: unknown) => call("propose_change", { operation, input });
 
+function jsonOutputs<T extends Record<string, unknown>>(after: Prompt): T[] {
+	return after.flatMap((m) =>
+		m.role === "tool"
+			? m.content.flatMap((p) => (p.type === "tool-result" && p.output.type === "json" ? [p.output.value as T] : []))
+			: [],
+	);
+}
+
+export const turnOutputs = <T extends Record<string, unknown>>(prompt: Prompt) => jsonOutputs<T>(afterUser(prompt));
+
 export function turnOf(options: LanguageModelV4CallOptions) {
 	const tools = JSON.stringify(options.tools ?? []);
-	const start = options.prompt.findLastIndex((m) => m.role === "user");
-	const outputs = options.prompt
-		.slice(start + 1)
-		.flatMap((m) =>
-			m.role === "tool"
-				? m.content.flatMap((p) =>
-						p.type === "tool-result" && p.output.type === "json" ? [p.output.value as Output] : [],
-					)
-				: [],
-		);
+	const { previous, after } = turnMessages(options.prompt);
+	const outputs = jsonOutputs<Output>(after);
 	return {
+		previous,
 		offers: (operation: string) => tools.includes(`"${operation}"`),
 		last: outputs.at(-1),
 		of: (operation: string) => outputs.findLast((o) => o.operation === operation),
