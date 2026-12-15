@@ -69,7 +69,10 @@ mock.module(resolved("@everyfield/domain/tasks"), {
 	},
 });
 mock.module(resolved("@everyfield/domain/followups"), {
-	exports: { ...everyReexportUnused("@everyfield/domain/followups"), followUpReader: {} },
+	exports: {
+		...everyReexportUnused("@everyfield/domain/followups"),
+		followUpReader: { listFollowUpOwners: async () => refusal },
+	},
 });
 let messageDetail: unknown = refusal;
 mock.module(resolved("@everyfield/domain/communication"), {
