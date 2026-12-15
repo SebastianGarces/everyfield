@@ -389,7 +389,7 @@ test("INV-tasks: church week includes Monday through Sunday and excludes waived 
 		task("2026-12-21", "not_started"),
 	];
 	for (const today of ["2026-12-14", "2026-12-20"])
-		assert.deepEqual(weeklyProgress(rows, today), {
+		assert.deepEqual(weeklyProgress(rows, today, [], [], parse("view=all"), "owner"), {
 			done: 2,
 			total: 3,
 			groups: [
@@ -420,4 +420,38 @@ test("a filtered rename keeps the follow-up in the queue until completion, even 
 	assert.equal(queueAfter(saved, renamed, complete, true, "owner").total, 1);
 	assert.equal(queueAfter(saved, complete, renamed, true, "owner").total, 2);
 	assert.equal(queueAfter({ total: 0, membership: new Map() }, renamed, complete, false, "member").total, 0);
+});
+
+test("BUG-4a083af: a completed task still counts after a rename hides it from the open list", () => {
+	const query = parse("");
+	const open = {
+		title: "Confirm the launch Sunday sound check",
+		category: "general",
+		status: "not_started",
+		assignees: [{ accountId: "owner" }],
+		due: { kind: "local_date", date: "2026-12-20" },
+	};
+	const after = (groups, before, saved) => weeklyProgress([saved], "2026-12-15", groups, [before], query, "owner");
+	const complete = { ...open, status: "complete" };
+	const completed = after([{ category: "general", done: 0, total: 1 }], open, complete);
+	const expected = { done: 1, total: 1, groups: [{ category: "general", done: 1, total: 1 }] };
+	assert.deepEqual(completed, expected);
+	const renamed = { ...complete, title: "Confirm the sound check" };
+	assert.equal(matches(query, renamed, "owner"), false);
+	const saved = after(completed.groups, complete, renamed);
+	assert.deepEqual(saved, expected);
+	const moved = { ...renamed, category: "follow_up" };
+	assert.deepEqual(after(saved.groups, renamed, moved), {
+		done: 1,
+		total: 1,
+		groups: [{ category: "follow_up", done: 1, total: 1 }],
+	});
+	for (const change of [
+		{ due: { kind: "local_date", date: "2026-12-21" } },
+		{ deleted: true },
+		{ status: "no_longer_needed" },
+		{ assignees: [] },
+	]) {
+		assert.deepEqual(after(saved.groups, renamed, { ...renamed, ...change }), { done: 0, total: 0, groups: [] });
+	}
 });

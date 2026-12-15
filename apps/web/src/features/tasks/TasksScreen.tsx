@@ -204,7 +204,8 @@ const doneOf = (a: StatusAction): string =>
 				? "closed as no longer needed"
 				: `moved to ${STATUS_LABEL[a.status]}`;
 const STALE = new Set(["conflict", "open_successor"]);
-const pageFields = ({ items, counts, total, selected, report, queue }: TasksPageState) => ({
+const pageFields = ({ items, counts, total, selected, report, queue, progress }: TasksPageState) => ({
+	progress,
 	queue,
 	items,
 	counts,
@@ -250,7 +251,7 @@ export function TasksScreen({
 	const arrived = list.answer === loaded ? null : loaded.opened;
 	if (list.answer !== loaded) setList({ answer: loaded, store: createTasksPageStore(loaded) });
 	const pageStore = list.store;
-	const { items, counts, total, selected, report, queue } = useStore(pageStore, useShallow(pageFields));
+	const { items, counts, total, selected, report, queue, progress } = useStore(pageStore, useShallow(pageFields));
 	const changePage = pageStore.getState().actions.change;
 	const setItems = (change: (rows: TaskItem[]) => TaskItem[]) => changePage((p) => ({ items: change(p.items) }));
 	const setCounts = (change: (c: TaskCounts) => TaskCounts) => changePage((p) => ({ counts: change(p.counts) }));
@@ -278,16 +279,26 @@ export function TasksScreen({
 	const setDeleting = actions.confirmDelete;
 
 	const [pending, setPending] = useOptimistic(NO_PENDING, withChange);
-	const shown = shownRows(items, pending);
+	const optimistic = shownRows(items, pending);
+	const shown = pending.hidden.length ? optimistic.filter((row) => !pending.hidden.includes(row.id)) : optimistic;
+	const zone = useChurchZone();
+	const now = useViewerNow();
+	const today = now === null ? null : churchDay(new Date(now), zone);
 	const query = loaded.query;
-	const updateQueue = (before: TaskItem | null, task: TaskItem) =>
-		changePage((p) => ({ queue: queueAfter(p.queue, before, task, admin, viewer.accountId) }));
+	const progressAfter = (groups: WeekGroup[], before: TaskItem[], after: TaskItem[]) =>
+		today ? weeklyProgress(after, today, groups, before, query, viewer.accountId).groups : groups;
+	const updateTotals = (before: TaskItem | null, task: TaskItem) =>
+		changePage((p) => ({
+			queue: queueAfter(p.queue, before, task, admin, viewer.accountId),
+			progress: progressAfter(p.progress, before ? [before] : [], [task]),
+		}));
 	const pendingQueue = items.reduce((q, row) => {
 		const status = pending.status[row.id];
 		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
 	}, queue);
 	const mineCount = mineCountAfter(query, viewer.accountId, loaded.mine, loaded.page.items, shown);
 	const addTasks = (tasks: TaskItem[]) => {
+		changePage((p) => ({ progress: progressAfter(p.progress, [], tasks) }));
 		const fresh = tasks.filter((t) => matches(query, t, viewer.accountId));
 		if (!fresh.length) return;
 		setItems((rows) => [...fresh, ...rows]);
@@ -357,7 +368,7 @@ export function TasksScreen({
 		};
 		if (!before && task.category === "follow_up" && task.relation?.kind === "person" && !task.followUpOrigin)
 			void refresh(task.id);
-		updateQueue(before, task);
+		updateTotals(before, task);
 		const wasIn = before !== null && listed().some((r) => r.id === task.id);
 		const nowIn = task.deleted ? false : fields ? matches(query, task, viewer.accountId) : wasIn;
 		if (wasIn || nowIn) {
@@ -441,7 +452,7 @@ export function TasksScreen({
 	};
 
 	const addSuccessor = (pred: Pick<TaskItem, "id">, next: TaskDetail) => {
-		updateQueue(null, next);
+		updateTotals(null, next);
 		if (matches(query, next, viewer.accountId) && !listed().some((r) => r.id === next.id)) {
 			setItems((rows) =>
 				rows.some((r) => r.id === pred.id)
@@ -480,7 +491,7 @@ export function TasksScreen({
 	const gone = (id: string, code: string) => {
 		if (code !== "unavailable") return;
 		const row = listed().find((x) => x.id === id);
-		if (row) updateQueue(row, { ...row, deleted: true });
+		if (row) updateTotals(row, { ...row, deleted: true });
 		setItems((rows) => rows.filter((x) => x.id !== id));
 		setTotal((t) => Math.max(0, t - 1));
 	};
@@ -493,7 +504,7 @@ export function TasksScreen({
 				queue = queueAfter(queue, row, next, admin, viewer.accountId);
 				return next;
 			});
-			return { queue, items };
+			return { queue, items, progress: progressAfter(page.progress, page.items, items) };
 		});
 	const refresh = (id: string): Promise<void> =>
 		loadTask(id)
@@ -712,7 +723,13 @@ export function TasksScreen({
 									if (task.deleted) total--;
 									return task.deleted ? [] : [task];
 								});
-								return { items, queue, counts, total: Math.max(0, total) };
+								return {
+									items,
+									queue,
+									counts,
+									progress: progressAfter(page.progress, page.items, items),
+									total: Math.max(0, total),
+								};
 							});
 							for (const i of result.items) if (i.successor) addSuccessor({ id: i.taskId }, i.successor);
 							const changed = new Set<string>(result.items.filter((i) => i.outcome === "changed").map((i) => i.taskId));
@@ -760,7 +777,7 @@ export function TasksScreen({
 			id,
 			() => {
 				const fits = matches(query, c.preview, viewer.accountId);
-				if (before) setPending({ kind: "row", id, row: fits ? c.preview : null });
+				if (before) setPending({ kind: "row", id, row: c.preview, hidden: !fits });
 				else if (fits) setPending({ kind: "add", row: c.preview });
 			},
 			{
@@ -983,7 +1000,7 @@ export function TasksScreen({
 				</Card>
 				<aside aria-label="Task summary" className="flex flex-col gap-5">
 					<QueueAlert count={pendingQueue.total} overdue={counts.byDue.overdue} />
-					<Week loaded={loaded} rows={shown} />
+					{today && <Week progress={weeklyProgress(optimistic, today, progress, items, query, viewer.accountId)} />}
 					{admin ? <Templates year={year} onImported={addTasks} /> : null}
 					{admin ? null : <MemberCallout />}
 					<Summary counts={counts} query={query} />
@@ -1491,16 +1508,8 @@ function QueueAlert({ count, overdue }: { count: number; overdue: number }) {
 	);
 }
 
-function Week({ loaded, rows }: { loaded: TasksAnswer; rows: TaskItem[] }) {
-	const zone = useChurchZone();
-	const now = useViewerNow();
-	if (now === null) return null;
-	const { done, total, groups } = weeklyProgress(
-		rows,
-		churchDay(new Date(now), zone),
-		loaded.progress,
-		loaded.page.items,
-	);
+function Week({ progress }: { progress: ReturnType<typeof weeklyProgress> }) {
+	const { done, total, groups } = progress;
 	return (
 		<Card className="gap-[18px]">
 			<CardTitle size="sm">This week</CardTitle>

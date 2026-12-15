@@ -65,6 +65,7 @@ export class Lanes {
 
 export type TasksPageData = {
 	queue: FollowUpQueue;
+	progress: TasksAnswer["progress"];
 	items: TaskItem[];
 	counts: TaskCounts;
 	total: number;
@@ -81,6 +82,7 @@ export type TasksPageStore = StoreApi<TasksPageState>;
 export function createTasksPageStore(answer: TasksAnswer): TasksPageStore {
 	return createStore<TasksPageState>()((set, get) => ({
 		queue: { total: answer.queue, membership: new Map() },
+		progress: answer.progress,
 		items: answer.page.items,
 		counts: answer.counts,
 		total: answer.page.total,

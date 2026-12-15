@@ -518,6 +518,7 @@ export function problemText(
 export type Pending = {
 	status: Readonly<Record<string, Status>>;
 	rows: Readonly<Record<string, TaskItem | null>>;
+	hidden: readonly string[];
 	added: readonly TaskItem[];
 	steps: Readonly<Record<string, readonly Step[]>>;
 	panel: Readonly<Record<string, Partial<Panel>>>;
@@ -525,15 +526,16 @@ export type Pending = {
 type Panel = { recurrence: TaskDetail["recurrence"]; prerequisites: Prerequisite[] };
 export type Change =
 	| { kind: "status"; id: string; status: Status }
-	| { kind: "row"; id: string; row: TaskItem | null }
+	| { kind: "row"; id: string; row: TaskItem | null; hidden?: boolean }
 	| { kind: "add"; row: TaskItem }
 	| { kind: "step"; parentId: string; step: Step }
 	| { kind: "panel"; id: string; panel: Partial<Panel> };
-export const NO_PENDING: Pending = { status: {}, rows: {}, added: [], steps: {}, panel: {} };
+export const NO_PENDING: Pending = { status: {}, rows: {}, hidden: [], added: [], steps: {}, panel: {} };
 export const PENDING_PREFIX = "pending:";
 export function withChange(p: Pending, c: Change): Pending {
 	if (c.kind === "status") return { ...p, status: { ...p.status, [c.id]: c.status } };
-	if (c.kind === "row") return { ...p, rows: { ...p.rows, [c.id]: c.row } };
+	if (c.kind === "row")
+		return { ...p, rows: { ...p.rows, [c.id]: c.row }, hidden: c.hidden ? [...p.hidden, c.id] : p.hidden };
 	if (c.kind === "step") return { ...p, steps: { ...p.steps, [c.parentId]: [...(p.steps[c.parentId] ?? []), c.step] } };
 	if (c.kind === "panel") return { ...p, panel: { ...p.panel, [c.id]: { ...p.panel[c.id], ...c.panel } } };
 	return { ...p, added: [c.row, ...p.added] };
@@ -623,15 +625,16 @@ export function checklistGroups(list: readonly ChecklistSummary[]) {
 
 export type Viewer = { accountId: string; role: "owner" | "admin" | "member"; name: string | null };
 
-type ProgressTask = Pick<TaskItem, "due" | "category" | "status">;
-
 export type WeekGroup = { category: Category; total: number; done: number };
 export function weeklyProgress(
-	rows: readonly ProgressTask[],
+	rows: readonly TaskItem[],
 	today: string,
-	baseline: readonly WeekGroup[] = [],
-	previous: readonly ProgressTask[] = [],
+	baseline: readonly WeekGroup[],
+	previous: readonly TaskItem[],
+	query: TaskQuery,
+	you: string,
 ) {
+	const scope = { ...query, statuses: [] };
 	const start = addDays(today, -((weekdayOf(today) + 6) % 7));
 	const end = addDays(start, 7);
 	const groups = new Map<Category, { done: number; total: number }>();
@@ -640,7 +643,9 @@ export function weeklyProgress(
 		[previous, -1],
 		[rows, 1],
 	] as const)
-		for (const { due, category, status } of tasks) {
+		for (const task of tasks) {
+			if (!matches(scope, task, you)) continue;
+			const { due, category, status } = task;
 			if (due.kind === "undated" || status === "no_longer_needed") continue;
 			const date = due.kind === "local_date" ? due.date : due.local.slice(0, 10);
 			if (date < start || date >= end) continue;
