@@ -43,6 +43,7 @@ import {
 	DialogFooter,
 	DialogHeader,
 	Field,
+	IconButton,
 	InlineAlert,
 	Input,
 	PageHeader,
@@ -52,7 +53,7 @@ import {
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
 import { RadioGroup } from "radix-ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { IntelligenceTabs } from "./IntelligenceTabs.tsx";
 import { attestCandidate, attestSignal, correctCandidate, correctSignal, reaffirmSignal } from "./signals-actions.ts";
 import { reloadAttestations } from "./fetch.ts";
@@ -506,6 +507,7 @@ function AnswerDialog({
 }) {
 	const def = definitionOf(entry.key);
 	const group = groupOf(entry.key);
+	const dateInput = useRef<HTMLInputElement>(null);
 	const [opened, setOpened] = useState(entry);
 	const [draft, setDraft] = useState<Draft>(() => draftOf(opened, page.today));
 	const [error, setError] = useState<string | null>(null);
@@ -569,9 +571,21 @@ function AnswerDialog({
 						<div className="mt-1 grid grid-cols-2 gap-3 max-app-sm:grid-cols-1">
 							<Field label="True as of" error={future ? "A statement cannot be dated in the future." : undefined}>
 								<Input
-									icon={Calendar03Icon}
-									boxClassName="relative"
-									className="[&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:left-2 [&::-webkit-calendar-picker-indicator]:size-7 [&::-webkit-calendar-picker-indicator]:opacity-0"
+									ref={dateInput}
+									className="[&::-webkit-calendar-picker-indicator]:hidden"
+									trailing={
+										<IconButton
+											icon={Calendar03Icon}
+											label="Open calendar"
+											size="sm"
+											className="order-first -mx-2 text-text-3 shadow-none hover:bg-surface-2"
+											onClick={() => {
+												const input = dateInput.current;
+												input?.focus();
+												input?.showPicker?.();
+											}}
+										/>
+									}
 									type="date"
 									value={draft.asOf}
 									max={page.today}
