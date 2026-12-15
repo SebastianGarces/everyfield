@@ -91,7 +91,7 @@ export async function OverviewPage() {
 			<PageHeader
 				className={ready?.role === "member" ? "mt-[calc(34px-1lh)] mb-1.5 text-md" : "mb-1.5"}
 				size="xl"
-				title={ready && !live && admin ? <OverviewGreeting /> : "Overview"}
+				title={admin && !live ? <OverviewGreeting /> : "Overview"}
 				subtitle={
 					ready
 						? overviewSubtitle(ready, showRole)
