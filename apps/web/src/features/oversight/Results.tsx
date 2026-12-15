@@ -7,10 +7,9 @@ import { useState } from "react";
 import type { totals } from "./report.ts";
 import { labelOf, concernLenses } from "./model.ts";
 
-function lenses(group: IntelligenceGroup) {
-	const shared = group.rows.filter((r) => r.status === "shared");
-	const released = shared.flatMap((r) =>
-		r.assessment.status === "released" ? [{ ...r, assessment: r.assessment }] : [],
+function lenses({ shared }: ReturnType<typeof totals>) {
+	const released = shared.flatMap(({ plantId, name, assessment }) =>
+		assessment.status === "released" ? [{ plantId, name, assessment }] : [],
 	);
 	return [
 		...(["concerns", "strengths"] as const).map((key) => ({
@@ -41,7 +40,7 @@ export function Results({
 	id: string;
 }) {
 	const [opened, setOpened] = useState<string | null>(null);
-	const tiles = lenses(group);
+	const tiles = lenses(data);
 	const active = tiles.find((t) => t.label === opened);
 	const max = Math.max(1, ...data.phases.map((p) => p.count));
 	return (

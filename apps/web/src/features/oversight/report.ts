@@ -28,7 +28,7 @@ export function totals(group: IntelligenceGroup, report: Pick<Report, "month" | 
 	return {
 		phases,
 		months,
-		shared: group.rows.filter((r) => r.status === "shared").length,
+		shared: group.rows.filter((r) => r.status === "shared"),
 		coverage: (key: SectionKey) => plants.filter((p) => p.sections.includes(key)).length,
 	};
 }

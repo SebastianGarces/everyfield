@@ -192,7 +192,7 @@ type Rate = (pattern: IntelligencePattern, rating: "useful" | "not_useful") => v
 
 function Group({ group, rate, report }: { report: Report; group: IntelligenceGroup; rate: Rate }) {
 	const data = totals(group, report);
-	const { shared } = data;
+	const shared = data.shared.length;
 	const id = `group-${group.key.replace(/\W/g, "-")}`;
 	return (
 		<section aria-labelledby={id} data-group={group.key} className="flex min-w-0 flex-col gap-5">
