@@ -56,8 +56,8 @@ export function shownOf(plan: Plan): Shown {
 	}
 }
 
-export const milestonesDone = (plan: Pick<Plan, "milestones">) =>
-	plan.milestones.filter((m) => m.completion && !m.needsReview).length;
+export const milestoneDone = (m: Milestone) => Boolean(m.completion && !m.needsReview);
+export const milestonesDone = (plan: Pick<Plan, "milestones">) => plan.milestones.filter(milestoneDone).length;
 
 export const isOpen = (status: Milestone["tasks"][number]["status"]) =>
 	status !== "complete" && status !== "no_longer_needed";

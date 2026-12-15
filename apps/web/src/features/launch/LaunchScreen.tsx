@@ -82,6 +82,7 @@ import { phaseText } from "../phases/model.ts";
 import {
 	instantDate,
 	isOpen,
+	milestoneDone,
 	milestonesDone,
 	NOTE_MESSAGE,
 	progressOf,
@@ -546,9 +547,9 @@ function Milestones({
 	onTask: (milestoneId: string, task: PrepTask) => void;
 }) {
 	const [expanded, setExpanded] = useState<string | null>(() => {
-		const pending = plan.milestones.filter((m) => m.needsReview || !m.completion);
 		const focus = plan.milestones.filter((m) => m.area === "operations")[2];
-		return focus && pending.includes(focus) ? focus.id : (pending[0]?.id ?? null);
+		if (focus && !milestoneDone(focus)) return focus.id;
+		return plan.milestones.find((m) => !milestoneDone(m))?.id ?? null;
 	});
 	const [filter, setFilter] = useState("All");
 	return (
@@ -570,9 +571,7 @@ function Milestones({
 			</CardHeader>
 			{AREAS.map((a) => {
 				const milestones = plan.milestones.filter((m) => m.area === a);
-				const ms = milestones.filter(
-					(m) => filter === "All" || (filter === "Done") === Boolean(m.completion && !m.needsReview),
-				);
+				const ms = milestones.filter((m) => filter === "All" || (filter === "Done") === milestoneDone(m));
 				if (!ms.length) return null;
 				return (
 					<section key={a} aria-labelledby={`area-${a}`}>
@@ -754,7 +753,7 @@ function MilestoneRow({
 					) : null}
 					{viewer.admin ? (
 						<div className="mt-5 ml-[38px] flex flex-wrap items-center gap-3 max-app-sm:ml-0">
-							{!m.completion || m.needsReview ? (
+							{!milestoneDone(m) ? (
 								<>
 									{openTasks ? (
 										<span className="text-sm text-text-2">
