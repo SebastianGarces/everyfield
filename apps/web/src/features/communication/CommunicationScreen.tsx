@@ -1,7 +1,7 @@
 "use client";
 
-import { MailSend01Icon } from "@hugeicons/core-free-icons";
-import { Button, PageHeader, SegmentedControl } from "@everyfield/ui/controls";
+import { File01Icon, MailSend01Icon } from "@hugeicons/core-free-icons";
+import { Button, PageHeader } from "@everyfield/ui/controls";
 import { useState } from "react";
 import { addAddressRule, useAddress, writeAddress } from "../../components/location.ts";
 import { Address } from "./Address.tsx";
@@ -35,12 +35,6 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 
 	const section: Section = route.kind === "templates" ? "templates" : route.kind === "address" ? "address" : "messages";
 	const composing = route.kind === "compose";
-	const sections: { value: Section; label: string }[] = [
-		{ value: "messages", label: "Messages" },
-		{ value: "templates", label: "Templates" },
-		{ value: "address", label: "Your address" },
-	];
-
 	const openSection = (value: Section) => {
 		setBanner(null);
 		if (value === "address") ownSuppression.prefetch();
@@ -67,12 +61,36 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 				actions={
 					!composing ? (
 						<>
-							<SegmentedControl
-								label="Message sections"
-								value={section}
-								onValueChange={openSection}
-								options={sections}
-							/>
+							<div
+								role="group"
+								aria-label="Message sections"
+								className="flex max-w-full flex-wrap items-center gap-1 [&_button[aria-pressed=true]]:underline [&_button[aria-pressed=true]]:underline-offset-4"
+							>
+								<Button
+									className="max-sm:px-1"
+									variant="ghost"
+									aria-pressed={section === "messages"}
+									onClick={() => openSection("messages")}
+								>
+									Messages
+								</Button>
+								<Button
+									className="max-sm:px-1"
+									variant="ghost"
+									aria-pressed={section === "address"}
+									onClick={() => openSection("address")}
+								>
+									Your address
+								</Button>
+								<Button
+									variant="secondary"
+									icon={File01Icon}
+									aria-pressed={section === "templates"}
+									onClick={() => openSection("templates")}
+								>
+									Templates
+								</Button>
+							</div>
 							<Button variant="primary" icon={MailSend01Icon} onClick={newMessage}>
 								New message
 							</Button>

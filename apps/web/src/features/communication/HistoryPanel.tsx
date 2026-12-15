@@ -16,8 +16,8 @@ import {
 	RowButton,
 	Select,
 } from "@everyfield/ui/controls";
-import { TonePill, type PillTone } from "@everyfield/ui/display";
-import { useViewerNow } from "@everyfield/ui/foundations";
+import { StatusBadge, TonePill, type PillTone } from "@everyfield/ui/display";
+import { Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
 import { useChurchZone } from "../../components/church-zone.ts";
 import { currentAddress } from "../../components/location.ts";
@@ -216,6 +216,19 @@ const stateTone: Record<HubState, PillTone> = {
 	failed: "error",
 	unknown: "neutral",
 };
+
+function badgeStatus(state: HubState) {
+	switch (stateTone[state]) {
+		case "positive":
+			return "positive";
+		case "attention":
+			return "attention";
+		case "error":
+			return "risk";
+		default:
+			return "unknown";
+	}
+}
 
 function StateBadge({ state }: { state: HubState }) {
 	return <TonePill tone={stateTone[state]}>{hubLabel[state]}</TonePill>;
@@ -680,6 +693,7 @@ type BrowserProps = {
 	header?: ReactNode;
 	summary?: Summary | null;
 	filters?: ReactNode;
+	refinements?: ReactNode;
 	onOpen: (draft: Draft, people: PersonName[]) => void;
 	onPerson: (personId: string) => void;
 	onMeeting: (meetingId: string) => void;
@@ -701,6 +715,7 @@ function Browser({
 	emptyBody,
 	list,
 	summary,
+	refinements,
 	filters,
 	header,
 	onOpen,
@@ -899,9 +914,20 @@ function Browser({
 							: "flex min-w-0 flex-col gap-3 rounded-lg bg-surface p-3"
 					}
 				>
-					<div className={filters && !selected ? "" : "px-2 pt-1"}>
-						<h2 className="font-title text-title-sm tracking-[-0.01em] text-ink">{title}</h2>
-						<p className="text-sm text-text-3">{intro}</p>
+					<div className={filters && !selected ? "flex flex-wrap items-start justify-between gap-3" : "px-2 pt-1"}>
+						<div>
+							<h2
+								className={
+									filters && !selected
+										? "font-title text-[22px] leading-7 tracking-[-0.02em] text-ink"
+										: "font-title text-title-sm tracking-[-0.01em] text-ink"
+								}
+							>
+								{title}
+							</h2>
+							{(!filters || selected) && <p className="text-sm text-text-3">{intro}</p>}
+						</div>
+						{!selected && refinements}
 					</div>
 					{history.pending === "list" ? (
 						<p role="status" className="px-2 text-sm text-text-2">
@@ -935,7 +961,7 @@ function Browser({
 					) : null}
 					{filters && !selected && history.items.length > 0 ? (
 						<div className="divide-y divide-line">
-							<div className="hidden grid-cols-[2fr_1fr_1.5fr_1fr_72px] gap-3 px-3.5 py-2 text-sm text-text-3 md:grid">
+							<div className="hidden grid-cols-[2fr_1fr_1.5fr_0.75fr_64px] gap-3 px-3.5 py-3.5 text-sm text-text-3 md:grid">
 								<span>Email</span>
 								<span>To</span>
 								<span>Delivery</span>
@@ -948,15 +974,21 @@ function Browser({
 									<RowButton
 										key={item.id}
 										onClick={() => select(item)}
-										className="grid grid-cols-2 items-center gap-3 px-3.5 py-4 text-md md:grid-cols-[2fr_1fr_1.5fr_1fr_72px]"
+										className="grid grid-cols-2 items-center gap-3 px-3.5 py-4 text-md md:grid-cols-[2fr_1fr_1.5fr_0.75fr_64px]"
 									>
 										<span className="font-medium wrap-anywhere">{item.subject?.trim() || "No subject"}</span>
-										<span className="w-fit bg-surface-2 px-2 py-1 text-sm">
+										<span className="w-fit rounded-full bg-surface-2 px-2.5 py-1.5 text-sm">
 											{recipientCount(item.reachable, item.state)}
 										</span>
 										{counts ? <DeliveryBar counts={counts} /> : <span>N/A</span>}
 										<span className="text-sm text-text-2">{rowTime(item, when)}</span>
-										<StateBadge state={item.state} />
+										<StatusBadge
+											size="sm"
+											className="h-auto min-h-[22px] w-fit whitespace-normal wrap-anywhere"
+											status={badgeStatus(item.state)}
+										>
+											{hubLabel[item.state]}
+										</StatusBadge>
 									</RowButton>
 								);
 							})}
@@ -981,16 +1013,19 @@ function Browser({
 						</Button>
 					) : null}
 					{history.page ? (
-						<p className="mt-auto px-2 text-sm text-text-3">Counts as of {when(history.page.asOf)}.</p>
+						<p className="mt-auto self-end px-2 text-sm text-text-3">Counts as of {when(history.page.asOf)}.</p>
 					) : null}
 				</section>
 				{filters && !selected ? (
-					<Card as="section" className="order-first gap-5 lg:order-last">
-						{filters}
-						<div className="hidden border-t border-line pt-5 lg:block">
-							<EmptyState icon={Mail01Icon} title="Choose a message">
-								The email as sent, its time, sender and each recipient result open here.
-							</EmptyState>
+					<Card as="section" className="order-first gap-5 lg:order-last lg:min-h-[31rem] lg:self-start">
+						<div>
+							<h2 className="font-title text-[22px] leading-7 tracking-[-0.02em] text-ink">Choose a message</h2>
+							<p className="mt-1 text-[14px] text-text-3">{intro}</p>
+						</div>
+						<div className="grid gap-3 border-y border-line py-4">{filters}</div>
+						<div className="mt-auto hidden items-start gap-3 rounded-card bg-surface-2 p-5 text-md text-text-2 lg:flex">
+							<Icon icon={Mail01Icon} size={20} />
+							The email as sent, its time, sender and each recipient result open here.
 						</div>
 					</Card>
 				) : (
@@ -1000,6 +1035,7 @@ function Browser({
 						className="flex min-w-0 flex-col gap-5 rounded-lg bg-surface p-6"
 					>
 						{filters}
+						{refinements}
 						{detailPending === "open" ? (
 							<p role="status" className="text-sm text-text-2">
 								Loading the message.
@@ -1273,38 +1309,45 @@ export function History({
 			{scopeNote ? <Alert role="alert">{scopeNote}</Alert> : null}
 			<Browser
 				summary={scope.kind === "hub" ? summary : null}
+				refinements={
+					scope.kind === "hub" ? (
+						<div className="flex flex-wrap gap-1 rounded-md bg-surface-2 p-1 w-full max-w-[392px]">
+							<Field label="Status" className="flex-[2] [&>label]:sr-only">
+								<Select
+									className="h-auto min-h-[34px] bg-transparent px-2 py-1 text-[14px] shadow-none wrap-anywhere"
+									value={filters.state}
+									onValueChange={(state) => actions.filter({ state })}
+									options={[
+										{ value: "any", label: "Any status" },
+										...hubStates.map((state) => ({ value: state, label: hubLabel[state] })),
+									]}
+								/>
+							</Field>
+							<Field label="Channel" className="flex-[3] [&>label]:sr-only">
+								<Select
+									className="h-auto min-h-[34px] bg-transparent px-2 py-1 text-[14px] shadow-none wrap-anywhere"
+									value={filters.channel}
+									onValueChange={(channel) => actions.filter({ channel })}
+									options={[
+										{ value: "any", label: "Any recorded channel" },
+										{ value: "email", label: "Email" },
+									]}
+								/>
+							</Field>
+						</div>
+					) : null
+				}
 				filters={
 					scope.kind === "hub" ? (
 						<>
-							<div className="grid gap-4">
-								<Field label="Subject or message">
-									<Input
-										value={query}
-										placeholder="Launch Sunday"
-										onChange={(event) => actions.type(event.target.value)}
-									/>
-								</Field>
-								<Field label="Status">
-									<Select
-										value={filters.state}
-										onValueChange={(state) => actions.filter({ state })}
-										options={[
-											{ value: "any", label: "Any status" },
-											...hubStates.map((state) => ({ value: state, label: hubLabel[state] })),
-										]}
-									/>
-								</Field>
-								<Field label="Channel">
-									<Select
-										value={filters.channel}
-										onValueChange={(channel) => actions.filter({ channel })}
-										options={[
-											{ value: "any", label: "Any recorded channel" },
-											{ value: "email", label: "Email" },
-										]}
-									/>
-								</Field>
-							</div>
+							<Field label="Subject or message">
+								<Input
+									value={query}
+									placeholder="Launch Sunday"
+									onChange={(event) => actions.type(event.target.value)}
+								/>
+							</Field>
+
 							{scope.kind === "hub" && filtered ? (
 								<Button variant="ghost" onClick={actions.clear}>
 									Clear filters

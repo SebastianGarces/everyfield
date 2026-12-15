@@ -1,6 +1,7 @@
 import { Card, Button, InsightCard, InsightPill, InsightTop, InsightCount } from "@everyfield/ui/controls";
 import { Mail01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Icon, useViewerNow } from "@everyfield/ui/foundations";
+import { StatusBadge } from "@everyfield/ui/display";
 import { counted, countWord } from "@everyfield/contracts/common";
 import { rate, type Summary } from "./summary.ts";
 function percent(value: number | null) {
@@ -38,10 +39,9 @@ export function MessageSummary({
 			label: "Delivered",
 			value: percent(summary.delivery),
 			note: (
-				<span className="inline-flex items-center gap-1.5 bg-surface-raised px-2 font-medium text-ink shadow-card">
-					<span className="size-1.5 rounded-full bg-red-500" />
+				<StatusBadge status="risk" size="sm">
 					{summary.bounced} bounced
-				</span>
+				</StatusBadge>
 			),
 		},
 		{
@@ -75,7 +75,7 @@ export function MessageSummary({
 					>
 						{label}
 						<div
-							className={`num my-2.5 font-display text-[40px] leading-none tracking-[-0.02em] ${label === "Unreachable" ? "text-amber-700 dark:text-amber-400" : "text-ink"}`}
+							className={`num my-2.5 font-display text-[40px] leading-none tracking-[-0.02em] ${label === "Unreachable" ? "text-amber-display" : "text-ink"}`}
 						>
 							{value}
 						</div>
@@ -84,7 +84,12 @@ export function MessageSummary({
 				))}
 			</Card>
 			{follow ? (
-				<InsightCard tone="sky" size="sm">
+				<InsightCard
+					tone="sky"
+					size="sm"
+					data-finish="soft"
+					className="[--insight-saturation:1] [--on-2:rgb(from_var(--ef-ink)_r_g_b_/_0.86)] [--on-3:rgb(from_var(--ef-ink)_r_g_b_/_0.8)] [--pill-bg:rgb(255_255_255_/_0.34)] shadow-[0_18px_36px_-24px_rgb(55_85_96_/_0.45)] dark:shadow-[0_18px_36px_-24px_rgb(0_0_0_/_0.6)]"
+				>
 					<InsightTop>
 						<InsightPill icon={Mail01Icon}>Follow-up</InsightPill>
 						<InsightCount>Sent {elapsed(now, follow.sentAt)}</InsightCount>
@@ -109,7 +114,7 @@ export function DeliveryBar({ counts }: { counts: Summary["rows"][string] }) {
 	const { opened, delivered, bounced } = counts;
 	return (
 		<span className="flex flex-col gap-1 text-sm text-text-3">
-			<span className="flex h-2 w-full max-w-[120px] gap-px" aria-hidden="true">
+			<span className="flex h-2 w-full max-w-[120px] gap-px overflow-hidden rounded-full" aria-hidden="true">
 				<span className="bg-green-500" style={{ flexGrow: opened }} />
 				<span className="bg-blue-300" style={{ flexGrow: Math.max(0, delivered - opened) }} />
 				<span className="bg-red-500" style={{ flexGrow: bounced }} />
