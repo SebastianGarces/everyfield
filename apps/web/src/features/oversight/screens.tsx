@@ -112,8 +112,8 @@ function PrivacyNote({ embedded = false }: { embedded?: boolean }) {
 		</>
 	);
 	return embedded ? (
-		<div className="border-t border-line pt-6">
-			<div className="max-w-[56ch]">{note}</div>
+		<div className="border-t border-line pt-6 app-lg:pt-8">
+			<div className="max-w-[48ch]">{note}</div>
 		</div>
 	) : (
 		<Card variant="callout" tone="ink" className="mt-5">

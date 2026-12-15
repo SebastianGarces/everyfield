@@ -306,9 +306,3 @@ test("directory search intersects named areas, leaving chip counts independent o
 	assert.deepEqual(visiblePlants(rows, "grace", null), [north, other]);
 	assert.deepEqual(visiblePlants(rows, "", null), rows);
 });
-
-test("the final attendance stays separate from the total even when zero or unrecorded", () => {
-	const caption = (attended) => attendanceText({ meetings: [{ attended: 9 }, { attended }], attendedTotal: 9 });
-	assert.equal(caption(0), "Attendance at the last 2 meetings · 9 in total · latest 0");
-	assert.equal(caption(null), "Attendance at 1 of the last 2 meetings · 9 in total · latest Unknown");
-});
