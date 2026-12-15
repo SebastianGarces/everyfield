@@ -578,8 +578,7 @@ export function followUpFacts(items: FactInputs["followUps"], asOf: Instant): z.
 export function followUpInputsSql(plant: SQL) {
 	const evidence = outcomeEvidence(sql`e`, sql`o`);
 	return sql`coalesce((SELECT jsonb_agg(jsonb_build_object('originAt',${iso(sql`o.origin_at`)},
-   'state',CASE WHEN o.superseded_at IS NOT NULL THEN 'superseded'
-    WHEN o.waived_at IS NOT NULL OR (t.deleted_at IS NULL AND t.status='no_longer_needed') THEN 'no_longer_needed'
+   'state',CASE WHEN o.waived_at IS NOT NULL OR (t.deleted_at IS NULL AND t.status='no_longer_needed') THEN 'no_longer_needed'
     WHEN t.deleted_at IS NULL AND t.status='complete' THEN 'complete' ELSE 'open' END,
    'completion',(SELECT ${iso(sql`e.occurred_at`)} FROM contact_outcome e WHERE e.plant_id=o.plant_id AND ${evidence}
     AND e.voided_at IS NULL AND e.completes_task ORDER BY e.occurred_at,e.id LIMIT 1),
