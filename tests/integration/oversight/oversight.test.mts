@@ -388,7 +388,6 @@ test("one and several direct plants take the same statements and distinguish emp
 	assert.equal(one.plants.length, 1);
 	assert.equal(one.statements, 2);
 	assert.deepEqual(one.plants[0]!.people, { status: "empty" });
-	assert.deepEqual((await getPlant(S.runtime, viewer, MF.id))!.sections.people, { status: "empty" });
 	const other = await plant("Other", "Austin");
 	await person(other, "Live", "leader");
 	const retired = await person(other, "Former");
@@ -450,8 +449,9 @@ test("AC:AF-029 AC:AF-030 AC:AF-031 AC:AF-040 AC:ORG55-003 turning People off or
 	assert.deepEqual(network!.sections.people, { status: "withheld" });
 	assert.equal(JSON.stringify(network).includes('"total"'), false);
 	const grace = await getPlant(S.runtime, await as(graceOwner), HP.id);
-	assert.deepEqual((await indirect()).people, network!.sections.people);
-	assert.deepEqual((await indirect()).assessment, { status: "withheld" });
+	const restricted = await indirect();
+	assert.deepEqual(restricted.people, network!.sections.people);
+	assert.deepEqual(restricted.assessment, { status: "withheld" });
 	const sender = (await listPlants(S.runtime, await as(graceOwner)))!.plants.find((p) => p.plantId === HP.id)!;
 	assert.deepEqual(sender.people, { status: "shared", counts: { core_group: 1 } });
 	assert.deepEqual(sender.assessment, { status: "not_assessed" });

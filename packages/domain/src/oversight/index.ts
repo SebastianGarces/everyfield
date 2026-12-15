@@ -113,7 +113,7 @@ function pathOf(r: DirectoryRow): C.PlantPath {
 	return { kind: "milestone", name, chosenBy: r.chosen_by, progress };
 }
 
-function plantRow(r: DirectoryRow, assessment = assessmentOf(r)): C.PlantDirectoryRow {
+function plantRow(r: DirectoryRow, assessment: C.ReleasedAssessment): C.PlantDirectoryRow {
 	return C.plantDirectoryRow.parse({
 		plantId: r.plant_id,
 		name: r.name,
@@ -350,15 +350,17 @@ export async function getPlant(
 	const row = rows[0];
 	const launch = row.launch ? plantLaunchOf(row.launch, row.preparation) : { status: "withheld" };
 	const summary = await createLaunchReader().readPublishedSummary(db, authority, plantId);
+	const directoryEntry = directoryRow.parse(row);
+	const assessment = assessmentOf(directoryEntry);
 	return C.plantView.parse({
-		plant: plantRow(directoryRow.parse(row)),
+		plant: plantRow(directoryEntry, assessment),
 		timeZone: row.timezone,
 		organizationName: row.organization_name,
 		sections,
 		guidedSteps,
 		launch,
 		summary,
-		assessment: assessmentOf(directoryRow.parse(row)),
+		assessment,
 	});
 }
 
