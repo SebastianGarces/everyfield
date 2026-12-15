@@ -127,10 +127,9 @@ export async function loadMeeting(viewer: Viewer, meetingId: string) {
 	]);
 	if (meeting.status === "lost") return { status: "failed" } as const;
 	if (meeting.status === "refused" || meeting.value.status === "unavailable") return { status: "missing" } as const;
-	const detail = meeting.value.meeting;
 	return {
 		status: "found",
-		meeting: detail,
+		meeting: meeting.value.meeting,
 		agendaTemplate,
 		...history,
 		guests: page?.guests.guests ?? null,

@@ -88,7 +88,7 @@ export const guestHistoryColumns = sql`
  prior AS (SELECT meeting_id FROM candidates WHERE meeting_id<>m.id AND origin_at<coalesce(m.actual_occurrence_at,m.starts_at)
  ORDER BY origin_at DESC,id LIMIT 1)
  SELECT coalesce(json_agg(json_build_object('id',h.id,'title',h.title,'type',h.type,'vision_number',h.vision_number,
- 'person',o.person_id,'name',p.display_name,'origin',o.origin_at,'due',o.due_date::text,
+ 'person',o.person_id,'name',p.display_name,'due',o.due_date::text,
  'open',o.waived_at IS NULL AND (t.deleted_at IS NOT NULL OR t.status IS NULL OR t.status NOT IN ('complete','no_longer_needed')))
  ORDER BY o.origin_at DESC,o.id),'[]')
  FROM candidates o JOIN meeting h ON h.id=o.meeting_id AND h.plant_id=m.plant_id
@@ -100,7 +100,6 @@ export const guestHistoryColumns = sql`
 const obligation = meetingRow.pick({ id: true, title: true, type: true, vision_number: true }).extend({
 	person: z.uuid().nullable(),
 	name: z.string().nullable(),
-	origin: z.string(),
 	due: z.string(),
 	open: z.boolean(),
 });
@@ -113,7 +112,6 @@ export function guestHistory(row: Record<string, unknown>) {
 			.map((o) => ({
 				meeting: { id: o.id, label: displayTitle(o) },
 				person: o.person ? { id: o.person, label: o.name ?? "" } : null,
-				origin: { at: o.origin },
 				dueDate: o.due,
 				state: o.open ? "open" : "closed",
 			})),
