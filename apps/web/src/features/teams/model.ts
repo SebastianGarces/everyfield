@@ -21,8 +21,9 @@ import type { Status } from "@everyfield/ui/display";
 import type { IconSvgElement } from "@everyfield/ui/foundations";
 import type { z } from "zod";
 
-export function responsibilityTotal(page: number, length: number | undefined): number | undefined {
-	return page === 1 && length !== undefined && length < RESPONSIBILITY_PAGE ? length : undefined;
+export function responsibilityPagination(page: number, loaded: number | undefined, visible = loaded) {
+	const hasNext = Math.max(loaded ?? 0, visible ?? 0) >= RESPONSIBILITY_PAGE;
+	return { total: page === 1 && !hasNext ? visible : undefined, hasNext };
 }
 
 export type Team = z.infer<typeof c.team>;

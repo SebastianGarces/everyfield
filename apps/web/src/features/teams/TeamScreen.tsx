@@ -83,7 +83,7 @@ import {
 	people,
 	planTeamEdit,
 	problemText,
-	responsibilityTotal,
+	responsibilityPagination,
 	type TeamPast,
 	type Member,
 	type Role,
@@ -478,7 +478,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 					<Tab value="roles" count={roles?.length}>
 						Roles
 					</Tab>
-					<Tab value="responsibilities" count={responsibilityTotal(1, tasks?.length)}>
+					<Tab value="responsibilities" count={responsibilityPagination(1, tasks?.length).total}>
 						Responsibilities
 					</Tab>
 					<Tab value="training">Training</Tab>

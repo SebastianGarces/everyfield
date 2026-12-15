@@ -33,7 +33,7 @@ import {
 	useSaveIntent,
 	type SaveIntent,
 } from "../../../components/save/parts.tsx";
-import { asRecordId, asRevision, problemText, responsibilityTotal } from "../model.ts";
+import { asRecordId, asRevision, problemText, responsibilityPagination } from "../model.ts";
 import {
 	addResponsibility,
 	completeResponsibility,
@@ -155,6 +155,7 @@ export function ResponsibilitiesPanel({
 	const listPhase = loaded === undefined || loaded.status === "ok" ? null : loaded.status;
 	const [shown, project] = useOptimistic<Row[], RowChange>(items ?? [], applyRows);
 	const rows = items === null ? null : shown;
+	const { total, hasNext } = responsibilityPagination(shownPage, items?.length, rows?.length);
 
 	const edit = (change: (current: Page) => Page) =>
 		list.patch((result) => (result.status === "ok" ? { ...result, value: change(result.value) } : result));
@@ -273,9 +274,16 @@ export function ResponsibilitiesPanel({
 				done: "deleted",
 				send: (key) => deleteResponsibility(key, row.revision, row.id),
 				ok: () => {
-					startTransition(() =>
-						edit((current) => ({ ...current, items: current.items.filter((item) => item.id !== row.id) })),
-					);
+					if (hasNext) {
+						pages.forget(teamId, shownPage + 1);
+						startTransition(async () => {
+							await pages.refresh(teamId, shownPage);
+						});
+					} else {
+						startTransition(() =>
+							edit((current) => ({ ...current, items: current.items.filter((item) => item.id !== row.id) })),
+						);
+					}
 					toast({ tone: "success", message: "Responsibility deleted." });
 				},
 				refused: (code) => {
@@ -312,8 +320,6 @@ export function ResponsibilitiesPanel({
 
 	const busy = lane.wait !== null;
 	const doneCount = (rows ?? []).filter((row) => row.completedOn !== null).length;
-	const total = responsibilityTotal(page, rows?.length);
-	const fullPage = (rows?.length ?? 0) >= c.RESPONSIBILITY_PAGE;
 	const description = [
 		total ? `${doneCount} of ${total} done` : null,
 		"Checking one off does not move a phase.",
@@ -399,13 +405,13 @@ export function ResponsibilitiesPanel({
 						))}
 					</ul>
 				)}
-				{page > 1 || fullPage ? (
+				{page > 1 || hasNext ? (
 					<div className="mt-4 flex flex-wrap items-center gap-2.5">
 						<Button variant="secondary" size="sm" onClick={() => setPage(page - 1)} disabled={page === 1}>
 							Previous
 						</Button>
 						<span className="text-sm text-text-3">Page {page}</span>
-						<Button variant="secondary" size="sm" onClick={() => setPage(page + 1)} disabled={!fullPage}>
+						<Button variant="secondary" size="sm" onClick={() => setPage(page + 1)} disabled={!hasNext}>
 							Next
 						</Button>
 					</div>

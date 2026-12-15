@@ -6,7 +6,7 @@ import {
 	historyTitle,
 	iconKey,
 	planTeamEdit,
-	responsibilityTotal,
+	responsibilityPagination,
 	shownValue,
 } from "../../../apps/web/src/features/teams/model.ts";
 import { apply } from "../../../apps/web/src/features/teams/page-state.ts";
@@ -131,8 +131,18 @@ test("a role's Playbook responsibility change reads by its label in the history"
 });
 
 test("BUG-100b36191: only a short first page gives an exact Responsibilities total", () => {
-	assert.equal(responsibilityTotal(1, 23), 23);
-	assert.equal(responsibilityTotal(1, 24), undefined);
-	assert.equal(responsibilityTotal(1, 25), undefined);
-	assert.equal(responsibilityTotal(2, 1), undefined);
+	assert.equal(responsibilityPagination(1, 23).total, 23);
+	assert.equal(responsibilityPagination(1, 24).total, undefined);
+	assert.equal(responsibilityPagination(1, 25).total, undefined);
+	assert.equal(responsibilityPagination(2, 1).total, undefined);
+});
+
+test("BUG-2cb23336d: deleting from the first 24 of 25 keeps Next until the page refills", () => {
+	const lines = Array.from({ length: 25 }, (_, index) => index + 1);
+	const first = lines.slice(0, 24);
+	const remaining = first.filter((line) => line !== 1);
+	assert.deepEqual(responsibilityPagination(1, first.length, remaining.length), { total: undefined, hasNext: true });
+	const refilled = lines.slice(1, 25);
+	assert.deepEqual(responsibilityPagination(1, refilled.length), { total: undefined, hasNext: true });
+	assert.deepEqual(responsibilityPagination(1, refilled.length - 1), { total: 23, hasNext: false });
 });
