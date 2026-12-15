@@ -533,7 +533,7 @@ function HealthCard({ view }: { view: PlantView }) {
 					<p className="mt-3 text-sm text-text-2">This assessment raised no concern.</p>
 				)
 			) : null}
-			<p className="mt-2.5 rounded-lg border border-line bg-surface-raised px-4 py-5 text-md text-text-2 shadow-card">
+			<p className="mt-5 border-t border-line py-5 text-sm text-text-2 text-pretty">
 				{plant.name} sees each assessment first. You see it once they open it, or 72 hours after it is ready.
 			</p>
 		</Card>
