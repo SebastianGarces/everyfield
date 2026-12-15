@@ -1,5 +1,6 @@
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
+	BulkPlant,
 	Health,
 	IntelligenceRow,
 	LaunchState,
@@ -257,3 +258,41 @@ export const runLabel = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "medium", timeZone }).format(new Date(instant));
 export const dayOf = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone }).format(new Date(instant));
+
+export function directorySummary(plants: readonly PlantDirectoryRow[], today: string) {
+	const end = new Date(today);
+	end.setUTCFullYear(end.getUTCFullYear() + 1);
+	const until = end.toISOString().slice(0, 10);
+	const upcoming = plants
+		.flatMap(({ name, path }) =>
+			path.kind === "launch_sunday" && path.date && path.date >= today ? [{ name, date: path.date }] : [],
+		)
+		.sort((a, b) => a.date.localeCompare(b.date));
+	return {
+		states: new Set(plants.map((p) => p.stateProvince).filter(Boolean)).size,
+		launching: upcoming.filter((p) => p.date < until).length,
+		next: upcoming.at(0),
+		attention: plants.filter((p) => p.health === "watch" || p.health === "launch_readiness").length,
+	};
+}
+
+function areaOf({ region, city }: PlantDirectoryRow) {
+	return region?.title ?? city;
+}
+
+export function directoryAreas(plants: readonly PlantDirectoryRow[]) {
+	const areas = new Map<string, number>();
+	for (const plant of plants) {
+		const area = areaOf(plant);
+		if (area) areas.set(area, (areas.get(area) ?? 0) + 1);
+	}
+	return [...areas];
+}
+
+export function visiblePlants(plants: readonly BulkPlant[], search: string, area: string | null) {
+	const query = search.trim().toLowerCase();
+	return plants.filter(
+		(p) =>
+			(!area || areaOf(p) === area) && (p.name.toLowerCase().includes(query) || p.city?.toLowerCase().includes(query)),
+	);
+}

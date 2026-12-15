@@ -1,3 +1,4 @@
+import { Directory, PlantList, SharingTotal } from "./Directory";
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
 	IntelligenceView,
@@ -37,7 +38,6 @@ import {
 	Card,
 	CardIcon,
 	EmptyState,
-	IntentLink,
 	PageHeader,
 	type Tone,
 } from "@everyfield/ui/controls";
@@ -64,10 +64,9 @@ import {
 	leadLabel,
 	linkedLabel,
 	locality,
-	pathText,
+	directorySummary,
 	phaseLabel,
 	progressText,
-	provenanceLabel,
 	regionText,
 	SECTIONS,
 	sharedCount,
@@ -100,9 +99,9 @@ function ViewTabs({ kind, current }: { kind: OrganizationKind; current: Organiza
 	);
 }
 
-function PrivacyNote() {
-	return (
-		<Card variant="callout" tone="ink" className="mt-5">
+function PrivacyNote({ embedded = false }: { embedded?: boolean }) {
+	const note = (
+		<>
 			<CalloutLabel tone="ink" icon={ShieldUserIcon}>
 				Privacy
 			</CalloutLabel>
@@ -110,112 +109,16 @@ function PrivacyNote() {
 				Names and personal details of people in each church plant are never shown here. Each church plant decides what
 				it shares with you, and can change it at any time.
 			</CalloutText>
-		</Card>
-	);
-}
-
-function PlantRow({ plant }: { plant: BulkPlant }) {
-	const place = locality(plant);
-	const region = regionText(plant);
-	const health = HEALTH[plant.health];
-	const path = pathText(plant.path);
-	return (
-		<li className="border-t border-line first:border-t-0" data-health={plant.health}>
-			<IntentLink
-				href={`/network/plants/${plant.plantId}`}
-				data-focus-inset=""
-				className="-mx-2 grid grid-cols-[minmax(0,1fr)_8rem_6rem_9rem_10rem_8rem_auto] items-center gap-x-4 gap-y-2 rounded-md px-2 py-4 transition-colors hover:bg-hover max-app-lg:grid-cols-[minmax(0,1fr)_auto]"
-			>
-				<span className="flex min-w-0 items-center gap-3.5 max-app-lg:col-start-1">
-					<CardIcon icon={ChurchIcon} tone="green" size={36} />
-					<span className="min-w-0">
-						<span className="block text-[15px] font-medium text-ink">{plant.name}</span>
-						<span className="mt-0.5 block text-md text-text-3">
-							{place ? `${place} · ` : ""}
-							{plant.leadPlanter ? `Lead planter ${plant.leadPlanter}` : leadLabel(plant)}
-						</span>
-						{region ? <span className="mt-0.5 block text-sm text-text-3">{region}</span> : null}
-					</span>
-				</span>
-				<Field label="Phase">
-					<Tag>{phaseLabel(plant.phase)}</Tag>
-				</Field>
-				<Field label="Core group">
-					<span className="tabular-nums">
-						{plant.people.status === "shared"
-							? plant.people.counts.core_group
-							: { empty: "Empty", withheld: "Not shared", unavailable: "Unavailable" }[plant.people.status]}
-					</span>
-				</Field>
-				<Field label={path.label}>
-					<span className="min-w-0" data-path={plant.path.kind}>
-						<span className={cn("block", path.set ? "text-ink" : "text-text-3")}>{path.value}</span>
-						{path.detail ? <span className="block text-sm text-text-3">{path.detail}</span> : null}
-					</span>
-				</Field>
-				<Field label="Status">
-					<span className="flex flex-col items-start gap-1">
-						<StatusBadge status={health.status} size="sm">
-							{health.label}
-						</StatusBadge>
-						<span className="text-sm text-text-2">
-							{plant.assessment.status === "released"
-								? counted(plant.assessment.concernCount, "visible concern")
-								: plant.assessment.status === "withheld"
-									? "Findings not shared"
-									: "No findings released"}
-						</span>
-					</span>
-				</Field>
-				<Field label="Linked">
-					<span className="text-text-2">{provenanceLabel(plant)}</span>
-				</Field>
-				<Icon
-					icon={ArrowRight01Icon}
-					size={16}
-					className="text-text-3 max-app-lg:col-start-2 max-app-lg:row-start-1 max-app-lg:self-center"
-				/>
-			</IntentLink>
-		</li>
-	);
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-	return (
-		<span className="flex min-w-0 items-center gap-2 text-md max-app-lg:col-span-2 max-app-lg:pl-[50px]">
-			<span className="text-text-3 app-lg:sr-only">{label}:</span>
-			{children}
-		</span>
-	);
-}
-
-function PlantList({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
-	const shared = plants.filter((p) => p.assessment.status !== "withheld").length;
-	return (
-		<>
-			<p className="mb-3 text-md text-text-2">
-				{shared} of {counted(plants.length, "church plant")} {countWord(shared, "shares", "share")} findings with you.
-			</p>
-			<div>
-				<div
-					aria-hidden="true"
-					className="grid grid-cols-[minmax(0,1fr)_8rem_6rem_9rem_10rem_8rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-lg:hidden"
-				>
-					<span>Church plant</span>
-					<span>Phase</span>
-					<span>Core group</span>
-					<span>Launch or milestone</span>
-					<span>Status and findings</span>
-					<span>Linked</span>
-					<span className="w-4" />
-				</div>
-				<ul aria-label={caption}>
-					{plants.map((p) => (
-						<PlantRow key={p.plantId} plant={p} />
-					))}
-				</ul>
-			</div>
 		</>
+	);
+	return embedded ? (
+		<div className="border-t border-line pt-6 app-lg:pt-8">
+			<div className="max-w-[48ch]">{note}</div>
+		</div>
+	) : (
+		<Card variant="callout" tone="ink" className="mt-5">
+			{note}
+		</Card>
 	);
 }
 
@@ -230,13 +133,29 @@ function byLaunchDate(a: BulkPlant, b: BulkPlant) {
 	return a.name.localeCompare(b.name, "en") || a.plantId.localeCompare(b.plantId, "en");
 }
 
-export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory; kind: OrganizationKind }) {
+export function DirectoryScreen({
+	directory,
+	kind,
+	today,
+}: {
+	directory: PlantDirectory;
+	kind: OrganizationKind;
+	today: string;
+}) {
 	const { organizationName, plants } = directory;
+	const { states, launching, next, attention } = directorySummary(plants, today);
+	const cards = [
+		{ label: HOME_HEADING[kind], value: plants.length, detail: counted(states, "state") },
+		{ label: "Launching in 12 months", value: launching },
+		{ label: "Next", value: next ? dayText(next.date, { year: "never" }) : launchLabel(null), detail: next?.name },
+		{ label: "Needs attention", value: attention, detail: "From shared findings only", warn: attention > 0 },
+	];
 	return (
 		<div className="flex flex-col">
 			<PageHeader
 				size="xl"
 				title={organizationName}
+				titleBadge={kind === "sending_network" ? <StatusBadge status="measured">Network view</StatusBadge> : null}
 				subtitle={
 					plants.length
 						? `${counted(plants.length, "church plant")} linked to you. You only see what each church plant chooses to share.`
@@ -244,35 +163,47 @@ export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory
 				}
 			/>
 			<ViewTabs kind={kind} current="plants" />
-			<Card as="section" aria-labelledby="plants-title">
-				<h2 id="plants-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
-					{HOME_HEADING[kind]}
-				</h2>
-				{plants.length ? (
-					<>
-						<p className="mt-1 mb-3 text-text-2">
-							In order of launch date, earliest first. Church plants without a launch date appear last. Select a church
-							plant to see what it shares with you.
+			<div className="mb-5 grid grid-cols-4 gap-5 max-app-md:grid-cols-2 max-app-sm:gap-2">
+				{cards.map((card) => (
+					<Card key={card.label} size="sm" className="app-sm:min-h-[139px] max-app-sm:p-3 wrap-anywhere">
+						<p className="text-md text-text-2">{card.label}</p>
+						<p
+							className={cn(
+								"num mt-2.5 font-display text-[40px] leading-none tracking-[-0.02em] max-app-sm:text-[30px]",
+								card.warn ? "text-amber-600" : "text-ink",
+							)}
+						>
+							{card.value}
 						</p>
-						<PlantList plants={plants.toSorted(byLaunchDate)} caption={HOME_HEADING[kind]} />
-					</>
+						{card.detail ? <p className="mt-2 text-sm text-text-2">{card.detail}</p> : null}
+					</Card>
+				))}
+			</div>
+			<Card as="section" aria-labelledby="plants-title">
+				{plants.length ? (
+					<Directory plants={plants.toSorted(byLaunchDate)} caption={HOME_HEADING[kind]} />
 				) : (
-					<EmptyState
-						icon={ChurchIcon}
-						title="No church plants are linked yet"
-						headingLevel="h3"
-						action={
-							<Button asChild variant="primary">
-								<Link href="/settings/sharing#connections">Open Connections</Link>
-							</Button>
-						}
-					>
-						A church plant links to you by sending a connection request. You approve it in Connections, and then it
-						appears here.
-					</EmptyState>
+					<>
+						<h2 id="plants-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
+							{HOME_HEADING[kind]}
+						</h2>
+						<EmptyState
+							icon={ChurchIcon}
+							title="No church plants are linked yet"
+							headingLevel="h3"
+							action={
+								<Button asChild variant="primary">
+									<Link href="/settings/sharing#connections">Open Connections</Link>
+								</Button>
+							}
+						>
+							A church plant links to you by sending a connection request. You approve it in Connections, and then it
+							appears here.
+						</EmptyState>
+					</>
 				)}
+				<PrivacyNote embedded />
 			</Card>
-			<PrivacyNote />
 		</div>
 	);
 }
@@ -980,7 +911,10 @@ export function SendingChurchScreen({ church }: { church: SendingChurchView }) {
 					Church plants
 				</h2>
 				{church.plants.length ? (
-					<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
+					<div className="space-y-3">
+						<SharingTotal plants={church.plants} />
+						<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
+					</div>
 				) : (
 					<EmptyState icon={ChurchIcon} title="No shared church plants yet">
 						No church plant is linked to both {church.name} and your network. A church plant appears here once it links

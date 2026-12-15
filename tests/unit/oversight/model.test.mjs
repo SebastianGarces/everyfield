@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { meetingCounts } from "../../../packages/contracts/src/oversight/index.ts";
 import {
 	attendanceText,
+	directoryAreas,
+	directorySummary,
+	visiblePlants,
 	chosenText,
 	HOME_HEADING,
 	intelligenceWords,
@@ -289,4 +292,45 @@ test("INV-oversight: a lens lists each sharing plant with a matching released co
 			["Launch progress", ["c"]],
 		],
 	);
+});
+
+test("directory counts only dated launches from today until the anniversary and distinguishes attention from limited visibility", () => {
+	const row = (name, date, health, stateProvince) => ({
+		name,
+		path: { kind: "launch_sunday", date },
+		health,
+		stateProvince,
+	});
+	const rows = [
+		row("Past", "2026-11-30", "limited_visibility", "TX"),
+		row("Later", "2027-11-30", "watch", "TX"),
+		row("Next year", "2027-12-01", "not_assessed", "OK"),
+		row("Today", "2026-12-01", "launch_readiness", null),
+		row("Undated", null, "on_track", null),
+		{ path: { kind: "milestone", progress: { date: "2026-12-03" } } },
+	];
+	assert.deepEqual(directorySummary(rows, "2026-12-01"), {
+		states: 2,
+		launching: 2,
+		attention: 2,
+		next: { name: "Today", date: "2026-12-01" },
+	});
+	assert.equal(directorySummary(rows.slice(4), "2026-12-01").next, undefined);
+});
+
+test("directory search intersects named areas, leaving chip counts independent of the query", () => {
+	const north = { name: "Grace", city: "Austin", region: { title: "Central" } };
+	const south = { name: "Hope", city: "Kyle", region: { title: "Central" } };
+	const other = { name: "Grace", city: "Dallas", region: null };
+	const rows = [north, south, other];
+	assert.deepEqual(directoryAreas(rows), [
+		["Central", 2],
+		["Dallas", 1],
+	]);
+	assert.deepEqual(visiblePlants(rows, "  AUS ", null), [north]);
+	assert.deepEqual(visiblePlants(rows, "grace", "Central"), [north]);
+	assert.deepEqual(visiblePlants(rows, "kyle", "Dallas"), []);
+	assert.deepEqual(visiblePlants(rows, "", "Central"), [north, south]);
+	assert.deepEqual(visiblePlants(rows, "grace", null), [north, other]);
+	assert.deepEqual(visiblePlants(rows, "", null), rows);
 });
