@@ -2,7 +2,7 @@ import { invitationTemplate, digestRows } from "../../packages/domain/src/jobs/t
 import { renderEmailHtml } from "../../packages/contracts/src/communication/email.ts";
 import { taskReminders } from "../../apps/web/src/features/tasks/reminders.ts";
 import { noticeContent } from "../../packages/domain/src/jobs/notifications.ts";
-import { renderPlanterDigest } from "../../packages/domain/src/notifications/digest.ts";
+import { digestRange, renderPlanterDigest } from "../../packages/domain/src/notifications/digest.ts";
 import { render } from "../../packages/domain/src/jobs/mail.ts";
 const workspace = "Harvest Point Church",
 	url = "https://example.org/",
@@ -47,32 +47,25 @@ const notification = compose(
 		id,
 	),
 );
-const weekly = renderPlanterDigest({
-	start: "2026-10-05",
-	end: "2026-10-11",
-	today: "2026-10-06",
-	total: 3,
-	lines: [
-		{ kind: "task", date: "2026-10-05", title },
-		{ kind: "task", date: "2026-10-08", title: "Confirm the venue" },
-		{ kind: "meeting", date: "2026-10-11", title: "Vision meeting" },
-	],
-});
+const start = "2026-10-05",
+	end = "2026-10-11";
+const items = [
+	{ kind: "task", date: start, title, time: null },
+	{ kind: "task", date: "2026-10-08", title: "Confirm the venue", time: null },
+	{ kind: "meeting", date: end, title: "Vision meeting", time: "18:30" },
+];
+const weekly = renderPlanterDigest({ start, end, today: "2026-10-06", total: items.length, lines: items });
 const digest = compose("planter_digest", {
 	subject: weekly.title,
 	digest: {
 		phase: 1,
-		period: "Oct 5, 2026 to Oct 11, 2026",
+		period: digestRange(start, end),
 		core: 34,
 		sunday: 38,
 		overdue: 1,
 		rows: digestRows(
 			weekly.lines,
-			[
-				{ date: "2026-10-05", time: null },
-				{ date: "2026-10-08", time: null },
-				{ date: "2026-10-11", time: "18:30" },
-			],
+			items.map(({ date, time }) => ({ date, time })),
 			false,
 		),
 	},
