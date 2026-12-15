@@ -20,7 +20,7 @@ const KIND_LABEL: Record<OwnedView["kind"], string | null> = {
 };
 
 export const DOCUMENT_ROW =
-	"flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-md bg-surface-raised px-4 py-3 text-left shadow-[0_0_0_1px_var(--ef-line)] transition-shadow duration-150 hover:bg-surface focus-visible:shadow-[0_0_0_2px_var(--ef-ink),0_0_0_5px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)] focus-visible:outline-none disabled:opacity-60";
+	"flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-card bg-surface-raised px-4 py-3 text-left shadow-[0_0_0_1px_var(--ef-line)] transition-shadow duration-150 hover:bg-surface focus-visible:shadow-[0_0_0_2px_var(--ef-ink),0_0_0_5px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)] focus-visible:outline-none disabled:opacity-60";
 
 export function WrittenSidebar({ scope, saved, canCreate }: { scope: Scope; saved: SavedRow; canCreate: boolean }) {
 	const listed = useLocalRead(neighbors, { failed: () => lost }, scope);
@@ -54,7 +54,7 @@ export function WrittenSidebar({ scope, saved, canCreate }: { scope: Scope; save
 				{filtered ? (
 					<div className="flex max-h-48 flex-col gap-3 overflow-auto p-1 lg:gap-4 lg:-mx-1 lg:py-0 lg:max-h-none lg:shrink-0 lg:overflow-visible">
 						<p
-							className="flex items-center bg-surface-2 px-3 py-3 text-xs font-semibold lg:min-h-12 text-text-3"
+							className="flex items-center rounded-card bg-surface-2 px-3 py-3 text-xs font-semibold lg:min-h-12 text-text-3"
 							role="status"
 						>
 							{SECTION[scope]} · {filtered.length}

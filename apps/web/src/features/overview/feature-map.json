@@ -112,6 +112,22 @@
 							"text": "Loading your overview"
 						}
 					]
+				},
+				{
+					"id": "seat-changed",
+					"reach": {
+						"manual": "On scratch QA, pause admin at dashboardReader.readAvailableActions on /overview. As Owner change that Admin to Member, then resume. The frame denies the stale role but the seat remains active. Choose alternate sign-in and verify /signin on revisit"
+					},
+					"expect": [
+						{
+							"role": "heading",
+							"name": "You do not have access to this church"
+						},
+						{
+							"role": "button",
+							"name": "Sign in with another account"
+						}
+					]
 				}
 			],
 			"behaviors": [

@@ -47,7 +47,9 @@ export function WrittenLink({ written }: { written: Scope }) {
 				<Icon icon={File02Icon} size={18} />
 				{SECTION[written]}
 				{result?.status === "ok" ? (
-					<span className="bg-surface-raised px-1.5 text-xs tabular-nums">{result.value.documents.length}</span>
+					<span className="rounded-pill bg-surface-raised px-1.5 text-xs tabular-nums">
+						{result.value.documents.length}
+					</span>
 				) : null}
 			</a>
 		</Button>
@@ -174,7 +176,7 @@ export function NativeDocuments({
 					) : (
 						<div className="flex min-w-0 flex-col gap-4">
 							{result.value.evidence ? (
-								<div className="rounded-md bg-surface-raised px-4 py-3 shadow-[0_0_0_1px_var(--ef-line)]">
+								<div className="rounded-card bg-surface-raised px-4 py-3 shadow-[0_0_0_1px_var(--ef-line)]">
 									<h3 className="text-sm font-medium text-ink">{evidenceLabel}</h3>
 									<div className="mt-2 max-h-40 overflow-y-auto text-sm whitespace-pre-wrap text-text-2">
 										{result.value.evidence}

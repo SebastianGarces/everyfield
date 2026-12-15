@@ -107,7 +107,7 @@ export function ChurchLibrary({ documents, uploads, templates, churchTemplates, 
 			{notice ? (
 				<p
 					role="status"
-					className="mb-4 rounded-md bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
+					className="mb-4 rounded-card bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
 				>
 					{NOTICE[notice]}
 				</p>
@@ -318,7 +318,7 @@ function PickerList({
 			<DialogBody ref={list} className={cn("flex flex-col gap-6 pt-1", pageCount > 1 ? "pb-4" : "pb-7")}>
 				<div role="status" className="empty:sr-only">
 					{saved ? (
-						<p className="rounded-md bg-surface-2 px-4 py-3 text-md text-text-2">
+						<p className="rounded-card bg-surface-2 px-4 py-3 text-md text-text-2">
 							Saved “<span className="font-medium text-ink">{saved}</span>”. New documents from it take this name.
 						</p>
 					) : null}

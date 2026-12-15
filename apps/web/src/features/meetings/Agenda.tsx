@@ -112,7 +112,7 @@ export function AgendaCard({
 						return (
 							<li
 								key={s.id}
-								className="flex items-center gap-4 rounded-md bg-surface-raised px-4 py-3 shadow-[0_1px_2px_var(--ef-line)]"
+								className="flex items-center gap-4 rounded-card bg-surface-raised px-4 py-3 shadow-[0_1px_2px_var(--ef-line)]"
 							>
 								<span className="w-[84px] flex-none text-sm whitespace-nowrap text-text-3 tabular-nums">
 									{localChurchClock(meeting.localDate, start, meeting.zone)}

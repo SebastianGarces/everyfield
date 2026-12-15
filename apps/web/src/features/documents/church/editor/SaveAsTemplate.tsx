@@ -197,7 +197,7 @@ export function SaveAsTemplateDialog({
 										setChosen(next);
 										setError(null);
 									}}
-									className="max-h-72 gap-y-0 overflow-y-auto rounded-md px-3 shadow-[0_0_0_1px_var(--ef-line)]"
+									className="max-h-72 gap-y-0 overflow-y-auto rounded-card px-3 shadow-[0_0_0_1px_var(--ef-line)]"
 								>
 									{templates.map((t) => (
 										<Radio

@@ -143,7 +143,7 @@ function ChosenChip({ value, label, remove }: { value: string; label: string; re
 
 function Chip({ label, remove, removeLabel }: { label: string; remove?: () => void; removeLabel: string }) {
 	return (
-		<span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-surface-2 pr-1 pl-3 text-sm font-medium text-ink">
+		<span className="inline-flex h-8 items-center gap-1.5 rounded-pill bg-surface-2 pr-1 pl-3 text-sm font-medium text-ink">
 			{label}
 			{remove ? (
 				<button
@@ -324,7 +324,7 @@ function ToField({
 							onFocus={() => setCard(person.id)}
 							onBlur={() => setCard((c) => (c === person.id ? null : c))}
 						>
-							<span className="inline-flex h-8 items-center gap-1 rounded-md bg-surface-2 pr-1 pl-3 text-sm font-medium text-ink">
+							<span className="inline-flex h-8 items-center gap-1 rounded-pill bg-surface-2 pr-1 pl-3 text-sm font-medium text-ink">
 								<button
 									type="button"
 									aria-label={`${person.displayName}, details`}
@@ -351,7 +351,7 @@ function ToField({
 								<div
 									id={`${id}-card-${person.id}`}
 									role="tooltip"
-									className="absolute top-full left-0 z-20 mt-1 flex w-64 flex-col gap-1 rounded-md bg-surface-raised p-3 text-sm shadow-[var(--ef-shadow-pop),0_0_0_1px_var(--ef-line)]"
+									className="absolute top-full left-0 z-20 mt-1 flex w-64 flex-col gap-1 rounded-card bg-surface-raised p-3 text-sm shadow-[var(--ef-shadow-pop),0_0_0_1px_var(--ef-line)]"
 								>
 									<span className="font-medium text-ink">{person.displayName}</span>
 									<span className={cn("text-text-2", person.guardians.length === 0 && "break-all")}>
@@ -398,7 +398,7 @@ function ToField({
 				<Command.List
 					label="People"
 					hidden={!listed}
-					className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md bg-surface-raised p-1 shadow-[var(--ef-shadow-pop),0_0_0_1px_var(--ef-line)]"
+					className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-card bg-surface-raised p-1 shadow-[var(--ef-shadow-pop),0_0_0_1px_var(--ef-line)]"
 				>
 					{listed
 						? shown.map((person) => {
@@ -431,7 +431,7 @@ function ToField({
 						: null}
 				</Command.List>
 				{open && query.trim() && shown.length === 0 && !status && !searching ? (
-					<p className="absolute z-20 mt-1 w-full rounded-md bg-surface-raised p-3 text-sm text-text-3 shadow-[0_0_0_1px_var(--ef-line-2)]">
+					<p className="absolute z-20 mt-1 w-full rounded-card bg-surface-raised p-3 text-sm text-text-3 shadow-[0_0_0_1px_var(--ef-line-2)]">
 						No people match.
 					</p>
 				) : null}

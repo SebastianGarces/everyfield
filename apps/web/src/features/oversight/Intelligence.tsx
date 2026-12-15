@@ -82,7 +82,7 @@ export function IntelligenceBody({ initial, words }: { initial: IntelligenceView
 				<>
 					<nav
 						aria-label="Group by"
-						className="flex w-max max-w-full gap-1 overflow-x-auto rounded-md bg-surface-2 p-1"
+						className="flex w-max max-w-full gap-1 overflow-x-auto rounded-card bg-surface-2 p-1"
 					>
 						{LEVELS.map((l) => (
 							<Link

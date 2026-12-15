@@ -1715,8 +1715,9 @@ test("INV-qa-stop: drive without --run says STOP-P0 is not enforced, and a deplo
 		assert.equal(up.status, 0, up.stderr);
 		const id = upId(up);
 		const plain = s.drive();
-		await until(() => /pid \d+ calls/.test(plain.output()));
-		assert.match(plain.output(), /watching no run folder, so STOP-P0 is not enforced/);
+		const warning = /watching no run folder, so STOP-P0 is not enforced/;
+		await until(() => warning.test(plain.output()), "drive did not print the STOP-P0 warning");
+		assert.match(plain.output(), warning);
 		assert.equal(
 			s.qa("list").stdout.trim().split("\n").at(-1),
 			`qa drive (pid ${plain.child.pid}) is not watching a run folder: STOP-P0 is not enforced. Restart it with: bin/qa drive --run <run folder>`,

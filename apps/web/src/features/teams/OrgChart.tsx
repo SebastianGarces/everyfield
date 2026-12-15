@@ -133,7 +133,7 @@ export function OrgChart({ nodes, onAdd }: { nodes: readonly ChartNode[]; onAdd?
 			) : (
 				<>
 					{!t.root ? (
-						<p className="rounded-md bg-surface-2 px-4 py-3 text-sm text-text-2">
+						<p className="rounded-card bg-surface-2 px-4 py-3 text-sm text-text-2">
 							{archivedLeadership ? (
 								<>
 									The Leadership ministry is archived, so the chart has no root.{" "}
