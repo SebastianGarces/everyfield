@@ -124,6 +124,7 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 								<CardTitle id="all-meetings">All meetings</CardTitle>
 							</CardHeading>
 							<SegmentedControl
+								className="[&_button[data-state=off]]:[--ef-edge:transparent]"
 								label="When"
 								size="sm"
 								options={WINDOWS.map((w) => ({ value: w, label: WINDOW_LABEL[w] }))}
@@ -131,6 +132,7 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 								onValueChange={(w: Window) => filter({ window: w })}
 							/>
 							<SegmentedControl
+								className="[&_button[data-state=off]]:[--ef-edge:transparent]"
 								label="Type"
 								size="sm"
 								options={[
