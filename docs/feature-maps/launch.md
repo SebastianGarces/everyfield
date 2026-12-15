@@ -331,12 +331,10 @@ A milestone is completed or reopened by hand; its tasks' progress never complete
 - Browser, behavior proof (acts and checks the result), from state scheduled:
 
 ```bash
-agent-browser find role button click --name "Not complete"
-agent-browser wait --load networkidle
 agent-browser find role button click --name "Complete milestone" --exact
 agent-browser wait --load networkidle
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Milestone completed\")"
 agent-browser find role button text --name "Reopen milestone" --exact
-agent-browser find role button text --name "Completed"
 ```
 
 #### launch.progress#history
@@ -350,8 +348,11 @@ Launch history lists every date change, milestone and outcome with who made it a
 - Browser, behavior proof (acts and checks the result), from state scheduled:
 
 ```bash
-agent-browser find role button click --name "Show history" --exact
+agent-browser find role button click --name "Complete milestone" --exact
+agent-browser wait --load networkidle
+agent-browser find role button click --name "Reopen milestone" --exact
 agent-browser wait --load networkidle
 agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Launch Sunday set\")"
+agent-browser wait --fn "((x,l=[])=>/json/.test(document.contentType)?(JSON.parse(document.body.firstChild.textContent,(k,v)=>(v===Object(v)||l.push(String(v)),v)),l.includes(x)):[...document.querySelectorAll('body *')].some(e=>e.checkVisibility()&&e.innerText?.trim()===x))(\"Milestone reopened\")"
 agent-browser find role button text --name "Refresh" --exact
 ```

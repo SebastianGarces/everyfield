@@ -28,6 +28,11 @@ flowchart LR
     f3s1["communication.compose"]
     f3s2["communication.templates"]
     f3s3["communication.unsubscribe"]
+    f3s4["communication.mail0"]
+    f3s5["communication.mail1"]
+    f3s6["communication.mail2"]
+    f3s7["communication.mail3"]
+    f3s8["communication.mail4"]
   end
   subgraph f4["documents"]
     f4s0["documents.library"]
@@ -186,6 +191,11 @@ flowchart LR
   f3s0 --> f3s1
   f3s0 --> f3s2
   links -.-> f3s3
+  links -.-> f3s4
+  links -.-> f3s5
+  links -.-> f3s6
+  links -.-> f3s7
+  links -.-> f3s8
   rail -- "Documents" --> f4s0
   f4s0 --> f4s1
   f4s0 --> f4s2
@@ -315,7 +325,7 @@ flowchart LR
 | [access](access.md) | [`apps/web/src/features/access/feature-map.json`](../../apps/web/src/features/access/feature-map.json) | 2 | 2 | 1 | 0 | 0 |
 | [assessment-review](assessment-review.md) | [`apps/web/src/features/assessment-review/feature-map.json`](../../apps/web/src/features/assessment-review/feature-map.json) | 1 | 2 | 1 | 0 | 0 |
 | [boundaries](boundaries.md) | [`apps/web/src/features/boundaries/feature-map.json`](../../apps/web/src/features/boundaries/feature-map.json) | 2 | 1 | 0 | 0 | 0 |
-| [communication](communication.md) | [`apps/web/src/features/communication/feature-map.json`](../../apps/web/src/features/communication/feature-map.json) | 4 | 6 | 10 | 8 | 0 |
+| [communication](communication.md) | [`apps/web/src/features/communication/feature-map.json`](../../apps/web/src/features/communication/feature-map.json) | 9 | 6 | 10 | 8 | 0 |
 | [documents](documents.md) | [`apps/web/src/features/documents/feature-map.json`](../../apps/web/src/features/documents/feature-map.json) | 8 | 15 | 15 | 9 | 6 |
 | [early-access](early-access.md) | [`apps/web/src/features/early-access/feature-map.json`](../../apps/web/src/features/early-access/feature-map.json) | 1 | 1 | 1 | 0 | 0 |
 | [evry](evry.md) | [`apps/web/src/features/evry/feature-map.json`](../../apps/web/src/features/evry/feature-map.json) | 3 | 18 | 8 | 2 | 2 |

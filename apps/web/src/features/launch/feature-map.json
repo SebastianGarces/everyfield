@@ -613,32 +613,8 @@
 						"cases": ["CASE-LCH-004", "CASE-LCH-005"],
 						"browser": {
 							"state": "scheduled",
-							"steps": [
-								{
-									"click": {
-										"role": "button",
-										"name": "Not complete",
-										"match": "contains"
-									}
-								},
-								{
-									"click": {
-										"role": "button",
-										"name": "Complete milestone"
-									}
-								}
-							],
-							"expect": [
-								{
-									"role": "button",
-									"name": "Reopen milestone"
-								},
-								{
-									"role": "button",
-									"name": "Completed",
-									"match": "contains"
-								}
-							],
+							"steps": [{ "click": { "role": "button", "name": "Complete milestone" } }],
+							"expect": [{ "text": "Milestone completed" }, { "role": "button", "name": "Reopen milestone" }],
 							"kind": "behavior"
 						}
 					}
@@ -659,21 +635,13 @@
 						"browser": {
 							"state": "scheduled",
 							"steps": [
-								{
-									"click": {
-										"role": "button",
-										"name": "Show history"
-									}
-								}
+								{ "click": { "role": "button", "name": "Complete milestone" } },
+								{ "click": { "role": "button", "name": "Reopen milestone" } }
 							],
 							"expect": [
-								{
-									"text": "Launch Sunday set"
-								},
-								{
-									"role": "button",
-									"name": "Refresh"
-								}
+								{ "text": "Launch Sunday set" },
+								{ "text": "Milestone reopened" },
+								{ "role": "button", "name": "Refresh" }
 							],
 							"kind": "behavior"
 						}

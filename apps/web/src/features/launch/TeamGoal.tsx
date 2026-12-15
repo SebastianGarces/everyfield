@@ -59,7 +59,7 @@ export function TeamGoalCard({
 	}
 
 	return (
-		<Card className="mt-5" aria-labelledby="launch-team">
+		<Card aria-labelledby="launch-team">
 			<CardHeader className="flex-wrap gap-y-3">
 				<CardHeading className="min-w-[240px]">
 					<CardTitle id="launch-team">Launch team</CardTitle>

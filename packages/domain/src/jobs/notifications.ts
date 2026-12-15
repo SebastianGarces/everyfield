@@ -3,7 +3,8 @@ import { notificationCategory as category } from "@everyfield/contracts/settings
 import type { Transaction } from "@everyfield/db/client";
 import { and, eq, isNull, sql } from "@everyfield/db/query";
 import * as tables from "@everyfield/db/tables";
-import { reminderSeats } from "../tasks/index.ts";
+import { emailInitials } from "@everyfield/contracts/communication";
+import { reminderPerson, reminderSeats } from "../tasks/index.ts";
 import "server-only";
 import { z } from "zod";
 import { taskReminderTimes } from "./calendar.ts";
@@ -391,6 +392,7 @@ export function createNotificationService(config: {
 	      AND w.state IN ('pending_deletion','purging','purged') FOR SHARE)
 	    SELECT i.n,(SELECT count(*) FROM locked)::int AS locked,(SELECT kind FROM tenant WHERE id=${tenant}) AS kind,
 	     (SELECT name FROM plant WHERE id=${tenant}) AS about,
+	     CASE WHEN i.category='task_overdue' THEN ${reminderPerson} END AS person,
 	     (SELECT count(*) FROM accounts)+(SELECT count(*) FROM plants)>=0 AS rooted,
 	     EXISTS(SELECT FROM reached r WHERE r.source=i.source AND r.recipient=i.recipient AND r.category=i.category) AS reached,
 	     EXISTS(SELECT FROM tasks s WHERE s.id=i.source AND s.plant_id=${tenant} AND s.revision=i.revision) AS source_live,
@@ -405,6 +407,7 @@ export function createNotificationService(config: {
 				.array(
 					z.object({
 						n: z.number().int(),
+						person: z.string().nullable(),
 						locked: z.number().int(),
 						kind: z.string().nullable(),
 						about: z.string().nullable(),
@@ -457,7 +460,10 @@ export function createNotificationService(config: {
 					notice: result.notice,
 					operation: v.operation,
 					eligibleAt: v.eligibleAt,
-					content: noticeContent(v, r.about, tenant),
+					content: {
+						...noticeContent(v, r.about, tenant),
+						...(v.category === "task_overdue" ? { overdueInitials: r.person ? emailInitials(r.person) : null } : {}),
+					},
 				});
 			}
 		}

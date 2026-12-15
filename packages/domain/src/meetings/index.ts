@@ -4,7 +4,7 @@ export { guestsWriter } from "./guests.ts";
 export { meetingsWriter } from "./meetings.ts";
 export { meetingMailGrants, meetingNotice, planNotifications } from "./notifications.ts";
 export { meetingsReader, listMeetingPage, readVisionReminders } from "./queries.ts";
-export { heldMeeting } from "./rows.ts";
+export { meetingLocalTime, confirmedCount, heldMeeting } from "./rows.ts";
 export { rosterReader, rosterWriter } from "./roster.ts";
 export { answerRsvpToken, describeRsvpToken, meetingOpenSql } from "./tokens.ts";
 export { venuesReader, venuesWriter } from "./venues.ts";
