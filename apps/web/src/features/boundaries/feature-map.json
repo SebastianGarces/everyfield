@@ -125,7 +125,7 @@
 					"id": "inside-frame",
 					"file": "apps/web/src/app/(product)/(frame)/error.tsx",
 					"reach": {
-						"manual": "In a disposable QA checkout running bin/app up --mode dev, temporarily replace the loadFrame cache callback in features/overview/server.ts with () => Promise.reject(new Error(\"Scratch frame render\")). Open /overview as owner, dismiss the dev overlay with Escape and choose Report a problem to open Feedback. Restore server.ts and reload"
+						"manual": "In a disposable QA checkout running bin/app up --mode dev, temporarily replace the `loadFrame` cache callback in features/overview/server.ts with () => Promise.reject(new Error(\"Scratch frame render\")). Open /overview as owner, dismiss the dev overlay with Escape and choose Report a problem to open Feedback. Restore server.ts and reload"
 					},
 					"expect": [
 						{
