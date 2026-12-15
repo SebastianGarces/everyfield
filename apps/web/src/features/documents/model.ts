@@ -60,7 +60,7 @@ export function formFields(template: Template, meetingId: string | null) {
 
 export const CATEGORIES: { value: CategoryFilter; label: string }[] = [
 	{ value: "all", label: "All" },
-	{ value: "vision_meeting", label: "Vision meetings" },
+	{ value: "vision_meeting", label: "Vision Meetings" },
 	{ value: "commitment", label: "Commitment" },
 	{ value: "administrative", label: "Administrative" },
 	{ value: "operational", label: "Launch" },

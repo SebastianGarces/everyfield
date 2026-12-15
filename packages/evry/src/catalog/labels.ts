@@ -83,7 +83,7 @@ export const localWhen = (instant: string, zone: string, label?: ZoneLabel) =>
 	`${longDay(new Date(instant), zone)}, ${churchClock(instant, zone, label)}`;
 
 export const TYPE_LABEL: Record<string, string> = {
-	vision_meeting: "Vision meeting",
+	vision_meeting: "Vision Meeting",
 	orientation: "Orientation",
 	team_meeting: "Team meeting",
 	prelaunch_practice: "Pre-launch practice",

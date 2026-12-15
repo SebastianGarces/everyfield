@@ -330,7 +330,7 @@ test("AC:TARGET-TSK-009 an import takes the chosen items at their catalog offset
 		);
 	const chosen = ["set-date", "invite-list", "prepare-talk"];
 	const expected = [
-		["Set the vision meeting date and time", "high", day("2026-10-13")],
+		["Set the Vision Meeting date and time", "high", day("2026-10-13")],
 		["Ask each core group member to personally invite at least five people", "high", day("2026-10-15")],
 		["Prepare the vision talk", "medium", day("2026-10-23")],
 	];

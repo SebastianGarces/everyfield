@@ -102,6 +102,17 @@ function fake({ tests = 3, unitOutput = "ℹ tests 5\nℹ pass 5" } = {}) {
 const ran = (record: CheckRecord) => record.checks.filter((c) => c.run).map((c) => c.id);
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8")) as CheckRecord;
 
+test("INV-check: requesting tools-ci runs every CI tool fixture regardless of the diff and no other suite", (t) => {
+	const { root, home } = repo(t, { "docs/a.md": "b" }, { "tools/ci/tests/typecheck.test.ts": "\n" });
+	const { record } = check({ root, home, full: false, only: "tools-ci", run: fake().run });
+	assert.equal(record.result, "passed");
+	assert.deepEqual(ran(record), ["tools-ci"]);
+	assert.deepEqual(
+		record.tests.filter((test) => test.result === "passed").map((test) => test.file),
+		["tools/ci/tests/a.test.ts", "tools/ci/tests/typecheck.test.ts"],
+	);
+});
+
 test("T-41 a one-package change runs its package checks through the merge-base and dependents filter", (t) => {
 	const { root, home, base, head } = repo(t, { "packages/ui/src/button.ts": "export const x = 1;\n" });
 	const { run, commands } = fake();

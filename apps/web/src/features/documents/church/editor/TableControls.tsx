@@ -48,7 +48,7 @@ function Act({ label, reason, run }: { label: string; reason: string | null; run
 			aria-label={label}
 			tooltip={reason ? `${label}. ${reason}` : label}
 			disabled={reason !== null}
-			className="h-8 min-w-9 justify-center gap-1.5 px-2.5 shadow-control"
+			className="h-8 min-w-9 justify-center gap-1.5 px-2.5 shadow-[0_0_0_1px_var(--ef-line)]"
 			onMouseDown={keepSelection}
 			onClick={run}
 		>
@@ -104,7 +104,7 @@ function WriteInField({ editor, context }: { editor: Editor; context: TableConte
 					value={shown}
 					aria-invalid={problem ? true : undefined}
 					aria-describedby={problem ? `${id}-problem` : undefined}
-					className="h-9 w-20 rounded-sm bg-surface px-2 text-md text-ink shadow-control outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)] aria-[invalid=true]:shadow-[0_0_0_1px_var(--ef-magenta-500)]"
+					className="h-9 w-20 rounded-sm bg-surface px-2 text-md text-ink shadow-[0_0_0_1px_var(--ef-line-2)] outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)] aria-[invalid=true]:shadow-[0_0_0_1px_var(--ef-magenta-500)]"
 					onChange={(event) => {
 						const text = event.target.value;
 						setDraft(text);
@@ -238,7 +238,7 @@ export function TableControls({ editor, palette }: { editor: Editor; palette: Do
 							aria-label="Column kind"
 							value={column?.type ?? ""}
 							disabled={can.kind !== null}
-							className="h-9 rounded-sm bg-surface px-2 text-md text-ink shadow-control outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)]"
+							className="h-9 rounded-sm bg-surface px-2 text-md text-ink shadow-[0_0_0_1px_var(--ef-line-2)] outline-none focus-visible:shadow-[0_0_0_2px_var(--ef-focus)] disabled:opacity-45"
 							onMouseDown={(event) => event.stopPropagation()}
 							onChange={(event) => {
 								const kind = event.target.value as Kind;

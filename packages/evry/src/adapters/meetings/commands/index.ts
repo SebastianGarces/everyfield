@@ -63,7 +63,7 @@ const REFUSAL: Record<string, string> = {
 	conflict: "This changed while Evry was preparing it. Ask Evry to prepare it again.",
 	venue_archived: "That venue is archived. Restore it or choose another venue.",
 	team_unavailable: "That ministry is archived or not in this church.",
-	wrong_meeting_type: "Only a Vision meeting has this.",
+	wrong_meeting_type: "Only a Vision Meeting has this.",
 	status_transition: "This meeting's status does not allow that change.",
 	practice_cancelled: "A cancelled practice can't be corrected.",
 	nonexistent_local_time: "That time does not exist on that day, because the clocks change. Pick another time.",

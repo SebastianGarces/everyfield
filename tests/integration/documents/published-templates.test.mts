@@ -19,11 +19,12 @@ test("INV-template-changes: the store holds the current version of every built-i
 	assert.equal(DOC_TEMPLATES.length, 11);
 	for (const template of DOC_TEMPLATES) {
 		const current = { version: template.version, hash: await templateHash(template) };
-		if (template.id !== "commitment-card") assert.deepEqual(PUBLISHED[template.id], [current], template.id);
+		if (!["commitment-card", "follow-up-letter", "guest-sign-in-sheet"].includes(template.id))
+			assert.deepEqual(PUBLISHED[template.id], [current], template.id);
 		else {
 			assert.equal(template.version, 2);
 			assert.deepEqual(PUBLISHED[template.id], [
-				{ version: 1, hash: await templateHash(SUPERSEDED["commitment-card.v1"] as typeof template) },
+				{ version: 1, hash: await templateHash(SUPERSEDED[`${template.id}.v1`] as typeof template) },
 				current,
 			]);
 		}

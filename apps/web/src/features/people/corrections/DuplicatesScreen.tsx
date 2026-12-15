@@ -4,6 +4,12 @@ import { countWord, lost } from "@everyfield/contracts/common";
 import {
 	Alert02Icon,
 	ArrowLeftRightIcon,
+	ArrowLeft02Icon,
+	Folder01Icon,
+	Calendar03Icon,
+	UserGroupIcon,
+	BookOpen01Icon,
+	Task01Icon,
 	GitMergeIcon,
 	InformationCircleIcon,
 	Tick02Icon,
@@ -29,7 +35,7 @@ import {
 	StatePanel,
 } from "@everyfield/ui/controls";
 import { Avatar, KeyValue, KeyValueList, StageChip, StatusBadge } from "@everyfield/ui/display";
-import { cn, focusOnMount } from "@everyfield/ui/foundations";
+import { cn, Icon, focusOnMount } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { keyFor, STAGE_KEY, STAGE_LABEL, type KeyedPayload, type StageValue } from "../model.ts";
@@ -127,6 +133,26 @@ export function DuplicatesScreen({ initial, query }: { initial: PairView; query:
 			<PageHeader
 				size="xl"
 				title="Possible duplicate"
+				actions={
+					view.kind === "ready" ? (
+						<div className="flex flex-wrap items-center gap-2">
+							<p className="text-sm text-text-3">
+								{view.review.fields.length
+									? `Choose which details ${first(view.review.survivor.displayName)} keeps.`
+									: "Both records have the same details."}
+							</p>
+							<Button
+								variant="ghost"
+								icon={ArrowLeftRightIcon}
+								loading={loading}
+								disabled={dismissing}
+								onClick={() => load(view.review.source.personId)}
+							>
+								{keepLabel(view.review)}
+							</Button>
+						</div>
+					) : null
+				}
 				breadcrumb={crumbs}
 				subtitle="Everyfield never merges on its own. You choose which details to keep."
 			/>
@@ -194,6 +220,19 @@ export function DuplicatesScreen({ initial, query }: { initial: PairView; query:
 	);
 }
 
+const moveIcons: Partial<Record<Review["references"][number]["kind"], typeof Folder01Icon>> = {
+	participation: Calendar03Icon,
+	team_tenure: UserGroupIcon,
+	training_assignment: BookOpen01Icon,
+	contact_outcome: Task01Icon,
+};
+
+function keepLabel({ source, survivor }: Review) {
+	return source.displayName === survivor.displayName
+		? "Keep the other record instead"
+		: `Keep ${source.displayName} instead`;
+}
+
 function PairReview({
 	view,
 	loading,
@@ -220,15 +259,24 @@ function PairReview({
 	const intent = useRef<Intent>({ payload: null, lost: false });
 	const groups = referenceGroups(review.references);
 	const blocked = review.blockers.causes.length > 0;
-	const fromSource = (review.fields as Field[]).filter((f) => choices[f.field] === "source").map((f) => f.field);
-	const stageMoves = review.stage && review.stage.result !== review.stage.survivor;
-	const swapLabel =
-		source.displayName === survivor.displayName
-			? "Keep the other record instead"
-			: `Keep ${source.displayName} instead`;
-
+	const fields = review.fields as Field[];
+	const fromSource = fields.filter((f) => choices[f.field] === "source").map((f) => f.field);
+	const { stage } = review;
+	const stageMoves = stage && stage.result !== stage.survivor;
+	const isContact = (f: Field) => ["displayName", "firstName", "lastName", "email", "phone"].includes(f.field);
+	const details = fields.filter(isContact);
+	const other = fields.filter((f) => !isContact(f));
+	const renderField = (f: Field) => (
+		<FieldRow
+			key={f.field}
+			field={f}
+			view={view}
+			value={choices[f.field] ?? "survivor"}
+			onChange={(side) => setChoices((c) => ({ ...c, [f.field]: side }))}
+		/>
+	);
 	return (
-		<div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-app-lg:grid-cols-1">
+		<div className="grid [--ef-panel-rim:0_0_transparent] grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-app-lg:grid-cols-1">
 			<Card as="section" aria-labelledby="pair-title">
 				<h2 id="pair-title" className="sr-only">
 					{survivor.displayName} and {source.displayName}
@@ -248,68 +296,44 @@ function PairReview({
 						role="Merges in"
 					/>
 				</div>
-				<div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-					<p className="text-sm text-text-3">
-						{review.fields.length
-							? `Choose which details ${first(survivor.displayName)} keeps.`
-							: "Both records have the same details."}
-					</p>
-					<Button
-						variant="ghost"
-						size="sm"
-						icon={ArrowLeftRightIcon}
-						loading={loading}
-						disabled={dismissing}
-						onClick={() => onKeep(source.personId)}
-					>
-						{swapLabel}
-					</Button>
+				<div className="mt-1.5 flex flex-col">
+					{details.map(renderField)}
+					{stage ? (
+						<div className="grid grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 py-2 max-app-sm:grid-cols-2">
+							<span className="text-sm text-text-3 max-app-sm:col-span-2">Stage</span>
+							{(["survivor", "source"] as const).map((side) => (
+								<div
+									key={side}
+									className="flex min-h-[46px] flex-wrap items-center gap-2 rounded-card bg-surface-raised px-3.5 py-1 shadow-badge app-md:pl-[42px]"
+								>
+									<StageChip stage={STAGE_KEY[stage[side]]}>{STAGE_LABEL[stage[side]]}</StageChip>
+									{stage[side] === stage.result && stage.source !== stage.survivor ? (
+										<span className="text-sm text-text-3">the later of the two</span>
+									) : null}
+								</div>
+							))}
+						</div>
+					) : null}
+					{other.map(renderField)}
 				</div>
-				<div className="mt-2 flex flex-col">
-					{(review.fields as Field[]).map((f) => (
-						<FieldRow
-							key={f.field}
-							field={f}
-							view={view}
-							value={choices[f.field] ?? "survivor"}
-							onChange={(side) => setChoices((c) => ({ ...c, [f.field]: side }))}
+				{review.commitment && review.commitment.result !== "unknown" ? (
+					<KeyValueList>
+						<KeyValue
+							size="sm"
+							k="Commitment"
+							value={
+								<span className="flex flex-wrap items-center justify-end gap-2">
+									<StatusBadge status={review.commitment.result === "active" ? "positive" : "unknown"} size="sm">
+										{review.commitment.result === "active" ? "Committed" : "Withdrawn"}
+									</StatusBadge>
+									{review.commitment.effectiveOn ? (
+										<span className="font-normal text-text-3">
+											since <LocalDay day={review.commitment.effectiveOn} />
+										</span>
+									) : null}
+								</span>
+							}
 						/>
-					))}
-				</div>
-				{review.stage || review.commitment ? (
-					<KeyValueList className="mt-3 border-t border-line pt-1">
-						{review.stage ? (
-							<KeyValue
-								size="sm"
-								k="Stage"
-								value={
-									<span className="flex flex-wrap items-center justify-end gap-2">
-										<StageChip stage={STAGE_KEY[review.stage.result]}>{STAGE_LABEL[review.stage.result]}</StageChip>
-										{review.stage.source !== review.stage.survivor ? (
-											<span className="font-normal text-text-3">the later of the two</span>
-										) : null}
-									</span>
-								}
-							/>
-						) : null}
-						{review.commitment && review.commitment.result !== "unknown" ? (
-							<KeyValue
-								size="sm"
-								k="Commitment"
-								value={
-									<span className="flex flex-wrap items-center justify-end gap-2">
-										<StatusBadge status={review.commitment.result === "active" ? "positive" : "unknown"} size="sm">
-											{review.commitment.result === "active" ? "Committed" : "Withdrawn"}
-										</StatusBadge>
-										{review.commitment.effectiveOn ? (
-											<span className="font-normal text-text-3">
-												since <LocalDay day={review.commitment.effectiveOn} />
-											</span>
-										) : null}
-									</span>
-								}
-							/>
-						) : null}
 					</KeyValueList>
 				) : null}
 				<Card variant="callout" tone="blue" className="mt-5">
@@ -325,8 +349,8 @@ function PairReview({
 			</Card>
 
 			<div className="flex min-w-0 flex-col gap-5">
-				<Card size="sm" as="section" aria-labelledby="moves-title">
-					<CardHeader>
+				<Card as="section" aria-labelledby="moves-title">
+					<CardHeader className="mb-3">
 						<CardHeading>
 							<CardTitle size="sm" id="moves-title">
 								What moves to {first(survivor.displayName)}
@@ -338,9 +362,12 @@ function PairReview({
 							{groups.moves.map((r) => (
 								<li
 									key={r.kind}
-									className="flex items-center justify-between gap-3 border-t border-line py-2.5 text-sm first:border-t-0"
+									className="flex items-center justify-between gap-3 border-t border-line py-3.5 text-md first:border-t-0"
 								>
-									<span className="text-text-2">{kindTitle(r.kind)}</span>
+									<span className="flex items-center gap-2 text-text-2">
+										<Icon icon={moveIcons[r.kind] ?? Folder01Icon} size={16} />
+										{kindTitle(r.kind)}
+									</span>
 									<span className="font-semibold text-ink tabular-nums">{r.count}</span>
 								</li>
 							))}
@@ -423,7 +450,7 @@ function PairReview({
 												loading={loading}
 												onClick={() => onKeep(source.personId)}
 											>
-												{swapLabel}
+												{keepLabel(review)}
 											</Button>
 										) : null}
 									</li>
@@ -444,24 +471,11 @@ function PairReview({
 						</>
 					)}
 				</Card>
-				<div className="flex flex-col gap-2">
-					<div className="flex gap-2 max-app-sm:flex-col-reverse">
-						<IntentLink href={`/people/${survivor.personId}`} className={buttonVariants({ variant: "secondary" })}>
-							Keep both
-						</IntentLink>
-						<Button
-							variant="primary"
-							icon={GitMergeIcon}
-							disabled={blocked || loading || dismissing}
-							onClick={() => setConfirming(true)}
-						>
-							Merge
-						</Button>
-					</div>
+				<div className="flex flex-wrap items-center justify-end gap-2 max-app-sm:flex-col max-app-sm:items-stretch">
 					{view.listed ? (
 						<Button
-							variant="ghost"
-							className="self-start max-app-sm:self-stretch"
+							variant="secondary"
+							className="flex-1 whitespace-nowrap max-app-sm:flex-auto"
 							loading={dismissing}
 							disabled={loading}
 							onClick={() => view.listed && onNotDuplicate(view.listed)}
@@ -469,6 +483,21 @@ function PairReview({
 							Not a duplicate
 						</Button>
 					) : null}
+
+					<Button
+						variant="primary"
+						className="flex-1 max-app-sm:order-first max-app-sm:flex-auto"
+						disabled={blocked || loading || dismissing}
+						onClick={() => setConfirming(true)}
+					>
+						Merge
+					</Button>
+					<IntentLink
+						href={`/people/${survivor.personId}`}
+						className={buttonVariants({ variant: "ghost", className: "app-sm:basis-full" })}
+					>
+						Keep both
+					</IntentLink>
 				</div>
 			</div>
 
@@ -506,12 +535,12 @@ function PersonHead({
 	role: "Stays" | "Merges in";
 }) {
 	return (
-		<div className="flex min-w-0 items-start gap-3">
+		<div className="flex min-w-0 items-center gap-3 max-app-lg:flex-wrap max-app-sm:flex-col max-app-sm:items-start">
 			<Avatar name={person.displayName} decorative tone={role === "Stays" ? "amber" : "ink"} />
 			<div className="min-w-0 flex-1">
 				<IntentLink
 					href={`/people/${person.personId}`}
-					className="block truncate font-semibold text-ink underline-offset-2 hover:underline"
+					className="block wrap-anywhere font-semibold text-ink underline-offset-2 hover:underline"
 				>
 					{person.displayName}
 				</IntentLink>
@@ -523,17 +552,18 @@ function PersonHead({
 					) : null}
 					{stage ? ` · ${STAGE_LABEL[stage]}` : null}
 				</p>
-				<span className="mt-1.5 inline-flex items-center gap-1.5">
-					<StatusBadge status={role === "Stays" ? "positive" : "unknown"} size="sm">
-						{role}
-					</StatusBadge>
-					{person.linkedAccount ? (
-						<StatusBadge status="measured" size="sm">
-							Has an account
-						</StatusBadge>
-					) : null}
-				</span>
 			</div>
+			<span className="inline-flex flex-wrap items-center gap-1.5">
+				{role === "Merges in" ? <Icon icon={ArrowLeft02Icon} size={16} /> : null}
+				<StatusBadge status={role === "Stays" ? "positive" : "unknown"} size="sm">
+					{role}
+				</StatusBadge>
+				{person.linkedAccount ? (
+					<StatusBadge status="measured" size="sm">
+						Has an account
+					</StatusBadge>
+				) : null}
+			</span>
 		</div>
 	);
 }
@@ -558,13 +588,13 @@ function FieldRow({
 			<Radio
 				value={side}
 				aria-label={`${FIELD_LABEL[field.field]} from ${name}: ${shown ?? "none"}`}
-				className="min-h-[46px] rounded-card bg-surface-raised px-3.5 shadow-[inset_0_0_0_1px_var(--ef-line)] has-[[data-state=checked]]:shadow-[0_0_0_2px_var(--ef-ink)]"
+				className="min-h-[46px] max-app-sm:px-2 max-app-sm:gap-1.5 items-center gap-2 py-1 rounded-card bg-surface-raised px-3.5 shadow-[inset_0_0_0_1px_var(--ef-line)] has-[[data-state=checked]]:shadow-[0_0_0_1.5px_var(--ef-edge)]"
 				label={
 					<span className="flex min-w-0 items-center gap-2.5">
 						{photo ? <Avatar name={name} src={photo} size="sm" decorative /> : null}
 						<span
 							className={cn(
-								"line-clamp-3 min-w-0 [overflow-wrap:anywhere]",
+								"font-normal min-w-0 [overflow-wrap:anywhere]",
 								shown === null ? "text-text-3" : "text-ink",
 							)}
 						>
@@ -585,7 +615,7 @@ function FieldRow({
 				orientation="horizontal"
 				value={value}
 				onValueChange={(v) => onChange(v as Side)}
-				className="grid grid-cols-2 gap-y-3 max-app-sm:gap-2"
+				className="grid grid-cols-2 gap-3 max-app-sm:gap-2"
 			>
 				{option("survivor")}
 				{option("source")}

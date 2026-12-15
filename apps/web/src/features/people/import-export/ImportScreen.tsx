@@ -217,6 +217,7 @@ export function ImportScreen({ initial }: { initial: Initial }) {
 					<UploadStep heading={heading} checking={state.checking} error={state.error} onFile={check} />
 				) : state.step === "review" ? (
 					<ReviewStep
+						key={state.review.uploadId}
 						heading={heading}
 						review={state.review}
 						refusal={state.refusal}

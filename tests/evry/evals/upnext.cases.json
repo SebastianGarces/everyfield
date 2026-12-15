@@ -12,7 +12,7 @@
 			"calls": ["tasks.readUpNext"],
 			"answer": [
 				"Here's what's up next for Hope Fellowship, and what's open in your tasks.",
-				"- Set the vision meeting date and time: A fixed date gives your invitations and bookings a deadline to work toward (from \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\", suggested by Everyfield)",
+				"- Set the Vision Meeting date and time: A fixed date gives your invitations and bookings a deadline to work toward (from \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\", suggested by Everyfield)",
 				"- Confirm the venue: A written booking avoids surprises with access, seating or equipment (from \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\", suggested by Everyfield)",
 				"- Decide whether the meeting needs childcare, and arrange it if so: Childcare often decides whether young parents can come at all (from \"[Planning Your Vision Meeting](/wiki/core-group/vision-meetings/planning-your-vision-meeting?source=global)\", suggested by Everyfield)",
 				"Open tasks:",
@@ -121,7 +121,7 @@
 			"proposal": {
 				"operation": "tasks.answerUpNext",
 				"target": "Hope Fellowship",
-				"fields": ["Set the vision meeting date and time"],
+				"fields": ["Set the Vision Meeting date and time"],
 				"notes": ["These will come back in two weeks, or when you move to your next phase."]
 			},
 			"decline": true
@@ -137,7 +137,7 @@
 			"proposal": {
 				"operation": "tasks.answerUpNext",
 				"target": "Hope Fellowship",
-				"fields": ["Set the vision meeting date and time"],
+				"fields": ["Set the Vision Meeting date and time"],
 				"notes": ["These will come back in two weeks, or when you move to your next phase."]
 			},
 			"approve": true,
@@ -187,7 +187,7 @@
 				"operation": "tasks.addSteps",
 				"target": "Planning Your Vision Meeting",
 				"fields": [
-					"Set the vision meeting date and time",
+					"Set the Vision Meeting date and time",
 					"Decide whether the meeting needs childcare, and arrange it if so",
 					"Prepare the vision talk",
 					"Set the room up and rehearse the talk"
@@ -211,7 +211,7 @@
 				"operation": "tasks.addSteps",
 				"target": "Planning Your Vision Meeting",
 				"fields": [
-					"Set the vision meeting date and time",
+					"Set the Vision Meeting date and time",
 					"Decide whether the meeting needs childcare, and arrange it if so",
 					"Prepare the vision talk",
 					"Set the room up and rehearse the talk"

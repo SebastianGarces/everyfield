@@ -25,6 +25,7 @@ export type RecordProps<T> = {
 	accountId: string;
 	onSaved: (receipt: Receipt, fields: EntryFields) => void;
 	onConflict: () => void;
+	onRecord: (next: CorrectedRecord) => void;
 	corrected?: readonly CorrectedRecord[];
 };
 export type CorrectedRecord =
