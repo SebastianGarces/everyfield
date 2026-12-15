@@ -304,7 +304,7 @@ function Pattern({ pattern, rate, group }: { group: IntelligenceGroup; pattern: 
 	return (
 		<InsightCard
 			tone="sage"
-			className="min-h-[404px] flex-1 [--insight-saturation:1] [--pill-bg:color-mix(in_srgb,white_34%,transparent)] after:opacity-40 shadow-[0_18px_36px_-24px_color-mix(in_srgb,var(--ef-sage-700)_52%,transparent)]"
+			className="min-h-[404px] flex-1 [--insight-saturation:1] [--pill-bg:color-mix(in_srgb,white_34%,transparent)] after:opacity-40 shadow-[0_18px_36px_-24px_color-mix(in_srgb,color-mix(in_srgb,var(--ef-sage-700)_70%,black)_45%,transparent)]"
 			data-pattern={pattern.key}
 		>
 			<InsightTop>
@@ -329,17 +329,25 @@ function Pattern({ pattern, rate, group }: { group: IntelligenceGroup; pattern: 
 							{text.lines.map((line) => (
 								<p key={line}>{line}</p>
 							))}
-							<ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-								{pattern.plants.map((p) => (
-									<li key={p.plantId}>
-										<Link
-											href={`/network/plants/${p.plantId}`}
-											className="font-medium text-ink underline underline-offset-[3px] hover:text-ink-2"
-										>
-											{p.name}
-										</Link>
-									</li>
-								))}
+							<ul className="mt-4 divide-y divide-line">
+								{pattern.plants.map((p) => {
+									const row = group.rows.find((r) => r.plantId === p.plantId);
+									const evidence = row?.status === "shared" ? concernLenses(row.assessment) : null;
+									return (
+										<li key={p.plantId}>
+											<Link
+												href={`/network/plants/${p.plantId}`}
+												className="flex items-center gap-3 rounded-md px-2 py-3 hover:bg-hover"
+											>
+												<span className="min-w-0 flex-1 font-medium text-ink">{p.name}</span>
+												{pattern.theme === "shared_concern" && evidence ? (
+													<span className="max-w-[50%] text-sm text-text-2">{evidence}</span>
+												) : null}
+												<Icon icon={ArrowRight01Icon} size={16} className="flex-none text-text-3" />
+											</Link>
+										</li>
+									);
+								})}
 							</ul>
 						</DialogBody>
 					</DialogContent>
