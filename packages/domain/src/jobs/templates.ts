@@ -105,10 +105,13 @@ function emailBody(m: EmailLayout) {
 
 export function emailHtml(m: EmailLayout): string {
 	const heading = m.digest ? m.title.replace(", " + m.digest.period, "") : m.title;
-	const brand =
-		m.seatRole || m.digest || m.overdueInitials !== undefined
-			? `<img alt="Everyfield" width="87" height="20" style="display:block;color:${INK};font-family:${DISPLAY};font-size:18px;" src="${emailWordmark}">`
-			: `<span style="font-family:${DISPLAY};font-size:22px;line-height:1.2;">Everyfield</span>`;
+	const wordmark = m.seatRole || m.digest || m.overdueInitials !== undefined;
+	const brand = wordmark
+		? `<img alt="Everyfield" width="87" height="20" style="display:block;color:${INK};font-family:${DISPLAY};font-size:18px;" src="${emailWordmark}">`
+		: "Everyfield";
+	const brandType = wordmark
+		? `font-family:${FONT};font-size:14px;line-height:1.45;`
+		: `font-family:${DISPLAY};font-size:22px;line-height:1.2;`;
 	const action = m.action ? escapeHtml(m.action.url) : null;
 	const label = m.action ? escapeHtml(m.action.label) : "";
 	const links = m.links?.length ? `<br>${m.links.map(emailLinkHtml).reverse().join(" · ")}` : "";
@@ -123,7 +126,7 @@ export function emailHtml(m: EmailLayout): string {
 		`<td align="center">` +
 		`<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->` +
 		`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;table-layout:fixed;">` +
-		`<tr><td style="padding:22px 18px 26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td data-email-brand style="padding:4px 6px 16px 6px;font-family:${FONT};font-size:14px;line-height:1.45;color:${INK};">${brand}</td></tr>` +
+		`<tr><td style="padding:22px 18px 26px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr><td data-email-brand style="padding:4px 6px 16px 6px;${brandType}color:${INK};">${brand}</td></tr>` +
 		`<tr><td class="ef-card" bgcolor="#FFFFFF" style="background-color:#FFFFFF;padding:30px 30px 28px 30px;font-family:${FONT};overflow-wrap:anywhere;word-break:break-word;">` +
 		(m.digest
 			? `<p style="font-size:14px;line-height:1.6;color:#666A64;margin:0 0 6px;">${escapeHtml(m.digest.period)} · Phase ${m.digest.phase}</p>`
