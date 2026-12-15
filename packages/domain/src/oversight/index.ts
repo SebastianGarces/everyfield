@@ -2,6 +2,7 @@ import { daysBetween, localDate, recordId, type Clock, type Owner } from "@every
 import * as C from "@everyfield/contracts/oversight";
 import { sql, type SQL } from "@everyfield/db/query";
 import "server-only";
+import { logFailure } from "../log.ts";
 import { z } from "zod";
 import { liveAccess, liveRead, liveRows, type RequestActor } from "../access/session.ts";
 import { organizationSeatContext } from "../access/organization-seat.ts";
@@ -112,9 +113,7 @@ function pathOf(r: DirectoryRow): C.PlantPath {
 	return { kind: "milestone", name, chosenBy: r.chosen_by, progress };
 }
 
-function plantRow(raw: unknown): C.PlantDirectoryRow {
-	const r = directoryRow.parse(raw);
-	const assessment = assessmentOf(r);
+function plantRow(r: DirectoryRow, assessment: C.ReleasedAssessment): C.PlantDirectoryRow {
 	return C.plantDirectoryRow.parse({
 		plantId: r.plant_id,
 		name: r.name,
@@ -137,7 +136,58 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 const uuid = (id: string) => sql`${id}::uuid`;
 
 const plantsJson = (plants: SQL) => sql`(SELECT coalesce(json_agg(d), '[]'::json) FROM (${plants}) d)`;
-const plantList = (raw: unknown) => z.array(z.unknown()).parse(raw).map(plantRow).sort(byName);
+const coreGroup = z.object({ plant_id: z.string(), total: z.int(), members: z.int() });
+
+async function directoryPeople(db: Reader, authority: RequestActor, org: SQL, ids: string[]) {
+	try {
+		const rows = await liveRows(
+			db,
+			live(authority),
+			sql`SELECT k.plant_id, count(pe.id)::int AS total,
+				count(*) FILTER (WHERE pe.stage='core_group')::int AS members
+			FROM affiliation k LEFT JOIN person pe ON pe.plant_id=k.plant_id AND pe.state='live'
+			WHERE k.organization_id=${org} AND k.share_people AND ${linkActive("k")}
+				AND k.plant_id=ANY(${sql.param(ids)}::uuid[]) GROUP BY k.plant_id`,
+		);
+		if (!rows) return null;
+		return new Map(
+			rows.map((raw) => {
+				const r = coreGroup.parse(raw);
+				const people: C.BulkPlant["people"] = r.total
+					? { status: "shared", counts: { core_group: r.members } }
+					: { status: "empty" };
+				return [r.plant_id, people] as const;
+			}),
+		);
+	} catch (error) {
+		logFailure({ component: "oversight", outcome: "section_failed", section: "people" }, error);
+		return null;
+	}
+}
+
+async function plantList(db: Reader, authority: RequestActor, org: SQL, raw: unknown) {
+	const entries = z.array(directoryRow).parse(raw);
+	const people = await directoryPeople(
+		db,
+		authority,
+		org,
+		entries.filter((r) => r.share_people).map((r) => r.plant_id),
+	);
+	return entries
+		.map((r): C.BulkPlant => {
+			const assessment = assessmentOf(r);
+			return {
+				...plantRow(r, assessment),
+				people:
+					!people && r.share_people ? { status: "unavailable" } : (people?.get(r.plant_id) ?? { status: "withheld" }),
+				assessment:
+					assessment.status === "released"
+						? { status: "released", concernCount: assessment.concerns.length }
+						: assessment,
+			};
+		})
+		.sort(byName);
+}
 
 export async function listPlants(db: Reader, authority: RequestActor, clock?: Clock): Promise<C.PlantDirectory | null> {
 	const org = organizationOf(authority);
@@ -149,7 +199,9 @@ export async function listPlants(db: Reader, authority: RequestActor, clock?: Cl
 		sql`SELECT o.name, ${plantsJson(directory(o, sql`true`, nowOf(clock)))} AS plants FROM organization o WHERE o.id=${o}`,
 	);
 	const row = rows?.[0];
-	return row ? C.plantDirectory.parse({ organizationName: row.name, plants: plantList(row.plants) }) : null;
+	return row
+		? C.plantDirectory.parse({ organizationName: row.name, plants: await plantList(db, authority, o, row.plants) })
+		: null;
 }
 
 const SECTIONS = {
@@ -298,15 +350,17 @@ export async function getPlant(
 	const row = rows[0];
 	const launch = row.launch ? plantLaunchOf(row.launch, row.preparation) : { status: "withheld" };
 	const summary = await createLaunchReader().readPublishedSummary(db, authority, plantId);
+	const directoryEntry = directoryRow.parse(row);
+	const assessment = assessmentOf(directoryEntry);
 	return C.plantView.parse({
-		plant: plantRow(row),
+		plant: plantRow(directoryEntry, assessment),
 		timeZone: row.timezone,
 		organizationName: row.organization_name,
 		sections,
 		guidedSteps,
 		launch,
 		summary,
-		assessment: assessmentOf(directoryRow.parse(row)),
+		assessment,
 	});
 }
 
@@ -365,6 +419,6 @@ export async function getSendingChurch(
 	return C.sendingChurchView.parse({
 		organizationId: r.id,
 		name: r.name,
-		plants: plantList(r.plants),
+		plants: await plantList(db, authority, n, r.plants),
 	});
 }

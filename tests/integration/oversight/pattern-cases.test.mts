@@ -23,6 +23,8 @@ import {
 import {
 	activateNetworkReference,
 	claimIntelligenceRefresh,
+	getPlant,
+	listPlants,
 	readIntelligence,
 	requestIntelligenceRefresh,
 	runIntelligenceRefresh,
@@ -280,7 +282,7 @@ async function seed(c: Case, x: Input, p: ChurchPlant, repeat: boolean) {
 	}
 }
 
-async function link(p: ChurchPlant, org: { id: string }, x: Input) {
+async function link(p: ChurchPlant, org: { id: string }, x: Pick<Input, "categories" | "shared_findings">) {
 	const on = (k: string) => x.categories.includes(k);
 	await c0.admin.execute(sql`INSERT INTO affiliation(plant_id,organization_id,accepted_at,share_people,share_meetings,
 		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
@@ -633,6 +635,30 @@ const runOf = (runId: string) =>
 	c0.one<{ outcome: string; violations: string[] | null; claim_generation: number; lease_owner: string | null }>(
 		sql`SELECT outcome,violations,claim_generation,lease_owner FROM network_intelligence_run WHERE id=${runId}`,
 	);
+
+test("directory counts only permitted concerns through partial and fully filtered releases", async () => {
+	const net = await network("Directory");
+	const plant = await c0.plant("Shared findings", { phase: 1 });
+	await link(plant, net, { categories: ["meetings"], shared_findings: true });
+	const vision = { key: "cadence_gap", lens: "vision", categories: ["meetings"] };
+	const followUp = { key: "distributed_followup", lens: "ownership", categories: ["meetings", "tasks"] };
+	await released(plant, [vision, followUp], 4, [vision]);
+	await createRelease().releaseDueAssessments(c0.db);
+	const actor = await net.admin();
+	for (const expected of [1, 0]) {
+		if (!expected)
+			await c0.admin.execute(
+				sql`UPDATE affiliation SET share_meetings=false WHERE plant_id=${plant.id} AND organization_id=${net.id}`,
+			);
+		const detail = (await getPlant(c0.db, actor, plant.id))!.assessment;
+		assert.ok(detail.status === "released");
+		assert.equal(detail.concerns.length, expected);
+		assert.equal(detail.strengths.length, expected);
+		const row = (await listPlants(c0.db, actor))!.plants[0]!;
+		assert.equal(row.health, "limited_visibility");
+		assert.deepEqual(row.assessment, { status: "released", concernCount: expected });
+	}
+});
 
 test("AC:NEX-008 one plant's released strength alone is a named row and no NIR-02 finding", async () => {
 	const c = nex("NEX-008");

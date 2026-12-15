@@ -1,5 +1,6 @@
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
+	BulkPlant,
 	Health,
 	IntelligenceRow,
 	LaunchState,
@@ -264,7 +265,7 @@ export function directoryAreas(plants: readonly PlantDirectoryRow[]) {
 	return [...areas];
 }
 
-export function visiblePlants(plants: readonly PlantDirectoryRow[], search: string, area: string | null) {
+export function visiblePlants(plants: readonly BulkPlant[], search: string, area: string | null) {
 	const query = search.trim().toLowerCase();
 	return plants.filter(
 		(p) =>

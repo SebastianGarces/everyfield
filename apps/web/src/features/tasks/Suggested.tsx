@@ -197,7 +197,7 @@ function AdminSteps({ data, viewer }: { data: Suggestions; viewer: Admin }) {
 				})}
 			</ul>
 			{open.length ? (
-				<div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface-2 px-4 py-3">
+				<div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card bg-surface-2 px-4 py-3">
 					<AssignTo viewerId={viewer.accountId} value={assignee} onChange={setAssignee} disabled={busy !== null} />
 					{ticked.length ? (
 						<span className="flex flex-wrap items-center gap-x-3 gap-y-2">

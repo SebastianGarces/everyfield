@@ -1,14 +1,21 @@
+import { cadence, priorFollowUps, attendanceChange, followUpRate } from "./metrics.ts";
 import { requestDatabase } from "@/server/database";
 import type { PlantSeat } from "@/server/request-context";
 import type { Lost } from "@everyfield/contracts/common";
 import type { MeetingsContext } from "@everyfield/domain/meetings";
 import { documentsReader } from "@everyfield/domain/documents";
-import { attendanceReader, meetingsReader, withMeetingsWrite } from "@everyfield/domain/meetings";
-import { phaseReader } from "@everyfield/domain/phases";
+import {
+	attendanceReader,
+	meetingsReader,
+	listMeetingPage,
+	meetingOverview,
+	withMeetingsWrite,
+} from "@everyfield/domain/meetings";
+
 import type { MeetingsReply } from "@everyfield/contracts/meetings";
 import type { Database } from "@everyfield/db/client";
 import "server-only";
-import { isFiltered, listRequest, NEXT_REQUEST, pageCount, type MeetingsQuery, type Outcome } from "./model.ts";
+import { listRequest, type MeetingsQuery, type Outcome } from "./model.ts";
 import { canWrite } from "../../components/seat-role.ts";
 import { transient } from "../../server/platform/transient.ts";
 import { readDb, guardedWrite } from "../../server/platform/tx.ts";
@@ -52,34 +59,31 @@ const value = <T>(r: Reply<T>): T | null => (r.status === "ok" ? r.value : null)
 export type MeetingsView = Awaited<ReturnType<typeof loadMeetings>>;
 
 export async function loadMeetings(viewer: Viewer, query: MeetingsQuery) {
-	const list = (q: MeetingsQuery) => read(viewer, (db, a) => meetingsReader.list(db, a, listRequest(q)));
-	const [first, upcoming] = await Promise.all([
-		list(query),
-		read(viewer, (db, a) => meetingsReader.list(db, a, NEXT_REQUEST)),
+	const [first, overview] = await Promise.all([
+		read(viewer, (db, a) => listMeetingPage(db, a, listRequest(query))),
+		read(viewer, (db, a) => meetingOverview(db, a)),
 	]);
-	let page = first;
-	if (page.status === "ok" && page.value.items.length === 0 && query.page > pageCount(page.value.total)) {
-		query = { ...query, page: pageCount(page.value.total) };
-		page = await list(query);
-	}
-	const items = value(page);
-	const history =
-		items && items.total === 0 && isFiltered(query)
-			? value(await read(viewer, (db, a) => meetingsReader.hasHistory(db, a, {})))?.hasHistory === true
-			: (items?.total ?? 0) > 0;
+	const page = value(first);
+	const data = value(overview);
+	const report = data?.report;
 	return {
-		query,
-		page: items,
-		next: value(upcoming)?.items[0] ?? null,
-		hasHistory: history,
-		phase: !history && items && canWrite(viewer) ? await currentPhase(viewer) : null,
+		query: page ? { ...query, page: page.page } : query,
+		page,
+		metrics: {
+			held: data?.dates.length,
+			spacing: data ? cadence(data.dates) : null,
+			average: report?.average,
+			first: report?.first,
+			change: attendanceChange(report?.trend ?? []),
+			follow: report ? followUpRate(report.follow, report.previous) : null,
+			compared: report?.compared,
+		},
+		next: data?.next ?? null,
+		responses: data?.responses ?? null,
+		hasHistory: data?.history ?? true,
+		phase: data?.phase ?? null,
 		now: new Date().toISOString(),
 	};
-}
-
-async function currentPhase(viewer: Viewer) {
-	const reply = await readDb("meetings", (db) => phaseReader.readHistory(db, viewer.authority));
-	return reply.status === "ok" ? reply.value.state.phase : null;
 }
 
 async function readAgendaTemplate(viewer: Viewer, meetingId: string) {
@@ -94,10 +98,25 @@ async function readAgendaTemplate(viewer: Viewer, meetingId: string) {
 	);
 }
 
+export async function readMeetingHistory(viewer: Viewer, meetingId: string) {
+	const history = value(await read(viewer, (db, a) => meetingsReader.meetingHistory(db, a, { meetingId })));
+	return displayHistory(history, meetingId);
+}
+
+function displayHistory(
+	history: { obligations: Parameters<typeof priorFollowUps>[0]; visits: Record<string, number> } | null,
+	meetingId: string,
+) {
+	return {
+		follow: history ? priorFollowUps(history.obligations, meetingId) : null,
+		visits: history?.visits ?? null,
+	};
+}
+
 export async function loadMeeting(viewer: Viewer, meetingId: string) {
 	const request = { meetingId };
 	const meetingRead = read(viewer, (db, a) => meetingsReader.get(db, a, request));
-	const [meeting, people, kit, own, analytics, evaluation, agendaTemplate] = await Promise.all([
+	const [meeting, guestRead, kit, own, analytics, evaluation, agendaTemplate] = await Promise.all([
 		meetingRead,
 		read(viewer, (db, a) => meetingsReader.pageGuests(db, a, request)),
 		read(viewer, (db, a) => meetingsReader.listKit(db, a, request)),
@@ -110,13 +129,14 @@ export async function loadMeeting(viewer: Viewer, meetingId: string) {
 		),
 		readAgendaTemplate(viewer, meetingId),
 	]);
+	const page = value(guestRead);
 	if (meeting.status === "lost") return { status: "failed" } as const;
 	if (meeting.status === "refused" || meeting.value.status === "unavailable") return { status: "missing" } as const;
-	const page = value(people);
 	return {
 		status: "found",
 		meeting: meeting.value.meeting,
 		agendaTemplate,
+		...displayHistory(page, meetingId),
 		guests: page?.guests.guests ?? null,
 		emailOpens: page?.guests.emailOpens ?? [],
 		photos: page?.guests.photos ?? [],

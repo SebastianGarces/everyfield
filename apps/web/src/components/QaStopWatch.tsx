@@ -46,7 +46,7 @@ export function QaStopWatch({
 	const shown = useSyncExternalStore(watchWrites, lastWriteNow, notOnServer) ?? refusal;
 	if (!shown) return null;
 	return (
-		<Alert role="alert" tone="error" title={titles[shown.kind]} className="rounded-none px-4">
+		<Alert role="alert" tone="error" title={titles[shown.kind]} className="rounded-card px-4">
 			{shown.message}
 		</Alert>
 	);

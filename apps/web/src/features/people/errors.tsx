@@ -1,20 +1,27 @@
 "use client";
 
-import { Button, Card, PageHeader, StatePanel } from "@everyfield/ui/controls";
+import { PeopleHeader } from "./PeopleHeader.tsx";
+import { errorReference, ReportProblem } from "../../components/FrameActions.tsx";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
+import { Button, Card, StatePanel } from "@everyfield/ui/controls";
 
-export function PeopleError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export function PeopleError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
 	return (
 		<>
-			<PageHeader size="xl" title="People" />
+			<PeopleHeader />
 			<Card>
 				<StatePanel
 					tone="error"
 					title="We could not load your people"
 					headingLevel="h2"
+					meta={errorReference(error.digest)}
 					actions={
-						<Button variant="primary" onClick={reset}>
-							Try again
-						</Button>
+						<>
+							<Button icon={RefreshIcon} variant="primary" onClick={reset}>
+								Try again
+							</Button>
+							<ReportProblem />
+						</>
 					}
 				>
 					This is a loading problem, not an empty list. Your people are safe. Try again in a moment.

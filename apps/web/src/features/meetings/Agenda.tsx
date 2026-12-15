@@ -86,36 +86,24 @@ export function AgendaCard({
 					</CardActions>
 				) : null}
 			</CardHeader>
-			{printable ? (
-				<div className="mb-4 flex flex-wrap gap-2">
-					<Button asChild variant="secondary" size="sm">
-						<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
-							Print agenda
-						</a>
-					</Button>
-					<Button asChild variant="secondary" size="sm">
-						<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
-							Print sign-in sheet
-						</a>
-					</Button>
-				</div>
-			) : null}
 			<SaveNotice {...lane.noticeProps} dialogOpen={lane.editing !== null} />
 			{sections.length === 0 ? (
-				<EmptyState
-					icon={Note01Icon}
-					title="No agenda yet"
-					headingLevel="h3"
-					action={
-						canWrite ? (
-							<Button variant="secondary" size="sm" icon={Add01Icon} disabled={lane.wait !== null} onClick={edit}>
-								Add sections
-							</Button>
-						) : null
-					}
-				>
-					Plan the order and the time for each part.
-				</EmptyState>
+				<div className="rounded-card border border-line bg-surface-raised">
+					<EmptyState
+						icon={Note01Icon}
+						title="No agenda yet"
+						headingLevel="h3"
+						action={
+							canWrite ? (
+								<Button variant="secondary" size="sm" icon={Add01Icon} disabled={lane.wait !== null} onClick={edit}>
+									Add sections
+								</Button>
+							) : null
+						}
+					>
+						Plan the order and the time for each part.
+					</EmptyState>
+				</div>
 			) : (
 				<ol className="flex flex-col gap-2.5">
 					{sections.map((s, i) => {
@@ -124,7 +112,7 @@ export function AgendaCard({
 						return (
 							<li
 								key={s.id}
-								className="flex items-center gap-4 rounded-md bg-surface-raised px-4 py-3 shadow-[0_1px_2px_var(--ef-line)]"
+								className="flex items-center gap-4 rounded-card bg-surface-raised px-4 py-3 shadow-[0_1px_2px_var(--ef-line)]"
 							>
 								<span className="w-[84px] flex-none text-sm whitespace-nowrap text-text-3 tabular-nums">
 									{localChurchClock(meeting.localDate, start, meeting.zone)}
@@ -138,6 +126,20 @@ export function AgendaCard({
 					})}
 				</ol>
 			)}
+			{printable ? (
+				<div className="mt-4 flex flex-wrap gap-2">
+					<Button asChild variant="secondary" size="sm">
+						<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
+							Print agenda
+						</a>
+					</Button>
+					<Button asChild variant="secondary" size="sm">
+						<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
+							Print sign-in sheet
+						</a>
+					</Button>
+				</div>
+			) : null}
 			<NoticeInDialog {...lane.noticeProps}>
 				{lane.editing ? (
 					<AgendaForm

@@ -221,7 +221,7 @@ export function StepsEditor({
 				</div>
 			)}
 			{!readOnly && list.removed.length ? (
-				<div className="flex flex-col gap-2 rounded-md bg-surface-2 px-4 py-3">
+				<div className="flex flex-col gap-2 rounded-card bg-surface-2 px-4 py-3">
 					<p className="text-sm font-medium text-ink">Removed from your list ({list.removed.length})</p>
 					<p className="text-sm text-text-2">Church plants that already added this keep their task.</p>
 					<ul className="flex flex-col">

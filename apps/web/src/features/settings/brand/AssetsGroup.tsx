@@ -106,7 +106,7 @@ function Slot({
 	const input = useRef<HTMLInputElement>(null);
 	const busy = pick?.status === "uploading";
 	return (
-		<div data-slot-name={slot} className="flex flex-col gap-3 rounded-md border border-line p-3.5">
+		<div data-slot-name={slot} className="flex flex-col gap-3 rounded-card border border-line p-3.5">
 			<div className="flex flex-col gap-0.5">
 				<span className="font-medium text-ink">{info.label}</span>
 				<span className="text-sm text-text-3">{info.guidance}</span>
@@ -321,7 +321,7 @@ function Suggestion({
 	return (
 		<div
 			data-suggestion
-			className="flex flex-col gap-3 rounded-md border border-line bg-surface-sunken p-3.5"
+			className="flex flex-col gap-3 rounded-card border border-line bg-surface-sunken p-3.5"
 			role="region"
 			aria-label="Suggested colors"
 		>

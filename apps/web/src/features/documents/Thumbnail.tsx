@@ -22,7 +22,10 @@ export function Thumbnail({ template }: { template: Template }) {
 	const sheet = template.id === "guest-sign-in-sheet";
 	const paper = "ef-template-paper flex flex-col gap-1 bg-white px-2 py-[9px]";
 	return (
-		<span aria-hidden="true" className="relative grid h-[150px] place-items-center overflow-hidden bg-surface-2">
+		<span
+			aria-hidden="true"
+			className="relative grid h-[150px] place-items-center overflow-hidden rounded-card bg-surface-2"
+		>
 			{card ? (
 				<span
 					className={cn(paper, "absolute h-[66px] w-[104px] [transform:rotate(5deg)_translate(24px,18px)] opacity-90")}

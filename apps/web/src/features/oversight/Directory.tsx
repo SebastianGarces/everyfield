@@ -1,6 +1,7 @@
 "use client";
 
-import type { PlantDirectoryRow } from "@everyfield/contracts/oversight";
+import { counted, countWord } from "@everyfield/contracts/common";
+import type { BulkPlant } from "@everyfield/contracts/oversight";
 import { SearchInput, CardIcon, IntentLink } from "@everyfield/ui/controls";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
@@ -18,7 +19,7 @@ import {
 	visiblePlants,
 } from "./model.ts";
 
-export function Directory({ plants, caption }: { plants: readonly PlantDirectoryRow[]; caption: string }) {
+export function Directory({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
 	const [search, setSearch] = useState("");
 	const [area, setArea] = useState<string | null>(null);
 	const visible = visiblePlants(plants, search, area);
@@ -69,7 +70,7 @@ export function Directory({ plants, caption }: { plants: readonly PlantDirectory
 		</>
 	);
 }
-function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
+function PlantRow({ plant }: { plant: BulkPlant }) {
 	const place = locality(plant);
 	const region = regionText(plant);
 	const health = HEALTH[plant.health];
@@ -96,7 +97,11 @@ function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
 					<Tag>{phaseLabel(plant.phase)}</Tag>
 				</Field>
 				<Field label="Core group">
-					<span className="text-text-3">Unknown</span>
+					<span className="tabular-nums">
+						{plant.people.status === "shared"
+							? plant.people.counts.core_group
+							: { empty: "Empty", withheld: "Not shared", unavailable: "Unavailable" }[plant.people.status]}
+					</span>
 				</Field>
 				<Field label={path.label}>
 					<span className="min-w-0 wrap-anywhere" data-path={plant.path.kind}>
@@ -105,9 +110,18 @@ function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
 					</span>
 				</Field>
 				<Field label="Status">
-					<StatusBadge status={health.status} size="sm">
-						{health.label}
-					</StatusBadge>
+					<span className="flex flex-col items-start gap-1">
+						<StatusBadge status={health.status} size="sm">
+							{health.label}
+						</StatusBadge>
+						<span className="text-sm text-text-2">
+							{plant.assessment.status === "released"
+								? counted(plant.assessment.concernCount, "visible concern")
+								: plant.assessment.status === "withheld"
+									? "Findings not shared"
+									: "No findings released"}
+						</span>
+					</span>
 				</Field>
 				<Icon
 					icon={ArrowRight01Icon}
@@ -128,9 +142,13 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-export function PlantList({ plants, caption }: { plants: readonly PlantDirectoryRow[]; caption: string }) {
+export function PlantList({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
+	const shared = plants.filter((p) => p.assessment.status !== "withheld").length;
 	return (
 		<div>
+			<p className="mb-3 text-md text-text-2">
+				{shared} of {counted(plants.length, "church plant")} {countWord(shared, "shares", "share")} findings with you.
+			</p>
 			<div
 				aria-hidden="true"
 				className="grid grid-cols-[minmax(0,2.8fr)_1.4fr_1fr_1.1fr_1.1fr_auto] gap-x-4 border-b border-line pt-1 pb-3 text-sm text-text-3 max-app-lg:hidden"
@@ -139,7 +157,7 @@ export function PlantList({ plants, caption }: { plants: readonly PlantDirectory
 				<span>Phase</span>
 				<span>Core group</span>
 				<span>{plants.some((p) => p.path.kind === "milestone") ? "Launch or milestone" : "Launch"}</span>
-				<span>Status</span>
+				<span>Status and findings</span>
 
 				<span className="w-4" />
 			</div>

@@ -30,7 +30,7 @@ export function Address() {
 					) : (
 						<ol className="flex flex-col gap-3">
 							{report.restores.map((restore) => (
-								<li key={restore.at} className="flex flex-col gap-0.5 rounded-md bg-surface px-4 py-3">
+								<li key={restore.at} className="flex flex-col gap-0.5 rounded-card bg-surface px-4 py-3">
 									<p className="text-sm text-text-2">
 										<time dateTime={restore.at}>{churchTime(restore.at, zone)}</time> · Restored by{" "}
 										{restore.actorName ?? "a person with no name on record"}
