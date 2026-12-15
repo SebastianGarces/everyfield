@@ -112,10 +112,10 @@ export function AssessmentCard({
 	}
 
 	return (
-		<Card className="min-w-0">
+		<Card className="min-w-0 app-lg:min-h-[345px]">
 			<CardHeader>
 				<CardHeading>
-					<CardTitle size="sm">The 4 C&rsquo;s</CardTitle>
+					<CardTitle>The 4 C&rsquo;s</CardTitle>
 					<CardDescription className="leading-(--text-sm--line-height)">
 						{latest ? (
 							<>

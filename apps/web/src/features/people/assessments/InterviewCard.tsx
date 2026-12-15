@@ -89,6 +89,7 @@ export function InterviewCard({
 	canEdit,
 	accountId,
 	onSaved,
+	onRecord,
 	corrected,
 	onFollowUp,
 }: RecordProps<Interviews> & { onFollowUp?: (nextSteps: string) => void }) {
@@ -148,6 +149,7 @@ export function InterviewCard({
 				ok: (value) => {
 					const moved = value.person.stageChange;
 					startTransition(() => history.add(value.interview));
+					onRecord({ type: "interview", record: value.interview });
 					onSaved(value.receipt, {
 						kind: "activity",
 						action: "interview_recorded",
@@ -166,11 +168,11 @@ export function InterviewCard({
 	}
 
 	return (
-		<Card className="min-w-0">
+		<Card className="min-w-0 app-lg:min-h-[345px]">
 			<CardHeader>
 				<CardHeading>
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-						<CardTitle size="sm">Interview</CardTitle>
+						<CardTitle className="w-full max-w-[203px]">Interview</CardTitle>
 						{latest ? (
 							<StatusBadge status={RESULT_STATUS[latest.result]} size="sm">
 								{RESULT_LABEL[latest.result]}

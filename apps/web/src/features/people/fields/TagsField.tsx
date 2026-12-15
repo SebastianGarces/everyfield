@@ -26,16 +26,18 @@ export function TagsField({
 	personId,
 	personName,
 	initial,
+	setTags,
 	canEdit,
 	onSaved,
 }: {
 	personId: string;
 	personName: string;
 	initial: PersonTag[] | null;
+	setTags: React.Dispatch<React.SetStateAction<PersonTag[]>>;
 	canEdit: boolean;
 	onSaved: (receipt: Receipt) => void;
 }) {
-	const [tags, setTags] = useState<PersonTag[]>(initial ?? []);
+	const tags = initial ?? [];
 	const [shown, apply] = useOptimistic(tags, (current, change: Change) =>
 		"add" in change
 			? [...current.filter((t) => t.id !== change.add.id), change.add].sort(byName)

@@ -2,7 +2,8 @@ import { requestDatabase } from "@/server/database";
 import type { PlantSeat } from "@/server/request-context";
 import type { PeopleContext, PeopleReply, PeopleWriteContext } from "@everyfield/contracts/people";
 import type { Database } from "@everyfield/db/client";
-import { PeopleReadContext, withPeopleWrite } from "@everyfield/domain/people";
+import { listPeopleRequest } from "@everyfield/contracts/people";
+import { readDirectory, PeopleReadContext, withPeopleWrite } from "@everyfield/domain/people";
 import "server-only";
 import type { PeopleQuery } from "./model.ts";
 import { HISTORY_PAGE } from "./assessments/server.ts";
@@ -60,4 +61,11 @@ export async function loadPeople(viewer: PlantSeat, asked: PeopleQuery, pairs = 
 	return result.status === "ok"
 		? result.value
 		: { query, data: { kind: "failed" } as const, workspaceEmpty: false, review: null };
+}
+
+export async function loadInviter(viewer: PlantSeat, id: string, name: string) {
+	const request = listPeopleRequest.safeParse({ search: name });
+	if (!request.success) return null;
+	const result = await read(viewer, (tx, ctx) => readDirectory(tx, ctx, request.data));
+	return result.status === "ok" ? (result.value.details.find((row) => row.id === id)?.inviter ?? null) : null;
 }

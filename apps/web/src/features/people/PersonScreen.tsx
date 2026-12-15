@@ -2,12 +2,14 @@
 
 import {
 	ArrowTurnBackwardIcon,
+	Call02Icon,
+	Mail01Icon,
+	TaskDone01Icon,
 	Delete02Icon,
 	Edit02Icon,
 	FileEditIcon,
 	GitMergeIcon,
 	MoreHorizontalIcon,
-	UserCheck01Icon,
 	UserIcon,
 } from "@hugeicons/core-free-icons";
 import type * as people from "@everyfield/contracts/people";
@@ -33,7 +35,9 @@ import {
 	TabsPanel,
 	TextButton,
 } from "@everyfield/ui/controls";
-import { KeyValue, KeyValueList, StageChip, StatusBadge } from "@everyfield/ui/display";
+import { AvatarGroup, KeyValue, KeyValueList, StageChip, StatusBadge } from "@everyfield/ui/display";
+import { Icon } from "@everyfield/ui/foundations";
+import { Journey, PersonInsight } from "./Journey.tsx";
 import Link from "next/link";
 import { useOptimistic, useRef, useState, type ComponentProps } from "react";
 import type { z } from "zod";
@@ -82,6 +86,7 @@ export function PersonScreen({
 	person,
 	activities,
 	linked,
+	inviter,
 	accountOwned = false,
 	isYou,
 	survivor,
@@ -100,6 +105,7 @@ export function PersonScreen({
 	person: PlantPerson;
 	activities: Outcome<Activities>;
 	linked: boolean;
+	inviter: string | null;
 	accountOwned?: boolean;
 	isYou: boolean;
 	survivor: { id: string; name: string } | null;
@@ -138,6 +144,11 @@ export function PersonScreen({
 		corrected: [] as CorrectedRecord[],
 	});
 	const { fields, records, duplicates, generation, household, corrected } = parts;
+	const updateRecord = (next: CorrectedRecord) =>
+		setParts((old) => ({
+			...old,
+			corrected: [...old.corrected.filter((c) => c.record.id !== next.record.id), next],
+		}));
 	const commitmentFact = canWrite && !records;
 	const setHousehold = (next: HouseholdResult | null) => setParts((old) => ({ ...old, household: next }));
 	const changed = (receipt: Receipt) => saved(receipt, { kind: "activity", action: "updated" });
@@ -193,166 +204,202 @@ export function PersonScreen({
 
 	return (
 		<>
-			<Breadcrumb items={[{ label: "People", href: "/people" }, { label: p.displayName }]} className="mb-2.5" />
-			<header className="mb-[26px] flex items-center justify-between gap-6 max-app-md:flex-col max-app-md:items-start max-app-md:gap-4">
-				<div className="max-w-full min-w-0 flex-1">
-					<div className="flex items-center gap-6 max-app-sm:gap-4">
-						<PersonPhoto
-							key={generation}
-							store={store}
-							person={p}
-							initial={fields?.photo ?? { status: "absent" }}
-							canEdit={canWrite && live}
-							enabled={photosEnabled}
-							onSaved={changed}
-							onConflict={reload}
-						/>
-						<div className="min-w-0">
-							<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-								<h1 className="min-w-0 text-display-sm leading-[1.05] tracking-[-0.02em] text-ink text-balance wrap-anywhere max-app-sm:text-title-lg">
-									{p.displayName}
-								</h1>
-								<StageChip stage={STAGE_KEY[p.stage]} className="h-[30px] text-[13px] leading-(--text-xs--line-height)">
-									{STAGE_LABEL[p.stage]}
-								</StageChip>
-							</div>
-							<p className="mt-2 flex flex-wrap items-center gap-2 text-[15px] text-text-2">
-								<span className="min-w-0 wrap-anywhere">
-									{householdName ? `${householdName} · ` : null}
-									Added <When at={p.createdAt} />
-									{p.source !== "other" ? ` · met through ${SOURCE_LABEL[p.source].toLowerCase()}` : null}
-								</span>
-								{isYou ? (
-									<StatusBadge status="measured" size="sm">
-										This is you
-									</StatusBadge>
-								) : linked ? (
-									<StatusBadge status="measured" size="sm">
-										Has an Everyfield account
-									</StatusBadge>
-								) : null}
-							</p>
-						</div>
-					</div>
-				</div>
-				<div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">
-					{canWrite && live ? (
-						<>
-							<Button
-								variant="primary"
-								icon={UserCheck01Icon}
-								disabled={busy}
-								onClick={() => {
-									prefetchWarnings(p.id);
-									setOpen("stage");
-								}}
-							>
-								Change stage
-							</Button>
-							<Menu>
-								<MenuTrigger asChild>
-									<IconButton icon={MoreHorizontalIcon} label="More actions" variant="soft" disabled={busy} />
-								</MenuTrigger>
-								<MenuContent align="end">
-									<MenuItem icon={Edit02Icon} onSelect={() => setOpen("profile")}>
-										Edit profile
-									</MenuItem>
-									<MenuItem
-										icon={FileEditIcon}
-										onSelect={() => {
-											recordsRead.prefetch(p.id);
-											setOpen("correct");
-										}}
-										{...recordsIntent(p.id)}
-									>
-										Edit a record
-									</MenuItem>
-									{p.birthDate ? null : (
-										<MenuItem icon={UserIcon} onSelect={() => setOpen("classify")}>
-											{p.adultClassification === "unknown" ? "Record adult or child" : "Correct adult or child"}
-										</MenuItem>
-									)}
-									<MenuSeparator />
-									<MenuItem
-										icon={Delete02Icon}
-										danger
-										onSelect={() => {
-											prefetchWarnings(p.id);
-											setOpen("retire");
-										}}
-									>
-										Retire person
-									</MenuItem>
-								</MenuContent>
-							</Menu>
-						</>
+			<Tabs defaultValue="profile">
+				<div className="mb-2.5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+					<Breadcrumb items={[{ label: "People", href: "/people" }, { label: p.displayName }]} />
+					{canWrite ? (
+						<TabsList aria-label="Person" className="pt-0">
+							<Tab className="pb-0 text-sm leading-[1.45]" value="profile">
+								Profile
+							</Tab>
+							<Tab className="pb-0 text-sm leading-[1.45]" value="communication">
+								Communication
+							</Tab>
+						</TabsList>
 					) : null}
 				</div>
-			</header>
-
-			{stale ? (
-				<div className="mb-5">
-					<Problem>
-						The Unmerge was saved, but this page did not read the moved records again.{" "}
-						<TextButton onClick={() => location.reload()}>Reload the page</TextButton> to see where they are now.
-					</Problem>
-				</div>
-			) : null}
-			{followedMerge && live ? (
-				<Card variant="callout" tone="blue" className="mb-5">
-					<CalloutLabel tone="blue" icon={GitMergeIcon}>
-						Opened from a merged person
-					</CalloutLabel>
-					<CalloutText className="leading-(--text-sm--line-height)">
-						The link you followed was for a person who was merged into {p.displayName}. Their history is in this
-						Activity.
-					</CalloutText>
-				</Card>
-			) : null}
-			{lifecycle.state === "retired" ? (
-				<Card className="mb-5">
-					<StatePanel
-						title={`${p.displayName} is retired`}
-						headingLevel="h2"
-						icon={ArrowTurnBackwardIcon}
-						actions={
-							canWrite ? (
-								<Button variant="primary" disabled={busy} onClick={() => setOpen("restore")}>
-									Restore person
+				<header className="mb-[26px] flex items-center justify-between gap-6 max-app-md:flex-col max-app-md:items-start max-app-md:gap-4">
+					<div className="max-w-full min-w-0 flex-1">
+						<div className="flex items-center gap-6 max-app-sm:gap-4">
+							<PersonPhoto
+								key={generation}
+								store={store}
+								person={p}
+								initial={fields?.photo ?? { status: "absent" }}
+								canEdit={canWrite && live}
+								enabled={photosEnabled}
+								onSaved={changed}
+								onConflict={reload}
+							/>
+							<div className="min-w-0">
+								<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+									<h1 className="min-w-0 text-display-sm leading-[1.05] tracking-[-0.02em] text-ink text-balance wrap-anywhere max-app-sm:text-title-lg">
+										{p.displayName}
+									</h1>
+									<StageChip
+										stage={STAGE_KEY[p.stage]}
+										className="h-[30px] text-[13px] leading-(--text-xs--line-height)"
+									>
+										{STAGE_LABEL[p.stage]}
+									</StageChip>
+								</div>
+								<p className="mt-2 flex flex-wrap items-center gap-2 text-[15px] text-text-2">
+									<span className="min-w-0 wrap-anywhere">
+										{householdName ? `${householdName} · ` : null}
+										{fields?.tags?.length ? fields.tags.map((t) => t.name).join(", ") + " · " : null}
+										{inviter && !p.email && !p.phone ? "Invited by " + inviter + " · " : null}Added{" "}
+										<When at={p.createdAt} />
+										{p.source !== "other" ? ` · met through ${SOURCE_LABEL[p.source].toLowerCase()}` : null}
+									</span>
+									{isYou ? (
+										<StatusBadge status="measured" size="sm">
+											This is you
+										</StatusBadge>
+									) : linked ? (
+										<StatusBadge status="measured" size="sm">
+											Has an Everyfield account
+										</StatusBadge>
+									) : null}
+								</p>
+							</div>
+						</div>
+					</div>
+					<div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5 max-app-sm:gap-2">
+						{p.email ? (
+							<Button asChild variant="outline" className="size-11 px-0">
+								<a aria-label="Email" href={`mailto:${p.email}`}>
+									<Icon icon={Mail01Icon} size={18} />
+								</a>
+							</Button>
+						) : null}
+						{p.phone ? (
+							<Button asChild variant="outline" className="size-11 px-0">
+								<a aria-label="Phone" href={`tel:${p.phone}`}>
+									<Icon icon={Call02Icon} size={18} />
+								</a>
+							</Button>
+						) : null}
+						{canWrite && live && followUps ? (
+							<Button
+								className="max-app-sm:px-2"
+								icon={TaskDone01Icon}
+								disabled={busy}
+								onClick={() => setOpen({ followUp: "" })}
+							>
+								Follow-up
+							</Button>
+						) : null}
+						{canWrite && live ? (
+							<>
+								<Button
+									variant="primary"
+									className="max-app-sm:px-2"
+									disabled={busy}
+									onClick={() => {
+										prefetchWarnings(p.id);
+										setOpen("stage");
+									}}
+								>
+									Change stage
 								</Button>
-							) : null
-						}
-					>
-						Retired <When at={lifecycle.retiredAt} />. They are out of active lists and pickers. Their history stays
-						here.
-					</StatePanel>
-				</Card>
-			) : lifecycle.state === "merged" ? (
-				<Card className="mb-5">
-					<StatePanel title={`${p.displayName} was merged`} headingLevel="h2" icon={ArrowTurnBackwardIcon}>
-						Merged <When at={lifecycle.retiredAt} /> into{" "}
-						{survivor ? (
-							<Link href={`/people/${survivor.id}`} className="font-medium text-ink underline">
-								{survivor.name}
-							</Link>
-						) : (
-							"another person"
-						)}
-						. A merge is undone only with a reviewed Unmerge, so this record cannot be restored here.
-					</StatePanel>
-				</Card>
-			) : null}
+								<Menu>
+									<MenuTrigger asChild>
+										<IconButton icon={MoreHorizontalIcon} label="More actions" variant="soft" disabled={busy} />
+									</MenuTrigger>
+									<MenuContent align="end">
+										<MenuItem icon={Edit02Icon} onSelect={() => setOpen("profile")}>
+											Edit profile
+										</MenuItem>
+										<MenuItem
+											icon={FileEditIcon}
+											onSelect={() => {
+												recordsRead.prefetch(p.id);
+												setOpen("correct");
+											}}
+											{...recordsIntent(p.id)}
+										>
+											Edit a record
+										</MenuItem>
+										{p.birthDate ? null : (
+											<MenuItem icon={UserIcon} onSelect={() => setOpen("classify")}>
+												{p.adultClassification === "unknown" ? "Record adult or child" : "Correct adult or child"}
+											</MenuItem>
+										)}
+										<MenuSeparator />
+										<MenuItem
+											icon={Delete02Icon}
+											danger
+											onSelect={() => {
+												prefetchWarnings(p.id);
+												setOpen("retire");
+											}}
+										>
+											Retire person
+										</MenuItem>
+									</MenuContent>
+								</Menu>
+							</>
+						) : null}
+					</div>
+				</header>
 
-			<Tabs defaultValue="profile">
-				{canWrite ? (
-					<TabsList aria-label="Person">
-						<Tab value="profile">Profile</Tab>
-						<Tab value="communication">Communication</Tab>
-					</TabsList>
+				{stale ? (
+					<div className="mb-5">
+						<Problem>
+							The Unmerge was saved, but this page did not read the moved records again.{" "}
+							<TextButton onClick={() => location.reload()}>Reload the page</TextButton> to see where they are now.
+						</Problem>
+					</div>
 				) : null}
-				<TabsPanel value="profile">
+				{followedMerge && live ? (
+					<Card variant="callout" tone="blue" className="mb-5">
+						<CalloutLabel tone="blue" icon={GitMergeIcon}>
+							Opened from a merged person
+						</CalloutLabel>
+						<CalloutText className="leading-(--text-sm--line-height)">
+							The link you followed was for a person who was merged into {p.displayName}. Their history is in this
+							Activity.
+						</CalloutText>
+					</Card>
+				) : null}
+				{lifecycle.state === "retired" ? (
+					<Card className="mb-5">
+						<StatePanel
+							title={`${p.displayName} is retired`}
+							headingLevel="h2"
+							icon={ArrowTurnBackwardIcon}
+							actions={
+								canWrite ? (
+									<Button variant="primary" disabled={busy} onClick={() => setOpen("restore")}>
+										Restore person
+									</Button>
+								) : null
+							}
+						>
+							Retired <When at={lifecycle.retiredAt} />. They are out of active lists and pickers. Their history stays
+							here.
+						</StatePanel>
+					</Card>
+				) : lifecycle.state === "merged" ? (
+					<Card className="mb-5">
+						<StatePanel title={`${p.displayName} was merged`} headingLevel="h2" icon={ArrowTurnBackwardIcon}>
+							Merged <When at={lifecycle.retiredAt} /> into{" "}
+							{survivor ? (
+								<Link href={`/people/${survivor.id}`} className="font-medium text-ink underline">
+									{survivor.name}
+								</Link>
+							) : (
+								"another person"
+							)}
+							. A merge is undone only with a reviewed Unmerge, so this record cannot be restored here.
+						</StatePanel>
+					</Card>
+				) : null}
+
+				<TabsPanel value="profile" className="pt-0 data-[state=inactive]:hidden" forceMount>
 					<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 wrap-anywhere max-app-lg:grid-cols-1">
 						<div className="flex min-w-0 flex-col gap-5">
+							<Journey history={history} records={records} corrected={corrected} />
 							{records ? (
 								<RecordsSection
 									key={generation}
@@ -368,6 +415,7 @@ export function PersonScreen({
 									onSaved={saved}
 									onConflict={reload}
 									corrected={corrected}
+									onRecord={updateRecord}
 									onFollowUp={followUps ? (nextSteps) => setOpen({ followUp: nextSteps }) : undefined}
 								/>
 							) : null}
@@ -400,7 +448,8 @@ export function PersonScreen({
 								}
 							/>
 						</div>
-						<div className="flex min-w-0 flex-col gap-5 max-app-lg:order-first">
+						<div className="flex min-w-0 flex-col gap-5">
+							<PersonInsight history={history} person={p} />
 							<Card>
 								<CardHeader>
 									<CardHeading>
@@ -416,7 +465,7 @@ export function PersonScreen({
 										/>
 									) : null}
 								</CardHeader>
-								<KeyValueList>
+								<KeyValueList className="[&>div]:py-3.5 [&>div]:text-[14px]">
 									<KeyValue
 										size="sm"
 										k="Email"
@@ -442,6 +491,13 @@ export function PersonScreen({
 											) : null
 										}
 									/>
+									{household?.status === "available" ? (
+										<KeyValue
+											size="sm"
+											k="Household"
+											value={<AvatarGroup size="xs" people={household.members.map((m) => ({ name: m.displayName }))} />}
+										/>
+									) : null}
 									<KeyValue size="sm" k="Address" value={address(p)} />
 									<KeyValue size="sm" k="Source" value={SOURCE_LABEL[p.source]} />
 									{p.sourceDetails ? <KeyValue size="sm" k="Source details" value={p.sourceDetails} /> : null}
@@ -453,14 +509,44 @@ export function PersonScreen({
 									</p>
 								) : null}
 								{fields ? (
-									<TagsField
-										key={generation}
-										personId={p.id}
-										personName={p.displayName}
-										initial={fields.tags}
-										canEdit={canWrite && live}
-										onSaved={changed}
-									/>
+									<>
+										<HouseholdCard
+											store={store}
+											onExpectPerson={expectPerson}
+											person={p}
+											household={household}
+											onHousehold={setHousehold}
+											canEdit={canWrite && live}
+											onMembership={(receipt, change) =>
+												saved(receipt, { kind: "activity", action: "updated", household: change })
+											}
+											onGuardian={(receipt, guardian) =>
+												saved(receipt, { kind: "activity", action: "updated", guardian })
+											}
+											onConflict={reload}
+										/>
+										<TagsField
+											key={generation}
+											personId={p.id}
+											personName={p.displayName}
+											initial={fields.tags}
+											setTags={(update) =>
+												setParts((old) =>
+													old.fields
+														? {
+																...old,
+																fields: {
+																	...old.fields,
+																	tags: typeof update === "function" ? update(old.fields.tags ?? []) : update,
+																},
+															}
+														: old,
+												)
+											}
+											canEdit={canWrite && live}
+											onSaved={changed}
+										/>
+									</>
 								) : null}
 							</Card>
 							{duplicates && live ? (
@@ -468,21 +554,6 @@ export function PersonScreen({
 							) : null}
 							{fields ? (
 								<>
-									<HouseholdCard
-										store={store}
-										onExpectPerson={expectPerson}
-										person={p}
-										household={household}
-										onHousehold={setHousehold}
-										canEdit={canWrite && live}
-										onMembership={(receipt, change) =>
-											saved(receipt, { kind: "activity", action: "updated", household: change })
-										}
-										onGuardian={(receipt, guardian) =>
-											saved(receipt, { kind: "activity", action: "updated", guardian })
-										}
-										onConflict={reload}
-									/>
 									<SkillsCard
 										key={generation}
 										personId={p.id}
@@ -563,7 +634,7 @@ export function PersonScreen({
 					</div>
 				</TabsPanel>
 				{canWrite ? (
-					<TabsPanel value="communication">
+					<TabsPanel value="communication" className="pt-0">
 						<PersonCommunication personId={p.id} />
 					</TabsPanel>
 				) : null}
@@ -619,10 +690,7 @@ export function PersonScreen({
 							accountId={accountId}
 							onClose={close}
 							onEdited={(receipt, next) => {
-								setParts((old) => ({
-									...old,
-									corrected: [...old.corrected.filter((c) => c.record.id !== next.record.id), next],
-								}));
+								updateRecord(next);
 								if (receipt)
 									saved(receipt, {
 										kind: "activity",
