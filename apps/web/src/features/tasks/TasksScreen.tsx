@@ -90,6 +90,7 @@ import {
 	CATEGORY_LABEL,
 	clearFilters,
 	countsAfter,
+	assignedTo,
 	queueAfter,
 	DUE_KIND_LABEL,
 	DUE_KINDS,
@@ -278,7 +279,7 @@ export function TasksScreen({
 	const [pending, setPending] = useOptimistic(NO_PENDING, withChange);
 	const shown = shownRows(items, pending);
 	const query = loaded.query;
-	const isMine = (t: TaskItem) => t.assignees.some((a) => a.accountId === viewer.accountId);
+	const isMine = (task: Pick<TaskItem, "assignees">) => assignedTo(task, viewer.accountId);
 	const updateQueue = (before: TaskItem | null, task: TaskItem) =>
 		changePage((p) => ({ queue: queueAfter(p.queue, before, task, admin, viewer.accountId) }));
 	const pendingQueue = items.reduce((q, row) => {
@@ -801,8 +802,7 @@ export function TasksScreen({
 		});
 	};
 	const toggle = (task: TaskItem) => act(task, isSettled(task.status) ? { kind: "reopen" } : { kind: "complete" });
-	const canAct = (task: Pick<TaskItem, "assignees">) =>
-		admin || task.assignees.some((a) => a.accountId === viewer.accountId);
+	const canAct = (task: Pick<TaskItem, "assignees">) => admin || isMine(task);
 
 	const remove = (task: TaskItem) => {
 		if (openId === task.id) close();
@@ -1006,7 +1006,7 @@ export function TasksScreen({
 				onDelete={() => openTask && setDeleting(openTask)}
 				onRetry={() => openId && warm(openId)}
 				pending={pending}
-				canActStep={(step) => canAct(step)}
+				canActStep={canAct}
 				stepWait={(id) => seen.of(id).wait}
 				onStep={(step, complete) => openId && tickStep(openId, step, complete)}
 				onAddStep={(title, who) => openTask && addStepTo(openTask, title, who)}

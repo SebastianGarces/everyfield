@@ -555,6 +555,9 @@ export function shownRows(items: readonly TaskItem[], p: Pending): TaskItem[] {
 	});
 }
 
+export const assignedTo = (task: Pick<TaskItem, "assignees">, accountId: string) =>
+	task.assignees.some((a) => a.accountId === accountId);
+
 export type FollowUpQueue = { total: number; membership: ReadonlyMap<string, boolean> };
 
 export function queueAfter(
@@ -570,7 +573,7 @@ export function queueAfter(
 		row.category === "follow_up" &&
 		row.relation?.kind === "person" &&
 		!isSettled(row.status) &&
-		(admin || row.assignees.some((a) => a.accountId === you));
+		(admin || assignedTo(row, you));
 	const was = queue.membership.get(task.id) ?? (before !== null && belongs(before));
 	const now = belongs(task);
 	if (was === now) return queue;
@@ -579,7 +582,7 @@ export function queueAfter(
 
 export function matches(q: TaskQuery, t: TaskItem, you: string): boolean {
 	if (t.deleted || t.parentId) return false;
-	if (q.view === "my" && !t.assignees.some((a) => a.accountId === you)) return false;
+	if (q.view === "my" && !assignedTo(t, you)) return false;
 	if (q.search && !t.title.toLowerCase().includes(q.search.toLowerCase())) return false;
 	if (q.statuses.length && !q.statuses.includes(t.status)) return false;
 	if (q.priorities.length && !q.priorities.includes(t.priority)) return false;

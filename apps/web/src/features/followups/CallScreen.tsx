@@ -191,7 +191,7 @@ export function CallScreen({ initial, accountId, admin }: { initial: CallData; a
 				<div className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-2">
 					<LastContact at={call.recent?.lastConfirmedContactAt ?? null} />
 					{person.email ? (
-						<a href={`mailto:${person.email}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+						<a href={`mailto:${person.email}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
 							<Icon icon={Mail01Icon} size={18} />
 							Email
 						</a>
