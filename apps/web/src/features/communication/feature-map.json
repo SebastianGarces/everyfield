@@ -912,7 +912,7 @@
 				{
 					"id": "received",
 					"reach": {
-						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail0 > /tmp/mail0.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Accept invitation and HARVEST."
+						"manual": "From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail0 > /tmp/mail0.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Accept invitation and HARVEST"
 					},
 					"expect": [
 						{
@@ -940,7 +940,7 @@
 				{
 					"id": "received",
 					"reach": {
-						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail1 > /tmp/mail1.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Tell us if you can come."
+						"manual": "From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail1 > /tmp/mail1.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Tell us if you can come"
 					},
 					"expect": [
 						{
@@ -968,7 +968,7 @@
 				{
 					"id": "received",
 					"reach": {
-						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail2 > /tmp/mail2.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Hi Maria and See how you can help."
+						"manual": "From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail2 > /tmp/mail2.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Hi Maria and See how you can help"
 					},
 					"expect": [
 						{
@@ -996,7 +996,7 @@
 				{
 					"id": "received",
 					"reach": {
-						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail3 > /tmp/mail3.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for ML and Follow up with Maria Lopez."
+						"manual": "From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail3 > /tmp/mail3.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for ML and Follow up with Maria Lopez"
 					},
 					"expect": [
 						{
@@ -1024,7 +1024,7 @@
 				{
 					"id": "received",
 					"reach": {
-						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail4 > /tmp/mail4.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Vision meeting and 18:30."
+						"manual": "From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail4 > /tmp/mail4.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Vision meeting and 18:30"
 					},
 					"expect": [
 						{

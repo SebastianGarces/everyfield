@@ -460,7 +460,7 @@ Reach:
 
 States:
 
-- **received**: text containing "invitation". Not scripted: From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail0 > /tmp/mail0.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Accept invitation and HARVEST..
+- **received**: text containing "invitation". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail0 > /tmp/mail0.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Accept invitation and HARVEST.
 
 ### communication.mail1
 
@@ -475,7 +475,7 @@ Reach:
 
 States:
 
-- **received**: text containing "Tell us if you can come". Not scripted: From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail1 > /tmp/mail1.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Tell us if you can come..
+- **received**: text containing "Tell us if you can come". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail1 > /tmp/mail1.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Tell us if you can come.
 
 ### communication.mail2
 
@@ -490,7 +490,7 @@ Reach:
 
 States:
 
-- **received**: text containing "Unsubscribe". Not scripted: From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail2 > /tmp/mail2.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Hi Maria and See how you can help..
+- **received**: text containing "Unsubscribe". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail2 > /tmp/mail2.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Hi Maria and See how you can help.
 
 ### communication.mail3
 
@@ -505,7 +505,7 @@ Reach:
 
 States:
 
-- **received**: text containing "Overdue". Not scripted: From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail3 > /tmp/mail3.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for ML and Follow up with Maria Lopez..
+- **received**: text containing "Overdue". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail3 > /tmp/mail3.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for ML and Follow up with Maria Lopez.
 
 ### communication.mail4
 
@@ -520,4 +520,4 @@ Reach:
 
 States:
 
-- **received**: text containing "18:30". Not scripted: From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail4 > /tmp/mail4.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Vision meeting and 18:30..
+- **received**: text containing "18:30". Not scripted: From the repository root run `node --conditions=react-server tools/design-fidelity/mail.mjs mail4 > /tmp/mail4.html` and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Vision meeting and 18:30.
