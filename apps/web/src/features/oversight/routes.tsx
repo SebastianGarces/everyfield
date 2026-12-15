@@ -70,7 +70,11 @@ function shown<T>(loaded: Loaded<T>, screen: (value: T) => ReactNode) {
 export async function NetworkPage() {
 	return organizationOnly("/network", async (viewer) =>
 		shown(await loadDirectory(viewer), (directory) => (
-			<DirectoryScreen directory={directory} kind={viewer.organization.organizationKind} />
+			<DirectoryScreen
+				today={new Date().toISOString().slice(0, 10)}
+				directory={directory}
+				kind={viewer.organization.organizationKind}
+			/>
 		)),
 	);
 }
