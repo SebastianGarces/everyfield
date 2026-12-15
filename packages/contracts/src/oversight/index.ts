@@ -43,12 +43,6 @@ export const plantDirectoryRow = z.strictObject({
 	health,
 });
 export type PlantDirectoryRow = z.infer<typeof plantDirectoryRow>;
-export const plantDirectory = z.strictObject({
-	organizationName: z.string().min(1),
-	plants: z.array(plantDirectoryRow),
-});
-export type PlantDirectory = z.infer<typeof plantDirectory>;
-
 const section = <T extends z.ZodType>(counts: T) =>
 	z.discriminatedUnion("status", [
 		z.strictObject({ status: z.literal("withheld") }),
@@ -58,6 +52,21 @@ const section = <T extends z.ZodType>(counts: T) =>
 	]);
 
 const count = z.int().min(0);
+export const bulkPlant = plantDirectoryRow.extend({
+	people: section(z.strictObject({ core_group: count })),
+	assessment: z.discriminatedUnion("status", [
+		z.strictObject({ status: z.literal("withheld") }),
+		z.strictObject({ status: z.literal("not_assessed") }),
+		z.strictObject({ status: z.literal("released"), concernCount: count }),
+	]),
+});
+export type BulkPlant = z.infer<typeof bulkPlant>;
+export const plantDirectory = z.strictObject({
+	organizationName: z.string().min(1),
+	plants: z.array(bulkPlant),
+});
+export type PlantDirectory = z.infer<typeof plantDirectory>;
+
 export const PERSON_STAGES = [
 	"prospect",
 	"attendee",
@@ -145,6 +154,6 @@ export type SendingChurchRoster = z.infer<typeof sendingChurchRoster>;
 export const sendingChurchView = z.strictObject({
 	organizationId: tenantId,
 	name: z.string().min(1),
-	plants: z.array(plantDirectoryRow),
+	plants: z.array(bulkPlant),
 });
 export type SendingChurchView = z.infer<typeof sendingChurchView>;
