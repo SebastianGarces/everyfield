@@ -3,11 +3,10 @@ import * as c from "@everyfield/contracts/tasks";
 import { sql, type SQL, type SqlLiteral } from "@everyfield/db/query";
 import "server-only";
 import { z } from "zod";
-import { followUpTask, KEPT_PERSON, OPEN } from "../followups/core.ts";
 import { liveRead, type RequestActor } from "../access/session.ts";
 import { originJson, originOf } from "./origin.ts";
 import { assigneeList, assigneesOf, assignedTo, sortPeople, waitingInvitee } from "./assignees.ts";
-import { ownerView, eligibleOwner } from "./owner.ts";
+import { ownerView, eligibleOwner, followUpTask, KEPT_PERSON, OPEN } from "./owner.ts";
 import { administers, deny, parse, readReply, readerOf, type Reader, type Tx, type Viewer } from "./core.ts";
 
 export const storedKind = z
@@ -416,14 +415,18 @@ export const taskReader = {
 				viewer,
 				v,
 				sql`,
- (SELECT count(*)::int FROM scope t WHERE ${assigned}) AS mine,
- (SELECT count(*)::int FROM task t JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state IN ${KEPT_PERSON}
- WHERE t.plant_id=${viewer.plantId}::uuid AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN} AND ${administers(viewer) ? sql`true` : assigned}) AS queue,
- (SELECT coalesce(jsonb_agg(w ORDER BY w.category),'[]') FROM
- (SELECT t.category,count(*)::int AS total,count(*) FILTER (WHERE t.status='complete')::int AS done
- FROM task t JOIN plant pl ON pl.id=t.plant_id WHERE ${scope(viewer, { ...v, statuses: [] })}
- AND t.status <> 'no_longer_needed' AND t.due_date >= date_trunc('week',now() AT TIME ZONE pl.timezone)::date
- AND t.due_date < date_trunc('week',now() AT TIME ZONE pl.timezone)::date + 7 GROUP BY t.category) w) AS progress`,
+					(SELECT count(*)::int FROM scope t WHERE ${assigned}) AS mine,
+					(SELECT count(*)::int FROM task t
+						JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state IN ${KEPT_PERSON}
+						WHERE t.plant_id=${viewer.plantId}::uuid AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN}
+						AND ${administers(viewer) ? sql`true` : assigned}) AS queue,
+					(SELECT coalesce(jsonb_agg(w ORDER BY w.category),'[]') FROM (
+						SELECT t.category, count(*)::int AS total, count(*) FILTER (WHERE t.status='complete')::int AS done
+						FROM task t JOIN plant pl ON pl.id=t.plant_id WHERE ${scope(viewer, { ...v, statuses: [] })}
+							AND t.status <> 'no_longer_needed'
+							AND t.due_date >= date_trunc('week',now() AT TIME ZONE pl.timezone)::date
+							AND t.due_date < date_trunc('week',now() AT TIME ZONE pl.timezone)::date + 7
+						GROUP BY t.category) w) AS progress`,
 			);
 			return {
 				counts,
