@@ -87,6 +87,7 @@ export function CommitmentCard({
 	onSaved,
 	onConflict,
 	documentsEnabled,
+	onRecord,
 	corrected,
 }: RecordProps<Commitments> & { documentsEnabled: boolean }) {
 	const history = useHistory(
@@ -186,6 +187,7 @@ export function CommitmentCard({
 				const { commitment, current: now, person } = value;
 				startTransition(() => {
 					history.add(commitment);
+					onRecord({ type: "commitment", record: commitment });
 					setLatest(now);
 					setFirstOn((f) => withCard(f, commitment));
 					if (draft.witness.kind === "person") {
@@ -275,6 +277,8 @@ export function CommitmentCard({
 				refused,
 				ok: (value) => {
 					const page = value.commitments;
+					const updated = page.items.find((item) => item.id === card.id);
+					if (updated) onRecord({ type: "commitment", record: updated });
 					startTransition(() => {
 						history.setPage({ items: page.items, next: page.next, total: page.total });
 						setLatest(page.current);

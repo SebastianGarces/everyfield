@@ -113,7 +113,7 @@ test("after the date is corrected the normal countdown shows on both pages", () 
 	});
 	assert.match(overviewCard(plan("2027-01-10")), /36 days Until Sun, Jan 10, 2027/);
 	const page = launchPage(plan("2027-01-10"));
-	assert.match(page, /36 days to go Before the launch window/);
+	assert.match(page, /36 days to go, 5 Sundays Before the launch window/);
 	assert.doesNotMatch(page, /looks wrong/);
 });
 
@@ -122,4 +122,11 @@ test("day math on a year below 100 counts that year instead of throwing", () => 
 	assert.equal(addDays("0027-12-09", -28), "0027-11-11");
 	assert.equal(dayText("0027-12-09", { year: "never" }), "Dec 9");
 	assert.throws(() => daysBetween("2026-12-05", "0027-02-29"), RangeError);
+});
+
+test("only preparation Sundays strictly between church today and launch count", () => {
+	assert.match(launchPage(plan("2026-12-06")), /1 day to go, 0 Sundays/);
+	assert.match(launchPage(plan("2026-12-07")), /2 days to go, 1 Sunday Inside/);
+	assert.match(launchPage({ ...plan("2026-12-13"), today: day("2026-12-06") }), /7 days to go, 0 Sundays/);
+	assert.doesNotMatch(launchPage({ ...plan("2026-12-13"), launch: null }), /days? to go|\d Sundays?/);
 });

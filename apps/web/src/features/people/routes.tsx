@@ -78,6 +78,7 @@ export async function PersonPage({
 
 	return (
 		<PersonScreen
+			inviter={loaded.value.inviter}
 			key={person.id}
 			person={person}
 			activities={
