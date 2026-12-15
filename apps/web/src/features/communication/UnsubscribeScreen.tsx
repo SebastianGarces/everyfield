@@ -87,7 +87,7 @@ function Choice({
 	if (preferences && !done)
 		return (
 			<main className="flex min-h-dvh justify-center bg-frame">
-				<div className="w-full max-w-[306px] bg-frame px-[18px] pt-[58px] pb-[18px] wrap-anywhere">
+				<div className="w-full max-w-[306px] px-[18px] pt-[58px] pb-[18px] wrap-anywhere">
 					<header className="flex items-center gap-2.5">
 						<span
 							aria-hidden="true"

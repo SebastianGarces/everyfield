@@ -99,7 +99,7 @@ function Invitation({ token, view }: { token: string; view: Open }) {
 								A link works for 7 days after it is sent, or until the meeting starts if that is later. Ask the person
 								who invited you for a new one.
 							</Notice>
-						) : shown.state === "answered" && shown.rsvp === "pending" ? (
+						) : shown.state === "answered" ? (
 							<Notice icon={Alert02Icon} title="This link is closed">
 								Your invitation changed after this link was sent. Ask the person who invited you for a new one.
 							</Notice>
@@ -202,7 +202,7 @@ function Receipt({
 }) {
 	const confirmed = answer === "confirmed";
 	return (
-		<section className="bg-frame px-[18px] pt-[58px] pb-[18px]" aria-live="polite">
+		<section className="px-[18px] pt-[58px] pb-[18px]" aria-live="polite">
 			<LogoMark className="size-[30px] text-green-600" />
 			<div className="mt-[22px] mb-1.5 text-center">
 				<span className="mx-auto grid size-[52px] place-items-center rounded-full bg-green-500 text-ink-fixed">
@@ -228,7 +228,7 @@ function Receipt({
 }
 
 function Details({ meeting, hideTime = false }: { meeting?: Open["meeting"]; hideTime?: boolean }) {
-	const [date, time] = meeting ? meetingWhenText(meeting).split(" · ") : ["The meeting's date and time"];
+	const [date, time] = meeting && !hideTime ? meetingWhenText(meeting).split(" · ") : ["The meeting's date and time"];
 	const venue = meeting?.venue;
 	return (
 		<dl>
