@@ -208,8 +208,11 @@ async function approve(who: EvryActor, proposal: Proposal, mail: MailPort | null
 const change = (proposal: Proposal, field: string) => proposal.review.changes.find((c) => c.field === field);
 const rows = async <Row extends Record<string, unknown>>(query: ReturnType<typeof sql>) =>
 	(await admin.execute<Row>(query)).rows;
+
+// Messages share one plant, so keep day offsets distinct even if the suite crosses midnight UTC.
+const fixtureEpoch = Date.now();
 function localAt(days: number, hhmm = "09:00") {
-	const d = new Date(Date.now() + days * 86_400_000);
+	const d = new Date(fixtureEpoch + days * 86_400_000);
 	return `${d.toISOString().slice(0, 10)}T${hhmm}`;
 }
 const audience = (extra: string[] = []) => ({
