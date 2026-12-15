@@ -1,3 +1,4 @@
+export { readTeamDirectory } from "./directory.ts";
 export { withParents } from "./chart.ts";
 export { teamsWriter } from "./commands.ts";
 export { withTeamsWrite } from "./core.ts";

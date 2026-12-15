@@ -78,14 +78,8 @@ const participants = sql`coalesce((SELECT json_agg(json_build_object('personId',
 const ownOrChurchWide = (teamId: string | undefined) =>
 	teamId === undefined ? sql`true` : sql`(g.team_id = ${teamId}::uuid OR g.team_id IS NULL)`;
 
-export const trainingReader = {
-	async listTraining(db: Reader, authority: RequestActor, raw: unknown) {
-		return read(authority, async (viewer) => {
-			const input = parse(c.listTrainingRequest, raw);
-			const found = await row(
-				db,
-				viewer,
-				sql`SELECT coalesce((SELECT json_agg(json_build_object(
+export function trainingListSql(plantId: string, teamId?: string) {
+	return sql`SELECT coalesce((SELECT json_agg(json_build_object(
 						'id', g.id, 'teamId', g.team_id, 'name', g.name, 'required', g.required, 'version', g.version,
 						'revision', g.revision::text, 'archived', (g.archived_at IS NOT NULL),
 						'requiredPeople', (SELECT count(*)::int FROM training_assignment a
@@ -95,10 +89,22 @@ export const trainingReader = {
 							JOIN person p ON p.id = a.person_id AND p.tenant_id = a.plant_id AND p.state = 'live'
 							WHERE a.program_id = g.id AND a.state = 'active' AND ${compatible}))
 						ORDER BY g.name, g.id)
-					FROM (SELECT * FROM training_program g WHERE g.plant_id = ${viewer.plantId}::uuid AND ${ownOrChurchWide(input.teamId)}
+					FROM (SELECT * FROM training_program g WHERE g.plant_id = ${plantId}::uuid AND ${ownOrChurchWide(teamId)}
 						ORDER BY g.name, g.id LIMIT 100) g),
-					'[]'::json) AS programs`,
-			);
+					'[]'::json) AS programs`;
+}
+
+export function aggregateHealthSql(plantId: string) {
+	return sql`SELECT coalesce((SELECT json_agg(to_json(x) ORDER BY x.sort_order, x.id) FROM (
+					SELECT t.id, t.sort_order, t.name, f.* FROM team t CROSS JOIN LATERAL (${facts(plantId, sql`t.id`)}) f
+					WHERE t.plant_id = ${plantId}::uuid AND t.archived_at IS NULL ORDER BY t.sort_order, t.id LIMIT 200) x), '[]'::json) AS teams`;
+}
+
+export const trainingReader = {
+	async listTraining(db: Reader, authority: RequestActor, raw: unknown) {
+		return read(authority, async (viewer) => {
+			const input = parse(c.listTrainingRequest, raw);
+			const found = await row(db, viewer, trainingListSql(viewer.plantId, input.teamId));
 			return c.trainingList.parse({ programs: found.programs });
 		});
 	},
@@ -289,17 +295,8 @@ export const trainingReader = {
 	async readAggregateHealth(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			parse(c.aggregateHealthRequest, raw ?? {});
-			const found = await row(
-				db,
-				viewer,
-				sql`SELECT coalesce((SELECT json_agg(to_json(x) ORDER BY x.sort_order, x.id) FROM (
-					SELECT t.id, t.sort_order, t.name, f.* FROM team t CROSS JOIN LATERAL (${facts(viewer.plantId, sql`t.id`)}) f
-					WHERE t.plant_id = ${viewer.plantId}::uuid AND t.archived_at IS NULL ORDER BY t.sort_order, t.id LIMIT 200) x), '[]'::json) AS teams`,
-			);
-			const teams = z
-				.array(z.record(z.string(), z.unknown()))
-				.parse(found.teams)
-				.map((t) => health(String(t.id), t));
+			const found = await row(db, viewer, aggregateHealthSql(viewer.plantId));
+			const teams = parseHealth(found.teams);
 			const composites = teams.flatMap((t) => (t.composite === null ? [] : [t.composite]));
 			return {
 				teams,
@@ -320,6 +317,13 @@ export const trainingReader = {
 		});
 	},
 };
+
+export function parseHealth(rows: unknown) {
+	return z
+		.array(z.record(z.string(), z.unknown()))
+		.parse(rows)
+		.map((t) => health(String(t.id), t));
+}
 
 function picked(found: Record<string, unknown>) {
 	return {

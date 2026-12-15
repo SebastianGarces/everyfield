@@ -9,7 +9,12 @@ import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
 import { sectionOperations } from "../../../packages/domain/src/settings/index.ts";
 import { createOrganizationAdapter } from "../../../packages/domain/src/organizations/index.ts";
 import { drawingLines, drawingPdf, drawingSvg } from "../../../packages/domain/src/teams/chart.ts";
-import { teamsReader, teamsWriter, trainingReader } from "../../../packages/domain/src/teams/index.ts";
+import {
+	readTeamDirectory,
+	teamsReader,
+	teamsWriter,
+	trainingReader,
+} from "../../../packages/domain/src/teams/index.ts";
 import { caseOf } from "../target/sql/core/support.mts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
@@ -1210,4 +1215,28 @@ test("AC:TARGET-TEAM-004 a leader is appointed only from a live person of this c
 	assert.equal(appointed.outcome, "changed");
 	assert.equal(appointed.team.leaderPersonId, live);
 	assert.equal(ok(await appoint(live)).outcome, "noop");
+});
+
+test("the ministry directory preserves the seat's teams, health, training and skilled leader candidates", async () => {
+	const team = await makeTeam("Directory team");
+	await makeRole(team.id, "Open");
+	const local = await person("Directory local");
+	const away = await person("Directory away", { plant: Q });
+	await admin.execute(
+		sql`insert into person_skill(plant_id,person_id,name,category) values (${P},${local},'Keys','worship'),(${Q},${away},'Bass','worship')`,
+	);
+	await admin.execute(
+		sql`insert into training_program(plant_id,team_id,name,required) values (${P},${team.id},'Practice',true)`,
+	);
+	for (const seat of [0, 1, 3]) {
+		const actor = await viewer(seat);
+		const directory = ok(await readTeamDirectory(db, actor));
+		assert.deepEqual(directory.items, ok(await teamsReader.list(db, actor, { includeArchived: true })).items);
+		assert.deepEqual(directory.health, ok(await trainingReader.readAggregateHealth(db, actor, {})).teams);
+		assert.deepEqual(directory.programs, ok(await trainingReader.listTraining(db, actor, {})).programs);
+		assert.deepEqual(directory.people, ok(await teamsReader.listLeaderCandidates(db, actor, {})).people);
+		const ids = directory.matches.flatMap((m) => m.skills?.map((s) => s.name) ?? []);
+		assert.equal(ids.includes("Keys"), seat !== 3);
+		assert.equal(ids.includes("Bass"), seat === 3);
+	}
 });

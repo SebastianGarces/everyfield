@@ -8,11 +8,8 @@ import type { Database } from "@everyfield/db/client";
 import { readMinistryDocuments } from "@everyfield/domain/documents";
 import { logFailure } from "@everyfield/domain/log";
 import { trainingRate } from "./training/model.ts";
-import { peopleReader } from "@everyfield/domain/people";
-import { listPeopleRequest, skillCategory } from "@everyfield/contracts/people";
-import { read as readPeople } from "../people/server.ts";
 import {
-	trainingReader,
+	readTeamDirectory,
 	responsibilityReader,
 	teamsReader,
 	withParents,
@@ -56,17 +53,12 @@ const chartOf = (teams: readonly ListedTeam[]): ChartNode[] =>
 const canChange = (viewer: Viewer, team: Pick<Team, "leaderPersonId">) =>
 	isAdmin(viewer) || (viewer.ownPersonId !== null && team.leaderPersonId === viewer.ownPersonId);
 
-async function suggestions(viewer: Viewer, gaps: ListedTeam[]) {
+type Directory = Extract<Awaited<ReturnType<typeof readTeamDirectory>>, { status: "ok" }>["value"];
+function suggestions({ items, people, matches }: Directory) {
+	const gaps = items.filter((t) => !t.archived && !t.leaderPersonId);
 	if (!gaps.length) return [];
-	const [leaders, skilled] = await Promise.all([
-		read(viewer, (db, a) => teamsReader.listLeaderCandidates(db, a, {})),
-		readPeople(viewer, (tx, ctx) =>
-			peopleReader.listPeople(tx, ctx, listPeopleRequest.parse({ skillCategories: skillCategory.options, limit: 100 })),
-		),
-	]);
-	if (leaders.status !== "ok" || skilled.status !== "ok") return [];
-	const names = new Map(leaders.value.people.map((p) => [p.personId, p.name]));
-	return (skilled.value.matches ?? [])
+	const names = new Map(people.map((p) => [p.personId, p.name]));
+	return matches
 		.flatMap(({ personId, skills }) => {
 			const name = names.get(personId);
 			const skill =
@@ -80,16 +72,12 @@ async function suggestions(viewer: Viewer, gaps: ListedTeam[]) {
 
 export type TeamsView = Awaited<ReturnType<typeof loadTeams>>;
 export async function loadTeams(viewer: Viewer) {
-	const list = value(await read(viewer, (db, a) => teamsReader.list(db, a, { includeArchived: true })));
-	const teams = list?.items ?? null;
-	const [health, candidates, training] = await Promise.all([
-		read(viewer, (db, a) => trainingReader.readAggregateHealth(db, a, {})),
-		suggestions(viewer, teams?.filter((t) => !t.archived && !t.leaderPersonId) ?? []),
-		read(viewer, (db, a) => trainingReader.listTraining(db, a, {})),
-	]);
-	const facts = value(health)?.teams ?? [];
+	const directory = value(await read(viewer, readTeamDirectory));
+	const teams = directory?.items ?? null;
+	const candidates = directory ? suggestions(directory) : [];
+	const facts = directory?.health ?? [];
 	const active = new Set(facts.map((h) => h.teamId));
-	const programs = value(training)?.programs.filter((p) => p.teamId !== null && active.has(p.teamId)) ?? [];
+	const programs = directory?.programs.filter((p) => p.teamId !== null && active.has(p.teamId)) ?? [];
 	return {
 		teams,
 		trainingRate: trainingRate(programs),
