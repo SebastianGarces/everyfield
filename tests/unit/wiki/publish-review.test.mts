@@ -30,3 +30,13 @@ test("insertions have no previous text and body-only edits do not invent changed
 		{ label: "Prepare", current: { heading: "Prepare", blocks: added.slice(1) } },
 	]);
 });
+
+test("BUG-6c3a93d: review shows only the removed or inserted occurrence of a repeated heading", () => {
+	const first = section("Notes", "First");
+	const second = section("Notes", "Second");
+	const both = [...first, ...second];
+	const removed = { heading: "Notes", blocks: first.slice(1) };
+	assert.deepEqual(changedSectionLabels(both, second), [{ label: "Removed: Notes", prior: removed }]);
+	assert.deepEqual(changedSectionLabels(second, both), [{ label: "Notes", current: removed }]);
+	assert.deepEqual(changedSectionLabels(both, [...section("Notes", "Edited"), ...second]), []);
+});

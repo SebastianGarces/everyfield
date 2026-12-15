@@ -461,25 +461,50 @@ function reviewSections(blocks: EditorBlock[]) {
 	return sections;
 }
 
+function matchedSections(previous: ReviewSection[], next: ReviewSection[]) {
+	const matched = new Map<ReviewSection, number>();
+	function pairBy(key: (section: ReviewSection) => string) {
+		const available = new Map<string, [number, ReviewSection][]>();
+		for (const entry of Array.from(previous.entries()).reverse()) {
+			const section = entry[1];
+			if (matched.has(section)) continue;
+			const id = key(section);
+			const group = available.get(id) ?? [];
+			group.push(entry);
+			available.set(id, group);
+		}
+		for (const [index, section] of next.entries()) {
+			if (matched.has(section)) continue;
+			const prior = available.get(key(section))?.pop();
+			if (prior) {
+				matched.set(prior[1], index);
+				matched.set(section, prior[0]);
+			}
+		}
+	}
+	pairBy(({ heading, blocks }) => JSON.stringify([heading, blocks]));
+	pairBy(({ heading }) => heading);
+	return matched;
+}
+
 export function changedSectionLabels(before: EditorBlock[], after: EditorBlock[]) {
 	const previous = reviewSections(before);
 	const next = reviewSections(after);
-	const previousIndex = new Map(previous.map(({ heading }, index) => [heading, index]));
-	const nextIndex = new Map(next.map(({ heading }, index) => [heading, index]));
+	const matched = matchedSections(previous, next);
 	const changes: { label: string; prior?: ReviewSection; current?: ReviewSection }[] = [];
 	let i = 0;
 	let j = 0;
 	while (i < previous.length || j < next.length) {
 		const prior = previous[i];
 		const current = next[j];
-		if (prior && current && prior.heading === current.heading) {
+		if (prior && current && matched.has(prior) && matched.has(current) && prior.heading === current.heading) {
 			i++;
 			j++;
-		} else if (prior && (!current || (previousIndex.get(current.heading) ?? -1) > i)) {
+		} else if (prior && (!current || (matched.get(current) ?? -1) > i)) {
 			changes.push({ label: `Removed: ${prior.heading}`, prior });
 			i++;
 		} else if (current) {
-			const added = !prior || (nextIndex.get(prior.heading) ?? -1) > j;
+			const added = !prior || (matched.get(prior) ?? -1) > j;
 			changes.push({ label: current.heading, current, ...(added ? {} : { prior }) });
 			if (!added) i++;
 			j++;
