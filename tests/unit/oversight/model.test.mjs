@@ -333,7 +333,10 @@ test("run groups intersect current sharing, phases and scheduled launch months b
 			],
 		},
 	);
-	assert.deepEqual(data.shared.map((r) => r.plantId), ["a", "c"]);
+	assert.deepEqual(
+		data.shared.map((r) => r.plantId),
+		["a", "c"],
+	);
 	assert.deepEqual(
 		data.phases.map((p) => p.count),
 		[1, 0, 0, 0, 0, 0, 2],
