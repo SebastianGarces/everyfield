@@ -893,9 +893,7 @@ function OverlaysSection({ paletteShortcut }: { paletteShortcut: ShortcutMark })
 							confirmIcon={ViewOffIcon}
 							review={
 								<>
-									<h3 className="mb-1.5 font-sans text-xs font-semibold tracking-[0.06em] text-text-3 uppercase">
-										What happens
-									</h3>
+									<h3 className="mb-1.5 font-sans section-label text-text-3">What happens</h3>
 									<ul className="list-disc pl-5 leading-[1.7]">
 										<li>It leaves the Wiki tree and search for everyone in Harvest Point.</li>
 										<li>Reading progress already recorded stays in history.</li>

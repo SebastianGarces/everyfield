@@ -40,7 +40,7 @@ import { ArticleBlocks } from "./prose.tsx";
 import { StepsEditor, useStepList, type StepsView } from "./steps-editor.tsx";
 import "./editor.css";
 
-export const reviewHeading = "mb-1.5 font-sans text-xs font-semibold tracking-[0.06em] text-text-3 uppercase";
+export const reviewHeading = "mb-1.5 font-sans section-label text-text-3";
 
 function SectionText({ title, section }: { title: string; section: ReviewSection }) {
 	return (
@@ -638,7 +638,7 @@ export function WikiEditor({
 								<div className="mb-[22px] flex flex-col gap-2">
 									{changes.map(({ label, prior, current }, index) => (
 										<details key={index} className="group rounded-card bg-surface-2 text-ink">
-											<summary className="grid cursor-pointer rounded-card grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+											<summary className="grid rounded-card grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
 												{!current ? (
 													<Icon icon={MinusSignSquareIcon} size={16} className="text-magenta-600" />
 												) : prior ? (

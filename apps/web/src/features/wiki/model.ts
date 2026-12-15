@@ -467,7 +467,6 @@ export function changedSectionLabels(before: EditorBlock[], after: EditorBlock[]
 	const previousIndex = new Map(previous.map(({ heading }, index) => [heading, index]));
 	const nextIndex = new Map(next.map(({ heading }, index) => [heading, index]));
 	const changes: { label: string; prior?: ReviewSection; current?: ReviewSection }[] = [];
-	// Keep matching headings aligned when a section disappears or is inserted in the middle.
 	let i = 0;
 	let j = 0;
 	while (i < previous.length || j < next.length) {
