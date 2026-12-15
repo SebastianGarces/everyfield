@@ -213,19 +213,23 @@ export function CheckInScreen({ initial, name }: { initial: CarePage; name: stri
 			<div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
 				<Card ref={cardRef} className="scroll-mt-28 scroll-mb-6">
 					{correcting ? (
-						<div className="mb-3 flex items-center gap-3 rounded-md bg-amber-50 px-5 py-[18px] text-sm text-text shadow-[inset_0_0_0_1px_var(--ef-amber-100)] max-app-sm:flex-wrap">
-							<Icon icon={Edit02Icon} size={16} className="flex-none text-amber-600" />
-							<span className="flex-1 max-app-sm:basis-3/4">
-								Correcting the week of <b className="font-semibold">{dayText(editing.startsOn, { year: "never" })}</b>.
-								Your earlier answers stay in your history.
-							</span>
-							<Button variant="ghost" size="sm" onClick={() => choose(null)}>
-								Back to this week
-							</Button>
-						</div>
+						<Alert
+							tone="warning"
+							icon={Edit02Icon}
+							className="mb-3 items-center gap-3 px-5 py-[18px] shadow-[inset_0_0_0_1px_var(--ef-amber-100)]"
+						>
+							<div className="flex items-center gap-3 text-text max-app-sm:flex-wrap">
+								<span className="flex-1 max-app-sm:basis-3/4">
+									Correcting the week of <b className="font-semibold">{dayText(editing.startsOn, { year: "never" })}</b>
+									. Your earlier answers stay in your history.
+								</span>
+								<Button variant="ghost" size="sm" onClick={() => choose(null)}>
+									Back to this week
+								</Button>
+							</div>
+						</Alert>
 					) : null}
 					<CardHeader>
-						{/* Reserve the saved timestamp column before the first save. */}
 						<CardHeading className="sm:max-w-[79%]">
 							<CardTitle ref={formRef} tabIndex={-1} className="text-text outline-none">
 								{correcting ? `Week of ${dayText(editing.startsOn, { year: "never" })}` : "This week"}
