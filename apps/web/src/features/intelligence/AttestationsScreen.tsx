@@ -2,6 +2,9 @@
 
 import { dayText, lost, nextRevision } from "@everyfield/contracts/common";
 import {
+	Attachment01Icon,
+	Calendar03Icon,
+	Cancel01Icon,
 	Coins01Icon,
 	CrownIcon,
 	HandPrayerIcon,
@@ -218,7 +221,9 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 		setDialog(null);
 		toast({ message, tone: "success" });
 	};
-	const reaffirming = page.signals.filter((s) => definitionOf(s.key).reaffirms);
+	const reaffirming = SIGNAL_GROUPS.flatMap(({ id }) => signalsIn(page, id)).filter(
+		(s) => definitionOf(s.key).reaffirms,
+	);
 	const open = dialog?.kind === "answer" ? entryOf(dialog.key) : null;
 
 	return (
@@ -234,14 +239,21 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 				}
 			/>
 			<IntelligenceTabs current="attestations" count={attentionCount(page)} />
-			<div className="mb-5 grid grid-cols-4 gap-4 max-app-md:grid-cols-2">
+			<div className="mb-5 grid grid-cols-4 gap-5 max-app-md:grid-cols-2">
 				<Stat label="Signals" value={page.signals.length} note="You answer these seven" />
 				<Stat label="Current" value={page.counts.current} note="Answered and up to date" />
-				<Stat label="Needs renewing" value={page.counts.needsRenewing} note="Monthly answers older than 30 days" />
-				<Stat label="Not answered" value={page.counts.notAnswered} note="Shown as Unknown, never as no" />
+				<Stat
+					attention
+					label="Needs renewing"
+					value={page.counts.needsRenewing}
+					note="Monthly answers older than 30 days"
+				/>
+				<Stat attention label="Not answered" value={page.counts.notAnswered} note="Shown as Unknown, never as no" />
 			</div>
 			{SIGNAL_GROUPS.map((group) => {
-				const rows = signalsIn(page, group.id);
+				const rows = signalsIn(page, group.id).sort(
+					(a, b) => Number(b.key === "core_group_giving") - Number(a.key === "core_group_giving"),
+				);
 				if (!rows.length) return null;
 				return (
 					<section key={group.id} aria-labelledby={`att-${group.id}`} className="mb-5">
@@ -249,11 +261,11 @@ export function AttestationsScreen({ initial, viewerName }: { initial: Attestati
 							<span className="grid size-[30px] place-items-center rounded-pill bg-surface-2">
 								<Icon icon={GROUP_ICON[group.id]} size={16} />
 							</span>
-							<h2 id={`att-${group.id}`} className="font-title text-title-sm tracking-[-0.02em] text-ink">
+							<h2 id={`att-${group.id}`} className="font-semibold leading-[1.45] text-ink">
 								{group.title}
 							</h2>
 						</div>
-						<Card className="p-0 max-app-sm:p-0">
+						<Card className="px-0 py-1 max-app-sm:p-0">
 							<ul>
 								{rows.map((entry, i) => (
 									<SignalRow
@@ -318,11 +330,11 @@ const GROUP_ICON: Record<(typeof SIGNAL_GROUPS)[number]["id"], IconSvgElement> =
 	foundations: MapsLocation01Icon,
 };
 
-function Stat({ label, value, note }: { label: string; value: number; note: string }) {
+function Stat({ label, value, note, attention }: { attention?: boolean; label: string; value: number; note: string }) {
 	return (
-		<Card size="sm">
-			<div className="text-xs font-semibold text-text-3">{label}</div>
-			<div className="mt-1 font-display text-title-lg leading-none text-ink">{value}</div>
+		<Card size="sm" className="min-h-[139px] max-app-sm:p-4">
+			<div className="text-sm font-medium text-text-3">{label}</div>
+			<div className={cn("num mt-2 text-[38px] leading-none", attention ? "text-amber-600" : "text-ink")}>{value}</div>
 			<div className="mt-2 text-sm text-text-3">{note}</div>
 		</Card>
 	);
@@ -360,11 +372,13 @@ function SignalRow({ entry, first, onOpen }: { entry: SignalEntry; first: boolea
 	return (
 		<li
 			className={cn(
-				"grid grid-cols-[minmax(0,1.6fr)_120px_minmax(0,1fr)_84px] items-center gap-4 px-[18px] py-4 max-app-md:grid-cols-[minmax(0,1fr)_auto] max-app-md:gap-x-3 max-app-md:gap-y-2",
+				"grid min-h-[106px] grid-cols-[minmax(0,1.6fr)_110px_minmax(0,1fr)_auto] max-app-md:min-h-0 items-center gap-4 px-[18px] py-4 max-app-md:grid-cols-[minmax(0,1fr)_auto] max-app-md:gap-x-3 max-app-md:gap-y-2",
 				!first && "border-t border-line",
+				entry.key === "core_group_giving" && "min-h-0",
+				(def.group === "launch" || (def.group === "prayer" && entry.key !== "prayer_in_gatherings")) && "min-h-[119px]",
 			)}
 		>
-			<div className="max-app-md:col-span-2">
+			<div className="min-w-0 max-app-md:col-span-2">
 				<div className="font-semibold text-ink">{def.label}</div>
 				<div className="mt-[3px] text-sm leading-[1.45] text-text-2">{def.description}</div>
 			</div>
@@ -400,7 +414,7 @@ function SignalRow({ entry, first, onOpen }: { entry: SignalEntry; first: boolea
 					</>
 				)}
 			</div>
-			<div className="max-app-md:order-2 max-app-md:justify-self-end">
+			<div className="justify-self-end max-app-md:order-2">
 				<Button
 					variant={needs ? "primary" : "secondary"}
 					size="sm"
@@ -431,17 +445,21 @@ function Choice({
 			orientation="horizontal"
 			value={value ?? ""}
 			onValueChange={(v) => onChange(v as SignalValue)}
-			className={cn("grid grid-cols-2 gap-2", size === "sm" && "w-[200px] max-app-sm:w-full")}
+			className={cn(
+				"grid grid-cols-2 gap-2",
+				size === "sm" && "w-[210px] gap-0.5 rounded-md bg-surface-2 p-1 max-app-sm:w-full",
+			)}
 		>
 			{(["yes", "not_yet"] as const).map((v) => (
 				<RadioGroup.Item
 					key={v}
 					value={v}
 					className={cn(
-						"inline-flex items-center justify-center gap-2 rounded-md bg-surface-2 font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]",
-						size === "sm" ? "h-9 text-sm" : "h-11",
+						"inline-flex items-center justify-center gap-2 rounded-md bg-surface-2 px-3 font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]",
+						size === "sm" ? "h-[34px] text-md data-[state=checked]:shadow-raised" : "h-11",
 					)}
 				>
+					{size !== "sm" ? <Icon icon={v === "yes" ? Tick02Icon : Cancel01Icon} size={16} /> : null}
 					{VALUE_LABEL[v]}
 				</RadioGroup.Item>
 			))}
@@ -495,6 +513,8 @@ function AnswerDialog({
 		setDraft(draftOf(entry, page.today));
 		setError(null);
 	}
+	const answered = opened.state === "answered";
+	const statement = "Recorded as your statement, with the date you choose.";
 	const what = intent(opened, draft);
 	const history = historyOf(page, entry.key);
 	const future = statedAsOf(draft, page.today) > page.today;
@@ -510,24 +530,32 @@ function AnswerDialog({
 
 	return (
 		<Dialog open onOpenChange={(next) => (next || busy ? null : onClose())}>
-			<DialogContent size="sm">
-				<DialogHeader title={def.label} description={`${group.title} · ${def.description}`} />
+			<DialogContent size="sm" className="h-[596px] max-app-sm:h-auto">
+				<DialogHeader
+					title={
+						<>
+							<span className="mb-1 block font-medium text-sm text-text-3">{group.title}</span>
+							<span className="block text-[24px]">{def.label}</span>
+						</>
+					}
+					description={def.description}
+				/>
 				<form
 					className="contents"
 					onSubmit={(event) => {
 						event.preventDefault();
 						if (what === "none" || future || busy) return;
-						void run(() => onSave(opened, draft), opened.state === "answered" ? "Answer corrected." : "Answer saved.");
+						void run(() => onSave(opened, draft), answered ? "Answer corrected." : "Answer saved.");
 					}}
 				>
 					<DialogBody className="flex flex-col gap-4">
 						{error ? <Failure text={error} onReload={onReload} /> : null}
 						<div>
-							<div id={`ans-${entry.key}`} className="mb-2 text-sm font-semibold text-ink">
+							<div id={`ans-${entry.key}`} className="mb-2 section-label text-text-3">
 								Your answer
 							</div>
 							<Choice label="Your answer" value={draft.value} onChange={(value) => setDraft({ ...draft, value })} />
-							{opened.state === "answered" && draft.value === opened.value ? (
+							{answered && draft.value === opened.value ? (
 								<p className="mt-2 text-sm text-text-3">
 									This is the current answer. Choose the other answer to correct it
 									{def.reaffirms ? ", or use Still true to renew it" : ""}.
@@ -537,6 +565,7 @@ function AnswerDialog({
 						<div className="grid grid-cols-2 gap-3 max-app-sm:grid-cols-1">
 							<Field label="True as of" error={future ? "A statement cannot be dated in the future." : undefined}>
 								<Input
+									icon={Calendar03Icon}
 									type="date"
 									value={draft.asOf}
 									max={page.today}
@@ -555,6 +584,7 @@ function AnswerDialog({
 						</div>
 						<Field label="Reference" optional>
 							<Input
+								icon={Attachment01Icon}
 								value={draft.reference}
 								maxLength={TEXT_MAX}
 								placeholder="A document, meeting or note that supports it"
@@ -564,11 +594,11 @@ function AnswerDialog({
 						<p className="text-sm text-text-3">
 							{def.reaffirms
 								? "Renew this answer every 30 days. After that it keeps its value and shows its age."
-								: "This answer does not expire. Update it if anything changes."}{" "}
-							Recorded as your statement, with the date you choose.
+								: "This answer does not expire. Update it if anything changes."}
 						</p>
 						<div>
-							<h3 className="mb-2 text-sm font-semibold text-ink">History</h3>
+							{answered ? <p className="mb-3 text-sm text-text-3">{statement}</p> : null}
+							<h3 className="mb-2 section-label text-text-3">History</h3>
 							{history.length ? (
 								<ol className="flex flex-col">
 									{history.map((line, i) => (
@@ -580,7 +610,7 @@ function AnswerDialog({
 												aria-hidden="true"
 												className={cn(
 													"mt-1.5 size-2.5 rounded-full",
-													i === 0 ? "bg-ink" : "bg-transparent shadow-[inset_0_0_0_1.5px_var(--ef-line-2)]",
+													i === 0 ? "bg-green-600" : "bg-transparent shadow-[inset_0_0_0_1.5px_var(--ef-line-2)]",
 												)}
 											/>
 											<div className="min-w-0">
@@ -599,7 +629,9 @@ function AnswerDialog({
 						</div>
 					</DialogBody>
 					<DialogFooter>
-						{opened.state === "answered" ? (
+						{!answered ? (
+							<span className="mr-auto text-sm text-text-3 max-app-sm:min-w-full">{statement}</span>
+						) : (
 							<Button
 								type="button"
 								variant="ghost"
@@ -609,8 +641,8 @@ function AnswerDialog({
 							>
 								Retract answer
 							</Button>
-						) : null}
-						{opened.state === "answered" && def.reaffirms ? (
+						)}
+						{answered && def.reaffirms ? (
 							<Button
 								type="button"
 								variant="secondary"
@@ -620,7 +652,7 @@ function AnswerDialog({
 								Still true
 							</Button>
 						) : null}
-						<Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+						<Button type="button" variant="ghost" className="px-2.5" disabled={busy} onClick={onClose}>
 							Cancel
 						</Button>
 						<Button type="submit" variant="primary" loading={busy} disabled={what === "none" || future}>
@@ -685,7 +717,7 @@ function RenewDialog({
 		<Dialog open onOpenChange={(next) => (next || busy ? null : onClose())}>
 			<DialogContent size="sm">
 				<DialogHeader
-					title="Renew your monthly answers"
+					title={<span className="block text-[24px]">Renew your monthly answers</span>}
 					description="These three are renewed every 30 days. An old answer keeps its value and shows its age until you renew it."
 				/>
 				<form
@@ -695,14 +727,14 @@ function RenewDialog({
 						if (!busy && picked.length) void submit();
 					}}
 				>
-					<DialogBody className="flex flex-col">
+					<DialogBody className="flex flex-col pb-3">
 						{opened.map((entry, i) => {
 							const row = rowOf(entry.key);
 							return (
 								<div
 									key={entry.key}
 									className={cn(
-										"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3.5 max-app-sm:grid-cols-1",
+										"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 max-app-sm:grid-cols-1",
 										i > 0 && "border-t border-line",
 									)}
 								>
@@ -760,7 +792,7 @@ function RenewDialog({
 						<span className="mr-auto text-sm text-text-3 max-app-sm:hidden">
 							Saved as true as of today, {dayText(today, { year: "never" })}.
 						</span>
-						<Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+						<Button type="button" variant="ghost" className="px-2.5" disabled={busy} onClick={onClose}>
 							{allDone && opened.some((e) => rowOf(e.key).state === "saved") ? "Close" : "Cancel"}
 						</Button>
 						<Button type="submit" variant="primary" loading={busy} disabled={!picked.length}>
@@ -788,7 +820,7 @@ function CandidateSection({
 				<span className="grid size-[30px] place-items-center rounded-pill bg-surface-2">
 					<Icon icon={CrownIcon} size={16} />
 				</span>
-				<h2 id="att-candidates" className="font-title text-title-sm tracking-[-0.02em] text-ink">
+				<h2 id="att-candidates" className="font-semibold leading-[1.45] text-ink">
 					Leadership candidates
 				</h2>
 			</div>
