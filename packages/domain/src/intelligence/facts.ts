@@ -558,12 +558,12 @@ export const peopleJson = (
   FROM person p WHERE p.tenant_id=${plant} AND p.state='live'
   AND EXISTS(SELECT FROM commitment k WHERE k.person_id=p.id AND k.plant_id=p.tenant_id AND k.voided_at IS NULL)),'[]'::jsonb)`;
 
-export function followUpFacts(items: FactInputs["followUps"], asOf: Instant) {
+export function followUpFacts(items: FactInputs["followUps"], asOf: Instant): z.input<typeof c.followUps> {
 	const measures = items.map((f) =>
 		measure({ originAt: f.originAt, state: f.state, completion: f.state === "complete" ? f.completion : null }, asOf),
 	);
 	const measured = measures.filter((m) => m.eligible).length;
-	const followUps: z.input<typeof c.followUps> = {
+	return {
 		status: measured ? "measured" : "unknown",
 		onTime: measures.filter((m) => m.success === true).length,
 		measured,
@@ -573,8 +573,6 @@ export function followUpFacts(items: FactInputs["followUps"], asOf: Instant) {
 		contacted: items.filter((f) => f.contacted && f.state !== "superseded").length,
 		total: items.length,
 	};
-
-	return followUps;
 }
 
 export function followUpInputsSql(plant: SQL) {

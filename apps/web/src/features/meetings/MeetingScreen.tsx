@@ -572,7 +572,8 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 	) : null;
 	const first = view.attendance?.items.filter((a) => a.presence === "attended" && a.classification === "first_time");
 	const follow = data.follow;
-	const kit = data.kit?.items;
+	const kit = data.kit?.items ?? [];
+	const checked = kit.filter((k) => k.checked).length;
 	return (
 		<>
 			<PageHeader
@@ -648,14 +649,12 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 											<CardHeading>
 												<CardTitle>Vision kit</CardTitle>
 												<CardDescription>
-													{kit?.length
-														? `${kit.filter((k) => k.checked).length} of ${kit.length} ready`
-														: "Not added yet"}
+													{kit.length ? `${checked} of ${kit.length} ready` : "Not added yet"}
 												</CardDescription>
 											</CardHeading>
-											{kit?.length ? <KitRing done={kit.filter((k) => k.checked).length} total={kit.length} /> : null}
+											{kit.length ? <KitRing done={checked} total={kit.length} /> : null}
 										</CardHeader>
-										{kit?.slice(0, 4).map((k) => (
+										{kit.slice(0, 4).map((k) => (
 											<p
 												key={k.id}
 												className={cn(

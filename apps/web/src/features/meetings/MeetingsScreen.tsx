@@ -298,7 +298,6 @@ function Delta({ change }: { change: number | null }) {
 }
 
 function Metrics({ metrics: m }: { metrics: MeetingsView["metrics"] }) {
-	const average = m.average;
 	return (
 		<Card className="justify-center app-lg:min-h-[196px]">
 			<dl className="grid grid-cols-2 gap-y-5 app-md:grid-cols-4 app-md:divide-x app-md:divide-line">
@@ -310,7 +309,7 @@ function Metrics({ metrics: m }: { metrics: MeetingsView["metrics"] }) {
 					],
 					[
 						"Avg attendance",
-						average != null ? scoreText(average) : "–",
+						m.average != null ? scoreText(m.average) : "–",
 						m.change != null ? (
 							<span key="attendance">
 								<Delta change={m.change} /> last 4
