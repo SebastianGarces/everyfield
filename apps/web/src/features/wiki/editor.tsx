@@ -16,22 +16,48 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { PencilEdit02Icon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
+import {
+	LeftToRightListBulletIcon,
+	AddSquareIcon,
+	MinusSignSquareIcon,
+	Edit02Icon,
+	ViewOffIcon,
+} from "@hugeicons/core-free-icons";
 import { Icon, useFocusRequest } from "@everyfield/ui/foundations";
 import { type ReactNode, useReducer, useRef, useState, useTransition } from "react";
 import { hideWikiSource, publishWikiArticle, saveWikiDraft, type OrgResult } from "./actions.ts";
 import {
-	articleTextChanged,
 	changedSectionLabels,
 	editorBlocksFromBody,
 	editorHasText,
 	editorWriteBody,
 	type EditorBlock,
 	type FixedBlock,
+	type ReviewSection,
 } from "./model.ts";
 import { ArticleBlocks } from "./prose.tsx";
 import { StepsEditor, useStepList, type StepsView } from "./steps-editor.tsx";
 import "./editor.css";
+
+export const reviewHeading = "mb-1.5 font-sans section-label text-text-3";
+
+function SectionText({ title, section }: { title: string; section: ReviewSection }) {
+	return (
+		<div className="space-y-2 px-3 pt-2 pb-4">
+			<h4 className={reviewHeading}>{title}</h4>
+			<p className="font-semibold">{section.heading}</p>
+			{section.blocks.map((block, index) =>
+				block.kind === "fixed" ? (
+					<ArticleBlocks key={index} blocks={[block.block]} size="sm" />
+				) : (
+					<p key={index} className="whitespace-pre-wrap">
+						{block.text}
+					</p>
+				),
+			)}
+		</div>
+	);
+}
 
 type Row = { key: string; block: EditorBlock };
 type TextBlock = Exclude<EditorBlock, { kind: "fixed" }>;
@@ -406,7 +432,6 @@ export function WikiEditor({
 	const { rows } = doc;
 	const baseline = baselineBody ? editorBlocksFromBody(baselineContentType, baselineBody) : [];
 	const blocks = rows.map((row) => row.block);
-	const textChanged = articleTextChanged(baseline, blocks);
 
 	function writeBody(): string {
 		return editorWriteBody(initialBody, initialContentType, blocks);
@@ -500,12 +525,7 @@ export function WikiEditor({
 		setNotice((current) => ({ ...current, error: "" }));
 	}
 	const hiding = confirm === "hide";
-	const details = hiding
-		? ["Readers of this source see that it is hidden, not its text.", "People can still open another published source."]
-		: [
-				...(textChanged ? changedSectionLabels(baseline, blocks) : []),
-				"Finished readers will see Updated since you read it.",
-			];
+	const changes = confirm === "publish" ? changedSectionLabels(baseline, blocks) : [];
 	const locked = saving || confirm !== null;
 	const canHide = saved.revision !== "0" && saved.state !== "hide";
 
@@ -600,27 +620,48 @@ export function WikiEditor({
 						}
 						closable={!saving}
 					/>
-					<DialogBody className={hiding ? undefined : "flex flex-col gap-6 pt-7 pb-8"}>
+					<DialogBody className="pt-1.5">
 						{hiding ? (
-							<p className="my-1.5 text-sm font-medium text-ink">You can publish this source again later.</p>
-						) : null}
-						<ul className={hiding ? "list-disc pl-5 leading-[1.7]" : "flex flex-col gap-2"}>
-							{details.map((detail, i) => (
-								<li
-									className={hiding ? undefined : "flex items-center gap-3 rounded-card bg-surface-2 px-3 py-2.5"}
-									key={i}
-								>
-									{hiding ? null : <Icon icon={PencilEdit02Icon} size={18} className="flex-none text-blue-600" />}
-									{detail}
-								</li>
-							))}
-						</ul>
-						{hiding ? null : (
-							<div className="flex flex-col gap-4">
-								<p className="text-sm font-medium text-ink">{steps.organizationName}</p>
+							<>
+								<h3 className={reviewHeading}>What happens</h3>
+								<ul className="list-disc pl-5 leading-[1.7]">
+									<li>Readers of this source see that it is hidden, not its text.</li>
+									<li>People can still open another published source.</li>
+									<li>You can publish this source again later.</li>
+								</ul>
+							</>
+						) : (
+							<>
+								<h3 className={reviewHeading}>What changes</h3>
+								<div className="mb-[22px] flex flex-col gap-2">
+									{changes.map(({ label, prior, current }, index) => (
+										<details key={index} className="group rounded-card bg-surface-2 text-ink">
+											<summary className="grid rounded-card grid-cols-[26px_minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+												{!current ? (
+													<Icon icon={MinusSignSquareIcon} size={16} className="text-magenta-600" />
+												) : prior ? (
+													<Icon icon={Edit02Icon} size={16} className="text-blue-600" />
+												) : (
+													<Icon icon={AddSquareIcon} size={16} className="text-green-700" />
+												)}
+												{label}
+												<span className="text-sm group-open:hidden">Show</span>
+												<span className="hidden text-sm group-open:inline">Hide</span>
+											</summary>
+											{prior ? <SectionText title="Before" section={prior} /> : null}
+											{current ? <SectionText title="Draft" section={current} /> : null}
+										</details>
+									))}
+									<p className="grid grid-cols-[26px_minmax(0,1fr)] items-center gap-2.5 rounded-card bg-surface-2 px-3 py-2.5 text-ink">
+										<Icon icon={LeftToRightListBulletIcon} size={16} className="text-text-2" />
+										Your list goes live when you publish this article.
+									</p>
+								</div>
+								<h3 className={reviewHeading}>Who sees it</h3>
+								<p>{steps.organizationName}</p>
 								<p>Readers of this wiki will see this version.</p>
-								<p>Your list goes live when you publish this article.</p>
-							</div>
+								<p className="mt-4 text-sm text-ink">Finished readers will see Updated since you read it.</p>
+							</>
 						)}
 						<InlineAlert>{notice.error}</InlineAlert>
 					</DialogBody>
@@ -643,7 +684,7 @@ export function WikiEditor({
 						>
 							{hiding ? (
 								<>
-									<Icon icon={ViewOffSlashIcon} size={18} />
+									<Icon icon={ViewOffIcon} size={18} />
 									Hide this source
 								</>
 							) : (

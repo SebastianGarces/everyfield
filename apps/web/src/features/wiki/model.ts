@@ -447,23 +447,68 @@ export function editorHasText(blocks: EditorBlock[]): boolean {
 	return blocks.some((block) => block.kind === "fixed" || block.text.trim().length > 0);
 }
 
-export function changedSectionLabels(before: EditorBlock[], after: EditorBlock[]): string[] {
-	const previous = before.flatMap((block) =>
-		block.kind === "heading" && block.text.trim() ? [block.text.trim()] : [],
-	);
-	const next = after.flatMap((block) => (block.kind === "heading" && block.text.trim() ? [block.text.trim()] : []));
-	const labels: string[] = [];
-	const count = Math.max(previous.length, next.length);
-	for (let index = 0; index < count; index += 1) {
-		const prior = previous[index];
-		const current = next[index];
-		if (prior === current) continue;
-		if (current) labels.push(current);
-		else if (prior) labels.push(`Removed: ${prior}`);
+export type ReviewSection = { heading: string; blocks: EditorBlock[] };
+
+function reviewSections(blocks: EditorBlock[]) {
+	const sections: ReviewSection[] = [];
+	for (const block of blocks) {
+		if (block.kind === "heading" && block.text.trim()) {
+			sections.push({ heading: block.text.trim(), blocks: [] });
+		} else {
+			sections.at(-1)?.blocks.push(block);
+		}
 	}
-	return labels;
+	return sections;
 }
 
-export function articleTextChanged(before: EditorBlock[], after: EditorBlock[]): boolean {
-	return editorDocumentJson(before) !== editorDocumentJson(after);
+function matchedSections(previous: ReviewSection[], next: ReviewSection[]) {
+	const matched = new Map<ReviewSection, number>();
+	function pairBy(key: (section: ReviewSection) => string) {
+		const available = new Map<string, [number, ReviewSection][]>();
+		for (const entry of Array.from(previous.entries()).reverse()) {
+			const section = entry[1];
+			if (matched.has(section)) continue;
+			const id = key(section);
+			const group = available.get(id) ?? [];
+			group.push(entry);
+			available.set(id, group);
+		}
+		for (const [index, section] of next.entries()) {
+			if (matched.has(section)) continue;
+			const prior = available.get(key(section))?.pop();
+			if (prior) {
+				matched.set(prior[1], index);
+				matched.set(section, prior[0]);
+			}
+		}
+	}
+	pairBy(({ heading, blocks }) => JSON.stringify([heading, blocks]));
+	pairBy(({ heading }) => heading);
+	return matched;
+}
+
+export function changedSectionLabels(before: EditorBlock[], after: EditorBlock[]) {
+	const previous = reviewSections(before);
+	const next = reviewSections(after);
+	const matched = matchedSections(previous, next);
+	const changes: { label: string; prior?: ReviewSection; current?: ReviewSection }[] = [];
+	let i = 0;
+	let j = 0;
+	while (i < previous.length || j < next.length) {
+		const prior = previous[i];
+		const current = next[j];
+		if (prior && current && matched.has(prior) && matched.has(current) && prior.heading === current.heading) {
+			i++;
+			j++;
+		} else if (prior && (!current || (matched.get(current) ?? -1) > i)) {
+			changes.push({ label: `Removed: ${prior.heading}`, prior });
+			i++;
+		} else if (current) {
+			const added = !prior || (matched.get(prior) ?? -1) > j;
+			changes.push({ label: current.heading, current, ...(added ? {} : { prior }) });
+			if (!added) i++;
+			j++;
+		}
+	}
+	return changes;
 }
