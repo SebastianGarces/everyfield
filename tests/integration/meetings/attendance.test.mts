@@ -7,6 +7,7 @@ import { sql, type SQL } from "../../../packages/db/src/query.ts";
 import type { RequestActor, WriteTx } from "../../../packages/domain/src/access/session.ts";
 import { fixture, type Fixture } from "../identity/invitations-support.mts";
 import {
+	meetingOverview,
 	attendanceReader as reads,
 	createAttendanceWriter,
 	guestsWriter,
@@ -396,8 +397,9 @@ test("a Vision Meeting finalized six days ahead stays upcoming and counts as hel
 		held: ok(await read(owner, meetingsReader.list, heldList)).total,
 		upcoming: ok(await read(owner, meetingsReader.list, { window: "upcoming" })).total,
 	});
+	const personId = await person("Six Days Ahead");
 	const before = await counts();
-	ok(await finalize(owner, v, [await person("Six Days Ahead")]));
+	ok(await finalize(owner, v, [personId]));
 	const { r } = await one<{ r: string }>(sql`SELECT revision::text r FROM meeting WHERE id=${v}`);
 	ok(
 		await write(owner, meetingsWriter.changeStatus, {
@@ -408,6 +410,13 @@ test("a Vision Meeting finalized six days ahead stays upcoming and counts as hel
 	);
 	assert.deepEqual(await counts(), before, "finalized ahead is upcoming, not held");
 	await f.admin.execute(sql`UPDATE meeting SET starts_at = clock_timestamp() - interval '1 hour' WHERE id=${v}`);
+	const overview = ok(await meetingOverview(f.db, owner.actor));
+	assert.equal(overview.dates.length, before.held + 1);
+	assert.ok(overview.report);
+	assert.equal(ok(await meetingOverview(f.db, member.actor)).report, null);
+	const page = ok(await meetingsReader.pageGuests(f.db, member.actor, { meetingId: v }));
+	assert.equal(page.visits[personId], 1);
+	assert.ok(page.obligations.some((o) => o.person?.id === personId && o.state === "open"));
 	assert.deepEqual(
 		await counts(),
 		{ overview: before.overview + 1, held: before.held + 1, upcoming: before.upcoming - 1 },

@@ -13,6 +13,8 @@ import {
 	createAttendanceWriter,
 	describeRsvpToken,
 	guestsWriter as guests,
+	meetingOverview,
+	listMeetingPage,
 	meetingsReader as reads,
 	meetingsWriter as meetings,
 	planNotifications,
@@ -27,7 +29,7 @@ import { statementText } from "../identity/invitations-support.mts";
 import { fixture, ok, refused } from "../../support/fixture.mts";
 import { activityRequest } from "../../../packages/contracts/src/people/index.ts";
 import type { MeetingsReply } from "../../../packages/contracts/src/meetings/index.ts";
-import { NEXT_REQUEST, problemText } from "../../../apps/web/src/features/meetings/model.ts";
+import { problemText } from "../../../apps/web/src/features/meetings/model.ts";
 import { issueRsvpToken } from "./rsvp-token.mts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
@@ -1242,11 +1244,12 @@ test("AC:TARGET-MTG-001 the Next card's read skips a sooner cancelled or complet
 	await insert("cancelled", 5);
 	await insert("completed", 6);
 	const scheduled = await insert("ready", 7);
-	const next = ok(await reads.list(db, await viewer(3), NEXT_REQUEST)).items;
-	assert.deepEqual(
-		next.map((m) => m.id),
-		[scheduled],
-	);
+	const next = ok(await meetingOverview(db, await viewer(3)));
+	assert.equal(next.next?.id, scheduled);
+	assert.deepEqual(next.responses, []);
+	const last = ok(await listMeetingPage(db, await viewer(3), { limit: 1, page: 99 }));
+	assert.equal(last.items.length, 1);
+	assert.equal(last.page, last.total);
 	const unfiltered = ok(await reads.list(db, await viewer(3), { window: "upcoming", limit: 1 })).items;
 	assert.equal(unfiltered[0]!.status, "cancelled");
 });
