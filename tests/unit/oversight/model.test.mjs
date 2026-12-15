@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { meetingCounts } from "../../../packages/contracts/src/oversight/index.ts";
 import {
 	attendanceText,
+	meetingCaption,
 	chosenText,
 	HOME_HEADING,
 	intelligenceWords,
@@ -68,6 +69,22 @@ test("the attendance line covers only meetings whose attendance is known, and sa
 	assert.equal(line(0, null), "Attendance at 1 of the last 2 meetings · 0 in total");
 	assert.equal(line(null, null, null), "Attendance at the last 3 meetings · Unknown");
 	assert.equal(line(null), "Attendance at the last meeting · Unknown");
+});
+
+test("the latest attendance distinguishes zero from an unknown final observation", () => {
+	const caption = (attended) =>
+		meetingCaption(
+			meetingCounts.parse({
+				meetings: [
+					{ date: "2026-09-01", attended: 14 },
+					{ date: "2026-09-02", attended },
+				],
+				averageDaysBetween: 1,
+				attendedTotal: 14,
+			}),
+		);
+	assert.equal(caption(0), "Attendance at the last 2 meetings · 14 in total · latest 0");
+	assert.equal(caption(null), "Attendance at 1 of the last 2 meetings · 14 in total · latest Unknown");
 });
 
 test("a meetings total that disagrees with its meetings is refused", () => {

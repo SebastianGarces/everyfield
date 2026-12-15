@@ -233,3 +233,9 @@ export const runLabel = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "medium", timeZone }).format(new Date(instant));
 export const dayOf = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone }).format(new Date(instant));
+
+export function meetingCaption(counts: MeetingCounts) {
+	const latest = counts.meetings.at(-1);
+	const total = attendanceText(counts);
+	return latest ? `${total} · latest ${latest.attended ?? "Unknown"}` : total;
+}
