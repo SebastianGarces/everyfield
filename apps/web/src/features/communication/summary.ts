@@ -1,3 +1,9 @@
+import type { HistoryItem } from "./model.ts";
+
+export function historySentAt(item: Pick<HistoryItem, "countsAsSent" | "sentAt">) {
+	return item.countsAsSent ? item.sentAt : null;
+}
+
 export function rate(n: number, d: number) {
 	return d ? (100 * n) / d : null;
 }

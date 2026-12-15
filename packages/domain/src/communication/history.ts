@@ -413,6 +413,32 @@ const deliveryCounts = sql`
 	count(*) FILTER (WHERE m.delivered_at IS NOT NULL)::int AS delivered,
 	count(*) FILTER (WHERE m.opened_at IS NOT NULL)::int AS opened,
 	count(*) FILTER (WHERE m.bounced_at IS NOT NULL)::int AS bounced`;
+const rowCounts = z.record(z.string(), totalsShape.pick({ opened: true, delivered: true, bounced: true }));
+const visibleCounts = (
+	visible: string[],
+) => sql`coalesce(jsonb_object_agg(id, jsonb_build_object('opened', opened, 'delivered', delivered, 'bounced', bounced))
+	FILTER (WHERE id = ANY(${sql.param(visible)}::uuid[])), '{}'::jsonb)`;
+
+export async function readHistoryRows(tx: Tx, authority: RequestActor, visible: string[]) {
+	const reader = readerOf(authority);
+	const plant = reader.plantId;
+	const result = one(
+		await tx.execute(
+			whenLive(
+				communicationAccess(reader, reader.session, true),
+				sql`SELECT ${visibleCounts(visible)} AS payload FROM (
+					SELECT c.id, ${deliveryCounts}
+					FROM communication c JOIN mail m ON ${mailOn(plant)}
+					WHERE c.plant_id = ${plant}::uuid AND c.id = ANY(${sql.param(visible)}::uuid[]) AND c.state <> 'draft'
+					GROUP BY c.id HAVING bool_or(${sentMail}) AND ${sentTime} IS NOT NULL
+				) totals`,
+			),
+		),
+	) as { allowed: boolean; payload: unknown };
+	requireAllowed(result.allowed);
+	return rowCounts.parse(asJson(result.payload));
+}
+
 const summaryShape = z.object({
 	messages: z.number(),
 	sent: z.number(),
@@ -425,7 +451,7 @@ const summaryShape = z.object({
 	audience: z.number(),
 	missing: z.number().nullable(),
 	latest: z.object({ id: z.string(), subject: z.string().nullable(), sentAt: z.string() }).nullable(),
-	rows: z.record(z.string(), totalsShape.pick({ opened: true, delivered: true, bounced: true })),
+	rows: rowCounts,
 });
 
 export async function readHistoryMetrics(tx: Tx, authority: RequestActor, asOf: string, visible: string[]) {
@@ -463,8 +489,7 @@ export async function readHistoryMetrics(tx: Tx, authority: RequestActor, asOf: 
 					'audience', (SELECT count(DISTINCT m.recipient_person_id) FROM periods c JOIN mail m ON ${mailOn(plant)} WHERE c.recent),
 					'missing', ${missingEmailCount(new PeopleReadContext(authority))},
 					'latest', (SELECT jsonb_build_object('id', id, 'subject', subject, 'sentAt', ${stamp(sql`at`)}) FROM sends ORDER BY at DESC, id DESC LIMIT 1),
-					'rows', coalesce(jsonb_object_agg(id, jsonb_build_object('opened', opened, 'delivered', delivered, 'bounced', bounced))
-					FILTER (WHERE id = ANY(${sql.param(visible)}::uuid[])), '{}'::jsonb)
+					'rows', ${visibleCounts(visible)}
 				) AS payload FROM totals`,
 			),
 		),

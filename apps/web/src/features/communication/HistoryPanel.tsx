@@ -1,4 +1,5 @@
 "use client";
+import { historySentAt } from "./summary.ts";
 import { MessageSummary, DeliveryBar } from "./MessageSummary.tsx";
 import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
@@ -73,7 +74,7 @@ import {
 } from "./model.ts";
 import { pickSampleName } from "./fields.ts";
 import { insideWindow, windowBounds } from "./scheduleWindow.ts";
-import { createHistoryStore, type Filters } from "./HistoryPanel.store.ts";
+import { createHistoryStore, emptyFilters, type Filters } from "./HistoryPanel.store.ts";
 import { useKeys } from "./useKeys.ts";
 import { READ_FAILED } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -132,6 +133,7 @@ const patchItems = (items: HistoryItem[], id: string, view: MessageView) =>
 			? {
 					...item,
 					state: view.totals.state,
+					countsAsSent: view.totals.state === "sent",
 					scheduledAt: view.detail.scheduledAt,
 					sentAt: view.detail.sentAt,
 					reachable: view.totals.reachable,
@@ -142,7 +144,12 @@ const patchItems = (items: HistoryItem[], id: string, view: MessageView) =>
 	);
 
 function useHistory(list: ListQuery) {
-	const first = useReadWith(firstPages, [list], { showPrevious: list.kind === "hub" });
+	const hub = list.kind === "hub";
+	const filtered = hub && (list.query.trim() !== "" || list.state !== "any" || list.channel !== "any");
+	const base = useRead(firstPages, hub ? { kind: "hub", ...emptyFilters } : list);
+	const results = useReadWith(filtered ? firstPages : null, [list], { showPrevious: true });
+	const first = filtered ? results : base;
+	const summary = base.value?.status === "ok" ? base.value.value.summary : undefined;
 	const key = firstPages.key(list);
 	const emptyPage = { key, more: null, loadingMore: false, moreError: null };
 	const [extra, setExtra] = useState<{
@@ -181,7 +188,8 @@ function useHistory(list: ListQuery) {
 	};
 	const reload = () => {
 		setExtra(emptyPage);
-		first.reload();
+		base.reload();
+		if (filtered) results.reload();
 	};
 
 	const patch = (id: string, view: MessageView) => {
@@ -199,7 +207,7 @@ function useHistory(list: ListQuery) {
 		);
 	};
 
-	return { items, summary: firstPage?.summary, page, error, pending, more: loadMore, reload, patch };
+	return { items, summary, firstPage, filtered, page, error, pending, more: loadMore, reload, patch };
 }
 
 const stateTone: Record<HubState, PillTone> = {
@@ -685,6 +693,7 @@ type BrowserProps = {
 	emptyTitle: string;
 	emptyBody: string;
 	list: ListQuery;
+	history: ReturnType<typeof useHistory>;
 	header?: ReactNode;
 	filters?: ReactNode;
 	refinements?: ReactNode;
@@ -708,6 +717,7 @@ function Browser({
 	emptyTitle,
 	emptyBody,
 	list,
+	history,
 	refinements,
 	filters,
 	header,
@@ -725,7 +735,6 @@ function Browser({
 	banner,
 }: BrowserProps) {
 	const when = useWhen();
-	const history = useHistory(list);
 	const summary = history.summary;
 	const overview = list.kind === "hub" && !selected;
 	const keys = useKeys();
@@ -965,6 +974,7 @@ function Browser({
 							</div>
 							{history.items.map((item) => {
 								const counts = item.counts;
+								const sentAt = historySentAt(item);
 								return (
 									<RowButton
 										key={item.id}
@@ -976,7 +986,7 @@ function Browser({
 											{recipientCount(item.reachable, item.state)}
 										</span>
 										{counts ? <DeliveryBar counts={counts} /> : <span>N/A</span>}
-										<span className="text-sm text-text-2">{rowTime(item, when)}</span>
+										<span className="text-sm text-text-2">{sentAt ? when(sentAt) : "N/A"}</span>
 										<StatusBadge
 											size="sm"
 											className="h-auto min-h-[22px] w-fit whitespace-normal wrap-anywhere"
@@ -1263,9 +1273,8 @@ export function History({
 	const choose = onSelected ?? actions.choose;
 	const hub = scope.kind === "hub";
 	const list: ListQuery = hub ? { ...scope, ...filters } : scope;
-	const first = useRead(firstPages, list);
-	const personPage =
-		scope.kind === "person" && first.value?.status === "ok" ? (first.value.value as PersonHistory) : null;
+	const history = useHistory(list);
+	const personPage = scope.kind === "person" ? (history.firstPage as PersonHistory | null) : null;
 	const tracked = useRead(
 		scope.kind === "meeting" ? meetingTrackings : null,
 		scope.kind === "meeting" ? scope.meetingId : "",
@@ -1273,7 +1282,7 @@ export function History({
 	const tracking = tracked.value?.status === "ok" ? tracked.value.value.items : null;
 	const scopeNote = tracked.value && tracked.value.status !== "ok" ? problem(tracked.value) : null;
 
-	const filtered = filters.query.trim() !== "" || filters.state !== "any" || filters.channel !== "any";
+	const { filtered } = history;
 	const emptyTitle =
 		scope.kind === "person"
 			? "No email for this person"
@@ -1373,6 +1382,7 @@ export function History({
 				emptyTitle={emptyTitle}
 				emptyBody={emptyBody}
 				list={list}
+				history={history}
 				onOpen={onOpen}
 				onPerson={(id) => actions.show({ kind: "person", personId: id })}
 				onMeeting={(id) => actions.show({ kind: "meeting", meetingId: id })}

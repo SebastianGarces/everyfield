@@ -732,7 +732,7 @@ test("INV-history: metrics span all sends in fixed statements and return bars on
 		return communicationId;
 	}
 	const latest = await send(0, true);
-	const metrics = async () =>
+	const metrics = async (anchor = asOf) =>
 		gatedTransaction(f.db, async (tx) => {
 			let statements = 0;
 			const counted = new Proxy(tx, {
@@ -745,7 +745,7 @@ test("INV-history: metrics span all sends in fixed statements and return bars on
 					return Reflect.get(target, key);
 				},
 			});
-			const result = ok(await communicationWriter.readHistoryMetrics(counted, actor, asOf, [latest]));
+			const result = ok(await communicationWriter.readHistoryMetrics(counted, actor, anchor, [latest]));
 			assert.equal(statements, 1);
 			return result;
 		});
@@ -753,9 +753,10 @@ test("INV-history: metrics span all sends in fixed statements and return bars on
 	await send(60, true);
 	await send(31);
 	await send(61, true);
-	await send(1, true, "draft");
+	const draft = await send(1, true, "draft");
 	for (let i = 0; i < 100; i++) await send(30);
-	assert.deepEqual(await metrics(), {
+	const initial = await metrics();
+	assert.deepEqual(initial, {
 		messages: 101,
 		sent: 101,
 		delivered: 101,
@@ -769,4 +770,11 @@ test("INV-history: metrics span all sends in fixed statements and return bars on
 		latest: { id: latest, subject: "Hello", sentAt: asOf },
 		rows: { [latest]: { opened: 1, delivered: 1, bounced: 0 } },
 	});
+
+	const afterBoundary = await metrics("2026-12-15T00:00:00.001Z");
+	assert.equal(afterBoundary.messages, 1);
+	assert.equal(afterBoundary.previousDelivered, 101);
+	const rows = await gatedTransaction(f.db, (tx) => communicationWriter.readHistoryRows(tx, actor, [latest, draft]));
+	assert.deepEqual(ok(rows), initial.rows);
+	assert.deepEqual(await metrics(asOf), initial);
 });

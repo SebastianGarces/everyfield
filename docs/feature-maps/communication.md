@@ -34,7 +34,7 @@ flowchart LR
   s1 --- s1_b2["leave-out-children<br/>tests + cases"]
   s1 --- s1_b3["guardian-routing<br/>tests + cases"]
   s2["communication.templates<br/>no page"]
-  s0 -- "radio #quot;Templates#quot;" --> s2
+  s0 -- "button #quot;Templates#quot;" --> s2
   s2 -.- s2_st0(("list"))
   s2 --- s2_b0["create<br/>tests + cases + browser behavior"]
   s2 --- s2_b1["fork<br/>tests + cases + browser behavior"]
@@ -311,7 +311,7 @@ Reach:
 - From communication.messages as `owner`:
 
 ```bash
-agent-browser find role radio click --name "Templates" --exact
+agent-browser find role button click --name "Templates" --exact
 agent-browser wait --load networkidle
 agent-browser wait --url "**/communication?view=templates"
 ```

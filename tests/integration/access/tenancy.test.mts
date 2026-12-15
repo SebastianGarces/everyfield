@@ -607,6 +607,10 @@ function cases(who: TenancyOwner) {
 		comm("listHistory", () => comms((tx) => communicationWriter.listHistory(tx, who.actor, { limit: 100 })), {
 			partial: { items: [], visibleCount: 0, foreignRows: [], complete: true },
 		}),
+		comm("readHistoryRows", () => comms((tx) => communicationWriter.readHistoryRows(tx, who.actor, [a.sent])), {
+			value: {},
+			control: (value) => assert.ok(value[a.sent]),
+		}),
 		comm(
 			"readHistoryMetrics",
 			() => comms((tx) => communicationWriter.readHistoryMetrics(tx, who.actor, new Date().toISOString(), [a.sent])),
