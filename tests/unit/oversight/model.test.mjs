@@ -1,6 +1,7 @@
 import "../runs-in/react-server.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { totals } from "../../../apps/web/src/features/oversight/report.ts";
 import { meetingCounts } from "../../../packages/contracts/src/oversight/index.ts";
 import {
 	attendanceText,
@@ -307,8 +308,7 @@ test("directory search intersects named areas, leaving chip counts independent o
 	assert.deepEqual(visiblePlants(rows, "", null), rows);
 });
 
-test("run groups intersect current sharing, phases and scheduled launch months by plant", async () => {
-	const { totals } = await import("../../../apps/web/src/features/oversight/report.ts");
+test("INV-oversight: run groups intersect current sharing, phases and scheduled launch months by plant", () => {
 	const plant = (plantId, phase, date, sections) => ({
 		plantId,
 		phase,
