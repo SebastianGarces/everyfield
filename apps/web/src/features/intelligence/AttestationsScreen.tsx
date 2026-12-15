@@ -49,6 +49,7 @@ import {
 	PageHeader,
 	Textarea,
 	toast,
+	usePhone,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon, type IconSvgElement } from "@everyfield/ui/foundations";
@@ -484,6 +485,8 @@ function Failure({ text, onReload }: { text: string; onReload: () => void }) {
 	);
 }
 
+const REFERENCE_EXAMPLE = "A document, meeting or note that supports it";
+
 function AnswerDialog({
 	entry,
 	page,
@@ -505,6 +508,7 @@ function AnswerDialog({
 }) {
 	const def = definitionOf(entry.key);
 	const group = groupOf(entry.key);
+	const phone = usePhone();
 	const dateInput = useRef<HTMLInputElement>(null);
 	const [opened, setOpened] = useState(entry);
 	const [draft, setDraft] = useState<Draft>(() => draftOf(opened, page.today));
@@ -600,12 +604,12 @@ function AnswerDialog({
 								/>
 							</Field>
 						</div>
-						<Field label="Reference" optional>
+						<Field label="Reference" optional hint={phone ? REFERENCE_EXAMPLE : undefined}>
 							<Input
 								icon={Link01Icon}
 								value={draft.reference}
 								maxLength={TEXT_MAX}
-								placeholder="A document, meeting or note that supports it"
+								placeholder={phone ? undefined : REFERENCE_EXAMPLE}
 								onChange={(event) => setDraft({ ...draft, reference: event.target.value })}
 							/>
 						</Field>
