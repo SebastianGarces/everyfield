@@ -1,4 +1,6 @@
 "use client";
+import { MessageSummary, DeliveryBar } from "./MessageSummary.tsx";
+import type { Summary } from "./summary.ts";
 import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
@@ -130,9 +132,15 @@ const patchItems = (items: HistoryItem[], id: string, view: MessageView) =>
 
 function useHistory(list: ListQuery) {
 	const first = useRead(firstPages, list);
-	const [more, setMore] = useState<MoreItems | null>(null);
-	const [loadingMore, setLoadingMore] = useState(false);
-	const [moreError, setMoreError] = useState<string | null>(null);
+	const key = firstPages.key(list);
+	const [extra, setExtra] = useState<{
+		key: string;
+		more: MoreItems | null;
+		loadingMore: boolean;
+		moreError: string | null;
+	}>({ key, more: null, loadingMore: false, moreError: null });
+	if (extra.key !== key) setExtra({ key, more: null, loadingMore: false, moreError: null });
+	const { more, loadingMore, moreError } = extra;
 	const listPending = first.value === undefined || first.status === "loading";
 	const firstPage = first.value?.status === "ok" ? first.value.value : null;
 	const items = listPending && !firstPage ? [] : [...(firstPage?.items ?? []), ...(more?.items ?? [])];
@@ -143,23 +151,24 @@ function useHistory(list: ListQuery) {
 	const loadMore = () => {
 		if (!page?.nextCursor || pending) return;
 		const cursor = page.nextCursor;
-		setLoadingMore(true);
+		setExtra({ ...extra, loadingMore: true });
 		void loadPage(list, cursor)
 			.catch(() => lost)
 			.then((result) => {
-				setLoadingMore(false);
-				if (result.status !== "ok") {
-					setMoreError(problem(result));
-					return;
-				}
-				setMoreError(null);
-				setMore((current) => ({ items: [...(current?.items ?? []), ...result.value.items], page: result.value }));
+				setExtra((current) => {
+					if (current.key !== key) return current;
+					if (result.status !== "ok") return { ...current, loadingMore: false, moreError: problem(result) };
+					return {
+						key,
+						loadingMore: false,
+						moreError: null,
+						more: { items: [...(current.more?.items ?? []), ...result.value.items], page: result.value },
+					};
+				});
 			});
 	};
-
 	const reload = () => {
-		setMore(null);
-		setMoreError(null);
+		setExtra({ key, more: null, loadingMore: false, moreError: null });
 		first.reload();
 	};
 
@@ -171,7 +180,11 @@ function useHistory(list: ListQuery) {
 					: current,
 			list,
 		);
-		setMore((current) => current && { ...current, items: patchItems(current.items, id, view) });
+		setExtra((current) =>
+			current.more
+				? { ...current, more: { ...current.more, items: patchItems(current.more.items, id, view) } }
+				: current,
+		);
 	};
 
 	return { items, page, error, pending, more: loadMore, reload, patch };
@@ -415,6 +428,10 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 	);
 }
 
+function revealReview(node: HTMLDivElement | null) {
+	node?.scrollIntoView({ block: "center" });
+}
+
 export function Detail({
 	view,
 	review,
@@ -607,7 +624,7 @@ export function Detail({
 					</div>
 					{reviewError ? <Alert role="alert">{reviewError}</Alert> : null}
 					{review ? (
-						<div className="flex flex-col items-start gap-2 text-sm text-text-2">
+						<div role="status" ref={revealReview} className="flex flex-col items-start gap-2 text-sm text-text-2">
 							<p>{review.confirmedDelivery ? "At least one delivery is confirmed." : "No delivery is confirmed."}</p>
 							{review.eligibleIds.length > 0 && review.confirmedDelivery ? (
 								<p>Will receive the follow-up: {review.eligibleNames.join(", ")}.</p>
@@ -651,6 +668,8 @@ type BrowserProps = {
 	emptyBody: string;
 	list: ListQuery;
 	header?: ReactNode;
+	summary?: Summary | null;
+	filters?: ReactNode;
 	onOpen: (draft: Draft, people: PersonName[]) => void;
 	onPerson: (personId: string) => void;
 	onMeeting: (meetingId: string) => void;
@@ -671,6 +690,8 @@ function Browser({
 	emptyTitle,
 	emptyBody,
 	list,
+	summary,
+	filters,
 	header,
 	onOpen,
 	onPerson,
@@ -724,9 +745,9 @@ function Browser({
 		});
 	};
 
-	const onReview = () => {
-		if (!selected || detailPending) return;
-		const id = selected;
+	const onReview = (id = selected) => {
+		if (!id || detailPending) return;
+		if (id !== selected) onSelected(id);
 		setActing("review");
 		setReviewed({ id, review: null, error: null });
 		void reviewResend(id)
@@ -836,14 +857,16 @@ function Browser({
 			: null;
 
 	return (
-		<div className="flex flex-col gap-6">
+		<div className="flex flex-col gap-5">
 			{header}
 			{banner ? (
 				<p role="status" className="rounded-md bg-surface px-4 py-3 text-md text-ink">
 					{banner}
 				</p>
 			) : null}
-			{history.items.length > 0 ? (
+			{summary ? (
+				<MessageSummary summary={summary} busy={!!detailPending} onReview={onReview} />
+			) : !filters && history.items.length > 0 ? (
 				<div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Message counts">
 					<Tile label="Messages shown" value={history.items.length} />
 					<Tile label="Sent" value={count("sent")} />
@@ -851,9 +874,22 @@ function Browser({
 					<Tile label="Drafts" value={count("draft")} />
 				</div>
 			) : null}
-			<div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-				<section aria-label={title} className="flex min-w-0 flex-col gap-3 rounded-lg bg-surface p-3">
-					<div className="px-2 pt-1">
+			<div
+				className={
+					filters && !selected
+						? "grid gap-5 lg:grid-cols-[1.65fr_1fr]"
+						: "grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]"
+				}
+			>
+				<section
+					aria-label={title}
+					className={
+						filters && !selected
+							? "flex min-w-0 flex-col gap-3 rounded-card border border-line bg-surface p-7 shadow-card"
+							: "flex min-w-0 flex-col gap-3 rounded-lg bg-surface p-3"
+					}
+				>
+					<div className={filters && !selected ? "" : "px-2 pt-1"}>
 						<h2 className="font-title text-title-sm tracking-[-0.01em] text-ink">{title}</h2>
 						<p className="text-sm text-text-3">{intro}</p>
 					</div>
@@ -887,7 +923,35 @@ function Browser({
 							) : null}
 						</EmptyState>
 					) : null}
-					{history.items.length > 0 ? (
+					{filters && !selected && history.items.length > 0 ? (
+						<div className="divide-y divide-line">
+							<div className="hidden grid-cols-[2fr_1fr_1.5fr_1fr_72px] gap-3 px-3.5 py-2 text-sm text-text-3 md:grid">
+								<span>Email</span>
+								<span>To</span>
+								<span>Delivery</span>
+								<span>Sent</span>
+								<span>Status</span>
+							</div>
+							{history.items.map((item) => {
+								const counts = summary?.rows[item.id];
+								return (
+									<RowButton
+										key={item.id}
+										onClick={() => select(item)}
+										className="grid grid-cols-2 items-center gap-3 px-3.5 py-4 text-md md:grid-cols-[2fr_1fr_1.5fr_1fr_72px]"
+									>
+										<span className="font-medium wrap-anywhere">{item.subject?.trim() || "No subject"}</span>
+										<span className="w-fit bg-surface-2 px-2 py-1 text-sm">
+											{recipientCount(item.reachable, item.state)}
+										</span>
+										{counts ? <DeliveryBar counts={counts} /> : <span>N/A</span>}
+										<span className="text-sm text-text-2">{rowTime(item, when)}</span>
+										<StateBadge state={item.state} />
+									</RowButton>
+								);
+							})}
+						</div>
+					) : history.items.length > 0 ? (
 						<ul className="flex flex-col gap-0.5">
 							{history.items.map((item) => (
 								<li key={item.id}>
@@ -906,42 +970,57 @@ function Browser({
 							Load more
 						</Button>
 					) : null}
-					{history.page ? <p className="px-2 text-sm text-text-3">Counts as of {when(history.page.asOf)}.</p> : null}
-				</section>
-				<section
-					aria-label="Message"
-					aria-live="polite"
-					className="flex min-w-0 flex-col gap-5 rounded-lg bg-surface p-6"
-				>
-					{detailPending === "open" ? (
-						<p role="status" className="text-sm text-text-2">
-							Loading the message.
-						</p>
+					{history.page ? (
+						<p className="mt-auto px-2 text-sm text-text-3">Counts as of {when(history.page.asOf)}.</p>
 					) : null}
-					{detailError ? <Alert role="alert">{detailError}</Alert> : null}
-					{view ? (
-						<Detail
-							view={view}
-							review={review}
-							reviewError={reviewError}
-							pending={detailPending}
-							onReview={onReview}
-							onConfirm={() => setConfirm("follow-up")}
-							onPerson={onPerson}
-							onMeeting={onMeeting}
-							keepScope={keepScope}
-							churchName={churchName}
-							mailingAddress={mailingAddress}
-							origin={origin}
-							scheduled={actions}
-							notice={notice}
-						/>
-					) : detailPending === "open" || detailError ? null : (
-						<EmptyState icon={Mail01Icon} title="Choose a message">
-							The email as sent, its time, sender and each recipient result open here.
-						</EmptyState>
-					)}
 				</section>
+				{filters && !selected ? (
+					<section className="order-first grid content-start gap-5 rounded-card border border-line bg-surface p-7 shadow-card lg:order-last">
+						<div>
+							<h2 className="font-title text-title-sm text-ink">Choose a message</h2>
+							<p className="text-sm text-text-3">
+								The email as sent, its time, sender and each recipient result open here.
+							</p>
+						</div>
+						{filters}
+					</section>
+				) : (
+					<section
+						aria-label="Message"
+						aria-live="polite"
+						className="flex min-w-0 flex-col gap-5 rounded-lg bg-surface p-6"
+					>
+						{filters}
+						{detailPending === "open" ? (
+							<p role="status" className="text-sm text-text-2">
+								Loading the message.
+							</p>
+						) : null}
+						{detailError ? <Alert role="alert">{detailError}</Alert> : null}
+						{view ? (
+							<Detail
+								view={view}
+								review={review}
+								reviewError={reviewError}
+								pending={detailPending}
+								onReview={() => onReview()}
+								onConfirm={() => setConfirm("follow-up")}
+								onPerson={onPerson}
+								onMeeting={onMeeting}
+								keepScope={keepScope}
+								churchName={churchName}
+								mailingAddress={mailingAddress}
+								origin={origin}
+								scheduled={actions}
+								notice={notice}
+							/>
+						) : detailPending === "open" || detailError ? null : (
+							<EmptyState icon={Mail01Icon} title="Choose a message">
+								The email as sent, its time, sender and each recipient result open here.
+							</EmptyState>
+						)}
+					</section>
+				)}
 			</div>
 			<ConfirmDialog
 				open={confirm === "follow-up"}
@@ -1107,6 +1186,7 @@ function ContactLog({
 }
 
 export function History({
+	summary,
 	personId,
 	meetingId,
 	onOpen,
@@ -1120,6 +1200,7 @@ export function History({
 	origin,
 	banner = null,
 }: {
+	summary?: Summary | null;
 	personId: string | null;
 	meetingId: string | null;
 	onOpen: (draft: Draft, people: PersonName[]) => void;
@@ -1175,45 +1256,55 @@ export function History({
 
 	return (
 		<div className="flex flex-col gap-4">
-			{scope.kind === "hub" ? (
-				<div className="grid gap-4 md:grid-cols-3">
-					<Field label="Subject or message">
-						<Input value={query} placeholder="Launch Sunday" onChange={(event) => actions.type(event.target.value)} />
-					</Field>
-					<Field label="Status">
-						<Select
-							value={filters.state}
-							onValueChange={(state) => actions.filter({ state })}
-							options={[
-								{ value: "any", label: "Any status" },
-								...hubStates.map((state) => ({ value: state, label: hubLabel[state] })),
-							]}
-						/>
-					</Field>
-					<Field label="Channel">
-						<Select
-							value={filters.channel}
-							onValueChange={(channel) => actions.filter({ channel })}
-							options={[
-								{ value: "any", label: "Any recorded channel" },
-								{ value: "email", label: "Email" },
-							]}
-						/>
-					</Field>
-				</div>
-			) : keepScope ? null : (
+			{scope.kind === "hub" ? null : keepScope ? null : (
 				<Button variant="ghost" onClick={() => actions.show({ kind: "hub" })}>
 					All messages
 				</Button>
 			)}
-			{scope.kind === "hub" && filtered ? (
-				<Button variant="ghost" onClick={actions.clear}>
-					Clear filters
-				</Button>
-			) : null}
 			{scopeNote ? <Alert role="alert">{scopeNote}</Alert> : null}
 			<Browser
-				key={firstPages.key(list)}
+				summary={scope.kind === "hub" ? summary : null}
+				filters={
+					scope.kind === "hub" ? (
+						<>
+							<div className="grid gap-4">
+								<Field label="Subject or message">
+									<Input
+										value={query}
+										placeholder="Launch Sunday"
+										onChange={(event) => actions.type(event.target.value)}
+									/>
+								</Field>
+								<Field label="Status">
+									<Select
+										value={filters.state}
+										onValueChange={(state) => actions.filter({ state })}
+										options={[
+											{ value: "any", label: "Any status" },
+											...hubStates.map((state) => ({ value: state, label: hubLabel[state] })),
+										]}
+									/>
+								</Field>
+								<Field label="Channel">
+									<Select
+										value={filters.channel}
+										onValueChange={(channel) => actions.filter({ channel })}
+										options={[
+											{ value: "any", label: "Any recorded channel" },
+											{ value: "email", label: "Email" },
+										]}
+									/>
+								</Field>
+							</div>
+							{scope.kind === "hub" && filtered ? (
+								<Button variant="ghost" onClick={actions.clear}>
+									Clear filters
+								</Button>
+							) : null}
+						</>
+					) : null
+				}
+				key={scope.kind === "hub" ? "hub" : firstPages.key(list)}
 				selected={openId}
 				onSelected={choose}
 				onCompose={onCompose}

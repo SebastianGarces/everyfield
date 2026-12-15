@@ -1,0 +1,123 @@
+import { Button, InsightCard, InsightPill, InsightTop, InsightCount } from "@everyfield/ui/controls";
+import { Mail01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { Icon, useViewerNow } from "@everyfield/ui/foundations";
+import { counted, countWord } from "@everyfield/contracts/common";
+import { rate, type Summary } from "./summary.ts";
+function percent(value: number | null) {
+	return value === null ? "N/A" : Math.round(value) + "%";
+}
+function elapsed(now: number | null, iso: string) {
+	if (now === null) return null;
+	const minutes = Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
+	return (
+		(minutes >= 1440
+			? counted(Math.floor(minutes / 1440), "day")
+			: minutes >= 60
+				? counted(Math.floor(minutes / 60), "hour")
+				: counted(minutes, "minute")) + " ago"
+	);
+}
+export function MessageSummary({
+	summary,
+	onReview,
+	busy,
+}: {
+	summary: Summary;
+	onReview: (id: string) => void;
+	busy: boolean;
+}) {
+	const now = useViewerNow();
+	const { follow, delta } = summary;
+	const metrics = [
+		{
+			label: "Sent, last 30 days",
+			value: summary.messages,
+			note: counted(summary.sent, "email") + " to " + counted(summary.audience, "person", "people"),
+		},
+		{
+			label: "Delivered",
+			value: percent(summary.delivery),
+			note: (
+				<span className="inline-flex items-center gap-1.5 bg-surface-raised px-2 font-medium text-ink shadow-card">
+					<span className="size-1.5 rounded-full bg-red-500" />
+					{summary.bounced} bounced
+				</span>
+			),
+		},
+		{
+			label: "Opened",
+			value: percent(summary.open),
+			note: (
+				<>
+					{delta === null ? (
+						"N/A"
+					) : (
+						<span className="mr-2 inline-flex items-center gap-1 bg-surface-raised px-2 font-medium text-ink shadow-card">
+							<span className={delta < 0 ? "text-red-600" : "text-green-700"}>
+								{delta > 0 ? "▲" : delta < 0 ? "▼" : ""}
+							</span>
+							{Math.abs(delta)}%
+						</span>
+					)}{" "}
+					vs prior 30
+				</>
+			),
+		},
+		{ label: "Unreachable", value: summary.missing ?? "N/A", note: "people with no email" },
+	];
+	return (
+		<div className={follow ? "grid gap-5 xl:grid-cols-[2fr_1fr]" : "grid"}>
+			<section
+				aria-label="Message counts"
+				className="grid min-w-0 grid-cols-2 items-center gap-y-5 rounded-card border border-line bg-surface px-4 py-[26px] shadow-card md:grid-cols-4 md:px-7"
+			>
+				{metrics.map(({ label, value, note }) => (
+					<div
+						key={label}
+						className="min-w-0 py-0.5 text-[14px] leading-[1.45] text-text-3 even:border-l even:border-line even:pl-4 md:border-l md:border-line md:px-[26px] md:first:border-0 md:first:pl-0 md:last:pr-0 md:even:pl-[26px]"
+					>
+						{label}
+						<div
+							className={`num my-2.5 font-display text-[40px] leading-none tracking-[-0.02em] ${label === "Unreachable" ? "text-amber-700 dark:text-amber-400" : "text-ink"}`}
+						>
+							{value}
+						</div>
+						<div className="min-h-6 text-sm leading-6">{note}</div>
+					</div>
+				))}
+			</section>
+			{follow ? (
+				<InsightCard tone="sky" size="sm">
+					<InsightTop>
+						<InsightPill icon={Mail01Icon}>Follow-up</InsightPill>
+						<InsightCount>Sent {elapsed(now, follow.sentAt)}</InsightCount>
+					</InsightTop>
+					<div className="mt-3.5 flex items-end gap-4">
+						<span className="num text-[48px] leading-[.95]">{follow.unopened}</span>
+						<span className="max-w-[210px] text-[14px] text-[var(--on-2)] wrap-anywhere">
+							{countWord(follow.unopened, "person", "people")} got {follow.subject || "No subject"} but did not open it
+						</span>
+					</div>
+					<div className="mt-auto pt-4">
+						<Button size="sm" variant="primary" disabled={busy} onClick={() => onReview(follow.id)}>
+							Review follow-up <Icon icon={ArrowRight01Icon} size={16} />
+						</Button>
+					</div>
+				</InsightCard>
+			) : null}
+		</div>
+	);
+}
+export function DeliveryBar({ counts }: { counts: Summary["rows"][string] }) {
+	const { opened, delivered, bounced } = counts;
+	return (
+		<span className="flex flex-col gap-1 text-sm text-text-3">
+			<span className="flex h-2 w-full max-w-[120px] gap-px" aria-hidden="true">
+				<span className="bg-green-500" style={{ flexGrow: opened }} />
+				<span className="bg-blue-300" style={{ flexGrow: Math.max(0, delivered - opened) }} />
+				<span className="bg-red-500" style={{ flexGrow: bounced }} />
+			</span>
+			{percent(rate(opened, delivered))} opened{bounced ? " · " + bounced + " bounced" : null}
+		</span>
+	);
+}

@@ -150,9 +150,9 @@ function Chip({ label, remove, removeLabel }: { label: string; remove?: () => vo
 					type="button"
 					aria-label={removeLabel}
 					onClick={remove}
-					className="grid size-6 place-items-center rounded-sm text-text-2 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ef-focus)]"
+					className="grid size-6 place-items-center rounded-sm text-text-3 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ef-focus)]"
 				>
-					<Icon icon={Cancel01Icon} size={16} />
+					<Icon icon={Cancel01Icon} size={16} className="size-[13px]" />
 				</button>
 			) : (
 				<span className="w-2" />
@@ -341,9 +341,9 @@ function ToField({
 										type="button"
 										aria-label={`Remove ${person.displayName}`}
 										onClick={() => remove(person.id)}
-										className="grid size-6 place-items-center rounded-sm text-text-2 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ef-focus)]"
+										className="grid size-6 place-items-center rounded-sm text-text-3 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ef-focus)]"
 									>
-										<Icon icon={Cancel01Icon} size={16} />
+										<Icon icon={Cancel01Icon} size={16} className="size-[13px]" />
 									</button>
 								)}
 							</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Add01Icon } from "@hugeicons/core-free-icons";
+import { MailSend01Icon } from "@hugeicons/core-free-icons";
 import { Button, PageHeader, SegmentedControl } from "@everyfield/ui/controls";
 import { useState } from "react";
 import { addAddressRule, useAddress, writeAddress } from "../../components/location.ts";
@@ -66,9 +66,17 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 				subtitle="See what was sent, write a new message, and send or schedule the email."
 				actions={
 					!composing ? (
-						<Button variant="primary" icon={Add01Icon} onClick={newMessage}>
-							New message
-						</Button>
+						<>
+							<SegmentedControl
+								label="Message sections"
+								value={section}
+								onValueChange={openSection}
+								options={sections}
+							/>
+							<Button variant="primary" icon={MailSend01Icon} onClick={newMessage}>
+								New message
+							</Button>
+						</>
 					) : null
 				}
 			/>
@@ -93,13 +101,6 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 				/>
 			) : (
 				<>
-					<SegmentedControl
-						label="Message sections"
-						value={section}
-						onValueChange={openSection}
-						options={sections}
-						wrap
-					/>
 					{route.kind === "templates" ? (
 						<Templates
 							templates={templates}
@@ -114,6 +115,7 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 						<Address />
 					) : (
 						<History
+							summary={data.summary}
 							personId={route.kind === "history" ? route.person : null}
 							meetingId={route.kind === "history" ? route.meeting : null}
 							selected={route.kind === "history" ? route.message : null}

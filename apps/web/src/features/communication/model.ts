@@ -144,6 +144,7 @@ export function overLimitText(field: "name" | "subject", value: string): string 
 }
 
 export type PageData = {
+	summary?: import("./summary.ts").Summary | null;
 	templates: Template[];
 	teams: Team[];
 	churchName: string;
