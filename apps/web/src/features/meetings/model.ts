@@ -62,7 +62,7 @@ export function evaluationIssues(issues: readonly Issue[]): EvaluationIssues {
 	return out;
 }
 
-const CORE_GROUP_START = "Vision meetings are how a core group starts. The Playbook suggests one every 14 days.";
+const CORE_GROUP_START = "Vision Meetings are how a core group starts. The Playbook suggests one every 14 days.";
 
 const NO_MEETINGS_BY_PHASE = [
 	CORE_GROUP_START,
@@ -78,7 +78,7 @@ export const noMeetingsText = (phase: number | null): string => NO_MEETINGS_BY_P
 
 export const TYPES = ["vision_meeting", "orientation", "team_meeting", "prelaunch_practice"] as const;
 export const TYPE_LABEL: Record<MeetingType, string> = {
-	vision_meeting: "Vision meeting",
+	vision_meeting: "Vision Meeting",
 	orientation: "Orientation",
 	team_meeting: "Team meeting",
 	prelaunch_practice: "Pre-launch practice",

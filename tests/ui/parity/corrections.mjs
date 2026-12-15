@@ -204,7 +204,7 @@ async function planMeeting(app, s, title, guests, at) {
 	await button(s.main(), "Plan a meeting").click();
 	const form = s.page.getByRole("dialog", { name: "Plan a meeting" });
 	await form.getByRole("combobox", { name: "Kind of meeting" }).click();
-	await s.page.getByRole("option", { name: "Vision meeting", exact: true }).click();
+	await s.page.getByRole("option", { name: "Vision Meeting", exact: true }).click();
 	await form.getByRole("textbox", { name: "Title" }).fill(title);
 	await form.getByLabel("Date").fill(at.date);
 	await form.getByLabel("Start time").fill(at.time);

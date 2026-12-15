@@ -29,9 +29,9 @@ export function VisionReport({ thisYear }: { thisYear: number }) {
 		<Card as="section" aria-labelledby="vision-report" aria-busy={busy || undefined}>
 			<CardHeader>
 				<CardHeading>
-					<CardTitle id="vision-report">Vision meetings</CardTitle>
+					<CardTitle id="vision-report">Vision Meetings</CardTitle>
 					<CardDescription>
-						Totals count every Vision meeting held so far, without cancelled or voided ones. The trend shows the last 12
+						Totals count every Vision Meeting held so far, without cancelled or voided ones. The trend shows the last 12
 						with final attendance.
 					</CardDescription>
 				</CardHeading>
@@ -102,7 +102,7 @@ function Body({ report, thisYear }: { report: MeetingsReport; thisYear: number }
 			{points.length === 0 ? (
 				<p className="self-center text-md text-text-3">
 					{report.attendance
-						? "No Vision meeting has final attendance yet. Finalize one to start the trend."
+						? "No Vision Meeting has final attendance yet. Finalize one to start the trend."
 						: "The trend did not load."}
 				</p>
 			) : (
@@ -147,7 +147,7 @@ function Body({ report, thisYear }: { report: MeetingsReport; thisYear: number }
 					</figcaption>
 					<div className="sr-only">
 						<table>
-							<caption>Attendance and evaluation of the last Vision meetings</caption>
+							<caption>Attendance and evaluation of the last Vision Meetings</caption>
 							<thead>
 								<tr>
 									<th scope="col">Meeting</th>

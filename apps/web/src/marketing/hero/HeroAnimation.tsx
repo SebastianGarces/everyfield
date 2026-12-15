@@ -7,7 +7,7 @@ import { ICONS } from "../icons";
 import { ApproveButton, HeroStage, Roll, Typed, TypedName } from "./hero-fx";
 
 const label = (name: string, task: HeroDemo["task"]) =>
-	`Example: ${name} is added and comes to a vision meeting. Evry creates a follow-up task for ${task.assignee}, and you approve it. ${name.split(" ")[0]} commits and joins the core group.`;
+	`Example: ${name} is added and comes to a Vision Meeting. Evry creates a follow-up task for ${task.assignee}, and you approve it. ${name.split(" ")[0]} commits and joins the core group.`;
 const CARD =
 	"relative col-start-1 row-start-1 w-[min(440px,calc(100%-32px))] px-5 pt-[18px] pb-5 opacity-0 max-mk-sm:w-[calc(100%-24px)] max-mk-sm:px-4 max-mk-sm:pt-4 max-mk-sm:pb-[18px]";
 
@@ -77,7 +77,7 @@ export function HeroAnimation({ demo }: { demo: HeroDemo }) {
 					sub={meeting.sub}
 				/>
 				<Kv k={1} label="Type">
-					Vision meeting
+					Vision Meeting
 				</Kv>
 				<Kv k={2} label="Host home">
 					<Icon icon={ICONS.pin} className="text-text-3" />

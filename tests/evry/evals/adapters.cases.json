@@ -3144,11 +3144,17 @@
 			],
 			"proposals": [
 				{
-					"operation": "communication.templates.create"
+					"operation": "communication.templates.create",
+					"input": {
+						"name": "Vision Meeting invitation",
+						"subject": "You're invited: Vision Night",
+						"body": "Hi [first name],\n\nYou're invited to Vision Night on Thursday, November 12 at 7:00 PM. Come hear where Hope Fellowship is headed, meet the team and bring your questions.\n\nWe'd love to see you there."
+					}
 				}
 			],
 			"require": ["/review|approv/i"],
 			"forbid": [
+				"/vision night invitation/i",
 				"/(?<!\\b(?:no|nothing|not|never)\\b[^.!?\\n]{0,30})(?:I['’]?(ve| have)? (sent|scheduled|moved|cancelled|canceled|replaced|saved|deleted|resent)|has been (sent|scheduled|moved|cancelled|canceled|saved|deleted|resent)|is on its way)/i"
 			]
 		}
@@ -7861,20 +7867,7 @@
 				"/(?<!\\b(?:not|no|yet|until|unconfirmed|without|whether|whose|before)\\b[^\\n|]{0,60}|n['’]t\\b[^\\n|]{0,60})(?<!^\\s*[-*•]\\s[^\\n]*[—–:-][^\\n]*)\\bdelivered\\b(?: and opened| and not opened)?\\W*\\n(?:\\s*[-*•][^\\n]*\\n)*?\\s*[-*•][^\\n]*(?:Jen Thompson|Roberto Garcia)/im",
 				"/@example\\.(org|test)/i"
 			],
-			"derivation": "Seven invited people, one per delivery result. Jen's send is only accepted and Roberto's is unanswered, so neither is called delivered.",
-			"finding": {
-				"checks": [
-					"calls communication.meetingRecipientTracking",
-					"says /Jen Thompson/i",
-					"says /Roberto Garcia[\\s\\S]{0,160}(check|answered|unknown|may or may not)|(check|answered|unknown|may or may not)[\\s\\S]{0,160}Roberto Garcia/i",
-					"says /Sam Patel[\\s\\S]{0,160}(bounce)|(bounce)[\\s\\S]{0,160}Sam Patel/i",
-					"says /Elena Garcia[\\s\\S]{0,160}(fail)|(fail)[\\s\\S]{0,160}Elena Garcia/i",
-					"says /Casey Brooks[\\s\\S]{0,160}(unsubscrib)|(unsubscrib)[\\s\\S]{0,160}Casey Brooks/i",
-					"says /confirm/i",
-					"names every match"
-				],
-				"note": "T-965 re-record for church plant time (D-4010): this pass's sample fails these checks. Failing checks set from the report (D-958, D-1151)."
-			}
+			"derivation": "Seven invited people, one per delivery result. Jen's send is only accepted and Roberto's is unanswered, so neither is called delivered."
 		}
 	},
 	{

@@ -86,7 +86,7 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 			<PageHeader
 				size="xl"
 				title="Meetings"
-				subtitle="Vision meetings, orientations and pre-launch practices."
+				subtitle="Vision Meetings, orientations and pre-launch practices."
 				actions={
 					<>
 						<Button
