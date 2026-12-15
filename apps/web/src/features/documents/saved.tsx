@@ -104,7 +104,7 @@ export function SavedHistory({ enabled }: { enabled: boolean }) {
 									{entries.value.map((entry) => (
 										<li
 											key={entry.id}
-											className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface px-4 py-3"
+											className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface px-4 py-3"
 										>
 											<div className="min-w-0">
 												<p className="font-medium text-ink">{entry.savedTemplateName}</p>

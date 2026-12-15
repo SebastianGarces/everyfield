@@ -429,7 +429,7 @@ function ComposeForm({
 			</div>
 
 			{meeting ? (
-				<p className="rounded-md bg-surface px-4 py-3 text-md text-ink">
+				<p className="rounded-card bg-surface px-4 py-3 text-md text-ink">
 					<span className="font-medium">{meeting.title}</span>
 					{` · ${meeting.when}${meeting.place ? ` · ${meeting.place}` : ""}`}
 				</p>

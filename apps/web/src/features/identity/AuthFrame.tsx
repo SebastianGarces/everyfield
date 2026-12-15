@@ -10,7 +10,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
 		<div className="group/auth grid min-h-dvh grid-cols-2 has-[[data-seat-create]]:block max-app-md:grid-cols-1 max-app-md:grid-rows-[auto_1fr]">
 			<aside
 				aria-label="Everyfield"
-				className="group-has-[[data-seat-create]]/auth:hidden relative m-4 mr-0 flex flex-col overflow-hidden rounded-card bg-ink-fixed px-[52px] dark:group-not-has-[[data-sign-in]]/auth:shadow-[inset_0_0_0_1px_var(--ef-line)] py-11 text-cream max-app-md:m-3 max-app-md:px-6 max-app-md:py-6"
+				className="group-has-[[data-seat-create]]/auth:hidden relative m-4 mr-0 flex flex-col overflow-hidden rounded-media bg-ink-fixed px-[52px] dark:group-not-has-[[data-sign-in]]/auth:shadow-[inset_0_0_0_1px_var(--ef-line)] py-11 text-cream max-app-md:m-3 max-app-md:px-6 max-app-md:py-6"
 			>
 				<div
 					aria-hidden="true"

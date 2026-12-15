@@ -27,6 +27,8 @@ let signedIn: { organization: { organizationKind: "sending_church" } } | null = 
 const church = { organization: { organizationKind: "sending_church" as const } };
 let loaded: unknown = { status: "lost" };
 const load = async () => loaded;
+const directoryLoad = mock.fn(load);
+const detailLoad = mock.fn(load);
 type Action = { status: "refused" } | { status: "lost" } | { status: "ok"; view: unknown } | Error;
 let refreshed: Action = { status: "lost" };
 let rated: Action = { status: "lost" };
@@ -41,9 +43,9 @@ mock.module(at("server/request-context.ts"), {
 mock.module(at("server/sign-in.ts"), { namedExports: { requireActor: async () => {} } });
 mock.module(at("features/oversight/server.ts"), {
 	namedExports: {
-		loadDirectory: load,
+		loadDirectory: directoryLoad,
 		loadIntelligence: load,
-		loadPlant: load,
+		loadPlant: detailLoad,
 		loadRoster: load,
 		loadSendingChurch: load,
 		churchSettingsLink: () => "https://everyfield.example/settings/church",
@@ -256,9 +258,84 @@ const VIEWS = LEVELS.flatMap((l) => [
 	intelligence(l, { run: null, history: [], groups: [], canRefresh: false }),
 ]);
 
+test("BUG-5e83f3d2c: directory links follow Launch Sunday, then name and plant ID, with milestones and undated plants last", async () => {
+	signedIn = church;
+	const dated = [
+		{ ...row(), plantId: plantNumber(1), name: "Zion", path: { kind: "launch_sunday", date: "2025-12-28" } },
+		row({ plantId: plantNumber(2), name: "Hope" }),
+		row({ plantId: plantNumber(3), name: "Hope" }),
+		row({ plantId: plantNumber(4), name: "River" }),
+	];
+	const undated = [
+		row({ plantId: plantNumber(5), name: "Cedar", path: milestone({ status: "not_reached" }) }),
+		row({ plantId: plantNumber(6), name: "Cedar", path: { kind: "launch_sunday", date: null } }),
+		row({ plantId: plantNumber(7), name: "Oak", path: milestone({ status: "reached", date: "2024-01-07" }) }),
+	];
+	for (const expected of [[...dated, ...undated], undated]) {
+		const plants = expected.toReversed().map((p) => ({
+			...p,
+			people: { status: "empty" },
+			assessment: { status: "withheld" },
+		}));
+		loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants }) };
+		const element = await routes.NetworkPage();
+		const page = await mount(() => element, {});
+		const links = page
+			.byTag("A")
+			.map((a) => a.getAttribute("href"))
+			.filter((href) => href?.startsWith("/network/plants/"));
+		assert.deepEqual(
+			links,
+			expected.map((p) => `/network/plants/${p.plantId}`),
+		);
+		assert.ok(page.lines().some((line) => line.includes("In order of launch date, earliest first.")));
+		await page.unmount();
+	}
+});
+
+test("one directory request loads one or many rows with the full sharing total and visible counts", async () => {
+	signedIn = church;
+	const plants = [
+		{
+			...rows[0],
+			people: { status: "shared", counts: { core_group: 0 } },
+			assessment: { status: "released", concernCount: 0 },
+			health: "limited_visibility",
+		},
+		{ ...rows[1], people: { status: "empty" }, assessment: { status: "not_assessed" } },
+		{ ...rows[2], people: { status: "withheld" }, assessment: { status: "withheld" } },
+		{ ...rows[3], people: { status: "unavailable" }, assessment: { status: "released", concernCount: 2 } },
+	];
+	for (const size of [1, 4]) {
+		loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants: plants.slice(0, size) }) };
+		directoryLoad.mock.resetCalls();
+		detailLoad.mock.resetCalls();
+		const text = (await seen(await routes.NetworkPage())).join(" ").replace(/\s+/g, " ");
+		assert.equal(directoryLoad.mock.callCount(), 1);
+		assert.equal(detailLoad.mock.callCount(), 0);
+		assert.match(text, size === 1 ? /1 of 1 church plant shares findings/ : /3 of 4 church plants share findings/);
+		assert.match(text, /Core group ?: ?0/);
+		assert.match(text, /0 visible concerns/);
+		if (size === 4) {
+			for (const label of [
+				"Empty",
+				"Not shared",
+				"Unavailable",
+				"2 visible concerns",
+				"Findings not shared",
+				"No findings released",
+			])
+				assert.ok(text.includes(label), label);
+		}
+	}
+});
+
 test("AC:TARGET-IDN-024 a sending church's plants home, plant page and Intelligence page never say network, filled or empty", async () => {
 	signedIn = church;
-	for (const plants of [[], rows]) {
+	for (const plants of [
+		[],
+		rows.map((p) => ({ ...p, people: { status: "empty" }, assessment: { status: "withheld" } })),
+	]) {
 		loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants }) };
 		const lines = await seen(await routes.NetworkPage());
 		says(lines, `plants home with ${plants.length}`);

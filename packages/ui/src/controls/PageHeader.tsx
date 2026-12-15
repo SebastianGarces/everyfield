@@ -38,6 +38,7 @@ export function Breadcrumb({ items, className }: { items: Crumb[]; className?: s
 
 type PageHeaderProps = {
 	title: ReactNode;
+	titleBadge?: ReactNode;
 	breadcrumb?: Crumb[];
 	subtitle?: ReactNode;
 	actions?: ReactNode;
@@ -45,7 +46,25 @@ type PageHeaderProps = {
 	className?: string;
 };
 
-export function PageHeader({ title, breadcrumb, subtitle, actions, size = "default", className }: PageHeaderProps) {
+export function PageHeader({
+	title,
+	titleBadge,
+	breadcrumb,
+	subtitle,
+	actions,
+	size = "default",
+	className,
+}: PageHeaderProps) {
+	const heading = (
+		<h1
+			className={cn(
+				"font-medium leading-[1.05] tracking-[-0.02em] text-text text-balance",
+				size === "xl" ? "text-[52px] max-app-sm:text-[36px]" : "text-display-sm max-app-sm:text-title-lg",
+			)}
+		>
+			{title}
+		</h1>
+	);
 	return (
 		<header
 			className={cn(
@@ -55,14 +74,14 @@ export function PageHeader({ title, breadcrumb, subtitle, actions, size = "defau
 		>
 			<div className="max-w-full min-w-0 flex-1 wrap-anywhere">
 				{breadcrumb?.length ? <Breadcrumb items={breadcrumb} className="mb-2.5" /> : null}
-				<h1
-					className={cn(
-						"font-medium leading-[1.05] tracking-[-0.02em] text-text text-balance",
-						size === "xl" ? "text-[52px] max-app-sm:text-[36px]" : "text-display-sm max-app-sm:text-title-lg",
-					)}
-				>
-					{title}
-				</h1>
+				{titleBadge ? (
+					<div className="flex flex-wrap items-center gap-3">
+						{heading}
+						{titleBadge}
+					</div>
+				) : (
+					heading
+				)}
 				{subtitle ? <p className="mt-2 max-w-[760px] text-[15px] text-text-2 text-pretty">{subtitle}</p> : null}
 			</div>
 			{actions ? <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2.5">{actions}</div> : null}

@@ -45,7 +45,7 @@ const merge = extendTailwindMerge({
 				"edge-inset",
 				(value: string) => value.startsWith("mk-"),
 			],
-			radius: ["card", "frame", "pill", "nav", "nav-item"],
+			radius: ["card", "frame", "media", "check", "pill", "nav", "nav-item"],
 			container: ["content", "content-wide", "mk"],
 			spacing: ["topbar", "page", "section", "section-photo"],
 			ease: ["slide", "mk", "mk-out"],

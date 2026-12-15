@@ -100,8 +100,8 @@ function FeedbackPanel({ name, onClose }: { name: string; onClose: () => void })
 					<EvryBot size="xl" mood="happy" />
 					<DialogTitle className="mt-2">Thank you, {first}</DialogTitle>
 					<p className="m-0 max-w-[380px] text-md text-text-2">
-						Your feedback is saved, together with the details from <b className="font-semibold text-ink">{page}</b>.
-						Only the Everyfield team sees it, not your church. If we have a question, we reply to {sent.replyTo}.
+						Your feedback is saved, together with the details from <b className="font-bold">{page}</b>. Only the
+						Everyfield team sees it, not your church. If we have a question, we reply to {sent.replyTo}.
 					</p>
 					<p className="m-0 text-sm text-text-2">
 						Reference <span className="font-mono text-ink">{sent.reference}</span>
@@ -224,7 +224,7 @@ function FeedbackForm({
 									"flex flex-col items-start gap-2 rounded-card px-3 pt-3 pb-[11px] text-sm font-medium transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:shadow-[0_0_0_1.5px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
 									category === c.value
 										? "bg-surface-raised text-ink shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]"
-										: "bg-surface-2 text-ink-2 hover:bg-surface-raised hover:shadow-[inset_0_0_0_1px_var(--ef-line-2)]",
+										: "bg-surface-2 text-ink-2 shadow-edge-inset hover:bg-surface-raised",
 								)}
 							>
 								<input
@@ -274,7 +274,7 @@ function FeedbackForm({
 						</span>
 					</div>
 				</div>
-				<details className="group rounded-card bg-surface-2 px-4 py-1">
+				<details className="group rounded-card bg-surface-2 px-4 py-1 shadow-edge">
 					<summary className="flex list-none items-center gap-2.5 py-3 text-sm font-medium text-ink-2 [&::-webkit-details-marker]:hidden">
 						<Icon icon={InformationCircleIcon} size={18} />
 						<span>
@@ -282,7 +282,7 @@ function FeedbackForm({
 						</span>
 						<Icon
 							icon={ArrowDown01Icon}
-							size={16}
+							size={18}
 							className="ml-auto text-text-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
 						/>
 					</summary>
@@ -291,7 +291,11 @@ function FeedbackForm({
 							<div key={k} className="contents">
 								<dt className="text-text-2">{k}</dt>
 								<dd className={cn("m-0 [overflow-wrap:anywhere]", v ? "text-ink" : "text-text-3")}>
-									{k === "Address" && v ? <code className="text-[12.5px]">{v}</code> : (v ?? empty)}
+									{k === "Address" && v ? (
+										<code className="rounded-card bg-surface-2 px-[7px] py-[3px] text-[12.5px] text-text-2">{v}</code>
+									) : (
+										(v ?? empty)
+									)}
 								</dd>
 							</div>
 						))}

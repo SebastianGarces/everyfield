@@ -6,7 +6,7 @@ import { Button, ConfirmDialog, Field, InlineAlert, Input, Select, Textarea, toa
 import { useRouter } from "next/navigation";
 import { useReducer, useRef, useState, useTransition } from "react";
 import { publishOriginalArticle, saveOriginalArticle, type OrgResult } from "./actions.ts";
-import { BlockList, editBlocks, seedBlocks } from "./editor.tsx";
+import { reviewHeading, BlockList, editBlocks, seedBlocks } from "./editor.tsx";
 import { afterWrite, editorHasText, editorWriteBody, type OriginalDraft } from "./model.ts";
 import { StepsEditor, useStepList, type StepsView } from "./steps-editor.tsx";
 import { writeAddress } from "../../components/location.ts";
@@ -215,7 +215,29 @@ export function OriginalEditor({
 					open={confirming}
 					onOpenChange={setConfirming}
 					title="Publish to your church plants?"
-					description={`Church plants connected to ${organizationName} that share the Wiki with you will see this article under ${organizationName}.`}
+					description={`${fields.title} · ${organizationName}`}
+					review={
+						<>
+							<h3 className={reviewHeading}>About this article</h3>
+							<dl className="mb-[22px] flex flex-col gap-2 text-ink">
+								{[
+									["Title", fields.title],
+									["Phase", PHASES.find((phase) => phase.value === fields.phase)?.label],
+									["Section", sections.find((section) => section.id === fields.sectionId)?.name],
+								].map(([label, value]) => (
+									<div key={label} className="flex gap-3 rounded-card bg-surface-2 px-3 py-2.5">
+										<dt className="w-16 shrink-0 text-text-2">{label}</dt>
+										<dd>{value}</dd>
+									</div>
+								))}
+							</dl>
+							<h3 className={reviewHeading}>Who sees it</h3>
+							<p>
+								Church plants connected to {organizationName} that share the Wiki with you will see this article under{" "}
+								{organizationName}.
+							</p>
+						</>
+					}
 					confirmLabel="Publish"
 					onConfirm={async () => {
 						const message = await commit("publish");

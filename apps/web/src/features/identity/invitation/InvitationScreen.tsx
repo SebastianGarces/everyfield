@@ -234,7 +234,7 @@ function Notice({ description, variant }: { description: Description; variant?: 
 				compact
 					? "mt-2"
 					: cn(
-							"mb-7 flex gap-3 rounded-md bg-blue-50 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]",
+							"mb-7 flex gap-3 rounded-card bg-blue-50 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]",
 							login ? "items-center px-5 py-2" : "items-start px-4 py-3.5",
 						)
 			}

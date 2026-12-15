@@ -589,7 +589,7 @@ export function Detail({
 				<section className="flex flex-col gap-2">
 					<p className="text-sm text-text-2">This message was saved as plain text.</p>
 					{detail.bodyText ? (
-						<p className="rounded-md bg-surface px-4 py-3 text-md whitespace-pre-wrap text-ink">{detail.bodyText}</p>
+						<p className="rounded-card bg-surface px-4 py-3 text-md whitespace-pre-wrap text-ink">{detail.bodyText}</p>
 					) : (
 						<p className="text-sm text-text-2">The plain text of this message was not stored.</p>
 					)}
@@ -887,7 +887,7 @@ function Browser({
 		<div className="flex flex-col gap-5">
 			{header}
 			{banner ? (
-				<p role="status" className="rounded-md bg-surface px-4 py-3 text-md text-ink">
+				<p role="status" className="rounded-card bg-surface px-4 py-3 text-md text-ink">
 					{banner}
 				</p>
 			) : null}

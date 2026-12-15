@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { meetingCounts } from "../../../packages/contracts/src/oversight/index.ts";
 import {
 	attendanceText,
+	directoryAreas,
+	directorySummary,
+	visiblePlants,
 	chosenText,
 	HOME_HEADING,
 	intelligenceWords,
@@ -49,7 +52,7 @@ test("a milestone-path row is labelled Milestone with its progress, never read a
 	);
 });
 
-test("the attendance line covers only meetings whose attendance is known, and says Unknown when none is", () => {
+test("INV-attendance: totals cover known observations and the latest count distinguishes zero from unknown", () => {
 	const line = (...attended) => {
 		const known = attended.filter((n) => n !== null);
 		return attendanceText(
@@ -60,14 +63,15 @@ test("the attendance line covers only meetings whose attendance is known, and sa
 			}),
 		);
 	};
-	assert.equal(line(1, 2, 3, 1, 2, 3), "Attendance at the last 6 meetings · 12 in total");
-	assert.equal(line(0, 0), "Attendance at the last 2 meetings · 0 in total");
-	assert.equal(line(4), "Attendance at the last 1 meeting · 4 in total");
-	assert.equal(line(1200, 34), "Attendance at the last 2 meetings · 1,234 in total");
-	assert.equal(line(3, 2, null), "Attendance at 2 of the last 3 meetings · 5 in total");
-	assert.equal(line(0, null), "Attendance at 1 of the last 2 meetings · 0 in total");
-	assert.equal(line(null, null, null), "Attendance at the last 3 meetings · Unknown");
-	assert.equal(line(null), "Attendance at the last meeting · Unknown");
+	assert.equal(line(1, 2, 3, 1, 2, 3), "Attendance at the last 6 meetings · 12 in total · latest 3");
+	assert.equal(line(0, 0), "Attendance at the last 2 meetings · 0 in total · latest 0");
+	assert.equal(line(14, 0), "Attendance at the last 2 meetings · 14 in total · latest 0");
+	assert.equal(line(4), "Attendance at the last 1 meeting · 4 in total · latest 4");
+	assert.equal(line(1200, 34), "Attendance at the last 2 meetings · 1,234 in total · latest 34");
+	assert.equal(line(3, 2, null), "Attendance at 2 of the last 3 meetings · 5 in total · latest Unknown");
+	assert.equal(line(0, null), "Attendance at 1 of the last 2 meetings · 0 in total · latest Unknown");
+	assert.equal(line(null, null, null), "Attendance at the last 3 meetings · Unknown · latest Unknown");
+	assert.equal(line(null), "Attendance at the last meeting · Unknown · latest Unknown");
 });
 
 test("a meetings total that disagrees with its meetings is refused", () => {
@@ -260,4 +264,45 @@ test("follow-up, growth and training results keep zero, the 21 and 28 day lines 
 	assert.equal(trainingResult(counts({ requiredTraining: 3, outstandingTraining: 0 })), "clear");
 	assert.equal(trainingResult(counts({ outstandingTraining: 0 })), "unknown");
 	assert.equal(trainingResult(counts({ requiredTraining: 3 })), "unknown");
+});
+
+test("directory counts only dated launches from today until the anniversary and distinguishes attention from limited visibility", () => {
+	const row = (name, date, health, stateProvince) => ({
+		name,
+		path: { kind: "launch_sunday", date },
+		health,
+		stateProvince,
+	});
+	const rows = [
+		row("Past", "2026-11-30", "limited_visibility", "TX"),
+		row("Later", "2027-11-30", "watch", "TX"),
+		row("Next year", "2027-12-01", "not_assessed", "OK"),
+		row("Today", "2026-12-01", "launch_readiness", null),
+		row("Undated", null, "on_track", null),
+		{ path: { kind: "milestone", progress: { date: "2026-12-03" } } },
+	];
+	assert.deepEqual(directorySummary(rows, "2026-12-01"), {
+		states: 2,
+		launching: 2,
+		attention: 2,
+		next: { name: "Today", date: "2026-12-01" },
+	});
+	assert.equal(directorySummary(rows.slice(4), "2026-12-01").next, undefined);
+});
+
+test("directory search intersects named areas, leaving chip counts independent of the query", () => {
+	const north = { name: "Grace", city: "Austin", region: { title: "Central" } };
+	const south = { name: "Hope", city: "Kyle", region: { title: "Central" } };
+	const other = { name: "Grace", city: "Dallas", region: null };
+	const rows = [north, south, other];
+	assert.deepEqual(directoryAreas(rows), [
+		["Central", 2],
+		["Dallas", 1],
+	]);
+	assert.deepEqual(visiblePlants(rows, "  AUS ", null), [north]);
+	assert.deepEqual(visiblePlants(rows, "grace", "Central"), [north]);
+	assert.deepEqual(visiblePlants(rows, "kyle", "Dallas"), []);
+	assert.deepEqual(visiblePlants(rows, "", "Central"), [north, south]);
+	assert.deepEqual(visiblePlants(rows, "grace", null), [north, other]);
+	assert.deepEqual(visiblePlants(rows, "", null), rows);
 });
