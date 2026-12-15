@@ -58,10 +58,13 @@ export function Directory({ plants, caption }: { plants: readonly BulkPlant[]; c
 					/>
 				</div>
 			</div>
-			<div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Area">
-				<span className="mr-1 text-md text-text-2">Area</span>
-				{chip(null, plants.length)}
-				{areas.map(([name, count]) => chip(name, count))}
+			<div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+				<div className="flex flex-wrap items-center gap-2" role="group" aria-label="Area">
+					<span className="mr-1 text-md text-text-2">Area</span>
+					{chip(null, plants.length)}
+					{areas.map(([name, count]) => chip(name, count))}
+				</div>
+				<SharingTotal plants={visible} />
 			</div>
 			<p role="status" className={visible.length ? "sr-only" : "py-5 text-text-2"}>
 				{caption} · {visible.length}
@@ -142,13 +145,18 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-export function PlantList({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
+export function SharingTotal({ plants }: { plants: readonly BulkPlant[] }) {
 	const shared = plants.filter((p) => p.assessment.status !== "withheld").length;
 	return (
+		<p className="text-md text-text-2">
+			{shared} of {counted(plants.length, "church plant")} {countWord(shared, "shares", "share")} findings with you.
+		</p>
+	);
+}
+
+export function PlantList({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
+	return (
 		<div>
-			<p className="mb-3 text-md text-text-2">
-				{shared} of {counted(plants.length, "church plant")} {countWord(shared, "shares", "share")} findings with you.
-			</p>
 			<div
 				aria-hidden="true"
 				className="grid grid-cols-[minmax(0,2.8fr)_1.4fr_1fr_1.1fr_1.1fr_auto] gap-x-4 border-b border-line pt-1 pb-3 text-sm text-text-3 max-app-lg:hidden"

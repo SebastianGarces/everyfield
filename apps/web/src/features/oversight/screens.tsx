@@ -1,4 +1,4 @@
-import { Directory, PlantList } from "./Directory";
+import { Directory, PlantList, SharingTotal } from "./Directory";
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
 	IntelligenceView,
@@ -941,7 +941,10 @@ export function SendingChurchScreen({ church }: { church: SendingChurchView }) {
 					Church plants
 				</h2>
 				{church.plants.length ? (
-					<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
+					<div className="space-y-3">
+						<SharingTotal plants={church.plants} />
+						<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
+					</div>
 				) : (
 					<EmptyState icon={ChurchIcon} title="No shared church plants yet">
 						No church plant is linked to both {church.name} and your network. A church plant appears here once it links
