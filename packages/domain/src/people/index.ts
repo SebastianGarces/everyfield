@@ -2,6 +2,7 @@ import "server-only";
 export { committedStagesSql, columnStages } from "./pipeline.ts";
 export { accountPersonProducer, peopleWriter } from "./people.ts";
 export {
+	directorySkillMatches,
 	missingEmailCount,
 	getAccountLink,
 	readDirectory,

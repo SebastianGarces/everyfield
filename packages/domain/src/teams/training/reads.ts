@@ -80,24 +80,24 @@ const ownOrChurchWide = (teamId: string | undefined) =>
 
 export function trainingListSql(plantId: string, teamId?: string) {
 	return sql`SELECT coalesce((SELECT json_agg(json_build_object(
-						'id', g.id, 'teamId', g.team_id, 'name', g.name, 'required', g.required, 'version', g.version,
-						'revision', g.revision::text, 'archived', (g.archived_at IS NOT NULL),
-						'requiredPeople', (SELECT count(*)::int FROM training_assignment a
-							JOIN person p ON p.id = a.person_id AND p.tenant_id = a.plant_id AND p.state = 'live'
-							WHERE a.program_id = g.id AND a.state = 'active'),
-						'compatibleCredits', (SELECT count(*)::int FROM training_assignment a
-							JOIN person p ON p.id = a.person_id AND p.tenant_id = a.plant_id AND p.state = 'live'
-							WHERE a.program_id = g.id AND a.state = 'active' AND ${compatible}))
-						ORDER BY g.name, g.id)
-					FROM (SELECT * FROM training_program g WHERE g.plant_id = ${plantId}::uuid AND ${ownOrChurchWide(teamId)}
-						ORDER BY g.name, g.id LIMIT 100) g),
-					'[]'::json) AS programs`;
+			'id', g.id, 'teamId', g.team_id, 'name', g.name, 'required', g.required, 'version', g.version,
+			'revision', g.revision::text, 'archived', (g.archived_at IS NOT NULL),
+			'requiredPeople', (SELECT count(*)::int FROM training_assignment a
+				JOIN person p ON p.id = a.person_id AND p.tenant_id = a.plant_id AND p.state = 'live'
+				WHERE a.program_id = g.id AND a.state = 'active'),
+			'compatibleCredits', (SELECT count(*)::int FROM training_assignment a
+				JOIN person p ON p.id = a.person_id AND p.tenant_id = a.plant_id AND p.state = 'live'
+				WHERE a.program_id = g.id AND a.state = 'active' AND ${compatible}))
+			ORDER BY g.name, g.id)
+		FROM (SELECT * FROM training_program g WHERE g.plant_id = ${plantId}::uuid AND ${ownOrChurchWide(teamId)}
+			ORDER BY g.name, g.id LIMIT 100) g),
+		'[]'::json) AS programs`;
 }
 
 export function aggregateHealthSql(plantId: string) {
 	return sql`SELECT coalesce((SELECT json_agg(to_json(x) ORDER BY x.sort_order, x.id) FROM (
-					SELECT t.id, t.sort_order, t.name, f.* FROM team t CROSS JOIN LATERAL (${facts(plantId, sql`t.id`)}) f
-					WHERE t.plant_id = ${plantId}::uuid AND t.archived_at IS NULL ORDER BY t.sort_order, t.id LIMIT 200) x), '[]'::json) AS teams`;
+		SELECT t.id, t.sort_order, t.name, f.* FROM team t CROSS JOIN LATERAL (${facts(plantId, sql`t.id`)}) f
+		WHERE t.plant_id = ${plantId}::uuid AND t.archived_at IS NULL ORDER BY t.sort_order, t.id LIMIT 200) x), '[]'::json) AS teams`;
 }
 
 export const trainingReader = {

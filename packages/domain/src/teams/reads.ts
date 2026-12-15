@@ -60,17 +60,17 @@ const staffing = z.object({
 
 export function teamListSql(plantId: string) {
 	return sql`SELECT coalesce((SELECT json_agg(${teamJson} ORDER BY t.sort_order, t.id)
-					FROM team t WHERE t.plant_id = ${plantId}::uuid), '[]'::json) AS items`;
+		FROM team t WHERE t.plant_id = ${plantId}::uuid), '[]'::json) AS items`;
 }
 
 export function leaderCandidatesSql(plantId: string, q = "") {
 	const needle = q.replace(/[\\%_]/g, (ch) => "\\" + ch);
 	return sql`SELECT coalesce((SELECT json_agg(json_build_object('personId', p.id, 'name', p.display_name, 'stage', p.stage)
-					ORDER BY p.display_name, p.id)
-					FROM (SELECT id, display_name, stage FROM person
-						WHERE tenant_id = ${plantId}::uuid AND state = 'live' AND stage IS NOT NULL
-							AND (${q} = '' OR display_name ILIKE ${"%" + needle + "%"} ESCAPE '\\')
-						ORDER BY display_name, id LIMIT 50) p), '[]'::json) AS people`;
+		ORDER BY p.display_name, p.id)
+		FROM (SELECT id, display_name, stage FROM person
+			WHERE tenant_id = ${plantId}::uuid AND state = 'live' AND stage IS NOT NULL
+				AND (${q} = '' OR display_name ILIKE ${"%" + needle + "%"} ESCAPE '\\')
+			ORDER BY display_name, id LIMIT 50) p), '[]'::json) AS people`;
 }
 
 export const teamsReader = {
