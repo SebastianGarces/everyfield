@@ -19,7 +19,7 @@
 	"surfaces": [
 		{
 			"id": "people.list",
-			"says": "The church's directory as a list, cards or the recruitment pipeline, with search and filters in the address.",
+			"says": "Directory list, cards or pipeline with URL filters.",
 			"routes": ["/people"],
 			"endpoints": ["/api/people/export"],
 			"catalog": ["PPL-001", "PPL-002", "PPL-007", "PPL-019"],
@@ -27,6 +27,9 @@
 				{
 					"rail": "People",
 					"personas": ["owner", "admin", "member", "discovery", "resident"]
+				},
+				{
+					"link": "/people"
 				}
 			],
 			"personas": {
@@ -35,7 +38,8 @@
 				"member": "read",
 				"visitor": "none",
 				"discovery": "read",
-				"resident": "read"
+				"resident": "read",
+				"network": "none"
 			},
 			"states": [
 				{
@@ -83,7 +87,7 @@
 					"id": "loading",
 					"file": "apps/web/src/app/(product)/(frame)/people/(list)/loading.tsx",
 					"reach": {
-						"manual": "shows only while the server renders the list"
+						"manual": "during server render"
 					},
 					"expect": [
 						{
@@ -95,7 +99,7 @@
 					"id": "error",
 					"file": "apps/web/src/app/(product)/(frame)/people/error.tsx",
 					"reach": {
-						"manual": "renders only when the page throws while rendering"
+						"manual": "on render failure"
 					},
 					"expect": [
 						{
@@ -121,12 +125,26 @@
 							"name": "Start a church"
 						}
 					]
+				},
+				{
+					"id": "plant-denied",
+					"reach": {
+						"persona": "network",
+						"open": "/people",
+						"seed": "qa"
+					},
+					"expect": [
+						{
+							"role": "link",
+							"name": "Back to overview"
+						}
+					]
 				}
 			],
 			"behaviors": [
 				{
 					"id": "search",
-					"says": "Typing in Search people narrows the directory after a pause and keeps the term in the address.",
+					"says": "Search narrows results and updates the URL after a pause.",
 					"catalog": ["PPL-001"],
 					"operations": ["people.listPeople"],
 					"proof": {
@@ -259,7 +277,7 @@
 				},
 				{
 					"id": "pipeline-warnings",
-					"says": "A pipeline card warns when its person has had no activity for more than the church's warning days, and in the risk tone past its alert days. How warnings work explains both, with the days from Settings, and what overdue means.",
+					"says": "Inactive cards warn then escalate at the church’s thresholds. How warnings work explains both and overdue status.",
 					"catalog": ["PPL-007"],
 					"operations": ["people.getPipelineData"],
 					"proof": {

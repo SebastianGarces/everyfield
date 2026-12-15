@@ -1,5 +1,6 @@
 "use client";
 
+import { citesVisionInterval, focusDays, visionInterval } from "./focus-days.ts";
 import { counted, dayText, lost } from "@everyfield/contracts/common";
 import type {
 	Assessment,
@@ -12,6 +13,10 @@ import type {
 } from "@everyfield/contracts/intelligence";
 import { coldStartGuidance } from "@everyfield/contracts/intelligence";
 import {
+	Analytics01Icon,
+	HelpCircleIcon,
+	MagicWand01Icon,
+	UserCheck01Icon,
 	ArrowRight01Icon,
 	Coins01Icon,
 	Dumbbell01Icon,
@@ -37,6 +42,7 @@ import {
 	DialogContent,
 	DialogHeader,
 	InsightCard,
+	InsightMetric,
 	InsightCount,
 	InsightFooter,
 	InsightPill,
@@ -82,6 +88,8 @@ type Point = Assessment["focus"];
 
 const FRESHNESS_RULE =
 	"It goes out of date when a record it counts changes: commitments, held meetings and attendance, follow-ups, ministry roles, training or your answers.";
+
+const QUALITY_ICON = { measured: Analytics01Icon, attested: UserCheck01Icon, unknown: HelpCircleIcon };
 
 const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
 	vision: ViewIcon,
@@ -159,37 +167,77 @@ function Current({
 	});
 	return (
 		<div ref={markSeen} className="flex flex-col gap-5">
-			<Card size="sm" as="section" aria-label="About this assessment" data-phase={a.phase}>
-				<div className="flex flex-col gap-3">
-					<p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2">
-						<StatusBadge status="measured" size="sm">
-							{phaseText(a.phase)} assessment
-						</StatusBadge>
-						<span>
-							As of {dayText(a.measuredOn)}
-							{a.ageDays ? ` · ${counted(a.ageDays, "day")} ago` : " · today"}
-							{a.daysToLaunch !== null ? ` · ${launchDistanceText(a.daysToLaunch)}` : ""}
-						</span>
-					</p>
-					<p className="text-sm text-text-2 text-pretty">{FRESHNESS_RULE}</p>
-					{otherPhase !== null ? (
-						<Alert tone="warning" data-current-phase={otherPhase}>
-							Your church is now in <b>{phaseText(otherPhase)}</b>. This assessment was written for Phase {a.phase}, so
-							its criteria and standings are Phase {a.phase}&apos;s, not Phase {otherPhase}&apos;s.
-						</Alert>
-					) : null}
-					{outOfDate ? (
-						<OutOfDate key={a.runId} assessment={a} newest={view.newest} />
-					) : later ? (
-						<p role="status" className="text-sm text-text-2" data-newest={view.newest?.state}>
-							{later}
-						</p>
-					) : null}
-					<p className="text-sm text-ink-2 text-pretty">{a.summary}</p>
-				</div>
-			</Card>
-			<div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
+			<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1.1fr)] gap-5 max-app-lg:grid-cols-1">
+				<Card as="section" aria-label="About this assessment" data-phase={a.phase}>
+					<div className="flex flex-col gap-4 max-app-sm:gap-2">
+						<div>
+							<h2 className="font-title text-title-md leading-tight text-ink">{phaseText(a.phase)} assessment</h2>
+							<p className="mt-1 text-sm text-ink-2">
+								As of {dayText(a.measuredOn)}
+								{a.ageDays ? ` · ${counted(a.ageDays, "day")} ago` : " · today"}
+								{a.daysToLaunch !== null ? ` · ${launchDistanceText(a.daysToLaunch)}` : ""}
+							</p>
+						</div>
+						<ol aria-label={phaseText(a.phase)} className="grid grid-cols-7 gap-1.5 text-xs text-text-3">
+							{SHORT_NAME.map((name, index) => (
+								<li key={name} aria-current={index === a.phase ? "step" : undefined}>
+									<span
+										aria-hidden="true"
+										className={cn(
+											"block h-2.5 rounded-pill app-sm:mb-2.5",
+											index < a.phase
+												? "bg-ink"
+												: index === a.phase
+													? "hatch bg-green-100 [--hatch:var(--ef-green-600)]"
+													: "bg-surface-2",
+										)}
+									/>
+									<span className={cn("max-app-sm:sr-only", index === a.phase && "font-semibold text-ink")}>
+										{name}
+									</span>
+								</li>
+							))}
+						</ol>
+
+						{otherPhase !== null ? (
+							<Alert tone="warning" data-current-phase={otherPhase}>
+								Your church is now in <b>{phaseText(otherPhase)}</b>. This assessment was written for Phase {a.phase},
+								so its criteria and standings are Phase {a.phase}&apos;s, not Phase {otherPhase}&apos;s.
+							</Alert>
+						) : null}
+						{outOfDate ? (
+							<OutOfDate key={a.runId} assessment={a} newest={view.newest} />
+						) : later ? (
+							<p role="status" className="text-sm text-text-2" data-newest={view.newest?.state}>
+								{later}
+							</p>
+						) : null}
+						<p className="text-xs text-text-2">{FRESHNESS_RULE}</p>
+						<p className="text-sm text-ink-2 text-pretty">{a.summary}</p>
+						{a.criteria.length ? (
+							<ul
+								aria-labelledby="criteria-heading"
+								className="grid grid-cols-5 gap-2 max-app-md:grid-cols-2 max-app-sm:grid-cols-1 max-app-sm:gap-1"
+							>
+								{a.criteria.map((x) => (
+									<li
+										key={x.key}
+										className="flex flex-col items-start gap-2 rounded-md bg-surface-raised p-3 text-xs text-ink max-app-sm:flex-row max-app-sm:items-center max-app-sm:justify-between max-app-sm:bg-transparent max-app-sm:p-0"
+									>
+										{x.label}
+										<StatusBadge size="sm" status={CRITERION[x.status].status}>
+											{CRITERION[x.status].label}
+										</StatusBadge>
+									</li>
+								))}
+							</ul>
+						) : null}
+					</div>
+				</Card>
 				<Focus {...point(a.focus, 0)} runId={a.runId} onCite={open} />
+			</div>
+			<Lenses lenses={a.lenses} onCite={open} />
+			<div className="grid grid-cols-2 items-start gap-5 max-app-lg:grid-cols-1">
 				<Card as="section" aria-labelledby="supporting-heading">
 					<CardHeader>
 						<CardHeading>
@@ -197,32 +245,56 @@ function Current({
 							<CardDescription>Two more points from this assessment.</CardDescription>
 						</CardHeading>
 					</CardHeader>
-					<ol className="flex flex-col">
+					<ol className="grid grid-cols-2 gap-4 max-app-lg:grid-cols-1">
 						{a.supporting.map((p, i) => (
 							<PointRow key={i} {...point(p, i + 1)} runId={a.runId} onCite={open} />
 						))}
 					</ol>
 				</Card>
-			</div>
-			<Card as="section" aria-labelledby="positives-heading">
-				<CardHeader>
-					<CardHeading>
-						<CardTitle id="positives-heading">What&apos;s going well</CardTitle>
-						<CardDescription>Strengths this assessment found, kept apart from what needs attention.</CardDescription>
-					</CardHeading>
-				</CardHeader>
-				{a.positives.length ? (
-					<ol className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-x-6 max-app-sm:grid-cols-1">
-						{a.positives.map((p, i) => (
-							<PointRow key={i} {...point(p, i + 3)} runId={a.runId} onCite={open} />
+				<Card as="section" aria-labelledby="quality-heading">
+					<CardHeader>
+						<CardHeading>
+							<CardTitle id="quality-heading">
+								Measured, attested or Unknown. Unknown is not the same as weak.
+							</CardTitle>
+						</CardHeading>
+					</CardHeader>
+					<dl className="flex flex-col gap-4 text-sm">
+						{(["measured", "attested", "unknown"] as const).map((quality) => (
+							<div
+								key={quality}
+								className="grid grid-cols-[100px_1fr] items-start gap-3 max-app-sm:grid-cols-1 max-app-sm:gap-1"
+							>
+								<dt className="flex items-center gap-1.5 font-medium text-ink">
+									<Icon icon={QUALITY_ICON[quality]} className="size-3.5" />
+									{QUALITY[quality].label}
+								</dt>
+								<dd className="text-text-2">{QUALITY[quality].note}</dd>
+							</div>
 						))}
-					</ol>
-				) : (
-					<p className="text-sm text-text-3">This assessment didn&apos;t name a strength this time.</p>
-				)}
-			</Card>
-			<Changes delta={a.delta} />
-			<Lenses lenses={a.lenses} onCite={open} />
+					</dl>
+				</Card>
+			</div>
+			<div className="grid grid-cols-2 items-start gap-5 max-app-md:grid-cols-1">
+				<Card as="section" aria-labelledby="positives-heading">
+					<CardHeader>
+						<CardHeading>
+							<CardTitle id="positives-heading">What&apos;s going well</CardTitle>
+							<CardDescription>Strengths this assessment found, kept apart from what needs attention.</CardDescription>
+						</CardHeading>
+					</CardHeader>
+					{a.positives.length ? (
+						<ol className="flex flex-col">
+							{a.positives.map((p, i) => (
+								<PointRow key={i} {...point(p, i + 3)} runId={a.runId} onCite={open} />
+							))}
+						</ol>
+					) : (
+						<p className="text-sm text-text-3">This assessment didn&apos;t name a strength this time.</p>
+					)}
+				</Card>
+				<Changes delta={a.delta} />
+			</div>
 			<Criteria assessment={a} onCite={open} />
 			{citation ? <CitationDialog runId={a.runId} citation={citation} onClose={() => setCitation(null)} /> : null}
 		</div>
@@ -239,33 +311,35 @@ function Changes({ delta }: { delta: Assessment["delta"] }) {
 				</CardHeading>
 			</CardHeader>
 			{delta?.changed.length ? (
-				<table className="w-full text-sm">
-					<caption className="sr-only">Measured facts that changed, with the earlier and the new value</caption>
-					<thead>
-						<tr className="text-left text-xs text-text-3">
-							<th scope="col" className="pb-2 font-semibold">
-								Fact
-							</th>
-							<th scope="col" className="pb-2 pl-3 font-semibold">
-								{dayText(delta.previousMeasuredOn, { year: "never" })}
-							</th>
-							<th scope="col" className="pb-2 pl-3 font-semibold">
-								Now
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{delta.changed.map((x) => (
-							<tr key={x.key} className="border-t border-line align-top">
-								<th scope="row" className="py-2 text-left font-normal text-ink-2">
-									{x.label}
+				<div className="overflow-x-auto">
+					<table className="w-full text-sm">
+						<caption className="sr-only">Measured facts that changed, with the earlier and the new value</caption>
+						<thead>
+							<tr className="text-left text-xs text-text-3">
+								<th scope="col" className="pb-2 font-semibold">
+									Fact
 								</th>
-								<td className="py-2 pl-3 text-text-3 tabular-nums">{factText(x.before)}</td>
-								<td className="py-2 pl-3 font-medium text-ink tabular-nums">{factText(x.after)}</td>
+								<th scope="col" className="pb-2 pl-3 font-semibold">
+									{dayText(delta.previousMeasuredOn, { year: "never" })}
+								</th>
+								<th scope="col" className="pb-2 pl-3 font-semibold">
+									Now
+								</th>
 							</tr>
-						))}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{delta.changed.map((x) => (
+								<tr key={x.key} className="border-t border-line align-top">
+									<th scope="row" className="py-2 text-left font-normal text-ink-2">
+										{x.label}
+									</th>
+									<td className="py-2 pl-3 text-text-3 tabular-nums">{factText(x.before)}</td>
+									<td className="py-2 pl-3 font-medium text-ink tabular-nums">{factText(x.after)}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
 			) : null}
 		</Card>
 	);
@@ -281,21 +355,25 @@ type PointProps = {
 };
 
 function Focus({ p, ordinal, runId, feedback, concern, onCite }: PointProps) {
+	const result = useRead(citesVisionInterval(p) ? citations : null, runId, visionInterval).value;
+	const metric = focusDays(result?.status === "ok" ? result.value : undefined);
 	return (
 		<InsightCard
 			tone={p.severity === "high" ? "rose" : "sage"}
 			aria-labelledby="focus-heading"
 			id="focus"
+			className="min-h-[382px]"
 			data-point={ordinal}
 		>
 			<InsightTop>
-				<InsightPill>Main focus</InsightPill>
+				<InsightPill icon={MagicWand01Icon}>Main focus</InsightPill>
 				<InsightCount>{SEVERITY_LABEL[p.severity]}</InsightCount>
 			</InsightTop>
+			{metric ? <InsightMetric value={`${metric.days} d`} unit={metric.label} /> : null}
 			<InsightTitle id="focus-heading">{p.title}</InsightTitle>
 			<InsightText>{p.body}</InsightText>
 			{concern ? <ConcernNote ordinal={ordinal} runId={runId} light /> : null}
-			<InsightFooter className="flex-col items-start">
+			<InsightFooter className="flex-col items-start gap-1 pt-2">
 				<Citations citations={p.citations} onCite={onCite} variant="light" />
 				<Feedback runId={runId} ordinal={ordinal} initial={feedback} light />
 			</InsightFooter>
@@ -305,7 +383,15 @@ function Focus({ p, ordinal, runId, feedback, concern, onCite }: PointProps) {
 
 function PointRow({ p, ordinal, runId, feedback, concern, onCite }: PointProps) {
 	return (
-		<li className="flex flex-col gap-2 border-t border-line py-4 first:border-t-0 first:pt-0" data-point={ordinal}>
+		<li
+			className={cn(
+				"flex min-w-0 flex-col gap-2 border-line",
+				ordinal > 2
+					? "border-t py-4 first:border-t-0 first:pt-0"
+					: "max-app-lg:border-t max-app-lg:pt-4 max-app-lg:first:border-t-0 max-app-lg:first:pt-0",
+			)}
+			data-point={ordinal}
+		>
 			<p className="flex flex-wrap items-center justify-between gap-2">
 				<span className="font-semibold text-ink">{p.title}</span>
 				<StatusBadge
@@ -327,7 +413,7 @@ function ConcernNote({ ordinal, runId, light }: { ordinal: number; runId: string
 	return (
 		<p
 			data-concern={`${runId}:${ordinal}`}
-			className={cn("mt-3 text-xs", light ? "text-[var(--on-3)]" : "text-text-3")}
+			className={cn("mt-2 text-xs", light ? "text-[var(--on-3)]" : "text-text-3")}
 		>
 			A concern: an organization you share Plant Intelligence findings with sees it too, as counts only.
 		</p>
@@ -480,13 +566,19 @@ function Feedback({
 function Lenses({ lenses, onCite }: { lenses: Lens[]; onCite: (key: string, label: string) => void }) {
 	return (
 		<section aria-labelledby="lenses-heading">
-			<div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-				<h2 id="lenses-heading" className="font-title text-title-sm tracking-[-0.02em] text-ink">
+			<div className="mt-2.5 mb-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+				<h2 id="lenses-heading" className="font-display text-[26px] leading-[1.45] tracking-[-0.02em] text-ink">
 					Eight critical success factors
 				</h2>
-				<p className="text-sm text-text-3">Measured, attested or Unknown. Unknown is not the same as weak.</p>
+				<div className="flex flex-wrap gap-3">
+					{Array.from(new Set(lenses.map((lens) => lens.standing))).map((key) => (
+						<StatusBadge key={key} size="sm" status={STANDING[key].status}>
+							{STANDING[key].label}
+						</StatusBadge>
+					))}
+				</div>
 			</div>
-			<ul className="grid grid-cols-4 gap-4 max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
+			<ul className="grid grid-cols-4 gap-5 max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
 				{lenses.map((l) => (
 					<LensTile key={l.key} lens={l} onCite={onCite} />
 				))}
@@ -506,12 +598,10 @@ function LensTile({ lens, onCite }: { lens: Lens; onCite: (key: string, label: s
 			data-standing={lens.standing}
 			className={cn(
 				"flex min-h-[176px] scroll-mt-24 flex-col gap-3 rounded-card p-[18px]",
-				unknown
-					? "border-[1.5px] border-dashed border-line-2"
-					: "border border-line bg-surface-raised shadow-[var(--ef-shadow-card)]",
+				unknown ? "border-[1.5px] border-dashed border-line-2" : "border border-line bg-surface-raised shadow-card",
 			)}
 		>
-			<div className="grid grid-cols-[1fr_auto] items-center gap-x-2.5 gap-y-3">
+			<div className="flex flex-wrap items-center gap-2.5">
 				<span
 					className={cn(
 						"grid size-[34px] place-items-center rounded-pill",
@@ -526,14 +616,17 @@ function LensTile({ lens, onCite }: { lens: Lens; onCite: (key: string, label: s
 				>
 					<Icon icon={LENS_ICON[lens.key]} size={18} />
 				</span>
-				<h3 className="col-span-2 row-start-2 text-[15px] font-semibold text-balance text-ink">{lens.label}</h3>
-				<StatusBadge size="sm" status={standing.status} className="col-start-2 row-start-1">
+				<h3 className="min-w-20 flex-1 font-sans text-[15px] font-semibold text-balance text-ink">{lens.label}</h3>
+				<StatusBadge size="sm" status={standing.status}>
 					{standing.label}
 				</StatusBadge>
 			</div>
 			<LensNote lens={lens} onCite={onCite} />
 			<p className="mt-auto flex items-center justify-between gap-2 text-xs text-text-3">
-				<span className="font-medium text-ink-2">{QUALITY[lens.quality].label}</span>
+				<span className="order-last ml-auto inline-flex items-center gap-1.5 font-medium text-ink-2">
+					<Icon icon={QUALITY_ICON[lens.quality]} className="size-3.5" />
+					{QUALITY[lens.quality].label}
+				</span>
 				{lens.points.length ? (
 					<a href="#focus" className="hover:text-ink">
 						{`${counted(lens.points.length, "point cites", "points cite")} this`}
@@ -560,7 +653,7 @@ function LensNote({ lens, onCite }: { lens: Lens; onCite: (key: string, label: s
 			</p>
 		);
 	return (
-		<ul className="flex flex-col gap-1 text-sm text-text-2">
+		<ul className="flex flex-col text-sm leading-normal text-text-2">
 			{lens.evidence.map((e) => (
 				<li key={e.key}>
 					<FactButton fact={e} onCite={onCite} />

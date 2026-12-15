@@ -15,7 +15,7 @@ for (const [name, engine] of ENGINES) {
 				await hydrated(page);
 				assert.equal(await page.getByRole("radio").count(), 0, "check-in has no radio");
 				const rowOf = (guest, pressed) =>
-					page.getByRole("button", { name: new RegExp(`^${guest}`), ...(pressed === undefined ? {} : { pressed }) });
+					page.getByRole("button", { name: guest, exact: true, ...(pressed === undefined ? {} : { pressed }) });
 				const order = () => page.locator("ul button[aria-pressed]").allInnerTexts();
 				const before = await order();
 				await rowOf(guests[0]).click();

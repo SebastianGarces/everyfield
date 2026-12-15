@@ -78,7 +78,7 @@ import {
 import { isPending, PENDING, type CardEntry, type Change, type GuestRow, type PendingGuest } from "./page-state.ts";
 import { IntentLink, TabStack } from "./parts.tsx";
 
-type Filter = "all" | Rsvp;
+type Filter = "all" | "first_time" | Rsvp;
 type NewGuest = { key: string; displayName: string; email: string; phone: string };
 type Contact = { displayName: string; email: string; phone: string };
 type AddDraft = {
@@ -107,9 +107,8 @@ export const ADD_GUEST: GuestForm = { kind: "add", draft: EMPTY_ADD };
 
 export const useGuestLane = () => useSaveIntent<GuestForm>({ explain: problemText });
 
-const EMAIL_COLUMN_WIDTH = 140;
-
 export function GuestList({
+	visits,
 	meeting,
 	guests,
 	emailOpens,
@@ -133,6 +132,7 @@ export function GuestList({
 	invitesHref?: string;
 	meeting: Detail;
 	guests: GuestRow[] | null;
+	visits: Record<string, number> | null;
 	emailOpens: readonly { personId: string; openedAt: string }[];
 	photos: readonly PersonPhoto[];
 	cards: CardEntry[] | null;
@@ -163,7 +163,11 @@ export function GuestList({
 	const marker = attendance?.viewerCanMarkAttendance === true;
 	const final = attendance?.finalized != null;
 	const classOf = new Map((attendance?.items ?? []).map((a) => [a.person.personId, a.classification]));
-	const rows = filter === "all" ? shown : shown.filter((g) => rsvpBucket(g) === filter);
+	const first = shown.filter(
+		(g) => !isPending(g) && g.presence === "attended" && classOf.get(g.person.personId) === "first_time",
+	);
+	const rows =
+		filter === "all" ? shown : filter === "first_time" ? first : shown.filter((g) => rsvpBucket(g) === filter);
 	const open = answeringStatuses.includes(meeting.status);
 	const busy = lane.wait !== null;
 
@@ -360,6 +364,17 @@ export function GuestList({
 						) : (
 							<span className="font-medium text-ink">{g.person.displayName}</span>
 						)}
+						<PresenceCell
+							presence={g.presence}
+							classification={isPending(g) ? null : (classOf.get(g.person.personId) ?? null)}
+							final={final}
+							state={isPending(g) ? undefined : presence.stateOf(g.person.personId)}
+						/>
+						{canWrite && openedOf.has(g.person.personId) ? (
+							<span className="block text-xs text-text-3">
+								Email opened · {churchTime(openedOf.get(g.person.personId) ?? "", meeting.zone)}
+							</span>
+						) : null}
 						{isPending(g) ? (
 							<p className="text-sm text-text-3">Saving…</p>
 						) : STATE_NOTE[g.person.state] ? (
@@ -375,6 +390,11 @@ export function GuestList({
 			cell: (g) => (g.inviter ? g.inviter.displayName : <span className="text-text-3">Not recorded</span>),
 		},
 		{
+			key: "visits",
+			header: "Visits",
+			cell: (g) => (isPending(g) ? "–" : (visits?.[g.person.personId] ?? "–")),
+		},
+		{
 			key: "rsvp",
 			header: "RSVP",
 			cell: (g) => (
@@ -386,39 +406,6 @@ export function GuestList({
 						<span className="text-xs text-text-3">{rsvpSourceText(g, meeting.zone)}</span>
 					) : null}
 				</div>
-			),
-		},
-		...(canWrite
-			? [
-					{
-						key: "email",
-						header: "Email",
-						cell: (g: GuestRow) => {
-							const at = openedOf.get(g.person.personId);
-							return at ? (
-								<div className="flex flex-col items-start">
-									<span className="text-sm text-ink">Email opened</span>
-									<time dateTime={at} className="text-xs text-text-3">
-										{churchTime(at, meeting.zone)}
-									</time>
-								</div>
-							) : (
-								<span className="text-sm text-text-3">No open recorded</span>
-							);
-						},
-					},
-				]
-			: []),
-		{
-			key: "attendance",
-			header: "Attendance",
-			cell: (g) => (
-				<PresenceCell
-					presence={g.presence}
-					classification={isPending(g) ? null : (classOf.get(g.person.personId) ?? null)}
-					final={final}
-					state={isPending(g) ? undefined : presence.stateOf(g.person.personId)}
-				/>
 			),
 		},
 		...(vision
@@ -553,7 +540,7 @@ export function GuestList({
 				<CardHeading>
 					<CardTitle id="guests-title">Guest list</CardTitle>
 				</CardHeading>
-				<div className="flex flex-wrap items-center gap-3">
+				<div className="flex max-w-full flex-wrap items-center gap-3">
 					{invitesHref ? (
 						<IntentLink href={invitesHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
 							Send invites
@@ -569,6 +556,7 @@ export function GuestList({
 								{ value: "all", label: "All", count: shown.length },
 								{ value: "confirmed", label: "Yes", count: counts.confirmed },
 								{ value: "pending", label: "Pending", count: counts.pending },
+								{ value: "first_time", label: "First-timers", count: first.length },
 								{ value: "declined", label: "No", count: counts.declined },
 							]}
 						/>
@@ -589,10 +577,15 @@ export function GuestList({
 						state={{ status: "ready", data: rows }}
 						rowId={(g) => g.id}
 						rowLabel={(g) => g.person.displayName}
-						minWidth={(vision ? 760 : 640) + (canWrite ? EMAIL_COLUMN_WIDTH : 0)}
+						minWidth={vision ? 700 : 620}
 						empty={{
 							icon: UserMultipleIcon,
-							title: filter === "all" ? "No guests yet" : `No guests with ${RSVP_LABEL[filter]}`,
+							title:
+								filter === "all"
+									? "No guests yet"
+									: filter === "first_time"
+										? "No first-timers"
+										: `No guests with ${RSVP_LABEL[filter]}`,
 							text:
 								filter === "all"
 									? canWrite
