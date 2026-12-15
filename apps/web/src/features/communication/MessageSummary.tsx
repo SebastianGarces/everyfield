@@ -88,7 +88,7 @@ export function MessageSummary({
 					tone="sky"
 					size="sm"
 					data-finish="soft"
-					className="[--insight-saturation:1] [--on-2:rgb(from_var(--ef-ink)_r_g_b_/_0.86)] [--on-3:rgb(from_var(--ef-ink)_r_g_b_/_0.8)] [--pill-bg:rgb(255_255_255_/_0.34)] shadow-[0_18px_36px_-24px_rgb(55_85_96_/_0.45)] dark:shadow-[0_18px_36px_-24px_rgb(0_0_0_/_0.6)]"
+					className="[--insight-saturation:1] [--on-2:color-mix(in_srgb,var(--ef-ink)_86%,transparent)] [--on-3:color-mix(in_srgb,var(--ef-ink)_80%,transparent)] [--pill-bg:color-mix(in_srgb,var(--color-white)_34%,transparent)] shadow-[0_18px_36px_-24px] shadow-sky-700/45 dark:shadow-black/60"
 				>
 					<InsightTop>
 						<InsightPill icon={Mail01Icon}>Follow-up</InsightPill>
