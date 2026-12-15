@@ -396,7 +396,11 @@ export function PersonScreen({
 					</Card>
 				) : null}
 
-				<TabsPanel value="profile" className="pt-0 data-[state=inactive]:hidden" forceMount>
+				<TabsPanel
+					value="profile"
+					className="pt-0 [--ef-panel-rim:0_0_transparent] data-[state=inactive]:hidden"
+					forceMount
+				>
 					<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 wrap-anywhere max-app-lg:grid-cols-1">
 						<div className="flex min-w-0 flex-col gap-5">
 							<Journey history={history} records={records} corrected={corrected} />

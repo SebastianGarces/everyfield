@@ -168,7 +168,7 @@ export function InterviewCard({
 	}
 
 	return (
-		<Card className="min-w-0 app-lg:min-h-[345px]">
+		<Card className="min-w-0 app-lg:min-h-[344px]">
 			<CardHeader>
 				<CardHeading>
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
