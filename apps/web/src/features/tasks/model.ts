@@ -586,7 +586,7 @@ export function checklistGroups(list: readonly ChecklistSummary[]) {
 
 export type Viewer = { accountId: string; role: "owner" | "admin" | "member"; name: string | null };
 
-export type ProgressTask = Pick<TaskItem, "id" | "due" | "category" | "status">;
+type ProgressTask = Pick<TaskItem, "due" | "category" | "status">;
 
 export type WeekGroup = { category: Category; total: number; done: number };
 export function weeklyProgress(
@@ -609,9 +609,7 @@ export function weeklyProgress(
 			if (date < start || date >= end) continue;
 			const group = groups.get(category) ?? { done: 0, total: 0 };
 			group.total += delta;
-			if (status === "complete") {
-				group.done += delta;
-			}
+			if (status === "complete") group.done += delta;
 			groups.set(category, group);
 		}
 	const visible = Array.from(groups, ([category, count]) => ({ category, ...count })).filter((g) => g.total > 0);

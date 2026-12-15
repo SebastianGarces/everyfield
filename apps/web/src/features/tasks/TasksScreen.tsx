@@ -77,7 +77,6 @@ import {
 	type Blocker,
 	type Recount,
 	weeklyProgress,
-	type ProgressTask,
 	type WeekGroup,
 	dueText,
 	previewOverdue,
@@ -277,19 +276,17 @@ export function TasksScreen({
 	const [pending, setPending] = useOptimistic(NO_PENDING, withChange);
 	const shown = shownRows(items, pending);
 	const query = loaded.query;
-	const assigned = (rows: TaskItem[]) =>
-		rows.filter((t) => t.assignees.some((a) => a.accountId === viewer.accountId)).length;
+	const isMine = (t: TaskItem) => t.assignees.some((a) => a.accountId === viewer.accountId);
 	const duties = (rows: TaskItem[]) =>
 		rows.filter(
 			(t) =>
-				t.category === "follow_up" &&
-				t.relation?.kind === "person" &&
-				!isSettled(t.status) &&
-				(admin || t.assignees.some((a) => a.accountId === viewer.accountId)),
+				t.category === "follow_up" && t.relation?.kind === "person" && !isSettled(t.status) && (admin || isMine(t)),
 		).length;
 	const queue = loaded.queue + duties(shown) - duties(loaded.page.items);
 	const mineCount =
-		query.view === "my" ? counts.topLevelTotal : loaded.mine + assigned(items) - assigned(loaded.page.items);
+		query.view === "my"
+			? counts.topLevelTotal
+			: loaded.mine + items.filter(isMine).length - loaded.page.items.filter(isMine).length;
 	const addTasks = (tasks: TaskItem[]) => {
 		const fresh = tasks.filter((t) => matches(query, t, viewer.accountId));
 		if (!fresh.length) return;
@@ -1490,7 +1487,7 @@ function QueueAlert({ count, overdue }: { count: number; overdue: number }) {
 	);
 }
 
-function Week({ loaded, rows }: { loaded: TasksAnswer; rows: ProgressTask[] }) {
+function Week({ loaded, rows }: { loaded: TasksAnswer; rows: TaskItem[] }) {
 	const zone = useChurchZone();
 	const now = useViewerNow();
 	if (now === null) return null;
