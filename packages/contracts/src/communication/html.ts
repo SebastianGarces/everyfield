@@ -51,12 +51,13 @@ function rsvpHref(value: string | undefined): string | null {
 	return value === url.origin + url.pathname ? value : null;
 }
 
+export const ACTION_WIDTH = "min-width:clamp(0px,(481px - 100vw) * 1000,100%);";
 export const FONT = "'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 function rsvpButton(href: string): string {
 	const url = escapeHtml(href);
 	return (
-		`<table data-rsvp-button="" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;"><tr>` +
+		`<table data-rsvp-button="" role="presentation" cellpadding="0" cellspacing="0" border="0" style="${ACTION_WIDTH}margin:18px 0 6px 0;"><tr>` +
 		`<td align="center" bgcolor="#1AF197" style="background-color:#1AF197;">` +
 		`<!--[if mso]><v:rect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:48px;v-text-anchor:middle;width:250px;" stroke="f" fillcolor="#1AF197"><w:anchorlock/><center style="color:#181D19;font-family:Arial,sans-serif;font-size:15px;font-weight:600;">Tell us if you can come</center></v:rect><![endif]-->` +
 		`<!--[if !mso]><!--><a href="${url}" style="display:block;padding:13px 22px;background-color:#1AF197;color:#181D19;font-family:${FONT};font-size:15px;font-weight:600;line-height:1.45;text-align:center;text-decoration:none;">Tell us if you can come</a><!--<![endif]-->` +

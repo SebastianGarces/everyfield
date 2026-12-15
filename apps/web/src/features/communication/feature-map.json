@@ -895,6 +895,146 @@
 					}
 				}
 			]
+		},
+		{
+			"id": "communication.mail0",
+			"says": "Seat invitation with the invited role and code",
+			"routes": [],
+			"reach": [
+				{
+					"link": "/tmp/mail0.html"
+				}
+			],
+			"personas": {
+				"visitor": "read"
+			},
+			"states": [
+				{
+					"id": "received",
+					"reach": {
+						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail0 > /tmp/mail0.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Accept invitation and HARVEST."
+					},
+					"expect": [
+						{
+							"text": "invitation",
+							"match": "contains"
+						}
+					]
+				}
+			],
+			"behaviors": []
+		},
+		{
+			"id": "communication.mail1",
+			"says": "Meeting invitation with an RSVP action",
+			"routes": [],
+			"reach": [
+				{
+					"link": "/tmp/mail1.html"
+				}
+			],
+			"personas": {
+				"visitor": "read"
+			},
+			"states": [
+				{
+					"id": "received",
+					"reach": {
+						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail1 > /tmp/mail1.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Tell us if you can come."
+					},
+					"expect": [
+						{
+							"text": "Tell us if you can come",
+							"match": "contains"
+						}
+					]
+				}
+			],
+			"behaviors": []
+		},
+		{
+			"id": "communication.mail2",
+			"says": "Personalized announcement with the church signature",
+			"routes": [],
+			"reach": [
+				{
+					"link": "/tmp/mail2.html"
+				}
+			],
+			"personas": {
+				"visitor": "read"
+			},
+			"states": [
+				{
+					"id": "received",
+					"reach": {
+						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail2 > /tmp/mail2.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Hi Maria and See how you can help."
+					},
+					"expect": [
+						{
+							"text": "Unsubscribe",
+							"match": "contains"
+						}
+					]
+				}
+			],
+			"behaviors": []
+		},
+		{
+			"id": "communication.mail3",
+			"says": "Overdue reminder for the assigned task with a linked guest",
+			"routes": [],
+			"reach": [
+				{
+					"link": "/tmp/mail3.html"
+				}
+			],
+			"personas": {
+				"member": "read"
+			},
+			"states": [
+				{
+					"id": "received",
+					"reach": {
+						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail3 > /tmp/mail3.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for ML and Follow up with Maria Lopez."
+					},
+					"expect": [
+						{
+							"text": "Overdue",
+							"match": "contains"
+						}
+					]
+				}
+			],
+			"behaviors": []
+		},
+		{
+			"id": "communication.mail4",
+			"says": "Weekly digest with local meeting times and church totals",
+			"routes": [],
+			"reach": [
+				{
+					"link": "/tmp/mail4.html"
+				}
+			],
+			"personas": {
+				"owner": "read"
+			},
+			"states": [
+				{
+					"id": "received",
+					"reach": {
+						"manual": "From the repository root run node --conditions=react-server tools/design-fidelity/mail.mjs mail4 > /tmp/mail4.html and open the local file at 390 and 1440 px. This uses synthetic data without sending. Check for Vision meeting and 18:30."
+					},
+					"expect": [
+						{
+							"text": "18:30",
+							"match": "contains"
+						}
+					]
+				}
+			],
+			"behaviors": []
 		}
 	]
 }

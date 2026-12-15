@@ -1,4 +1,4 @@
-import { FONT, escapeHtml, renderBody, type RenderMode } from "./html.ts";
+import { ACTION_WIDTH, FONT, escapeHtml, renderBody, type RenderMode } from "./html.ts";
 
 export type EmailContext = {
 	churchName: string;
@@ -37,7 +37,7 @@ const blockStyles: Record<string, string> = {
 		"margin:0 0 14px 0;padding-left:14px;border-left:3px solid #E7E4DE;font-size:16px;line-height:1.6;color:#3A3F3B;",
 };
 
-function inlineStyles(body: string): string {
+function inlineStyles(body: string, church: string): string {
 	return body
 		.replace(/^<p>(?!<a )/, '<p style="margin:0 0 14px;font-size:17px;line-height:1.6;color:#181D19;">')
 		.replace(
@@ -50,15 +50,15 @@ function inlineStyles(body: string): string {
 				prompt +
 				"</p>",
 		)
-		.replace(
-			/(<\/a><\/p>)<p>([^<]+)<br \/>([^<]+)<\/p>$/,
-			(_match, end: string, name: string, role: string) =>
-				end +
-				`<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:18px;font-size:14px;line-height:1.45;color:#181D19;"><tr><td align="center" width="40" style="width:40px;min-width:40px;height:40px;border-radius:50%;background:#CAFBDC;color:#0B5C38;font-weight:700;">${escapeHtml(emailInitials(name))}</td><td style="padding-left:12px;"><b>${name}</b><br><span style="font-size:14px;color:#666A64;">${role}</span></td></tr></table>`,
+		.replace(/(<\/a><\/p>)<p>([^<]+)<br \/>([^<]+)<\/p>$/, (match, end: string, name: string, role: string) =>
+			/^(?:lead )?(?:planter|pastor|minister|director|coordinator), /i.test(role) && role.endsWith(`, ${church}`)
+				? end +
+					`<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:18px;font-size:14px;line-height:1.45;color:#181D19;"><tr><td align="center" width="40" style="width:40px;min-width:40px;height:40px;border-radius:50%;background:#CAFBDC;color:#0B5C38;font-weight:700;">${escapeHtml(emailInitials(name))}</td><td style="padding-left:12px;"><b>${name}</b><br><span style="font-size:14px;color:#666A64;">${role}</span></td></tr></table>`
+				: match,
 		)
 		.replace(
 			/<p><a href="([^"]+)">([^<]+)<\/a><\/p>/g,
-			'<div style="margin:18px 0 6px;"><a href="$1" style="display:inline-block;padding:13px 22px;background:#181D19;color:white;font-size:15px;font-weight:600;line-height:1.45;text-align:center;text-decoration:none;">$2</a></div>',
+			`<div style="margin:18px 0 6px;"><a href="$1" style="display:inline-block;box-sizing:border-box;${ACTION_WIDTH}padding:13px 22px;background:#181D19;color:white;font-size:15px;font-weight:600;line-height:1.45;text-align:center;text-decoration:none;">$2</a></div>`,
 		)
 		.replace(/<(p|h1|h2|h3|ul|ol|li|blockquote)>/g, (_m, tag: string) => `<${tag} style="${blockStyles[tag]}">`)
 		.replace(/<a href="([^"]*)">/g, '<a href="$1" style="color:#181D19;text-decoration:underline;">');
@@ -106,7 +106,7 @@ export function renderEmailHtml(
 	mode: RenderMode = "send",
 ): string {
 	const church = escapeHtml(context.churchName.trim() || "Your church");
-	const content = inlineStyles(renderBody(body, merge, mode));
+	const content = inlineStyles(renderBody(body, merge, mode), church);
 	return (
 		`<!DOCTYPE html><html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>` +
 		`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">` +

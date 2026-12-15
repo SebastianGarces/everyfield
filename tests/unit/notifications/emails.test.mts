@@ -5,6 +5,7 @@ import { renderEmailHtml, renderEmailText } from "../../../packages/contracts/sr
 import { render } from "../../../packages/domain/src/jobs/mail.ts";
 import { noticeContent, type NoticeInput } from "../../../packages/domain/src/jobs/notifications.ts";
 import {
+	digestRows,
 	connectionRequestTemplate,
 	invitationTemplate,
 	protectedTemplate,
@@ -246,4 +247,46 @@ test("a seat invitation keeps HTML characters in names plain in the subject and 
 		email.html,
 	);
 	assert.ok(!email.html.includes("<b>") && !email.html.includes("<i>"));
+});
+
+test("A two-line schedule after a link stays an authored paragraph", () => {
+	const html = renderEmailHtml(
+		'<p><a href="https://example.org/">See details</a></p><p>Sunday morning<br>10 am</p>',
+		{},
+		{ churchName: "Harvest Point Church", mailingAddress: null },
+	);
+	assert.match(html, /<p[^>]*>Sunday morning<br\s*\/?>10 am<\/p>/);
+	assert.doesNotMatch(html, />SM</);
+});
+
+test("Digest dates and local meeting times stay with their titles across line breaks and Up next", () => {
+	for (const upNext of [false, true]) {
+		const labels = [
+			...(upNext ? ["Up next: 1 new suggested step for Launch."] : []),
+			"Follow up\nwith Maria Lopez.",
+			"Confirm the venue.",
+			"Vision meeting.",
+			"1 more in Everyfield.",
+		];
+		const rows = digestRows(
+			labels,
+			[
+				{ date: "2026-10-05", time: null },
+				{ date: "2026-10-08", time: null },
+				{ date: "2026-10-11", time: "18:30" },
+			],
+			upNext,
+		);
+		const { html } = finalMessage("planter_digest", {
+			subject: "Church digest",
+			text: labels.join("\n"),
+			digest: { phase: 1, period: "Oct 5 to Oct 11", core: 34, sunday: 38, overdue: 1, rows },
+		});
+		const visible = html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+		assert.match(
+			visible,
+			/05 Follow up with Maria Lopez\. 08 Confirm the venue\. 11 Vision meeting\. · 18:30 1 more in Everyfield\./,
+		);
+		assert.equal(visible.includes("Up next:"), upNext);
+	}
 });

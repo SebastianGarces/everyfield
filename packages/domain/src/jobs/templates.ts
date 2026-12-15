@@ -26,8 +26,7 @@ export const digestLayout = z.strictObject({
 	core: z.number().int().nullable(),
 	sunday: z.number().int().nullable(),
 	overdue: z.number().int().nullable(),
-	offset: z.number().int(),
-	items: z.array(z.object({ date: z.iso.date(), time: z.string().nullable() })),
+	rows: z.array(z.object({ text: z.string(), date: z.iso.date().optional(), time: z.string().nullable().optional() })),
 });
 type EmailLayout = Readonly<{
 	title: string;
@@ -58,7 +57,15 @@ function listRow(badge: string, text: string, kind: "meeting" | "task" | "guest"
 		`<td style="padding:10px 0;font-size:15px;line-height:1.45;">${text}</td></tr></table>`
 	);
 }
-function digestBody(d: z.infer<typeof digestLayout>, paragraphs: readonly string[]) {
+export function digestRows(
+	labels: readonly string[],
+	items: readonly { date: string; time: string | null }[],
+	upNext: boolean,
+) {
+	return labels.map((text, i) => ({ text, ...items[i - (upNext ? 1 : 0)] }));
+}
+
+function digestBody(d: z.infer<typeof digestLayout>) {
 	const tile = (value: number | null, label: string) =>
 		value === null
 			? ""
@@ -66,23 +73,21 @@ function digestBody(d: z.infer<typeof digestLayout>, paragraphs: readonly string
 	const stats = tile(d.core, "core group") + tile(d.sunday, "RSVPs for Sunday") + tile(d.overdue, "follow-ups overdue");
 	return (
 		`<div style="margin:14px 0 10px;">${stats}</div>` +
-		paragraphs
-			.flatMap((p) => p.split("\n"))
-			.map((p, i) => {
-				const item = d.items[i - d.offset];
-				if (!item) return `<p>${lines(p)}</p>`;
+		d.rows
+			.map(({ text, date, time }, i) => {
+				if (!date) return `<p>${lines(text)}</p>`;
 				return listRow(
-					item.date.slice(-2),
-					lines(p) + (item.time ? ` · ${escapeHtml(item.time)}` : ""),
-					item.time ? "meeting" : "task",
-					i > d.offset,
+					date.slice(-2),
+					lines(text) + (time ? ` · ${escapeHtml(time)}` : ""),
+					time ? "meeting" : "task",
+					!!d.rows[i - 1]?.date,
 				);
 			})
 			.join("")
 	);
 }
 function emailBody(m: EmailLayout) {
-	if (m.digest) return digestBody(m.digest, m.paragraphs);
+	if (m.digest) return digestBody(m.digest);
 	if (m.overdueInitials !== undefined) {
 		const body = m.paragraphs
 			.map(lines)
