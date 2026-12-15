@@ -2,6 +2,8 @@
 
 import {
 	ArrowDown01Icon,
+	Mail01Icon,
+	StarIcon,
 	Calendar03Icon,
 	CalendarRemove01Icon,
 	CheckmarkCircle02Icon,
@@ -15,6 +17,7 @@ import {
 import { counted, countWord, localDate, lost, namesText } from "@everyfield/contracts/common";
 import {
 	Button,
+	CardIcon,
 	InsightCard,
 	InsightPill,
 	InsightTop,
@@ -281,6 +284,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 						result.attendanceRevision,
 					),
 				);
+				router.refresh();
 				toast({ message: settledText(result, m.displayTitle, mode), tone: "success" });
 			},
 			refused: (code) => code === "conflict" && settleConflict(mode, input, attendance),
@@ -439,6 +443,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 				href={chosen === "check-in" ? checkInHref : inviteHref}
 				className={buttonVariants({ variant: promote ? "secondary" : "primary" })}
 			>
+				<Icon icon={chosen === "check-in" ? Calendar03Icon : Mail01Icon} size={18} />
 				{PRIMARY_LABEL[chosen]}
 			</IntentLink>
 		) : (
@@ -455,6 +460,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 	const secondary = next.secondary.map((s) =>
 		s === "check-in" ? (
 			<IntentLink key={s} href={checkInHref} className={buttonVariants({ variant: "primary" })}>
+				<Icon icon={Calendar03Icon} size={18} />
 				Start check-in
 			</IntentLink>
 		) : (
@@ -589,7 +595,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 					</span>
 				}
 				subtitle={
-					<span className="flex flex-wrap gap-x-4 gap-y-1.5 text-md">
+					<span className="flex flex-wrap gap-x-3 gap-y-1.5">
 						<span className="inline-flex items-center gap-2">
 							<Icon icon={Calendar03Icon} size={16} className="text-text-3" />
 							{whenText(m, thisYear)}
@@ -689,7 +695,7 @@ export function MeetingScreen({ data: loaded, canWrite }: { data: MeetingPageDat
 							</div>
 						</div>
 						{tab === "guests" ? (
-							<InsightCard tone="sky" className="px-6 py-[22px]">
+							<InsightCard tone="sky" className="px-6 py-[22px] [--insight-saturation:1] after:opacity-40">
 								<InsightTop>
 									<InsightPill icon={Clock01Icon}>{follow?.prior?.label ?? "Prior meeting"}</InsightPill>
 									{follow?.due ? <time dateTime={follow.due}>{follow.due}</time> : null}
@@ -1082,8 +1088,8 @@ function RsvpSummary({
 	const c = rsvpCounts(guests ?? []);
 	const total = guests?.filter((g) => !g.walkIn).length ?? 0;
 	return (
-		<Card as="section" aria-labelledby="rsvps-title" className="border-line app-lg:min-h-[330px]">
-			<CardHeader>
+		<Card as="section" aria-labelledby="rsvps-title" className="border-line app-lg:min-h-[331px]">
+			<CardHeader className="mb-3.5">
 				<CardHeading>
 					<CardTitle id="rsvps-title">RSVPs</CardTitle>
 					<CardDescription>
@@ -1092,7 +1098,7 @@ function RsvpSummary({
 				</CardHeading>
 			</CardHeader>
 			<p className="flex items-end gap-3">
-				<span className="font-display text-[52px] leading-none tracking-[-0.02em] text-ink tabular-nums">
+				<span className="font-display text-display-md leading-none tracking-[-0.02em] text-ink tabular-nums">
 					{c.confirmed}
 				</span>
 				<span className="pb-1.5 text-text-2">said yes</span>
@@ -1113,9 +1119,12 @@ function RsvpSummary({
 					</div>
 				))}
 			</dl>
-			<div className="mt-4 bg-surface-raised px-5 py-4 shadow-card">
-				<p className="font-medium text-ink">{first ?? "–"} first-timers</p>
-				<p className="text-sm text-text-3">{pending ? `${pending} pending · ` : ""}48-hour follow-up</p>
+			<div className="mt-4 flex items-center gap-3 bg-surface-raised px-5 py-[18px] shadow-card">
+				<CardIcon icon={StarIcon} tone="amber" size={36} />
+				<div>
+					<p className="font-medium text-ink">{first === undefined ? "–" : counted(first, "first-timer")}</p>
+					<p className="text-sm text-text-3">{pending ? `${pending} pending · ` : ""}48-hour follow-up</p>
+				</div>
 			</div>
 		</Card>
 	);

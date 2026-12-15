@@ -1,7 +1,7 @@
 "use client";
 
 import { counted } from "@everyfield/contracts/common";
-import { Calendar03Icon, CalendarAdd01Icon, Location01Icon } from "@hugeicons/core-free-icons";
+import { ArrowRight01Icon, Calendar03Icon, CalendarAdd01Icon, Location01Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
 	Card,
@@ -16,6 +16,7 @@ import {
 } from "@everyfield/ui/controls";
 import { Avatar, DataTable, Pagination, StatusBadge, type Column } from "@everyfield/ui/display";
 
+import { Icon } from "@everyfield/ui/foundations";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
@@ -118,7 +119,7 @@ export function MeetingsScreen({ view, canWrite }: { view: MeetingsView; canWrit
 						{next ? <NextMeeting meeting={next} responses={view.responses} now={now} thisYear={thisYear} /> : null}
 					</div>
 					<Card as="section" aria-labelledby="all-meetings" className="border-line app-lg:min-h-[428px]">
-						<CardHeader className="flex-wrap gap-2 mb-4">
+						<CardHeader className="flex-wrap gap-2">
 							<CardHeading className="min-w-36 max-app-md:basis-full">
 								<CardTitle id="all-meetings">All meetings</CardTitle>
 							</CardHeading>
@@ -238,7 +239,7 @@ function columns(thisYear: number, now: string): Column<Summary>[] {
 		},
 		{
 			key: "rsvps",
-			width: "19%",
+			width: "19.4%",
 			header: "RSVPs",
 			cell: (m) =>
 				m.guestCount === 0 ? (
@@ -254,7 +255,7 @@ function columns(thisYear: number, now: string): Column<Summary>[] {
 		},
 		{
 			key: "status",
-			width: "21%",
+			width: "15.8%",
 			header: "Status",
 			cell: (m) => (
 				<span className="flex flex-wrap gap-1.5">
@@ -265,6 +266,23 @@ function columns(thisYear: number, now: string): Column<Summary>[] {
 						</StatusBadge>
 					) : null}
 				</span>
+			),
+		},
+		{
+			key: "open",
+			header: "Meeting",
+			srOnlyHeader: true,
+			width: "56px",
+			hideBelow: "app-sm",
+			cell: (m) => (
+				<IntentLink
+					href={`/meetings/${m.id}`}
+					aria-hidden="true"
+					tabIndex={-1}
+					className="grid size-7 place-items-center text-text-3 hover:text-ink"
+				>
+					<Icon icon={ArrowRight01Icon} size={16} />
+				</IntentLink>
 			),
 		},
 	];
@@ -310,9 +328,14 @@ function Metrics({ metrics: m }: { metrics: MeetingsView["metrics"] }) {
 						) : null,
 					],
 				].map(([label, value, note]) => (
-					<div key={String(label)} className="flex flex-col gap-2 py-1 text-text-3 app-md:pl-6 app-md:first:pl-0">
+					<div
+						key={String(label)}
+						className="flex flex-col gap-2.5 py-0.5 text-text-3 app-md:pl-[26px] app-md:first:pl-0"
+					>
 						<dt className="text-md">{label}</dt>
-						<dd className="font-display text-[36px] leading-tight text-ink tabular-nums">{value}</dd>
+						<dd className="font-display text-display-sm leading-none tracking-[-0.02em] text-ink tabular-nums">
+							{value}
+						</dd>
 						<dd className="min-h-5 text-sm">{note}</dd>
 					</div>
 				))}

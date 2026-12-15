@@ -86,20 +86,6 @@ export function AgendaCard({
 					</CardActions>
 				) : null}
 			</CardHeader>
-			{printable ? (
-				<div className="mb-4 flex flex-wrap gap-2">
-					<Button asChild variant="secondary" size="sm">
-						<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
-							Print agenda
-						</a>
-					</Button>
-					<Button asChild variant="secondary" size="sm">
-						<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
-							Print sign-in sheet
-						</a>
-					</Button>
-				</div>
-			) : null}
 			<SaveNotice {...lane.noticeProps} dialogOpen={lane.editing !== null} />
 			{sections.length === 0 ? (
 				<EmptyState
@@ -138,6 +124,20 @@ export function AgendaCard({
 					})}
 				</ol>
 			)}
+			{printable ? (
+				<div className="mt-4 flex flex-wrap gap-2">
+					<Button asChild variant="secondary" size="sm">
+						<a href={`/meetings/${meeting.id}/agenda`} target="_blank" rel="noopener noreferrer">
+							Print agenda
+						</a>
+					</Button>
+					<Button asChild variant="secondary" size="sm">
+						<a href={`/meetings/${meeting.id}/sign-in`} target="_blank" rel="noopener noreferrer">
+							Print sign-in sheet
+						</a>
+					</Button>
+				</div>
+			) : null}
 			<NoticeInDialog {...lane.noticeProps}>
 				{lane.editing ? (
 					<AgendaForm
