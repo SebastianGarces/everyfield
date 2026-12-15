@@ -498,6 +498,7 @@ export function DocumentsScreen({
 				/>
 				<div className="w-full sm:w-[280px]">
 					<SearchInput
+						className="h-auto px-0.5 py-px"
 						aria-label="Search templates"
 						placeholder="Search templates"
 						value={query.q}
