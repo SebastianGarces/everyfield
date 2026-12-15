@@ -81,7 +81,7 @@ export function MessageSummary({
 					>
 						{label}
 						<div
-							className={`num my-2.5 font-display text-[40px] leading-none tracking-[-0.02em] ${label === "Unreachable" ? "text-amber-display" : "text-text"}`}
+							className={`num mt-2.5 mb-1 font-display text-[40px] leading-none tracking-[-0.02em] ${label === "Unreachable" ? "text-amber-display" : "text-text"}`}
 						>
 							{value}
 						</div>
