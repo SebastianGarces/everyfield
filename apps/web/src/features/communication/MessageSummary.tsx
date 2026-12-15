@@ -71,11 +71,11 @@ export function MessageSummary({
 				{metrics.map(({ label, value, note }) => (
 					<div
 						key={label}
-						className="min-w-0 py-0.5 text-[14px] leading-[1.45] text-text-3 even:border-l even:border-line even:pl-4 md:border-l md:border-line md:px-[26px] md:first:border-0 md:first:pl-0 md:last:pr-0 md:even:pl-[26px]"
+						className="min-w-0 py-0.5 text-[14px] leading-[1.45] text-text-3 even:border-l even:border-line even:pl-4 md:border-l md:border-line md:px-[26px] md:first:border-0 md:first:pl-0 md:even:pl-[26px]"
 					>
 						{label}
 						<div
-							className={`num my-2.5 font-display text-[40px] leading-none tracking-[-0.02em] ${label === "Unreachable" ? "text-amber-display" : "text-ink"}`}
+							className={`num my-2.5 font-display text-[40px] leading-none tracking-[-0.02em] ${label === "Unreachable" ? "text-amber-display" : "text-text"}`}
 						>
 							{value}
 						</div>

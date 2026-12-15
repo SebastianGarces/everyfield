@@ -475,6 +475,7 @@ function ComposeForm({
 							<div className="flex flex-col gap-2">
 								<Field label="Start from a template">
 									<Select
+										className="md:h-[38px] md:[&_svg]:size-[18px]"
 										value={form.templateKey}
 										onValueChange={applyTemplate}
 										options={[
