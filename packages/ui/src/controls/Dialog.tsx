@@ -229,6 +229,8 @@ type ConfirmDialogProps = {
 	title: ReactNode;
 	description?: ReactNode;
 	consequences?: ReactNode[];
+	review?: ReactNode;
+	confirmIcon?: IconSvgElement;
 	confirmLabel: string;
 	cancelLabel?: string;
 	tone?: "default" | "danger";
@@ -242,6 +244,8 @@ export function ConfirmDialog({
 	title,
 	description,
 	consequences,
+	review,
+	confirmIcon,
 	confirmLabel,
 	cancelLabel = "Cancel",
 	tone = "default",
@@ -275,16 +279,26 @@ export function ConfirmDialog({
 	const body = (
 		<>
 			<div
-				className={cn(HEAD, headPadding[phone ? "drawer" : "modal"], !phone && !consequences?.length && "pb-[22px]")}
+				className={cn(
+					HEAD,
+					headPadding[phone ? "drawer" : "modal"],
+					!phone && !review && !consequences?.length && "pb-[22px]",
+				)}
 			>
-				{tone === "danger" ? <CardIcon icon={Alert02Icon} tone="magenta" /> : null}
+				{!review && tone === "danger" ? <CardIcon icon={Alert02Icon} tone="magenta" /> : null}
 				<div className="min-w-0 flex-1">
 					<P.Title className={phone ? DIALOG_TITLE : MODAL_TITLE}>{title}</P.Title>
 					{description ? (
 						<P.Description className={cn("text-md text-text-2", phone ? "mt-1" : "mt-2")}>{description}</P.Description>
 					) : null}
 				</div>
+				{review && !pending ? (
+					<P.Cancel asChild>
+						<IconButton icon={Cancel01Icon} label="Close" size="sm" />
+					</P.Cancel>
+				) : null}
 			</div>
+			{review ? <DialogBody className="pt-1.5">{review}</DialogBody> : null}
 			{consequences?.length ? (
 				<DialogBody>
 					<ul className="flex flex-col gap-2 rounded-md bg-surface px-5 py-4 text-text-2">
@@ -304,7 +318,12 @@ export function ConfirmDialog({
 						{cancelLabel}
 					</Button>
 				</P.Cancel>
-				<Button variant={tone === "danger" ? "danger" : "primary"} loading={pending} onClick={confirm}>
+				<Button
+					icon={confirmIcon}
+					variant={tone === "danger" ? "danger" : "primary"}
+					loading={pending}
+					onClick={confirm}
+				>
 					{confirmLabel}
 				</Button>
 			</DialogFooter>

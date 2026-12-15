@@ -447,21 +447,46 @@ export function editorHasText(blocks: EditorBlock[]): boolean {
 	return blocks.some((block) => block.kind === "fixed" || block.text.trim().length > 0);
 }
 
-export function changedSectionLabels(before: EditorBlock[], after: EditorBlock[]): string[] {
-	const previous = before.flatMap((block) =>
-		block.kind === "heading" && block.text.trim() ? [block.text.trim()] : [],
-	);
-	const next = after.flatMap((block) => (block.kind === "heading" && block.text.trim() ? [block.text.trim()] : []));
-	const labels: string[] = [];
-	const count = Math.max(previous.length, next.length);
-	for (let index = 0; index < count; index += 1) {
-		const prior = previous[index];
-		const current = next[index];
-		if (prior === current) continue;
-		if (current) labels.push(current);
-		else if (prior) labels.push(`Removed: ${prior}`);
+export type ReviewSection = { heading: string; blocks: EditorBlock[] };
+
+function reviewSections(blocks: EditorBlock[]) {
+	const sections: ReviewSection[] = [];
+	for (const block of blocks) {
+		if (block.kind === "heading" && block.text.trim()) {
+			sections.push({ heading: block.text.trim(), blocks: [] });
+		} else {
+			sections.at(-1)?.blocks.push(block);
+		}
 	}
-	return labels;
+	return sections;
+}
+
+export function changedSectionLabels(before: EditorBlock[], after: EditorBlock[]) {
+	const previous = reviewSections(before);
+	const next = reviewSections(after);
+	const previousIndex = new Map(previous.map(({ heading }, index) => [heading, index]));
+	const nextIndex = new Map(next.map(({ heading }, index) => [heading, index]));
+	const changes: { label: string; prior?: ReviewSection; current?: ReviewSection }[] = [];
+	// Keep matching headings aligned when a section disappears or is inserted in the middle.
+	let i = 0;
+	let j = 0;
+	while (i < previous.length || j < next.length) {
+		const prior = previous[i];
+		const current = next[j];
+		if (prior && current && prior.heading === current.heading) {
+			i++;
+			j++;
+		} else if (prior && (!current || (previousIndex.get(current.heading) ?? -1) > i)) {
+			changes.push({ label: `Removed: ${prior.heading}`, prior });
+			i++;
+		} else if (current) {
+			const added = !prior || (nextIndex.get(prior.heading) ?? -1) > j;
+			changes.push({ label: current.heading, current, ...(added ? {} : { prior }) });
+			if (!added) i++;
+			j++;
+		}
+	}
+	return changes;
 }
 
 export function articleTextChanged(before: EditorBlock[], after: EditorBlock[]): boolean {

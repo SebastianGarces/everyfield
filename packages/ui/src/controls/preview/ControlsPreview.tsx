@@ -9,6 +9,7 @@ import {
 	Call02Icon,
 	Copy01Icon,
 	Delete02Icon,
+	ViewOffIcon,
 	Download01Icon,
 	Edit02Icon,
 	FilterHorizontalIcon,
@@ -888,25 +889,32 @@ function OverlaysSection({ paletteShortcut }: { paletteShortcut: ShortcutMark })
 							}
 							tone="danger"
 							title="Hide “Cast the vision”?"
-							description="Readers in your church stop seeing this article. You can show it again later."
-							consequences={[
-								"It leaves the Wiki tree and search for everyone in Harvest Point.",
-								"Reading progress already recorded stays in history.",
-								"Links to it show that it is hidden.",
-								...(answer
-									? [
-											<span key="answer" className="flex flex-wrap items-center gap-2">
-												Preview: answer the request
-												<Button size="sm" variant="secondary" onClick={() => answer(true)}>
-													It hides
-												</Button>
-												<Button size="sm" variant="secondary" onClick={() => answer(false)}>
-													The connection drops
-												</Button>
-											</span>,
-										]
-									: []),
-							]}
+							description="Cast the vision · Harvest Point"
+							confirmIcon={ViewOffIcon}
+							review={
+								<>
+									<h3 className="mb-1.5 font-sans text-xs font-semibold tracking-[0.06em] text-text-3 uppercase">
+										What happens
+									</h3>
+									<ul className="list-disc pl-5 leading-[1.7]">
+										<li>It leaves the Wiki tree and search for everyone in Harvest Point.</li>
+										<li>Reading progress already recorded stays in history.</li>
+										<li>Links to it show that it is hidden.</li>
+										<li>Readers in your church stop seeing this article. You can show it again later.</li>
+									</ul>
+									{answer ? (
+										<div className="mt-4 flex flex-wrap items-center gap-2">
+											Preview: answer the request
+											<Button size="sm" variant="secondary" onClick={() => answer(true)}>
+												It hides
+											</Button>
+											<Button size="sm" variant="secondary" onClick={() => answer(false)}>
+												The connection drops
+											</Button>
+										</div>
+									) : null}
+								</>
+							}
 							confirmLabel="Hide article"
 							onConfirm={hide}
 						/>
