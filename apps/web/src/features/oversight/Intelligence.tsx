@@ -10,14 +10,37 @@ import {
 	ThumbsUpIcon,
 	UserGroupIcon,
 } from "@hugeicons/core-free-icons";
-import { Button, CalloutLabel, CalloutText, Card, CardIcon, EmptyState, InlineAlert } from "@everyfield/ui/controls";
+import {
+	Button,
+	CalloutLabel,
+	CalloutText,
+	Card,
+	CardIcon,
+	EmptyState,
+	InlineAlert,
+	Dialog,
+	DialogTrigger,
+	DialogContent,
+	DialogHeader,
+	DialogBody,
+	DialogFooter,
+	DialogClose,
+} from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { writeAddress } from "../../components/location.ts";
 import { ratePattern, refreshIntelligence } from "./actions.ts";
-import { concernLenses, HEALTH, type IntelligenceWords, resultLabels, runLabel } from "./model.ts";
+import {
+	concernLenses,
+	plantsByLens,
+	phaseLabel,
+	HEALTH,
+	type IntelligenceWords,
+	resultLabels,
+	runLabel,
+} from "./model.ts";
 
 const href = (level: Level, runId: string | null) =>
 	`/network/intelligence?level=${level}${runId ? `&run=${runId}` : ""}`;
@@ -112,6 +135,7 @@ export function IntelligenceBody({ initial, words }: { initial: IntelligenceView
 								key={g.key}
 								group={g.key === "portfolio" ? { ...g, label: words.levels.portfolio } : g}
 								rate={rate}
+								sharingNote={words.sharingNote}
 							/>
 						))
 					) : (
@@ -138,7 +162,69 @@ export function IntelligenceBody({ initial, words }: { initial: IntelligenceView
 
 type Rate = (pattern: IntelligencePattern, rating: "useful" | "not_useful") => void;
 
-function Group({ group, rate }: { group: IntelligenceGroup; rate: Rate }) {
+function ConcernLists({ rows, sharingNote }: Pick<IntelligenceGroup, "rows"> & Pick<IntelligenceWords, "sharingNote">) {
+	const groups = plantsByLens(rows);
+	if (!groups.size) return null;
+	return (
+		<div className="mb-3 flex flex-wrap gap-2">
+			{[...groups].map(([lens, plants]) => (
+				<Dialog key={lens}>
+					<DialogTrigger asChild>
+						<Button variant="secondary" size="sm">
+							{lens}
+						</Button>
+					</DialogTrigger>
+					<DialogContent size="sm">
+						<DialogHeader
+							title={
+								<span className="flex flex-wrap items-center gap-3">
+									{lens}
+									<StatusBadge status="attention" size="sm">
+										Concern
+									</StatusBadge>
+								</span>
+							}
+							description={`${plants.length} of ${counted(rows.length, "plant")}`}
+						/>
+						<DialogBody className="max-h-[max(10rem,calc(100dvh-328px))] max-app-sm:max-h-none pt-0.5">
+							<h3 className="mb-1.5 flex items-center gap-2 section-label text-text-3">
+								<StatusBadge status="attention" size="sm">
+									Concern
+								</StatusBadge>
+								{counted(plants.length, "plant")}
+							</h3>
+							<ul>
+								{plants.map((plant) => (
+									<li key={plant.plantId}>
+										<Link
+											href={`/network/plants/${plant.plantId}`}
+											data-focus-inset=""
+											className="flex items-center gap-3 rounded-card px-3 py-2.5 hover:bg-surface-2"
+										>
+											<span className="min-w-0 flex-1">
+												<span className="block font-semibold text-ink">{plant.name}</span>
+												<span className="mt-0.5 block text-sm text-text-2">{phaseLabel(plant.phase)}</span>
+											</span>
+											<Icon icon={ArrowRight01Icon} size={18} className="flex-none text-text-3" />
+										</Link>
+									</li>
+								))}
+							</ul>
+						</DialogBody>
+						<DialogFooter>
+							<span className="mr-auto text-sm text-text-3 max-app-sm:min-w-full">{sharingNote}</span>
+							<DialogClose asChild>
+								<Button variant="secondary">Close</Button>
+							</DialogClose>
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
+			))}
+		</div>
+	);
+}
+
+function Group({ group, rate, sharingNote }: { group: IntelligenceGroup; rate: Rate; sharingNote: string }) {
 	const shared = group.rows.filter((r) => r.status === "shared").length;
 	const id = `group-${group.key.replace(/\W/g, "-")}`;
 	return (
@@ -164,6 +250,7 @@ function Group({ group, rate }: { group: IntelligenceGroup; rate: Rate }) {
 						: "Not enough church plants for a pattern here. A pattern needs at least 2 sharing church plants with the same recorded result."}
 				</p>
 			)}
+			<ConcernLists rows={group.rows} sharingNote={sharingNote} />
 			<ul aria-label={`Church plants in ${group.label}`}>
 				{group.rows.map((r) => (
 					<li

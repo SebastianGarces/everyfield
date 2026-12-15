@@ -2,7 +2,7 @@
 
 import { dayText, lost, nextRevision } from "@everyfield/contracts/common";
 import {
-	Attachment01Icon,
+	Link01Icon,
 	Calendar03Icon,
 	Cancel01Icon,
 	Coins01Icon,
@@ -447,7 +447,7 @@ function Choice({
 			onValueChange={(v) => onChange(v as SignalValue)}
 			className={cn(
 				"grid grid-cols-2 gap-2",
-				size === "sm" && "w-[210px] gap-0.5 rounded-md bg-surface-2 p-1 max-app-sm:w-full",
+				size === "sm" && "w-[210px] gap-0.5 rounded-card bg-surface-2 p-1 max-app-sm:w-full",
 			)}
 		>
 			{(["yes", "not_yet"] as const).map((v) => (
@@ -456,7 +456,9 @@ function Choice({
 					value={v}
 					className={cn(
 						"inline-flex items-center justify-center gap-2 rounded-md bg-surface-2 px-3 font-medium text-ink-2 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)] data-[state=checked]:bg-surface-raised data-[state=checked]:text-ink data-[state=checked]:shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]",
-						size === "sm" ? "h-[34px] text-md data-[state=checked]:shadow-raised" : "h-11",
+						size === "sm"
+							? "h-[34px] text-md text-text-2 data-[state=checked]:text-ink data-[state=checked]:shadow-raised"
+							: "h-11",
 					)}
 				>
 					{size !== "sm" ? <Icon icon={v === "yes" ? Tick02Icon : Cancel01Icon} size={16} /> : null}
@@ -530,11 +532,13 @@ function AnswerDialog({
 
 	return (
 		<Dialog open onOpenChange={(next) => (next || busy ? null : onClose())}>
-			<DialogContent size="sm" className="h-[596px] max-app-sm:h-auto">
+			<DialogContent size="sm" className="h-[595px] max-app-sm:h-auto">
 				<DialogHeader
 					title={
 						<>
-							<span className="mb-1 block font-medium text-sm text-text-3">{group.title}</span>
+							<span className="mb-1 block font-body font-normal tracking-normal text-sm text-text-3">
+								{group.title}
+							</span>
 							<span className="block text-[24px]">{def.label}</span>
 						</>
 					}
@@ -548,10 +552,10 @@ function AnswerDialog({
 						void run(() => onSave(opened, draft), answered ? "Answer corrected." : "Answer saved.");
 					}}
 				>
-					<DialogBody className="flex flex-col gap-4">
+					<DialogBody className="flex flex-col gap-3 pt-1.5">
 						{error ? <Failure text={error} onReload={onReload} /> : null}
 						<div>
-							<div id={`ans-${entry.key}`} className="mb-2 section-label text-text-3">
+							<div id={`ans-${entry.key}`} className="mb-1.5 section-label text-text-3">
 								Your answer
 							</div>
 							<Choice label="Your answer" value={draft.value} onChange={(value) => setDraft({ ...draft, value })} />
@@ -562,7 +566,7 @@ function AnswerDialog({
 								</p>
 							) : null}
 						</div>
-						<div className="grid grid-cols-2 gap-3 max-app-sm:grid-cols-1">
+						<div className="mt-1 grid grid-cols-2 gap-3 max-app-sm:grid-cols-1">
 							<Field label="True as of" error={future ? "A statement cannot be dated in the future." : undefined}>
 								<Input
 									icon={Calendar03Icon}
@@ -584,7 +588,7 @@ function AnswerDialog({
 						</div>
 						<Field label="Reference" optional>
 							<Input
-								icon={Attachment01Icon}
+								icon={Link01Icon}
 								value={draft.reference}
 								maxLength={TEXT_MAX}
 								placeholder="A document, meeting or note that supports it"
@@ -598,7 +602,7 @@ function AnswerDialog({
 						</p>
 						<div>
 							{answered ? <p className="mb-3 text-sm text-text-3">{statement}</p> : null}
-							<h3 className="mb-2 section-label text-text-3">History</h3>
+							<h3 className="mt-2.5 mb-1.5 section-label text-text-3">History</h3>
 							{history.length ? (
 								<ol className="flex flex-col">
 									{history.map((line, i) => (
@@ -734,7 +738,7 @@ function RenewDialog({
 								<div
 									key={entry.key}
 									className={cn(
-										"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 max-app-sm:grid-cols-1",
+										"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 py-3.5 max-app-sm:grid-cols-1",
 										i > 0 && "border-t border-line",
 									)}
 								>
