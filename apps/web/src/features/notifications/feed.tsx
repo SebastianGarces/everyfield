@@ -271,5 +271,7 @@ export function useAreas(source: Ready["areaSource"]) {
 	const marks = Account.useSelect((s) => s.marks);
 	const [readAreas] = useState(createAreaReader);
 	const read = useLocalRead(readAreas, { failed: () => null, limit: 1 }, source);
-	return { counts: read.value && unreadByArea(withStandingMarks(read.value, marks).items), retry: read.retry };
+	if (read.status !== "ready") return { counts: undefined, retry: read.retry };
+	const counts = read.value ? unreadByArea(withStandingMarks(read.value, marks).items) : null;
+	return { counts, retry: read.retry };
 }
