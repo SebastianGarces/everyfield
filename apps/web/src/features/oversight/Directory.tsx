@@ -59,18 +59,18 @@ export function Directory({ plants, caption }: { plants: readonly BulkPlant[]; c
 					/>
 				</div>
 			</div>
-			<div className="mt-5 max-app-sm:mt-3 flex flex-wrap items-center justify-between gap-3">
-				<div className="flex flex-wrap items-center gap-2" role="group" aria-label="Area">
-					<span className="mr-1 text-md text-text-2">Area</span>
-					{chip(null, plants.length)}
-					{areas.map(([name, count]) => chip(name, count))}
-				</div>
-				<SharingTotal plants={visible} />
+			<div className="mt-5 flex flex-wrap items-center gap-2 max-app-sm:mt-3" role="group" aria-label="Area">
+				<span className="mr-1 text-md text-text-2">Area</span>
+				{chip(null, plants.length)}
+				{areas.map(([name, count]) => chip(name, count))}
 			</div>
 			<p role="status" className={visible.length ? "sr-only" : "py-5 text-text-2"}>
 				{caption} · {visible.length}
 			</p>
 			<PlantList plants={visible} caption={caption} />
+			<div className="pb-6 app-lg:pt-3">
+				<SharingTotal plants={visible} />
+			</div>
 		</>
 	);
 }
