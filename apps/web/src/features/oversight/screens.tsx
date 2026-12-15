@@ -188,36 +188,33 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-function SharingTotal({ plants }: { plants: readonly BulkPlant[] }) {
+function PlantList({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
 	const shared = plants.filter((p) => p.assessment.status !== "withheld").length;
 	return (
-		<p className="mb-3 text-md text-text-2">
-			{shared} of {counted(plants.length, "church plant")} {countWord(shared, "shares", "share")} findings with you.
-		</p>
-	);
-}
-
-function PlantList({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
-	return (
-		<div>
-			<div
-				aria-hidden="true"
-				className="grid grid-cols-[minmax(0,1fr)_8rem_6rem_9rem_10rem_8rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-lg:hidden"
-			>
-				<span>Church plant</span>
-				<span>Phase</span>
-				<span>Core group</span>
-				<span>Launch or milestone</span>
-				<span>Status and findings</span>
-				<span>Linked</span>
-				<span className="w-4" />
+		<>
+			<p className="mb-3 text-md text-text-2">
+				{shared} of {counted(plants.length, "church plant")} {countWord(shared, "shares", "share")} findings with you.
+			</p>
+			<div>
+				<div
+					aria-hidden="true"
+					className="grid grid-cols-[minmax(0,1fr)_8rem_6rem_9rem_10rem_8rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-lg:hidden"
+				>
+					<span>Church plant</span>
+					<span>Phase</span>
+					<span>Core group</span>
+					<span>Launch or milestone</span>
+					<span>Status and findings</span>
+					<span>Linked</span>
+					<span className="w-4" />
+				</div>
+				<ul aria-label={caption}>
+					{plants.map((p) => (
+						<PlantRow key={p.plantId} plant={p} />
+					))}
+				</ul>
 			</div>
-			<ul aria-label={caption}>
-				{plants.map((p) => (
-					<PlantRow key={p.plantId} plant={p} />
-				))}
-			</ul>
-		</div>
+		</>
 	);
 }
 
@@ -244,7 +241,6 @@ export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory
 						<p className="mt-1 mb-3 text-text-2">
 							In order of name. Select a church plant to see what it shares with you.
 						</p>
-						<SharingTotal plants={plants} />
 						<PlantList plants={plants} caption={HOME_HEADING[kind]} />
 					</>
 				) : (
@@ -894,10 +890,7 @@ export function SendingChurchScreen({ church }: { church: SendingChurchView }) {
 					Church plants
 				</h2>
 				{church.plants.length ? (
-					<>
-						<SharingTotal plants={church.plants} />
-						<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
-					</>
+					<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
 				) : (
 					<EmptyState icon={ChurchIcon} title="No shared church plants yet">
 						No church plant is linked to both {church.name} and your network. A church plant appears here once it links
