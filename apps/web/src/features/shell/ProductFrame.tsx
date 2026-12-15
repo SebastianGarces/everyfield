@@ -189,9 +189,11 @@ function Frame({
 	};
 	const onSearch = pathname.startsWith("/wiki")
 		? () => wiki?.openSearch()
-		: PEOPLE_SEARCH.includes(pathname)
-			? () => document.querySelector<HTMLInputElement>("[data-people-search]")?.focus()
-			: undefined;
+		: pathname === "/tasks" && settings?.context === "plant"
+			? () => document.querySelector<HTMLInputElement>("[data-task-search]")?.focus()
+			: PEOPLE_SEARCH.includes(pathname)
+				? () => document.querySelector<HTMLInputElement>("[data-people-search]")?.focus()
+				: undefined;
 	const seat = role ? `${ROLE[role]} seat` : "";
 	return (
 		<AppShell

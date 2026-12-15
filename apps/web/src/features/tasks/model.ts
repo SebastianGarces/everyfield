@@ -1,5 +1,13 @@
 import type { Outcome as Shared } from "@everyfield/contracts/common";
-import { counted, countWord, dateText, localChurchTime, recordId } from "@everyfield/contracts/common";
+import {
+	addDays,
+	weekdayOf,
+	counted,
+	countWord,
+	dateText,
+	localChurchTime,
+	recordId,
+} from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/tasks";
 import type { z } from "zod";
 import { READ_FAILED } from "../../components/read-failed.ts";
@@ -510,6 +518,7 @@ export function problemText(
 export type Pending = {
 	status: Readonly<Record<string, Status>>;
 	rows: Readonly<Record<string, TaskItem | null>>;
+	hidden: readonly string[];
 	added: readonly TaskItem[];
 	steps: Readonly<Record<string, readonly Step[]>>;
 	panel: Readonly<Record<string, Partial<Panel>>>;
@@ -517,15 +526,16 @@ export type Pending = {
 type Panel = { recurrence: TaskDetail["recurrence"]; prerequisites: Prerequisite[] };
 export type Change =
 	| { kind: "status"; id: string; status: Status }
-	| { kind: "row"; id: string; row: TaskItem | null }
+	| { kind: "row"; id: string; row: TaskItem | null; hidden?: boolean }
 	| { kind: "add"; row: TaskItem }
 	| { kind: "step"; parentId: string; step: Step }
 	| { kind: "panel"; id: string; panel: Partial<Panel> };
-export const NO_PENDING: Pending = { status: {}, rows: {}, added: [], steps: {}, panel: {} };
+export const NO_PENDING: Pending = { status: {}, rows: {}, hidden: [], added: [], steps: {}, panel: {} };
 export const PENDING_PREFIX = "pending:";
 export function withChange(p: Pending, c: Change): Pending {
 	if (c.kind === "status") return { ...p, status: { ...p.status, [c.id]: c.status } };
-	if (c.kind === "row") return { ...p, rows: { ...p.rows, [c.id]: c.row } };
+	if (c.kind === "row")
+		return { ...p, rows: { ...p.rows, [c.id]: c.row }, hidden: c.hidden ? [...p.hidden, c.id] : p.hidden };
 	if (c.kind === "step") return { ...p, steps: { ...p.steps, [c.parentId]: [...(p.steps[c.parentId] ?? []), c.step] } };
 	if (c.kind === "panel") return { ...p, panel: { ...p.panel, [c.id]: { ...p.panel[c.id], ...c.panel } } };
 	return { ...p, added: [c.row, ...p.added] };
@@ -547,9 +557,34 @@ export function shownRows(items: readonly TaskItem[], p: Pending): TaskItem[] {
 	});
 }
 
+export const assignedTo = (task: Pick<TaskItem, "assignees">, accountId: string) =>
+	task.assignees.some((a) => a.accountId === accountId);
+
+export type FollowUpQueue = { total: number; membership: ReadonlyMap<string, boolean> };
+
+export function queueAfter(
+	queue: FollowUpQueue,
+	before: TaskItem | null,
+	task: TaskItem,
+	admin: boolean,
+	you: string,
+): FollowUpQueue {
+	const belongs = (row: TaskItem) =>
+		!row.deleted &&
+		!row.parentId &&
+		row.category === "follow_up" &&
+		row.relation?.kind === "person" &&
+		!isSettled(row.status) &&
+		(admin || assignedTo(row, you));
+	const was = queue.membership.get(task.id) ?? (before !== null && belongs(before));
+	const now = belongs(task);
+	if (was === now) return queue;
+	return { total: queue.total + (now ? 1 : -1), membership: new Map(queue.membership).set(task.id, now) };
+}
+
 export function matches(q: TaskQuery, t: TaskItem, you: string): boolean {
 	if (t.deleted || t.parentId) return false;
-	if (q.view === "my" && !t.assignees.some((a) => a.accountId === you)) return false;
+	if (q.view === "my" && !assignedTo(t, you)) return false;
 	if (q.search && !t.title.toLowerCase().includes(q.search.toLowerCase())) return false;
 	if (q.statuses.length && !q.statuses.includes(t.status)) return false;
 	if (q.priorities.length && !q.priorities.includes(t.priority)) return false;
@@ -559,6 +594,18 @@ export function matches(q: TaskQuery, t: TaskItem, you: string): boolean {
 	if (q.due !== "any" && t.due.kind !== q.due) return false;
 	if (q.teamId && !(t.relation?.kind === "team" && t.relation.id === q.teamId)) return false;
 	return true;
+}
+
+export function mineCountAfter(
+	query: TaskQuery,
+	you: string,
+	total: number,
+	initial: readonly TaskItem[],
+	shown: readonly TaskItem[],
+): number {
+	const mine: TaskQuery = { ...query, view: "my" };
+	const included = (row: TaskItem) => matches(mine, row, you);
+	return total + shown.filter(included).length - initial.filter(included).length;
 }
 
 export function checklistGroups(list: readonly ChecklistSummary[]) {
@@ -577,3 +624,40 @@ export function checklistGroups(list: readonly ChecklistSummary[]) {
 }
 
 export type Viewer = { accountId: string; role: "owner" | "admin" | "member"; name: string | null };
+
+export type WeekGroup = { category: Category; total: number; done: number };
+export function weeklyProgress(
+	rows: readonly TaskItem[],
+	today: string,
+	baseline: readonly WeekGroup[],
+	previous: readonly TaskItem[],
+	query: TaskQuery,
+	you: string,
+) {
+	const scope = { ...query, statuses: [] };
+	const start = addDays(today, -((weekdayOf(today) + 6) % 7));
+	const end = addDays(start, 7);
+	const groups = new Map<Category, { done: number; total: number }>();
+	for (const { category, total, done } of baseline) groups.set(category, { total, done });
+	for (const [tasks, delta] of [
+		[previous, -1],
+		[rows, 1],
+	] as const)
+		for (const task of tasks) {
+			if (!matches(scope, task, you)) continue;
+			const { due, category, status } = task;
+			if (due.kind === "undated" || status === "no_longer_needed") continue;
+			const date = due.kind === "local_date" ? due.date : due.local.slice(0, 10);
+			if (date < start || date >= end) continue;
+			const group = groups.get(category) ?? { done: 0, total: 0 };
+			group.total += delta;
+			if (status === "complete") group.done += delta;
+			groups.set(category, group);
+		}
+	const visible = Array.from(groups, ([category, count]) => ({ category, ...count })).filter((g) => g.total > 0);
+	return {
+		done: visible.reduce((n, g) => n + g.done, 0),
+		total: visible.reduce((n, g) => n + g.total, 0),
+		groups: visible,
+	};
+}

@@ -1,9 +1,11 @@
 "use client";
 
-import { counted, countWord, lost, namesText, recordId } from "@everyfield/contracts/common";
+import { churchDay, counted, countWord, lost, namesText, recordId } from "@everyfield/contracts/common";
 import { FIRST_TASK_PARAM, UP_NEXT_PATH } from "@everyfield/contracts/tasks";
 import {
 	Add01Icon,
+	Clock01Icon,
+	ArrowRight01Icon,
 	Delete02Icon,
 	FilterHorizontalIcon,
 	LockKeyIcon,
@@ -15,6 +17,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import {
 	Button,
+	InsightCard,
+	InsightPill,
+	InsightTop,
 	buttonVariants,
 	Card,
 	CardTitle,
@@ -33,15 +38,19 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	PageHeader,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 	SearchInput,
 	SegmentedControl,
 	TextButton,
 	toast,
 } from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList, Pagination, StatusBadge } from "@everyfield/ui/display";
-import { cn, createDebouncer, Icon } from "@everyfield/ui/foundations";
+import { cn, createDebouncer, Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useOptimistic, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { useChurchZone } from "../../components/church-zone.ts";
 import { localToday } from "../../components/clock.ts";
 import { useAddress, writeAddress, type AddressParams } from "../../components/location.ts";
 import type { SaveSpec, Wait } from "../../components/save/model.ts";
@@ -67,9 +76,12 @@ import {
 	withBlockers,
 	type Blocker,
 	type Recount,
+	weeklyProgress,
+	type WeekGroup,
 	dueText,
 	previewOverdue,
 	matches,
+	mineCountAfter,
 	NO_PENDING,
 	PENDING_PREFIX,
 	bulkActions,
@@ -79,6 +91,8 @@ import {
 	CATEGORY_LABEL,
 	clearFilters,
 	countsAfter,
+	assignedTo,
+	queueAfter,
 	DUE_KIND_LABEL,
 	DUE_KINDS,
 	groupsOf,
@@ -140,6 +154,9 @@ export type TasksAnswer = {
 	query: TaskQuery;
 	page: { items: TaskItem[]; total: number; page: number };
 	counts: TaskCounts;
+	mine: number;
+	queue: number;
+	progress: WeekGroup[];
 	opened: TaskLoad | null;
 };
 
@@ -187,7 +204,9 @@ const doneOf = (a: StatusAction): string =>
 				? "closed as no longer needed"
 				: `moved to ${STATUS_LABEL[a.status]}`;
 const STALE = new Set(["conflict", "open_successor"]);
-const pageFields = ({ items, counts, total, selected, report }: TasksPageState) => ({
+const pageFields = ({ items, counts, total, selected, report, queue, progress }: TasksPageState) => ({
+	progress,
+	queue,
 	items,
 	counts,
 	total,
@@ -232,7 +251,7 @@ export function TasksScreen({
 	const arrived = list.answer === loaded ? null : loaded.opened;
 	if (list.answer !== loaded) setList({ answer: loaded, store: createTasksPageStore(loaded) });
 	const pageStore = list.store;
-	const { items, counts, total, selected, report } = useStore(pageStore, useShallow(pageFields));
+	const { items, counts, total, selected, report, queue, progress } = useStore(pageStore, useShallow(pageFields));
 	const changePage = pageStore.getState().actions.change;
 	const setItems = (change: (rows: TaskItem[]) => TaskItem[]) => changePage((p) => ({ items: change(p.items) }));
 	const setCounts = (change: (c: TaskCounts) => TaskCounts) => changePage((p) => ({ counts: change(p.counts) }));
@@ -260,9 +279,26 @@ export function TasksScreen({
 	const setDeleting = actions.confirmDelete;
 
 	const [pending, setPending] = useOptimistic(NO_PENDING, withChange);
-	const shown = shownRows(items, pending);
+	const optimistic = shownRows(items, pending);
+	const shown = pending.hidden.length ? optimistic.filter((row) => !pending.hidden.includes(row.id)) : optimistic;
+	const zone = useChurchZone();
+	const now = useViewerNow();
+	const today = now === null ? null : churchDay(new Date(now), zone);
 	const query = loaded.query;
+	const progressAfter = (groups: WeekGroup[], before: TaskItem[], after: TaskItem[]) =>
+		today ? weeklyProgress(after, today, groups, before, query, viewer.accountId).groups : groups;
+	const updateTotals = (before: TaskItem | null, task: TaskItem) =>
+		changePage((p) => ({
+			queue: queueAfter(p.queue, before, task, admin, viewer.accountId),
+			progress: progressAfter(p.progress, before ? [before] : [], [task]),
+		}));
+	const pendingQueue = items.reduce((q, row) => {
+		const status = pending.status[row.id];
+		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
+	}, queue);
+	const mineCount = mineCountAfter(query, viewer.accountId, loaded.mine, loaded.page.items, shown);
 	const addTasks = (tasks: TaskItem[]) => {
+		changePage((p) => ({ progress: progressAfter(p.progress, [], tasks) }));
 		const fresh = tasks.filter((t) => matches(query, t, viewer.accountId));
 		if (!fresh.length) return;
 		setItems((rows) => [...fresh, ...rows]);
@@ -332,6 +368,7 @@ export function TasksScreen({
 		};
 		if (!before && task.category === "follow_up" && task.relation?.kind === "person" && !task.followUpOrigin)
 			void refresh(task.id);
+		updateTotals(before, task);
 		const wasIn = before !== null && listed().some((r) => r.id === task.id);
 		const nowIn = task.deleted ? false : fields ? matches(query, task, viewer.accountId) : wasIn;
 		if (wasIn || nowIn) {
@@ -415,6 +452,7 @@ export function TasksScreen({
 	};
 
 	const addSuccessor = (pred: Pick<TaskItem, "id">, next: TaskDetail) => {
+		updateTotals(null, next);
 		if (matches(query, next, viewer.accountId) && !listed().some((r) => r.id === next.id)) {
 			setItems((rows) =>
 				rows.some((r) => r.id === pred.id)
@@ -452,15 +490,28 @@ export function TasksScreen({
 
 	const gone = (id: string, code: string) => {
 		if (code !== "unavailable") return;
+		const row = listed().find((x) => x.id === id);
+		if (row) updateTotals(row, { ...row, deleted: true });
 		setItems((rows) => rows.filter((x) => x.id !== id));
 		setTotal((t) => Math.max(0, t - 1));
 	};
+	const replaceRows = (fresh: ReadonlyMap<string, TaskItem>) =>
+		changePage((page) => {
+			let queue = page.queue;
+			const items = page.items.map((row) => {
+				const next = fresh.get(row.id);
+				if (!next) return row;
+				queue = queueAfter(queue, row, next, admin, viewer.accountId);
+				return next;
+			});
+			return { queue, items, progress: progressAfter(page.progress, page.items, items) };
+		});
 	const refresh = (id: string): Promise<void> =>
 		loadTask(id)
 			.catch(() => lost)
 			.then((r) => {
 				if (r.status !== "ok") return;
-				setItems((rows) => rows.map((x) => (x.id === id ? r.value.task : x)));
+				replaceRows(new Map([[id, r.value.task]]));
 				setDetails((d) => ({ ...d, [id]: { status: "ok", ...r.value } }));
 			});
 
@@ -472,7 +523,7 @@ export function TasksScreen({
 			.then((r) => {
 				if (r.status !== "ok") return;
 				const fresh = new Map(r.value.items.map((t) => [t.id, t]));
-				setItems((rows) => rows.map((x) => fresh.get(x.id) ?? x));
+				replaceRows(fresh);
 				const shown = store.getState().openId;
 				setDetails((d) => Object.fromEntries(Object.entries(d).filter(([id]) => !again.has(id) || id === shown)));
 				if (shown && again.has(shown)) void refresh(shown);
@@ -661,25 +712,25 @@ export function TasksScreen({
 							const gone = new Set(
 								result.items.filter((i) => i.outcome === "deleted" || i.outcome === "not_found").map((i) => i.taskId),
 							);
-							const rows = listed();
-							let moved = 0;
-							const nextCounts = (c: TaskCounts) =>
-								rows.reduce((acc, row) => {
+							changePage((page) => {
+								let { queue, counts, total } = page;
+								const items = page.items.flatMap((row) => {
 									const revision = changedRevision(outcome.get(row.id));
-									if (revision !== null) return countsAfter(acc, row, after(row, revision));
-									if (gone.has(row.id)) return countsAfter(acc, row, null);
-									return acc;
-								}, c);
-							for (const row of rows) if (gone.has(row.id)) moved++;
-							setItems((list) =>
-								list.flatMap((row) => {
-									if (gone.has(row.id)) return [];
-									const revision = changedRevision(outcome.get(row.id));
-									return revision !== null ? [after(row, revision)] : [row];
-								}),
-							);
-							setCounts(nextCounts);
-							if (moved) setTotal((t) => Math.max(0, t - moved));
+									if (revision === null && !gone.has(row.id)) return [row];
+									const task = revision === null ? { ...row, deleted: true } : after(row, revision);
+									queue = queueAfter(queue, row, task, admin, viewer.accountId);
+									counts = countsAfter(counts, row, task.deleted ? null : task);
+									if (task.deleted) total--;
+									return task.deleted ? [] : [task];
+								});
+								return {
+									items,
+									queue,
+									counts,
+									progress: progressAfter(page.progress, page.items, items),
+									total: Math.max(0, total),
+								};
+							});
 							for (const i of result.items) if (i.successor) addSuccessor({ id: i.taskId }, i.successor);
 							const changed = new Set<string>(result.items.filter((i) => i.outcome === "changed").map((i) => i.taskId));
 							if (kind === "complete" && changed.size)
@@ -726,7 +777,7 @@ export function TasksScreen({
 			id,
 			() => {
 				const fits = matches(query, c.preview, viewer.accountId);
-				if (before) setPending({ kind: "row", id, row: fits ? c.preview : null });
+				if (before) setPending({ kind: "row", id, row: c.preview, hidden: !fits });
 				else if (fits) setPending({ kind: "add", row: c.preview });
 			},
 			{
@@ -765,8 +816,7 @@ export function TasksScreen({
 		});
 	};
 	const toggle = (task: TaskItem) => act(task, isSettled(task.status) ? { kind: "reopen" } : { kind: "complete" });
-	const canAct = (task: Pick<TaskItem, "assignees">) =>
-		admin || task.assignees.some((a) => a.accountId === viewer.accountId);
+	const canAct = (task: Pick<TaskItem, "assignees">) => admin || assignedTo(task, viewer.accountId);
 
 	const remove = (task: TaskItem) => {
 		if (openId === task.id) close();
@@ -836,14 +886,10 @@ export function TasksScreen({
 							value={query.view}
 							onValueChange={(view) => go(withFilters(query, { view }))}
 							options={[
-								{ value: "my", label: "Mine" },
+								{ value: "my", label: "Mine", count: mineCount },
 								{ value: "all", label: "All" },
 							]}
 						/>
-						<IntentLink href="/tasks/follow-ups" className={buttonVariants({ variant: "secondary" })}>
-							Follow-ups
-						</IntentLink>
-						{admin ? <Templates year={year} onImported={addTasks} /> : null}
 						{admin ? (
 							<Button
 								variant="primary"
@@ -858,11 +904,14 @@ export function TasksScreen({
 				}
 			/>
 			<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
-				<Card className="gap-2 px-[18px] py-5">
+				<Card className="gap-2 px-[18px] py-5 app-md:min-h-[calc(100vh-216px)]">
 					<Toolbar query={query} go={go} admin={admin} rows={items} />
 					{report ? <BulkReport report={report} onOpen={open} onClose={() => setReport(null)} /> : null}
 					<Notices lanes={listNotices} />
-					<div aria-busy={navigating || undefined} className="transition-opacity duration-150 aria-busy:opacity-60">
+					<div
+						aria-busy={navigating || undefined}
+						className="app-lg:min-h-[175px] transition-opacity duration-150 aria-busy:opacity-60"
+					>
 						{shown.length === 0 ? (
 							<Empty
 								query={query}
@@ -950,8 +999,10 @@ export function TasksScreen({
 					) : null}
 				</Card>
 				<aside aria-label="Task summary" className="flex flex-col gap-5">
+					<QueueAlert count={pendingQueue.total} overdue={counts.byDue.overdue} />
+					{today && <Week progress={weeklyProgress(optimistic, today, progress, items, query, viewer.accountId)} />}
+					{admin ? <Templates year={year} onImported={addTasks} /> : <MemberCallout />}
 					<Summary counts={counts} query={query} />
-					{admin ? null : <MemberCallout />}
 				</aside>
 			</div>
 			<TaskSheet
@@ -968,7 +1019,7 @@ export function TasksScreen({
 				onDelete={() => openTask && setDeleting(openTask)}
 				onRetry={() => openId && warm(openId)}
 				pending={pending}
-				canActStep={(step) => canAct(step)}
+				canActStep={canAct}
 				stepWait={(id) => seen.of(id).wait}
 				onStep={(step, complete) => openId && tickStep(openId, step, complete)}
 				onAddStep={(title, who) => openTask && addStepTo(openTask, title, who)}
@@ -1064,7 +1115,7 @@ function TaskRow({
 		<li
 			data-done={settled || undefined}
 			data-selected={selected || undefined}
-			className="group/row flex flex-wrap items-center gap-x-3.5 rounded-card border-t border-line px-3 py-3.5 first:border-t-0 data-selected:bg-surface-raised data-selected:shadow-[inset_0_0_0_1.5px_var(--ef-ink)] max-app-sm:gap-2 max-app-sm:px-2 [[data-selected]+&]:border-t-transparent"
+			className="group/row flex flex-wrap items-center gap-x-3.5 border-t border-line px-3 py-3.5 first:border-t-0 data-selected:rounded-card data-selected:bg-surface-raised data-selected:shadow-[inset_0_0_0_1.5px_var(--ef-ink)] max-app-sm:gap-2 max-app-sm:px-2 [[data-selected]+&]:border-t-transparent"
 		>
 			{selected !== null ? (
 				<label className="-m-3 grid size-11 flex-none place-items-center">
@@ -1141,6 +1192,8 @@ function SearchBox({ query, go }: { query: TaskQuery; go: (q: TaskQuery, replace
 		<div className="w-[280px] max-app-sm:w-full">
 			<SearchInput
 				ref={cancelOnDetach}
+				data-task-search=""
+				boxClassName="h-10"
 				aria-label="Search tasks by title"
 				placeholder="Search tasks"
 				value={box.text}
@@ -1196,53 +1249,12 @@ function Toolbar({
 		<div className="flex flex-wrap items-center gap-3 px-1.5 pb-1.5">
 			<SearchBox key={query.search === "" ? "empty" : "search"} query={query} go={go} />
 			<FilterChip
-				label="Status"
-				icon={FilterHorizontalIcon}
-				searchLabel="Search statuses"
-				anyText="Any"
-				options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
-				value={query.statuses}
-				onValueChange={(v) => go(withFilters(query, { statuses: STATUSES.filter((s) => v.includes(s)) }))}
-			/>
-			<FilterChip
-				label="Priority"
-				searchLabel="Search priorities"
-				options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))}
-				value={query.priorities}
-				onValueChange={(v) => go(withFilters(query, { priorities: PRIORITIES.filter((p) => v.includes(p)) }))}
-			/>
-			<FilterChip
 				label="Category"
 				searchLabel="Search categories"
 				options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABEL[c] }))}
 				value={query.categories}
 				onValueChange={(v) => go(withFilters(query, { categories: CATEGORIES.filter((c) => v.includes(c)) }))}
 			/>
-			<FilterChip
-				label="Linked to"
-				searchLabel="Search links"
-				multiple={false}
-				options={RELATIONS.map((r) => ({ value: r, label: RELATION_LABEL[r] }))}
-				value={query.relation === "any" ? [] : [query.relation]}
-				onValueChange={(v) => go(withFilters(query, { relation: single(RELATIONS, v) ?? "any" }))}
-			/>
-			<span className="contents" onPointerOver={warmTeams} onFocusCapture={warmTeams}>
-				<FilterChip
-					label="Team"
-					searchLabel="Search teams"
-					multiple={false}
-					loading={teams === "loading"}
-					error={
-						teams === "lost" || teams === "failed"
-							? { message: teams === "failed" ? READ_FAILED : "The teams did not load.", onRetry: loadTeams }
-							: undefined
-					}
-					emptyText={admin ? "No active teams" : "No team is named on this page"}
-					options={teamOptions}
-					value={query.teamId ? [query.teamId] : []}
-					onValueChange={(v) => go(withFilters(query, { teamId: v.at(-1) ?? null }))}
-				/>
-			</span>
 			<FilterChip
 				label="Due"
 				searchLabel="Search due kinds"
@@ -1251,6 +1263,70 @@ function Toolbar({
 				value={query.due === "any" ? [] : [query.due]}
 				onValueChange={(v) => go(withFilters(query, { due: single(DUE_KINDS, v) ?? "any" }))}
 			/>
+			<Popover>
+				<PopoverTrigger asChild>
+					<IconButton
+						icon={FilterHorizontalIcon}
+						size="sm"
+						label="Status, Priority, Linked to, Team"
+						variant={
+							query.priorities.length ||
+							query.relation !== "any" ||
+							query.teamId ||
+							query.statuses.length !== OPEN_STATUSES.length ||
+							query.statuses.some(isSettled)
+								? "soft"
+								: "default"
+						}
+					/>
+				</PopoverTrigger>
+				<PopoverContent
+					label="Status, Priority, Linked to, Team"
+					className="flex w-[280px] flex-col items-start gap-3 p-4"
+				>
+					<FilterChip
+						label="Status"
+						icon={FilterHorizontalIcon}
+						searchLabel="Search statuses"
+						anyText="Any"
+						options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+						value={query.statuses}
+						onValueChange={(v) => go(withFilters(query, { statuses: STATUSES.filter((s) => v.includes(s)) }))}
+					/>
+					<FilterChip
+						label="Priority"
+						searchLabel="Search priorities"
+						options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))}
+						value={query.priorities}
+						onValueChange={(v) => go(withFilters(query, { priorities: PRIORITIES.filter((p) => v.includes(p)) }))}
+					/>
+					<FilterChip
+						label="Linked to"
+						searchLabel="Search links"
+						multiple={false}
+						options={RELATIONS.map((r) => ({ value: r, label: RELATION_LABEL[r] }))}
+						value={query.relation === "any" ? [] : [query.relation]}
+						onValueChange={(v) => go(withFilters(query, { relation: single(RELATIONS, v) ?? "any" }))}
+					/>
+					<span className="contents" onPointerOver={warmTeams} onFocusCapture={warmTeams}>
+						<FilterChip
+							label="Team"
+							searchLabel="Search teams"
+							multiple={false}
+							loading={teams === "loading"}
+							error={
+								teams === "lost" || teams === "failed"
+									? { message: teams === "failed" ? READ_FAILED : "The teams did not load.", onRetry: loadTeams }
+									: undefined
+							}
+							emptyText={admin ? "No active teams" : "No team is named on this page"}
+							options={teamOptions}
+							value={query.teamId ? [query.teamId] : []}
+							onValueChange={(v) => go(withFilters(query, { teamId: v.at(-1) ?? null }))}
+						/>
+					</span>
+				</PopoverContent>
+			</Popover>
 			<span className="grow" />
 			<Menu>
 				<MenuTrigger asChild>
@@ -1397,7 +1473,7 @@ function MemberCallout() {
 		</li>
 	);
 	return (
-		<Card>
+		<Card variant="callout" tone="ink">
 			<CardTitle size="sm">What your Member seat can do</CardTitle>
 			<ul className="mt-2">
 				{item(Tick02Icon, "Complete, reopen or change the status of a task assigned to you")}
@@ -1411,4 +1487,61 @@ function MemberCallout() {
 
 function Clamped({ children }: { children: string }) {
 	return <span className="line-clamp-2 wrap-anywhere">{children}</span>;
+}
+
+function QueueAlert({ count, overdue }: { count: number; overdue: number }) {
+	return (
+		<InsightCard tone="rose" size="sm" className="min-h-[229px] items-start [--insight-saturation:1] after:opacity-40">
+			<InsightTop>
+				<InsightPill icon={Clock01Icon}>Follow-ups</InsightPill>
+			</InsightTop>
+			<div className="mt-4 flex items-end gap-4">
+				<span className="num text-[52px] leading-[.95]">{count}</span>
+				<span className="text-md">{countWord(count, "open follow-up")}</span>
+			</div>
+			<p className="mt-3 font-title text-[21px] leading-[1.18]">Overdue · {counted(overdue, "task")}</p>
+			<IntentLink href="/tasks/follow-ups" className={cn(buttonVariants({ variant: "primary", size: "sm" }), "mt-4")}>
+				Follow-ups <Icon icon={ArrowRight01Icon} size={16} />
+			</IntentLink>
+		</InsightCard>
+	);
+}
+
+function Week({ progress }: { progress: ReturnType<typeof weeklyProgress> }) {
+	const { done, total, groups } = progress;
+	return (
+		<Card className="gap-[18px]">
+			<CardTitle size="sm">This week</CardTitle>
+			<div className="flex items-center gap-4">
+				<div className="relative grid size-[84px] shrink-0 place-items-center text-sm font-medium tabular-nums">
+					<svg className="absolute inset-0 -rotate-90" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+						<circle cx="42" cy="42" r="39" strokeWidth="6" stroke="currentColor" className="text-surface-2" />
+						{done > 0 && (
+							<circle
+								cx="42"
+								cy="42"
+								r="39"
+								strokeWidth="6"
+								stroke="currentColor"
+								className="text-green-500"
+								pathLength="1"
+								strokeDasharray={`${done / total} 1`}
+							/>
+						)}
+					</svg>
+					{done}/{total}
+				</div>
+				<dl className="flex grow flex-col gap-2 text-sm">
+					{groups.map((g) => (
+						<div key={g.category} className="flex flex-wrap justify-between gap-x-2">
+							<dt className="text-text-2">{CATEGORY_LABEL[g.category]}</dt>
+							<dd className="font-semibold tabular-nums">
+								{g.done} of {g.total}
+							</dd>
+						</div>
+					))}
+				</dl>
+			</div>
+		</Card>
+	);
 }
