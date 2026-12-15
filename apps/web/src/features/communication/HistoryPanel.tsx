@@ -73,7 +73,7 @@ import {
 } from "./model.ts";
 import { pickSampleName } from "./fields.ts";
 import { insideWindow, windowBounds } from "./scheduleWindow.ts";
-import { createHistoryStore } from "./HistoryPanel.store.ts";
+import { createHistoryStore, type Filters } from "./HistoryPanel.store.ts";
 import { useKeys } from "./useKeys.ts";
 import { READ_FAILED } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -98,9 +98,7 @@ function listed(items: string[], max = 8): string {
 }
 
 export type ListQuery =
-	| { kind: "hub"; query: string; state: string; channel: string }
-	| { kind: "person"; personId: string }
-	| { kind: "meeting"; meetingId: string };
+	({ kind: "hub" } & Filters) | { kind: "person"; personId: string } | { kind: "meeting"; meetingId: string };
 
 type MoreItems = { items: HistoryItem[]; page: HistoryPage };
 
@@ -1264,9 +1262,7 @@ export function History({
 	const openId = selected === undefined ? ownSelected : selected;
 	const choose = onSelected ?? actions.choose;
 	const hub = scope.kind === "hub";
-	const list: ListQuery = hub
-		? { kind: "hub", query: filters.query, state: filters.state, channel: filters.channel }
-		: scope;
+	const list: ListQuery = hub ? { ...scope, ...filters } : scope;
 	const first = useRead(firstPages, list);
 	const personPage =
 		scope.kind === "person" && first.value?.status === "ok" ? (first.value.value as PersonHistory) : null;
