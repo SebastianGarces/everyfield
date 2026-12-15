@@ -608,8 +608,8 @@ function cases(who: TenancyOwner) {
 			partial: { items: [], visibleCount: 0, foreignRows: [], complete: true },
 		}),
 		comm(
-			"historyMetrics",
-			() => comms((tx) => communicationWriter.historyMetrics(tx, who.actor, new Date().toISOString(), [a.sent])),
+			"readHistoryMetrics",
+			() => comms((tx) => communicationWriter.readHistoryMetrics(tx, who.actor, new Date().toISOString(), [a.sent])),
 			{
 				value: {
 					messages: 0,

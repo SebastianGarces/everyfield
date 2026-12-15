@@ -428,7 +428,7 @@ const summaryShape = z.object({
 	rows: z.record(z.string(), totalsShape.pick({ opened: true, delivered: true, bounced: true })),
 });
 
-export async function historyMetrics(tx: Tx, authority: RequestActor, asOf: string, visible: string[]) {
+export async function readHistoryMetrics(tx: Tx, authority: RequestActor, asOf: string, visible: string[]) {
 	const reader = readerOf(authority);
 	const plant = reader.plantId;
 	const result = one(

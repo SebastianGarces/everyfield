@@ -745,7 +745,7 @@ test("INV-history: metrics span all sends in fixed statements and return bars on
 					return Reflect.get(target, key);
 				},
 			});
-			const result = ok(await communicationWriter.historyMetrics(counted, actor, asOf, [latest]));
+			const result = ok(await communicationWriter.readHistoryMetrics(counted, actor, asOf, [latest]));
 			assert.equal(statements, 1);
 			return result;
 		});

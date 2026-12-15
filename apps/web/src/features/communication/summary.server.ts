@@ -10,7 +10,7 @@ export async function historyWithMetrics(tx: WriteTx, viewer: Viewer, query: unk
 	const page = await mail.listHistory(tx, actor, query);
 	if (page.status !== "ok") return page;
 	const { items, asOf } = page.value;
-	const metrics = await mail.historyMetrics(
+	const metrics = await mail.readHistoryMetrics(
 		tx,
 		actor,
 		asOf,
