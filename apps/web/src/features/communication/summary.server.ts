@@ -23,7 +23,7 @@ export async function historyWithMetrics(
 		if (!visible.length) return page;
 		const result = await mail.readHistoryRows(tx, actor, visible);
 		if (result.status !== "ok") return result;
-		return { status: "ok" as const, value: { ...page.value, items: withCounts(result.value) } };
+		return { status: "ok", value: { ...page.value, items: withCounts(result.value) } };
 	}
 	const metrics = await mail.readHistoryMetrics(tx, actor, asOf, visible);
 	if (metrics.status !== "ok") return metrics;
@@ -47,5 +47,5 @@ export async function historyWithMetrics(
 		items: withCounts(rows),
 		summary: { ...rates(metrics.value), messages, sent, bounced, audience, missing, follow },
 	};
-	return { status: "ok" as const, value };
+	return { status: "ok", value };
 }

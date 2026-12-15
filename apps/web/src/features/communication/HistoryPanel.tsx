@@ -207,7 +207,7 @@ function useHistory(list: ListQuery) {
 		);
 	};
 
-	return { items, summary, firstPage, filtered, page, error, pending, more: loadMore, reload, patch };
+	return { hub, items, summary, firstPage, filtered, page, error, pending, more: loadMore, reload, patch };
 }
 
 const stateTone: Record<HubState, PillTone> = {
@@ -692,7 +692,6 @@ type BrowserProps = {
 	intro: string;
 	emptyTitle: string;
 	emptyBody: string;
-	list: ListQuery;
 	history: ReturnType<typeof useHistory>;
 	header?: ReactNode;
 	filters?: ReactNode;
@@ -716,7 +715,6 @@ function Browser({
 	intro,
 	emptyTitle,
 	emptyBody,
-	list,
 	history,
 	refinements,
 	filters,
@@ -735,8 +733,8 @@ function Browser({
 	banner,
 }: BrowserProps) {
 	const when = useWhen();
-	const summary = history.summary;
-	const overview = list.kind === "hub" && !selected;
+	const { hub, summary } = history;
+	const overview = hub && !selected;
 	const keys = useKeys();
 	const opened = useRead(selected ? messages : null, selected ?? "");
 	const [acting, setActing] = useState<string | null>(null);
@@ -895,7 +893,7 @@ function Browser({
 			) : null}
 			{summary ? (
 				<MessageSummary summary={summary} busy={!!detailPending} onReview={onReview} />
-			) : list.kind !== "hub" && history.items.length > 0 ? (
+			) : !hub && history.items.length > 0 ? (
 				<div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Message counts">
 					<Tile label="Messages shown" value={history.items.length} />
 					<Tile label="Sent" value={count("sent")} />
@@ -1381,7 +1379,6 @@ export function History({
 				}
 				emptyTitle={emptyTitle}
 				emptyBody={emptyBody}
-				list={list}
 				history={history}
 				onOpen={onOpen}
 				onPerson={(id) => actions.show({ kind: "person", personId: id })}
