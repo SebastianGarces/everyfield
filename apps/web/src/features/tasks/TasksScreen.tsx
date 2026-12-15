@@ -280,7 +280,6 @@ export function TasksScreen({
 	const [pending, setPending] = useOptimistic(NO_PENDING, withChange);
 	const shown = shownRows(items, pending);
 	const query = loaded.query;
-	const isMine = (task: Pick<TaskItem, "assignees">) => assignedTo(task, viewer.accountId);
 	const updateQueue = (before: TaskItem | null, task: TaskItem) =>
 		changePage((p) => ({ queue: queueAfter(p.queue, before, task, admin, viewer.accountId) }));
 	const pendingQueue = items.reduce((q, row) => {
@@ -800,7 +799,7 @@ export function TasksScreen({
 		});
 	};
 	const toggle = (task: TaskItem) => act(task, isSettled(task.status) ? { kind: "reopen" } : { kind: "complete" });
-	const canAct = (task: Pick<TaskItem, "assignees">) => admin || isMine(task);
+	const canAct = (task: Pick<TaskItem, "assignees">) => admin || assignedTo(task, viewer.accountId);
 
 	const remove = (task: TaskItem) => {
 		if (openId === task.id) close();
