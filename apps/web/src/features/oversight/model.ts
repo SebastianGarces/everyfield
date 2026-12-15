@@ -230,10 +230,8 @@ export function resultLabels(row: IntelligenceRow): Label[] {
 	return RULE_IDS.map((id) => labelOf(id, row.results[id]));
 }
 
-function lensNames(a: ReleasedAssessment) {
-	return a.status === "released"
-		? [...new Set(a.concerns.map((c) => (c.lens ? lensLabel(c.lens) : "Launch progress")))]
-		: [];
+function lensNames(a: Extract<ReleasedAssessment, { status: "released" }>) {
+	return [...new Set(a.concerns.map((c) => (c.lens ? lensLabel(c.lens) : "Launch progress")))];
 }
 
 export function plantsByLens(rows: IntelligenceRow[]) {
@@ -250,8 +248,8 @@ export function plantsByLens(rows: IntelligenceRow[]) {
 }
 
 export function concernLenses(a: ReleasedAssessment): string | null {
+	if (a.status !== "released" || !a.concerns.length) return null;
 	const names = lensNames(a);
-	if (!names.length) return null;
 	return `${countWord(names.length, "Concern")}: ${names.join(", ")}`;
 }
 
