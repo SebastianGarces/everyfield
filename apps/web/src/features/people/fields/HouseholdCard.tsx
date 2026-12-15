@@ -14,7 +14,6 @@ import { listText } from "@everyfield/contracts/people";
 import { countWord } from "@everyfield/contracts/common";
 import {
 	Button,
-	Card,
 	CardDescription,
 	CardHeader,
 	CardHeading,
@@ -30,7 +29,7 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 } from "@everyfield/ui/controls";
-import { Avatar, Tag } from "@everyfield/ui/display";
+import { Tag } from "@everyfield/ui/display";
 import { startTransition, useOptimistic, useState, useTransition } from "react";
 import type { z } from "zod";
 import type { Outcome, SaveSpec } from "../../../components/save/model.ts";
@@ -249,10 +248,10 @@ export function HouseholdCard({
 
 	if (household === null)
 		return (
-			<Card>
+			<section className="mt-4 border-t border-line pt-4">
 				<Header />
 				<p className="text-sm text-text-3">The household did not load. Reload the page to see it.</p>
-			</Card>
+			</section>
 		);
 
 	const h = shown?.status === "available" ? shown : null;
@@ -269,7 +268,7 @@ export function HouseholdCard({
 		: [];
 
 	return (
-		<Card>
+		<section className="mt-4 border-t border-line pt-4">
 			<Header
 				description={h ? h.household.name : undefined}
 				action={
@@ -355,7 +354,6 @@ export function HouseholdCard({
 								key={m.personId}
 								className="flex min-h-11 items-center gap-3 border-t border-line py-1.5 first:border-t-0"
 							>
-								<Avatar name={m.displayName} size="sm" decorative />
 								<span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
 									<span className="min-w-0 flex-auto truncate">
 										{m.personId === person.id ? (
@@ -524,7 +522,7 @@ export function HouseholdCard({
 					/>
 				) : null}
 			</NoticeInDialog>
-		</Card>
+		</section>
 	);
 }
 
@@ -532,7 +530,9 @@ function Header({ description, action }: { description?: string; action?: React.
 	return (
 		<CardHeader>
 			<CardHeading>
-				<CardTitle size="sm">Household</CardTitle>
+				<CardTitle as="h3" size="sm">
+					Household
+				</CardTitle>
 				{description ? <CardDescription>{description}</CardDescription> : null}
 			</CardHeading>
 			{action}

@@ -380,7 +380,7 @@ export function SummaryCard({
 					</h3>
 					<ol className="mt-3 flex flex-col gap-4">
 						{s.published.map((v, i) => (
-							<li key={v.id}>
+							<li key={v.id} className={i ? "opacity-75" : undefined}>
 								<p className="text-xs text-text-3">
 									Version {v.version} · {instantDate(v.publishedAt, plan.timeZone)}
 									{v.publishedBy ? ` · ${v.publishedBy.displayName}` : ""}

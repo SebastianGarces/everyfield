@@ -57,7 +57,7 @@ export function Select({
 					inputBox,
 					isInvalid && inputInvalid,
 					inputFocus,
-					"justify-between text-left data-[placeholder]:text-text-3 disabled:bg-surface-2 disabled:text-text-3",
+					"justify-between text-left data-[placeholder]:text-text-3 disabled:opacity-60",
 					className,
 				)}
 			>

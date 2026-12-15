@@ -26,16 +26,18 @@ export function TagsField({
 	personId,
 	personName,
 	initial,
+	setTags,
 	canEdit,
 	onSaved,
 }: {
 	personId: string;
 	personName: string;
 	initial: PersonTag[] | null;
+	setTags: (update: (tags: PersonTag[]) => PersonTag[]) => void;
 	canEdit: boolean;
 	onSaved: (receipt: Receipt) => void;
 }) {
-	const [tags, setTags] = useState<PersonTag[]>(initial ?? []);
+	const tags = initial ?? [];
 	const [shown, apply] = useOptimistic(tags, (current, change: Change) =>
 		"add" in change
 			? [...current.filter((t) => t.id !== change.add.id), change.add].sort(byName)
@@ -76,7 +78,7 @@ export function TagsField({
 				done: "added",
 				send: (key) => addPersonTag(key, "id" in tag ? { personId, tagId: tag.id } : { personId, name: tag.name }),
 				ok: (value) => {
-					setTags(value.tags);
+					setTags(() => value.tags);
 					const created = value.created;
 					if (created) setChurch((c) => (c?.status === "ok" ? { ...c, value: [...c.value, created].sort(byName) } : c));
 					if (value.receipt.changed) count(created?.id ?? ("id" in tag ? tag.id : ""), 1);
@@ -93,7 +95,7 @@ export function TagsField({
 				done: "removed",
 				send: (key) => removePersonTag(key, { personId, tagId: tag.id }),
 				ok: (value) => {
-					setTags(value.tags);
+					setTags(() => value.tags);
 					if (value.receipt.changed) count(tag.id, -1);
 					onSaved(value.receipt);
 				},

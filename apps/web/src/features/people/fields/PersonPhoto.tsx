@@ -150,6 +150,8 @@ export function PersonPhoto({
 			label={label}
 			src={src}
 			size="xl"
+			tone="blue"
+			ring
 			decorative={canEdit}
 			onImageSettled={(result) => setShown(result === "loaded" ? (src ?? null) : null)}
 		>
