@@ -18,16 +18,8 @@ import {
 	MagicWand01Icon,
 	UserCheck01Icon,
 	ArrowRight01Icon,
-	Coins01Icon,
-	Dumbbell01Icon,
-	FavouriteIcon,
-	HandPrayerIcon,
-	Queue02Icon,
 	ThumbsDownIcon,
 	ThumbsUpIcon,
-	UserGroupIcon,
-	UserMultipleIcon,
-	ViewIcon,
 } from "@hugeicons/core-free-icons";
 import {
 	Alert,
@@ -56,10 +48,11 @@ import {
 	toast,
 } from "@everyfield/ui/controls";
 import { StatusBadge } from "@everyfield/ui/display";
-import { cn, Icon, observeIntersection, useEveryMinute, type IconSvgElement } from "@everyfield/ui/foundations";
+import { cn, Icon, observeIntersection, useEveryMinute } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { LENS_ICON } from "../../components/lens-icons.ts";
 import { createRead, useRead } from "../../components/read.tsx";
 import { markAssessmentSeen, submitAssessmentFeedback } from "./assessment-actions.ts";
 import type { ActionOutcome } from "./assessment-model.ts";
@@ -90,17 +83,6 @@ const FRESHNESS_RULE =
 	"It goes out of date when a record it counts changes: commitments, held meetings and attendance, follow-ups, ministry roles, training or your answers.";
 
 const QUALITY_ICON = { measured: Analytics01Icon, attested: UserCheck01Icon, unknown: HelpCircleIcon };
-
-const LENS_ICON: Record<Lens["key"], IconSvgElement> = {
-	vision: ViewIcon,
-	ownership: UserMultipleIcon,
-	critical_mass: UserGroupIcon,
-	cohesion: Queue02Icon,
-	prayer: HandPrayerIcon,
-	generosity: Coins01Icon,
-	leadership: FavouriteIcon,
-	training: Dumbbell01Icon,
-};
 
 export function AssessmentScreen({ view, facts, outOfDate }: Props) {
 	const current = view.current;
