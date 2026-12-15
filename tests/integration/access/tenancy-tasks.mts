@@ -74,21 +74,30 @@ export function tasksCases(t: Tenancy, who: TenancyOwner) {
 	const read = <V,>(body: (tx: WriteTx) => Promise<V>) => gatedTransaction(t.f.db, body);
 	const unavailable = { refused: "unavailable" };
 	const task = { taskId: a.task };
+	const emptyCounts = {
+		topLevelTotal: 0,
+		byStatus: [],
+		byPriority: [],
+		byCategory: [],
+		byDue: { overdue: 0, upcoming: 0, undated: 0, settled: 0 },
+		childTaskTotal: 0,
+		childTaskComplete: 0,
+		completeness: "complete" as const,
+	};
 	return [
 		k("list", () => read((tx) => taskReader.list(tx, who.actor, { search: MARK })), {
 			value: { items: [], total: 0, page: 1, next: null, completeness: "complete" },
 		}),
-		k("count", () => read((tx) => taskReader.count(tx, who.actor, { search: MARK, categories: ["general"] })), {
-			value: {
-				topLevelTotal: 0,
-				byStatus: [],
-				byPriority: [],
-				byCategory: [],
-				byDue: { overdue: 0, upcoming: 0, undated: 0, settled: 0 },
-				childTaskTotal: 0,
-				childTaskComplete: 0,
-				completeness: "complete",
+		k(
+			"pageCounts",
+			() => read((tx) => taskReader.pageCounts(tx, who.actor, { search: MARK, categories: ["general"] })),
+			{
+				value: { counts: emptyCounts, mine: 0, queue: 0, progress: [] },
+				control: (value) => assert.deepEqual([value.counts.topLevelTotal, value.mine], [3, 1]),
 			},
+		),
+		k("count", () => read((tx) => taskReader.count(tx, who.actor, { search: MARK, categories: ["general"] })), {
+			value: emptyCounts,
 			control: (value) =>
 				assert.deepEqual(value, {
 					topLevelTotal: 3,
