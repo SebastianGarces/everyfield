@@ -182,7 +182,7 @@ export function ChoiceCard({
 			{badge !== undefined ? (
 				<span
 					aria-hidden="true"
-					className="grid size-[34px] flex-none place-items-center rounded-md bg-surface-2 font-title tracking-[-0.02em] text-text peer-checked:bg-ink peer-checked:text-on-ink"
+					className="grid size-[34px] flex-none place-items-center rounded-card bg-surface-2 font-title tracking-[-0.02em] text-text peer-checked:bg-ink peer-checked:text-on-ink"
 				>
 					{badge}
 				</span>
