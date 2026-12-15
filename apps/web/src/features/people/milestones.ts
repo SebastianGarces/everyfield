@@ -5,6 +5,10 @@ import type { PersonRecords } from "./assessments/model.ts";
 import type { CorrectedRecord } from "./assessments/RecordsSection.tsx";
 import { STAGE_LABEL } from "./model.ts";
 
+export function activityTitle(item: Item) {
+	return item.kind === "note_removed" ? "Note deleted" : describe(item, "").title;
+}
+
 export function milestones(
 	items: readonly Item[],
 	records: PersonRecords | null,
@@ -21,12 +25,7 @@ export function milestones(
 		rows.set(id, {
 			id,
 			day: churchDay(item.occurredAt, zone),
-			title:
-				item.kind === "stage_changed"
-					? STAGE_LABEL[item.to]
-					: item.kind === "note_removed"
-						? "Note deleted"
-						: describe(item, "").title,
+			title: item.kind === "stage_changed" ? STAGE_LABEL[item.to] : activityTitle(item),
 		});
 	}
 	const entries: CorrectedRecord[] = [

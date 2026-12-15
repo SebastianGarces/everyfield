@@ -17,9 +17,8 @@ import type { Activities } from "./ActivityCard.tsx";
 import type { PersonRecords } from "./assessments/model.ts";
 import type { CorrectedRecord, PlantPerson } from "./assessments/RecordsSection.tsx";
 import { LocalDay, When } from "./parts.tsx";
-import { milestones } from "./milestones.ts";
+import { activityTitle, milestones } from "./milestones.ts";
 import { STAGE_LABEL } from "./model.ts";
-import { describe } from "./activity.ts";
 
 export function Journey({
 	history,
@@ -72,8 +71,7 @@ export function PersonInsight({ history, person }: { history: Outcome<Activities
 			<InsightText>
 				{latest ? (
 					<>
-						{latest.kind === "note_removed" ? "Note deleted" : describe(latest, "").title} ·{" "}
-						<When at={latest.occurredAt} />
+						{activityTitle(latest)} · <When at={latest.occurredAt} />
 					</>
 				) : (
 					<>

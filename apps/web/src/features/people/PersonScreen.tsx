@@ -199,6 +199,7 @@ export function PersonScreen({
 	const busy = state.pending !== null;
 	const lifecycle = p.lifecycle;
 	const live = lifecycle.state === "live";
+	const canEdit = canWrite && live;
 	const toggle = (which: Exclude<Open, null>) => (next: boolean) => setOpen(next ? which : null);
 	const close = () => setOpen(null);
 
@@ -226,7 +227,7 @@ export function PersonScreen({
 								store={store}
 								person={p}
 								initial={fields?.photo ?? { status: "absent" }}
-								canEdit={canWrite && live}
+								canEdit={canEdit}
 								enabled={photosEnabled}
 								onSaved={changed}
 								onConflict={reload}
@@ -279,7 +280,7 @@ export function PersonScreen({
 								</a>
 							</Button>
 						) : null}
-						{canWrite && live && followUps ? (
+						{canEdit && followUps ? (
 							<Button
 								className="max-app-sm:px-2"
 								icon={TaskDone01Icon}
@@ -289,7 +290,7 @@ export function PersonScreen({
 								Follow-up
 							</Button>
 						) : null}
-						{canWrite && live ? (
+						{canEdit ? (
 							<>
 								<Button
 									variant="primary"
@@ -414,7 +415,7 @@ export function PersonScreen({
 									stage={p.stage}
 									store={store}
 									expectPerson={expectPerson}
-									canEdit={canWrite && live}
+									canEdit={canEdit}
 									accountId={accountId}
 									onSaved={saved}
 									onConflict={reload}
@@ -459,7 +460,7 @@ export function PersonScreen({
 									<CardHeading>
 										<CardTitle size="sm">Details</CardTitle>
 									</CardHeading>
-									{canWrite && live ? (
+									{canEdit ? (
 										<IconButton
 											icon={Edit02Icon}
 											label="Edit profile"
@@ -520,7 +521,7 @@ export function PersonScreen({
 											person={p}
 											household={household}
 											onHousehold={setHousehold}
-											canEdit={canWrite && live}
+											canEdit={canEdit}
 											onMembership={(receipt, change) =>
 												saved(receipt, { kind: "activity", action: "updated", household: change })
 											}
@@ -536,18 +537,10 @@ export function PersonScreen({
 											initial={fields.tags}
 											setTags={(update) =>
 												setParts((old) =>
-													old.fields
-														? {
-																...old,
-																fields: {
-																	...old.fields,
-																	tags: typeof update === "function" ? update(old.fields.tags ?? []) : update,
-																},
-															}
-														: old,
+													old.fields ? { ...old, fields: { ...old.fields, tags: update(old.fields.tags ?? []) } } : old,
 												)
 											}
-											canEdit={canWrite && live}
+											canEdit={canEdit}
 											onSaved={changed}
 										/>
 									</>
@@ -563,7 +556,7 @@ export function PersonScreen({
 										personId={p.id}
 										personName={p.displayName}
 										initial={fields.skills}
-										canEdit={canWrite && live}
+										canEdit={canEdit}
 										onSaved={changed}
 									/>
 								</>
