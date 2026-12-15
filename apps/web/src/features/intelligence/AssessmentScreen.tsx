@@ -167,26 +167,24 @@ function Current({
 	});
 	return (
 		<div ref={markSeen} className="flex flex-col gap-5">
-			<div className="grid grid-cols-[minmax(0,1.725fr)_minmax(0,1fr)] gap-5 max-app-lg:grid-cols-1">
+			<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(0,1.1fr)] gap-5 max-app-lg:grid-cols-1">
 				<Card as="section" aria-label="About this assessment" data-phase={a.phase}>
-					<div className="flex flex-col gap-4">
-						<p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ink-2">
-							<StatusBadge status="measured" size="sm">
-								{phaseText(a.phase)} assessment
-							</StatusBadge>
-							<span>
+					<div className="flex flex-col gap-4 max-app-sm:gap-2">
+						<div>
+							<h2 className="font-title text-title-md leading-tight text-ink">{phaseText(a.phase)} assessment</h2>
+							<p className="mt-1 text-sm text-ink-2">
 								As of {dayText(a.measuredOn)}
 								{a.ageDays ? ` · ${counted(a.ageDays, "day")} ago` : " · today"}
 								{a.daysToLaunch !== null ? ` · ${launchDistanceText(a.daysToLaunch)}` : ""}
-							</span>
-						</p>
+							</p>
+						</div>
 						<ol aria-label={phaseText(a.phase)} className="grid grid-cols-7 gap-1.5 text-xs text-text-3">
 							{SHORT_NAME.map((name, index) => (
 								<li key={name} aria-current={index === a.phase ? "step" : undefined}>
 									<span
 										aria-hidden="true"
 										className={cn(
-											"mb-2 block h-2.5 rounded-pill",
+											"block h-2.5 rounded-pill app-sm:mb-2.5",
 											index < a.phase
 												? "bg-ink"
 												: index === a.phase
@@ -194,7 +192,9 @@ function Current({
 													: "bg-surface-2",
 										)}
 									/>
-									<span className={index === a.phase ? "font-semibold text-ink" : "max-app-sm:sr-only"}>{name}</span>
+									<span className={cn("max-app-sm:sr-only", index === a.phase && "font-semibold text-ink")}>
+										{name}
+									</span>
 								</li>
 							))}
 						</ol>
@@ -212,16 +212,17 @@ function Current({
 								{later}
 							</p>
 						) : null}
+						<p className="text-xs text-text-2">{FRESHNESS_RULE}</p>
 						<p className="text-sm text-ink-2 text-pretty">{a.summary}</p>
 						{a.criteria.length ? (
 							<ul
 								aria-labelledby="criteria-heading"
-								className="grid grid-cols-5 gap-2 max-app-md:grid-cols-2 max-app-sm:grid-cols-1"
+								className="grid grid-cols-5 gap-2 max-app-md:grid-cols-2 max-app-sm:grid-cols-1 max-app-sm:gap-1"
 							>
 								{a.criteria.map((x) => (
 									<li
 										key={x.key}
-										className="flex flex-col items-start gap-2 rounded-md bg-surface-raised p-3 text-xs text-ink max-app-sm:flex-row max-app-sm:items-center max-app-sm:justify-between"
+										className="flex flex-col items-start gap-2 rounded-md bg-surface-raised p-3 text-xs text-ink max-app-sm:flex-row max-app-sm:items-center max-app-sm:justify-between max-app-sm:bg-transparent max-app-sm:p-0"
 									>
 										{x.label}
 										<StatusBadge size="sm" status={CRITERION[x.status].status}>
@@ -236,7 +237,7 @@ function Current({
 				<Focus {...point(a.focus, 0)} runId={a.runId} onCite={open} />
 			</div>
 			<Lenses lenses={a.lenses} onCite={open} />
-			<div className="grid grid-cols-2 gap-5 max-app-lg:grid-cols-1">
+			<div className="grid grid-cols-2 items-start gap-5 max-app-lg:grid-cols-1">
 				<Card as="section" aria-labelledby="supporting-heading">
 					<CardHeader>
 						<CardHeading>
@@ -251,23 +252,27 @@ function Current({
 					</ol>
 				</Card>
 				<Card as="section" aria-labelledby="quality-heading">
-					<h2 id="quality-heading" className="font-title text-title-sm text-ink">
-						Measured, attested or Unknown. Unknown is not the same as weak.
-					</h2>
-					<dl className="my-5 flex flex-col gap-3 text-sm">
-						{Object.values(QUALITY).map(({ label, note }) => (
+					<CardHeader>
+						<CardHeading>
+							<CardTitle id="quality-heading">
+								Measured, attested or Unknown. Unknown is not the same as weak.
+							</CardTitle>
+						</CardHeading>
+					</CardHeader>
+					<dl className="flex flex-col gap-4 text-sm">
+						{(["measured", "attested", "unknown"] as const).map((quality) => (
 							<div
-								key={label}
+								key={quality}
 								className="grid grid-cols-[100px_1fr] items-start gap-3 max-app-sm:grid-cols-1 max-app-sm:gap-1"
 							>
-								<dt className="font-medium text-ink">{label}</dt>
-								<dd className="text-text-2">{note}</dd>
+								<dt className="flex items-center gap-1.5 font-medium text-ink">
+									<Icon icon={QUALITY_ICON[quality]} className="size-3.5" />
+									{QUALITY[quality].label}
+								</dt>
+								<dd className="text-text-2">{QUALITY[quality].note}</dd>
 							</div>
 						))}
 					</dl>
-					<p className="mt-auto rounded-md border border-line bg-surface-raised p-4 text-sm text-text-2 text-pretty">
-						{FRESHNESS_RULE}
-					</p>
 				</Card>
 			</div>
 			<div className="grid grid-cols-2 items-start gap-5 max-app-md:grid-cols-1">
@@ -592,7 +597,7 @@ function LensTile({ lens, onCite }: { lens: Lens; onCite: (key: string, label: s
 			data-quality={lens.quality}
 			data-standing={lens.standing}
 			className={cn(
-				"flex min-h-[176px] scroll-mt-24 flex-col gap-2 rounded-card p-[18px]",
+				"flex min-h-[176px] scroll-mt-24 flex-col gap-3 rounded-card p-[18px]",
 				unknown ? "border-[1.5px] border-dashed border-line-2" : "border border-line bg-surface-raised shadow-card",
 			)}
 		>
@@ -611,7 +616,7 @@ function LensTile({ lens, onCite }: { lens: Lens; onCite: (key: string, label: s
 				>
 					<Icon icon={LENS_ICON[lens.key]} size={18} />
 				</span>
-				<h3 className="min-w-20 flex-1 text-[15px] font-semibold text-balance text-ink">{lens.label}</h3>
+				<h3 className="min-w-20 flex-1 font-sans text-[15px] font-semibold text-balance text-ink">{lens.label}</h3>
 				<StatusBadge size="sm" status={standing.status}>
 					{standing.label}
 				</StatusBadge>
@@ -648,7 +653,7 @@ function LensNote({ lens, onCite }: { lens: Lens; onCite: (key: string, label: s
 			</p>
 		);
 	return (
-		<ul className="flex flex-col text-sm leading-[1.35] text-text-2">
+		<ul className="flex flex-col text-sm leading-normal text-text-2">
 			{lens.evidence.map((e) => (
 				<li key={e.key}>
 					<FactButton fact={e} onCite={onCite} />
