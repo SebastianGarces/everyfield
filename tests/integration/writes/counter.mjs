@@ -4,7 +4,7 @@ import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import { captureResult, repeatedShapes, statementShape, statementStep } from "./kinds.cjs";
+import { captureResult, repeatedShapes, startsRetry, statementShape, statementStep } from "./kinds.cjs";
 
 const root = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
 const require = createRequire(root + "/packages/domain/package.json");
@@ -179,7 +179,7 @@ export function observeDatabase(db) {
 				if (step.kind !== "transaction") frame.shapes.set(shape, (frame.shapes.get(shape) ?? 0) + 1);
 				frame.kinds[step.kind] = (frame.kinds[step.kind] ?? 0) + 1;
 				if (step.kind === "write") frame.writes++;
-				if (/^\s*ROLLBACK|^BEGIN \/\* evf:retry \*\//i.test(text)) frame.rollbacks++;
+				if (/^\s*ROLLBACK/i.test(text) || startsRetry(text)) frame.rollbacks++;
 				frame.steps.push({ id, ...step });
 				frame.last = undefined;
 			}

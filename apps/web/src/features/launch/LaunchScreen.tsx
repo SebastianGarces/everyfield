@@ -1,12 +1,13 @@
 "use client";
 
-import { addDays, countWord, dayText, lost } from "@everyfield/contracts/common";
+import { addDays, counted, countWord, weekdayOf, dayText, lost } from "@everyfield/contracts/common";
 import {
 	AREA_LABEL,
 	checkNote,
 	countdown,
 	LAUNCH_DATE_MESSAGE,
 	plausibleLaunchDate,
+	outcomeRecordable,
 	PRACTICES_REQUIRED,
 	reviewedOf,
 	type Area,
@@ -30,6 +31,9 @@ import {
 	CalloutText,
 	Card,
 	CardDescription,
+	CardFooter,
+	CardInset,
+	SegmentedControl,
 	CardHeader,
 	CardHeading,
 	CardTitle,
@@ -55,8 +59,9 @@ import {
 import { StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";
-import { useId, useState, useTransition, type CSSProperties } from "react";
+import { useId, useState, useTransition, type ReactNode, type CSSProperties } from "react";
 import { changeTaskStatus } from "../tasks/actions.ts";
+import { STATUS_LABEL } from "../tasks/model.ts";
 import { DoneBox } from "../tasks/parts.tsx";
 import {
 	chooseGatheringPath,
@@ -77,6 +82,7 @@ import { phaseText } from "../phases/model.ts";
 import {
 	instantDate,
 	isOpen,
+	milestoneDone,
 	milestonesDone,
 	NOTE_MESSAGE,
 	progressOf,
@@ -101,10 +107,14 @@ const GATHERING = { choose: chooseGatheringPath, save: saveGathering, offers: re
 export function LaunchScreen({
 	plan: initial,
 	offers: initialOffers,
+	signals,
+	resources,
 	viewer,
 }: {
 	plan: Plan;
 	offers: Offers;
+	signals?: ReactNode;
+	resources?: ReactNode;
 	viewer: Viewer;
 }) {
 	const [plan, setPlan] = useState(initial);
@@ -160,13 +170,20 @@ export function LaunchScreen({
 		viewer.admin && !milestone ? (
 			dated ? (
 				<>
-					<Button variant="secondary" onClick={() => open("move")}>
+					<Button className="min-w-[136px]" variant="secondary" onClick={() => open("move")}>
 						<Icon icon={Calendar03Icon} size={16} />
 						Move date
 					</Button>
-					<Button variant="ghost" onClick={() => open("postpone")}>
-						Postpone
-					</Button>
+					{shown.kind !== "implausible" ? (
+						<Button
+							variant="primary"
+							type="submit"
+							form="record-launch"
+							disabled={!outcomeRecordable(plan.launch, plan.today)}
+						>
+							Record Launch Sunday
+						</Button>
+					) : null}
 				</>
 			) : shown.kind === "completed" ? null : (
 				<Button variant="primary" onClick={() => open("set")}>
@@ -176,24 +193,26 @@ export function LaunchScreen({
 			)
 		) : null;
 
-	const after = milestone ? null : (
-		<>
-			<OutcomeCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} />
-			{plan.outcome ? <DebriefCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} /> : null}
-			{viewer.admin && plan.summary && plan.debrief?.submitted ? (
-				<SummaryCard plan={plan} summary={plan.summary} keys={keys} onPlan={setPlan} />
-			) : null}
-		</>
-	);
+	const after =
+		milestone || !plan.outcome ? null : (
+			<>
+				<OutcomeCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} />
+				<DebriefCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} />
+				{viewer.admin && plan.summary && plan.debrief?.submitted ? (
+					<SummaryCard plan={plan} summary={plan.summary} keys={keys} onPlan={setPlan} />
+				) : null}
+			</>
+		);
 
 	return (
 		<>
 			<PageHeader
 				size="xl"
+				className="[&_p]:max-w-none"
 				title={
 					<span className="inline-flex flex-wrap items-center gap-3">
 						Launch plan
-						<StatusBadge status={shown.tone} className="font-sans tracking-normal">
+						<StatusBadge status={shown.tone} className="font-sans leading-[1.45] tracking-normal">
 							{shown.badge}
 						</StatusBadge>
 					</span>
@@ -223,27 +242,53 @@ export function LaunchScreen({
 				)}
 				<Readiness plan={plan} />
 			</div>
-			<TeamGoalCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} />
 			<GatheringChoice act={GATHERING} plan={plan} offers={offers} keys={keys} onPlan={setPlan} onOffers={setOffers} />
-			{plan.outcome ? after : null}
-			{plan.milestones.length ? (
-				<Milestones
-					plan={plan}
-					viewer={viewer}
-					keys={keys}
-					onMilestone={replaceMilestone}
-					onTask={(milestoneId, task) =>
-						setPlan((p) => ({
-							...p,
-							milestones: p.milestones.map((m) =>
-								m.id === milestoneId ? { ...m, tasks: m.tasks.map((t) => (t.id === task.id ? task : t)) } : m,
-							),
-						}))
-					}
-				/>
-			) : null}
-			{plan.outcome ? null : after}
-			{viewer.admin ? <LaunchHistory today={plan.today} /> : null}
+			{after}
+			<div
+				className={cn(
+					"mt-5 grid items-start gap-5 max-app-md:grid-cols-1",
+					plan.milestones.length > 0 && "grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]",
+				)}
+			>
+				{plan.milestones.length ? (
+					<Milestones
+						plan={plan}
+						viewer={viewer}
+						keys={keys}
+						onMilestone={replaceMilestone}
+						onTask={(milestoneId, task) =>
+							setPlan((p) => ({
+								...p,
+								milestones: p.milestones.map((m) =>
+									m.id === milestoneId ? { ...m, tasks: m.tasks.map((t) => (t.id === task.id ? task : t)) } : m,
+								),
+							}))
+						}
+					/>
+				) : null}
+				<div className="grid min-w-0 gap-5">
+					{viewer.admin && plan.milestones.length ? signals : null}
+					{!milestone && !plan.outcome ? (
+						<OutcomeCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} />
+					) : null}
+					{viewer.admin ? (
+						<LaunchHistory
+							today={plan.today}
+							key={[plan.revision, ...plan.milestones.map((m) => m.revision)].join(":")}
+							action={
+								dated && !milestone ? (
+									<Button variant="ghost" onClick={() => open("postpone")}>
+										Postpone
+									</Button>
+								) : null
+							}
+						/>
+					) : null}
+					{plan.milestones.length ? resources : null}
+					<TeamGoalCard plan={plan} admin={viewer.admin} keys={keys} onPlan={setPlan} />
+				</div>
+			</div>
+
 			{draft ? (
 				<DateDialog draft={draft} saving={saving} plan={plan} onChange={setDraft} onSubmit={submitDate} />
 			) : null}
@@ -333,7 +378,10 @@ function Countdown({
 			case "ahead":
 				return {
 					metric: String(c.days),
-					unit: countWord(c.days, "day to go", "days to go"),
+					unit:
+						countWord(c.days, "day to go", "days to go") +
+						", " +
+						counted(Math.floor((weekdayOf(plan.today) + c.days - 1) / 7), "Sunday"),
 					title: c.window ? "Inside the four-week launch window" : "Before the launch window",
 					text: c.window
 						? "These are the weeks the Playbook's final readiness milestones are for."
@@ -352,6 +400,7 @@ function Countdown({
 	return (
 		<InsightCard
 			tone={c.kind === "overdue" || c.kind === "implausible" ? "rose" : "field"}
+			className="[--insight-saturation:1] after:opacity-40"
 			aria-labelledby="launch-sunday"
 		>
 			<InsightTop>
@@ -385,16 +434,10 @@ function Countdown({
 	);
 }
 function Readiness({ plan }: { plan: Plan }) {
-	const done = milestonesDone(plan);
-	const tasks = plan.milestones.reduce(
-		(sum, m) => {
-			const p = progressOf(m);
-			return { done: sum.done + p.done, total: sum.total + p.total };
-		},
-		{ done: 0, total: 0 },
-	);
+	const tasks = plan.milestones.flatMap((m) => m.tasks);
+	const next = tasks.filter((t) => isOpen(t.status)).slice(0, 3);
 	return (
-		<Card>
+		<Card className="flex min-h-[382px] flex-col">
 			<CardHeader>
 				<CardHeading>
 					<CardTitle>Readiness</CardTitle>
@@ -402,36 +445,53 @@ function Readiness({ plan }: { plan: Plan }) {
 				</CardHeading>
 			</CardHeader>
 			{plan.milestones.length ? (
-				<div className="flex flex-wrap items-start gap-x-8 gap-y-5">
-					<Stat
-						label="Milestones"
-						value={`${done} of ${plan.milestones.length}`}
-						part={done / plan.milestones.length}
-					/>
-					<Stat
-						label="Prep tasks done"
-						value={`${tasks.done} of ${tasks.total}`}
-						part={tasks.total ? tasks.done / tasks.total : 0}
-						blue
-					/>
-					<ul className="flex min-w-[220px] flex-1 flex-col gap-3 border-l border-line pl-6 max-app-sm:border-l-0 max-app-sm:pl-0">
-						{AREAS.map((a) => {
-							const ms = plan.milestones.filter((m) => m.area === a);
-							const n = ms.filter((m) => m.completion && !m.needsReview).length;
-							return (
-								<li key={a}>
-									<div className="flex justify-between text-sm">
-										<span className="text-text-2">{AREA_LABEL[a]}</span>
-										<b className="font-semibold text-ink">
-											{n} of {ms.length}
-										</b>
-									</div>
-									<Bar part={ms.length ? n / ms.length : 0} />
-								</li>
-							);
-						})}
-					</ul>
-				</div>
+				<>
+					<div className="mb-4 flex flex-wrap items-center gap-6">
+						<Stat label="Milestones" done={milestonesDone(plan)} total={plan.milestones.length} />
+						<Stat label="Prep tasks done" {...progressOf({ tasks })} blue />
+						<ul className="flex min-w-[165px] flex-1 flex-col gap-3 border-l border-line pl-5 max-app-sm:border-l-0 max-app-sm:pl-0">
+							{AREAS.map((a) => {
+								const milestones = plan.milestones.filter((m) => m.area === a);
+								const n = milestonesDone({ milestones });
+								return (
+									<li key={a}>
+										<div className="flex justify-between text-sm">
+											<span className="text-text-2">{AREA_LABEL[a]}</span>
+											<b className="font-semibold text-ink">
+												{n} of {milestones.length}
+											</b>
+										</div>
+										<div
+											aria-hidden="true"
+											className="mt-2 h-3 rounded-pill bg-surface-raised p-0.5 shadow-[inset_0_0_0_1px_var(--ef-line)]"
+										>
+											<span
+												className={cn(
+													"hatch block h-full rounded-pill",
+													a === "promotion" ? "[--hatch:var(--ef-amber-500)]" : "[--hatch:var(--ef-green-500)]",
+												)}
+												style={{ width: milestones.length ? (n / milestones.length) * 100 + "%" : 0 }}
+											/>
+										</div>
+									</li>
+								);
+							})}
+						</ul>
+					</div>
+					{next.length ? (
+						<CardFooter className="mt-auto">
+							<span className="w-16 text-sm text-text-3">Next up</span>
+							<div className="grid min-w-0 flex-1 grid-cols-3 gap-2.5 max-app-sm:basis-full max-app-sm:grid-cols-1">
+								{next.map((t) => (
+									<CardInset key={t.id} className="px-3.5 py-3 wrap-anywhere">
+										<div className="text-sm font-medium">{t.title}</div>
+										<div className="text-xs text-text-3">{STATUS_LABEL[t.status]}</div>
+									</CardInset>
+								))}
+							</div>
+						</CardFooter>
+					) : null}
+				</>
 			) : (
 				<p className="text-sm text-text-2">
 					{plan.path.kind === "milestone"
@@ -442,26 +502,36 @@ function Readiness({ plan }: { plan: Plan }) {
 		</Card>
 	);
 }
-function Stat({ label, value, part, blue }: { label: string; value: string; part: number; blue?: boolean }) {
+
+function Stat({ label, done, total, blue }: { label: string; done: number; total: number; blue?: boolean }) {
 	return (
-		<div className="flex min-w-[140px] flex-col gap-2">
-			<span className="text-sm text-text-3">{label}</span>
-			<span className="num text-[28px] leading-none text-ink">{value}</span>
-			<Bar part={part} blue={blue} />
+		<div className="flex items-center gap-4">
+			<span aria-hidden="true" className="relative grid size-24 shrink-0 place-items-center rounded-full bg-surface-2">
+				<svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 96 96">
+					<circle
+						cx="48"
+						cy="48"
+						r="45"
+						pathLength="100"
+						fill="none"
+						strokeWidth="6"
+						className={blue ? "stroke-blue-500" : "stroke-green-500"}
+						strokeDasharray={`${total ? (done / total) * 100 : 0} 100`}
+					/>
+				</svg>
+				<span className="grid size-[84px] place-items-center rounded-full bg-surface font-title text-md">
+					{done}/{total}
+				</span>
+			</span>
+			<div>
+				<span className="text-sm text-text-3">{label}</span>
+				<div className="num text-[28px] leading-none text-ink">
+					{done} of {total}
+				</div>
+			</div>
 		</div>
 	);
 }
-function Bar({ part, blue }: { part: number; blue?: boolean }) {
-	return (
-		<span aria-hidden="true" className="mt-2 block h-2 overflow-hidden rounded-pill bg-surface-2">
-			<span
-				className={cn("block h-full rounded-pill", blue ? "bg-blue-500" : "bg-green-500")}
-				style={{ width: `${Math.round(part * 100)}%` }}
-			/>
-		</span>
-	);
-}
-
 type Keys = ReturnType<typeof requestKeys>;
 function Milestones({
 	plan,
@@ -476,10 +546,15 @@ function Milestones({
 	onMilestone: (m: Milestone) => void;
 	onTask: (milestoneId: string, task: PrepTask) => void;
 }) {
-	const [expanded, setExpanded] = useState<string | null>(null);
+	const [expanded, setExpanded] = useState<string | null>(() => {
+		const focus = plan.milestones.filter((m) => m.area === "operations")[2];
+		if (focus && !milestoneDone(focus)) return focus.id;
+		return plan.milestones.find((m) => !milestoneDone(m))?.id ?? null;
+	});
+	const [filter, setFilter] = useState("All");
 	return (
-		<Card className="mt-5">
-			<CardHeader>
+		<Card className="px-[18px] py-[22px]">
+			<CardHeader className="mb-1.5 flex-wrap px-2 [&>div:first-child]:basis-52">
 				<CardHeading>
 					<CardTitle>Milestones</CardTitle>
 					<CardDescription>
@@ -487,18 +562,28 @@ function Milestones({
 						{plan.milestones.reduce((n, m) => n + m.tasks.length, 0)} prep tasks
 					</CardDescription>
 				</CardHeading>
+				<SegmentedControl
+					label="Milestones"
+					value={filter}
+					options={["All", "Open", "Done"].map((value) => ({ value, label: value }))}
+					onValueChange={setFilter}
+				/>
 			</CardHeader>
 			{AREAS.map((a) => {
-				const ms = plan.milestones.filter((m) => m.area === a);
+				const milestones = plan.milestones.filter((m) => m.area === a);
+				const ms = milestones.filter((m) => filter === "All" || (filter === "Done") === milestoneDone(m));
 				if (!ms.length) return null;
 				return (
 					<section key={a} aria-labelledby={`area-${a}`}>
 						<h3
 							id={`area-${a}`}
-							className="flex items-center gap-2.5 px-1 pt-4 pb-2 text-sm font-semibold text-text-2 first:pt-0"
+							className="flex items-center gap-2.5 px-1 pt-[18px] pb-2 text-sm font-semibold text-text-2"
 						>
 							{AREA_LABEL[a]}
 							<span aria-hidden="true" className="h-px flex-1 bg-line" />
+							<span className="text-text-3">
+								{milestonesDone({ milestones })} of {milestones.length}
+							</span>
 						</h3>
 						<ul className="flex flex-col">
 							{ms.map((m) => (
@@ -614,7 +699,7 @@ function MilestoneRow({
 			className={cn(
 				"rounded-card",
 				open
-					? "my-1.5 bg-surface-raised shadow-[inset_0_0_0_1px_var(--ef-line)]"
+					? "my-1.5 bg-surface-raised p-1 pb-3.5 shadow-[inset_0_0_0_1px_var(--ef-line)]"
 					: "border-t border-line first:border-t-0",
 			)}
 		>
@@ -646,7 +731,7 @@ function MilestoneRow({
 						</p>
 					) : null}
 					{m.tasks.length ? (
-						<ul className="mt-3 ml-[38px] flex flex-col border-l-[1.5px] border-line-2 pl-3.5 max-app-sm:ml-0">
+						<ul className="mt-5 ml-[38px] flex flex-col border-l-[1.5px] border-line-2 pl-3.5 max-app-sm:ml-0">
 							{m.tasks.map((t) => (
 								<TaskRow key={t.id} task={t} today={plan.today} viewer={viewer} onTask={onTask} />
 							))}
@@ -667,8 +752,8 @@ function MilestoneRow({
 						</p>
 					) : null}
 					{viewer.admin ? (
-						<div className="mt-3 ml-[38px] flex flex-wrap items-center gap-3 max-app-sm:ml-0">
-							{!m.completion || m.needsReview ? (
+						<div className="mt-5 ml-[38px] flex flex-wrap items-center gap-3 max-app-sm:ml-0">
+							{!milestoneDone(m) ? (
 								<>
 									{openTasks ? (
 										<span className="text-sm text-text-2">
@@ -733,11 +818,12 @@ function TaskRow({
 	}
 	const who = task.assignees.map((a) => a.displayName || "Unnamed member").join(", ");
 	return (
-		<li className="flex items-center gap-3 py-2.5">
+		<li className="flex items-center gap-3 py-4">
 			<DoneBox task={task} canAct={viewer.admin || mine} wait={saving ? "saving" : null} onToggle={toggle} />
 			<div className="min-w-0 flex-1">
 				<Link
 					href={`/tasks?task=${encodeURIComponent(task.id)}`}
+					prefetch={false}
 					className={cn("text-ink hover:underline", task.status === "complete" && "text-text-3 line-through")}
 				>
 					{task.title}

@@ -6,6 +6,7 @@ import { dirname } from "node:path";
 import { createServer as httpServer } from "node:http";
 import { crc32, deflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { raced } from "../../support/fixture.mts";
 import { testDatabase } from "../../support/test-database.mts";
 import { sql } from "../../../packages/db/src/query.ts";
 import { createIdentityService } from "../../../packages/domain/src/identity/index.ts";
@@ -512,7 +513,7 @@ try {
 		"server start never checked the bucket or never opened every connection",
 	);
 	assert.deepEqual(bucketCalls, ["GET /census-private/?acl="]);
-	const opened = (name) =>
+	const sample = (name) =>
 		until(
 			() =>
 				readFileSync(output, "utf8")
@@ -525,11 +526,15 @@ try {
 							return [];
 						}
 					})
-					.find((r) => r.name === name)?.connects,
+					.find((r) => r.name === name),
 			`${name}: no sample`,
 		);
 	await get("GET /people/[personId]", `/people/${maria.id}`, owner.cookie);
-	assert.equal(await opened("GET /people/[personId]"), 0, "the first person page opened a database connection");
+	assert.equal(
+		(await sample("GET /people/[personId]")).connects,
+		0,
+		"the first person page opened a database connection",
+	);
 	const sign = "POST people.assessments.signCommitmentUpload";
 	const signed = await act(
 		sign,
@@ -539,7 +544,7 @@ try {
 		[{ personId: maria.id, mime: "image/png", byteLength: 68 }],
 	);
 	assert.equal(signed.status, "ok", JSON.stringify(signed));
-	assert.equal(await opened(sign), 0, "the first upload sign opened a database connection");
+	assert.equal((await sample(sign)).connects, 0, "the first upload sign opened a database connection");
 	assert.deepEqual(bucketCalls, ["GET /census-private/?acl="], "the first upload sign called the bucket");
 
 	for (const [, path, cookie, , headers] of pages)
@@ -577,12 +582,17 @@ try {
 		{ displayName: "Stale rename" },
 	]);
 	assert.equal(stale.status, "refused");
-	const noted = await act("POST people.addNote", "/people", people, "addNote", [
-		randomUUID(),
-		renamed.value.person.revision,
-		{ personId, body: "A note" },
-	]);
+	assert.equal((await sample("POST people.updatePerson (stale revision)")).rollbacks, 1);
+	const addNote = (name, revision) =>
+		act(name, "/people", people, "addNote", [randomUUID(), revision, { personId, body: "A note" }]);
+	const noted = await addNote("POST people.addNote", renamed.value.person.revision);
 	assert.equal(noted.status, "ok");
+	const busy = "POST people.addNote:busy";
+	const [retried] = await raced(admin, runtime, sql`SELECT id FROM plant WHERE id=${plant.id}::uuid FOR UPDATE`, [
+		() => addNote(busy, noted.value.personRevision),
+	]);
+	assert.equal(retried.status, "ok");
+	assert.equal((await sample(busy)).rollbacks, 1);
 	const fields = "apps/web/src/features/people/fields/actions.ts";
 	const page = `/people/${personId}`;
 	const skillKey = randomUUID();

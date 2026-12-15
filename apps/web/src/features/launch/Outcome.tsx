@@ -123,8 +123,8 @@ export function OutcomeCard({
 	}
 
 	return (
-		<Card className="mt-5" aria-labelledby="launch-outcome">
-			<CardHeader>
+		<Card className={o ? "mt-5" : undefined} aria-labelledby="launch-outcome">
+			<CardHeader className="flex-wrap">
 				<CardHeading>
 					<CardTitle id="launch-outcome">Launch Sunday</CardTitle>
 					<CardDescription>
@@ -141,10 +141,18 @@ export function OutcomeCard({
 								Correct
 							</Button>
 						) : (
-							<Button variant="primary" size="sm" onClick={() => open("record")}>
-								<Icon icon={Add01Icon} size={16} />
-								Record Launch Sunday
-							</Button>
+							<form
+								id="record-launch"
+								onSubmit={(event) => {
+									event.preventDefault();
+									open("record");
+								}}
+							>
+								<Button variant="primary" size="sm" type="submit">
+									<Icon icon={Add01Icon} size={16} />
+									Record Launch Sunday
+								</Button>
+							</form>
 						)}
 					</CardActions>
 				) : null}
@@ -167,19 +175,31 @@ export function OutcomeCard({
 					{admin && plan.guests.named ? <Guests plan={plan} keys={keys} onPlan={onPlan} /> : null}
 				</>
 			) : (
-				<p className="text-sm text-text-2">
-					{admin && opensOn ? (
-						<>
-							<b className="font-semibold text-ink">
-								You can record Launch Sunday from{" "}
-								{dayText(opensOn, { weekday: "short", year: Number(plan.today.slice(0, 4)) })}.
-							</b>{" "}
-						</>
+				<>
+					<p className="text-sm text-text-2">
+						{admin && opensOn ? (
+							<>
+								<b className="font-semibold text-ink">
+									You can record Launch Sunday from{" "}
+									{dayText(opensOn, { weekday: "short", year: Number(plan.today.slice(0, 4)) })}.
+								</b>{" "}
+							</>
+						) : null}
+						{admin
+							? "After Launch Sunday, record the date it was held, how many came, decisions and a note. Then name the guests you can."
+							: "Nothing is recorded yet. An Owner or Admin records Launch Sunday after it happens."}
+					</p>
+					{opensOn ? (
+						<dl className="mt-4 grid gap-2">
+							{["Attendance", "Decisions", "Guests named"].map((label) => (
+								<div key={label} className="flex justify-between rounded-md bg-surface-2 px-3 py-2 text-sm">
+									<dt className="text-text-2">{label}</dt>
+									<dd className="font-medium">{countText(null)}</dd>
+								</div>
+							))}
+						</dl>
 					) : null}
-					{admin
-						? "After Launch Sunday, record the date it was held, how many came, decisions and a note. Then name the guests you can."
-						: "Nothing is recorded yet. An Owner or Admin records Launch Sunday after it happens."}
-				</p>
+				</>
 			)}
 			{draft ? (
 				<OutcomeDialog draft={draft} saving={saving} today={plan.today} onChange={setDraft} onSubmit={submit} />
