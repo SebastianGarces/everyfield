@@ -73,15 +73,17 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 					{done + milestones.length} of {total + milestones.length} done.
 				</InsightCount>
 			</InsightTop>
-			<InsightTitle className="max-w-[520px] text-[32px]">
+			<InsightTitle className={cn("max-w-[520px] text-[32px]", milestones.length > 0 && "app-md:min-h-[2lh]")}>
 				{frame.firstWeek ? "Your first week" : "Next steps"}
 			</InsightTitle>
 			{frame.firstWeek ? (
-				<InsightText className="leading-[1.45]">
+				<InsightText className="leading-[1.45] app-md:min-h-[2lh]">
 					These get your people, your meetings and your team into one place.
 				</InsightText>
 			) : steps.some((s) => s.dismissible) ? (
-				<InsightText className="leading-[1.45]">Optional. Dismiss one you don&apos;t need.</InsightText>
+				<InsightText className={cn("leading-[1.45]", milestones.length > 0 && "app-md:min-h-[2lh]")}>
+					Optional. Dismiss one you don&apos;t need.
+				</InsightText>
 			) : null}
 			<ol className="mt-6 flex flex-col border border-[var(--ef-card-edge)] bg-[var(--insight-panel)] px-5 py-1.5 max-app-sm:px-3">
 				{milestones.map((title) => (
@@ -100,7 +102,10 @@ function OwnerSteps({ frame }: { frame: OverviewFrame }) {
 					return (
 						<li
 							key={s}
-							className="flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0 max-app-sm:flex-wrap"
+							className={cn(
+								"flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0 max-app-sm:flex-wrap",
+								milestones.length > 0 && "app-md:min-h-[70px]",
+							)}
 						>
 							<span
 								aria-hidden="true"

@@ -1,6 +1,8 @@
 "use client";
 
-import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { use } from "react";
+import { FrameActionsContext, OverviewHeader, ReportProblem } from "../../components/FrameActions.tsx";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button, Card, StatePanel } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { ButtonLink, buttonClass } from "@/components/ButtonLink";
@@ -16,27 +18,39 @@ function reference(error: BoundaryProps["error"]) {
 
 export function FrameError({ error, reset }: BoundaryProps) {
 	return (
-		<Card>
-			<StatePanel
-				tone="error"
-				icon={Alert02Icon}
-				title="Something went wrong"
-				headingLevel="h1"
-				meta={reference(error)}
-				actions={
-					<>
-						<Button variant="primary" onClick={() => reset()}>
-							Try again
-						</Button>
-						<Button asChild>
-							<Link href="/home">Go to home</Link>
-						</Button>
-					</>
-				}
-			>
-				{MESSAGE}
-			</StatePanel>
-		</Card>
+		<FrameFailure
+			error={error}
+			actions={
+				<>
+					<Button icon={RefreshIcon} variant="primary" onClick={() => reset()}>
+						Try again
+					</Button>
+					<ReportProblem />
+					<Button asChild>
+						<Link href="/home">Go to home</Link>
+					</Button>
+				</>
+			}
+		/>
+	);
+}
+function FrameFailure({ error, actions }: { error: BoundaryProps["error"]; actions: React.ReactNode }) {
+	const overview = use(FrameActionsContext)?.overview;
+	return (
+		<>
+			{overview ? <OverviewHeader /> : null}
+			<Card>
+				<StatePanel
+					tone="error"
+					title="Something went wrong"
+					headingLevel={overview ? "h2" : "h1"}
+					meta={reference(error)}
+					actions={actions}
+				>
+					{MESSAGE}
+				</StatePanel>
+			</Card>
+		</>
 	);
 }
 

@@ -6,7 +6,9 @@ import { signIn } from "@/server/sign-in";
 import { DASHBOARD_HOME, landingFor } from "@everyfield/contracts/identity";
 import { CATCH_UP_PATH } from "@everyfield/contracts/tasks";
 import { dashboardReader } from "@everyfield/domain/dashboard";
-import { PageHeader, Skeleton, StatePanel } from "@everyfield/ui/controls";
+import { OverviewHeader, OverviewGreeting } from "../../components/FrameActions.tsx";
+import { SessionActions } from "../identity/SessionActions";
+import { Card, PageHeader, Skeleton, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -49,10 +51,15 @@ export async function OverviewPage() {
 
 	if (frame.status === "denied")
 		return (
-			<StatePanel tone="lock" title="You do not have access to this church">
-				Your seat in this church ended, or it changed while you were signed in. Reload the page, or ask one of its
-				Owners to invite you again.
-			</StatePanel>
+			<>
+				<OverviewHeader />
+				<Card>
+					<StatePanel actions={<SessionActions alternate />} tone="lock" title="You do not have access to this church">
+						Your seat in this church ended, or it changed while you were signed in. Reload the page, or ask one of its
+						Owners to invite you again.
+					</StatePanel>
+				</Card>
+			</>
 		);
 	const ready = frame.status === "ok" ? frame.value : null;
 	const failed = frame.status === "lost" ? frame : null;
@@ -84,7 +91,7 @@ export async function OverviewPage() {
 			<PageHeader
 				className={ready?.role === "member" ? "mt-[calc(34px-1lh)] mb-1.5 text-md" : "mb-1.5"}
 				size="xl"
-				title="Overview"
+				title={ready && !live && admin ? <OverviewGreeting /> : "Overview"}
 				subtitle={
 					ready
 						? overviewSubtitle(ready, showRole)
@@ -212,15 +219,42 @@ export function CatchUpLoading() {
 
 export function OverviewLoading() {
 	return (
-		<div aria-busy="true" className="flex flex-col gap-5">
+		<div aria-busy="true">
 			<span className="sr-only" role="status">
 				Loading your overview
 			</span>
-			<Skeleton className="h-14 w-72" />
-			<MetricsLoading />
-			<div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start gap-5 max-app-md:grid-cols-1">
-				<CardLoading label="recent changes" height={520} />
-				<CardLoading label="Launch Sunday" />
+			<OverviewHeader />
+			<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.08fr)] items-start gap-5 max-app-lg:grid-cols-1">
+				<div className="flex flex-col gap-5">
+					<Card className="gap-3">
+						<Skeleton height={18} width="40%" />
+						<Skeleton height={12} width="30%" />
+						<Skeleton height={56} width="35%" className="mt-2.5" />
+						<Skeleton height={12} width="90%" />
+						<Skeleton height={12} width="70%" />
+					</Card>
+					<Card className="gap-3">
+						<Skeleton height={18} width="50%" />
+						<Skeleton height={120} />
+					</Card>
+				</div>
+				<Card className="gap-3 pb-[50px]">
+					<Skeleton height={18} width="55%" />
+					<Skeleton height={12} width="40%" />
+					<div className="mt-2 flex flex-col gap-11">
+						{[1, 2, 3, 4, 5].map((row) => (
+							<Skeleton key={row} height={10} />
+						))}
+					</div>
+				</Card>
+				<div className="flex flex-col gap-5">
+					<Skeleton shape="block" height={420} className="rounded-card" />
+					<Card className="gap-3">
+						<Skeleton height={18} width="40%" />
+						<Skeleton height={44} />
+						<Skeleton height={44} />
+					</Card>
+				</div>
 			</div>
 		</div>
 	);

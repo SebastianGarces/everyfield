@@ -130,3 +130,12 @@ test("BUG-PR551: global-error renders its own html and body, so it needs nothing
 	assert.match(html, /^<html lang="en" class="fonts">/);
 	assert.match(html, /<body>[\s\S]*<\/body><\/html>$/);
 });
+
+test("INV-people: a failed directory exposes only the supplied reference", async () => {
+	const { PeopleError } = await import("../../../apps/web/src/features/people/errors.tsx");
+	const render = (error: Error) => text(renderToStaticMarkup(createElement(PeopleError, { error, reset: () => {} })));
+	const body = render(boundaryError());
+	assert.match(body, /Error reference 4096123/);
+	assert.doesNotMatch(body, /hunter2|query\.ts/);
+	assert.doesNotMatch(render(new Error("private")), /Error reference|private/);
+});

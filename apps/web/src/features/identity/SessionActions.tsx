@@ -11,7 +11,7 @@ import { FormMessage } from "./parts";
 
 type Busy = "sign_out" | "others" | null;
 
-export function SessionActions({ className }: { className?: string }) {
+export function SessionActions({ className, alternate = false }: { className?: string; alternate?: boolean }) {
 	const [busy, setBusy] = useState<Busy>(null);
 	const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
 
@@ -43,6 +43,15 @@ export function SessionActions({ className }: { className?: string }) {
 		setMessage({ tone: "error", text: refusalMessage("session", result) });
 	}
 
+	if (alternate)
+		return (
+			<div>
+				<Button variant="ghost" loading={busy === "sign_out"} onClick={() => leavePage(() => void signOut())}>
+					Sign in with another account
+				</Button>
+				<FormMessage tone="error">{message?.text}</FormMessage>
+			</div>
+		);
 	return (
 		<div className={className}>
 			<div className="flex flex-wrap gap-3">

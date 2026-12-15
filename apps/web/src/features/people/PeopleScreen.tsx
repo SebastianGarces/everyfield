@@ -1,5 +1,6 @@
 "use client";
 
+import { PeopleHeader } from "./PeopleHeader.tsx";
 import type { AppAssetPath } from "@everyfield/contracts/common";
 import {
 	Add01Icon,
@@ -25,7 +26,6 @@ import {
 	FilterChip,
 	IconButton,
 	IntentLink,
-	PageHeader,
 	Popover,
 	PopoverTrigger,
 	PopoverContent,
@@ -130,10 +130,7 @@ export function PeopleScreen({ loaded, canWrite }: { loaded: PeopleView; canWrit
 	return (
 		<>
 			<div className={canWrite ? undefined : "app-sm:pt-3.5"}>
-				<PageHeader
-					size="xl"
-					title="People"
-					subtitle="Everyone you have met, from first visit to leader."
+				<PeopleHeader
 					actions={
 						<>
 							{loaded.review ? (
