@@ -137,7 +137,7 @@ function PersonalTimezoneDialog({
 						</p>
 					) : null}
 					{preview && !stale ? (
-						<p role="status" className="rounded-md bg-surface px-4 py-3 text-ink-2">
+						<p role="status" className="rounded-card bg-surface px-4 py-3 text-ink-2">
 							Your week will start on Monday at midnight in {city}, from{" "}
 							<b className="font-semibold text-ink">{formatLocalDate(nextMonday(preview.asOf, preview.newZone))}</b>.
 							Weeks that already started stay as they are.

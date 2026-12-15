@@ -17,6 +17,15 @@ export async function ProductFrameLayout({
 }) {
 	const v = await getViewer();
 	const settings = settingsViewerOf(v);
+	const first = v.displayName?.trim().split(/\s+/)[0];
+	const hour = Number(
+		new Intl.DateTimeFormat("en-US", {
+			hour: "numeric",
+			hourCycle: "h23",
+			timeZone: v.status === "active" ? v.zone : "UTC",
+		}).format(),
+	);
+	const period = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
 	const live =
 		v.status === "active" && v.authority?.actor.context.kind === "account"
 			? (await ownResidencyLinks()).find((l) => l.sharing.status === "active")
@@ -24,6 +33,7 @@ export async function ProductFrameLayout({
 	const residency = live ? { organizationName: live.organizationName } : null;
 	return (
 		<ProductFrame
+			greeting={first ? `Good ${period}, ${first}` : "Overview"}
 			name={v.displayName ?? "You"}
 			photo={v.avatar ? avatarRoute(v.avatar) : undefined}
 			settings={settings}

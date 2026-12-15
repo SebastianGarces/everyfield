@@ -2,7 +2,7 @@ import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
 	IntelligenceView,
 	PlantDirectory,
-	PlantDirectoryRow,
+	BulkPlant,
 	PlantPath,
 	GuidedSteps,
 	PlantView,
@@ -37,6 +37,7 @@ import {
 	Card,
 	CardIcon,
 	EmptyState,
+	IntentLink,
 	PageHeader,
 	type Tone,
 } from "@everyfield/ui/controls";
@@ -84,7 +85,7 @@ function ViewTabs({ kind, current }: { kind: OrganizationKind; current: Organiza
 		);
 	const { label, tabs } = VIEWS[kind];
 	return (
-		<nav aria-label={label} className="mb-5 flex w-max max-w-full gap-1 rounded-md bg-surface-2 p-1">
+		<nav aria-label={label} className="mb-5 flex w-max max-w-full gap-1 rounded-card bg-surface-2 p-1">
 			{tabs.map((t) => (
 				<Link
 					key={t.view}
@@ -113,19 +114,19 @@ function PrivacyNote() {
 	);
 }
 
-function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
+function PlantRow({ plant }: { plant: BulkPlant }) {
 	const place = locality(plant);
 	const region = regionText(plant);
 	const health = HEALTH[plant.health];
 	const path = pathText(plant.path);
 	return (
 		<li className="border-t border-line first:border-t-0" data-health={plant.health}>
-			<Link
+			<IntentLink
 				href={`/network/plants/${plant.plantId}`}
 				data-focus-inset=""
-				className="-mx-2 grid grid-cols-[minmax(0,1fr)_9rem_11rem_10rem_11rem_auto] items-center gap-x-4 gap-y-2 rounded-md px-2 py-4 transition-colors hover:bg-hover max-app-md:grid-cols-[minmax(0,1fr)_auto]"
+				className="-mx-2 grid grid-cols-[minmax(0,1fr)_8rem_6rem_9rem_10rem_8rem_auto] items-center gap-x-4 gap-y-2 rounded-md px-2 py-4 transition-colors hover:bg-hover max-app-lg:grid-cols-[minmax(0,1fr)_auto]"
 			>
-				<span className="flex min-w-0 items-center gap-3.5 max-app-md:col-start-1">
+				<span className="flex min-w-0 items-center gap-3.5 max-app-lg:col-start-1">
 					<CardIcon icon={ChurchIcon} tone="green" size={36} />
 					<span className="min-w-0">
 						<span className="block text-[15px] font-medium text-ink">{plant.name}</span>
@@ -139,6 +140,13 @@ function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
 				<Field label="Phase">
 					<Tag>{phaseLabel(plant.phase)}</Tag>
 				</Field>
+				<Field label="Core group">
+					<span className="tabular-nums">
+						{plant.people.status === "shared"
+							? plant.people.counts.core_group
+							: { empty: "Empty", withheld: "Not shared", unavailable: "Unavailable" }[plant.people.status]}
+					</span>
+				</Field>
 				<Field label={path.label}>
 					<span className="min-w-0" data-path={plant.path.kind}>
 						<span className={cn("block", path.set ? "text-ink" : "text-text-3")}>{path.value}</span>
@@ -146,9 +154,18 @@ function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
 					</span>
 				</Field>
 				<Field label="Status">
-					<StatusBadge status={health.status} size="sm">
-						{health.label}
-					</StatusBadge>
+					<span className="flex flex-col items-start gap-1">
+						<StatusBadge status={health.status} size="sm">
+							{health.label}
+						</StatusBadge>
+						<span className="text-sm text-text-2">
+							{plant.assessment.status === "released"
+								? counted(plant.assessment.concernCount, "visible concern")
+								: plant.assessment.status === "withheld"
+									? "Findings not shared"
+									: "No findings released"}
+						</span>
+					</span>
 				</Field>
 				<Field label="Linked">
 					<span className="text-text-2">{provenanceLabel(plant)}</span>
@@ -156,42 +173,49 @@ function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
 				<Icon
 					icon={ArrowRight01Icon}
 					size={16}
-					className="text-text-3 max-app-md:col-start-2 max-app-md:row-start-1 max-app-md:self-center"
+					className="text-text-3 max-app-lg:col-start-2 max-app-lg:row-start-1 max-app-lg:self-center"
 				/>
-			</Link>
+			</IntentLink>
 		</li>
 	);
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
 	return (
-		<span className="flex min-w-0 items-center gap-2 text-md max-app-md:col-span-2 max-app-md:pl-[50px]">
-			<span className="text-text-3 app-md:sr-only">{label}:</span>
+		<span className="flex min-w-0 items-center gap-2 text-md max-app-lg:col-span-2 max-app-lg:pl-[50px]">
+			<span className="text-text-3 app-lg:sr-only">{label}:</span>
 			{children}
 		</span>
 	);
 }
 
-function PlantList({ plants, caption }: { plants: readonly PlantDirectoryRow[]; caption: string }) {
+function PlantList({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
+	const shared = plants.filter((p) => p.assessment.status !== "withheld").length;
 	return (
-		<div>
-			<div
-				aria-hidden="true"
-				className="grid grid-cols-[minmax(0,1fr)_9rem_11rem_10rem_11rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-md:hidden"
-			>
-				<span>Church plant</span>
-				<span>Phase</span>
-				<span>Launch or milestone</span>
-				<span>Status</span>
-				<span>Linked</span>
-				<span className="w-4" />
+		<>
+			<p className="mb-3 text-md text-text-2">
+				{shared} of {counted(plants.length, "church plant")} {countWord(shared, "shares", "share")} findings with you.
+			</p>
+			<div>
+				<div
+					aria-hidden="true"
+					className="grid grid-cols-[minmax(0,1fr)_8rem_6rem_9rem_10rem_8rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-lg:hidden"
+				>
+					<span>Church plant</span>
+					<span>Phase</span>
+					<span>Core group</span>
+					<span>Launch or milestone</span>
+					<span>Status and findings</span>
+					<span>Linked</span>
+					<span className="w-4" />
+				</div>
+				<ul aria-label={caption}>
+					{plants.map((p) => (
+						<PlantRow key={p.plantId} plant={p} />
+					))}
+				</ul>
 			</div>
-			<ul aria-label={caption}>
-				{plants.map((p) => (
-					<PlantRow key={p.plantId} plant={p} />
-				))}
-			</ul>
-		</div>
+		</>
 	);
 }
 

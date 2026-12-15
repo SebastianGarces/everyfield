@@ -171,7 +171,7 @@ function Topbar({
 									<span
 										aria-hidden="true"
 										data-unread-badge
-										className="absolute top-0.5 right-0.5 h-[18px] min-w-[18px] rounded-full bg-amber-500 px-1 text-center text-[11px] leading-[18px] font-semibold text-ink-fixed tabular-nums ring-2 ring-surface-raised"
+										className="absolute top-0.5 right-0.5 h-[18px] min-w-[18px] rounded-pill bg-amber-500 px-1 text-center text-[11px] leading-[18px] font-semibold text-ink-fixed tabular-nums ring-2 ring-surface-raised"
 									>
 										{unread > 99 ? "99+" : unread}
 									</span>

@@ -200,7 +200,7 @@ export function FoundationsPreview() {
 							<div className="h-14 w-[72px] rounded-card bg-surface-2" />
 							<div className="h-9 w-[72px] rounded-md bg-surface-2" />
 							<div className="h-6 w-14 rounded-pill bg-surface-2" />
-							<div className="size-[72px] rounded-card bg-surface-2" />
+							<div className="size-[72px] rounded-media bg-surface-2" />
 						</div>
 						<p className="mt-3 text-xs text-text-3">
 							card · control · pill · media. All square; avatars and dots stay round.
@@ -208,9 +208,9 @@ export function FoundationsPreview() {
 					</Specimen>
 					<Specimen label="Elevation">
 						<div className="flex gap-3">
-							<div className="h-16 flex-1 rounded-md bg-surface shadow-card" />
-							<div className="h-16 flex-1 rounded-md bg-surface-raised shadow-raised" />
-							<div className="h-16 flex-1 rounded-md bg-surface-raised shadow-pop" />
+							<div className="h-16 flex-1 rounded-card bg-surface shadow-card" />
+							<div className="h-16 flex-1 rounded-card bg-surface-raised shadow-raised" />
+							<div className="h-16 flex-1 rounded-card bg-surface-raised shadow-pop" />
 						</div>
 						<p className="mt-3 text-xs text-text-3">card · raised · pop</p>
 					</Specimen>
@@ -357,7 +357,7 @@ function Specimen({ label, children }: { label: string; children: ReactNode }) {
 
 function BrandTile({ className }: { className: string }) {
 	return (
-		<div className={cn("grid h-[210px] place-items-center rounded-card max-app-sm:h-40", className)}>
+		<div className={cn("grid h-[210px] place-items-center rounded-media max-app-sm:h-40", className)}>
 			<Lockup className="h-auto w-[260px] max-app-sm:w-48" />
 		</div>
 	);

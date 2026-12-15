@@ -193,7 +193,7 @@ export function BulkReport({
 	const verb = report.kind === "complete" ? "Completed" : "Rescheduled";
 	const total = report.changed + report.unchanged.length;
 	return (
-		<div role="status" className="mx-1.5 mb-2 flex flex-col gap-2 rounded-md bg-surface px-4 py-3">
+		<div role="status" className="mx-1.5 mb-2 flex flex-col gap-2 rounded-card bg-surface px-4 py-3">
 			<div className="flex items-start gap-2">
 				<p className="grow pt-1.5 font-medium text-ink">
 					{verb} {report.changed} of {counted(total, "task")}.
