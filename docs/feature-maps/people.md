@@ -6,15 +6,18 @@ Personas, sign-in and what the checker cannot catch: [README](README.md).
 ```mermaid
 flowchart LR
   rail(["rail"])
+  s0_link1(["link /people"])
   s1_link1(["link /people/{personId}"])
   s5_link0(["link /people/duplicates"])
   s0["people.list<br/>/people"]
   rail -- "People" --> s0
+  s0_link1 --> s0
   s0 -.- s0_st0(("populated"))
   s0 -.- s0_st1(("member"))
   s0 -.- s0_st2(("loading (manual)"))
   s0 -.- s0_st3(("error (manual)"))
   s0 -.- s0_st4(("locked"))
+  s0 -.- s0_st5(("plant-denied"))
   s0 --- s0_b0["search<br/>tests + cases + browser behavior"]
   s0 --- s0_b1["add-person<br/>tests + cases + browser behavior"]
   s0 --- s0_b2["pipeline<br/>tests + cases + browser behavior"]
@@ -67,16 +70,17 @@ flowchart LR
 
 ### people.list
 
-The church's directory as a list, cards or the recruitment pipeline, with search and filters in the address.
+Directory list, cards or pipeline with URL filters.
 
 - Routes: `/people`
 - Endpoints: `/api/people/export`
-- Personas: `owner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read
+- Personas: `owner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read, `network` none
 - Catalog: PPL-001, PPL-002, PPL-007, PPL-019
 
 Reach:
 
 - Rail "People" for `owner`, `admin`, `member`, `discovery`, `resident`
+- Link `/people`
 
 States:
 
@@ -100,8 +104,8 @@ agent-browser wait --fn "!document.body.innerText.includes(\"Export CSV\")"
 agent-browser wait --fn "!document.body.innerText.includes(\"Commitment\")"
 ```
 
-- **loading** (`loading.tsx`): text "Loading people". Not scripted: shows only while the server renders the list.
-- **error** (`error.tsx`): heading "We could not load your people". Not scripted: renders only when the page throws while rendering.
+- **loading** (`loading.tsx`): text "Loading people". Not scripted: during server render.
+- **error** (`error.tsx`): heading "We could not load your people". Not scripted: on render failure.
 - **locked**: heading "People opens when you start your church"; link "Start a church". As `discovery`, on the QA seed:
 
 ```bash
@@ -111,9 +115,17 @@ agent-browser find role heading text --name "People opens when you start your ch
 agent-browser find role link text --name "Start a church" --exact
 ```
 
+- **plant-denied**: link "Back to overview". As `network`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/people"
+agent-browser wait --load networkidle
+agent-browser find role link text --name "Back to overview" --exact
+```
+
 #### people.list#search
 
-Typing in Search people narrows the directory after a pause and keeps the term in the address.
+Search narrows results and updates the URL after a pause.
 
 - Operations: people.listPeople
 - Catalog: PPL-001
@@ -170,7 +182,7 @@ agent-browser find role region text --name "Core group"
 
 #### people.list#pipeline-warnings
 
-A pipeline card warns when its person has had no activity for more than the church's warning days, and in the risk tone past its alert days. How warnings work explains both, with the days from Settings, and what overdue means.
+Inactive cards warn then escalate at the church’s thresholds. How warnings work explains both and overdue status.
 
 - Operations: people.getPipelineData
 - Catalog: PPL-007

@@ -275,6 +275,7 @@ flowchart LR
   links -.-> f17s2
   links -.-> f17s3
   rail -- "People" --> f18s0
+  links -.-> f18s0
   f18s0 --> f18s1
   links -.-> f18s1
   f18s1 --> f18s2
