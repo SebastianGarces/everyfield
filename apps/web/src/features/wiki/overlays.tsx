@@ -300,7 +300,7 @@ export function GuideSheet({ open, onOpenChange, actions, onFeedback }: OverlayP
 			}
 			footer={
 				article || onFeedback ? (
-					<>
+					<div className="flex w-full flex-wrap items-center gap-2 px-1">
 						{article && (
 							<Button asChild variant="secondary" size="sm">
 								<Link href={article.href} onClick={close}>
@@ -323,7 +323,7 @@ export function GuideSheet({ open, onOpenChange, actions, onFeedback }: OverlayP
 								Send feedback
 							</Button>
 						)}
-					</>
+					</div>
 				) : undefined
 			}
 		>
@@ -342,9 +342,14 @@ function GuideBody({ result }: { result: GuideResult | ReadFailure | null }) {
 		<article className="flex flex-col gap-4 px-2 pt-2 pb-3.5">
 			<header>
 				<p className="text-sm text-text-3">From the Wiki</p>
-				<h3 className="mt-1 font-display text-[26px] leading-tight tracking-[-0.02em] text-ink">{result.title}</h3>
+				<h3 className="mt-2 font-display text-[27px] leading-[1.15] tracking-[-0.02em] text-ink">{result.title}</h3>
 			</header>
-			<ArticleBody className="[&>:first-child]:mt-0" size="sm" contentType="safe_mdx" body={result.excerpt} />
+			<ArticleBody
+				className="[&>:first-child]:mt-0 [&_blockquote]:text-[17px] [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-[21px] [&_h3]:text-[17px]"
+				size="sm"
+				contentType="safe_mdx"
+				body={result.excerpt}
+			/>
 		</article>
 	);
 }
