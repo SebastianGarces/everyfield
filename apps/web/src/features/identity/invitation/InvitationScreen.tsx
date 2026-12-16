@@ -303,10 +303,7 @@ function SignedOut({
 			</div>
 		);
 	return (
-		<div
-			data-seat-create={seat || undefined}
-			className={seat ? "mx-auto min-h-[656px] max-w-[306px] px-[18px] pt-[58px] pb-[18px] wrap-anywhere" : undefined}
-		>
+		<div data-seat-create={seat || undefined} className={seat ? "wrap-anywhere" : undefined}>
 			{seat ? (
 				<>
 					<Link href="/" className="block w-fit text-ink" aria-label="Everyfield home">
