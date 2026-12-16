@@ -47,6 +47,10 @@ for (const [engine, launcher] of ENGINES)
 					};
 
 					await open();
+					await panel.getByRole("button", { name: "Leave out" }).click();
+					await panel.getByText("Page left out").waitFor();
+					await panel.getByRole("button", { name: "Include page" }).click();
+					await panel.getByText("Using this page").waitFor();
 					await panel.getByRole("button", { name: "History" }).click();
 					await panel.getByRole("button", { name: "New chat" }).click();
 					let streams = 0;

@@ -16,7 +16,12 @@ import { createContext, Suspense, use, useMemo, useRef, useState, type ReactNode
 import { lazyModule, Opened, useLazyModule } from "../../components/lazy.tsx";
 import { guides } from "./guides.ts";
 
-type OverlayProps = { open: boolean; onOpenChange: (open: boolean) => void; actions?: ReactNode };
+type OverlayProps = {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	actions?: ReactNode;
+	onFeedback?: () => void;
+};
 
 const overlays = lazyModule(() => import("./overlays.tsx"));
 
@@ -89,7 +94,7 @@ export function useWikiChrome() {
 	return use(ChromeContext);
 }
 
-export function WikiChrome({ children }: { children: ReactNode }) {
+export function WikiChrome({ children, onFeedback }: { children: ReactNode; onFeedback: () => void }) {
 	const pathname = usePathname();
 	const [searchPath, setSearchPath] = useState<string | null>(null);
 	const [guide, setGuide] = useState(false);
@@ -122,7 +127,7 @@ export function WikiChrome({ children }: { children: ReactNode }) {
 			</Opened>
 			<Opened open={guide}>
 				<Suspense fallback={null}>
-					<GuideOverlay open={guide} onOpenChange={setGuide} />
+					<GuideOverlay onFeedback={onFeedback} open={guide} onOpenChange={setGuide} />
 				</Suspense>
 			</Opened>
 		</ChromeContext>

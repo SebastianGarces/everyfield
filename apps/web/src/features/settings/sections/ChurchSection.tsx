@@ -192,7 +192,7 @@ function ChurchForm({
 					label="Address"
 					description="All optional. City, region and country place you in Plant Intelligence. The street stays private to your church."
 				>
-					<div className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1">
+					<div className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1 app-xl:grid-cols-[1.25fr_1fr_1.1fr_1fr]">
 						<Field label="Street" error={visible.street}>
 							<Input
 								value={draft.street}
@@ -218,29 +218,6 @@ function ChurchForm({
 							/>
 						</Field>
 					</div>
-				</SettingRow>
-				<SettingRow
-					label="Reporting Region"
-					description="The official metro or micro area sending churches and networks group you by. Never your street."
-				>
-					<ReportingRegion onSaved={reload} />
-				</SettingRow>
-				<SettingRow label="About" description="Optional. A few sentences for your church page.">
-					<Field className="[&>label]:sr-only" label="About your church" error={visible.description}>
-						<Textarea
-							className="scroll-my-2"
-							onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest" })}
-							value={draft.description}
-							onChange={(e) => set("description", e.target.value)}
-							invalid={Boolean(visible.description)}
-						/>
-					</Field>
-				</SettingRow>
-				<SettingRow
-					label="Lead planter"
-					description="The person who leads your church. It is a role on your team list, not a permission."
-				>
-					<LeadPlanter plant={section.plant} onSaved={reload} />
 				</SettingRow>
 				<SettingRow label="Time zone" description="Sets due dates, reminders and the start of each week.">
 					<Button
@@ -285,6 +262,29 @@ function ChurchForm({
 						zone={section.values.timeZone}
 						onChange={(digest) => set("digest", digest)}
 					/>
+				</SettingRow>
+				<SettingRow
+					label="Reporting Region"
+					description="The official metro or micro area sending churches and networks group you by. Never your street."
+				>
+					<ReportingRegion onSaved={reload} />
+				</SettingRow>
+				<SettingRow label="About" description="Optional. A few sentences for your church page.">
+					<Field className="[&>label]:sr-only" label="About your church" error={visible.description}>
+						<Textarea
+							className="scroll-my-2"
+							onFocus={(e) => e.currentTarget.scrollIntoView({ block: "nearest" })}
+							value={draft.description}
+							onChange={(e) => set("description", e.target.value)}
+							invalid={Boolean(visible.description)}
+						/>
+					</Field>
+				</SettingRow>
+				<SettingRow
+					label="Lead planter"
+					description="The person who leads your church. It is a role on your team list, not a permission."
+				>
+					<LeadPlanter plant={section.plant} onSaved={reload} />
 				</SettingRow>
 				{canDeleteWorkspace(viewer) ? (
 					<SettingRow

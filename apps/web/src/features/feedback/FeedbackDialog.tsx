@@ -221,10 +221,10 @@ function FeedbackForm({
 							<label
 								key={c.value}
 								className={cn(
-									"flex flex-col items-start gap-2 rounded-card px-3 pt-3 pb-[11px] text-sm font-medium transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:shadow-[0_0_0_1.5px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
+									"flex flex-col items-start gap-2 rounded-none px-3 pt-3 pb-[11px] text-sm font-medium transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:shadow-[0_0_0_1.5px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
 									category === c.value
 										? "bg-surface-raised text-ink shadow-[inset_0_0_0_1.5px_var(--ef-ink),var(--ef-shadow-raised)]"
-										: "bg-surface-2 text-ink-2 shadow-edge-inset hover:bg-surface-raised",
+										: "bg-surface-2 text-ink-2 shadow-control hover:bg-surface-raised",
 								)}
 							>
 								<input
@@ -253,7 +253,7 @@ function FeedbackForm({
 						value={text}
 						onChange={(e) => edit(() => setText(e.target.value))}
 						placeholder="Describe it in your own words."
-						className="min-h-[130px]"
+						className="min-h-[130px] rounded-none"
 						aria-describedby={`${ids.count}-hint ${ids.count}-count`}
 						invalid={count.problem !== null && text.length > 0}
 						autoFocus
@@ -274,7 +274,7 @@ function FeedbackForm({
 						</span>
 					</div>
 				</div>
-				<details className="group rounded-card bg-surface-2 px-4 py-1 shadow-edge">
+				<details className="group bg-surface-2 px-4 py-1 shadow-control">
 					<summary className="flex list-none items-center gap-2.5 py-3 text-sm font-medium text-ink-2 [&::-webkit-details-marker]:hidden">
 						<Icon icon={InformationCircleIcon} size={18} />
 						<span>

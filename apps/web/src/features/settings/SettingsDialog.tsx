@@ -72,6 +72,8 @@ export function SettingsDialog({
 	const { viewer } = useSettings();
 	const dirty = useDirtySections();
 	const offered = offeredSections(viewer, [...(Object.keys(slots) as SectionKey[]), ...(pages?.sections ?? [])]);
+	const secondary = (key: SectionKey) => key === "brand" || key === "wiki";
+	const navigation = offered.toSorted((a, b) => Number(secondary(a)) - Number(secondary(b)));
 	const [shown, setShown] = useState<SectionKey | null>(section);
 	const [confirming, setConfirming] = useState(false);
 	const [moves, setMoves] = useState(0);
@@ -179,7 +181,7 @@ export function SettingsDialog({
 								Settings
 							</p>
 							<ul className="flex flex-col gap-0.5 max-app-sm:flex-row max-app-sm:flex-wrap max-app-sm:gap-1.5">
-								{offered.map((key) => {
+								{navigation.map((key) => {
 									const isCurrent = key === current;
 									const unsaved = dirty.keys.includes(key);
 									return (
@@ -210,17 +212,17 @@ export function SettingsDialog({
 									);
 								})}
 							</ul>
-							<span className="flex-1" />
+							<span className="flex-1 max-app-sm:hidden" />
+							{headerActions && <div className="self-end">{headerActions}</div>}
 							<p className="px-3 text-xs text-text-3 max-app-sm:hidden">
 								Each section has its own link, so you can share it.
 							</p>
 						</nav>
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-							<div className="shrink-0 app-sm:px-0.5">
+							<div className="shrink-0 app-sm:pl-0.5 app-sm:pr-1.5">
 								<DialogHeader
 									title={current ? SECTION_LABEL[current] : "Settings"}
 									description={allowed && current ? (pageDescription ?? DESCRIPTION[current]) : undefined}
-									actions={headerActions}
 								/>
 							</div>
 							{current === null ? null : allowed ? (
