@@ -112,13 +112,14 @@ async function approve(card) {
 	await card.getByRole("button", { name: "Approve" }).focus();
 	await card.page().keyboard.press("Enter");
 }
-async function messages(page) {
-	await page.goto(`${BASE}/communication`);
+async function checkMessage(page, id, status) {
+	await page.goto(`${BASE}/communication?message=${id}`);
 	await hydrated(page);
-	await page.getByText(SUBJECT).first().waitFor({ timeout: 90_000 });
-	return page.locator("main").innerText();
+	const row = page.getByRole("main").locator('button[aria-current="true"]');
+	await row.getByText(SUBJECT, { exact: true }).waitFor({ timeout: 90_000 });
+	await row.getByText(status, { exact: true }).waitFor();
+	assert.doesNotMatch(await row.innerText(), /delivered/i);
 }
-const newestStatus = (text) => new RegExp(`${SUBJECT}\\n([^\\n]+)`).exec(text)?.[1];
 const done = (panel, heading) => panel.getByRole("region", { name: heading }).last();
 
 async function heldByService(d, id) {
@@ -300,10 +301,7 @@ for (const [engine, launcher] of ENGINES) {
 				waiting.every((m) => m.scheduled_at === message.scheduled_at && !m.provider_message_id),
 				"each recipient waits in Everyfield for the reviewed time; the email service gets it then (T-241)",
 			);
-			const body = await messages(page);
-			assert.match(body, /Sunday's interest meeting/);
-			assert.equal(newestStatus(body), "Scheduled");
-			assert.doesNotMatch(body, /Delivered/);
+			await checkMessage(page, message.id, "Scheduled");
 		}));
 
 	test(`(${engine}): a card with no saved result and a lapsed approval says so and offers no Try again`, () =>
@@ -404,6 +402,13 @@ for (const [engine, launcher] of ENGINES) {
 			const panel = await openEvry(page, context);
 			const message = await scheduledFriday(panel, d);
 			const tick = await headIcon(done(panel, /^Scheduled for Fri/));
+			const scheduled = await d.mail(message.id);
+			assert.equal(scheduled.filter((m) => m.state === "accepted").length, 3);
+			const confirmed = async () =>
+				(
+					await d.rows(d.sql`SELECT o.message_id FROM dev_outbox o JOIN mail m ON m.provider_message_id=o.message_id
+					WHERE m.logical_key LIKE ${"communication/" + message.id + "/%"} AND o.cancelled`)
+				).length;
 			const dismissed = await ask(panel, "Cancel the Friday email", "Review before cancelling");
 			await dismissed.getByRole("button", { name: "Close review" }).click();
 			const closed = done(panel, "Review closed");
@@ -412,7 +417,7 @@ for (const [engine, launcher] of ENGINES) {
 			assert.match(closedText, /The message still sends at its set time/);
 			assert.doesNotMatch(closedText, /\bCancelled\b/);
 			assert.notEqual(await headIcon(closed), tick);
-			assert.equal((await d.mail(message.id)).filter((m) => m.state === "cancelled").length, 0);
+			assert.deepEqual(await d.mail(message.id), scheduled, "closing the review leaves the schedule intact");
 			await silence(true);
 			try {
 				const card = await ask(panel, "Cancel the Friday email", "Review before cancelling");
@@ -428,8 +433,9 @@ for (const [engine, launcher] of ENGINES) {
 				const unconfirmedText = await unconfirmed.innerText();
 				assert.match(unconfirmedText, /It may still go out Fri, [A-Z][a-z]{2} \d+, 9:00 AM/);
 				assert.match(unconfirmedText, /Affected \(3\)/);
-				assert.equal(newestStatus(await messages(page)), "Cancel not confirmed", "Messages does not say Cancelled yet");
+				await checkMessage(page, message.id, "Cancel not confirmed");
 				await silence(false);
+				assert.equal(await confirmed(), 0);
 				await page.getByRole("button", { name: "Ask Evry" }).click();
 				await done(panel, "Cancel not confirmed").getByRole("button", { name: "Check again" }).click();
 				await done(panel, "Cancelled").waitFor({ timeout: 90_000 });
@@ -442,7 +448,8 @@ for (const [engine, launcher] of ENGINES) {
 				await silence(false);
 			}
 			assert.equal((await d.mail(message.id)).filter((m) => m.state === "cancelled").length, 3);
-			assert.equal(newestStatus(await messages(page)), "Cancelled");
+			assert.equal(await confirmed(), 3, "Check again cancelled all three at the email service");
+			await checkMessage(page, message.id, "Cancelled");
 		}));
 
 	test(`(${engine}): a replacement is scheduled only when every original send is confirmed cancelled`, () =>
