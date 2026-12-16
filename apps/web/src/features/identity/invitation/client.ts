@@ -42,7 +42,7 @@ export const tabStore = {
 		sessionStorage.removeItem(HELD);
 	},
 	joining(): string | null {
-		return sessionStorage.getItem(JOINING);
+		return typeof window === "undefined" ? null : sessionStorage.getItem(JOINING);
 	},
 	setJoining(email: string | null) {
 		if (email) sessionStorage.setItem(JOINING, email);
