@@ -48,6 +48,17 @@ async function neverUnavailable(page, step) {
 }
 
 for (const [name, engine] of ENGINES) {
+	test(`BUG-14e01f45633e (${name}): signed-out seat invitation document loads directly`, () =>
+		withPage(engine, async (page, context) => {
+			const { link, email } = seed().joins[name].seat;
+			await trusted(context);
+			const response = await page.goto(BASE + link);
+			assert.equal(response?.status(), 200);
+			assert.equal(response.request().redirectedFrom(), null);
+			await page.getByRole("button", { name: "Create account and join" }).waitFor();
+			assert.equal(await page.getByLabel("Email").inputValue(), email);
+		}));
+
 	test(
 		`AC:TARGET-IDN-017 (${name}): a signed-out invitee creates an account from the seat link, gets one confirmation email and is seated in the workspace`,
 		{ timeout: 180_000 },
