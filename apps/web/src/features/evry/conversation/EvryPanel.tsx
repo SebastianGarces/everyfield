@@ -186,7 +186,7 @@ export function EvryPanel({
 			leading={<EvryBot size="lg" follow mood={mood} />}
 			context={
 				view === "chat" && available && !fromDiscovery && page.length ? (
-					<div className="flex flex-wrap items-center gap-2 border-b border-line px-[18px] py-2">
+					<div className="flex flex-wrap items-center gap-2 border-b border-line px-[18px] py-2 app-sm:py-3">
 						{usePage ? (
 							<Tag className="rounded-none" tone="green" icon={Link01Icon}>
 								{USING[page[0]?.kind ?? "page"]}
@@ -200,7 +200,7 @@ export function EvryPanel({
 							size="sm"
 							variant="ghost"
 							onClick={() => setUsePage((v) => !v)}
-							className="rounded-none bg-surface-2 px-2.5 text-ink-2"
+							className="rounded-none bg-surface-2 px-2.5 text-ink-2 app-sm:h-[26px]"
 						>
 							{usePage ? "Leave out" : "Include page"}
 						</Button>

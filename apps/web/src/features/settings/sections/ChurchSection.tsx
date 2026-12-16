@@ -177,10 +177,11 @@ function ChurchForm({
 
 	return (
 		<>
-			<SectionBody className="pb-[26px] [&_input]:rounded-none [scrollbar-width:thin] [scrollbar-color:var(--ef-edge)_transparent]">
+			<SectionBody className="pb-[26px] [scrollbar-width:thin] [scrollbar-color:var(--ef-edge)_transparent]">
 				<SettingRow label="Name" description="Shown on every document.">
 					<Field className="[&>label]:sr-only" label="Church name" error={visible.name}>
 						<Input
+							boxClassName="rounded-none"
 							value={draft.name}
 							onChange={(e) => set("name", e.target.value)}
 							autoComplete="organization"
@@ -195,16 +196,23 @@ function ChurchForm({
 					<div className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1 app-lg:min-h-[99px] app-lg:grid-cols-[1.58fr_0.75fr_1.1fr_1.25fr] app-lg:gap-1.5">
 						<Field label="Street" error={visible.street}>
 							<Input
+								boxClassName="rounded-none"
 								value={draft.street}
 								onChange={(e) => set("street", e.target.value)}
 								autoComplete="street-address"
 							/>
 						</Field>
 						<Field label="City" error={visible.city}>
-							<Input value={draft.city} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2" />
+							<Input
+								boxClassName="rounded-none"
+								value={draft.city}
+								onChange={(e) => set("city", e.target.value)}
+								autoComplete="address-level2"
+							/>
 						</Field>
 						<Field label="State or province" error={visible.stateProvince}>
 							<Input
+								boxClassName="rounded-none"
 								value={draft.stateProvince}
 								onChange={(e) => set("stateProvince", e.target.value)}
 								autoComplete="address-level1"
@@ -212,6 +220,7 @@ function ChurchForm({
 						</Field>
 						<Field label="Country" error={visible.country}>
 							<Input
+								boxClassName="rounded-none"
 								value={draft.country}
 								onChange={(e) => set("country", e.target.value)}
 								autoComplete="country-name"
@@ -240,6 +249,7 @@ function ChurchForm({
 					<div className="grid max-w-[360px] grid-cols-2 gap-2.5">
 						<Field label="Warning after (days)" error={visible.warningDays}>
 							<Input
+								boxClassName="rounded-none"
 								inputMode="numeric"
 								value={draft.warningDays}
 								onChange={(e) => set("warningDays", e.target.value.trim())}
@@ -248,6 +258,7 @@ function ChurchForm({
 						</Field>
 						<Field label="Inactive after (days)" error={visible.alertDays}>
 							<Input
+								boxClassName="rounded-none"
 								inputMode="numeric"
 								value={draft.alertDays}
 								onChange={(e) => set("alertDays", e.target.value.trim())}
