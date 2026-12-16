@@ -183,6 +183,7 @@ test(
 		try {
 			const file = join(fixtures, "people.json");
 			writeFileSync(file, JSON.stringify({ owner: { cookie: "better-auth.session_token=fixture-token" } }));
+			app("close"); // Login must also work as the first command in a fresh browser.
 			assert.deepEqual(app("login", "owner", "--cookie-file", file, "--goto", "/cookie", "--url", origin), {
 				code: 0,
 				out: 'signed in owner → /cookie "Cookie" · 0 interactive',
