@@ -176,14 +176,14 @@ test("INV-app: do stops at the first failing expect with exit 1 and names the st
 });
 
 test(
-	"INV-app: login --cookie-file sets an httpOnly cookie the server receives and page script cannot read",
+	"INV-app: login --cookie-file starts a fresh browser and sets a server-only HttpOnly cookie",
 	{ skip },
 	() => {
 		const fixtures = mkdtempSync(join(tmpdir(), "app-cookie-"));
 		try {
 			const file = join(fixtures, "people.json");
 			writeFileSync(file, JSON.stringify({ owner: { cookie: "better-auth.session_token=fixture-token" } }));
-			app("close"); // Login must also work as the first command in a fresh browser.
+			app("close");
 			assert.deepEqual(app("login", "owner", "--cookie-file", file, "--goto", "/cookie", "--url", origin), {
 				code: 0,
 				out: 'signed in owner → /cookie "Cookie" · 0 interactive',

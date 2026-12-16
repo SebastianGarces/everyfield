@@ -5,11 +5,10 @@ export const IDLE_TIMEOUT = "10m";
 
 export type Browser = { session: string; flags: string[] };
 
-function localLaunchFlags(origin: string | undefined): string[] {
+function loopbackSandboxFlags(origin: string | undefined): string[] {
 	if (process.platform !== "darwin" || !origin || !URL.canParse(origin)) return [];
 	if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(origin).hostname)) return [];
 
-	// A sandboxed macOS seat cannot apply a second sandbox. Chrome aborts during GPU startup.
 	const probe = spawnSync("/usr/bin/sandbox-exec", ["-p", "(version 1)(allow default)", "/usr/bin/true"], {
 		encoding: "utf8",
 	});
@@ -24,7 +23,7 @@ export const browserFor = (session: string, origin: string | undefined): Browser
 		session,
 		"--idle-timeout",
 		IDLE_TIMEOUT,
-		...localLaunchFlags(origin),
+		...loopbackSandboxFlags(origin),
 		...(origin?.startsWith("https:") ? ["--ignore-https-errors"] : []),
 	],
 });
