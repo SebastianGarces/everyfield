@@ -163,7 +163,6 @@ async function restored(original, recheck) {
 	if (original.equals(recheck)) return true;
 	const before = await decode(original);
 	const after = await decode(recheck);
-	// Light Settings repainted 439 pixels (0.0339%) by up to five levels after glyph restoration.
 	const limit = Math.floor(raw.width * raw.height * 0.0004);
 	let changed = 0;
 	for (let i = 0; i < before.length; i += 3) {

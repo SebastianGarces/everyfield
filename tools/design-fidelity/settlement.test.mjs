@@ -4,7 +4,6 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { join, resolve } from "node:path";
 import test from "node:test";
 
-// Use a disposable reference under the checkout so the CLI still finds the seeded app.
 function redraw(t, change, width = 439) {
 	const cwd = mkdtempSync(resolve("tools/design-fidelity/fixture-"));
 	t.after(() => rmSync(cwd, { recursive: true, force: true }));
