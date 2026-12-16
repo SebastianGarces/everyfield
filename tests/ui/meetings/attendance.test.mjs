@@ -13,10 +13,11 @@ for (const [name, engine] of ENGINES) {
 				await signIn(context, fixture("people").owner.cookie);
 				await page.goto(`${BASE}/meetings/${meetingId}/check-in`);
 				await hydrated(page);
-				assert.equal(await page.getByRole("radio").count(), 0, "check-in has no radio");
+				const roster = page.getByRole("main");
+				assert.equal(await roster.getByRole("radio").count(), 0, "attendance has no radio");
 				const rowOf = (guest, pressed) =>
-					page.getByRole("button", { name: guest, exact: true, ...(pressed === undefined ? {} : { pressed }) });
-				const order = () => page.locator("ul button[aria-pressed]").allInnerTexts();
+					roster.getByRole("button", { name: guest, exact: true, ...(pressed === undefined ? {} : { pressed }) });
+				const order = () => roster.locator("ul button[aria-pressed]").allInnerTexts();
 				const before = await order();
 				await rowOf(guests[0]).click();
 				await rowOf(guests[0], true).waitFor();
@@ -30,7 +31,7 @@ for (const [name, engine] of ENGINES) {
 					await page.waitForFunction(() => !document.querySelector('button[aria-busy="true"]'));
 				}
 				assert.equal(
-					await page.locator("ul button[aria-pressed=true]").count(),
+					await roster.locator("ul button[aria-pressed=true]").count(),
 					guests.length,
 					"pressed rows = tapped",
 				);
@@ -45,7 +46,9 @@ for (const [name, engine] of ENGINES) {
 				const counter = (await badge.innerText()).replace(/\s+/g, " ").trim();
 				assert.match(counter, new RegExp(`^${guests.length} of \\d+ checked in$`));
 				assert.doesNotMatch(counter, /here/i);
-				assert.equal(await page.locator("ul button[aria-pressed=true]").count(), guests.length);
+				assert.equal(await roster.locator("ul button[aria-pressed=true]").count(), guests.length);
+
+				for (const guest of guests) await rowOf(guest, true).waitFor();
 
 				await page.getByRole("button", { name: "Finish check-in" }).click();
 				const review = page.getByRole("dialog", { name: "Finalize attendance" });
