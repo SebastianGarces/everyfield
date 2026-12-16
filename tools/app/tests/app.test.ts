@@ -176,7 +176,7 @@ test("INV-app: do stops at the first failing expect with exit 1 and names the st
 });
 
 test(
-	"INV-app: login --cookie-file starts a fresh browser and sets a server-only HttpOnly cookie",
+	"INV-app: login --cookie-file starts a fresh browser and sets a cookie the server receives but page scripts cannot read",
 	{ skip },
 	() => {
 		const fixtures = mkdtempSync(join(tmpdir(), "app-cookie-"));
