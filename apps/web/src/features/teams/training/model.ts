@@ -11,15 +11,19 @@ type CreditBody = z.infer<typeof c.creditResult>;
 
 type Names = Record<string, string>;
 export type ShownProgram = Program & {
+	completedIds?: string[];
 	assignedIds: string[];
 	names: Names;
 	countsKnown: boolean;
 	rosterKnown: boolean;
 };
 
+export type Remaining = (Pick<Program, "teamId" | "requiredPeople" | "compatibleCredits"> & { personId: string })[];
 export type TrainingLoad = {
+	remaining: Remaining;
 	programs: Program[];
-	assigned: { id: string; personIds: string[]; people: { personId: string; name: string }[] }[] | null;
+	assigned:
+		{ id: string; personIds: string[]; people: { personId: string; name: string; complete: boolean }[] }[] | null;
 };
 
 export type PersonLoad = {
@@ -64,6 +68,7 @@ export function toShown(load: TrainingLoad, teamId: string): ShownProgram[] {
 			const row = assigned.get(p.id);
 			return {
 				...p,
+				completedIds: row?.people.filter((person) => person.complete).map((person) => person.personId),
 				assignedIds: row?.personIds ?? [],
 				names: Object.fromEntries((row?.people ?? []).map((person) => [person.personId, person.name])),
 				countsKnown: true,
@@ -127,6 +132,7 @@ export function applyCorrect(
 						revision: result.program.revision,
 						archived: result.program.archived,
 						teamId: result.program.teamId,
+						completedIds: result.program.version === p.version ? p.completedIds : [],
 						compatibleCredits: result.program.version === p.version ? p.compatibleCredits : 0,
 						countsKnown: true,
 					}
@@ -163,9 +169,18 @@ export function applyCredit(programs: readonly ShownProgram[], result: CreditBod
 	if (result.outcome !== "changed" || result.programId === null) return [...programs];
 	return programs.map((p) => {
 		if (p.id !== result.programId || !p.countsKnown || !p.assignedIds.includes(result.personId)) return p;
-		if (result.kind === "revoked") return { ...p, compatibleCredits: Math.max(0, p.compatibleCredits - 1) };
+		if (result.kind === "revoked")
+			return {
+				...p,
+				completedIds: p.completedIds?.filter((id) => id !== result.personId),
+				compatibleCredits: Math.max(0, p.compatibleCredits - 1),
+			};
 		if (result.kind === "earned")
-			return { ...p, compatibleCredits: Math.min(p.requiredPeople, p.compatibleCredits + 1) };
+			return {
+				...p,
+				completedIds: [...(p.completedIds ?? []), result.personId],
+				compatibleCredits: Math.min(p.requiredPeople, p.compatibleCredits + 1),
+			};
 		return p;
 	});
 }

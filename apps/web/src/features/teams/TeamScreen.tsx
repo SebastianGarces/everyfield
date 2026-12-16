@@ -41,7 +41,7 @@ import {
 	TabsPanel,
 	toast,
 } from "@everyfield/ui/controls";
-import { Avatar } from "@everyfield/ui/display";
+import { Avatar, StatusBadge } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
@@ -71,7 +71,8 @@ import {
 	type RoleForm,
 	type TeamForm,
 } from "./dialogs.tsx";
-import { TrainingTab } from "./training/TrainingTab.tsx";
+import { trainingRate, progressFor } from "./training/progress.ts";
+import { TrainingTab, trainings } from "./training/TrainingTab.tsx";
 import {
 	asPersonId,
 	asRecordId,
@@ -82,18 +83,19 @@ import {
 	people,
 	planTeamEdit,
 	problemText,
+	responsibilityPagination,
 	type TeamPast,
 	type Member,
 	type Role,
 	type SetupForm,
 } from "./model.ts";
 import { DocumentsCard } from "./DocumentsCard.tsx";
-import { MeetingsCard } from "./MeetingsCard.tsx";
+import { MeetingsCard, PlanTeamMeeting } from "./MeetingsCard.tsx";
 import { ChartTree } from "./OrgChart.tsx";
-import { LeaderLine, TeamBadge, TeamIcon } from "./parts.tsx";
+import { Ring, percent, TeamBadge, TeamIcon } from "./parts.tsx";
 import { SetupDialog } from "./Setup.tsx";
 import { apply, type Change } from "./page-state.ts";
-import { ResponsibilitiesPanel } from "./responsibilities/Responsibilities.tsx";
+import { ResponsibilitiesPanel, pages } from "./responsibilities/Responsibilities.tsx";
 import type { TeamView } from "./server.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
 import { HistoryList, PastAssignments, TrainingChanges } from "./History.tsx";
@@ -113,7 +115,7 @@ const histories = createRead(({ teamId }: { teamId: string; revision: string }) 
 	failed: (): Outcome<TeamPast> | ReadFailure => lost,
 });
 
-const TABS = ["roles", "responsibilities", "people", "training", "history"] as const;
+const TABS = ["roles", "responsibilities", "training", "meetings", "chart", "people", "history"] as const;
 const tabOf = (value: string | null) => TABS.find((tab) => tab === value) ?? "roles";
 
 type Confirm =
@@ -357,6 +359,13 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 		onTemplates: () => templatesLane.open(newSetup()),
 	};
 
+	const training = useRead(trainings, t.id).value;
+	const { programs: allPrograms, remaining } =
+		training?.status === "ok" ? training.value : { programs: [], remaining: [] };
+	const programs = allPrograms.filter((p) => p.required);
+	const personProgress = (personId: string) => progressFor(programs, personId, remaining);
+	const responsibilities = useRead(pages, t.id, 1).value;
+	const tasks = responsibilities?.status === "ok" ? responsibilities.value.items : undefined;
 	const leaderNote =
 		t.leaderSource === "role_derived"
 			? "From a leadership role"
@@ -369,16 +378,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	const admin = data.admin && can;
 	const actions = can ? (
 		<span className="flex flex-wrap items-center gap-2.5">
-			{admin ? (
-				<Button
-					variant="secondary"
-					icon={LEADER_ICON}
-					onClick={() => setFlow({ kind: "leader" })}
-					disabled={peopleLane.wait !== null}
-				>
-					{t.leaderPersonId ? "Change leader" : "Appoint leader"}
-				</Button>
-			) : null}
+			{admin ? <PlanTeamMeeting team={{ id: t.id, name: t.name }} /> : null}
 			{open.length ? (
 				<Button
 					variant="primary"
@@ -396,9 +396,21 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			{admin ? (
 				<Menu>
 					<MenuTrigger asChild>
-						<IconButton icon={MoreHorizontalIcon} label="More actions" />
+						<IconButton
+							className="app-md:absolute app-md:top-0 app-md:right-0"
+							size="sm"
+							icon={MoreHorizontalIcon}
+							label="More actions"
+						/>
 					</MenuTrigger>
 					<MenuContent align="end">
+						<MenuItem
+							icon={LEADER_ICON}
+							disabled={peopleLane.wait !== null}
+							onSelect={() => setFlow({ kind: "leader" })}
+						>
+							{t.leaderPersonId ? "Change leader" : "Appoint leader"}
+						</MenuItem>
 						<MenuItem icon={Edit02Icon} onSelect={() => teamLane.open(teamForm(t))}>
 							Edit details
 						</MenuItem>
@@ -415,19 +427,23 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 	return (
 		<>
 			<PageHeader
-				className="[&>div:last-child]:flex-none max-app-md:[&>div:last-child]:flex-initial"
+				className="relative mb-5 app-md:[&>div:nth-child(2)]:mb-3.5 [&>div:last-child:not(:first-child)]:flex-none max-app-md:[&>div:last-child]:flex-initial"
 				breadcrumb={[{ label: "Ministries", href: "/ministries" }, { label: short(t.name) }]}
 				title={
-					<span className="flex items-center gap-4">
-						<span aria-hidden="true" className="flex-none">
-							<TeamIcon team={t} />
+					<span className="relative flex items-center gap-3 app-sm:pl-20">
+						<span aria-hidden="true" className="flex-none app-sm:absolute app-sm:left-0 app-sm:top-1">
+							<TeamIcon team={t} size={64} />
 						</span>
 						<span className="min-w-0 wrap-anywhere">{t.name}</span>
+						<TeamBadge team={t} size="md" />
 					</span>
 				}
 				subtitle={
-					<span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-						<TeamBadge team={t} size="sm" />
+					<span className="flex flex-wrap items-center gap-x-1 gap-y-1.5 app-sm:ml-20">
+						<span>
+							{t.leaderName ?? "Leader needed"}
+							{leaderNote ? " · " + leaderNote : ""}
+						</span>
 						{t.description ? <span>{t.description}</span> : null}
 					</span>
 				}
@@ -457,112 +473,162 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 			<SaveNotice {...peopleLane.noticeProps} dialogOpen={flow !== null} />
 			<SaveNotice {...templatesLane.noticeProps} dialogOpen={templatesLane.editing !== null} />
 
-			<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(280px,1fr)] items-start gap-5 max-app-lg:grid-cols-1">
-				<Tabs value={tab} onValueChange={chooseTab} className="min-w-0">
-					<TabsList aria-label="Ministry">
-						<Tab value="roles" count={roles?.length}>
-							Roles
-						</Tab>
-						<Tab value="responsibilities">Responsibilities</Tab>
-						<Tab value="people" count={crew?.length}>
-							People
-						</Tab>
-						<Tab value="training">Training</Tab>
-						<Tab value="history">History</Tab>
-					</TabsList>
-					<TabsPanel value="roles">
-						<RolesCard
-							roles={roles}
-							retired={retired}
-							can={can}
-							busy={roleLane.wait !== null || peopleLane.wait !== null}
-							addRole={addRole}
-							onEdit={(r) => roleLane.open(roleForm(r))}
-							onFill={(r) => setFlow({ kind: "member", role: r })}
-							onRetire={(r) => setConfirm({ kind: "retire", role: r })}
-							onLeave={(r) =>
-								r.occupantPersonId &&
-								setConfirm({
-									kind: "leave",
-									personId: r.occupantPersonId,
-									name: r.occupantName ?? "This person",
-									roles: roles?.filter((x) => x.occupantPersonId === r.occupantPersonId).map((x) => x.name) ?? [],
-								})
-							}
-						/>
-					</TabsPanel>
-					<TabsPanel value="responsibilities">
-						<ResponsibilitiesPanel
-							teamId={t.id}
-							teamRevision={t.revision}
-							archived={t.archived}
-							canChange={can}
-							canOffer={admin}
-							onTeamRevision={(revision) =>
-								setData((d) => apply(d, { kind: "team", patch: { revision: asRevision(revision) } }))
-							}
-						/>
-					</TabsPanel>
-					<TabsPanel value="people">
-						<PeopleCard
-							archived={t.archived}
-							crew={crew}
-							past={view.past}
-							roles={roles ?? []}
-							can={can}
-							busy={peopleLane.wait !== null}
-							onLeave={(p) =>
-								setConfirm({ kind: "leave", personId: p.personId, name: p.name, roles: p.roles.map((r) => r.roleName) })
-							}
-							onRejoin={rejoin}
-						/>
-					</TabsPanel>
-					<TabsPanel value="training">
-						<TrainingTab
-							teamId={t.id}
-							teamName={t.name}
-							people={(crew ?? []).map((person) => ({ id: person.personId, name: person.name }))}
-							canChange={can}
-							admin={data.admin}
-						/>
-					</TabsPanel>
-					<TabsPanel value="history">
-						<HistoryCard
-							teamId={t.id}
-							revision={[
-								t.revision,
-								...(data.roles ?? []).map((r) => `${r.id}.${r.revision}.${r.occupantPersonId ?? ""}`),
-							].join(":")}
-						/>
-					</TabsPanel>
-				</Tabs>
-
-				<aside className="flex flex-col gap-5" aria-label="Leader and organization">
-					<Card>
-						<CardHeader>
-							<CardHeading>
-								<CardTitle size="sm">Leader</CardTitle>
-								{leaderNote ? <CardDescription>{leaderNote}</CardDescription> : null}
-							</CardHeading>
-						</CardHeader>
-						<LeaderLine
-							name={t.leaderPersonId ? (t.leaderName ?? "Leader") : null}
-							className="text-md leading-(--text-sm--line-height)"
-						/>
-						{!t.leaderPersonId ? (
-							<p className="mt-2 text-sm text-text-2">
-								Appoint someone, or fill a leadership role. The first person in a leadership role leads until someone is
-								appointed.
-							</p>
-						) : null}
-					</Card>
+			<Tabs value={tab} onValueChange={chooseTab} className="min-w-0">
+				<TabsList aria-label="Ministry" className="mb-px [&_button]:leading-[1.45]">
+					<Tab value="roles" count={roles?.length}>
+						Roles
+					</Tab>
+					<Tab value="responsibilities" count={responsibilityPagination(1, tasks?.length).total}>
+						Responsibilities
+					</Tab>
+					<Tab value="training">Training</Tab>
+					<Tab value="meetings">Meetings</Tab>
+					<Tab value="chart">Org chart</Tab>
+					<Tab value="people" count={crew?.length}>
+						People
+					</Tab>
+					<Tab value="history">History</Tab>
+				</TabsList>
+				<TabsPanel value="roles">
+					<div className="grid grid-cols-[minmax(0,1.9fr)_minmax(280px,1fr)] items-start gap-5 max-app-lg:grid-cols-1">
+						<div className="grid min-w-0 grid-cols-1 gap-5">
+							<RolesCard
+								personProgress={personProgress}
+								roles={roles}
+								retired={retired}
+								can={can}
+								busy={roleLane.wait !== null || peopleLane.wait !== null}
+								addRole={addRole}
+								onEdit={(r) => roleLane.open(roleForm(r))}
+								onFill={(r) => setFlow({ kind: "member", role: r })}
+								onRetire={(r) => setConfirm({ kind: "retire", role: r })}
+								onLeave={(r) =>
+									r.occupantPersonId &&
+									setConfirm({
+										kind: "leave",
+										personId: r.occupantPersonId,
+										name: r.occupantName ?? "This person",
+										roles: roles?.filter((x) => x.occupantPersonId === r.occupantPersonId).map((x) => x.name) ?? [],
+									})
+								}
+							/>
+							<Card>
+								<CardHeader>
+									<CardHeading>
+										<CardTitle>Training</CardTitle>
+										<CardDescription>Required programs for this team</CardDescription>
+									</CardHeading>
+								</CardHeader>
+								<div className="overflow-x-auto">
+									<table className="w-full text-left text-sm">
+										<thead>
+											<tr>
+												<th className="py-2">Member</th>
+												{programs.map((p) => (
+													<th key={p.id}>{p.name}</th>
+												))}
+												<th>Progress</th>
+											</tr>
+										</thead>
+										<tbody>
+											{crew?.map((person) => {
+												const progress = personProgress(person.personId);
+												return (
+													<tr className="border-t border-line" key={person.personId}>
+														<td className="flex items-center gap-3 py-3">
+															<Avatar size="xs" name={person.name} decorative />
+															{person.name}
+														</td>
+														{programs.map((p) => (
+															<td key={p.id}>
+																{p.countsKnown && p.assignedIds.includes(person.personId)
+																	? p.completedIds?.includes(person.personId)
+																		? "Done"
+																		: "Not started"
+																	: "N/A"}
+															</td>
+														))}
+														<td>{progress ? progress.done + " of " + progress.total : "N/A"}</td>
+													</tr>
+												);
+											})}
+										</tbody>
+									</table>
+								</div>
+							</Card>
+						</div>
+						<aside className="grid min-w-0 grid-cols-1 gap-5">
+							<Health
+								roles={roles ?? []}
+								rate={trainingRate(programs, remaining)}
+								meetings={data.meetings}
+								now={data.now}
+							/>
+							<Card>
+								<CardTitle size="sm">Responsibilities</CardTitle>
+								{tasks?.map((task) => (
+									<p key={task.id} className={cn("mt-3 text-sm wrap-anywhere", task.completedOn && "line-through")}>
+										{task.text}
+									</p>
+								))}
+							</Card>
+							<DocumentsCard documents={data.documents} />
+						</aside>
+					</div>
+				</TabsPanel>
+				<TabsPanel value="responsibilities">
+					<ResponsibilitiesPanel
+						teamId={t.id}
+						teamRevision={t.revision}
+						archived={t.archived}
+						canChange={can}
+						canOffer={admin}
+						onTeamRevision={(revision) =>
+							setData((d) => apply(d, { kind: "team", patch: { revision: asRevision(revision) } }))
+						}
+					/>
+				</TabsPanel>
+				<TabsPanel value="people">
+					<PeopleCard
+						archived={t.archived}
+						crew={crew}
+						past={view.past}
+						roles={roles ?? []}
+						can={can}
+						busy={peopleLane.wait !== null}
+						onLeave={(p) =>
+							setConfirm({ kind: "leave", personId: p.personId, name: p.name, roles: p.roles.map((r) => r.roleName) })
+						}
+						onRejoin={rejoin}
+					/>
+				</TabsPanel>
+				<TabsPanel value="training">
+					<TrainingTab
+						teamId={t.id}
+						teamName={t.name}
+						people={(crew ?? []).map((person) => ({ id: person.personId, name: person.name }))}
+						canChange={can}
+						admin={data.admin}
+					/>
+				</TabsPanel>
+				<TabsPanel value="history">
+					<HistoryCard
+						teamId={t.id}
+						revision={[
+							t.revision,
+							...(data.roles ?? []).map((r) => `${r.id}.${r.revision}.${r.occupantPersonId ?? ""}`),
+						].join(":")}
+					/>
+				</TabsPanel>
+				<TabsPanel value="meetings">
 					<MeetingsCard
 						team={{ id: t.id, name: t.name }}
 						meetings={data.meetings}
 						now={data.now}
 						canPlan={data.admin && !t.archived}
 					/>
-					<DocumentsCard documents={data.documents} />
+				</TabsPanel>
+				<TabsPanel value="chart">
 					<Card>
 						<CardHeader>
 							<CardHeading>
@@ -580,9 +646,8 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 							See the whole organization
 						</IntentLink>
 					</Card>
-				</aside>
-			</div>
-
+				</TabsPanel>
+			</Tabs>
 			<NoticeInDialog {...teamLane.noticeProps}>
 				{teamLane.editing ? (
 					<TeamDialog
@@ -821,7 +886,55 @@ function AddRole({
 	);
 }
 
+function Health({
+	roles,
+	rate,
+	meetings,
+	now,
+}: {
+	roles: Role[];
+	rate: number | null;
+	meetings: TeamView["meetings"];
+	now: string;
+}) {
+	const filled = roles.filter((r) => r.occupantPersonId).length;
+	const recent = meetings?.items.filter(
+		(m) => m.status === "completed" && Date.parse(now) - Date.parse(m.startsAt) <= 28 * 86400000,
+	).length;
+	return (
+		<Card className="[&_svg]:size-[72px]">
+			<CardHeader>
+				<CardHeading>
+					<CardTitle size="sm">Team health</CardTitle>
+					<CardDescription>{dayText(now.slice(0, 10))}</CardDescription>
+				</CardHeading>
+			</CardHeader>
+			<div className="grid gap-4">
+				<Ring
+					detail={roles
+						.filter((r) => !r.occupantPersonId)
+						.map((r) => r.name + " is open")
+						.join(", ")}
+					label="Roles filled"
+					value={filled + "/" + roles.length}
+					colour="text-green-500"
+					rate={roles.length ? filled / roles.length : null}
+				/>
+				<Ring detail="" label="Training done" value={percent(rate)} colour="text-blue-500" rate={rate} />
+				<Ring
+					detail=""
+					label="Meetings in 4 weeks"
+					value={String(recent ?? "N/A")}
+					colour="text-green-500"
+					rate={recent ? 1 : 0}
+				/>
+			</div>
+		</Card>
+	);
+}
+
 function RolesCard({
+	personProgress,
 	roles,
 	retired,
 	can,
@@ -832,6 +945,7 @@ function RolesCard({
 	onRetire,
 	onLeave,
 }: {
+	personProgress: (personId: string) => ReturnType<typeof progressFor>;
 	roles: Role[] | null;
 	retired: number;
 	can: boolean;
@@ -873,9 +987,11 @@ function RolesCard({
 				</EmptyState>
 			) : (
 				<ul className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1">
-					{roles.map((r) => (
+					{roles.map((r, index) => (
 						<li key={r.id}>
 							<RoleSlot
+								index={index}
+								progress={r.occupantPersonId ? personProgress(r.occupantPersonId) : null}
 								role={r}
 								can={can}
 								busy={busy}
@@ -897,7 +1013,10 @@ function RolesCard({
 	);
 }
 
+const avatarTones = ["violet", "blue", "green", "amber", "teal", "magenta", "ink"] as const;
 function RoleSlot({
+	index,
+	progress,
 	role: r,
 	can,
 	busy,
@@ -906,6 +1025,8 @@ function RoleSlot({
 	onRetire,
 	onLeave,
 }: {
+	index: number;
+	progress: ReturnType<typeof progressFor>;
 	role: Role;
 	can: boolean;
 	busy: boolean;
@@ -914,35 +1035,47 @@ function RoleSlot({
 	onRetire: (r: Role) => void;
 	onLeave: (r: Role) => void;
 }) {
+	const trained = progress && progress.done === progress.total;
 	const pending = r.id.startsWith("pending-");
 	const detail = [r.occupantName ?? "Open", r.timeCommitment].filter(Boolean).join(" · ");
 	return (
 		<div
 			aria-busy={pending || undefined}
 			className={cn(
-				"flex min-h-[68px] items-center gap-3 rounded-card bg-surface-2 px-3.5 py-3",
-				!r.occupantPersonId && "border border-dashed border-line-2 bg-transparent",
+				"relative flex items-center gap-3 rounded-card bg-surface-raised shadow-[inset_0_0_0_1px_var(--ef-line)] p-3",
+				!r.occupantPersonId && "border border-dashed border-line-2 bg-transparent shadow-none",
 				pending && "opacity-60",
 			)}
 		>
 			{r.occupantName ? (
-				<Avatar name={r.occupantName} size="sm" decorative />
+				<Avatar
+					tone={avatarTones[index % avatarTones.length]}
+					className="leading-[1.45]"
+					name={r.occupantName}
+					size="sm"
+					decorative
+				/>
 			) : (
-				<Avatar name="" size="sm" decorative className="shadow-none">
-					<Icon icon={UserAdd01Icon} size={16} className="text-text-3" />
+				<Avatar
+					name=""
+					size="sm"
+					decorative
+					className="border border-dashed border-line-2 bg-transparent text-text-3 shadow-none"
+				>
+					<Icon icon={UserAdd01Icon} size={16} className="size-3.5 text-text-3" />
 				</Avatar>
 			)}
 			<div className="min-w-0 flex-1">
-				<p className="flex items-center gap-1.5 font-medium wrap-anywhere text-ink">
+				<p className="flex items-center gap-2 font-medium wrap-anywhere text-ink">
 					{r.name}
 					{r.leadership ? (
 						<>
-							<Icon icon={CrownIcon} size={16} className="flex-none text-amber-600" />
+							<Icon icon={CrownIcon} size={16} className="size-3.5 flex-none text-amber-600" />
 							<span className="sr-only">, leadership role</span>
 						</>
 					) : null}
 				</p>
-				<p className="truncate text-sm text-text-3">
+				<p className="truncate text-sm leading-[1.45] text-text-3">
 					{detail}
 					{!r.occupantPersonId && r.desiredSkills ? ` · ${r.desiredSkills}` : ""}
 				</p>
@@ -950,16 +1083,33 @@ function RoleSlot({
 					<p className="text-sm text-text-3">Playbook: {playbookLabel(r.responsibilityKey)}</p>
 				) : null}
 			</div>
+			{progress ? (
+				<StatusBadge size="sm" status={trained ? "positive" : "measured"}>
+					{trained ? "Trained" : progress.done + " of " + progress.total}
+				</StatusBadge>
+			) : null}
 			{pending ? <Spinner size={16} /> : null}
 			{can && !pending && !r.occupantPersonId ? (
-				<Button variant="secondary" size="sm" onClick={() => onFill(r)} disabled={busy} aria-label={`Fill ${r.name}`}>
+				<Button
+					className="relative z-10"
+					variant="secondary"
+					size="sm"
+					onClick={() => onFill(r)}
+					disabled={busy}
+					aria-label={`Fill ${r.name}`}
+				>
 					Fill
 				</Button>
 			) : null}
 			{can && !pending ? (
 				<Menu>
 					<MenuTrigger asChild>
-						<IconButton icon={MoreHorizontalIcon} label={`More for ${r.name}`} size="sm" disabled={busy} />
+						<button
+							type="button"
+							className="absolute inset-0 rounded-card hover:shadow-raised focus-visible:outline-2"
+							aria-label={`More for ${r.name}`}
+							disabled={busy}
+						/>
 					</MenuTrigger>
 					<MenuContent align="end">
 						<MenuItem icon={Edit02Icon} onSelect={() => onEdit(r)}>

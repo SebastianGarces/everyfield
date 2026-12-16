@@ -21,7 +21,7 @@ import {
 	toast,
 	ProblemText,
 } from "@everyfield/ui/controls";
-import type * as c from "@everyfield/contracts/teams/responsibilities";
+import * as c from "@everyfield/contracts/teams/responsibilities";
 import { useId, useOptimistic, useRef, useState, useTransition } from "react";
 import type { z } from "zod";
 import { createRead, useRead } from "../../../components/read.tsx";
@@ -33,7 +33,7 @@ import {
 	useSaveIntent,
 	type SaveIntent,
 } from "../../../components/save/parts.tsx";
-import { asRecordId, asRevision, problemText } from "../model.ts";
+import { asRecordId, asRevision, problemText, responsibilityPagination } from "../model.ts";
 import {
 	addResponsibility,
 	completeResponsibility,
@@ -108,7 +108,7 @@ function acceptedRows(
 }
 
 const loadPage = (teamId: string, page: number) => listResponsibilities(teamId, page);
-const pages = createRead(loadPage, { failed: () => lost });
+export const pages = createRead(loadPage, { failed: () => lost });
 const previews = createRead((teamId: string) => previewResponsibilities(teamId), {
 	failed: (): Outcome<Preview> | ReadFailure => lost,
 });
@@ -155,6 +155,7 @@ export function ResponsibilitiesPanel({
 	const listPhase = loaded === undefined || loaded.status === "ok" ? null : loaded.status;
 	const [shown, project] = useOptimistic<Row[], RowChange>(items ?? [], applyRows);
 	const rows = items === null ? null : shown;
+	const { total, hasNext } = responsibilityPagination(shownPage, items?.length, rows?.length);
 
 	const edit = (change: (current: Page) => Page) =>
 		list.patch((result) => (result.status === "ok" ? { ...result, value: change(result.value) } : result));
@@ -185,7 +186,10 @@ export function ResponsibilitiesPanel({
 		if (added === null) reload();
 		else if (page === 1)
 			startTransition(() =>
-				edit((current) => ({ ...current, items: [...added, ...current.items].sort(byOrder).slice(0, 24) })),
+				edit((current) => ({
+					...current,
+					items: [...added, ...current.items].sort(byOrder).slice(0, c.RESPONSIBILITY_PAGE),
+				})),
 			);
 		else setPage(1);
 	}
@@ -270,9 +274,16 @@ export function ResponsibilitiesPanel({
 				done: "deleted",
 				send: (key) => deleteResponsibility(key, row.revision, row.id),
 				ok: () => {
-					startTransition(() =>
-						edit((current) => ({ ...current, items: current.items.filter((item) => item.id !== row.id) })),
-					);
+					if (hasNext) {
+						pages.forget(teamId, shownPage + 1);
+						startTransition(async () => {
+							await pages.refresh(teamId, shownPage);
+						});
+					} else {
+						startTransition(() =>
+							edit((current) => ({ ...current, items: current.items.filter((item) => item.id !== row.id) })),
+						);
+					}
 					toast({ tone: "success", message: "Responsibility deleted." });
 				},
 				refused: (code) => {
@@ -309,9 +320,8 @@ export function ResponsibilitiesPanel({
 
 	const busy = lane.wait !== null;
 	const doneCount = (rows ?? []).filter((row) => row.completedOn !== null).length;
-	const fullList = page === 1 && (rows?.length ?? 0) < 24;
 	const description = [
-		fullList && rows?.length ? `${doneCount} of ${rows.length} done` : null,
+		total ? `${doneCount} of ${total} done` : null,
 		"Checking one off does not move a phase.",
 		offer === "declined" ? "Playbook lines were declined and stay off." : null,
 	]
@@ -395,13 +405,13 @@ export function ResponsibilitiesPanel({
 						))}
 					</ul>
 				)}
-				{page > 1 || (rows?.length ?? 0) >= 24 ? (
+				{page > 1 || hasNext ? (
 					<div className="mt-4 flex flex-wrap items-center gap-2.5">
 						<Button variant="secondary" size="sm" onClick={() => setPage(page - 1)} disabled={page === 1}>
 							Previous
 						</Button>
 						<span className="text-sm text-text-3">Page {page}</span>
-						<Button variant="secondary" size="sm" onClick={() => setPage(page + 1)} disabled={(rows?.length ?? 0) < 24}>
+						<Button variant="secondary" size="sm" onClick={() => setPage(page + 1)} disabled={!hasNext}>
 							Next
 						</Button>
 					</div>

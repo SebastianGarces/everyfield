@@ -78,6 +78,58 @@ const participants = sql`coalesce((SELECT json_agg(json_build_object('personId',
 const ownOrChurchWide = (teamId: string | undefined) =>
 	teamId === undefined ? sql`true` : sql`(g.team_id = ${teamId}::uuid OR g.team_id IS NULL)`;
 
+export function aggregateHealthSql(plantId: string) {
+	return sql`SELECT coalesce((SELECT json_agg(to_json(x) ORDER BY x.sort_order, x.id) FROM (
+		SELECT t.id, t.sort_order, t.name, f.* FROM team t CROSS JOIN LATERAL (${facts(plantId, sql`t.id`)}) f
+		WHERE t.plant_id = ${plantId}::uuid AND t.archived_at IS NULL ORDER BY t.sort_order, t.id LIMIT 200) x), '[]'::json) AS teams`;
+}
+
+const pickerProgram = c.trainingProgram.extend({ people: c.requiredParticipants.shape.people });
+const remainingTotals = z.array(
+	z.object({
+		personId: c.personTrainingRequest.shape.personId,
+		teamId: c.trainingProgram.shape.teamId,
+		requiredPeople: z.int().positive(),
+		compatibleCredits: z.int().nonnegative(),
+	}),
+);
+
+export function readTeamTraining(db: Reader, authority: RequestActor, teamId: string) {
+	return read(authority, async (viewer) => {
+		const found = await row(
+			db,
+			viewer,
+			sql`WITH scoped AS (
+			SELECT * FROM training_program g
+			WHERE g.plant_id = ${viewer.plantId}::uuid AND ${ownOrChurchWide(teamId)}
+		), picker AS (SELECT * FROM scoped ORDER BY name, id LIMIT 100)
+		SELECT coalesce((SELECT json_agg(json_build_object(
+			'id', g.id, 'teamId', g.team_id, 'name', g.name, 'required', g.required, 'version', g.version,
+			'revision', g.revision::text, 'archived', false, 'people', ${participants})
+			ORDER BY g.name, g.id) FROM picker g WHERE g.archived_at IS NULL), '[]'::json) AS programs,
+			coalesce((SELECT json_agg(totals) FROM (
+				SELECT a.person_id AS "personId", g.team_id AS "teamId", count(*) AS "requiredPeople",
+					count(*) FILTER (WHERE ${compatible}) AS "compatibleCredits"
+				FROM scoped g
+				JOIN training_assignment a ON a.plant_id = g.plant_id AND a.program_id = g.id AND a.state = 'active'
+				JOIN person p ON p.tenant_id = a.plant_id AND p.id = a.person_id AND p.state = 'live'
+				WHERE g.required AND g.archived_at IS NULL AND NOT EXISTS (SELECT FROM picker WHERE id = g.id)
+				GROUP BY a.person_id, g.team_id
+			) totals), '[]'::json) AS remaining`,
+		);
+		const rows = z.array(pickerProgram).parse(found.programs);
+		return {
+			programs: rows.map(({ people, ...program }) => ({
+				...program,
+				requiredPeople: people.length,
+				compatibleCredits: people.filter((p) => p.complete).length,
+			})),
+			assigned: rows.map(({ id, people }) => ({ id, people, personIds: people.map((p) => p.personId) })),
+			remaining: remainingTotals.parse(found.remaining),
+		};
+	});
+}
+
 export const trainingReader = {
 	async listTraining(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
@@ -289,17 +341,8 @@ export const trainingReader = {
 	async readAggregateHealth(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
 			parse(c.aggregateHealthRequest, raw ?? {});
-			const found = await row(
-				db,
-				viewer,
-				sql`SELECT coalesce((SELECT json_agg(to_json(x) ORDER BY x.sort_order, x.id) FROM (
-					SELECT t.id, t.sort_order, t.name, f.* FROM team t CROSS JOIN LATERAL (${facts(viewer.plantId, sql`t.id`)}) f
-					WHERE t.plant_id = ${viewer.plantId}::uuid AND t.archived_at IS NULL ORDER BY t.sort_order, t.id LIMIT 200) x), '[]'::json) AS teams`,
-			);
-			const teams = z
-				.array(z.record(z.string(), z.unknown()))
-				.parse(found.teams)
-				.map((t) => health(String(t.id), t));
+			const found = await row(db, viewer, aggregateHealthSql(viewer.plantId));
+			const teams = parseHealth(found.teams);
 			const composites = teams.flatMap((t) => (t.composite === null ? [] : [t.composite]));
 			return {
 				teams,
@@ -320,6 +363,13 @@ export const trainingReader = {
 		});
 	},
 };
+
+export function parseHealth(rows: unknown) {
+	return z
+		.array(z.record(z.string(), z.unknown()))
+		.parse(rows)
+		.map((t) => health(String(t.id), t));
+}
 
 function picked(found: Record<string, unknown>) {
 	return {

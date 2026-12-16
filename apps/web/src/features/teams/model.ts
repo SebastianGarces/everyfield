@@ -1,5 +1,6 @@
 import { dayText } from "@everyfield/contracts/common";
 import { MINISTRY_RESPONSIBILITIES } from "@everyfield/contracts/intelligence";
+import { RESPONSIBILITY_PAGE } from "@everyfield/contracts/teams/responsibilities";
 import type * as c from "@everyfield/contracts/teams";
 import {
 	Baby01Icon,
@@ -19,6 +20,11 @@ import type { Tone } from "@everyfield/ui/controls";
 import type { Status } from "@everyfield/ui/display";
 import type { IconSvgElement } from "@everyfield/ui/foundations";
 import type { z } from "zod";
+
+export function responsibilityPagination(page: number, loaded: number | undefined, visible = loaded) {
+	const hasNext = Math.max(loaded ?? 0, visible ?? 0) >= RESPONSIBILITY_PAGE;
+	return { total: page === 1 && !hasNext ? visible : undefined, hasNext };
+}
 
 export type Team = z.infer<typeof c.team>;
 export type Role = z.infer<typeof c.teamRole>;

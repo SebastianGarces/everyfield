@@ -58,6 +58,21 @@ const staffing = z.object({
 	people: z.number().int(),
 });
 
+export function teamListSql(plantId: string) {
+	return sql`SELECT coalesce((SELECT json_agg(${teamJson} ORDER BY t.sort_order, t.id)
+		FROM team t WHERE t.plant_id = ${plantId}::uuid), '[]'::json) AS items`;
+}
+
+export function leaderCandidatesSql(plantId: string, q = "") {
+	const needle = q.replace(/[\\%_]/g, (ch) => "\\" + ch);
+	return sql`SELECT coalesce((SELECT json_agg(json_build_object('personId', p.id, 'name', p.display_name, 'stage', p.stage)
+		ORDER BY p.display_name, p.id)
+		FROM (SELECT id, display_name, stage FROM person
+			WHERE tenant_id = ${plantId}::uuid AND state = 'live' AND stage IS NOT NULL
+				AND (${q} = '' OR display_name ILIKE ${"%" + needle + "%"} ESCAPE '\\')
+			ORDER BY display_name, id LIMIT 50) p), '[]'::json) AS people`;
+}
+
 export const teamsReader = {
 	async listImportTemplates(db: Reader, authority: RequestActor, raw: unknown) {
 		return read(authority, async (viewer) => {
@@ -213,12 +228,7 @@ export const teamsReader = {
 		return read(authority, async (viewer) => {
 			if (raw !== null && typeof raw === "object" && "background_check" in raw) deny("unsupported_filter");
 			const input = parse(c.listTeamsRequest, raw);
-			const found = await row(
-				db,
-				viewer,
-				sql`SELECT coalesce((SELECT json_agg(${teamJson} ORDER BY t.sort_order, t.id)
-					FROM team t WHERE t.plant_id = ${viewer.plantId}::uuid), '[]'::json) AS items`,
-			);
+			const found = await row(db, viewer, teamListSql(viewer.plantId));
 			const all = z.array(c.listedTeam).parse(found.items).slice(0, 200);
 			const include = input.includeArchived === true;
 			return {
@@ -363,17 +373,8 @@ export const teamsReader = {
 		return read(authority, async (viewer) => {
 			const input = parse(c.listLeaderCandidatesRequest, raw);
 			const q = input.q ?? "";
-			const needle = q.replace(/[\\%_]/g, (ch) => "\\" + ch);
-			const found = await row(
-				db,
-				viewer,
-				sql`SELECT coalesce((SELECT json_agg(json_build_object('personId', p.id, 'name', p.display_name, 'stage', p.stage)
-					ORDER BY p.display_name, p.id)
-					FROM (SELECT id, display_name, stage FROM person
-						WHERE tenant_id = ${viewer.plantId}::uuid AND state = 'live' AND stage IS NOT NULL
-							AND (${q} = '' OR display_name ILIKE ${"%" + needle + "%"} ESCAPE '\\')
-						ORDER BY display_name, id LIMIT 50) p), '[]'::json) AS people`,
-			);
+
+			const found = await row(db, viewer, leaderCandidatesSql(viewer.plantId, q));
 			return {
 				people: z.array(c.leaderCandidate).parse(found.people),
 			} satisfies z.output<typeof c.leaderCandidates>;
