@@ -435,7 +435,12 @@ export function Sheet({
 				</div>
 				{actions}
 				<DialogPrimitive.Close asChild>
-					<IconButton icon={Cancel01Icon} label="Close" size="sm" className={companion ? "px-1.5 py-px" : undefined} />
+					<IconButton
+						icon={Cancel01Icon}
+						label="Close"
+						size="sm"
+						className={companion ? "rounded-none px-1.5 py-px" : undefined}
+					/>
 				</DialogPrimitive.Close>
 			</div>
 			{context}

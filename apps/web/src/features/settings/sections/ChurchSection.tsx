@@ -177,7 +177,7 @@ function ChurchForm({
 
 	return (
 		<>
-			<SectionBody className="pb-[26px]">
+			<SectionBody className="pb-[26px] [&_input]:rounded-none [scrollbar-width:thin] [scrollbar-color:var(--ef-edge)_transparent]">
 				<SettingRow label="Name" description="Shown on every document.">
 					<Field className="[&>label]:sr-only" label="Church name" error={visible.name}>
 						<Input
@@ -192,7 +192,7 @@ function ChurchForm({
 					label="Address"
 					description="All optional. City, region and country place you in Plant Intelligence. The street stays private to your church."
 				>
-					<div className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1 app-lg:grid-cols-[1.58fr_0.75fr_1.1fr_1.25fr] app-lg:gap-1.5">
+					<div className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1 app-lg:min-h-[99px] app-lg:grid-cols-[1.58fr_0.75fr_1.1fr_1.25fr] app-lg:gap-1.5">
 						<Field label="Street" error={visible.street}>
 							<Input
 								value={draft.street}
@@ -223,7 +223,7 @@ function ChurchForm({
 					<Button
 						variant="outline"
 						aria-haspopup="dialog"
-						className="h-auto min-h-11 w-full flex-wrap justify-between px-3.5 py-2 text-left text-md whitespace-normal"
+						className="h-auto min-h-11 w-full flex-wrap justify-between rounded-none px-3.5 py-2 text-left text-md whitespace-normal"
 						onClick={() => {
 							setZoneSession((n) => n + 1);
 							setZoneOpen(true);

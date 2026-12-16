@@ -58,6 +58,7 @@ export function AttachButton({
 				<IconButton
 					icon={attaches === "photo" ? Image01Icon : Attachment01Icon}
 					label={label}
+					className="shadow-none"
 					size="sm"
 					disabled={disabled}
 					onClick={() => input.current?.click()}

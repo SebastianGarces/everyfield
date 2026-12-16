@@ -188,13 +188,20 @@ export function EvryPanel({
 				view === "chat" && available && !fromDiscovery && page.length ? (
 					<div className="flex flex-wrap items-center gap-2 border-b border-line px-[18px] py-2">
 						{usePage ? (
-							<Tag tone="green" icon={Link01Icon}>
+							<Tag className="rounded-none" tone="green" icon={Link01Icon}>
 								{USING[page[0]?.kind ?? "page"]}
 							</Tag>
 						) : (
-							<Tag icon={Unlink01Icon}>Page left out</Tag>
+							<Tag className="rounded-none" icon={Unlink01Icon}>
+								Page left out
+							</Tag>
 						)}
-						<Button size="sm" variant="ghost" onClick={() => setUsePage((v) => !v)} className="text-text-2">
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => setUsePage((v) => !v)}
+							className="rounded-none bg-surface-2 px-2.5 text-ink-2"
+						>
 							{usePage ? "Leave out" : "Include page"}
 						</Button>
 					</div>
@@ -208,7 +215,7 @@ export function EvryPanel({
 						label="History"
 						size="sm"
 						aria-pressed={view === "history"}
-						className="px-1.5 py-px aria-pressed:bg-surface-2"
+						className="rounded-none px-1.5 py-px aria-pressed:bg-surface-2"
 						onClick={() => {
 							if (view === "history") return toChat();
 							conversations.prefetch("", 1);
@@ -780,7 +787,9 @@ function Composer({
 				}}
 				className={cn(
 					"bg-surface-raised pl-4 pr-3 pt-3 pb-2.5 shadow-control transition-[box-shadow] duration-150",
-					tooLong ? "shadow-[0_0_0_1px_var(--ef-magenta-500)]" : "focus-within:shadow-control-focus",
+					tooLong
+						? "shadow-[0_0_0_1px_var(--ef-magenta-500)]"
+						: "focus-within:shadow-[inset_3px_0_var(--ef-focus),0_0_0_1px_var(--ef-line-2)]",
 				)}
 			>
 				{shown.length || photo ? (
@@ -807,7 +816,7 @@ function Composer({
 					title="Enter sends. Shift+Enter adds a line."
 					className="block max-h-40 min-h-6 w-full resize-none bg-transparent text-md text-ink outline-none [field-sizing:content] placeholder:text-text-3"
 				/>
-				<div className="mt-1 flex items-center justify-between gap-3">
+				<div className="mt-2 flex items-center justify-between gap-3">
 					{tooLong || fileNotice ? (
 						<ProblemText id={hint} live={fileNotice ? "alert" : "region"}>
 							{tooLong
@@ -843,7 +852,7 @@ function Composer({
 							variant="primary"
 							icon={SentIcon}
 							disabled={!canSend}
-							className="w-[34px] rounded-none"
+							className="w-[34px] rounded-none px-0"
 						>
 							<span className="sr-only">Send</span>
 						</Button>

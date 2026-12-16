@@ -157,6 +157,7 @@ export function SettingsDialog({
 			<Dialog open={current !== null} onOpenChange={(open) => (open ? undefined : requestClose())}>
 				<DialogContent
 					size="settings"
+					className="rounded-none"
 					aria-describedby={undefined}
 					onOpenAutoFocus={(e) => {
 						const link = currentNavLink(e.currentTarget as HTMLElement);
@@ -192,7 +193,7 @@ export function SettingsDialog({
 												data-settings-nav={key}
 												aria-current={isCurrent ? "page" : undefined}
 												className={cn(
-													"flex h-[42px] items-center gap-2.5 rounded-sm px-3 font-medium transition-[background-color,box-shadow,color] duration-150 max-app-sm:h-9 max-app-sm:px-3 max-app-sm:text-sm",
+													"flex h-[42px] items-center gap-2.5 px-3 font-medium transition-[background-color,box-shadow,color] duration-150 max-app-sm:h-9 max-app-sm:px-3 max-app-sm:text-sm",
 													isCurrent ? "bg-surface-raised text-ink shadow-raised" : "text-ink-2 hover:bg-hover",
 												)}
 											>
@@ -219,7 +220,7 @@ export function SettingsDialog({
 							</p>
 						</nav>
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-							<div className="shrink-0 app-sm:px-0.5 [&_button[aria-label=Close]]:px-1.5 [&_button[aria-label=Close]]:py-px">
+							<div className="shrink-0 app-sm:px-0.5 [&_button[aria-label=Close]]:rounded-none [&_button[aria-label=Close]]:px-1.5 [&_button[aria-label=Close]]:py-px">
 								<DialogHeader
 									title={current ? SECTION_LABEL[current] : "Settings"}
 									description={allowed && current ? (pageDescription ?? DESCRIPTION[current]) : undefined}
