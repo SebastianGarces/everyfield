@@ -192,7 +192,7 @@ function ChurchForm({
 					label="Address"
 					description="All optional. City, region and country place you in Plant Intelligence. The street stays private to your church."
 				>
-					<div className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1 app-lg:grid-cols-[1.5fr_0.75fr_1.1fr_1.25fr]">
+					<div className="grid grid-cols-2 gap-2.5 max-app-sm:grid-cols-1 app-lg:grid-cols-[1.58fr_0.75fr_1.1fr_1.25fr] app-lg:gap-1.5">
 						<Field label="Street" error={visible.street}>
 							<Input
 								value={draft.street}
