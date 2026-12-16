@@ -219,7 +219,7 @@ export function SettingsDialog({
 							</p>
 						</nav>
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-							<div className="shrink-0 app-sm:pl-0.5 app-sm:pr-1.5">
+							<div className="shrink-0 app-sm:px-0.5 [&_button[aria-label=Close]]:px-1.5 [&_button[aria-label=Close]]:py-px">
 								<DialogHeader
 									title={current ? SECTION_LABEL[current] : "Settings"}
 									description={allowed && current ? (pageDescription ?? DESCRIPTION[current]) : undefined}

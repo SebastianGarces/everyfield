@@ -283,7 +283,7 @@ export function GuideSheet({
 			size="xl"
 			leading={
 				<span className="grid size-10 shrink-0 place-items-center bg-green-100 text-green-700">
-					<Icon icon={BookOpen02Icon} size={21} />
+					<Icon icon={BookOpen02Icon} size={20} />
 				</span>
 			}
 			description="A short note for this page."
@@ -345,7 +345,7 @@ function GuideBody({ result }: { result: GuideResult | ReadFailure | null }) {
 		<article className="flex flex-col gap-4 px-2 pt-2 pb-3.5">
 			<header>
 				<p className="text-sm text-text-3">From the Wiki</p>
-				<h3 className="mt-1 font-title text-[26px] leading-tight tracking-[-0.02em] text-ink">{result.title}</h3>
+				<h3 className="mt-1 font-display text-[26px] leading-tight tracking-[-0.02em] text-ink">{result.title}</h3>
 			</header>
 			<ArticleBody className="[&>:first-child]:mt-0" size="sm" contentType="safe_mdx" body={result.excerpt} />
 		</article>
