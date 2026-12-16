@@ -17,7 +17,7 @@ Run `bin/app up` again after app changes. Only this worktree’s scratch app is 
 - `bin/app personas` lists QA identities. Use `--persona none` for public pages. Seed selects an existing QA church through its persona, without reseeding. Defaults are harvest (owner), hope (hopeOwner), empty (hopeEmpty) and riverside (riverside). Without options you get Harvest Point’s owner. A persona alone selects its own data.
 - Both views use 1440 × 900 at 1×, top left, reduced motion and light mode. Use `--theme dark` only on supported pages. The tool checks fonts, idle network and repeated frames. It opens the file router, checks active navigation, uses the Member preview for member seats, First week for that Overview checklist and Empty for hopeEmpty People. Other states default to Owner and Live. Only the prototype’s floating design toolbar is hidden during capture.
 
-With the seeded app running, `node --test tools/design-fidelity/*.test.mjs` checks scoring and route refusals.
+With the seeded app running, `node --test tools/design-fidelity/*.test.mjs` checks scoring, frame settlement and route refusals.
 
 ## Read the evidence
 
@@ -33,11 +33,19 @@ The tool cannot infer feature availability or whether two routes mean the same t
 
 On the reported Owner pair the app PNGs and original design PNG stayed identical. In `designLayout.png`, 178,698 gradient pixels changed by at most three levels per RGB channel. Exact equality flipped enough matches to move structural from 82.61% to 96.05%. Raw stayed at 91.31%. The old capture checked the original before and after hiding text but sampled the hidden view only once.
 
-Chrome now runs with GPU rasterization disabled to reduce redraw variation. On each side the tool requires three identical PNGs in a row, sampled 300 ms apart, first with text visible and then with the mask held in place. Each view gets up to nine samples. After removing the mask the original must match again or the tool retries the pair (up to six attempts). Persistent changes stop the run with the affected side and no score. These checks cannot rule out a change after sampling.
+Chrome uses software rasterization and compositing. With GPU compositing, one-level redraw differences on light Settings could move the displayed score by 0.0001 percentage points. Switching compositors can change rendered colors, so recapture earlier baselines for direct comparisons.
+
+### How frames settle
+
+On each side the tool requires three identical PNGs in a row, sampled 300 ms apart, first with text visible and then with the mask held in place. Each view gets up to nine samples.
+
+After removing the glyph mask, the tool compares one restored screenshot with the settled original from the same side. Only this recheck allows up to 0.04% of pixels (518 at 1440 × 900, rounded down) to change, with a maximum difference of five levels in any RGB channel. Light Settings redrew 439 of 1,296,000 pixels (0.0339%) by up to five levels. Rounding the affected fraction up to the next hundredth of a percent leaves room for small variations in that redraw.
+
+Exceeding either limit retries the pair. After six failed attempts the tool names the affected side and stops without a score. A real change within both limits or a change after sampling can escape detection.
 
 ### What counts as a match
 
-Raw and structural compare each eligible pixel independently. A pixel matches when red, green and blue each differ by at most three levels on the 0–255 scale. Four levels in any one channel count as a mismatch. This covers the observed gradient noise regardless of its pattern. A deliberate shift within that tolerance also matches, even across an entire surface. Frame settlement and glyph mask diagnostics still use exact equality.
+Under D-4197, raw and structural compare each eligible pixel independently. A pixel matches when red, green and blue each differ by at most three levels on the 0–255 scale. Four levels in any one channel count as a mismatch. This covers the observed gradient noise regardless of its pattern. A deliberate shift within that tolerance also matches, even across an entire surface. The restored screenshot never enters either score. Glyph mask diagnostics still use exact equality.
 
 The limit applies to the final app and design colors. If a channel already differs by two levels, a repaint adding another two can cross the cutoff. Check the pair and source colors when small differences matter.
 
