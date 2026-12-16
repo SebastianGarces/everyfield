@@ -176,13 +176,14 @@ test("INV-app: do stops at the first failing expect with exit 1 and names the st
 });
 
 test(
-	"INV-app: login --cookie-file sets an httpOnly cookie the server receives and page script cannot read",
+	"INV-app: login --cookie-file starts a fresh browser and sets a cookie the server receives but page scripts cannot read",
 	{ skip },
 	() => {
 		const fixtures = mkdtempSync(join(tmpdir(), "app-cookie-"));
 		try {
 			const file = join(fixtures, "people.json");
 			writeFileSync(file, JSON.stringify({ owner: { cookie: "better-auth.session_token=fixture-token" } }));
+			app("close");
 			assert.deepEqual(app("login", "owner", "--cookie-file", file, "--goto", "/cookie", "--url", origin), {
 				code: 0,
 				out: 'signed in owner → /cookie "Cookie" · 0 interactive',
@@ -197,6 +198,25 @@ test(
 		}
 	},
 );
+
+test("INV-app: the macOS fallback restricts explicit destinations and later target changes", { skip }, (t) => {
+	if (process.platform !== "darwin") return t.skip("macOS only");
+	const probe = spawnSync("/usr/bin/sandbox-exec", ["-p", "(version 1)(allow default)", "/usr/bin/true"], {
+		encoding: "utf8",
+	});
+	if (!probe.stderr.includes("sandbox_apply: Operation not permitted")) return t.skip("sandbox available");
+
+	app("close");
+	const outside = "https://example.invalid";
+	for (const result of [
+		app("login", "none", "--url", origin, "--goto", outside),
+		app("goto", outside, "--url", origin),
+		app("goto", "/", "--url", outside),
+	]) {
+		assert.equal(result.code, 5);
+		assert.match(result.out, /not in the allowed domains list/);
+	}
+});
 
 test("INV-app: fill reads the value back, names the kind, and fails when the field does not hold it", { skip }, () => {
 	app("goto", "/form", "--url", origin);
