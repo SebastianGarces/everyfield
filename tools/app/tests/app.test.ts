@@ -199,6 +199,25 @@ test(
 	},
 );
 
+test("INV-app: the macOS fallback restricts explicit destinations and later target changes", { skip }, (t) => {
+	if (process.platform !== "darwin") return t.skip("macOS only");
+	const probe = spawnSync("/usr/bin/sandbox-exec", ["-p", "(version 1)(allow default)", "/usr/bin/true"], {
+		encoding: "utf8",
+	});
+	if (!probe.stderr.includes("sandbox_apply: Operation not permitted")) return t.skip("sandbox available");
+
+	app("close");
+	const outside = "https://example.invalid";
+	for (const result of [
+		app("login", "none", "--url", origin, "--goto", outside),
+		app("goto", outside, "--url", origin),
+		app("goto", "/", "--url", outside),
+	]) {
+		assert.equal(result.code, 5);
+		assert.match(result.out, /not in the allowed domains list/);
+	}
+});
+
 test("INV-app: fill reads the value back, names the kind, and fails when the field does not hold it", { skip }, () => {
 	app("goto", "/form", "--url", origin);
 	assert.deepEqual(app("fill", "Date", "2026-12-03"), {
