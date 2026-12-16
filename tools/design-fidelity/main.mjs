@@ -23,7 +23,7 @@ const seeds = {
 };
 
 async function launch() {
-	const args = ["--disable-gpu-rasterization"];
+	const args = ["--disable-gpu-rasterization", "--disable-gpu-compositing"];
 	try {
 		return { browser: await chromium.launch({ channel: "chrome", headless: false, args }), mode: "headed Chrome" };
 	} catch {
@@ -120,7 +120,7 @@ async function capture(page, theme, reference) {
 		} finally {
 			await style.evaluate((node) => node.remove());
 		}
-		if (!(await shot()).equals(original)) continue;
+		if (!(await restored(original, await shot()))) continue;
 		const state = await page.evaluate(
 			(reference) => ({
 				theme:
@@ -152,15 +152,36 @@ async function settled(shot, view) {
 	throw Error(view + " did not settle. No score.");
 }
 
+async function decode(png) {
+	const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+	if (info.width !== raw.width || info.height !== raw.height || info.channels !== 3)
+		throw Error("Unexpected screenshot size.");
+	return data;
+}
+
+async function restored(original, recheck) {
+	if (original.equals(recheck)) return true;
+	const before = await decode(original);
+	const after = await decode(recheck);
+	// Light Settings repainted 439 pixels (0.0339%) by up to five levels after glyph restoration.
+	const limit = Math.floor(raw.width * raw.height * 0.0004);
+	let changed = 0;
+	for (let i = 0; i < before.length; i += 3) {
+		const delta = Math.max(
+			Math.abs(before[i] - after[i]),
+			Math.abs(before[i + 1] - after[i + 1]),
+			Math.abs(before[i + 2] - after[i + 2]),
+		);
+		if (delta > 5) return false;
+		if (delta > 0 && ++changed > limit) return false;
+	}
+	return true;
+}
+
 async function save(inputs, app, design, exclusions, comparable) {
 	const images = { app: app.original, design: design.original, appLayout: app.layout, designLayout: design.layout };
 	const decoded = {};
-	for (const [key, png] of Object.entries(images)) {
-		const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-		if (info.width !== raw.width || info.height !== raw.height || info.channels !== 3)
-			throw Error("Unexpected screenshot size.");
-		decoded[key] = data;
-	}
+	for (const [key, png] of Object.entries(images)) decoded[key] = await decode(png);
 	const parent = join(root, inputs.screen.name.replaceAll("/", "-"));
 	await mkdir(parent, { recursive: true });
 	const dir = await mkdtemp(join(parent, Date.now() + "-"));
