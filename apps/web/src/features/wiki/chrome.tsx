@@ -15,13 +15,7 @@ import { usePathname } from "next/navigation";
 import { createContext, Suspense, use, useMemo, useRef, useState, type ReactNode } from "react";
 import { lazyModule, Opened, useLazyModule } from "../../components/lazy.tsx";
 import { guides } from "./guides.ts";
-
-type OverlayProps = {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
-	actions?: ReactNode;
-	onFeedback?: () => void;
-};
+import type { OverlayProps } from "./overlays.tsx";
 
 const overlays = lazyModule(() => import("./overlays.tsx"));
 

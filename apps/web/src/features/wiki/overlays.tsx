@@ -261,17 +261,14 @@ function Snippet({ text }: { text: string }) {
 	);
 }
 
-export function GuideSheet({
-	open,
-	onOpenChange,
-	actions,
-	onFeedback,
-}: {
+export type OverlayProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	actions?: ReactNode;
 	onFeedback?: () => void;
-}) {
+};
+
+export function GuideSheet({ open, onOpenChange, actions, onFeedback }: OverlayProps) {
 	const guide = useRead(open ? guides : null, usePathname());
 	const article = guide.value?.status === "found" ? guide.value : null;
 	const close = () => onOpenChange(false);

@@ -681,6 +681,8 @@ function SendView({ send, onResend, onEdit }: { send: Send; onResend: () => void
 	);
 }
 
+const SEND_HINT = "Enter sends. Shift+Enter adds a line.";
+
 const USING: Record<Reference["kind"], string> = {
 	article: "Using the article on this page",
 	person: "Using the person on this page",
@@ -813,7 +815,7 @@ function Composer({
 					placeholder="Ask Evry…"
 					aria-describedby={hint}
 					aria-invalid={tooLong || undefined}
-					title="Enter sends. Shift+Enter adds a line."
+					title={SEND_HINT}
 					className="block max-h-40 min-h-6 w-full resize-none bg-transparent text-md text-ink outline-none [field-sizing:content] placeholder:text-text-3"
 				/>
 				<div className="mt-2 flex items-center justify-between gap-3">
@@ -833,7 +835,7 @@ function Composer({
 										? "Say what Evry should do with the file."
 										: photo?.status === "ready"
 											? "Say what Evry should do with the photo."
-											: "Enter sends. Shift+Enter adds a line."}
+											: SEND_HINT}
 						</p>
 					)}
 					<AttachButton
