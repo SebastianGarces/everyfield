@@ -72,6 +72,8 @@ export function SettingsDialog({
 	const { viewer } = useSettings();
 	const dirty = useDirtySections();
 	const offered = offeredSections(viewer, [...(Object.keys(slots) as SectionKey[]), ...(pages?.sections ?? [])]);
+	const secondary = (key: SectionKey) => key === "brand" || key === "wiki";
+	const navigation = offered.toSorted((a, b) => Number(secondary(a)) - Number(secondary(b)));
 	const [shown, setShown] = useState<SectionKey | null>(section);
 	const [confirming, setConfirming] = useState(false);
 	const [moves, setMoves] = useState(0);
@@ -155,6 +157,7 @@ export function SettingsDialog({
 			<Dialog open={current !== null} onOpenChange={(open) => (open ? undefined : requestClose())}>
 				<DialogContent
 					size="settings"
+					className="rounded-none"
 					aria-describedby={undefined}
 					onOpenAutoFocus={(e) => {
 						const link = currentNavLink(e.currentTarget as HTMLElement);
@@ -179,7 +182,7 @@ export function SettingsDialog({
 								Settings
 							</p>
 							<ul className="flex flex-col gap-0.5 max-app-sm:flex-row max-app-sm:flex-wrap max-app-sm:gap-1.5">
-								{offered.map((key) => {
+								{navigation.map((key) => {
 									const isCurrent = key === current;
 									const unsaved = dirty.keys.includes(key);
 									return (
@@ -190,7 +193,7 @@ export function SettingsDialog({
 												data-settings-nav={key}
 												aria-current={isCurrent ? "page" : undefined}
 												className={cn(
-													"flex h-[42px] items-center gap-2.5 rounded-sm px-3 font-medium transition-[background-color,box-shadow,color] duration-150 max-app-sm:h-9 max-app-sm:px-3 max-app-sm:text-sm",
+													"flex h-[42px] items-center gap-2.5 px-3 font-medium transition-[background-color,box-shadow,color] duration-150 max-app-sm:h-9 max-app-sm:px-3 max-app-sm:text-sm",
 													isCurrent ? "bg-surface-raised text-ink shadow-raised" : "text-ink-2 hover:bg-hover",
 												)}
 											>
@@ -210,17 +213,17 @@ export function SettingsDialog({
 									);
 								})}
 							</ul>
-							<span className="flex-1" />
+							<span className="flex-1 max-app-sm:hidden" />
+							{headerActions && <div className="self-end">{headerActions}</div>}
 							<p className="px-3 text-xs text-text-3 max-app-sm:hidden">
 								Each section has its own link, so you can share it.
 							</p>
 						</nav>
 						<div className="flex min-h-0 min-w-0 flex-1 flex-col">
-							<div className="shrink-0 app-sm:px-0.5">
+							<div className="shrink-0 app-sm:px-0.5 [&_button[aria-label=Close]]:rounded-none [&_button[aria-label=Close]]:px-1.5 [&_button[aria-label=Close]]:py-px">
 								<DialogHeader
 									title={current ? SECTION_LABEL[current] : "Settings"}
 									description={allowed && current ? (pageDescription ?? DESCRIPTION[current]) : undefined}
-									actions={headerActions}
 								/>
 							</div>
 							{current === null ? null : allowed ? (

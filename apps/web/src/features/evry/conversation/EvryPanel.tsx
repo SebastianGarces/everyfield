@@ -158,6 +158,10 @@ export function EvryPanel({
 	const streaming = chat.activeTurnId !== null && last?.id === chat.activeTurnId;
 	const mood: EvryMood = streaming ? (last.blocks.some((b) => b.kind === "text") ? "talking" : "thinking") : "idle";
 	const focusComposer = () => composer.current?.focus();
+	const pathname = usePathname();
+	const [usePage, setUsePage] = useState(true);
+	const page = pageReferences(pathname, inPlant);
+	if (!usePage && (!open || view !== "chat")) setUsePage(true);
 	const fromDiscovery = chat.conversation?.discovery === true;
 
 	const toChat = () => {
@@ -178,11 +182,30 @@ export function EvryPanel({
 				if (available) focusComposer();
 				else if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus();
 			}}
-			title={
-				<span className="flex items-center gap-3">
-					<EvryBot size="md" mood={mood} />
-					Evry
-				</span>
+			title="Evry"
+			leading={<EvryBot size="lg" follow mood={mood} />}
+			context={
+				view === "chat" && available && !fromDiscovery && page.length ? (
+					<div className="flex flex-wrap items-center gap-2 border-b border-line px-[18px] py-2 app-sm:py-3">
+						{usePage ? (
+							<Tag className="rounded-none" tone="green" icon={Link01Icon}>
+								{USING[page[0]?.kind ?? "page"]}
+							</Tag>
+						) : (
+							<Tag className="rounded-none" icon={Unlink01Icon}>
+								Page left out
+							</Tag>
+						)}
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => setUsePage((v) => !v)}
+							className="rounded-none bg-surface-2 px-2.5 text-ink-2 app-sm:h-[26px]"
+						>
+							{usePage ? "Leave out" : "Include page"}
+						</Button>
+					</div>
+				) : null
 			}
 			description="Reads and drafts. You approve every change."
 			actions={
@@ -192,7 +215,7 @@ export function EvryPanel({
 						label="History"
 						size="sm"
 						aria-pressed={view === "history"}
-						className="aria-pressed:bg-surface-2"
+						className="rounded-none px-1.5 py-px aria-pressed:bg-surface-2"
 						onClick={() => {
 							if (view === "history") return toChat();
 							conversations.prefetch("", 1);
@@ -238,7 +261,8 @@ export function EvryPanel({
 						stopping={chat.stopping}
 						disabled={load !== "ready" || moved}
 						conversationId={chat.conversation?.id ?? null}
-						inPlant={inPlant}
+						page={page}
+						usePage={usePage}
 						attaches={attaches}
 						onSend={(text, references) => {
 							stick();
@@ -657,6 +681,8 @@ function SendView({ send, onResend, onEdit }: { send: Send; onResend: () => void
 	);
 }
 
+const SEND_HINT = "Enter sends. Shift+Enter adds a line.";
+
 const USING: Record<Reference["kind"], string> = {
 	article: "Using the article on this page",
 	person: "Using the person on this page",
@@ -671,7 +697,8 @@ function Composer({
 	stopping,
 	disabled,
 	conversationId,
-	inPlant,
+	page,
+	usePage,
 	attaches,
 	onSend,
 	onStop,
@@ -682,7 +709,8 @@ function Composer({
 	stopping: boolean;
 	disabled: boolean;
 	conversationId: string | null;
-	inPlant: boolean;
+	page: Reference[];
+	usePage: boolean;
 	attaches: Attaches;
 	onSend: (text: string, references: Reference[]) => void;
 	onStop: () => void;
@@ -694,9 +722,6 @@ function Composer({
 	const photo = Panel.useSelect((s) => s.photo);
 	const files = Panel.useSelect((s) => s.files);
 	const fileNotice = Panel.useSelect((s) => s.fileNotice);
-	const pathname = usePathname();
-	const [usePage, setUsePage] = useState(true);
-	const page = pageReferences(pathname, inPlant);
 	const chips =
 		suggestions.length && attaches === "church" && page.some((r) => r.kind === "article") && articleAddable()
 			? [ARTICLE_CHIP, ...suggestions]
@@ -745,27 +770,14 @@ function Composer({
 							type="button"
 							disabled={disabled}
 							onClick={() => submit(s)}
-							className="min-h-[34px] rounded-pill bg-surface-2 px-3 text-sm text-ink-2 transition-[background-color] hover:bg-surface-3 disabled:opacity-45"
+							className="min-h-[33px] rounded-none bg-surface-2 px-3 text-sm text-ink-2 transition-[background-color] hover:bg-surface-3 disabled:opacity-45"
 						>
 							{s}
 						</button>
 					))}
 				</div>
 			) : null}
-			{page.length ? (
-				<div className="flex items-center gap-2">
-					{usePage ? (
-						<Tag tone="green" icon={Link01Icon}>
-							{USING[page[0]?.kind ?? "page"]}
-						</Tag>
-					) : (
-						<Tag icon={Unlink01Icon}>Page left out</Tag>
-					)}
-					<Button size="sm" variant="ghost" onClick={() => setUsePage((v) => !v)} className="text-text-2">
-						{usePage ? "Leave out" : "Include page"}
-					</Button>
-				</div>
-			) : null}
+
 			<div
 				onDragOver={(e) => {
 					if (attaches !== "photo" && !disabled && !busy && e.dataTransfer.types.includes("Files")) e.preventDefault();
@@ -776,10 +788,10 @@ function Composer({
 					actions.addFiles([...e.dataTransfer.files], attaches);
 				}}
 				className={cn(
-					"rounded-card bg-surface-raised px-4 pt-3 pb-2.5 shadow-[0_0_0_1px_var(--ef-line-2)] transition-[box-shadow] duration-150",
+					"bg-surface-raised pl-4 pr-3 pt-3 pb-2.5 shadow-control transition-[box-shadow] duration-150",
 					tooLong
 						? "shadow-[0_0_0_1px_var(--ef-magenta-500)]"
-						: "focus-within:shadow-[0_0_0_1px_var(--ef-ink),0_0_0_4px_color-mix(in_srgb,var(--ef-focus)_28%,transparent)]",
+						: "focus-within:shadow-[inset_3px_0_var(--ef-focus),0_0_0_1px_var(--ef-line-2)]",
 				)}
 			>
 				{shown.length || photo ? (
@@ -803,9 +815,10 @@ function Composer({
 					placeholder="Ask Evry…"
 					aria-describedby={hint}
 					aria-invalid={tooLong || undefined}
-					className="block max-h-40 min-h-12 w-full resize-none bg-transparent text-md text-ink outline-none [field-sizing:content] placeholder:text-text-3"
+					title={SEND_HINT}
+					className="block max-h-40 min-h-6 w-full resize-none bg-transparent text-md text-ink outline-none [field-sizing:content] placeholder:text-text-3"
 				/>
-				<div className="mt-1 flex items-center justify-between gap-3">
+				<div className="mt-2 flex items-center justify-between gap-3">
 					{tooLong || fileNotice ? (
 						<ProblemText id={hint} live={fileNotice ? "alert" : "region"}>
 							{tooLong
@@ -813,7 +826,7 @@ function Composer({
 								: fileNotice}
 						</ProblemText>
 					) : (
-						<p id={hint} className="text-xs text-text-3">
+						<p id={hint} className={busy || uploading || photo || shown.length ? "text-xs text-text-3" : "sr-only"}>
 							{busy
 								? "Evry is answering. You can stop it."
 								: uploading || photo?.status === "uploading"
@@ -822,32 +835,30 @@ function Composer({
 										? "Say what Evry should do with the file."
 										: photo?.status === "ready"
 											? "Say what Evry should do with the photo."
-											: "Enter sends. Shift+Enter adds a line."}
+											: SEND_HINT}
 						</p>
 					)}
-					<div className="flex flex-none items-center gap-1">
-						<AttachButton
-							disabled={disabled || busy}
-							attaches={attaches}
-							onFiles={(picked) => actions.addFiles(picked, attaches)}
-						/>
-						{busy ? (
-							<Button size="sm" variant="secondary" icon={StopIcon} loading={stopping} onClick={onStop}>
-								Stop
-							</Button>
-						) : (
-							<Button
-								type="submit"
-								size="sm"
-								variant="primary"
-								icon={SentIcon}
-								disabled={!canSend}
-								className="w-[34px]"
-							>
-								<span className="sr-only">Send</span>
-							</Button>
-						)}
-					</div>
+					<AttachButton
+						disabled={disabled || busy}
+						attaches={attaches}
+						onFiles={(picked) => actions.addFiles(picked, attaches)}
+					/>
+					{busy ? (
+						<Button size="sm" variant="secondary" icon={StopIcon} loading={stopping} onClick={onStop}>
+							Stop
+						</Button>
+					) : (
+						<Button
+							type="submit"
+							size="sm"
+							variant="primary"
+							icon={SentIcon}
+							disabled={!canSend}
+							className="w-[34px] rounded-none px-0"
+						>
+							<span className="sr-only">Send</span>
+						</Button>
+					)}
 				</div>
 			</div>
 		</form>
@@ -964,7 +975,7 @@ function History({
 	};
 
 	return (
-		<div className="flex flex-col gap-3">
+		<div className="flex flex-col gap-2.5">
 			<div className="flex items-center justify-between gap-3">
 				<h3 className="font-body text-md font-semibold text-ink">History</h3>
 				{available ? (

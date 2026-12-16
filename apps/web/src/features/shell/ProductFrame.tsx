@@ -48,6 +48,8 @@ type FrameProps = {
 };
 
 export function ProductFrame({ settings: initial, residency = null, churchZone, ...props }: FrameProps) {
+	const [feedback, setFeedback] = useState(false);
+	const report = useCallback(() => whenFeedbackLoaded(() => setFeedback(true)), []);
 	const [left, setLeft] = useState<{ from: typeof residency } | null>(null);
 	const ended = left !== null && left.from === residency;
 	const residencyState = useMemo<ResidencyState>(
@@ -79,8 +81,15 @@ export function ProductFrame({ settings: initial, residency = null, churchZone, 
 						<NotificationsProvider
 							account={initial && !(initial.context === "account" && initial.signup) ? initial.accountId : ""}
 						>
-							<WikiChrome>
-								<Frame {...props} settings={settings} seedFits={settings === initial} />
+							<WikiChrome onFeedback={report}>
+								<Frame
+									feedback={feedback}
+									setFeedback={setFeedback}
+									report={report}
+									{...props}
+									settings={settings}
+									seedFits={settings === initial}
+								/>
 							</WikiChrome>
 						</NotificationsProvider>
 					</ResidencyContext>
@@ -91,6 +100,9 @@ export function ProductFrame({ settings: initial, residency = null, churchZone, 
 }
 
 function Frame({
+	feedback,
+	setFeedback,
+	report,
 	greeting,
 	name,
 	photo,
@@ -102,7 +114,12 @@ function Frame({
 	email,
 	verified,
 	children,
-}: Omit<FrameProps, "churchZone"> & { seedFits: boolean }) {
+}: Omit<FrameProps, "churchZone"> & {
+	seedFits: boolean;
+	feedback: boolean;
+	setFeedback: (open: boolean) => void;
+	report: () => void;
+}) {
 	const dialog = useProductSettings(settings, seedFits);
 	const pathname = usePathname();
 	const privatePage = evryOff(pathname, settings);
@@ -126,7 +143,6 @@ function Frame({
 	}, [evryOpen, toggleEvry]);
 	const bell = useNotificationBell();
 	const wiki = useWikiChrome();
-	const [feedback, setFeedback] = useState(false);
 	const { linked } = useResidency();
 	const account = !settings || settings.context === "account";
 	const banner =
@@ -153,9 +169,9 @@ function Frame({
 		() => ({
 			greeting,
 			overview: pathname === "/overview",
-			report: () => whenFeedbackLoaded(() => setFeedback(true)),
+			report,
 		}),
-		[greeting, pathname],
+		[greeting, pathname, report],
 	);
 	const feedbackAction = {
 		kind: "action",

@@ -1,8 +1,9 @@
 "use client";
 
-import { Search01Icon } from "@hugeicons/core-free-icons";
+import { Search01Icon, BookOpen02Icon, ArrowUpRight01Icon, MessageEdit01Icon } from "@hugeicons/core-free-icons";
 import {
 	Button,
+	iconButtonVariants,
 	Command,
 	Dialog,
 	DialogBody,
@@ -14,7 +15,7 @@ import {
 	Sheet,
 	StatePanel,
 } from "@everyfield/ui/controls";
-import { createDebouncer } from "@everyfield/ui/foundations";
+import { createDebouncer, Icon } from "@everyfield/ui/foundations";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
@@ -260,24 +261,71 @@ function Snippet({ text }: { text: string }) {
 	);
 }
 
-export function GuideSheet({
-	open,
-	onOpenChange,
-	actions,
-}: {
+export type OverlayProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	actions?: ReactNode;
-}) {
+	onFeedback?: () => void;
+};
+
+export function GuideSheet({ open, onOpenChange, actions, onFeedback }: OverlayProps) {
 	const guide = useRead(open ? guides : null, usePathname());
+	const article = guide.value?.status === "found" ? guide.value : null;
+	const close = () => onOpenChange(false);
 	return (
 		<Sheet
 			open={open}
 			onOpenChange={onOpenChange}
 			title="Guide"
+			size="xl"
+			leading={
+				<span className="grid size-10 shrink-0 place-items-center bg-green-100 text-green-700">
+					<Icon icon={BookOpen02Icon} size={20} />
+				</span>
+			}
 			description="A short note for this page."
 			modal={false}
-			actions={actions}
+			actions={
+				actions ??
+				(article && (
+					<Link
+						href={article.href}
+						onClick={close}
+						aria-label={article.title}
+						className={iconButtonVariants({ size: "sm" })}
+					>
+						<Icon icon={ArrowUpRight01Icon} size={16} />
+					</Link>
+				))
+			}
+			footer={
+				article || onFeedback ? (
+					<div className="flex w-full flex-wrap items-center gap-2 px-1">
+						{article && (
+							<Button asChild variant="secondary" size="sm">
+								<Link href={article.href} onClick={close}>
+									<Icon icon={BookOpen02Icon} size={16} />
+									Open the article
+								</Link>
+							</Button>
+						)}
+						{onFeedback && (
+							<Button
+								className="ml-auto"
+								size="sm"
+								variant="ghost"
+								icon={MessageEdit01Icon}
+								onClick={() => {
+									close();
+									onFeedback();
+								}}
+							>
+								Send feedback
+							</Button>
+						)}
+					</div>
+				) : undefined
+			}
 		>
 			<GuideBody result={guide.value ?? null} />
 		</Sheet>
@@ -291,18 +339,17 @@ function GuideBody({ result }: { result: GuideResult | ReadFailure | null }) {
 	if (result.status === "unavailable") return <p>The guide could not be loaded. Try again.</p>;
 	if (result.status === "failed") return <p>{READ_FAILED}</p>;
 	return (
-		<article className="flex flex-col gap-4">
+		<article className="flex flex-col gap-4 px-2 pt-2 pb-3.5">
 			<header>
 				<p className="text-sm text-text-3">From the Wiki</p>
-				<h3 className="mt-0.5 font-title text-[21px] leading-tight tracking-[-0.02em] text-ink">{result.title}</h3>
+				<h3 className="mt-2 font-display text-[27px] leading-[1.15] tracking-[-0.02em] text-ink">{result.title}</h3>
 			</header>
-			<ArticleBody size="excerpt" contentType="safe_mdx" body={result.excerpt} />
-			<Link
-				href={result.href}
-				className="self-start font-medium text-ink underline decoration-green-500 decoration-2 underline-offset-[3px]"
-			>
-				Open the article
-			</Link>
+			<ArticleBody
+				className="[&>:first-child]:mt-0 [&_blockquote]:text-[17px] [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-[21px] [&_h3]:text-[17px]"
+				size="sm"
+				contentType="safe_mdx"
+				body={result.excerpt}
+			/>
 		</article>
 	);
 }
