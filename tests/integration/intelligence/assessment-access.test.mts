@@ -121,7 +121,6 @@ async function blocked(role: Role, req: { cookie: string }, page: Page, path: st
 	if (role === "SO") {
 		await assert.rejects(result, { digest: `NEXT_REDIRECT;replace;/signin?returnTo=${encodeURIComponent(path)};307;` });
 	} else if (role === "XT") {
-		// These pages select the caller's own plant. Its blank form cannot edit Harbor's answer.
 		const rendered = await html(await result, path);
 		if (path === "/intelligence") {
 			assert.match(rendered, /assessment is on its way/);
