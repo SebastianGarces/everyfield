@@ -92,6 +92,7 @@ async function targetList() {
 		await gatedTransaction(w.db, (tx) => peopleReader.listPeople(tx, ctx, listPeopleRequest.parse({ limit: 100 }))),
 	);
 	assert.ok(list.items.some((p) => p.id === w.ids.alma));
+	assert.equal(list.total, list.items.length);
 	return { total: list.total, ids: list.items.map((p) => p.id).sort() };
 }
 const add = (role: Role, displayName: string) =>
