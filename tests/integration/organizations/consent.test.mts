@@ -561,3 +561,130 @@ test("INV-consent: only a plant pair has a disclosure", async () => {
 	const pair = { kind: "sending_church", subject: church, organization: network };
 	assert.deepEqual(await S.tx((c) => readSharingDisclosure(c, ca.session, church, pair)), { status: "unavailable" });
 });
+
+test("INV-consent: plant sharing and sending church consent have separate decision makers", async (t) => {
+	const { o: organization, staff: director, r: residentActor } = await resident();
+	const plant = await S.tenant("plant");
+	const pair = { plant, organization };
+	const relationshipId = await S.affiliation(plant, organization, true);
+	const owner = await S.identity(plant);
+	const admin = await S.identity(plant, "admin");
+	const lead = await S.identity(plant, "member");
+	const residencyDirector = await S.identity(organization, "member");
+	const discovery = await S.identity();
+	const triager = await S.identity();
+	const signedOut = await S.identity(plant, "admin");
+	await S.db.execute(
+		sql`UPDATE auth_session SET expires_at=clock_timestamp()-interval '1 second' WHERE id=${signedOut.session}`,
+	);
+	await S.db.execute(
+		sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.account},'feedback_triage')`,
+	);
+	await S.db.execute(sql`INSERT INTO discovery(account_id) VALUES(${discovery.account}),(${residentActor.account})`);
+	const person = randomUUID();
+	await S.db
+		.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,commitment_state,pipeline_position,state,created_at,linked_account_id)
+		VALUES(${person},${plant.id},${plant.id},'Team lead','other','prospect','unknown','unknown',0,'live',clock_timestamp(),${lead.account})`);
+	await S.db.execute(sql`INSERT INTO team(id,plant_id,name,state,sort_order,leader_person_id,leader_source)
+		VALUES(${randomUUID()},${plant.id},'Welcome','active',100,${person},'explicit')`);
+	const program = await S.db
+		.execute(sql`INSERT INTO development_program(id,organization_id,kind,name,director_seat_id,revision)
+		SELECT ${randomUUID()},${organization.id},'residency','Residency',id,1 FROM seat
+		WHERE organization_id=${organization.id} AND account_id=${residencyDirector.account} RETURNING id`);
+	assert.equal(program.rows.length, 1);
+
+	const outsiders = [
+		["DS", "Discovery planter", discovery],
+		["RS", "linked resident", residentActor],
+		["XT", "another plant's Owner", await S.identity(await S.tenant("plant"))],
+		["SO", "signed-out visitor", signedOut],
+		["TR", "feedback triager", triager],
+	] as const;
+	const members = [
+		["ML", "Member leading a team", lead],
+		["MB", "Member", await S.identity(plant, "member")],
+		["OM", "organization staff member", await S.identity(organization, "member")],
+		["RD", "residency director", residencyDirector],
+		...outsiders,
+	] as const;
+	const managers = [
+		["OW", "Owner", owner],
+		["AD", "Admin", admin],
+	] as const;
+	async function sharing(actor: S.Actor) {
+		const result = view(await S.call("privacy.getSharing", actor, pair));
+		assert.ok("view" in result && result.view === "plant_administration");
+		assert.deepEqual(result.plant, plant);
+		assert.deepEqual(result.organization, organization);
+		return result;
+	}
+	const toggle = (actor: S.Actor, enabled: boolean, revision: string) =>
+		S.call(
+			"privacy.setSharing",
+			actor,
+			S.command(
+				{
+					...pair,
+					relationshipId,
+					category: "wiki",
+					enabled,
+					expectedConsentRevision: revision,
+				},
+				revision,
+			),
+		);
+
+	assert.equal((await sharing(owner)).choices.wiki, true);
+	for (const [code, role, actor] of outsiders) {
+		await t.test(`SHAR.01.${code} ${role} sees no plant sharing details`, async () => {
+			assert.deepEqual(await S.call("privacy.getSharing", actor, pair), { status: "unavailable" });
+		});
+	}
+	for (const [code, role, actor] of [...members, ["OD", "organization director", director] as const]) {
+		await t.test(`SHAR.02.${code} ${role} cannot turn Wiki sharing off or on`, async () => {
+			for (const enabled of [false, true]) {
+				const before = await sharing(owner);
+				assert.equal(before.choices.wiki, !enabled);
+				await assert.rejects(toggle(actor, enabled, before.consentRevision), /unavailable/);
+				assert.deepEqual(await sharing(owner), before);
+				assert.deepEqual(await toggle(owner, enabled, before.consentRevision), { status: "committed" });
+			}
+		});
+	}
+	for (const [, role, actor] of managers) {
+		await t.test(`${role} sees Wiki sharing saved off and back on`, async () => {
+			for (const enabled of [false, true]) {
+				const before = await sharing(actor);
+				assert.equal(before.choices.wiki, !enabled);
+				assert.deepEqual(await toggle(actor, enabled, before.consentRevision), { status: "committed" });
+				assert.deepEqual((await sharing(actor)).choices, { ...before.choices, wiki: enabled });
+			}
+		});
+	}
+
+	const networkLink = await S.affiliation(organization, await S.tenant("sending_network"));
+	async function consent() {
+		const read = Q.pipelineConsentResult.parse(
+			await S.call("pipelineSharing.readConsent", director, { relationshipId: networkLink }),
+		);
+		assert.equal(read.status, "available");
+		return read;
+	}
+	const setConsent = (actor: S.Actor, sharePipelineTotals: boolean, revision: string) =>
+		S.call(
+			"pipelineSharing.setConsent",
+			actor,
+			S.command({ relationshipId: networkLink, sharePipelineTotals }, revision),
+		);
+	for (const [code, role, actor] of [...managers, ...members]) {
+		await t.test(`SHAR.03.${code} ${role} cannot change organization consent to share pipeline totals`, async () => {
+			for (const enabled of [true, false]) {
+				const before = await consent();
+				assert.equal(before.sharePipelineTotals, !enabled);
+				await assert.rejects(setConsent(actor, enabled, before.revision), /unavailable/);
+				assert.deepEqual(await consent(), before);
+				assert.deepEqual(await setConsent(director, enabled, before.revision), { status: "committed" });
+			}
+		});
+	}
+});
