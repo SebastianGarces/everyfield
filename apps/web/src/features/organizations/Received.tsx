@@ -1,5 +1,6 @@
 "use client";
 
+import { acceptRefusal } from "./refusals";
 import { answerReceivedInvitationRequest } from "@everyfield/contracts/organizations";
 import { ChurchIcon, HierarchyIcon, UserIcon } from "@hugeicons/core-free-icons";
 import { Button, CardIcon, ConfirmDialog } from "@everyfield/ui/controls";
@@ -125,7 +126,7 @@ export function ReceivedList({
 									<RequestTerms subject={subject} organization={organization} />
 									<ProblemLine
 										problem={intent.problem}
-										refused="This request can no longer be answered. It may have expired, been withdrawn or answered already."
+										refused={acceptRefusal}
 										action={
 											intent.problem === "refused" ? (
 												<Button

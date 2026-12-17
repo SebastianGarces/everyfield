@@ -17,3 +17,5 @@ export const DUTY_LABEL: Record<PipelineDuty["kind"], string> = {
 	responsible_staff: "Responsible staff",
 	program_director: "Program director",
 };
+
+export const sectionUnavailable = "This is not available";

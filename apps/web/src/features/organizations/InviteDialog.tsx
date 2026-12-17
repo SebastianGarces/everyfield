@@ -1,5 +1,6 @@
 "use client";
 
+import { invitationRefusal } from "./refusals";
 import { inviteRelationshipRequest } from "@everyfield/contracts/organizations";
 import { HierarchyIcon } from "@hugeicons/core-free-icons";
 import {
@@ -28,15 +29,6 @@ import { READ_FAILED, thrownRead } from "../../components/read-failed.ts";
 export type InviteTarget = { pair: RelationshipPair; name: string };
 
 export type ReadDisclosure = (pair: RelationshipPair) => Promise<Disclosure | null>;
-
-const REFUSED: Record<string, string> = {
-	pending_invitation: "A request to this organization is already waiting. Resend it from the list instead.",
-	address_pending:
-		"An invitation to this email address is already waiting for an answer. Enter another Owner or Admin's email.",
-	already_active: "You are already connected with this organization.",
-	invitation_limit: "This address has had 3 invitations in the last 30 days. Ask another Owner or Admin there.",
-	stale_revision: "Your details changed since this page loaded. Close this, then try again.",
-};
 
 export function InviteDialog({
 	targets,
@@ -202,7 +194,7 @@ function InviteForm({
 					<ProblemLine
 						focusRef={send.code === "address_pending" ? focusOnMount : undefined}
 						problem={send.problem}
-						refused={REFUSED[send.code ?? ""] ?? "This invitation was not sent. Nothing changed."}
+						refused={invitationRefusal(send.code)}
 					/>
 					{target && needsDisclosure ? (
 						shownDisclosure && shownDisclosure.status !== "loading" ? (

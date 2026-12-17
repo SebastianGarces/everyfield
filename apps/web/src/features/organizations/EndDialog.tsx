@@ -1,5 +1,6 @@
 "use client";
 
+import { endRefusal } from "./refusals";
 import { endRelationshipRequest } from "@everyfield/contracts/organizations";
 import { Unlink01Icon } from "@hugeicons/core-free-icons";
 import {
@@ -127,10 +128,7 @@ export function EndDialog({
 							rows={3}
 						/>
 					</Field>
-					<ProblemLine
-						problem={send.problem}
-						refused="The connection did not end. It may have changed or ended already. Close this and check the list again."
-					/>
+					<ProblemLine problem={send.problem} refused={endRefusal} />
 				</DialogBody>
 				<DialogFooter>
 					<Button variant="secondary" onClick={() => change(false)} disabled={pending}>

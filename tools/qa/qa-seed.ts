@@ -249,7 +249,7 @@ async function fill(
 	const overseers = [];
 	for (const o of ORGANIZATIONS) overseers.push({ ...o, account: await account(o.person, o.login, o) });
 	const spareMember = await account("Owen Price", QA_LOGINS.member2);
-	await account("Hannah Cole", QA_LOGINS.signup, undefined, false);
+	const signup = await account("Hannah Cole", QA_LOGINS.signup, undefined, false);
 	const triager = await account("Tess Morgan", QA_LOGINS.triage);
 	if (
 		!(
@@ -336,13 +336,16 @@ async function fill(
 	const plantId = await church(CHURCH, "Austin", owner, QA_LOGINS.owner, "");
 	const plant = { kind: "plant", id: plantId } as const;
 
-	for (const [accountId, role, name, label] of [
-		[adminAccount, "admin", "Lena Park", "admin seat"],
-		[member, "member", "Ruth Allen", "member seat"],
-		[spareMember, "member", "Owen Price", "spare member seat Owen Price"],
-	] as const) {
+	async function addSeat(
+		plant: { kind: "plant"; id: string },
+		accountId: string,
+		role: string,
+		name: string,
+		label: string,
+	) {
+		const plantId = plant.id;
 		const seat = await rows(admin, sql`SELECT 1 FROM seat WHERE account_id=${accountId} AND plant_id=${plantId}`);
-		if (seat.length) continue;
+		if (seat.length) return;
 		await admin.execute(
 			sql`INSERT INTO seat(account_id,plant_id,role,accepted_at) VALUES(${accountId},${plantId},${role},clock_timestamp())`,
 		);
@@ -356,6 +359,13 @@ async function fill(
 		done.push(label);
 	}
 
+	for (const [accountId, role, name, label] of [
+		[adminAccount, "admin", "Lena Park", "admin seat"],
+		[member, "member", "Ruth Allen", "member seat"],
+		[spareMember, "member", "Owen Price", "spare member seat Owen Price"],
+	] as const) {
+		await addSeat(plant, accountId, role, name, label);
+	}
 	const personIn = async (church: string, name: string) =>
 		(
 			await rows(
@@ -779,6 +789,24 @@ async function fill(
 	done.push(...(await seedFixture(admin)));
 	done.push(...(await launchTeamGoal(admin, runtime, sessionOf)));
 
+	if (process.env.QA_CONNECTION_GRID === "1") {
+		const east = { kind: "plant" as const, id: eastId };
+		await admin.execute(sql`UPDATE account SET registration_state='active' WHERE id=${signup}`);
+		await addSeat(east, signup, "member", "Hannah Cole", "East member");
+		await addSeat(
+			east,
+			await account(ENDED_RESIDENT.name, ENDED_RESIDENT.login),
+			"member",
+			ENDED_RESIDENT.name,
+			"East lead",
+		);
+		const partner = await organizationRow("sending_network", "East Network (QA)");
+		const email = randomUUID() + "@example.test";
+		await seatRow(await account("East Director", email), partner.id, "owner", "East network owner");
+		await relate(east, partner, QA_LOGINS.eastOwner, email);
+		const { checkConnections } = await import("./connection-grid.ts");
+		await checkConnections(m, east);
+	}
 	for (const id of sessions.values()) await admin.execute(sql`DELETE FROM auth_session WHERE id=${id}`);
 	const summary = done.length ? `QA seed wrote: ${done.join(", ")}.` : "QA seed: the branch is already complete.";
 	return expired ? `${summary}\nQA link, Expired discovery request: ${expired}` : summary;
@@ -837,7 +865,7 @@ const CONVERSATIONS = [
 	},
 ] as const;
 
-type Multiplication = {
+export type Multiplication = {
 	admin: Database;
 	runtime: Database;
 	done: string[];

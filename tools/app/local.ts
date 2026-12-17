@@ -290,11 +290,14 @@ async function start(repo: Repo, mode: LocalApp["mode"], timeoutSeconds: number)
 			...baseEnv,
 			DATABASE_URL: ownerUrl,
 			QA_ROLE_PASSWORD: secrets.rolePassword,
+			QA_CONNECTION_GRID: process.env.QA_CONNECTION_GRID ?? "",
 			IDENTITY_MAIL_KEY: secrets.mailKey,
 			IDENTITY_ADDRESS_KEY: secrets.addressKey,
 		},
 	});
 	log(repo, "qa-seed", seeded);
+	if (process.env.QA_CONNECTION_GRID === "1")
+		for (const line of seeded.stdout.split("\n")) if (line.startsWith("CONN_RESULT ")) console.log(line);
 	if (seeded.status !== 0 || !/QA seed wrote/.test(seeded.stdout)) fail("the QA seed failed");
 	const geography = run(process.execPath, ["--conditions=react-server", "--import", tsx, "tools/app/geography.ts"], {
 		cwd: repo.root,

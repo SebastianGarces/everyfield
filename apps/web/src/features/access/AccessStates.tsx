@@ -1,5 +1,6 @@
 "use client";
 
+import { sectionUnavailable } from "./port";
 import { invalidSessionReturn } from "@everyfield/contracts/identity";
 import { Button, StatePanel } from "@everyfield/ui/controls";
 import { AuthFooter, AuthFrame, AuthHeading, AuthLink } from "../identity/AuthFrame";
@@ -17,7 +18,7 @@ export function NotAvailable({
 }) {
 	if (scope === "section")
 		return (
-			<StatePanel tone="lock" title="This is not available" headingLevel={headingLevel ?? "h3"}>
+			<StatePanel tone="lock" title={sectionUnavailable} headingLevel={headingLevel ?? "h3"}>
 				It may have been removed, or your account cannot open it.
 			</StatePanel>
 		);
