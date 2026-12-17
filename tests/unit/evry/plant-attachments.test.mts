@@ -25,8 +25,7 @@ const { turnsOf } = await import("../../../apps/web/src/features/evry/conversati
 
 hooks.deregister();
 
-// Shallow-render the frame to get the same lazy panel inputs the shell supplies.
-function* elements(node: unknown): Generator<any> {
+function* elements(node: unknown): Generator<ReturnType<typeof ProductFrame>> {
 	for (const child of Children.toArray(node)) {
 		if (!isValidElement(child)) continue;
 		yield child;
@@ -47,6 +46,7 @@ function panelInputs(settings: Parameters<typeof ProductFrame>[0]["settings"]) {
 			children: null,
 		});
 		const frame = [...elements(root)].find((child) => child.props.settings === settings);
+		assert.ok(frame);
 		const shell = frame.type(frame.props);
 		inputs = [...elements(shell)].find((child) => child.props.attaches)?.props;
 		return null;
@@ -135,7 +135,6 @@ for (const [role, seat] of roles) {
 					},
 				},
 			});
-			// Render the sheet footer inline in the test DOM, without a portal.
 			const props = panelInputs({ context: "plant", accountId: "a", plant: { kind: "plant", id: "hope" }, role: seat });
 			assert.equal(props.context, context);
 			function Footer() {

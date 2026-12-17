@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 
 import type { EvryActor } from "../../../packages/evry/src/index.ts";
 
-// Supply an empty Next request cookie jar, leaving viewer and route authorization intact.
 const origin = "https://example.test";
 Object.assign(process.env, {
 	IDENTITY_ORIGIN: origin,
@@ -36,7 +35,6 @@ const { settingsViewerOf } = await import("../../../apps/web/src/features/settin
 const { getViewer } = await import("../../../apps/web/src/server/request-context.ts");
 hooks.deregister();
 
-// The shell offers Evry only for the workspace selected by this viewer.
 export async function panelSettings(who: EvryActor | null) {
 	if (!who) return settingsViewerOf(await getViewer());
 	return settingsViewerOf({ status: "active", authority: who.authority, accountId: who.accountId } as Awaited<
