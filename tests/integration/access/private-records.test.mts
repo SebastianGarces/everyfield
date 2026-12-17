@@ -87,8 +87,11 @@ async function roles() {
 }
 
 const { owner } = f.actors;
-const { PersonPage } =
-	await appModule<typeof import("../../../apps/web/src/features/people/routes.tsx")>("features/people/routes.tsx");
+type PersonPage = (props: {
+	params: Promise<{ personId: string }>;
+	searchParams: Promise<object>;
+}) => Promise<Parameters<typeof html>[0]>;
+const { PersonPage } = await appModule<{ PersonPage: PersonPage }>("features/people/routes.tsx");
 
 async function recordedInterview() {
 	const personId = await person(admin, f.tenant);
