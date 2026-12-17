@@ -29,7 +29,6 @@ await admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${discovery.id}
 const triager = await world.actor(null);
 await admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
 
-// Even a previously authorized request must lose access after sign-out.
 const former = await world.actor(O, "owner");
 const signedOut = await world.authority(former);
 await admin.execute(sql`DELETE FROM auth_session WHERE id=${former.session}`);
