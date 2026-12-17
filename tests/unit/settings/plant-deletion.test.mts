@@ -106,7 +106,8 @@ test("INV-plant-deletion: the Owner confirms deletion in settings and sees the s
 	await page.unmount();
 
 	assert.equal(assign.mock.callCount(), 1);
-	const [destination] = assign.mock.calls[0].arguments;
+	const destination = assign.mock.calls[0]?.arguments[0];
+	assert.ok(destination instanceof URL);
 	assert.equal(destination.pathname, "/workspace-deletion");
 	const requestedUntil = destination.searchParams.get("until");
 	assert.equal(requestedUntil, "2027-01-16T12:00:00.000Z");
