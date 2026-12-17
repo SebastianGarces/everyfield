@@ -136,7 +136,7 @@ export const DASHBOARD_READS = [
 	{
 		operation: "dashboard.availableActions",
 		description:
-			"This church's Overview as the user's seat sees it now: Up next suggestions in display order and setup actions (each with its link), the church's phase and church-local today. A Member is offered no next step: Owners and Admins take them",
+			"This church's Overview as the user's seat sees it now: the next steps Overview offers them (each with its link), the church's phase and church-local today. A Member is offered no next step: Owners and Admins take them",
 		input: none,
 		allowed: plantSeat,
 		async invoke(tx, actor): Promise<SourceResult> {
