@@ -1,5 +1,11 @@
 import "../runs-in/render-module-mocks.mjs";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { randomUUID } from "node:crypto";
+import { oversightViewers } from "../../support/oversight-viewers.mts";
+import { currentActorResult } from "../../../packages/contracts/src/access/results.ts";
+import { sessionId } from "../../../packages/contracts/src/common/values.ts";
+import { safeReturn } from "../../../packages/contracts/src/identity/navigation.ts";
 import { mock, test } from "node:test";
 import { LENSES } from "../../../packages/contracts/src/intelligence/views.ts";
 import {
@@ -22,8 +28,22 @@ import { mount } from "../evry/fake-dom.mts";
 const at = (path: string) => new URL(`../../../apps/web/src/${path}`, import.meta.url).href;
 const ID = "11111111-1111-4111-8111-111111111111";
 const CHURCH = "Grace Austin";
-let signedIn: { organization: { organizationKind: "sending_church" } } | null = null;
-const church = { organization: { organizationKind: "sending_church" as const } };
+const web = createRequire(new URL("../../../apps/web/package.json", import.meta.url));
+mock.module(web.resolve("server-only"), { namedExports: {} });
+const { RequestActor } = await import("../../../packages/domain/src/access/session.ts");
+const { organizationSeatContext } = await import("../../../packages/domain/src/access/organization-seat.ts");
+function authority(owner: object, role: string, accountId = randomUUID()) {
+	const context =
+		role === "account"
+			? { kind: "account", owner: { kind: "account", id: accountId } }
+			: { kind: "seat", owner, role, seatId: randomUUID(), revision: "1" };
+	const actor = currentActorResult.parse({ status: "active", accountId, context });
+	assert.equal(actor.status, "active");
+	return RequestActor.of(sessionId.parse(randomUUID()), actor);
+}
+const church = authority({ kind: "organization", organizationKind: "sending_church", id: ID }, "owner");
+let signedIn: typeof church | null = null;
+let visitor = false;
 let loaded: unknown = { status: "lost" };
 const load = async () => loaded;
 const directoryLoad = mock.fn(load);
@@ -37,9 +57,15 @@ const answer = (action: () => Action) => async () => {
 	return reply;
 };
 mock.module(at("server/request-context.ts"), {
-	namedExports: { organizationSeat: async () => signedIn, getViewer: async () => ({ status: "active" }) },
+	namedExports: {
+		getViewer: async () => ({ status: visitor ? "unauthenticated" : "active", authority: signedIn }),
+		seatOf: () => null,
+		organizationSeat: async () => {
+			const seat = signedIn && organizationSeatContext(signedIn);
+			return seat && { authority: signedIn, organization: seat.owner, role: seat.role };
+		},
+	},
 });
-mock.module(at("server/sign-in.ts"), { namedExports: { requireActor: async () => {} } });
 mock.module(at("features/oversight/server.ts"), {
 	namedExports: {
 		loadDirectory: directoryLoad,
@@ -499,3 +525,68 @@ test("AC:TARGET-IDN-023 a plant's Guided steps counts rows wrap only before a ·
 	assert.equal(rows.at(-1)!.textContent, "Suggested by Grace Austin · 3 added · 2 finished");
 	await page.unmount();
 });
+
+const { SignInScreen } = await import("../../../apps/web/src/features/identity/SignInScreen.tsx");
+const target = row();
+const privateDetails =
+	/Harvest Point|Marcus Hill|Round Rock|Grace Austin|Watch|Your church plants|We launched|Guided steps|Launch Sunday/i;
+for (const [code, label, path, open, value] of [
+	[
+		"01",
+		"oversight list and health",
+		"/network",
+		routes.NetworkPage,
+		plantDirectory.parse({
+			organizationName: CHURCH,
+			plants: [{ ...target, people: { status: "empty" }, assessment: { status: "withheld" } }],
+		}),
+	],
+	[
+		"02",
+		"oversight church plant page",
+		`/network/plants/${target.plantId}`,
+		() => routes.PlantPage({ params: Promise.resolve({ plantId: target.plantId }) }),
+		view({ plant: target }),
+	],
+] as const) {
+	test(`INV-oversight: sending church sees populated ${label}`, async () => {
+		signedIn = church;
+		loaded = { status: "ok", value };
+		const text = (await seen(await open())).join(" ");
+		assert.match(text, /Harvest Point/);
+		assert.match(text, code === "01" ? /Watch/ : /We launched/);
+	});
+	for (const [suffix, name, role] of oversightViewers) {
+		test(`INV-oversight: OVSG.${code}.${suffix} ${label} unavailable to ${name}, no details`, async () => {
+			signedIn = authority({ kind: "plant", id: suffix === "XT" ? plantNumber(1) : target.plantId }, role);
+			loaded = { status: "ok", value };
+			const lines = await seen(await open());
+			assert.ok(lines.includes("This page is not available"));
+			assert.doesNotMatch(lines.join(" "), privateDetails);
+		});
+	}
+	test(`INV-oversight: OVSG.${code}.SO ${label} sends signed-out visitor to sign in with return path and no details`, async (t) => {
+		signedIn = null;
+		visitor = true;
+		t.after(() => {
+			visitor = false;
+		});
+		loaded = { status: "ok", value };
+		let destination = "";
+		await assert.rejects(open(), (error: { digest: string }) => {
+			const [kind, , url] = error.digest.split(";");
+			assert.equal(kind, "NEXT_REDIRECT");
+			destination = url!;
+			return true;
+		});
+		const url = new URL(destination, "https://everyfield.example");
+		assert.equal(url.pathname, "/signin");
+		const returnTo = safeReturn(url.searchParams.get("returnTo"));
+		assert.equal(returnTo, path);
+		const page = await mount(SignInScreen, { signedIn: null, returnTo });
+		const lines = page.lines();
+		await page.unmount();
+		assert.ok(lines.includes("Sign in to continue."));
+		assert.doesNotMatch(lines.join(" "), privateDetails);
+	});
+}
