@@ -16,12 +16,13 @@ after(async () => {
 	mock.timers.reset();
 });
 useApp(w.logins.runtime.url.href);
-const actions = await appModule<typeof import("../../../apps/web/src/features/communication/actions.ts")>(
-	"features/communication/actions.ts",
-);
-const { CommunicationPage } = await appModule<typeof import("../../../apps/web/src/features/communication/routes.tsx")>(
-	"features/communication/routes.tsx",
-);
+const actions = await appModule<{
+	cancelScheduled(requestKey: string, revision: string, communicationId: string): Promise<unknown>;
+	saveResend(requestKey: string, communicationId: string): Promise<unknown>;
+}>("features/communication/actions.ts");
+const { CommunicationPage } = await appModule<{
+	CommunicationPage(props: { searchParams: Promise<{ message: string }> }): Promise<unknown>;
+}>("features/communication/routes.tsx");
 const plant = await w.plant(MAILING);
 const owner = await w.authority(await w.actor(plant));
 const lead = await w.actor(plant, "member");
