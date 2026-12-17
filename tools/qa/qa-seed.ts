@@ -359,13 +359,10 @@ async function fill(
 		done.push(label);
 	}
 
-	for (const [accountId, role, name, label] of [
-		[adminAccount, "admin", "Lena Park", "admin seat"],
-		[member, "member", "Ruth Allen", "member seat"],
-		[spareMember, "member", "Owen Price", "spare member seat Owen Price"],
-	] as const) {
-		await addSeat(plant, accountId, role, name, label);
-	}
+	await addSeat(plant, adminAccount, "admin", "Lena Park", "admin seat");
+	await addSeat(plant, member, "member", "Ruth Allen", "member seat");
+	await addSeat(plant, spareMember, "member", "Owen Price", "spare member seat Owen Price");
+
 	const personIn = async (church: string, name: string) =>
 		(
 			await rows(
