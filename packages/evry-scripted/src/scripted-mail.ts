@@ -330,15 +330,8 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 
 	if (INVITE.test(ask)) {
 		if (!last) return previewDraft();
-		const preview = results[0];
-		const draft = invitation(preview);
-		if (canPropose && results.length === 1 && !last.error && !last.problem)
-			return propose("communication.saveDraft", {
-				subject: draft.subject,
-				body: draft.body,
-				audience: { groups: ["prospects"] },
-			});
-		const persons = rowsOf(preview, "person");
+		const draft = invitation(last);
+		const persons = rowsOf(last, "person");
 		const gets = persons.filter((p) => p.fields.leftOut === null).map((p) => p.label);
 		const out = persons.filter((p) => p.fields.leftOut !== null);
 		return text(
@@ -360,9 +353,7 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 						]
 					: []),
 				"",
-				last.proposalId
-					? "Nothing is saved until you approve it."
-					: "Say send it when you're ready, and I'll show you the exact email to approve.",
+				"Say send it when you're ready, and I'll show you the exact email to approve.",
 			].join("\n"),
 		);
 	}
