@@ -157,6 +157,17 @@ export const listPeople: ReadAdapter<z.infer<typeof listInput>> = {
 				...(input.skillCategories || input.skillNames ? ["skill notes"] : []),
 				...(input.adultClassification === "child" ? ["people with no adult or child recorded"] : []),
 			],
+			...(actor.role === "owner" &&
+				input.search &&
+				!input.city &&
+				!input.stages &&
+				!churchWide &&
+				page.total === 0 && {
+					facts: {
+						retiredPath: "People list → Filter → Retired → Retired only",
+						note: "If asked about someone missing from People, answer now. Say you found no current match for their name and give the full retiredPath to check retired records. Never ask for an ID, speculate about what happened, or give a removal reason or history.",
+					},
+				}),
 			...(everyone && {
 				facts: {
 					peopleInChurch: everyone.value.total,

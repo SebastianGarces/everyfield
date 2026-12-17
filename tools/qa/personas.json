@@ -5,6 +5,12 @@
 		"role": "owner",
 		"seed": "qa"
 	},
+	"eastOwner": {
+		"says": "Elena Rivera, lead planter and Owner of Harvest Point East (QA) on Eastern time (America/New_York), delivered+qa-east-owner@resend.dev",
+		"context": "plant",
+		"role": "owner",
+		"seed": "qa"
+	},
 	"admin": {
 		"says": "Lena Park, Admin of Harvest Point (QA)",
 		"context": "plant",

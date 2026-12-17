@@ -5,13 +5,13 @@
 	"surfaces": [
 		{
 			"id": "overview.home",
-			"says": "A seated church's home: the first week's steps, Up next for Owners and Admins, four key numbers, recent changes, the Launch Sunday card and quick actions.",
+			"says": "Church home with first-week steps, Up next for Owners and Admins, four key numbers, recent changes, the Launch Sunday card and quick actions.",
 			"routes": ["/overview"],
 			"catalog": ["ADM-004", "ADM-005", "LCH-008", "TSK-010"],
 			"reach": [
 				{
 					"rail": "Overview",
-					"personas": ["owner", "admin", "member"]
+					"personas": ["owner", "eastOwner", "admin", "member"]
 				},
 				{
 					"link": "/overview"
@@ -19,6 +19,7 @@
 			],
 			"personas": {
 				"owner": "write",
+				"eastOwner": "write",
 				"admin": "write",
 				"member": "read",
 				"signup": "none",

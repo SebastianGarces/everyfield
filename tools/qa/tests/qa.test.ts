@@ -793,7 +793,7 @@ test("INV-qa-seed: the QA seed fills a fresh database, and a second run changes 
 	);
 });
 
-test("INV-qa-seed: twenty-four QA logins; the seed makes both organization logins verified and active, and each signs in", async () => {
+test("INV-qa-seed: twenty-five QA logins; the seed makes both organization logins verified and active, and each signs in", async () => {
 	assert.deepEqual(QA_LOGINS, {
 		owner: "delivered+qa-owner@resend.dev",
 		admin: "delivered+qa-admin@resend.dev",
@@ -819,6 +819,7 @@ test("INV-qa-seed: twenty-four QA logins; the seed makes both organization login
 		hopeMember: "delivered+qa-hope-member@resend.dev",
 		hopeEmpty: "delivered+qa-hope-empty@resend.dev",
 		hopeOversight: "delivered+qa-hope-org@resend.dev",
+		eastOwner: "delivered+qa-east-owner@resend.dev",
 	});
 	const { first, query, seen } = await fresh();
 	for (const email of [QA_LOGINS.network, QA_LOGINS.sending]) assert.ok(first.includes(`login ${email},`), first);
@@ -1084,6 +1085,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 	assert.deepEqual(upgrade, [
 		`QA seed wrote: login ${QA_LOGINS.network}, login ${QA_LOGINS.sending}, login ${QA_LOGINS.member2}, ` +
 			`login ${QA_LOGINS.signup}, login ${QA_LOGINS.triage}, feedback triage grant, spare member seat Owen Price, ` +
+			`login ${QA_LOGINS.eastOwner}, church Harvest Point East (QA), onboarding Harvest Point East (QA), Harvest Point East examples, ` +
 			`task Confirm the launch Sunday sound check, ${QUIET}, ${NOV4_MAIL.replace("message QA delivery check", "church mailing address, message QA delivery check")}, ` +
 			`${ORGS.network}, ${ORGS.network} admin seat, ` +
 			`connection ${ORGS.network}, ${ORGS.sending}, ${ORGS.sending} owner seat, connection ${ORGS.sending}, ` +
@@ -1115,6 +1117,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 						QA_LOGINS.riverside,
 						QA_LOGINS.triage,
 						...T312_LOGINS,
+						QA_LOGINS.eastOwner,
 						QA_LOGINS.discoverySender,
 						QA_LOGINS.discovery,
 					] as string[]
@@ -1180,6 +1183,7 @@ test("INV-qa-runbook: the runbook's login table lists exactly the QA logins and 
 			"Hope Member",
 			"New Hope Owner",
 			"Hope oversight Owner",
+			"Harvest Point East Owner",
 		],
 	);
 	for (const words of [
@@ -2320,4 +2324,47 @@ test("INV-qa-seed: the Discovery sender's request to the Hill Country Owner is 3
 	const fiveDaysAgo = Date.now() - 5 * 86_400_000;
 	assert.ok(Math.abs(Date.parse(read.expiredAt) - fiveDaysAgo) < 600_000, read.expiredAt);
 	assert.deepEqual(seen.expiredRequestAsPlanter, { status: "unavailable" });
+});
+
+test("INV-qa-seed: Harvest Point East is ready for Eastern Evry date checks", async () => {
+	const { query } = await fresh();
+	const east = "(SELECT id FROM plant WHERE name = 'Harvest Point East (QA)')";
+	assert.deepEqual(
+		await query(`SELECT p.timezone, u.email, s.role FROM plant p JOIN seat s ON s.plant_id=p.id
+			JOIN account a ON a.id=s.account_id JOIN auth_user u ON u.id=a.auth_user_id
+			WHERE p.id=${east} AND s.ended_at IS NULL AND s.accepted_at IS NOT NULL
+			AND a.registration_state='active' AND u.email_verified`),
+		[{ timezone: "America/New_York", email: QA_LOGINS.eastOwner, role: "owner" }],
+	);
+	assert.deepEqual(
+		await query(`SELECT name FROM venue WHERE plant_id=${east} AND archived_at IS NULL AND name='Coffee shop'`),
+		[{ name: "Coffee shop" }],
+	);
+	assert.deepEqual(
+		await query(`SELECT status, starts_at > now() AS upcoming,
+			starts_at AT TIME ZONE 'America/New_York' IN ('2026-12-17 19:00', '2026-12-24 19:00') AS collision
+			FROM meeting WHERE plant_id=${east} AND type='vision_meeting'`),
+		[{ status: "planning", upcoming: true, collision: false }],
+	);
+	const family =
+		await query(`SELECT p.email FROM household h JOIN person p ON p.household_id=h.id AND p.plant_id=h.plant_id
+		WHERE h.plant_id=${east} AND h.name='Garcia' AND p.state='live'`);
+	assert.equal(family.length, 2);
+	for (const guest of family) assert.match(String(guest.email), /^delivered\+[^@]+@resend\.dev$/);
+	assert.deepEqual(
+		await query(`SELECT t.name, p.display_name FROM team t
+			JOIN training_program g ON g.team_id=t.id AND g.plant_id=t.plant_id
+			JOIN training_assignment a ON a.program_id=g.id AND a.plant_id=t.plant_id
+			JOIN person p ON p.id=a.person_id AND p.plant_id=t.plant_id
+			JOIN team_role r ON r.team_id=t.id AND r.plant_id=t.plant_id
+			JOIN team_tenure x ON x.role_id=r.id AND x.person_id=p.id AND x.plant_id=t.plant_id
+			WHERE t.plant_id=${east} AND g.name='Guest welcome' AND g.required AND g.archived_at IS NULL
+			AND a.state='active' AND p.state='live' AND r.retired_at IS NULL AND x.ended_on IS NULL
+			AND NOT EXISTS (SELECT FROM training_credit c WHERE c.program_id=g.id AND c.person_id=p.id)
+			ORDER BY p.display_name`),
+		[
+			{ name: "Hospitality", display_name: "Ana Lee" },
+			{ name: "Hospitality", display_name: "Tom Baker" },
+		],
+	);
 });

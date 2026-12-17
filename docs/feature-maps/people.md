@@ -74,12 +74,12 @@ Directory list, cards or pipeline with URL filters.
 
 - Routes: `/people`
 - Endpoints: `/api/people/export`
-- Personas: `owner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read, `network` none
+- Personas: `owner` write, `eastOwner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read, `network` none
 - Catalog: PPL-001, PPL-002, PPL-007, PPL-019
 
 Reach:
 
-- Rail "People" for `owner`, `admin`, `member`, `discovery`, `resident`
+- Rail "People" for `owner`, `eastOwner`, `admin`, `member`, `discovery`, `resident`
 - Link `/people`
 
 States:
@@ -163,7 +163,7 @@ agent-browser find role heading text --name "Map Proof Person" --exact
 
 #### people.list#pipeline
 
-The Pipeline view shows one column per stage; the tests prove a move keeps its place and newest revision.
+Pipeline has a column per stage. Moves keep position and latest revision.
 
 - Operations: people.getPipelineData, people.reorderPipeline
 - Catalog: PPL-007

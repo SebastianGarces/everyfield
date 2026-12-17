@@ -11,11 +11,12 @@
 			"reach": [
 				{
 					"rail": "Plant Intelligence",
-					"personas": ["owner", "admin", "discovery", "resident"]
+					"personas": ["owner", "eastOwner", "admin", "discovery", "resident"]
 				}
 			],
 			"personas": {
 				"owner": "write",
+				"eastOwner": "write",
 				"admin": "write",
 				"member": "none",
 				"visitor": "none",

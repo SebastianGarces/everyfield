@@ -12,7 +12,7 @@
 			"reach": [
 				{
 					"rail": "Wiki",
-					"personas": ["owner", "admin", "member", "resident", "triage", "discovery"]
+					"personas": ["owner", "eastOwner", "admin", "member", "resident", "triage", "discovery"]
 				},
 				{
 					"link": "/wiki/{slug}",
@@ -23,6 +23,7 @@
 			],
 			"personas": {
 				"owner": "write",
+				"eastOwner": "write",
 				"admin": "write",
 				"member": "write",
 				"resident": "write",

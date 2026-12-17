@@ -68,12 +68,12 @@ flowchart LR
 Messages: the church's sent and draft email, each message's delivery, and your own address.
 
 - Routes: `/communication`
-- Personas: `owner` write, `admin` write, `member` none, `triage` none, `visitor` none, `discovery` read, `resident` read
+- Personas: `owner` write, `eastOwner` write, `admin` write, `member` none, `triage` none, `visitor` none, `discovery` read, `resident` read
 - Catalog: COM-001, COM-002, NTF-011
 
 Reach:
 
-- Rail "Messages" for `owner`, `admin`, `discovery`, `resident`
+- Rail "Messages" for `owner`, `eastOwner`, `admin`, `discovery`, `resident`
 - Link `/communication?message={communicationId}` where `{communicationId}` is the id a message row writes into the address
 
 States:

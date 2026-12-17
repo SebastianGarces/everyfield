@@ -452,6 +452,7 @@ test("INV-qa-seed: the new organizations add no login, seat or outside address; 
 			WHERE u.email NOT LIKE 'delivered+qa-hope-%' ORDER BY u.email`),
 		[
 			{ email: "delivered+qa-admin@resend.dev", name: "Harvest Point (QA)", role: "admin" },
+			{ email: "delivered+qa-east-owner@resend.dev", name: "Harvest Point East (QA)", role: "owner" },
 			{ email: "delivered+qa-member-2@resend.dev", name: "Harvest Point (QA)", role: "member" },
 			{ email: "delivered+qa-member@resend.dev", name: "Harvest Point (QA)", role: "member" },
 			{ email: "delivered+qa-owner@resend.dev", name: "Harvest Point (QA)", role: "owner" },

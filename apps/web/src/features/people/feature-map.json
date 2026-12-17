@@ -26,7 +26,7 @@
 			"reach": [
 				{
 					"rail": "People",
-					"personas": ["owner", "admin", "member", "discovery", "resident"]
+					"personas": ["owner", "eastOwner", "admin", "member", "discovery", "resident"]
 				},
 				{
 					"link": "/people"
@@ -34,6 +34,7 @@
 			],
 			"personas": {
 				"owner": "write",
+				"eastOwner": "write",
 				"admin": "write",
 				"member": "read",
 				"visitor": "none",
@@ -231,7 +232,7 @@
 				},
 				{
 					"id": "pipeline",
-					"says": "The Pipeline view shows one column per stage; the tests prove a move keeps its place and newest revision.",
+					"says": "Pipeline has a column per stage. Moves keep position and latest revision.",
 					"catalog": ["PPL-007"],
 					"operations": ["people.getPipelineData", "people.reorderPipeline"],
 					"proof": {
