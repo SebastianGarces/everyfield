@@ -38,7 +38,6 @@ const discovery = await f.actor();
 await admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${discovery.id}),(${R.id})`);
 const triager = await f.actor();
 await admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
-// Also try the last request from before sign-out, when the visitor had full access.
 const signedOut = await authority(await f.actor(plant, "admin"));
 await admin.execute(sql`DELETE FROM auth_session WHERE id=${signedOut.session}`);
 
@@ -128,7 +127,6 @@ for (const [row, action, op, at] of [
 			assert.equal(unchanged.state, "draft");
 			assert.equal(unchanged.scheduledAt, null);
 
-			// Exercise the final action independently with a valid review on a separate message.
 			const reviewed = ok(await schedule(Owner, await draft(Owner), at));
 			const attempt = delivery(actor, reviewed);
 			refused(await attempt.result, id === "SO" ? "access_denied" : code);
