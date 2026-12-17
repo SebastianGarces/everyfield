@@ -259,7 +259,8 @@ async function peopleList(s) {
 		.evaluateAll((as) =>
 			as
 				.filter((a) => /^\/people\/[0-9a-f-]{36}$/.test(a.getAttribute("href")))
-				.map((a) => ({ name: a.textContent.trim(), href: a.getAttribute("href") })),
+				.map((a) => ({ name: a.textContent.trim(), href: a.getAttribute("href") }))
+				.filter(({ name }) => name.length > 0),
 		);
 	assert.equal(links.length, total, `the People list shows ${links.length} links of ${total} people`);
 	return links;
