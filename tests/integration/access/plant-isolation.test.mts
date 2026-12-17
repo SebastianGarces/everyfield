@@ -15,7 +15,7 @@ import {
 
 import { ok, seeds, type Actor } from "../../support/fixture.mts";
 import { rolesWorld } from "../target/wp-056/roles-world.mts";
-import { createConversation, evryActor, submitTurn } from "../../../packages/evry/src/index.ts";
+import { createConversation, evryActor } from "../../../packages/evry/src/index.ts";
 import { refusalText } from "../../../apps/web/src/features/intelligence/model.ts";
 import { pipelineWriter, readPipelineBoard } from "../../../packages/domain/src/organizations/index.ts";
 import { requestIntelligenceRefresh } from "../../../packages/domain/src/oversight/index.ts";
@@ -83,8 +83,9 @@ const privateValues = [
 	"Welcome letter",
 	"Harvest conflict policy",
 ];
-function privateFree(text: string) {
-	for (const value of privateValues) assert.ok(!text.includes(value), "private record in response: " + value);
+function privateFree(text: string, ...extra: string[]) {
+	for (const value of [...privateValues, ...extra])
+		assert.ok(!text.includes(value), "private record in response: " + value);
 }
 async function followUp() {
 	const obligation = key(),
@@ -156,9 +157,7 @@ test("INV-tenancy: C-XC-17 Riverside Owner gets friendly not-found responses and
 				if (boundary) await assert.rejects(open(), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
 				const text = await responseText(boundary ? await boundary({}) : await open());
 				assert.match(text, /not found|document is not available/i);
-				privateFree(text);
-				assert.doesNotMatch(text, /Harvest Point|Follow Ben/);
-				assert.ok(!text.includes(id));
+				privateFree(text, "Harvest Point", "Follow Ben", id);
 			});
 		});
 	await t.test("weekly check-in", async () => {
@@ -191,9 +190,7 @@ test("INV-tenancy: C-XC-17 Riverside Owner gets friendly not-found responses and
 		const response = await as(river, open);
 		assert.equal(response.status, 404);
 		const body = await response.json();
-		privateFree(JSON.stringify(body));
-		assert.doesNotMatch(JSON.stringify(body), /Harvest planning chat/);
-		assert.ok(!JSON.stringify(body).includes(id));
+		privateFree(JSON.stringify(body), "Harvest planning chat", id);
 		const store = createEvryPanelStore({
 			context: "plant:" + river.selected.id,
 			port: {
