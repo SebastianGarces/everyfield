@@ -39,10 +39,10 @@ async function up(origin: string) {
 			.map((v) => v.split(";")[0])
 			.join("; ");
 
-	async function account(name: string, email: string) {
+	async function account(name: string, email: string, kind = "plant_precreation") {
 		ip++;
 		const r = await call("register", {
-			kind: "plant_precreation",
+			kind,
 			name,
 			email,
 			password: PASSWORD,
@@ -69,22 +69,25 @@ async function up(origin: string) {
 
 	const noop = async () => {};
 	const onboarding = createOnboardingProducer({ relationships: noop, enqueue: noop });
-	const created = await gatedTransaction(runtime, (tx) =>
-		onboarding.createPlant(
-			tx,
-			{
-				session: owner.sessionId,
-				selected: { kind: "account", id: owner.accountId },
-			} as never,
-			{
-				requestKey: randomUUID(),
-				expectedRevision: "1",
-				input: { name: "Harvest Point", locality: { city: "Austin" }, timeZone: "America/Chicago", confirmed: true },
-			} as never,
-		),
-	);
-	if (created.status !== "ok") throw Error("createPlant: " + JSON.stringify(created));
-	const plant = (created.value as { plant: { kind: "plant"; id: string } }).plant;
+	async function createPlant(owner: Awaited<ReturnType<typeof account>>, name: string) {
+		const created = await gatedTransaction(runtime, (tx) =>
+			onboarding.createPlant(
+				tx,
+				{
+					session: owner.sessionId,
+					selected: { kind: "account", id: owner.accountId },
+				} as never,
+				{
+					requestKey: randomUUID(),
+					expectedRevision: "1",
+					input: { name, locality: { city: "Austin" }, timeZone: "America/Chicago", confirmed: true },
+				} as never,
+			),
+		);
+		if (created.status !== "ok") throw Error("createPlant: " + JSON.stringify(created));
+		return (created.value as { plant: { kind: "plant"; id: string } }).plant;
+	}
+	const plant = await createPlant(owner, "Harvest Point");
 
 	const ctx = { session: owner.sessionId, selected: plant } as never;
 	const write = <T,>(run: (tx: unknown) => Promise<T>) => gatedTransaction(runtime, (tx) => run(tx));
@@ -113,8 +116,67 @@ async function up(origin: string) {
 		if (r.status !== "ok") throw Error(`create ${displayName}: ` + JSON.stringify(r));
 		people[displayName] = { id: r.value.person.id, revision: r.value.person.revision };
 	}
+
+	const actors: Record<string, string> = { OW: owner.cookie };
+	async function actor(code: string, name: string, kind = "plant_precreation") {
+		const a = await account(name, code.toLowerCase() + "@people-preview.example.test", kind);
+		actors[code] = a.cookie;
+		return a;
+	}
+	const manager = await actor("AD", "Plant Admin");
+	const member = await actor("MB", "Plant Member");
+	const lead = await actor("ML", "Team Lead");
+	await admin.execute(sql`INSERT INTO seat(account_id,plant_id,role,accepted_at) VALUES
+(${manager.accountId},${plant.id},'admin',now()),
+(${member.accountId},${plant.id},'member',now()),
+(${lead.accountId},${plant.id},'member',now())`);
+	const leader = randomUUID();
+	await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,
+		commitment_state,pipeline_position,state,created_at,linked_account_id) VALUES(${leader},${plant.id},${plant.id},'Team Lead',
+		'other','leader','adult','unknown','100','live',clock_timestamp(),${lead.accountId})`);
+	await admin.execute(sql`INSERT INTO team(plant_id,name,state,sort_order,leader_person_id,leader_source)
+		VALUES(${plant.id},'Welcome','active',1,${leader},'explicit')`);
+	await createPlant(await actor("XT", "Other Owner"), "Other Plant");
+	const church = randomUUID();
+	const director = randomUUID();
+	const churchOwner = await actor("OD", "Church Director");
+	const staff = await actor("OM", "Church Staff");
+	const residency = await actor("RD", "Residency Director");
+	await admin.execute(sql`INSERT INTO organization(id,kind,name,timezone,material_revision)
+VALUES(${church},'sending_church','Sending Church','America/Chicago',1)`);
+	await admin.execute(sql`INSERT INTO seat(id,account_id,organization_id,role,accepted_at) VALUES
+(${randomUUID()},${churchOwner.accountId},${church},'owner',now()),
+(${randomUUID()},${staff.accountId},${church},'member',now()),
+(${director},${residency.accountId},${church},'member',now())`);
+	await admin.execute(sql`INSERT INTO development_program(id,organization_id,kind,name,director_seat_id,revision)
+		VALUES(${randomUUID()},${church},'residency','Residency',${director},1)`);
+	await admin.execute(sql`INSERT INTO affiliation(plant_id,organization_id,accepted_at,share_people,share_meetings,
+		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+		VALUES(${plant.id},${church},now(),true,false,false,false,false,false,false)`);
+	const triager = await actor("TR", "Feedback Triager");
+	await admin.execute(
+		sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.accountId},'feedback_triage')`,
+	);
+	const planter = await actor("DS", "Discovery Planter", "discovery");
+	const resident = await actor("RS", "Linked Resident", "discovery");
+	await admin.execute(
+		sql`INSERT INTO discovery(account_id) VALUES(${planter.accountId}),(${resident.accountId}) ON CONFLICT (account_id) DO NOTHING`,
+	);
+	const link = randomUUID(),
+		person = randomUUID(),
+		invitation = randomUUID();
+	await admin.execute(sql`INSERT INTO affiliation(id,account_id,organization_id,accepted_at,share_people,share_meetings,
+		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+		VALUES(${link},${resident.accountId},${church},now(),false,false,false,false,false,false,false)`);
+	await admin.execute(sql`INSERT INTO person(id,tenant_id,organization_id,display_name,source,state,linked_account_id,created_at,revision)
+		VALUES(${person},${church},${church},'Linked Resident','other','live',${resident.accountId},now(),1)`);
+	await admin.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,token_hash,state,created_at,accepted_account_id,resident_person_id)
+		VALUES(${invitation},${church},'residency_link',${resident.email},${randomUUID()},'accepted',now(),${resident.accountId},${person})`);
+	await admin.execute(sql`INSERT INTO residency_link(id,organization_id,person_id,account_id,affiliation_id,invitation_id,
+		accepted_at,consent_revision,revision) VALUES(${randomUUID()},${church},${person},${resident.accountId},${link},${invitation},now(),1,1)`);
 	const fixture = writeFixture("people", env.schema, {
 		origin,
+		actors,
 		plant: plant.id,
 		owner: { cookie: owner.cookie, accountId: owner.accountId },
 		people: Object.fromEntries(Object.entries(people).map(([k, v]) => [k, v.id])),
