@@ -3,12 +3,12 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, symlinkSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { setTimeout as wait } from "node:timers/promises";
+import { runSteps } from "./steps.mjs";
 import { homedir } from "node:os";
 import { timeline } from "./timeline.mjs";
 import { publish } from "./publish.mjs";
 
-const [file, seat, scenario, check, id, pauseArg = "900", keyArg = "170"] = process.argv.slice(2);
+const [file, seat, scenario, check, id, pauseArg = "450", keyArg = "85"] = process.argv.slice(2);
 const width = 1440;
 const pause = Number(pauseArg);
 const key = Number(keyArg);
@@ -71,52 +71,58 @@ async function capture(browser) {
 	const video = page.video();
 	const start = performance.now();
 	const index = timeline();
-	async function hold(result) {
-		if (result) await result.waitFor();
-		await wait(result ? Math.max(1000, pause) : pause);
-	}
-	async function click(target, result) {
-		await target.hover();
-		const box = await target.boundingBox();
-		if (!box) throw Error("Click target disappeared");
-		const x = Math.max(0, box.x) + (Math.min(width, box.x + box.width) - Math.max(0, box.x)) / 2;
-		const y = Math.max(0, box.y) + (Math.min(viewport.height, box.y + box.height) - Math.max(0, box.y)) / 2;
-		await page.evaluate(
-			({ x, y }) => {
-				const ring = document.createElement("div");
-				ring.style.cssText = `position:fixed;pointer-events:none;z-index:2147483647;left:${x - 18}px;top:${y - 18}px;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:4px solid #ff3366;box-shadow:0 0 0 2px white,0 1px 6px #0008;background:#ff336622`;
-				document.body.append(ring);
-				setTimeout(() => ring.remove(), 633);
+	const stopped = await runSteps(index, async ({ step, wait }) => {
+		async function hold(result) {
+			if (result) await result.waitFor();
+			await wait(result ? Math.max(1000, pause) : pause);
+		}
+		async function click(target, result) {
+			await target.hover();
+			const box = await target.boundingBox();
+			if (!box) throw Error("Click target disappeared");
+			const x = Math.max(0, box.x) + (Math.min(width, box.x + box.width) - Math.max(0, box.x)) / 2;
+			const y = Math.max(0, box.y) + (Math.min(viewport.height, box.y + box.height) - Math.max(0, box.y)) / 2;
+			await page.evaluate(
+				({ x, y }) => {
+					const ring = document.createElement("div");
+					ring.style.cssText = `position:fixed;pointer-events:none;z-index:2147483647;left:${x - 18}px;top:${y - 18}px;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:4px solid #ff3366;box-shadow:0 0 0 2px white,0 1px 6px #0008;background:#ff336622`;
+					document.body.append(ring);
+					setTimeout(() => ring.remove(), 450);
+				},
+				{ x, y },
+			);
+			await wait(200);
+			await page.mouse.click(x, y);
+			await hold(result);
+		}
+		await run({
+			page,
+			click,
+			wait,
+			step,
+			problem: index.problem,
+			async go(path, result) {
+				if (new URL(path, origin).origin !== origin) throw Error("Expected a local app path");
+				await page.goto(path);
+				await hold(result);
 			},
-			{ x, y },
-		);
-		await wait(367);
-		await page.mouse.click(x, y);
-		await hold(result);
-	}
-	await run({
-		page,
-		click,
-		wait,
-		step: index.step,
-		problem: index.problem,
-		async go(path, result) {
-			if (new URL(path, origin).origin !== origin) throw Error("Expected a local app path");
-			await page.goto(path);
-			await hold(result);
-		},
-		async type(target, text, result) {
-			await click(target);
-			await target.pressSequentially(text, { delay: key });
-			await hold(result);
-		},
-		async press(keyName, result) {
-			await page.keyboard.press(keyName);
-			await hold(result);
-		},
+			async type(target, text, result) {
+				await click(target);
+				await target.pressSequentially(text, { delay: key });
+				await hold(result);
+			},
+			async press(keyName, result) {
+				await page.keyboard.press(keyName);
+				await hold(result);
+			},
+		});
 	});
 	const elapsedMs = performance.now() - start;
 	await context.close();
+	if (stopped) {
+		console.error(stopped);
+		process.exitCode = 1;
+	}
 	return { source: await video.path(), index, elapsedMs };
 }
 
