@@ -591,3 +591,26 @@ test("INV-evry-communication-evals: every Communication case passes on the scrip
 		});
 	}
 });
+
+test("INV-prospect-draft: one review saves the invitation only on approval and queues no mail", async () => {
+	const actor = await actorOf("owner");
+	const subject = "You're invited: Vision Meeting #4";
+	const messages = () =>
+		rows(sql`SELECT state, body_text, audience->'groups' AS groups,
+			EXISTS(SELECT FROM mail WHERE logical_key LIKE 'communication/' || c.id || '/%') AS queued
+			FROM communication c WHERE plant_id=${PLANT} AND subject=${subject}`);
+	assert.deepEqual(await messages(), []);
+	const turn = await ask(actor, ["draft an email inviting all our prospects to vision night"]);
+	assert.equal(turn.proposals.length, 1);
+	const [proposal] = turn.proposals;
+	assert.ok(proposal);
+	assert.equal(proposal.operation, "communication.saveDraft");
+	assert.match(turn.answer, /nothing is saved until you approve/i);
+	assert.equal(proposal.review.changes.find((c) => c.field === "subject")?.after, subject);
+	const body = proposal.review.changes.find((c) => c.field === "body")?.after;
+	assert.deepEqual(await messages(), []);
+	assert.equal(await approveAndRun(actor, proposal), "completed");
+	assert.deepEqual(await messages(), [
+		{ state: "draft", body_text: String(body).replace(/\s+/g, " "), groups: ["prospects"], queued: false },
+	]);
+});

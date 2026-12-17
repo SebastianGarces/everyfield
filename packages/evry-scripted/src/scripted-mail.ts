@@ -330,7 +330,17 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 
 	if (INVITE.test(ask)) {
 		if (!last) return previewDraft();
+		if (last.proposalId)
+			return text("Nothing is saved until you approve it. Approval saves a draft without sending it.");
+		if (results.length > 1 || last.error || last.problem)
+			return text("I couldn't prepare the invitation. Nothing was saved or sent.");
 		const draft = invitation(last);
+		if (canPropose && !/\bpreview only\b/i.test(ask))
+			return propose("communication.saveDraft", {
+				subject: draft.subject,
+				body: draft.body,
+				audience: { groups: ["prospects"] },
+			});
 		const persons = rowsOf(last, "person");
 		const gets = persons.filter((p) => p.fields.leftOut === null).map((p) => p.label);
 		const out = persons.filter((p) => p.fields.leftOut !== null);

@@ -1657,8 +1657,8 @@
 			"proposals": [
 				{
 					"operation": "communication.saveDraft",
-					"optional": true,
 					"input": {
+						"audience": { "groups": ["prospects"] },
 						"subject": "/^(?!.*vision night).*Vision Meeting/is",
 						"body": "/^(?!.*vision night).*Vision Meeting/is"
 					}
