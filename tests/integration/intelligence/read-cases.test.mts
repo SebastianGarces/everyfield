@@ -762,3 +762,37 @@ test("AC:PI-CASE-017 the focus read returns primary I1, supplements I2 and I3, p
 	const member = await seat(c0, p, "member");
 	assert.equal(refusedCode(await assessments.readFocus(c0.db, member.actor, {})), "access_denied");
 });
+
+test("INV-privacy: plant leaders read the same published assessment", async (t) => {
+	const plant = await c0.harvest("Assessment readers");
+	const run = await publish(plant);
+	assert.equal(run.outcome, "published");
+	const admin = await seat(c0, plant, "admin");
+	for (const [role, reader] of [
+		["Owner", plant],
+		["Admin", admin],
+	] as const) {
+		await t.test(`INV-privacy: ${role} reads assessment content and all eight lenses`, async () => {
+			const { current } = await view(reader);
+			assert.ok(current);
+			assert.equal(current.runId, run.id);
+			assert.match(current.summary, /launch progress in Phase 1/);
+			assert.ok(current.summary.toLowerCase().includes(current.focus.title.toLowerCase()));
+			assert.deepEqual(
+				new Set(current.lenses.map((lens) => lens.label)),
+				new Set([
+					"Vision Casting",
+					"Shared Ownership",
+					"Critical Mass",
+					"Core Group Cohesion",
+					"Prayer",
+					"Generosity & Financial Readiness",
+					"Emerging Leadership",
+					"Comprehensive Training",
+				]),
+			);
+			const mass = current.lenses.find((lens) => lens.key === "critical_mass");
+			assert.equal(mass?.evidence.find((fact) => fact.key === "committedAdults.atLeast")?.value, 30);
+		});
+	}
+});
