@@ -6,7 +6,7 @@ import { mount, propsOf } from "../evry/fake-dom.mts";
 const feature = "../../../apps/web/src/features/identity/";
 const { RegisterScreen } = await import(`${feature}RegisterScreen.tsx`);
 const { VerifyEmailScreen } = await import(`${feature}RecoveryScreens.tsx`);
-const { JoinForm } = await import(`${feature}invitation/InvitationScreen.tsx`);
+const { InvitationByCode, InvitationOffer, JoinForm } = await import(`${feature}invitation/InvitationScreen.tsx`);
 
 class Submitted {
 	readonly fields: Record<string, string>;
@@ -146,4 +146,48 @@ test("the invitation join form shows the invited address read-only and creates t
 	);
 	assert.deepEqual(joined, [invited]);
 	await at.unmount();
+});
+
+test("INV-invitations: a pending seat invitation has no decline or ignore action", async (suite) => {
+	const description = {
+		status: "pending",
+		invitationId: crypto.randomUUID(),
+		subject: { purpose: "seat", workspace: { kind: "plant", id: crypto.randomUUID() }, role: "member" },
+		revision: "1",
+		inviterDescription: "Sam",
+		workspaceName: "Harvest Point",
+		expiresAt: "2030-01-31T00:00:00.000Z",
+		recipientEmail: "invited@example.test",
+	};
+	const code = "ABCDEF";
+	Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: { getItem: () => null } });
+	for (const [view, visible] of [
+		["seated", "Your account already has a seat"],
+		["linked", "End your current link to join"],
+		["recipient", "Accept and join"],
+		["signed_out", "Create account and join"],
+		["addressed offer", "Accept and join"],
+	] as const) {
+		await suite.test(view, async () => {
+			const sent = server({
+				"/api/invitation": () =>
+					Response.json({
+						description,
+						zone: "UTC",
+						...(view === "signed_out" ? { session: "signed_out" } : { session: "active", fit: { fit: view } }),
+					}),
+			});
+			const at =
+				view === "addressed offer"
+					? await mount(InvitationOffer, { description, zone: "UTC", later: "church", linked: false })
+					: await mount(InvitationByCode, { code });
+			assert.ok(at.text().includes(visible), at.text());
+			assert.doesNotMatch(at.lines().join(" "), /\b(decline|ignore)\b/i);
+			await at.unmount();
+			assert.deepEqual(
+				sent.map((request) => request.body),
+				view === "addressed offer" ? [] : [{ op: "read", proof: code }],
+			);
+		});
+	}
 });
