@@ -729,19 +729,17 @@ async function fill(
 		done.push(`person ${SHARED.name} in ${RIVERSIDE.name}`);
 	}
 	const harvest = await organizationRow("sending_network", ORGANIZATIONS[0].name);
-	if (
-		!(
-			await rows(
-				admin,
-				sql`SELECT 1 FROM relationship_invitation WHERE plant_id=${riverside} AND organization_id=${harvest.id}`,
-			)
-		).length
-	) {
-		const [plantRow] = await rows(admin, sql`SELECT revision::text AS r FROM plant WHERE id=${riverside}`);
-		const subject = { kind: "plant", id: riverside } as const;
-		const sender = (await sessionOf(QA_LOGINS.riverside)) as never;
-		await gatedTransaction(runtime, (tx) =>
-			organizations["associations.invite"](
+	async function harvestRequest(id: string, login: string, state: "pending" | "withdrawn") {
+		const sent = await rows(
+			admin,
+			sql`SELECT 1 FROM relationship_invitation WHERE plant_id=${id} AND organization_id=${harvest.id}`,
+		);
+		if (sent.length) return null;
+		const [plantRow] = await rows(admin, sql`SELECT revision::text AS r FROM plant WHERE id=${id}`);
+		const subject = { kind: "plant", id } as const;
+		const sender = (await sessionOf(login)) as never;
+		return gatedTransaction(runtime, async (tx) => {
+			const invited = await organizations["associations.invite"](
 				tx,
 				sender,
 				subject as never,
@@ -750,8 +748,23 @@ async function fill(
 					expectedRevision: plantRow!.r as string,
 					input: { pair: { kind: "plant", subject, organization: harvest }, recipientEmail: QA_LOGINS.network },
 				} as never,
-			),
-		);
+			);
+			if (state === "withdrawn") {
+				await organizations["associations.revokeInvitation"](
+					tx,
+					sender,
+					subject as never,
+					{
+						requestKey: randomUUID(),
+						expectedRevision: invited.revision,
+						input: { invitationId: invited.invitationId },
+					} as never,
+				);
+			}
+			return invited.invitationId;
+		});
+	}
+	if (await harvestRequest(riverside, QA_LOGINS.riverside, "pending")) {
 		done.push(`pending request from ${RIVERSIDE.name} to ${ORGANIZATIONS[0].name}`);
 	}
 
@@ -769,6 +782,8 @@ async function fill(
 	};
 	await multiplication(m);
 	const expired = await expiredRequest(m, onboarding, proofs);
+	const withdrawn = await harvestRequest(eastId, QA_LOGINS.eastOwner, "withdrawn");
+	if (withdrawn) done.push(`withdrawn request from ${EAST} to ${ORGANIZATIONS[0].name}`);
 
 	const wikiWritten = await wiki(admin);
 	done.push(...(await wikiCases(admin, plantId, owner)));
@@ -781,7 +796,13 @@ async function fill(
 
 	for (const id of sessions.values()) await admin.execute(sql`DELETE FROM auth_session WHERE id=${id}`);
 	const summary = done.length ? `QA seed wrote: ${done.join(", ")}.` : "QA seed: the branch is already complete.";
-	return expired ? `${summary}\nQA link, Expired discovery request: ${expired}` : summary;
+	const output = [summary];
+	if (expired) output.push(`QA link, Expired discovery request: ${expired}`);
+	if (withdrawn)
+		output.push(
+			`QA link, Withdrawn connection request: /connections/respond?invitation=${withdrawn}#${proofs.get(withdrawn)!}`,
+		);
+	return output.join("\n");
 }
 
 const GRACE = "Grace Austin (QA)";
