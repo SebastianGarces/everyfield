@@ -23,12 +23,25 @@ const { PathnameContext, SearchParamsContext } = web("next/dist/shared/lib/hooks
 
 let input = "";
 for await (const chunk of process.stdin) input += chunk;
-const { module, name, props, pathname } = JSON.parse(input) as {
+const { module, name, props, pathname, inlineMenus } = JSON.parse(input) as {
 	module: string;
 	name: string;
 	props: Record<string, unknown>;
 	pathname: string;
+	inlineMenus: boolean;
 };
+if (inlineMenus) {
+	registerHooks({
+		resolve(specifier, context, next) {
+			const resolved = next(specifier, context);
+			if (specifier !== "radix-ui") return resolved;
+			const source = `export * from "${resolved.url}";
+    import { DropdownMenu as menu } from "${resolved.url}";
+    export const DropdownMenu = { ...menu, Portal: ({ children }) => React.cloneElement(children, { forceMount: true }) };`;
+			return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
+		},
+	});
+}
 const loaded = (await import(pathToFileURL(module).href)) as Record<string, Parameters<typeof createElement>[0]>;
 const noop = () => {};
 const router = { push: noop, replace: noop, refresh: noop, prefetch: noop, back: noop, forward: noop };

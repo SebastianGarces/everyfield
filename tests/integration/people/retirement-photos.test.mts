@@ -1,28 +1,34 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import test, { after } from "node:test";
-import { canWrite } from "../../../apps/web/src/components/seat-role.ts";
 import { sessionId } from "../../../packages/contracts/src/common/values.ts";
 import { sql } from "../../../packages/db/src/query.ts";
-import { readViewer } from "../../../packages/domain/src/access/session.ts";
 import {
 	PeopleReadContext,
-	peopleViewer,
 	peopleWriter,
 	personFields,
-	readPersonPage,
 	readPersonPhoto,
 	uploadPersonPhoto,
 	withPeopleWrite,
 } from "../../../packages/domain/src/people/index.ts";
 import { png } from "../../evry/runtime/bucket.mts";
-import { ok, refused } from "../../support/fixture.mts";
+import { type Actor, ok, refused } from "../../support/fixture.mts";
 import { pinSchemaClock } from "../../support/test-database.mts";
 import { sendingWorld } from "../organizations/sending-world.mts";
 import { church, memoryStorage, noReminders, plantPerson, reads } from "./people-support.mts";
 
+await import(createRequire(new URL("../../../packages/domain/package.json", import.meta.url)).resolve("tsx/esm"));
+const { appCookie, appModule, closeAppPools, flight, html, inRequest, useApp } =
+	await import("../target/wp-056/security-web.mts");
 const f = await sendingWorld("people_retire_photo");
-after(() => f.close());
+after(async () => {
+	await closeAppPools();
+	await f.close();
+});
+useApp(f.logins.runtime.url.href);
+const { PersonPage } =
+	await appModule<typeof import("../../../apps/web/src/features/people/routes.tsx")>("features/people/routes.tsx");
 const { db, admin, tenant, tx } = f;
 await pinSchemaClock(admin, f.schema, "database");
 await admin.execute(sql`UPDATE auth_session SET expires_at=clock_timestamp()+interval '1 day'`);
@@ -94,25 +100,54 @@ const saved = ok(
 const photo = async (personId: string) => ok(await tx((t) => personFields.getPersonPhoto(t, context, { personId })));
 const current = async () => plantPerson(await tx((t) => reads.getPerson(t, context, { personId: active.id })));
 
-for (const [code, name, viewer] of await viewers()) {
+async function page(viewer: Actor | null, person: typeof active, expectLock = false) {
+	const request = viewer ? { cookie: await appCookie(admin, viewer.session) } : {};
+	return inRequest(request, async () => {
+		const element = await PersonPage({
+			params: Promise.resolve({ personId: person.id }),
+			searchParams: Promise.resolve({}),
+		});
+		if (expectLock) {
+			const content = await flight(element);
+			assert.ok(content.includes("People is not part of your seat"));
+			return content;
+		}
+		const content = await html(
+			{ ...element, props: { ...element.props, photosEnabled: true } },
+			`/people/${person.id}`,
+			{ inlineMenus: true },
+		);
+		assert.ok(content.includes(person.displayName));
+		return content;
+	});
+}
+
+const cases = await viewers();
+const retire = /Retire person/;
+const add = /Upload a photo/;
+const remove = /Remove photo/;
+test("INV-people: the Owner sees retirement, add photo and existing photo actions", async () => {
+	assert.match(await page(f.actors.owner, active), retire);
+	assert.match(await page(f.actors.owner, bare), add);
+	assert.match(await page(f.actors.owner, pictured), remove);
+});
+
+for (const [code, name, viewer] of cases) {
 	const session = viewer?.session ?? sessionId.parse(randomUUID());
 	const target = { session, selected: church(tenant.id) };
 
-	async function noControls(personId: string) {
-		const user = await readViewer(db, session);
-		if (!viewer) return assert.equal(user, null);
-		assert.equal(user?.accountId, viewer.id);
-		const seat = user?.authority && peopleViewer(user.authority, user.person);
-		if (code !== "ML" && code !== "MB" && code !== "XT") return assert.equal(seat, null);
-		assert.ok(seat);
-		const page = await readPersonPage(db, new PeopleReadContext(seat.authority), { personId }, 50, { fields: true });
-		if (code === "XT") return refused(page);
-		assert.equal(ok(page).found.status, "available");
-		assert.equal(canWrite(seat), false);
+	async function noControls(person: typeof active, control: RegExp) {
+		const result = page(viewer, person, viewer !== null && code !== "XT" && code !== "ML" && code !== "MB");
+		if (!viewer)
+			return assert.rejects(result, { digest: `NEXT_REDIRECT;replace;/signin?returnTo=%2Fpeople%2F${person.id};307;` });
+		if (code === "XT") return assert.rejects(result, /NEXT_HTTP_ERROR_FALLBACK;404/);
+		const content = await result;
+		assert.doesNotMatch(content, control);
+		assert.doesNotMatch(content, /aria-label="(?:More actions|(?:Add|Change) photo of )/);
 	}
 
 	test(`INV-people: PERS.05.${code} ${name} cannot retire an active person`, async () => {
-		await noControls(active.id);
+		await noControls(active, retire);
 		const before = await current();
 		assert.equal(before.lifecycle.state, "live");
 		const { reviewRevision } = ok(await tx((t) => reads.getStatusWarnings(t, context, { personId: active.id })));
@@ -134,7 +169,7 @@ for (const [code, name, viewer] of await viewers()) {
 	});
 
 	test(`INV-people: PERS.07.${code} ${name} cannot set a photo`, async () => {
-		await noControls(bare.id);
+		await noControls(bare, add);
 		const before = await photo(bare.id);
 		assert.deepEqual(before, { status: "absent" });
 		const uploadId = await upload(bare.id);
@@ -151,7 +186,7 @@ for (const [code, name, viewer] of await viewers()) {
 	});
 
 	test(`INV-people: PERS.07.${code} ${name} cannot remove an existing photo`, async () => {
-		await noControls(pictured.id);
+		await noControls(pictured, remove);
 		const original = { personId: pictured.id, versionId };
 		assert.deepEqual(await photo(pictured.id), { status: "available", ...original });
 		refused(
