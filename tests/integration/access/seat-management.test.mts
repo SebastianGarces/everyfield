@@ -106,7 +106,6 @@ async function nonManagers() {
 	const TR = await f.actor();
 	await f.admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${TR.id},'feedback_triage')`);
 	const XT = await f.actor(await f.plant());
-	// Keep an open admin page across sign-out so even a previously valid command reaches the live check.
 	const visitor = await f.actor(f.tenant, "admin");
 	const SO = await resolve(visitor);
 	await f.admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
@@ -137,7 +136,6 @@ for (const [suffix, actor] of Object.entries(await nonManagers())) {
 		test(`INV-access: SEAT.${row}.${suffix} cannot ${action} the ${role} seat`, async () => {
 			const before = await checkSeat(manager, target, role);
 			assert.equal(before.revision, target.revision);
-			// Without the target roster the seat screen has no role or removal controls.
 			await assert.rejects(seats.list(actor, { workspace }), unavailable);
 			await assert.rejects(change(actor, target, action), unavailable);
 			assert.deepEqual(await checkSeat(manager, target, role), before);
