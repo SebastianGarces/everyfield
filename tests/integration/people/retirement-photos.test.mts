@@ -27,8 +27,8 @@ after(async () => {
 	await f.close();
 });
 useApp(f.logins.runtime.url.href);
-const { PersonPage } =
-	await appModule<typeof import("../../../apps/web/src/features/people/routes.tsx")>("features/people/routes.tsx");
+type PersonRoute = (props: object) => Promise<unknown>;
+const { PersonPage } = await appModule<{ PersonPage: PersonRoute }>("features/people/routes.tsx");
 const { db, admin, tenant, tx } = f;
 await pinSchemaClock(admin, f.schema, "database");
 await admin.execute(sql`UPDATE auth_session SET expires_at=clock_timestamp()+interval '1 day'`);
@@ -112,8 +112,12 @@ async function page(viewer: Actor | null, person: typeof active, expectLock = fa
 			assert.ok(content.includes("People is not part of your seat"));
 			return content;
 		}
+		assert.ok(element && typeof element === "object" && "type" in element && "props" in element);
+		const { type, props } = element;
+		assert.ok(typeof type === "function" && "$$id" in type && typeof type.$$id === "string");
+		assert.ok(props && typeof props === "object" && "photosEnabled" in props);
 		const content = await html(
-			{ ...element, props: { ...element.props, photosEnabled: true } },
+			{ type: { $$id: type.$$id }, props: { ...props, photosEnabled: true } },
 			`/people/${person.id}`,
 			{ inlineMenus: true },
 		);
