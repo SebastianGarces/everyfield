@@ -83,7 +83,6 @@ async function read(author?: string) {
 	return response.json();
 }
 
-// Prove each note was readable before the two Admins became Members.
 for (const [name, actor] of Object.entries({ owner, ML, MB, XT })) {
 	await admin.execute(sql`UPDATE account SET personal_timezone='America/Chicago' WHERE id=${actor.id}`);
 	await as(actor, async () => {
@@ -105,7 +104,6 @@ async function screenFor(role: string) {
 	}
 	const screen = await flight(await CheckInPage());
 	if (role === "XT") {
-		// This page is always personal. The other plant's Owner can only open their own check-in.
 		assert.match(screen, /Private week for XT/);
 		assert.doesNotMatch(screen, /Private week for (owner|ML|MB)/);
 		return;
@@ -122,7 +120,6 @@ for (const [role, actor] of Object.entries(actors)) {
 			const before = await stored();
 			await as(actor, async () => {
 				await screenFor(role);
-				// The web action has no author selector. Exercise the explicit target at the care boundary.
 				if (role !== "XT" && (!member || !author)) {
 					const saved = await care.saveCheckIn(key(), "0", answers, "New week");
 					assert.equal(saved.status, "refused");
