@@ -21,7 +21,6 @@ import {
 	useApp,
 } from "../target/wp-056/security-web.mts";
 
-// The organizations suite runs under Node. Load TSX for the real page components.
 await import(createRequire(new URL("../../../packages/domain/package.json", import.meta.url)).resolve("tsx/esm"));
 
 type PageElement = Parameters<typeof html>[0] & { props: { children?: PageElement } };
@@ -136,7 +135,6 @@ const denied = [
 	["TR", "feedback triager"],
 ] as const;
 
-// The page reuses one immutable denial element. Render each distinct response only once.
 const messages = new WeakMap<PageElement, string>();
 async function denialMessage(result: PageElement) {
 	const cached = messages.get(result);
