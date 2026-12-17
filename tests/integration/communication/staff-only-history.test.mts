@@ -229,6 +229,22 @@ test("INV-staff-history: draft deletion and sent message history are limited to 
 		await t.test(
 			`INV-staff-history: MSG.04.${code} ${name} cannot delete the draft and it remains unchanged`,
 			async () => {
+				if (code === "XT") {
+					const searchParams = { compose: w.ids.draft, step: "write" };
+					const page = await inRequest({ cookie }, () =>
+						pages.CommunicationPage({ searchParams: Promise.resolve(searchParams) }),
+					);
+					const query = new URLSearchParams({ what: "draft", in: JSON.stringify({ communicationId: w.ids.draft }) });
+					const url = `/communication/read?${query}`;
+					const body = await inRequest({ cookie }, async () => (await reads.GET(new Request(APP_ORIGIN + url))).text());
+					const view = await html(
+						page as Parameters<typeof html>[0],
+						`/communication?${new URLSearchParams(searchParams)}`,
+						{ url, body },
+					);
+					assert.match(view, /That message is not here/);
+					assert.doesNotMatch(view, /Delete draft/i);
+				}
 				const result = await inRequest({ cookie }, () => deleteDraft(randomUUID(), draft.revision, w.ids.draft));
 				assert.deepEqual(result, { status: "refused", code: code === "XT" ? "not_found" : "access_denied" });
 				assert.match(
