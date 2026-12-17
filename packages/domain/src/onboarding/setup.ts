@@ -20,7 +20,7 @@ import {
 	type Tx,
 } from "./core.ts";
 import { liveAccess, liveRead, readViewer, requestWrite } from "../access/session.ts";
-import { sessionId } from "@everyfield/contracts/common";
+import { churchDay, sessionId } from "@everyfield/contracts/common";
 import { plausibleLaunchDate } from "@everyfield/contracts/launch";
 import { declaration } from "../phases/declaration.ts";
 import { releaseUpNext } from "../tasks/upnext.ts";
@@ -233,7 +233,10 @@ export const setup: Pick<OnboardingProducer<Tx>, "answerLead" | "declareJourney"
 			if (cx.kind === "replay") return c.journeyResult.parse(cx.value);
 			revision(q.expectedRevision, a.plant.revision);
 			const { journey: journeyIn, launch: launchIn } = q.input;
-			if (launchIn?.answer === "planned" && !plausibleLaunchDate(launchIn.date)) deny("invalid_input");
+			if (launchIn?.answer === "planned") {
+				const today = churchDay(new Date(), a.plant.timezone);
+				if (!plausibleLaunchDate(launchIn.date) || launchIn.date < today) deny("invalid_input");
+			}
 			if (journeyIn?.answer === "existing") {
 				const { rows } = await tx.execute(sql`WITH src AS (SELECT id,phase FROM plant WHERE id=${a.plant.id}::uuid),
  ${declaration(sql`src`, journeyIn.phase, cx.id)},
