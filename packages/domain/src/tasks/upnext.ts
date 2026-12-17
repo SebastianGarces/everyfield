@@ -295,7 +295,10 @@ export function createUpNextReader(config: { criteria: CriteriaReader }) {
 	(SELECT jsonb_agg(jsonb_build_object('key',v.key,'article',v.article,'step',v.step) ORDER BY v.ord) FROM saved v) AS saved,
 	(SELECT count(*)::int FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.released_at>clock_timestamp()-interval '7 days') AS recent,
-	(SELECT bool_and(u.after_move AND u.phase=pl.phase) FROM up_next_step u WHERE u.plant_id=pl.id
+	(SELECT bool_and(u.after_move AND u.phase=pl.phase) OR
+		(SELECT max(t.recorded_at) FROM phase_transition t WHERE t.plant_id=pl.id
+			AND t.kind='movement' AND t.to_phase=pl.phase) > max(u.released_at)
+		FROM up_next_step u WHERE u.plant_id=pl.id
 		AND u.release_number=up.releases) AS moved,
 	up.dismissed_phase AS dismissed,
 	${sourcesJson(sql`SELECT v.article FROM vis v UNION SELECT v.article FROM saved v`)} AS articles,

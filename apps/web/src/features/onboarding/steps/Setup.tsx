@@ -152,6 +152,16 @@ export function JourneyStep({ state, actions, resume, plantName }: Props) {
 
 export function LaunchStep({ state, actions, resume, plantName }: Props) {
 	const [problem, setProblem] = useState<string | null>(null);
+	const [dismissed, setDismissed] = useState<State["notice"]>(null);
+	const invalidLaunch = state.notice?.op === "declareJourney" && state.notice.code === "invalid_input";
+	const pastDate =
+		invalidLaunch && state.notice !== dismissed
+			? "That date has passed. Choose today or a later date, or select “No date yet”."
+			: undefined;
+	const clearProblem = () => {
+		setProblem(null);
+		setDismissed(state.notice);
+	};
 	const name = churchName(plantName);
 	const back = () => actions.go("journey");
 	if (journeyLocked(resume) && resume.launch.status === "saved") {
@@ -186,14 +196,14 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 			<StepHeading title="When do you plan to launch?">
 				A target date lets {name} plan back from Launch Sunday. You can change it later in the launch plan.
 			</StepHeading>
-			<fieldset className="mx-auto mt-[34px] grid max-w-[820px] gap-3">
+			<fieldset disabled={busy} className="mx-auto mt-[34px] grid max-w-[820px] gap-3">
 				<legend className="sr-only">Launch date</legend>
 				<ChoiceCard
 					name="launch"
 					value="planned"
 					checked={shown?.answer === "planned"}
 					onChange={() => {
-						setProblem(null);
+						clearProblem();
 						actions.edit({
 							launch: { answer: "planned", date: shown?.answer === "planned" ? shown.date : (saved ?? "") },
 						});
@@ -202,13 +212,13 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 				/>
 				{shown?.answer === "planned" ? (
 					<div className="rounded-card border border-line bg-surface-raised px-[18px] py-4">
-						<Field label="Launch date" error={problem ?? undefined}>
+						<Field label="Launch date" error={problem ?? pastDate}>
 							<Input
 								type="date"
 								name="launchDate"
 								value={shown.date}
 								onChange={(e) => {
-									setProblem(null);
+									clearProblem();
 									actions.edit({ launch: { answer: "planned", date: e.target.value } });
 								}}
 							/>
@@ -220,7 +230,7 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 					value="no_date"
 					checked={shown?.answer === "no_date"}
 					onChange={() => {
-						setProblem(null);
+						clearProblem();
 						actions.edit({ launch: { answer: "no_date" } });
 					}}
 					title="No date yet"
@@ -229,7 +239,10 @@ export function LaunchStep({ state, actions, resume, plantName }: Props) {
 					}
 				/>
 			</fieldset>
-			<Notice notice={state.notice} op="declareJourney" />
+			<Notice
+				notice={invalidLaunch && (shown?.answer === "planned" || state.notice === dismissed) ? null : state.notice}
+				op="declareJourney"
+			/>
 			<StepFooter
 				onBack={back}
 				busy={busy}

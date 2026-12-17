@@ -329,6 +329,29 @@ test("AC:TARGET-TSK-010 a plant set up as Launch Sunday moves back to Pre-launch
 	assert.deepEqual(await shown(c.owner), prelaunch, "Launch Sunday steps stay hidden after another move back");
 });
 
+test("AC:TARGET-TSK-010 the phase note follows a return to Pre-launch with its first steps still open", async () => {
+	const c = await church(4);
+	await release(c.w);
+	const prelaunch = await shown(c.owner);
+	assert.deepEqual(prelaunch, firstOpen(4));
+
+	await movePhase(c.owner, c.w, 3);
+	const training = ok(await upNext(c.owner));
+	assert.deepEqual(
+		training.steps.map((s) => s.key),
+		firstOpen(3),
+	);
+	assert.equal(training.moved, true);
+
+	await movePhase(c.owner, c.w, 4);
+	const returned = ok(await upNext(c.owner));
+	assert.deepEqual(
+		returned.steps.map((s) => s.key),
+		[...prelaunch, ...firstOpen(3)],
+	);
+	assert.equal(returned.moved, true);
+});
+
 test("AC:TARGET-TSK-010 a plant that started in Pre-launch and never moved keeps its 3 steps for the week", async () => {
 	const c = await church(4);
 	await release(c.w);
