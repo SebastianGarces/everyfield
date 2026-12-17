@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { sql } from "../../../packages/db/src/query.ts";
+import { seeds } from "../../support/fixture.mts";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import type { RequestActor } from "../../../packages/domain/src/access/session.ts";
@@ -23,12 +26,14 @@ type Page = (props: object) => Promise<unknown>;
 type Reply = { status: string; value?: unknown; error?: { code?: string } };
 
 let w: RolesWorld;
+let sessions: Awaited<ReturnType<typeof exportSessions>>;
 let exporter: { exportRoute: Handler };
 let seatReads: { GET: Handler };
 let peoplePages: { PeoplePage: Page; PersonPage: Page };
 let seatPages: { SeatsPage: Page };
 before(async () => {
 	w = await rolesWorld("staff_people");
+	sessions = await exportSessions();
 	useApp(w.logins.runtime.url.href);
 	exporter = await appModule<{ exportRoute: Handler }>("features/people/import-export/server.ts");
 	seatReads = await appModule<{ GET: Handler }>("features/identity/seats/read.ts");
@@ -48,35 +53,122 @@ const read = <T extends Reply>(a: RequestActor, run: (tx: never, ctx: PeopleRead
 const almaCommitment = (items: { id: string; commitment?: { state: string } }[]) =>
 	items.find((p) => p.id === w.ids.alma)?.commitment?.state;
 
-test("INV-staff-people: the People CSV download gives a file with rows only to an Owner or Admin; a Member and a team-lead Member get a plain refusal", async () => {
-	for (const role of ROLES.filter((r) => r !== "director")) {
-		const cookie = await cookieOf(role);
-		const answer = await inRequest({ cookie }, async () => {
-			const response = await exporter.exportRoute(new Request(`${APP_ORIGIN}/api/people/export`));
-			return {
-				status: response.status,
-				type: response.headers.get("content-type"),
-				disposition: response.headers.get("content-disposition"),
-				text: await response.text(),
-			};
+async function exportSessions() {
+	const { actor } = seeds(w.admin);
+	const staff = await actor(w.grace, "member");
+	const director = await actor(w.grace, "member");
+	const discovery = await actor();
+	const resident = await actor();
+	const triager = await actor();
+	const org = w.grace.id;
+	const person = randomUUID();
+	const affiliation = randomUUID();
+	const invitation = randomUUID();
+	await w.admin.execute(sql`INSERT INTO development_program(id,organization_id,kind,name,director_seat_id,revision)
+		SELECT ${randomUUID()},${org},'residency','Residency',id,1 FROM seat WHERE account_id=${director.id}`);
+	await w.admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${discovery.id}),(${resident.id})`);
+	await w.admin
+		.execute(sql`INSERT INTO person(id,tenant_id,organization_id,display_name,source,state,linked_account_id,created_at,revision)
+		VALUES(${person},${org},${org},'Resident','other','live',${resident.id},now(),1)`);
+	await w.admin
+		.execute(sql`INSERT INTO affiliation(id,account_id,organization_id,accepted_at,share_people,share_meetings,
+		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+		VALUES(${affiliation},${resident.id},${org},now(),false,false,false,false,false,false,false)`);
+	await w.admin
+		.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,token_hash,state,created_at,accepted_account_id,resident_person_id)
+		VALUES(${invitation},${org},'residency_link',${resident.email},${randomUUID()},'accepted',now(),${resident.id},${person})`);
+	await w.admin
+		.execute(sql`INSERT INTO residency_link(id,organization_id,person_id,account_id,affiliation_id,invitation_id,
+		accepted_at,consent_revision,revision,share_foundations,share_milestones)
+		VALUES(${randomUUID()},${org},${person},${resident.id},${affiliation},${invitation},now(),1,1,true,false)`);
+	await w.admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
+	return {
+		ML: w.people.lead.session,
+		MB: w.people.member.session,
+		OD: w.people.director.session,
+		OM: staff.session,
+		RD: director.session,
+		DS: discovery.session,
+		RS: resident.session,
+		SO: undefined,
+		TR: triager.session,
+	};
+}
+
+const peopleList = () => peoplePages.PeoplePage({ searchParams: Promise.resolve({}) });
+async function download(cookie?: string) {
+	const response = await inRequest({ cookie }, () =>
+		exporter.exportRoute(new Request(`${APP_ORIGIN}/api/people/export`)),
+	);
+	return {
+		status: response.status,
+		type: response.headers.get("content-type"),
+		disposition: response.headers.get("content-disposition"),
+		text: await response.text(),
+	};
+}
+
+for (const [id, label] of [
+	["ML", "team-leading Member"],
+	["MB", "Member"],
+	["OD", "organization director"],
+	["OM", "organization staff"],
+	["RD", "residency director"],
+	["DS", "Discovery planter"],
+	["RS", "linked resident"],
+	["SO", "signed-out visitor"],
+	["TR", "feedback triager"],
+] as const) {
+	test(`INV-staff-people: PERS.08.${id} ${label} sees no Export CSV and receives no file`, async () => {
+		const session = sessions[id];
+		const cookie = session && (await appCookie(w.admin, session));
+		const member = id === "ML" || id === "MB";
+		if (id === "SO") {
+			await assert.rejects(inRequest({}, peopleList), {
+				digest: /^NEXT_REDIRECT;replace;\/signin\?returnTo=%2Fpeople;/,
+			});
+		} else {
+			const element = await inRequest({ cookie }, peopleList);
+			const page = member
+				? await html(element as never, "/people")
+				: await inRequest({ cookie }, () => flight(element));
+			assert.match(page, member ? /Alma Reyes/ : /People is not part of your seat/);
+			assert.doesNotMatch(page, /Export CSV/i);
+		}
+		assert.deepEqual(await download(cookie), {
+			status: 403,
+			type: member ? "text/plain; charset=utf-8" : null,
+			disposition: null,
+			text: member ? "Your seat can't do this." : "",
 		});
-		if (STAFF.includes(role)) {
-			assert.equal(answer.status, 200, role);
-			assert.match(answer.disposition ?? "", /^attachment; filename="people-\d{4}-\d{2}-\d{2}\.csv"$/, role);
-			assert.ok(answer.text.includes("Alma,Reyes,alma@example.test"), role);
-		} else
-			assert.deepEqual(
-				answer,
-				{
-					status: 403,
-					type: "text/plain; charset=utf-8",
-					disposition: null,
-					text: "Your seat can't do this.",
-				},
-				role,
-			);
-	}
-});
+	});
+}
+
+// Both URLs follow the session's plant. The other Owner can export only Hidden Hollow.
+for (const [role, label] of [
+	["owner", "Owner"],
+	["admin", "Admin"],
+	["hiddenOwner", "PERS.08.XT another plant's Owner"],
+] as const) {
+	const other = role === "hiddenOwner";
+	const result = other
+		? "has no target list or export and downloads only their own plant's CSV"
+		: "chooses Export CSV and downloads the people CSV";
+	test(`INV-staff-people: ${label} ${result}`, async () => {
+		const cookie = other ? await appCookie(w.admin, w.hiddenOwner.session) : await cookieOf(role);
+		const page = await html((await inRequest({ cookie }, peopleList)) as never, "/people");
+		assert.match(page, other ? /Quinn Hidden/ : /Alma Reyes/);
+		assert.doesNotMatch(page, other ? /Alma Reyes|Ben Cole|Lena Lead|Max Member/ : /Quinn Hidden/);
+		assert.match(page, /aria-label="Export CSV"/);
+		const answer = await download(cookie);
+		assert.equal(answer.status, 200);
+		assert.match(answer.type ?? "", /^text\/csv/);
+		assert.match(answer.disposition ?? "", /^attachment; filename="people-\d{4}-\d{2}-\d{2}\.csv"$/);
+		assert.match(answer.text, other ? /Quinn,Hidden,quinn@example\.test/ : /Alma,Reyes,alma@example\.test/);
+		if (other) assert.equal(answer.text.trimEnd().split("\n").length, 2, "only the header and Quinn Hidden");
+		else assert.doesNotMatch(answer.text, /quinn@example\.test/);
+	});
+}
 
 test("INV-staff-people: the domain export and export count answer an Owner or Admin and refuse a Member, a team-lead Member and a network seat", async () => {
 	const outcomes: Record<string, Record<string, string>> = {};
