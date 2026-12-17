@@ -163,8 +163,7 @@ export function ChoiceCard({
 	return (
 		<label
 			className={cn(
-				"relative flex items-center gap-3.5 rounded-card border border-line bg-surface-raised px-[18px] py-4 transition-[box-shadow] duration-150",
-				"shadow-[0_0_0_1px_var(--ef-edge),var(--ef-shadow-card)]",
+				"relative flex items-center gap-3.5 rounded-card border border-line bg-surface-raised px-[18px] py-4 shadow-card transition-[box-shadow] duration-150",
 				"has-[:checked]:shadow-[0_0_0_2px_var(--ef-ink),var(--ef-shadow-card)]",
 				"has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
 				"has-[:disabled]:opacity-60",
@@ -183,7 +182,7 @@ export function ChoiceCard({
 			{badge !== undefined ? (
 				<span
 					aria-hidden="true"
-					className="grid size-[34px] flex-none place-items-center rounded-md bg-surface-2 font-title tracking-[-0.02em] text-text peer-checked:bg-ink peer-checked:text-on-ink"
+					className="grid size-[34px] flex-none place-items-center rounded-card bg-surface-2 font-title tracking-[-0.02em] text-text peer-checked:bg-ink peer-checked:text-on-ink"
 				>
 					{badge}
 				</span>

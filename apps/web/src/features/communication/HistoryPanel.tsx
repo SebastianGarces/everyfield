@@ -1,16 +1,28 @@
 "use client";
+import { historySentAt } from "./summary.ts";
+import { MessageSummary, DeliveryBar } from "./MessageSummary.tsx";
 import { counted, lost } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 
 import { Mail01Icon } from "@hugeicons/core-free-icons";
-import { Alert, Button, ConfirmDialog, EmptyState, Field, Input, RowButton, Select } from "@everyfield/ui/controls";
-import { TonePill, type PillTone } from "@everyfield/ui/display";
-import { useViewerNow } from "@everyfield/ui/foundations";
+import {
+	Alert,
+	Card,
+	Button,
+	ConfirmDialog,
+	EmptyState,
+	Field,
+	Input,
+	RowButton,
+	Select,
+} from "@everyfield/ui/controls";
+import { StatusBadge, TonePill, type PillTone } from "@everyfield/ui/display";
+import { Icon, useViewerNow } from "@everyfield/ui/foundations";
 import { useState, type ReactNode } from "react";
 import { useChurchZone } from "../../components/church-zone.ts";
 import { currentAddress } from "../../components/location.ts";
 import { instantOfInput, zonedFieldLabel } from "../../components/time.ts";
-import { createRead, useRead } from "../../components/read.tsx";
+import { createRead, useRead, useReadWith } from "../../components/read.tsx";
 import { useLocalStore, useStore } from "../../components/store.ts";
 import {
 	cancelScheduled,
@@ -62,7 +74,7 @@ import {
 } from "./model.ts";
 import { pickSampleName } from "./fields.ts";
 import { insideWindow, windowBounds } from "./scheduleWindow.ts";
-import { createHistoryStore } from "./HistoryPanel.store.ts";
+import { createHistoryStore, emptyFilters, type Filters } from "./HistoryPanel.store.ts";
 import { useKeys } from "./useKeys.ts";
 import { READ_FAILED } from "../../components/read-failed.ts";
 import type { ReadFailure } from "../../components/get-reads.ts";
@@ -87,9 +99,7 @@ function listed(items: string[], max = 8): string {
 }
 
 export type ListQuery =
-	| { kind: "hub"; query: string; state: string; channel: string }
-	| { kind: "person"; personId: string }
-	| { kind: "meeting"; meetingId: string };
+	({ kind: "hub" } & Filters) | { kind: "person"; personId: string } | { kind: "meeting"; meetingId: string };
 
 type MoreItems = { items: HistoryItem[]; page: HistoryPage };
 
@@ -109,6 +119,10 @@ const firstPages = createRead((list: ListQuery) => loadPage(list, null), {
 	failed: () => lost,
 });
 const messages = createRead((id: string) => openMessage(id), { failed: () => lost });
+export function forgetHistory(id: string) {
+	firstPages.forget();
+	messages.forget(id);
+}
 const meetingTrackings = createRead((meetingId: string) => readMeetingTracking(meetingId), {
 	failed: () => lost,
 });
@@ -119,6 +133,7 @@ const patchItems = (items: HistoryItem[], id: string, view: MessageView) =>
 			? {
 					...item,
 					state: view.totals.state,
+					countsAsSent: view.totals.state === "sent",
 					scheduledAt: view.detail.scheduledAt,
 					sentAt: view.detail.sentAt,
 					reachable: view.totals.reachable,
@@ -129,10 +144,22 @@ const patchItems = (items: HistoryItem[], id: string, view: MessageView) =>
 	);
 
 function useHistory(list: ListQuery) {
-	const first = useRead(firstPages, list);
-	const [more, setMore] = useState<MoreItems | null>(null);
-	const [loadingMore, setLoadingMore] = useState(false);
-	const [moreError, setMoreError] = useState<string | null>(null);
+	const hub = list.kind === "hub";
+	const filtered = hub && (list.query.trim() !== "" || list.state !== "any" || list.channel !== "any");
+	const base = useRead(firstPages, hub ? { kind: "hub", ...emptyFilters } : list);
+	const results = useReadWith(filtered ? firstPages : null, [list], { showPrevious: true });
+	const first = filtered ? results : base;
+	const summary = base.value?.status === "ok" ? base.value.value.summary : undefined;
+	const key = firstPages.key(list);
+	const emptyPage = { key, more: null, loadingMore: false, moreError: null };
+	const [extra, setExtra] = useState<{
+		key: string;
+		more: MoreItems | null;
+		loadingMore: boolean;
+		moreError: string | null;
+	}>(emptyPage);
+	if (extra.key !== key) setExtra(emptyPage);
+	const { more, loadingMore, moreError } = extra;
 	const listPending = first.value === undefined || first.status === "loading";
 	const firstPage = first.value?.status === "ok" ? first.value.value : null;
 	const items = listPending && !firstPage ? [] : [...(firstPage?.items ?? []), ...(more?.items ?? [])];
@@ -143,24 +170,26 @@ function useHistory(list: ListQuery) {
 	const loadMore = () => {
 		if (!page?.nextCursor || pending) return;
 		const cursor = page.nextCursor;
-		setLoadingMore(true);
+		setExtra({ ...extra, loadingMore: true });
 		void loadPage(list, cursor)
 			.catch(() => lost)
 			.then((result) => {
-				setLoadingMore(false);
-				if (result.status !== "ok") {
-					setMoreError(problem(result));
-					return;
-				}
-				setMoreError(null);
-				setMore((current) => ({ items: [...(current?.items ?? []), ...result.value.items], page: result.value }));
+				setExtra((current) => {
+					if (current.key !== key) return current;
+					if (result.status !== "ok") return { ...current, loadingMore: false, moreError: problem(result) };
+					return {
+						key,
+						loadingMore: false,
+						moreError: null,
+						more: { items: [...(current.more?.items ?? []), ...result.value.items], page: result.value },
+					};
+				});
 			});
 	};
-
 	const reload = () => {
-		setMore(null);
-		setMoreError(null);
-		first.reload();
+		setExtra(emptyPage);
+		base.reload();
+		if (filtered) results.reload();
 	};
 
 	const patch = (id: string, view: MessageView) => {
@@ -171,10 +200,14 @@ function useHistory(list: ListQuery) {
 					: current,
 			list,
 		);
-		setMore((current) => current && { ...current, items: patchItems(current.items, id, view) });
+		setExtra((current) =>
+			current.more
+				? { ...current, more: { ...current.more, items: patchItems(current.more.items, id, view) } }
+				: current,
+		);
 	};
 
-	return { items, page, error, pending, more: loadMore, reload, patch };
+	return { hub, items, summary, firstPage, filtered, page, error, pending, more: loadMore, reload, patch };
 }
 
 const stateTone: Record<HubState, PillTone> = {
@@ -193,6 +226,12 @@ const stateTone: Record<HubState, PillTone> = {
 	failed: "error",
 	unknown: "neutral",
 };
+
+function badgeStatus(state: HubState) {
+	const tone = stateTone[state];
+	if (tone === "positive" || tone === "attention") return tone;
+	return tone === "error" ? "risk" : "unknown";
+}
 
 function StateBadge({ state }: { state: HubState }) {
 	return <TonePill tone={stateTone[state]}>{hubLabel[state]}</TonePill>;
@@ -415,6 +454,10 @@ function ScheduledPanel({ view, actions }: { view: MessageView; actions: Schedul
 	);
 }
 
+function revealReview(node: HTMLDivElement | null) {
+	node?.scrollIntoView({ block: "center" });
+}
+
 export function Detail({
 	view,
 	review,
@@ -546,7 +589,7 @@ export function Detail({
 				<section className="flex flex-col gap-2">
 					<p className="text-sm text-text-2">This message was saved as plain text.</p>
 					{detail.bodyText ? (
-						<p className="rounded-md bg-surface px-4 py-3 text-md whitespace-pre-wrap text-ink">{detail.bodyText}</p>
+						<p className="rounded-card bg-surface px-4 py-3 text-md whitespace-pre-wrap text-ink">{detail.bodyText}</p>
 					) : (
 						<p className="text-sm text-text-2">The plain text of this message was not stored.</p>
 					)}
@@ -607,7 +650,7 @@ export function Detail({
 					</div>
 					{reviewError ? <Alert role="alert">{reviewError}</Alert> : null}
 					{review ? (
-						<div className="flex flex-col items-start gap-2 text-sm text-text-2">
+						<div role="status" ref={revealReview} className="flex flex-col items-start gap-2 text-sm text-text-2">
 							<p>{review.confirmedDelivery ? "At least one delivery is confirmed." : "No delivery is confirmed."}</p>
 							{review.eligibleIds.length > 0 && review.confirmedDelivery ? (
 								<p>Will receive the follow-up: {review.eligibleNames.join(", ")}.</p>
@@ -649,8 +692,10 @@ type BrowserProps = {
 	intro: string;
 	emptyTitle: string;
 	emptyBody: string;
-	list: ListQuery;
+	history: ReturnType<typeof useHistory>;
 	header?: ReactNode;
+	filters?: ReactNode;
+	refinements?: ReactNode;
 	onOpen: (draft: Draft, people: PersonName[]) => void;
 	onPerson: (personId: string) => void;
 	onMeeting: (meetingId: string) => void;
@@ -670,7 +715,9 @@ function Browser({
 	intro,
 	emptyTitle,
 	emptyBody,
-	list,
+	history,
+	refinements,
+	filters,
 	header,
 	onOpen,
 	onPerson,
@@ -686,7 +733,8 @@ function Browser({
 	banner,
 }: BrowserProps) {
 	const when = useWhen();
-	const history = useHistory(list);
+	const { hub, summary } = history;
+	const overview = hub && !selected;
 	const keys = useKeys();
 	const opened = useRead(selected ? messages : null, selected ?? "");
 	const [acting, setActing] = useState<string | null>(null);
@@ -724,9 +772,9 @@ function Browser({
 		});
 	};
 
-	const onReview = () => {
-		if (!selected || detailPending) return;
-		const id = selected;
+	const onReview = (id = selected) => {
+		if (!id || detailPending) return;
+		if (id !== selected) onSelected(id);
 		setActing("review");
 		setReviewed({ id, review: null, error: null });
 		void reviewResend(id)
@@ -836,14 +884,16 @@ function Browser({
 			: null;
 
 	return (
-		<div className="flex flex-col gap-6">
+		<div className="flex flex-col gap-5">
 			{header}
 			{banner ? (
-				<p role="status" className="rounded-md bg-surface px-4 py-3 text-md text-ink">
+				<p role="status" className="rounded-card bg-surface px-4 py-3 text-md text-ink">
 					{banner}
 				</p>
 			) : null}
-			{history.items.length > 0 ? (
+			{summary ? (
+				<MessageSummary summary={summary} busy={!!detailPending} onReview={onReview} />
+			) : !hub && history.items.length > 0 ? (
 				<div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Message counts">
 					<Tile label="Messages shown" value={history.items.length} />
 					<Tile label="Sent" value={count("sent")} />
@@ -851,11 +901,35 @@ function Browser({
 					<Tile label="Drafts" value={count("draft")} />
 				</div>
 			) : null}
-			<div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-				<section aria-label={title} className="flex min-w-0 flex-col gap-3 rounded-lg bg-surface p-3">
-					<div className="px-2 pt-1">
-						<h2 className="font-title text-title-sm tracking-[-0.01em] text-ink">{title}</h2>
-						<p className="text-sm text-text-3">{intro}</p>
+			<div
+				className={
+					overview
+						? "grid gap-5 lg:grid-cols-[1.65fr_1fr]"
+						: "grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]"
+				}
+			>
+				<section
+					aria-label={title}
+					className={
+						overview
+							? "flex min-w-0 flex-col gap-3 rounded-card border border-[var(--ef-card-edge)] bg-surface px-7 py-[26px] shadow-card"
+							: "flex min-w-0 flex-col gap-3 rounded-lg bg-surface p-3"
+					}
+				>
+					<div className={overview ? "flex flex-wrap items-start justify-between gap-3" : "px-2 pt-1"}>
+						<div>
+							<h2
+								className={
+									overview
+										? "font-title text-[22px] leading-7 tracking-[-0.02em] text-ink"
+										: "font-title text-title-sm tracking-[-0.01em] text-ink"
+								}
+							>
+								{title}
+							</h2>
+							{!overview && <p className="text-sm text-text-3">{intro}</p>}
+						</div>
+						{overview && refinements}
 					</div>
 					{history.pending === "list" ? (
 						<p role="status" className="px-2 text-sm text-text-2">
@@ -887,7 +961,42 @@ function Browser({
 							) : null}
 						</EmptyState>
 					) : null}
-					{history.items.length > 0 ? (
+					{overview && history.items.length > 0 ? (
+						<div className="divide-y divide-line">
+							<div className="hidden grid-cols-[2fr_1fr_1.5fr_0.75fr_64px] gap-3 px-3.5 py-3.5 text-sm text-text-3 md:grid">
+								<span>Email</span>
+								<span>To</span>
+								<span>Delivery</span>
+								<span>Sent</span>
+								<span>Status</span>
+							</div>
+							{history.items.map((item) => {
+								const counts = item.counts;
+								const sentAt = historySentAt(item);
+								return (
+									<RowButton
+										key={item.id}
+										onClick={() => select(item)}
+										className="grid grid-cols-2 items-center gap-3 px-3.5 py-4 text-md md:grid-cols-[2fr_1fr_1.5fr_0.75fr_64px]"
+									>
+										<span className="font-medium wrap-anywhere">{item.subject?.trim() || "No subject"}</span>
+										<span className="w-fit rounded-full bg-surface-2 px-2.5 py-1.5 text-sm">
+											{recipientCount(item.reachable, item.state)}
+										</span>
+										{counts ? <DeliveryBar counts={counts} /> : <span>N/A</span>}
+										<span className="text-sm text-text-2">{sentAt ? when(sentAt) : "N/A"}</span>
+										<StatusBadge
+											size="sm"
+											className="h-auto min-h-[22px] w-fit whitespace-normal wrap-anywhere"
+											status={badgeStatus(item.state)}
+										>
+											{hubLabel[item.state]}
+										</StatusBadge>
+									</RowButton>
+								);
+							})}
+						</div>
+					) : history.items.length > 0 ? (
 						<ul className="flex flex-col gap-0.5">
 							{history.items.map((item) => (
 								<li key={item.id}>
@@ -906,42 +1015,60 @@ function Browser({
 							Load more
 						</Button>
 					) : null}
-					{history.page ? <p className="px-2 text-sm text-text-3">Counts as of {when(history.page.asOf)}.</p> : null}
-				</section>
-				<section
-					aria-label="Message"
-					aria-live="polite"
-					className="flex min-w-0 flex-col gap-5 rounded-lg bg-surface p-6"
-				>
-					{detailPending === "open" ? (
-						<p role="status" className="text-sm text-text-2">
-							Loading the message.
-						</p>
+					{history.page ? (
+						<p className="mt-auto self-end px-2 text-sm text-text-3">Counts as of {when(history.page.asOf)}.</p>
 					) : null}
-					{detailError ? <Alert role="alert">{detailError}</Alert> : null}
-					{view ? (
-						<Detail
-							view={view}
-							review={review}
-							reviewError={reviewError}
-							pending={detailPending}
-							onReview={onReview}
-							onConfirm={() => setConfirm("follow-up")}
-							onPerson={onPerson}
-							onMeeting={onMeeting}
-							keepScope={keepScope}
-							churchName={churchName}
-							mailingAddress={mailingAddress}
-							origin={origin}
-							scheduled={actions}
-							notice={notice}
-						/>
-					) : detailPending === "open" || detailError ? null : (
-						<EmptyState icon={Mail01Icon} title="Choose a message">
-							The email as sent, its time, sender and each recipient result open here.
-						</EmptyState>
-					)}
 				</section>
+				{overview ? (
+					<Card as="section" className="order-first gap-5 lg:order-last lg:min-h-[31rem] lg:self-start">
+						<div>
+							<h2 className="font-title text-[22px] leading-7 tracking-[-0.02em] text-ink">Choose a message</h2>
+							<p className="mt-1 text-[14px] text-text-3">{intro}</p>
+						</div>
+						<div className="grid gap-3 border-y border-line py-4">{filters}</div>
+						<div className="mt-auto hidden items-start gap-3 rounded-card bg-surface-2 p-5 text-md text-text-2 lg:flex">
+							<Icon icon={Mail01Icon} size={20} />
+							The email as sent, its time, sender and each recipient result open here.
+						</div>
+					</Card>
+				) : (
+					<section
+						aria-label="Message"
+						aria-live="polite"
+						className="flex min-w-0 flex-col gap-5 rounded-lg bg-surface p-6"
+					>
+						{filters}
+						{refinements}
+						{detailPending === "open" ? (
+							<p role="status" className="text-sm text-text-2">
+								Loading the message.
+							</p>
+						) : null}
+						{detailError ? <Alert role="alert">{detailError}</Alert> : null}
+						{view ? (
+							<Detail
+								view={view}
+								review={review}
+								reviewError={reviewError}
+								pending={detailPending}
+								onReview={() => onReview()}
+								onConfirm={() => setConfirm("follow-up")}
+								onPerson={onPerson}
+								onMeeting={onMeeting}
+								keepScope={keepScope}
+								churchName={churchName}
+								mailingAddress={mailingAddress}
+								origin={origin}
+								scheduled={actions}
+								notice={notice}
+							/>
+						) : detailPending === "open" || detailError ? null : (
+							<EmptyState icon={Mail01Icon} title="Choose a message">
+								The email as sent, its time, sender and each recipient result open here.
+							</EmptyState>
+						)}
+					</section>
+				)}
 			</div>
 			<ConfirmDialog
 				open={confirm === "follow-up"}
@@ -1001,6 +1128,7 @@ function Browser({
 						tone: result.value.status === "accepted" ? "status" : "alert",
 					});
 					await refresh(id);
+					history.reload();
 					if (result.value.status === "failed") return { refused: deliveryText(result.value) };
 				}}
 			/>
@@ -1141,13 +1269,10 @@ export function History({
 	const { scope, filters, query, ownSelected, actions } = useStore(store, (state) => state);
 	const openId = selected === undefined ? ownSelected : selected;
 	const choose = onSelected ?? actions.choose;
-	const list: ListQuery =
-		scope.kind === "hub"
-			? { kind: "hub", query: filters.query, state: filters.state, channel: filters.channel }
-			: scope;
-	const first = useRead(firstPages, list);
-	const personPage =
-		scope.kind === "person" && first.value?.status === "ok" ? (first.value.value as PersonHistory) : null;
+	const hub = scope.kind === "hub";
+	const list: ListQuery = hub ? { ...scope, ...filters } : scope;
+	const history = useHistory(list);
+	const personPage = scope.kind === "person" ? (history.firstPage as PersonHistory | null) : null;
 	const tracked = useRead(
 		scope.kind === "meeting" ? meetingTrackings : null,
 		scope.kind === "meeting" ? scope.meetingId : "",
@@ -1155,7 +1280,7 @@ export function History({
 	const tracking = tracked.value?.status === "ok" ? tracked.value.value.items : null;
 	const scopeNote = tracked.value && tracked.value.status !== "ok" ? problem(tracked.value) : null;
 
-	const filtered = filters.query.trim() !== "" || filters.state !== "any" || filters.channel !== "any";
+	const { filtered } = history;
 	const emptyTitle =
 		scope.kind === "person"
 			? "No email for this person"
@@ -1175,45 +1300,61 @@ export function History({
 
 	return (
 		<div className="flex flex-col gap-4">
-			{scope.kind === "hub" ? (
-				<div className="grid gap-4 md:grid-cols-3">
-					<Field label="Subject or message">
-						<Input value={query} placeholder="Launch Sunday" onChange={(event) => actions.type(event.target.value)} />
-					</Field>
-					<Field label="Status">
-						<Select
-							value={filters.state}
-							onValueChange={(state) => actions.filter({ state })}
-							options={[
-								{ value: "any", label: "Any status" },
-								...hubStates.map((state) => ({ value: state, label: hubLabel[state] })),
-							]}
-						/>
-					</Field>
-					<Field label="Channel">
-						<Select
-							value={filters.channel}
-							onValueChange={(channel) => actions.filter({ channel })}
-							options={[
-								{ value: "any", label: "Any recorded channel" },
-								{ value: "email", label: "Email" },
-							]}
-						/>
-					</Field>
-				</div>
-			) : keepScope ? null : (
+			{hub || keepScope ? null : (
 				<Button variant="ghost" onClick={() => actions.show({ kind: "hub" })}>
 					All messages
 				</Button>
 			)}
-			{scope.kind === "hub" && filtered ? (
-				<Button variant="ghost" onClick={actions.clear}>
-					Clear filters
-				</Button>
-			) : null}
 			{scopeNote ? <Alert role="alert">{scopeNote}</Alert> : null}
 			<Browser
-				key={firstPages.key(list)}
+				refinements={
+					hub ? (
+						<div className="flex flex-wrap gap-1 rounded-md bg-surface-2 p-1 w-full max-w-[392px]">
+							<Field label="Status" className="flex-[2] [&>label]:sr-only">
+								<Select
+									className="h-auto min-h-[34px] bg-transparent px-2 py-1 text-[14px] shadow-none wrap-anywhere"
+									value={filters.state}
+									onValueChange={(state) => actions.filter({ state })}
+									options={[
+										{ value: "any", label: "Any status" },
+										...hubStates.map((state) => ({ value: state, label: hubLabel[state] })),
+									]}
+								/>
+							</Field>
+							<Field label="Channel" className="flex-[3] [&>label]:sr-only">
+								<Select
+									className="h-auto min-h-[34px] bg-transparent px-2 py-1 text-[14px] shadow-none wrap-anywhere"
+									value={filters.channel}
+									onValueChange={(channel) => actions.filter({ channel })}
+									options={[
+										{ value: "any", label: "Any recorded channel" },
+										{ value: "email", label: "Email" },
+									]}
+								/>
+							</Field>
+						</div>
+					) : null
+				}
+				filters={
+					hub ? (
+						<>
+							<Field label="Subject or message">
+								<Input
+									value={query}
+									placeholder="Launch Sunday"
+									onChange={(event) => actions.type(event.target.value)}
+								/>
+							</Field>
+
+							{filtered ? (
+								<Button variant="ghost" onClick={actions.clear}>
+									Clear filters
+								</Button>
+							) : null}
+						</>
+					) : null
+				}
+				key={hub ? "hub" : firstPages.key(list)}
 				selected={openId}
 				onSelected={choose}
 				onCompose={onCompose}
@@ -1238,7 +1379,7 @@ export function History({
 				}
 				emptyTitle={emptyTitle}
 				emptyBody={emptyBody}
-				list={list}
+				history={history}
 				onOpen={onOpen}
 				onPerson={(id) => actions.show({ kind: "person", personId: id })}
 				onMeeting={(id) => actions.show({ kind: "meeting", meetingId: id })}

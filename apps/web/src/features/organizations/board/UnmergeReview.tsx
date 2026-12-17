@@ -145,7 +145,7 @@ export function UnmergeReview({
 								</KeyValueList>
 							) : null}
 							{blocked ? (
-								<div className="rounded-md bg-surface px-4 py-3.5">
+								<div className="rounded-card bg-surface px-4 py-3.5">
 									<CalloutLabel tone="magenta" icon={Alert02Icon}>
 										Can’t unmerge
 									</CalloutLabel>
@@ -157,7 +157,7 @@ export function UnmergeReview({
 									<p className="mt-2 text-sm">{unmergeAdvice(preview.conflicts, names)} Nothing changed.</p>
 								</div>
 							) : (
-								<p className="rounded-md bg-surface px-4 py-3.5 text-sm text-pretty text-ink-2">
+								<p className="rounded-card bg-surface px-4 py-3.5 text-sm text-pretty text-ink-2">
 									Stays with {survivor}: their own stage, responsible staff, history and everything that was theirs
 									before the merge
 									{preview.stays.length

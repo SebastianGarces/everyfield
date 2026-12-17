@@ -3,6 +3,8 @@ import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	weeklyProgress,
+	queueAfter,
 	bulkActions,
 	countsAfter,
 	openTasksText,
@@ -12,6 +14,7 @@ import {
 	noticingIneligible,
 	problemText,
 	matches,
+	mineCountAfter,
 	ownerLabel,
 	assigneeNames,
 	assigneeSummary,
@@ -172,6 +175,25 @@ test("INV-optimistic: changes in flight show at once; the confirmed rows stand w
 		],
 	);
 	assert.deepEqual(shownSteps(steps, "p", NO_PENDING), steps);
+});
+
+test("INV-counts: Mine tracks single and bulk completion and reopening across scopes, including off-page tasks", () => {
+	const first = { id: "1", assignees: [{ accountId: "me" }], status: "not_started" };
+	const second = { ...first, id: "2" };
+	const other = { ...first, id: "3", assignees: [] };
+	const done = (row) => ({ ...row, status: "complete" });
+	for (const view of ["my", "all"]) {
+		const initial = view === "my" ? [first, second] : [first, second, other];
+		const single = [done(first), ...initial.slice(1)];
+		const bulk = initial.map(done);
+		const open = parse(`view=${view}`);
+		const any = parse(`view=${view}&status=any`);
+		assert.equal(mineCountAfter(open, "me", 3, initial, single), 2);
+		assert.equal(mineCountAfter(open, "me", 3, initial, bulk), 1);
+		assert.equal(mineCountAfter(open, "me", 3, initial, [first, ...bulk.slice(1)]), 2);
+		assert.equal(mineCountAfter(any, "me", 3, initial, bulk), 3);
+		assert.equal(mineCountAfter(any, "me", 3, bulk, initial), 3);
+	}
 });
 
 test("AC:TARGET-TSK-001 INV-membership: a saved task joins the list only when it matches the query", () => {
@@ -349,4 +371,87 @@ test("BUG-PR551 (messages/com-21): every chosen assignee is held in the picker, 
 	const mine = { assigneeIds: [viewer], ineligible: viewer };
 	const seen = { assigneeIds: [viewer] };
 	assert.equal(mergeDraft({ base: seen, mine, latest: seen, picks: {}, fields: [] }).values.ineligible, viewer);
+});
+
+test("INV-tasks: church week includes Monday through Sunday and excludes waived and undated work", () => {
+	const task = (date, status, category = "general") => ({ due: { kind: "local_date", date }, status, category });
+	const rows = [
+		task("2026-12-13", "complete"),
+		task("2026-12-14", "complete"),
+		task("2026-12-15", "blocked"),
+		task("2026-12-16", "no_longer_needed"),
+		{ due: { kind: "undated" }, status: "not_started", category: "general" },
+		{
+			due: { kind: "resolved_instant", local: "2026-12-20T23:45", instant: "2026-12-21T05:45:00Z" },
+			status: "complete",
+			category: "follow_up",
+		},
+		task("2026-12-21", "not_started"),
+	];
+	for (const today of ["2026-12-14", "2026-12-20"])
+		assert.deepEqual(weeklyProgress(rows, today, [], [], parse("view=all"), "owner"), {
+			done: 2,
+			total: 3,
+			groups: [
+				{ category: "general", done: 1, total: 2 },
+				{ category: "follow_up", done: 1, total: 1 },
+			],
+		});
+});
+
+test("a filtered rename keeps the follow-up in the queue until completion, even outside the list", () => {
+	const james = {
+		id: "james",
+		title: "Follow up with James Okafor",
+		category: "follow_up",
+		relation: { kind: "person" },
+		status: "not_started",
+		assignees: [],
+	};
+	const query = parse("view=all&q=James");
+	const renamed = { ...james, title: "Follow up with J Okafor" };
+	assert.equal(matches(query, james, "owner"), true);
+	assert.equal(matches(query, renamed, "owner"), false);
+	const queue = queueAfter({ total: 2, membership: new Map() }, james, renamed, true, "owner");
+	assert.equal(queue.total, 2);
+	const complete = { ...renamed, status: "complete" };
+	const saved = queueAfter(queue, renamed, complete, true, "owner");
+	assert.equal(saved.total, 1);
+	assert.equal(queueAfter(saved, renamed, complete, true, "owner").total, 1);
+	assert.equal(queueAfter(saved, complete, renamed, true, "owner").total, 2);
+	assert.equal(queueAfter({ total: 0, membership: new Map() }, renamed, complete, false, "member").total, 0);
+});
+
+test("BUG-4a083af: a completed task still counts after a rename hides it from the open list", () => {
+	const query = parse("");
+	const open = {
+		title: "Confirm the launch Sunday sound check",
+		category: "general",
+		status: "not_started",
+		assignees: [{ accountId: "owner" }],
+		due: { kind: "local_date", date: "2026-12-20" },
+	};
+	const after = (groups, before, saved) => weeklyProgress([saved], "2026-12-15", groups, [before], query, "owner");
+	const complete = { ...open, status: "complete" };
+	const completed = after([{ category: "general", done: 0, total: 1 }], open, complete);
+	const expected = { done: 1, total: 1, groups: [{ category: "general", done: 1, total: 1 }] };
+	assert.deepEqual(completed, expected);
+	const renamed = { ...complete, title: "Confirm the sound check" };
+	assert.equal(matches(query, renamed, "owner"), false);
+	const saved = after(completed.groups, complete, renamed);
+	assert.deepEqual(saved, expected);
+	const moved = { ...renamed, category: "follow_up" };
+	assert.deepEqual(after(saved.groups, renamed, moved), {
+		done: 1,
+		total: 1,
+		groups: [{ category: "follow_up", done: 1, total: 1 }],
+	});
+	for (const change of [
+		{ due: { kind: "local_date", date: "2026-12-21" } },
+		{ deleted: true },
+		{ status: "no_longer_needed" },
+		{ assignees: [] },
+	]) {
+		assert.deepEqual(after(saved.groups, renamed, { ...renamed, ...change }), { done: 0, total: 0, groups: [] });
+	}
 });

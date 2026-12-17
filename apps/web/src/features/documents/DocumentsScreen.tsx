@@ -496,15 +496,16 @@ export function DocumentsScreen({
 						label: item.value === "all" ? item.label + " " + templates.length : item.label,
 					}))}
 				/>
-				<div className="w-full sm:w-[280px]">
+				<label className="w-full sm:w-[280px]">
 					<SearchInput
+						className="h-auto px-0.5 py-px"
 						aria-label="Search templates"
 						placeholder="Search templates"
 						value={query.q}
 						maxLength={80}
 						onChange={(event) => navigate({ q: event.target.value })}
 					/>
-				</div>
+				</label>
 			</div>
 			<section
 				aria-labelledby="templates-heading"
@@ -744,7 +745,7 @@ function TemplatePanel({
 			{format === "pdf" && template.pageSize ? (
 				<div className="flex flex-col gap-2">
 					{preview.kind === "pdf" ? (
-						<div className="grid min-h-[180px] place-items-center bg-surface-2 py-3">
+						<div className="grid min-h-[180px] place-items-center rounded-card bg-surface-2 py-3">
 							<PdfPreview
 								compact
 								key={preview.key}

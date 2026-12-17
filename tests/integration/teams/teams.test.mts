@@ -1,3 +1,5 @@
+import { toShown } from "../../../apps/web/src/features/teams/training/model.ts";
+import { progressFor, trainingRate } from "../../../apps/web/src/features/teams/training/progress.ts";
 import { fixture, ok, refused } from "../../support/fixture.mts";
 import { sql, type SQL } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import test, { after } from "node:test";
@@ -9,7 +11,13 @@ import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
 import { sectionOperations } from "../../../packages/domain/src/settings/index.ts";
 import { createOrganizationAdapter } from "../../../packages/domain/src/organizations/index.ts";
 import { drawingLines, drawingPdf, drawingSvg } from "../../../packages/domain/src/teams/chart.ts";
-import { teamsReader, teamsWriter, trainingReader } from "../../../packages/domain/src/teams/index.ts";
+import {
+	readTeamDirectory,
+	readTeamTraining,
+	teamsReader,
+	teamsWriter,
+	trainingReader,
+} from "../../../packages/domain/src/teams/index.ts";
 import { caseOf } from "../target/sql/core/support.mts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
@@ -1210,4 +1218,70 @@ test("AC:TARGET-TEAM-004 a leader is appointed only from a live person of this c
 	assert.equal(appointed.outcome, "changed");
 	assert.equal(appointed.team.leaderPersonId, live);
 	assert.equal(ok(await appoint(live)).outcome, "noop");
+});
+
+test("INV-training: the ministry directory preserves the seat's teams, health, training and skilled leader candidates", async () => {
+	const team = await makeTeam("Directory team");
+	const role = await makeRole(team.id, "Keys");
+	const local = await person("Directory local");
+	ok(
+		await run(teamsWriter.assignRole, {
+			requestKey: key(),
+			expectedRevision: role.revision,
+			input: { roleId: role.id, teamId: team.id, personId: local },
+		}),
+	);
+	const away = await person("Directory away", { plant: Q });
+	await admin.execute(
+		sql`insert into person_skill(plant_id,person_id,name,category) values (${P},${local},'Keys','worship'),(${Q},${away},'Bass','worship')`,
+	);
+	await admin.execute(sql`INSERT INTO training_program(plant_id,team_id,name,required,archived_at)
+		SELECT ${P},${team.id},'Archived ' || n,true,now() FROM generate_series(1,100) n`);
+	await admin.execute(sql`WITH programs AS (
+		INSERT INTO training_program(plant_id,team_id,name,required) VALUES
+			(${P},${team.id},'Practice',true), (${P},${team.id},'Sound',true),
+			(${P},${team.id},'Z Optional',false), (${P},NULL,'Z Churchwide',true)
+		RETURNING id,version,name
+	), assignments AS (
+		INSERT INTO training_assignment(plant_id,program_id,person_id,version,state,effective_on)
+		SELECT ${P},id,${local},version,'active',current_date FROM programs RETURNING *
+	)
+	INSERT INTO training_credit(plant_id,person_id,program_id,kind,version,earned_on)
+	SELECT plant_id,person_id,program_id,'earned',version,current_date FROM assignments
+	WHERE program_id = (SELECT id FROM programs WHERE name = 'Practice')`);
+	for (const seat of [0, 1, 3]) {
+		const actor = await viewer(seat);
+		const directory = ok(await readTeamDirectory(db, actor));
+		assert.deepEqual(directory.items, ok(await teamsReader.list(db, actor, { includeArchived: true })).items);
+		assert.deepEqual(directory.health, ok(await trainingReader.readAggregateHealth(db, actor, {})).teams);
+		assert.deepEqual(
+			directory.training,
+			seat === 3 ? [] : [{ teamId: team.id, requiredPeople: 2, compatibleCredits: 1 }],
+		);
+		assert.deepEqual(directory.people, ok(await teamsReader.listLeaderCandidates(db, actor, {})).people);
+		const ids = directory.matches.flatMap((m) => m.skills?.map((s) => s.name) ?? []);
+		assert.equal(ids.includes("Keys"), seat !== 3);
+		assert.equal(ids.includes("Bass"), seat === 3);
+	}
+
+	async function checkDetail(visible: string[]) {
+		for (const seat of [0, 1]) {
+			const actor = await viewer(seat);
+			const load = ok(await readTeamTraining(db, actor, team.id));
+			const shown = toShown(load, team.id);
+			assert.deepEqual(
+				shown.filter((p) => p.required).map((p) => p.name),
+				visible,
+			);
+			assert.equal(trainingRate(shown, load.remaining), 0.5);
+			assert.deepEqual(progressFor(shown, local, load.remaining), { done: 1, total: 3 });
+		}
+	}
+	await checkDetail([]);
+	await admin.execute(sql`UPDATE training_program SET archived_at=NULL, required=false
+		WHERE team_id=${team.id} AND archived_at IS NOT NULL AND name <> 'Archived 100'`);
+	await admin.execute(
+		sql`UPDATE training_program SET name='Z Archived' WHERE team_id=${team.id} AND name='Archived 100'`,
+	);
+	await checkDetail(["Practice"]);
 });

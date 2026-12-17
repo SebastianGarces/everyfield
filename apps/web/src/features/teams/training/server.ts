@@ -1,11 +1,10 @@
-import type { Outcome } from "@everyfield/contracts/common";
 import type { TeamsReply } from "@everyfield/contracts/teams";
 import type { Database } from "@everyfield/db/client";
-import { trainingReader } from "@everyfield/domain/teams";
+import { readTeamTraining, trainingReader } from "@everyfield/domain/teams";
 import "server-only";
 import { outcomeOf } from "@everyfield/contracts/common";
 import type { Viewer as Seat } from "../server.ts";
-import type { PersonLoad, TrainingLoad } from "./model.ts";
+import type { PersonLoad } from "./model.ts";
 import { readDb } from "../../../server/platform/tx.ts";
 
 type Authority = Seat["authority"];
@@ -17,18 +16,8 @@ async function read<T>(viewer: Seat, run: (db: Database, authority: Authority) =
 export const readAssignmentHistory = (viewer: Seat, teamId: string) =>
 	read(viewer, (db, authority) => trainingReader.readAssignmentHistory(db, authority, { teamId }));
 
-export async function loadTraining(viewer: Seat, teamId: string): Promise<Outcome<TrainingLoad>> {
-	const [list, matrix] = await Promise.all([
-		read(viewer, (db, authority) => trainingReader.listTraining(db, authority, { teamId })),
-		read(viewer, (db, authority) => trainingReader.readTrainingMatrix(db, authority, { teamId })),
-	]);
-	const programs = outcomeOf(list);
-	if (programs.status !== "ok") return programs;
-	const assigned = outcomeOf(matrix);
-	return {
-		status: "ok",
-		value: { programs: programs.value.programs, assigned: assigned.status === "ok" ? assigned.value.programs : null },
-	};
+export async function loadTraining(viewer: Seat, teamId: string) {
+	return outcomeOf(await read(viewer, (db, authority) => readTeamTraining(db, authority, teamId)));
 }
 
 export async function loadPersonTraining(viewer: Seat, personId: string): Promise<PersonLoad> {

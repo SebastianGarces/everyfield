@@ -31,7 +31,7 @@ export function ThemeToggle({ variant, className }: { variant: "rail" | "menu"; 
 			className={cn(
 				variant === "rail"
 					? "flex w-16 flex-col items-center gap-1.5 rounded-nav bg-surface-raised py-2.5 shadow-nav"
-					: "grid grid-cols-2 gap-1 rounded-nav-item bg-surface-2 p-1",
+					: "grid grid-cols-2 gap-1 rounded-nav bg-surface-2 p-1",
 				className,
 			)}
 		>

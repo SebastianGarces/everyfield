@@ -60,7 +60,7 @@ mock.module(resolved("@everyfield/domain/tasks"), {
 		...everyReexportUnused("@everyfield/domain/tasks"),
 		taskReader: {
 			list: async () => ({ status: "ok", value: { items: [], total: 0 } }),
-			count: async () => ({ status: "ok", value: {} }),
+			pageCounts: async () => ({ status: "ok", value: { counts: {}, mine: 0, queue: 0, progress: [] } }),
 			get: async () => refusal,
 		},
 		createTemplateReader: () => ({}),
@@ -68,7 +68,9 @@ mock.module(resolved("@everyfield/domain/tasks"), {
 		everyfieldRows: () => [],
 	},
 });
-mock.module(resolved("@everyfield/domain/followups"), { exports: { followUpReader: {} } });
+mock.module(resolved("@everyfield/domain/followups"), {
+	exports: { ...everyReexportUnused("@everyfield/domain/followups"), followUpReader: {} },
+});
 let messageDetail: unknown = refusal;
 mock.module(resolved("@everyfield/domain/communication"), {
 	exports: {

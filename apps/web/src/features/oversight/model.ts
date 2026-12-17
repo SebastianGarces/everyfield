@@ -1,5 +1,6 @@
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
+	BulkPlant,
 	Health,
 	IntelligenceRow,
 	LaunchState,
@@ -91,9 +92,12 @@ export function sharedCount(sections: PlantSections): number {
 export function attendanceText({ meetings, attendedTotal }: MeetingCounts): string {
 	const { known } = attendanceOf(meetings);
 	const held = counted(meetings.length, "meeting");
-	if (attendedTotal === null) return `Attendance at the last ${meetings.length === 1 ? "meeting" : held} · Unknown`;
+	const latest = meetings.at(-1);
+	const suffix = latest ? ` · latest ${latest.attended ?? "Unknown"}` : "";
+	if (attendedTotal === null)
+		return `Attendance at the last ${meetings.length === 1 ? "meeting" : held} · Unknown${suffix}`;
 	const covered = known === meetings.length ? `the last ${held}` : `${known} of the last ${held}`;
-	return `Attendance at ${covered} · ${attendedTotal.toLocaleString("en-US")} in total`;
+	return `Attendance at ${covered} · ${attendedTotal.toLocaleString("en-US")} in total${suffix}`;
 }
 
 type PersonStage = (typeof PERSON_STAGES)[number];
@@ -167,6 +171,7 @@ export type IntelligenceWords = {
 	title: string;
 	levels: Record<Level, string>;
 	howItWorks: string;
+	sharingNote: string;
 	notRun: string;
 	refused: string;
 	failed: string;
@@ -184,6 +189,9 @@ export function intelligenceWords(kind: OrganizationKind, organizationName: stri
 			country: "Country",
 			portfolio: church ? HOME_HEADING[kind] : "Whole portfolio",
 		},
+		sharingNote: church
+			? "Each plant decides what it shares with your church."
+			: "Each plant decides what it shares with your network.",
 		howItWorks: PRIVACY(church ? "Everyfield's rubric v1" : "Everyfield's network rubric v1"),
 		notRun: `${title} hasn't run yet`,
 		refused: `Only Owners and Admins can refresh ${title}.`,
@@ -217,15 +225,32 @@ const RESULT: { [R in RuleId]: Record<Shared["results"][R], Label> } = {
 		unknown: UNKNOWN("Training"),
 	},
 };
-const labelOf = <R extends RuleId>(id: R, result: Shared["results"][R]): Label => RESULT[id][result];
+export const labelOf = <R extends RuleId>(id: R, result: Shared["results"][R]): Label => RESULT[id][result];
 export function resultLabels(row: IntelligenceRow): Label[] {
 	if (row.status === "not_shared") return [{ label: "Not shared", status: "unknown" }];
 	return RULE_IDS.map((id) => labelOf(id, row.results[id]));
 }
 
+function lensNames(a: Extract<ReleasedAssessment, { status: "released" }>) {
+	return [...new Set(a.concerns.map((c) => (c.lens ? lensLabel(c.lens) : "Launch progress")))];
+}
+
+export function plantsByLens(rows: IntelligenceRow[]) {
+	const groups = new Map<string, { plantId: IntelligenceRow["plantId"]; name: string; phase: number }[]>();
+	for (const row of rows) {
+		if (row.status !== "shared" || row.assessment.status !== "released") continue;
+		for (const lens of lensNames(row.assessment)) {
+			const plants = groups.get(lens) ?? [];
+			plants.push({ plantId: row.plantId, name: row.name, phase: row.assessment.phase });
+			groups.set(lens, plants);
+		}
+	}
+	return groups;
+}
+
 export function concernLenses(a: ReleasedAssessment): string | null {
 	if (a.status !== "released" || !a.concerns.length) return null;
-	const names = [...new Set(a.concerns.map((c) => (c.lens ? lensLabel(c.lens) : "Launch progress")))];
+	const names = lensNames(a);
 	return `${countWord(names.length, "Concern")}: ${names.join(", ")}`;
 }
 
@@ -233,3 +258,41 @@ export const runLabel = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "medium", timeZone }).format(new Date(instant));
 export const dayOf = (instant: string, timeZone: string) =>
 	new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone }).format(new Date(instant));
+
+export function directorySummary(plants: readonly PlantDirectoryRow[], today: string) {
+	const end = new Date(today);
+	end.setUTCFullYear(end.getUTCFullYear() + 1);
+	const until = end.toISOString().slice(0, 10);
+	const upcoming = plants
+		.flatMap(({ name, path }) =>
+			path.kind === "launch_sunday" && path.date && path.date >= today ? [{ name, date: path.date }] : [],
+		)
+		.sort((a, b) => a.date.localeCompare(b.date));
+	return {
+		states: new Set(plants.map((p) => p.stateProvince).filter(Boolean)).size,
+		launching: upcoming.filter((p) => p.date < until).length,
+		next: upcoming.at(0),
+		attention: plants.filter((p) => p.health === "watch" || p.health === "launch_readiness").length,
+	};
+}
+
+function areaOf({ region, city }: PlantDirectoryRow) {
+	return region?.title ?? city;
+}
+
+export function directoryAreas(plants: readonly PlantDirectoryRow[]) {
+	const areas = new Map<string, number>();
+	for (const plant of plants) {
+		const area = areaOf(plant);
+		if (area) areas.set(area, (areas.get(area) ?? 0) + 1);
+	}
+	return [...areas];
+}
+
+export function visiblePlants(plants: readonly BulkPlant[], search: string, area: string | null) {
+	const query = search.trim().toLowerCase();
+	return plants.filter(
+		(p) =>
+			(!area || areaOf(p) === area) && (p.name.toLowerCase().includes(query) || p.city?.toLowerCase().includes(query)),
+	);
+}

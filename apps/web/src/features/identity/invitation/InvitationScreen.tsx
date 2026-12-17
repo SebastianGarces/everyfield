@@ -234,7 +234,7 @@ function Notice({ description, variant }: { description: Description; variant?: 
 				compact
 					? "mt-2"
 					: cn(
-							"mb-7 flex gap-3 rounded-md bg-blue-50 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]",
+							"mb-7 flex gap-3 rounded-card bg-blue-50 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]",
 							login ? "items-center px-5 py-2" : "items-start px-4 py-3.5",
 						)
 			}
@@ -303,10 +303,7 @@ function SignedOut({
 			</div>
 		);
 	return (
-		<div
-			data-seat-create={seat || undefined}
-			className={seat ? "mx-auto min-h-[656px] max-w-[306px] px-[18px] pt-[58px] pb-[18px] wrap-anywhere" : undefined}
-		>
+		<div data-seat-create={seat || undefined} className={seat ? "wrap-anywhere" : undefined}>
 			{seat ? (
 				<>
 					<Link href="/" className="block w-fit text-ink" aria-label="Everyfield home">

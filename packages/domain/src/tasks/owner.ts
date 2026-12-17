@@ -21,3 +21,8 @@ export const ownerView = (account: SQL, plant: SQL, rule: "committed" | "seated"
 	CASE WHEN ${account} IS NULL THEN NULL ELSE jsonb_build_object('accountId', ${account}, 'displayName',
 	coalesce((SELECT display_name FROM seat_identity(${account})), ''), 'eligible', r.reason IS NULL, 'reason', r.reason) END
 	FROM (SELECT ${rule === "committed" ? ownerReason(account, plant) : sql`(CASE WHEN NOT ${seatOf(account, plant)} THEN 'no_seat' END)`} AS reason) r)`;
+
+export const followUpTask = (t: SQL) =>
+	sql`${t}.category='follow_up' AND ${t}.person_id IS NOT NULL AND ${t}.parent_id IS NULL AND ${t}.deleted_at IS NULL`;
+export const OPEN = sql`('not_started','in_progress','blocked')`;
+export const KEPT_PERSON = sql`('live','retired')`;

@@ -1,6 +1,8 @@
 "use client";
 
-import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { use } from "react";
+import { errorReference, FrameActionsContext, OverviewHeader, ReportProblem } from "../../components/FrameActions.tsx";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { Button, Card, StatePanel } from "@everyfield/ui/controls";
 import Link from "next/link";
 import { ButtonLink, buttonClass } from "@/components/ButtonLink";
@@ -10,38 +12,38 @@ export type BoundaryProps = { error: Error & { digest?: string }; reset: () => v
 
 const MESSAGE = "This page ran into a problem. Try again, and if it keeps happening, come back in a few minutes.";
 
-function reference(error: BoundaryProps["error"]) {
-	return error.digest ? `Error reference ${error.digest}` : undefined;
-}
-
 export function FrameError({ error, reset }: BoundaryProps) {
+	const overview = use(FrameActionsContext)?.overview;
 	return (
-		<Card>
-			<StatePanel
-				tone="error"
-				icon={Alert02Icon}
-				title="Something went wrong"
-				headingLevel="h1"
-				meta={reference(error)}
-				actions={
-					<>
-						<Button variant="primary" onClick={() => reset()}>
-							Try again
-						</Button>
-						<Button asChild>
-							<Link href="/home">Go to home</Link>
-						</Button>
-					</>
-				}
-			>
-				{MESSAGE}
-			</StatePanel>
-		</Card>
+		<>
+			{overview ? <OverviewHeader /> : null}
+			<Card>
+				<StatePanel
+					tone="error"
+					title="Something went wrong"
+					headingLevel={overview ? "h2" : "h1"}
+					meta={errorReference(error.digest)}
+					actions={
+						<>
+							<Button icon={RefreshIcon} variant="primary" onClick={() => reset()}>
+								Try again
+							</Button>
+							<ReportProblem />
+							<Button asChild>
+								<Link href="/home">Go to home</Link>
+							</Button>
+						</>
+					}
+				>
+					{MESSAGE}
+				</StatePanel>
+			</Card>
+		</>
 	);
 }
 
 export function RootError({ error, reset }: BoundaryProps) {
-	const ref = reference(error);
+	const ref = errorReference(error.digest);
 	return (
 		<RootState
 			title="Something went wrong"

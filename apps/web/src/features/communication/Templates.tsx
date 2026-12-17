@@ -92,7 +92,7 @@ function TemplateList({ templates, onSelect }: { templates: Template[]; onSelect
 									<button
 										type="button"
 										onClick={() => onSelect(row.templateId)}
-										className="flex w-full flex-wrap items-baseline sm:grid gap-x-4 gap-y-1 px-5 py-3 text-left sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ef-focus)]"
+										className="flex w-full flex-wrap items-baseline sm:grid gap-x-4 gap-y-1 px-5 py-3 text-left sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] rounded-card hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ef-focus)]"
 									>
 										<span className="w-full truncate font-medium text-ink">{row.name}</span>
 										<span className="text-sm text-text-2">{categoryLabel[row.category]}</span>

@@ -1639,6 +1639,23 @@ test("AC:TARGET-PPL-007 INV-move-round-trips: a pipeline move is one transaction
 	assert.equal(moved.column.personRevisions[first.id], moved.person.revision);
 });
 
+test("INV-reads: the profile reads the permitted inviter in the same statement as the person", async () => {
+	const guest = await create("Guest without contact");
+	const inviter = await create("Guest host");
+	const meeting = randomUUID();
+	await admin.execute(sql`INSERT INTO meeting(id,plant_id,type,local_date,local_time,timezone,starts_at,resolver_version,status,attendance_revision)
+VALUES(${meeting},${plants[0]},'vision_meeting','2025-10-12','18:00','America/Chicago','2025-10-12T23:00:00Z','1','completed',1)`);
+	await admin.execute(sql`INSERT INTO participation(id,plant_id,meeting_id,person_id,inviter_person_id,roster_member,rsvp,presence)
+VALUES(${randomUUID()},${plants[0]},${meeting},${guest.id},${inviter.id},false,'pending','attended')`);
+	for (const who of [0, 1] as const) {
+		const viewer = new PeopleReadContext(await tx((t) => authorityOf(t, actors[who])));
+		queries = [];
+		const page = ok(await readPersonPage(db, viewer, { personId: guest.id }, 50, { fields: true }));
+		assert.equal(queries.length, 1);
+		assert.equal(page.inviter, who === 0 ? inviter.displayName : null);
+	}
+});
+
 test("INV-reads: the person page and the status warnings use a fixed number of statements without locks", async () => {
 	const p = await create("Reads person");
 	ok(

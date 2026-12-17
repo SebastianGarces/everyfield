@@ -6,7 +6,7 @@ import { z } from "zod";
 import { liveRead, type RequestActor } from "../access/session.ts";
 import { originJson, originOf } from "./origin.ts";
 import { assigneeList, assigneesOf, assignedTo, sortPeople, waitingInvitee } from "./assignees.ts";
-import { ownerView, eligibleOwner } from "./owner.ts";
+import { ownerView, eligibleOwner, followUpTask, KEPT_PERSON, OPEN } from "./owner.ts";
 import { administers, deny, parse, readReply, readerOf, type Reader, type Tx, type Viewer } from "./core.ts";
 
 export const storedKind = z
@@ -121,9 +121,14 @@ const checklist = sql`(SELECT jsonb_agg(jsonb_build_object('id',k.id,'revision',
 	EXISTS(SELECT FROM task n WHERE n.predecessor_id=t.id AND n.series_id=t.series_id AND n.plant_id=t.plant_id
 		AND n.deleted_at IS NULL) AS has_successor,
 	(t.person_id IS NULL OR p.state='live') AND (t.team_id IS NULL OR tm.archived_at IS NULL) AS relation_live`;
+const personJoin = sql`LEFT JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id`;
+export const reminderPerson = sql`(SELECT p.display_name FROM tasks t ${personJoin}
+	 WHERE t.id=i.source AND t.plant_id=p.plant_id AND t.revision=i.revision
+	 AND t.deleted_at IS NULL AND p.state='live' AND ${assignedTo("t", sql`i.recipient`)}
+	 AND EXISTS(SELECT FROM seats s WHERE s.account_id=i.recipient))`;
 const joins = sql`FROM task t JOIN plant pl ON pl.id=t.plant_id
 	LEFT JOIN obligation o ON o.id=t.obligation_id AND o.plant_id=t.plant_id
-	LEFT JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id
+	${personJoin}
 	LEFT JOIN meeting m ON m.id=t.meeting_id AND m.plant_id=t.plant_id
 	LEFT JOIN team tm ON tm.id=t.team_id AND tm.plant_id=t.plant_id`;
 
@@ -289,7 +294,7 @@ function scope(viewer: Viewer, f: z.infer<typeof c.countTasksRequest>): SQL {
 	return sql.join(parts, sql` AND `);
 }
 const DUE_GROUPS = ["overdue", "upcoming", "undated", "settled"] as const;
-const dueGroup = (asOf: string) => sql`(CASE WHEN t.status IN ('complete','no_longer_needed') THEN 'settled'
+export const dueGroup = (asOf: string) => sql`(CASE WHEN t.status IN ('complete','no_longer_needed') THEN 'settled'
 	WHEN t.due_kind='undated' THEN 'undated'
 	WHEN coalesce(t.due_at < ${asOf}::timestamptz, ((t.due_date + 1)::timestamp AT TIME ZONE pl.timezone) <= ${asOf}::timestamptz)
 	THEN 'overdue' ELSE 'upcoming' END)`;
@@ -308,6 +313,48 @@ function reader(authority: RequestActor, admin = false) {
 }
 const shownTo = <R extends Pick<TaskRow, "invitee">>(viewer: Viewer, row: R): R =>
 	administers(viewer) ? row : { ...row, invitee: null };
+async function taskTotals(tx: Tx, viewer: Reader, v: z.infer<typeof c.countTasksRequest>, extra: SQL) {
+	const tally = (column: SQL) =>
+		sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('value',x.v,'count',x.n) ORDER BY x.v),'[]') FROM
+					(SELECT ${column} v, count(*)::int n FROM scope GROUP BY 1) x)`;
+	const [found] = await gated(
+		tx,
+		viewer,
+		sql`WITH scope AS MATERIALIZED (SELECT t.id, t.status, t.priority, t.category, ${dueGroup(now())} AS due_group
+				FROM task t JOIN plant pl ON pl.id=t.plant_id WHERE ${scope(viewer, v)})
+				SELECT 1 AS ord, (SELECT count(*)::int FROM scope) AS total, ${tally(sql`status`)} AS by_status,
+					(SELECT jsonb_build_object(${sql.join(
+						DUE_GROUPS.map((g) => sql`${g}::text, count(*) FILTER (WHERE due_group=${g})`),
+						sql`, `,
+					)}) FROM scope) AS by_due,
+					${tally(sql`priority`)} AS by_priority, ${tally(sql`category`)} AS by_category,
+					(SELECT count(*)::int FROM task k JOIN scope s ON k.parent_id=s.id WHERE k.deleted_at IS NULL) AS child_total,
+					(SELECT count(*)::int FROM task k JOIN scope s ON k.parent_id=s.id WHERE k.deleted_at IS NULL
+						AND k.status='complete') AS child_complete ${extra}`,
+	);
+	const row = z
+		.object({
+			total: z.int(),
+			by_status: z.unknown(),
+			by_priority: z.unknown(),
+			by_category: z.unknown(),
+			by_due: z.unknown(),
+			child_total: z.int(),
+			child_complete: z.int(),
+		})
+		.parse(found);
+	const counts = c.taskCounts.parse({
+		topLevelTotal: row.total,
+		byStatus: row.by_status,
+		byPriority: row.by_priority,
+		byCategory: row.by_category,
+		byDue: row.by_due,
+		childTaskTotal: row.child_total,
+		childTaskComplete: row.child_complete,
+		completeness: "complete",
+	});
+	return { counts, found };
+}
 export const taskReader = {
 	async list(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
@@ -354,48 +401,43 @@ export const taskReader = {
 		});
 	},
 	async count(tx: Tx, authority: RequestActor, raw: unknown) {
+		return readReply(
+			async () => (await taskTotals(tx, reader(authority), parse(c.countTasksRequest, raw), sql``)).counts,
+		);
+	},
+	async pageCounts(tx: Tx, authority: RequestActor, raw: unknown) {
 		return readReply(async () => {
-			const viewer = reader(authority),
-				v = parse(c.countTasksRequest, raw);
-			const tally = (column: SQL) =>
-				sql`(SELECT coalesce(jsonb_agg(jsonb_build_object('value',x.v,'count',x.n) ORDER BY x.v),'[]') FROM
-					(SELECT ${column} v, count(*)::int n FROM scope GROUP BY 1) x)`;
-			const [found] = await gated(
+			const viewer = reader(authority);
+			const v = parse(c.countTasksRequest, raw);
+			const assigned = assignedTo("t", sql`${viewer.accountId}::uuid`);
+			const { counts, found } = await taskTotals(
 				tx,
 				viewer,
-				sql`WITH scope AS MATERIALIZED (SELECT t.id, t.status, t.priority, t.category, ${dueGroup(now())} AS due_group
-				FROM task t JOIN plant pl ON pl.id=t.plant_id WHERE ${scope(viewer, v)})
-				SELECT 1 AS ord, (SELECT count(*)::int FROM scope) AS total, ${tally(sql`status`)} AS by_status,
-					(SELECT jsonb_build_object(${sql.join(
-						DUE_GROUPS.map((g) => sql`${g}::text, count(*) FILTER (WHERE due_group=${g})`),
-						sql`, `,
-					)}) FROM scope) AS by_due,
-					${tally(sql`priority`)} AS by_priority, ${tally(sql`category`)} AS by_category,
-					(SELECT count(*)::int FROM task k JOIN scope s ON k.parent_id=s.id WHERE k.deleted_at IS NULL) AS child_total,
-					(SELECT count(*)::int FROM task k JOIN scope s ON k.parent_id=s.id WHERE k.deleted_at IS NULL
-						AND k.status='complete') AS child_complete`,
+				v,
+				sql`,
+					(SELECT count(*)::int FROM scope t WHERE ${assigned}) AS mine,
+					(SELECT count(*)::int FROM task t
+						JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state IN ${KEPT_PERSON}
+						WHERE t.plant_id=${viewer.plantId}::uuid AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN}
+						AND ${administers(viewer) ? sql`true` : assigned}) AS queue,
+					(SELECT coalesce(jsonb_agg(w ORDER BY w.category),'[]') FROM (
+						SELECT t.category, count(*)::int AS total, count(*) FILTER (WHERE t.status='complete')::int AS done
+						FROM task t JOIN plant pl ON pl.id=t.plant_id WHERE ${scope(viewer, { ...v, statuses: [] })}
+							AND t.status <> 'no_longer_needed'
+							AND t.due_date >= date_trunc('week',now() AT TIME ZONE pl.timezone)::date
+							AND t.due_date < date_trunc('week',now() AT TIME ZONE pl.timezone)::date + 7
+						GROUP BY t.category) w) AS progress`,
 			);
-			const row = z
-				.object({
-					total: z.int(),
-					by_status: z.unknown(),
-					by_priority: z.unknown(),
-					by_category: z.unknown(),
-					by_due: z.unknown(),
-					child_total: z.int(),
-					child_complete: z.int(),
-				})
-				.parse(found);
-			return c.taskCounts.parse({
-				topLevelTotal: row.total,
-				byStatus: row.by_status,
-				byPriority: row.by_priority,
-				byCategory: row.by_category,
-				byDue: row.by_due,
-				childTaskTotal: row.child_total,
-				childTaskComplete: row.child_complete,
-				completeness: "complete",
-			});
+			return {
+				counts,
+				...z
+					.object({
+						mine: z.int(),
+						queue: z.int(),
+						progress: z.array(z.object({ category: c.category, total: z.int(), done: z.int() })),
+					})
+					.parse(found),
+			};
 		});
 	},
 	async get(tx: Tx, authority: RequestActor, raw: unknown) {

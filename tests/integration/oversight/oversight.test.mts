@@ -6,6 +6,7 @@ import * as S from "../organizations/support.mts";
 import { RequestActor } from "../../../packages/domain/src/access/index.ts";
 import {
 	getPlant,
+	sharedSections,
 	getSendingChurch,
 	listPlants,
 	listSendingChurches,
@@ -168,6 +169,8 @@ test("AC:TARGET-IDN-023 AC:ORG55-004 AC:ORG55-005 AC:AF-039 the directory lists 
 	const rows = directory!.plants;
 	assert.deepEqual(rows, [
 		{
+			people: { status: "withheld" },
+			assessment: { status: "withheld" },
 			plantId: EC.id,
 			name: "Eastside Commons",
 			city: "Austin",
@@ -181,6 +184,8 @@ test("AC:TARGET-IDN-023 AC:ORG55-004 AC:ORG55-005 AC:AF-039 the directory lists 
 			health: "limited_visibility",
 		},
 		{
+			people: { status: "shared", counts: { core_group: 1 } },
+			assessment: { status: "withheld" },
 			plantId: HP.id,
 			name: "Harvest Point",
 			city: "Round Rock",
@@ -194,6 +199,8 @@ test("AC:TARGET-IDN-023 AC:ORG55-004 AC:ORG55-005 AC:AF-039 the directory lists 
 			health: "limited_visibility",
 		},
 		{
+			people: { status: "withheld" },
+			assessment: { status: "withheld" },
 			plantId: MF.id,
 			name: "Mueller Fellowship",
 			city: "Austin",
@@ -207,6 +214,8 @@ test("AC:TARGET-IDN-023 AC:ORG55-004 AC:ORG55-005 AC:AF-039 the directory lists 
 			health: "limited_visibility",
 		},
 		{
+			people: { status: "withheld" },
+			assessment: { status: "withheld" },
 			plantId: OC.id,
 			name: "Oak Cliff Church",
 			city: "Dallas",
@@ -240,6 +249,15 @@ test("AC:TARGET-IDN-023 AC:ORG55-004 AC:ORG55-005 AC:AF-039 the directory lists 
 
 test("AC:TARGET-IDN-023 AC:AF-028 AC:AF-035 Harvest Point's sections: shared counts, shared but empty and not shared", async () => {
 	const view = await getPlant(S.runtime, await as(networkAdmin), HP.id);
+	const coverage = await sharedSections(S.runtime, await as(networkAdmin));
+	assert.deepEqual(
+		coverage.get(HP.id)?.sort(),
+		Object.entries(view!.sections)
+			.filter(([, s]) => s.status === "shared" || s.status === "empty")
+			.map(([k]) => k)
+			.sort(),
+	);
+	assert.equal((await sharedSections(S.runtime, await as(hpOwner))).size, 0);
 	assert.deepEqual(view!.sections, {
 		people: {
 			status: "shared",
@@ -364,7 +382,70 @@ test("AC:TARGET-IDN-023 a section whose read fails says unavailable while the ot
 	}
 });
 
+test("one and several direct plants take the same statements and distinguish empty from a live zero", async (t) => {
+	const net = await S.tenant("sending_network", "Direct");
+	const viewer = await as(await S.identity(net, "owner"));
+	const read = async () => {
+		const execute = t.mock.method(S.runtime, "execute");
+		const result = await listPlants(S.runtime, viewer);
+		const statements = execute.mock.callCount();
+		execute.mock.restore();
+		assert.ok(result);
+		return { statements, plants: result.plants };
+	};
+	await link(MF, net, ["people"]);
+	const one = await read();
+	assert.equal(one.plants.length, 1);
+	assert.equal(one.statements, 2);
+	assert.deepEqual(one.plants[0]!.people, { status: "empty" });
+	const other = await plant("Other", "Austin");
+	await person(other, "Live", "leader");
+	const retired = await person(other, "Former");
+	await S.db.execute(sql`UPDATE person SET state='retired' WHERE id=${retired}`);
+	await link(other, net, ["people", "findings"]);
+	await link(HP, net, ["findings"]);
+	const many = await read();
+	assert.equal(many.statements, one.statements);
+	assert.deepEqual(
+		many.plants.map((p) => [p.name, p.people, p.assessment]),
+		[
+			["Harvest Point", { status: "withheld" }, { status: "not_assessed" }],
+			["Mueller Fellowship", { status: "empty" }, { status: "withheld" }],
+			["Other", { status: "shared", counts: { core_group: 0 } }, { status: "not_assessed" }],
+		],
+	);
+	for (const p of many.plants) {
+		const view = (await getPlant(S.runtime, viewer, p.plantId))!;
+		assert.deepEqual(p.assessment, view.assessment);
+		const people = view.sections.people;
+		assert.deepEqual(
+			p.people,
+			people.status === "shared"
+				? { status: "shared", counts: { core_group: people.counts.byStage.core_group } }
+				: people,
+		);
+	}
+});
+
+test("People failure keeps findings and withheld rows available", async () => {
+	await S.db.execute(sql.raw(`ALTER TABLE ${S.schema}.person RENAME COLUMN stage TO moved_stage`));
+	try {
+		const actor = await as(graceOwner);
+		const directory = await listPlants(S.runtime, actor);
+		assert.deepEqual(directory!.plants.find((p) => p.plantId === EC.id)!.people, { status: "withheld" });
+		const row = directory!.plants.find((p) => p.plantId === HP.id)!;
+		assert.deepEqual(row.people, { status: "unavailable" });
+		assert.deepEqual(row.assessment, { status: "not_assessed" });
+		assert.deepEqual((await getPlant(S.runtime, actor, HP.id))!.sections.people, row.people);
+	} finally {
+		await S.db.execute(sql.raw(`ALTER TABLE ${S.schema}.person RENAME COLUMN moved_stage TO stage`));
+	}
+});
+
 test("AC:AF-029 AC:AF-030 AC:AF-031 AC:AF-040 AC:ORG55-003 turning People off or ending a link changes only that organization's view", async () => {
+	const indirect = async () =>
+		(await getSendingChurch(S.runtime, await as(networkAdmin), GA.id))!.plants.find((p) => p.plantId === HP.id)!;
+	assert.deepEqual((await indirect()).people, { status: "shared", counts: { core_group: 1 } });
 	const turnOff = S.command({
 		plant: HP,
 		organization: N,
@@ -378,6 +459,12 @@ test("AC:AF-029 AC:AF-030 AC:AF-031 AC:AF-040 AC:ORG55-003 turning People off or
 	assert.deepEqual(network!.sections.people, { status: "withheld" });
 	assert.equal(JSON.stringify(network).includes('"total"'), false);
 	const grace = await getPlant(S.runtime, await as(graceOwner), HP.id);
+	const restricted = await indirect();
+	assert.deepEqual(restricted.people, network!.sections.people);
+	assert.deepEqual(restricted.assessment, { status: "withheld" });
+	const sender = (await listPlants(S.runtime, await as(graceOwner)))!.plants.find((p) => p.plantId === HP.id)!;
+	assert.deepEqual(sender.people, { status: "shared", counts: { core_group: 1 } });
+	assert.deepEqual(sender.assessment, { status: "not_assessed" });
 	assert.equal(grace!.sections.people.status, "shared");
 
 	await S.call(

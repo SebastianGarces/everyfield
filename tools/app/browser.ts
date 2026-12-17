@@ -5,6 +5,24 @@ export const IDLE_TIMEOUT = "10m";
 
 export type Browser = { session: string; flags: string[] };
 
+const LOOPBACK = ["127.0.0.1", "localhost", "[::1]"];
+
+function loopbackSandboxFlags(origin: string | undefined): string[] {
+	if (process.platform !== "darwin" || !origin || !URL.canParse(origin)) return [];
+	if (!LOOPBACK.includes(new URL(origin).hostname)) return [];
+
+	const probe = spawnSync("/usr/bin/sandbox-exec", ["-p", "(version 1)(allow default)", "/usr/bin/true"], {
+		encoding: "utf8",
+	});
+	if (!probe.stderr?.includes("sandbox_apply: Operation not permitted")) return [];
+	return [
+		"--allowed-domains",
+		LOOPBACK.join(","),
+		"--args",
+		[process.env.AGENT_BROWSER_ARGS, "--no-sandbox"].filter(Boolean).join(","),
+	];
+}
+
 export const browserFor = (session: string, origin: string | undefined): Browser => ({
 	session,
 	flags: [
@@ -12,6 +30,7 @@ export const browserFor = (session: string, origin: string | undefined): Browser
 		session,
 		"--idle-timeout",
 		IDLE_TIMEOUT,
+		...loopbackSandboxFlags(origin),
 		...(origin?.startsWith("https:") ? ["--ignore-https-errors"] : []),
 	],
 });

@@ -330,7 +330,7 @@ export function SummaryCard({
 			{preview ? (
 				<section aria-label="Preview" className="flex flex-col gap-3">
 					<p className="text-sm text-text-2">This is exactly what will be published.</p>
-					<div className="rounded-md bg-surface-2 px-4 py-3 text-sm break-words whitespace-pre-line text-ink">
+					<div className="rounded-card bg-surface-2 px-4 py-3 text-sm break-words whitespace-pre-line text-ink">
 						{body.trim()}
 					</div>
 					<InlineAlert>{error}</InlineAlert>
@@ -380,7 +380,7 @@ export function SummaryCard({
 					</h3>
 					<ol className="mt-3 flex flex-col gap-4">
 						{s.published.map((v, i) => (
-							<li key={v.id}>
+							<li key={v.id} className={i ? "opacity-75" : undefined}>
 								<p className="text-xs text-text-3">
 									Version {v.version} · {instantDate(v.publishedAt, plan.timeZone)}
 									{v.publishedBy ? ` · ${v.publishedBy.displayName}` : ""}

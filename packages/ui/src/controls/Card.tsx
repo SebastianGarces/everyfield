@@ -165,7 +165,9 @@ export function CardStickyFooter({ className, ...props }: ComponentPropsWithRef<
 }
 
 export function CardInset({ className, ...props }: ComponentPropsWithRef<"div">) {
-	return <div className={cn("rounded-md bg-surface-raised px-5 py-[18px] shadow-card-inset", className)} {...props} />;
+	return (
+		<div className={cn("rounded-card bg-surface-raised px-5 py-[18px] shadow-card-inset", className)} {...props} />
+	);
 }
 
 export function CardIcon({

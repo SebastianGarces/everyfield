@@ -429,7 +429,7 @@ function ComposeForm({
 			</div>
 
 			{meeting ? (
-				<p className="rounded-md bg-surface px-4 py-3 text-md text-ink">
+				<p className="rounded-card bg-surface px-4 py-3 text-md text-ink">
 					<span className="font-medium">{meeting.title}</span>
 					{` · ${meeting.when}${meeting.place ? ` · ${meeting.place}` : ""}`}
 				</p>
@@ -475,6 +475,7 @@ function ComposeForm({
 							<div className="flex flex-col gap-2">
 								<Field label="Start from a template">
 									<Select
+										className="md:h-[38px] md:[&_svg]:size-[18px]"
 										value={form.templateKey}
 										onValueChange={applyTemplate}
 										options={[

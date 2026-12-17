@@ -1,8 +1,8 @@
-import { counted, countWord } from "@everyfield/contracts/common";
+import { Directory, PlantList, SharingTotal } from "./Directory";
+import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
-	IntelligenceView,
 	PlantDirectory,
-	PlantDirectoryRow,
+	BulkPlant,
 	PlantPath,
 	GuidedSteps,
 	PlantView,
@@ -14,6 +14,7 @@ import type {
 import { PERSON_STAGES } from "@everyfield/contracts/oversight";
 import {
 	AlertCircleIcon,
+	Tick02Icon,
 	ArrowRight01Icon,
 	BookOpen01Icon,
 	Calendar03Icon,
@@ -22,7 +23,6 @@ import {
 	LockKeyIcon,
 	MapsLocation01Icon,
 	News01Icon,
-	Pulse02Icon,
 	Route01Icon,
 	StartUp02Icon,
 	ShieldUserIcon,
@@ -46,7 +46,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LENSES } from "@everyfield/contracts/intelligence";
 import { PHASE_NAME } from "@everyfield/contracts/phases";
+import { LENS_ICON } from "../../components/lens-icons.ts";
 import { factText } from "../intelligence/assessment-model.ts";
+import type { Report } from "./report.ts";
+import { ViewTabs } from "./ViewTabs.tsx";
 import { IntelligenceBody } from "./Intelligence.tsx";
 import {
 	attendanceText,
@@ -56,51 +59,24 @@ import {
 	gapText,
 	HEALTH,
 	HOME_HEADING,
-	intelligenceWords,
 	LAUNCH_STATE,
 	launchLabel,
 	leadLabel,
 	linkedLabel,
 	locality,
-	pathText,
+	directorySummary,
 	phaseLabel,
 	progressText,
-	provenanceLabel,
 	regionText,
 	SECTIONS,
 	sharedCount,
 	STAGE_OF,
 	type OrganizationKind,
-	type OrganizationView,
-	VIEWS,
 } from "./model.ts";
 
-function ViewTabs({ kind, current }: { kind: OrganizationKind; current: OrganizationView }) {
-	const tab = (active: boolean) =>
-		cn(
-			"inline-flex items-center gap-2 rounded-md px-3.5 py-2 font-medium text-ink-2 transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ef-focus)]",
-			active && "bg-surface-raised text-ink shadow-[var(--ef-shadow-raised)]",
-		);
-	const { label, tabs } = VIEWS[kind];
-	return (
-		<nav aria-label={label} className="mb-5 flex w-max max-w-full gap-1 rounded-md bg-surface-2 p-1">
-			{tabs.map((t) => (
-				<Link
-					key={t.view}
-					href={t.href}
-					aria-current={current === t.view ? "page" : undefined}
-					className={tab(current === t.view)}
-				>
-					{t.label}
-				</Link>
-			))}
-		</nav>
-	);
-}
-
-function PrivacyNote() {
-	return (
-		<Card variant="callout" tone="ink" className="mt-5">
+function PrivacyNote({ embedded = false }: { embedded?: boolean }) {
+	const note = (
+		<>
 			<CalloutLabel tone="ink" icon={ShieldUserIcon}>
 				Privacy
 			</CalloutLabel>
@@ -108,99 +84,53 @@ function PrivacyNote() {
 				Names and personal details of people in each church plant are never shown here. Each church plant decides what
 				it shares with you, and can change it at any time.
 			</CalloutText>
+		</>
+	);
+	return embedded ? (
+		<div className="border-t border-line pt-6 app-lg:pt-8">
+			<div className="max-w-[48ch]">{note}</div>
+		</div>
+	) : (
+		<Card variant="callout" tone="ink" className="mt-5">
+			{note}
 		</Card>
 	);
 }
 
-function PlantRow({ plant }: { plant: PlantDirectoryRow }) {
-	const place = locality(plant);
-	const region = regionText(plant);
-	const health = HEALTH[plant.health];
-	const path = pathText(plant.path);
-	return (
-		<li className="border-t border-line first:border-t-0" data-health={plant.health}>
-			<Link
-				href={`/network/plants/${plant.plantId}`}
-				data-focus-inset=""
-				className="-mx-2 grid grid-cols-[minmax(0,1fr)_9rem_11rem_10rem_11rem_auto] items-center gap-x-4 gap-y-2 rounded-md px-2 py-4 transition-colors hover:bg-hover max-app-md:grid-cols-[minmax(0,1fr)_auto]"
-			>
-				<span className="flex min-w-0 items-center gap-3.5 max-app-md:col-start-1">
-					<CardIcon icon={ChurchIcon} tone="green" size={36} />
-					<span className="min-w-0">
-						<span className="block text-[15px] font-medium text-ink">{plant.name}</span>
-						<span className="mt-0.5 block text-md text-text-3">
-							{place ? `${place} · ` : ""}
-							{plant.leadPlanter ? `Lead planter ${plant.leadPlanter}` : leadLabel(plant)}
-						</span>
-						{region ? <span className="mt-0.5 block text-sm text-text-3">{region}</span> : null}
-					</span>
-				</span>
-				<Field label="Phase">
-					<Tag>{phaseLabel(plant.phase)}</Tag>
-				</Field>
-				<Field label={path.label}>
-					<span className="min-w-0" data-path={plant.path.kind}>
-						<span className={cn("block", path.set ? "text-ink" : "text-text-3")}>{path.value}</span>
-						{path.detail ? <span className="block text-sm text-text-3">{path.detail}</span> : null}
-					</span>
-				</Field>
-				<Field label="Status">
-					<StatusBadge status={health.status} size="sm">
-						{health.label}
-					</StatusBadge>
-				</Field>
-				<Field label="Linked">
-					<span className="text-text-2">{provenanceLabel(plant)}</span>
-				</Field>
-				<Icon
-					icon={ArrowRight01Icon}
-					size={16}
-					className="text-text-3 max-app-md:col-start-2 max-app-md:row-start-1 max-app-md:self-center"
-				/>
-			</Link>
-		</li>
-	);
+function byLaunchDate(a: BulkPlant, b: BulkPlant) {
+	const first = a.path.kind === "launch_sunday" ? a.path.date : null;
+	const second = b.path.kind === "launch_sunday" ? b.path.date : null;
+	if (first !== second) {
+		if (first === null) return 1;
+		if (second === null) return -1;
+		return first < second ? -1 : 1;
+	}
+	return a.name.localeCompare(b.name, "en") || a.plantId.localeCompare(b.plantId, "en");
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-	return (
-		<span className="flex min-w-0 items-center gap-2 text-md max-app-md:col-span-2 max-app-md:pl-[50px]">
-			<span className="text-text-3 app-md:sr-only">{label}:</span>
-			{children}
-		</span>
-	);
-}
-
-function PlantList({ plants, caption }: { plants: readonly PlantDirectoryRow[]; caption: string }) {
-	return (
-		<div>
-			<div
-				aria-hidden="true"
-				className="grid grid-cols-[minmax(0,1fr)_9rem_11rem_10rem_11rem_auto] gap-x-4 border-b border-line pb-3 text-sm text-text-3 max-app-md:hidden"
-			>
-				<span>Church plant</span>
-				<span>Phase</span>
-				<span>Launch or milestone</span>
-				<span>Status</span>
-				<span>Linked</span>
-				<span className="w-4" />
-			</div>
-			<ul aria-label={caption}>
-				{plants.map((p) => (
-					<PlantRow key={p.plantId} plant={p} />
-				))}
-			</ul>
-		</div>
-	);
-}
-
-export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory; kind: OrganizationKind }) {
+export function DirectoryScreen({
+	directory,
+	kind,
+	today,
+}: {
+	directory: PlantDirectory;
+	kind: OrganizationKind;
+	today: string;
+}) {
 	const { organizationName, plants } = directory;
+	const { states, launching, next, attention } = directorySummary(plants, today);
+	const cards = [
+		{ label: HOME_HEADING[kind], value: plants.length, detail: counted(states, "state") },
+		{ label: "Launching in 12 months", value: launching },
+		{ label: "Next", value: next ? dayText(next.date, { year: "never" }) : launchLabel(null), detail: next?.name },
+		{ label: "Needs attention", value: attention, detail: "From shared findings only", warn: attention > 0 },
+	];
 	return (
 		<div className="flex flex-col">
 			<PageHeader
 				size="xl"
 				title={organizationName}
+				titleBadge={kind === "sending_network" ? <StatusBadge status="measured">Network view</StatusBadge> : null}
 				subtitle={
 					plants.length
 						? `${counted(plants.length, "church plant")} linked to you. You only see what each church plant chooses to share.`
@@ -208,43 +138,56 @@ export function DirectoryScreen({ directory, kind }: { directory: PlantDirectory
 				}
 			/>
 			<ViewTabs kind={kind} current="plants" />
-			<Card as="section" aria-labelledby="plants-title">
-				<h2 id="plants-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
-					{HOME_HEADING[kind]}
-				</h2>
-				{plants.length ? (
-					<>
-						<p className="mt-1 mb-3 text-text-2">
-							In order of name. Select a church plant to see what it shares with you.
+			<div className="mb-5 grid grid-cols-4 gap-5 max-app-md:grid-cols-2 max-app-sm:gap-2">
+				{cards.map((card) => (
+					<Card key={card.label} size="sm" className="app-sm:min-h-[139px] max-app-sm:p-3 wrap-anywhere">
+						<p className="text-md text-text-2">{card.label}</p>
+						<p
+							className={cn(
+								"num mt-2.5 font-display text-[40px] leading-none tracking-[-0.02em] max-app-sm:text-[30px]",
+								card.warn ? "text-amber-600" : "text-ink",
+							)}
+						>
+							{card.value}
 						</p>
-						<PlantList plants={plants} caption={HOME_HEADING[kind]} />
-					</>
+						{card.detail ? <p className="mt-2 text-sm text-text-2">{card.detail}</p> : null}
+					</Card>
+				))}
+			</div>
+			<Card as="section" aria-labelledby="plants-title">
+				{plants.length ? (
+					<Directory plants={plants.toSorted(byLaunchDate)} caption={HOME_HEADING[kind]} />
 				) : (
-					<EmptyState
-						icon={ChurchIcon}
-						title="No church plants are linked yet"
-						headingLevel="h3"
-						action={
-							<Button asChild variant="primary">
-								<Link href="/settings/sharing#connections">Open Connections</Link>
-							</Button>
-						}
-					>
-						A church plant links to you by sending a connection request. You approve it in Connections, and then it
-						appears here.
-					</EmptyState>
+					<>
+						<h2 id="plants-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
+							{HOME_HEADING[kind]}
+						</h2>
+						<EmptyState
+							icon={ChurchIcon}
+							title="No church plants are linked yet"
+							headingLevel="h3"
+							action={
+								<Button asChild variant="primary">
+									<Link href="/settings/sharing#connections">Open Connections</Link>
+								</Button>
+							}
+						>
+							A church plant links to you by sending a connection request. You approve it in Connections, and then it
+							appears here.
+						</EmptyState>
+					</>
 				)}
+				<PrivacyNote embedded />
 			</Card>
-			<PrivacyNote />
 		</div>
 	);
 }
 
 const SECTION_ICON: Record<SectionKey, { icon: IconSvgElement; tone: Tone }> = {
 	people: { icon: UserMultipleIcon, tone: "blue" },
-	meetings: { icon: Calendar03Icon, tone: "green" },
+	meetings: { icon: Calendar03Icon, tone: "blue" },
 	tasks: { icon: Task01Icon, tone: "amber" },
-	ministryTeams: { icon: UserGroupIcon, tone: "violet" },
+	ministryTeams: { icon: UserGroupIcon, tone: "magenta" },
 	wiki: { icon: BookOpen01Icon, tone: "teal" },
 };
 
@@ -264,11 +207,16 @@ export function PlantScreen({ view, settingsLink }: { view: PlantView; settingsL
 		<div className="flex flex-col">
 			<PageHeader
 				size="xl"
-				breadcrumb={[{ label: "Church plants", href: "/network" }, { label: plant.name }]}
+				breadcrumb={[
+					{ label: view.organizationName, href: "/network" },
+					{ label: "Church plants", href: "/network" },
+					{ label: plant.name },
+				]}
 				title={plant.name}
+				titleBadge={<Tag>{phaseLabel(plant.phase)}</Tag>}
 				subtitle={
-					<span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-						<Tag>{phaseLabel(plant.phase)}</Tag>
+					<span className="flex items-start gap-2">
+						<Icon icon={MapsLocation01Icon} size={16} className="mt-1 flex-none" />
 						{[place, region, `Lead planter: ${leadLabel(plant)}`, linkedLabel(plant)].filter(Boolean).join(" · ")}
 					</span>
 				}
@@ -279,26 +227,36 @@ export function PlantScreen({ view, settingsLink }: { view: PlantView; settingsL
 					</StatusBadge>
 				}
 			/>
-			{plant.path.kind === "milestone" ? (
-				<MilestoneCard plantName={plant.name} path={plant.path} />
-			) : (
-				<LaunchCard view={view} />
-			)}
-			<HealthCard view={view} />
-			<RegionCard plantName={plant.name} region={region} settingsLink={settingsLink} />
-			{view.summary ? <SummaryCard view={view} summary={view.summary} /> : null}
+			<div className="grid grid-cols-[1.6fr_1fr] gap-x-5 max-app-lg:grid-cols-1">
+				<RegionCard plantName={plant.name} region={region} settingsLink={settingsLink} />
+				{plant.path.kind === "milestone" ? (
+					<MilestoneCard plantName={plant.name} path={plant.path} />
+				) : (
+					<LaunchCard view={view} />
+				)}
+			</div>
 			<div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<h2 className="font-title text-title-sm tracking-[-0.02em] text-ink">What {plant.name} shares with you</h2>
 				<p className="text-sm text-text-3">Counts only. Names and notes are never shared.</p>
 			</div>
-			<div className="grid grid-cols-3 gap-4 max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
+			<div className="grid grid-cols-3 gap-5 max-app-lg:grid-cols-2 max-app-sm:grid-cols-1">
 				{SECTIONS.map(({ key, label }) => (
 					<SectionCard key={key} name={key} label={label} section={sections[key]} plantName={plant.name} />
 				))}
 			</div>
-			{view.guidedSteps ? (
-				<GuidedStepsCard section={view.guidedSteps} plantName={plant.name} organizationName={view.organizationName} />
-			) : null}
+			<div className="mt-5 grid grid-cols-[1.6fr_1fr] items-start gap-x-5 max-app-lg:grid-cols-1">
+				<Card className="mb-5">
+					<HealthSection view={view} />
+					{view.guidedSteps ? (
+						<GuidedStepsCard
+							section={view.guidedSteps}
+							plantName={plant.name}
+							organizationName={view.organizationName}
+						/>
+					) : null}
+				</Card>
+				{view.summary ? <SummaryCard view={view} summary={view.summary} /> : null}
+			</div>
 			<PrivacyNote />
 		</div>
 	);
@@ -329,21 +287,31 @@ function LaunchCard({ view }: { view: PlantView }) {
 	const state = LAUNCH_STATE[launch.state];
 	const gap = gapText(launch.preparation);
 	const days = launch.preparation.daysToLaunch;
+	const dateLabel = launch.outcome?.actualDate ?? launch.plannedDate;
 	return (
-		<Card as="section" aria-label="Launch Sunday" className="mb-5" data-launch={launch.state}>
-			<div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-				<div className="flex min-w-[240px] flex-1 items-center gap-4">
-					<CardIcon icon={StartUp02Icon} tone="amber" size={44} />
-					<div className="min-w-0">
-						<p className="text-sm text-text-3">{launch.outcome ? "Launch Sunday" : "Planned Launch Sunday"}</p>
-						<p className="font-title text-title-sm tracking-[-0.02em] text-ink">
-							{launchLabel(launch.outcome?.actualDate ?? launch.plannedDate)}
-						</p>
+		<Card as="section" aria-label="Launch Sunday" className="mb-5 app-lg:min-h-[259px]" data-launch={launch.state}>
+			<div className="flex flex-col gap-5">
+				<div>
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<h2 className="font-title text-title-sm tracking-[-0.02em] text-ink">
+							{launch.outcome ? "Launch Sunday" : "Planned Launch Sunday"}
+						</h2>
+						<StatusBadge status={state.status} size="sm">
+							{state.label}
+						</StatusBadge>
 					</div>
-					<StatusBadge status={state.status} size="sm">
-						{state.label}
-					</StatusBadge>
+					<p className="mt-1 text-text-2">
+						{dateLabel ? dayText(dateLabel, { weekday: "long", month: "long" }) : launchLabel(null)}
+					</p>
 				</div>
+				{days !== null && !launch.outcome ? (
+					<Big
+						value={Math.abs(days)}
+						unit={
+							days < 0 ? countWord(-days, "day overdue", "days overdue") : countWord(days, "day to go", "days to go")
+						}
+					/>
+				) : null}
 				{launch.outcome ? (
 					<dl className="flex gap-8">
 						{(
@@ -364,12 +332,22 @@ function LaunchCard({ view }: { view: PlantView }) {
 					</dl>
 				) : (
 					<div>
-						<p className="text-sm text-text-3">Readiness</p>
-						<p className="font-medium text-ink">
-							{launch.milestones.total
-								? `${launch.milestones.completed} of ${launch.milestones.total} milestones completed`
-								: "Milestones start once Launch Sunday has a date"}
-						</p>
+						<div className="flex flex-wrap justify-between gap-2">
+							<p className="text-sm text-text-3">Readiness</p>
+							<p className="font-medium text-ink">
+								{launch.milestones.total
+									? `${launch.milestones.completed} of ${launch.milestones.total} milestones completed`
+									: "Milestones start once Launch Sunday has a date"}
+							</p>
+						</div>
+						{launch.milestones.total > 0 ? (
+							<div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-pill bg-surface-2">
+								<div
+									className="h-full rounded-pill bg-green-500"
+									style={{ width: (100 * launch.milestones.completed) / launch.milestones.total + "%" }}
+								/>
+							</div>
+						) : null}
 					</div>
 				)}
 			</div>
@@ -437,7 +415,7 @@ function RegionCard({
 	settingsLink: string;
 }) {
 	return (
-		<Card as="section" aria-labelledby="region-title" size="sm" className="mb-5">
+		<Card as="section" aria-labelledby="region-title" className="mb-5 max-app-lg:order-last">
 			<div className="flex flex-wrap items-start gap-x-4 gap-y-2">
 				<CardIcon icon={MapsLocation01Icon} tone="blue" size={36} />
 				<div className="min-w-0 flex-1 basis-64">
@@ -456,18 +434,17 @@ function RegionCard({
 	);
 }
 
-function HealthCard({ view }: { view: PlantView }) {
+function HealthSection({ view }: { view: PlantView }) {
 	const { plant, assessment } = view;
 	const health = HEALTH[plant.health];
 	return (
-		<Card as="section" aria-labelledby="health-title" size="sm" className="mb-5" data-assessment={assessment.status}>
+		<section aria-labelledby="health-title" data-assessment={assessment.status}>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-				<CardIcon icon={Pulse02Icon} tone="green" size={36} />
 				<div className="min-w-0 flex-1">
-					<h2 id="health-title" className="text-sm text-text-3">
+					<h2 id="health-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
 						Health
 					</h2>
-					<p className="font-medium text-ink">
+					<p className="mt-1 text-md text-text-2">
 						{assessment.status === "withheld"
 							? "Plant Intelligence findings are not shared with you"
 							: assessment.status === "not_assessed"
@@ -475,23 +452,35 @@ function HealthCard({ view }: { view: PlantView }) {
 								: `Phase ${assessment.phase} assessment, as of ${dayOf(assessment.asOf, view.timeZone)}`}
 					</p>
 				</div>
-				<StatusBadge status={health.status} data-health={plant.health}>
+				<StatusBadge className="rounded-full" size="sm" status={health.status} data-health={plant.health}>
 					{health.label}
 				</StatusBadge>
 			</div>
 			{assessment.status === "released" ? (
 				assessment.concerns.length || assessment.withheld ? (
-					<ul className="mt-4 flex flex-col gap-2.5">
+					<ul className="mt-5 grid gap-2.5 app-md:grid-cols-2">
 						{assessment.concerns.map((c) => (
-							<li key={c.id} data-concern={c.id} className="rounded-md bg-surface-2 px-3.5 py-3">
+							<li
+								key={c.id}
+								data-concern={c.id}
+								className="rounded-lg border border-line bg-surface-raised px-3.5 pt-3.5 pb-2 shadow-card app-md:odd:last:col-span-2"
+							>
 								<p className="flex flex-wrap items-center justify-between gap-2">
-									<span className="font-medium text-ink">{c.lens ? LENS_LABEL[c.lens] : "Launch progress"}</span>
-									<StatusBadge size="sm" status={c.severity === "high" ? "risk" : "attention"}>
+									<span className="flex items-center gap-2 font-medium text-ink">
+										<CardIcon
+											className="rounded-full"
+											icon={c.lens ? LENS_ICON[c.lens] : StartUp02Icon}
+											tone={c.severity === "high" ? "magenta" : "amber"}
+											size={36}
+										/>
+										{c.lens ? LENS_LABEL[c.lens] : "Launch progress"}
+									</span>
+									<StatusBadge className="rounded-full" size="sm" status={c.severity === "high" ? "risk" : "attention"}>
 										{c.severity === "high" ? "Attention" : "Watch"}
 									</StatusBadge>
 								</p>
 								{c.evidence.length ? (
-									<ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-2">
+									<ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm leading-[18px] text-text-2">
 										{c.evidence.map((e) => (
 											<li key={e.key}>
 												{e.label}: <b className="font-semibold text-ink">{factText(e.value)}</b>
@@ -512,10 +501,10 @@ function HealthCard({ view }: { view: PlantView }) {
 					<p className="mt-3 text-sm text-text-2">This assessment raised no concern.</p>
 				)
 			) : null}
-			<p className="mt-3 text-xs text-text-3">
+			<p className="mt-2.5 rounded-lg border border-dashed border-line px-3.5 py-7 text-sm leading-6 text-text-2 text-pretty">
 				{plant.name} sees each assessment first. You see it once they open it, or 72 hours after it is ready.
 			</p>
-		</Card>
+		</section>
 	);
 }
 
@@ -535,25 +524,8 @@ function SummaryCard({ view, summary }: { view: PlantView; summary: NonNullable<
 	);
 }
 
-export function IntelligenceScreen({ view, kind }: { view: IntelligenceView; kind: OrganizationKind }) {
-	const words = intelligenceWords(kind, view.organizationName);
-	return (
-		<div className="flex flex-col">
-			<PageHeader
-				size="xl"
-				title={words.title}
-				subtitle="Patterns across your church plants, from what each one shares with you. A pattern needs at least 2 church plants."
-			/>
-			<ViewTabs kind={kind} current="intelligence" />
-			<Card variant="callout" tone="ink" className="mb-5">
-				<CalloutLabel tone="ink" icon={ShieldUserIcon}>
-					How this works
-				</CalloutLabel>
-				<CalloutText className="text-md">{words.howItWorks}</CalloutText>
-			</Card>
-			<IntelligenceBody initial={view} words={words} />
-		</div>
-	);
+export function IntelligenceScreen({ view, kind }: { view: Report; kind: OrganizationKind }) {
+	return <IntelligenceBody initial={view} kind={kind} />;
 }
 
 function SectionCard({
@@ -570,11 +542,23 @@ function SectionCard({
 	const tag = SHARE_TAG[section.status];
 	const { icon, tone } = SECTION_ICON[name];
 	return (
-		<Card as="section" size="sm" aria-label={label} data-section={name} data-share={section.status}>
-			<div className="mb-4 flex items-center gap-3">
-				<CardIcon icon={section.status === "withheld" ? LockKeyIcon : icon} tone={tone} size={36} />
+		<Card
+			as="section"
+			className={name === "ministryTeams" || name === "wiki" ? "app-lg:min-h-[227px]" : "app-lg:min-h-[223px]"}
+			aria-label={label}
+			data-section={name}
+			data-share={section.status}
+		>
+			<div className="mb-4 flex flex-wrap items-center gap-3">
+				<CardIcon
+					icon={section.status === "withheld" ? LockKeyIcon : icon}
+					tone={tone}
+					size={36}
+					className="rounded-full"
+				/>
 				<h3 className="min-w-0 flex-1 font-semibold text-ink">{label}</h3>
-				<StatusBadge status={tag.status} size="sm">
+				<StatusBadge status={tag.status} size="sm" fill="soft" plain className="rounded-full">
+					{section.status === "shared" ? <Icon icon={Tick02Icon} size={16} /> : null}
 					{tag.label}
 				</StatusBadge>
 			</div>
@@ -615,7 +599,8 @@ function GuidedStepsCard({
 			as="section"
 			size="sm"
 			aria-labelledby="guided-steps-title"
-			className="mt-4"
+			variant="raised"
+			className="mt-2.5"
 			data-section="guidedSteps"
 			data-share={section.status}
 		>
@@ -699,7 +684,9 @@ function GuidedStepsCard({
 function Big({ value, unit }: { value: ReactNode; unit: ReactNode }) {
 	return (
 		<p className="flex items-end gap-2.5">
-			<span className="num font-display text-[32px] leading-none tracking-[-0.02em] text-ink">{value}</span>
+			<span className="num font-display text-[40px] leading-none tracking-[-0.02em] whitespace-nowrap text-ink">
+				{value}
+			</span>
 			<span className="pb-0.5 text-md text-text-2">{unit}</span>
 		</p>
 	);
@@ -719,18 +706,20 @@ function SectionCounts({
 			const stages = PERSON_STAGES.filter((s) => p.byStage[s] > 0);
 			return (
 				<>
-					<Big value={p.total.toLocaleString("en-US")} unit={countWord(p.total, "person", "people")} />
-					<div aria-hidden="true" className="mt-4 flex h-2 overflow-hidden rounded-pill bg-surface-2">
+					<div aria-hidden="true" className="mt-2 flex h-2.5 overflow-hidden rounded-full bg-surface-2">
 						{stages.map((s) => (
 							<span key={s} className={STAGE_DOT[STAGE_OF[s]]} style={{ flex: p.byStage[s] }} />
 						))}
 					</div>
-					<dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+					<p className="mt-2 text-xs text-text-2">
+						{counted(p.total, "person", "people")} across {counted(stages.length, "stage")}
+					</p>
+					<dl className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-xs">
 						{stages.map((s) => (
 							<div key={s} className="flex items-center gap-2">
 								<span aria-hidden="true" className={cn("size-2 flex-none rounded-full", STAGE_DOT[STAGE_OF[s]])} />
 								<dt className="text-text-2">{STAGE_LABEL[STAGE_OF[s]]}</dt>
-								<dd className="num ml-auto text-ink">{p.byStage[s]}</dd>
+								<dd className="num text-ink">{p.byStage[s]}</dd>
 							</div>
 						))}
 					</dl>
@@ -741,8 +730,19 @@ function SectionCounts({
 			const t = c as Extract<Section<"tasks">, { status: "shared" }>["counts"];
 			return (
 				<div className="flex gap-8">
-					<Big value={t.open} unit="open" />
-					<Big value={t.overdue} unit="overdue" />
+					{(["open", "overdue"] as const).map((label) => (
+						<p key={label} className="text-md text-text-2">
+							<span
+								className={cn(
+									"num block font-display text-[40px] leading-none tracking-[-0.02em]",
+									label === "overdue" ? "text-amber-600" : "text-ink",
+								)}
+							>
+								{t[label]}
+							</span>
+							{label}
+						</p>
+					))}
 				</div>
 			);
 		}
@@ -756,16 +756,19 @@ function SectionCounts({
 					) : (
 						<Big value={`${m.averageDaysBetween} d`} unit="between meetings, on average" />
 					)}
-					<div aria-hidden="true" className="mt-4 flex h-12 items-end gap-1">
+					<div aria-hidden="true" className="mt-3 flex h-10 items-end gap-1">
 						{m.meetings.map((x, i) => (
 							<span
 								key={i}
-								className={cn("flex-1 rounded-xs", x.attended === null ? "bg-surface-2" : "bg-green-500")}
+								className={cn(
+									"flex-1 rounded-full",
+									x.attended === null ? "bg-surface-2" : i === m.meetings.length - 1 ? "bg-blue-500" : "bg-blue-300",
+								)}
 								style={{ height: `${Math.max(8, ((x.attended ?? 0) / peak) * 100)}%` }}
 							/>
 						))}
 					</div>
-					<p className="mt-2 text-sm text-text-3">{attendanceText(m)}</p>
+					<p className="mt-2 text-xs leading-normal text-text-3">{attendanceText(m)}</p>
 				</>
 			);
 		}
@@ -866,7 +869,10 @@ export function SendingChurchScreen({ church }: { church: SendingChurchView }) {
 					Church plants
 				</h2>
 				{church.plants.length ? (
-					<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
+					<div className="space-y-3">
+						<SharingTotal plants={church.plants} />
+						<PlantList plants={church.plants} caption={`Church plants of ${church.name}`} />
+					</div>
 				) : (
 					<EmptyState icon={ChurchIcon} title="No shared church plants yet">
 						No church plant is linked to both {church.name} and your network. A church plant appears here once it links

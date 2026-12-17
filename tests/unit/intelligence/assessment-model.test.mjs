@@ -1,4 +1,5 @@
 import "../runs-in/react-server.mjs";
+import { citesVisionInterval, focusDays } from "../../../apps/web/src/features/intelligence/focus-days.ts";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -127,4 +128,24 @@ test("AC:ASMT-002 what changed names the previous assessment's date, or says it 
 	assert.equal(deltaText(delta), "1 measured fact changed since the assessment of Nov 1, 2026.");
 	assert.equal(deltaText({ ...delta, changed: [] }), "No measured fact changed since the assessment of Nov 1, 2026.");
 	assert.match(deltaText(null), /first complete assessment/);
+});
+
+test("INV-intelligence: only a cited Vision interval on this assessment supplies the focus metric", () => {
+	const key = "vision.daysSince";
+	const label = "Days since the last Vision meeting";
+	const fact = { status: "verified", kind: "fact", key, label };
+	assert.equal(citesVisionInterval({ citations: [fact] }), true);
+	for (const value of [0, 17, 40]) {
+		assert.deepEqual(focusDays({ ...fact, value }), { days: value, label });
+	}
+	for (const other of [
+		{ ...fact, kind: "passage" },
+		{ ...fact, key: "growth.daysSince" },
+	]) {
+		assert.equal(citesVisionInterval({ citations: [other] }), false);
+		assert.equal(focusDays({ ...other, value: 40 }), null);
+	}
+	assert.equal(focusDays(undefined), null);
+	assert.equal(focusDays({ ...fact, value: null }), null);
+	assert.equal(focusDays({ status: "unverifiable", key }), null);
 });

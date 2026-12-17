@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/src/query.ts";
 import {
 	TEMPLATES,
+	readTeamDirectory,
+	readTeamTraining,
 	responsibilityReader,
 	responsibilityWriter,
 	teamsReader,
@@ -148,6 +150,18 @@ export function teamsCases(t: Tenancy, who: TenancyOwner) {
 		newTenantRows: 0,
 	};
 	return [
+		casesFor("teams:")("readTeamTraining", () => readTeamTraining(db, who.actor, a.ministry), {
+			value: { programs: [], assigned: [], remaining: [] },
+			control: (training) => assert.ok(training.programs.some((p) => p.id === a.program)),
+		}),
+		casesFor("teams:")("readTeamDirectory", () => readTeamDirectory(db, who.actor), {
+			value: { items: [], health: [], training: [], people: [], matches: [] },
+			control: (directory) => {
+				assert.ok(directory.items.some((team) => team.id === a.ministry));
+				assert.ok(directory.training.some((row) => row.teamId === a.ministry && row.compatibleCredits === 1));
+				assert.ok(directory.matches.some((person) => person.personId === a.avery));
+			},
+		}),
 		tm("listImportTemplates", () => teamsReader.listImportTemplates(db, who.actor, {}), {
 			value: catalog,
 			control: (value) => assert.deepEqual(value, catalog),

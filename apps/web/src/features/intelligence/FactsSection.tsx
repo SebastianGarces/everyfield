@@ -150,7 +150,7 @@ export function FactsSection({ facts }: { facts: PlantFacts }) {
 			<Coverage coverage={facts.coverage} />
 			{facts.sources ? <Sources sources={facts.sources} today={facts.today} /> : null}
 			<div className="mt-3 grid grid-cols-2 gap-3 max-app-md:grid-cols-1">
-				<section aria-labelledby="answers-heading" className="rounded-md bg-surface-2 px-4 py-3.5">
+				<section aria-labelledby="answers-heading" className="rounded-card bg-surface-2 px-4 py-3.5">
 					<h3 id="answers-heading" className="text-sm font-semibold text-ink">
 						Your answers
 					</h3>
@@ -176,7 +176,7 @@ export function FactsSection({ facts }: { facts: PlantFacts }) {
 						})}
 					</ul>
 				</section>
-				<section aria-labelledby="records-heading" className="rounded-md bg-surface-2 px-4 py-3.5">
+				<section aria-labelledby="records-heading" className="rounded-card bg-surface-2 px-4 py-3.5">
 					<h3 id="records-heading" className="text-sm font-semibold text-ink">
 						Interviews and 4 C&apos;s
 					</h3>
@@ -238,7 +238,7 @@ function Fact({
 	children: ReactNode;
 }) {
 	return (
-		<section aria-label={title} className="flex min-w-0 flex-col gap-1.5 rounded-md bg-surface-2 px-4 py-3.5">
+		<section aria-label={title} className="flex min-w-0 flex-col gap-1.5 rounded-card bg-surface-2 px-4 py-3.5">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h3 className="text-sm text-text-3">{title}</h3>
 				{verdict ? (
@@ -261,7 +261,7 @@ function Source({ children }: { children: ReactNode }) {
 function Sources({ sources, today }: { sources: NonNullable<PlantFacts["sources"]>; today: string }) {
 	const rows = sourceRows(sources);
 	return (
-		<section aria-labelledby="sources-heading" className="mt-3 rounded-md bg-surface-2 px-4 py-3.5">
+		<section aria-labelledby="sources-heading" className="mt-3 rounded-card bg-surface-2 px-4 py-3.5">
 			<h3 id="sources-heading" className="text-sm text-text-3">
 				Where people came from
 			</h3>
@@ -287,7 +287,7 @@ function Sources({ sources, today }: { sources: NonNullable<PlantFacts["sources"
 
 function Coverage({ coverage }: { coverage: PlantFacts["coverage"] }) {
 	return (
-		<section aria-labelledby="coverage-heading" className="mt-3 rounded-md bg-surface-2 px-4 py-3.5">
+		<section aria-labelledby="coverage-heading" className="mt-3 rounded-card bg-surface-2 px-4 py-3.5">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h3 id="coverage-heading" className="text-sm text-text-3">
 					Ministry responsibilities

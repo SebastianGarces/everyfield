@@ -174,11 +174,12 @@
 								},
 								{
 									"role": "heading",
-									"name": "Map Outreach"
+									"name": "Map Outreach",
+									"match": "contains"
 								},
 								{
 									"role": "button",
-									"name": "Appoint leader"
+									"name": "More actions"
 								}
 							]
 						}
@@ -332,7 +333,8 @@
 					"expect": [
 						{
 							"role": "heading",
-							"name": "Worship"
+							"name": "Worship",
+							"match": "contains"
 						},
 						{
 							"role": "tab",
@@ -341,7 +343,7 @@
 						},
 						{
 							"role": "button",
-							"name": "Appoint leader"
+							"name": "More actions"
 						},
 						{
 							"role": "button",
@@ -373,7 +375,8 @@
 					"expect": [
 						{
 							"role": "heading",
-							"name": "Kids"
+							"name": "Kids",
+							"match": "contains"
 						},
 						{
 							"role": "heading",
@@ -574,6 +577,12 @@
 								{
 									"click": {
 										"role": "button",
+										"name": "More actions"
+									}
+								},
+								{
+									"click": {
+										"role": "menuitem",
 										"name": "Appoint leader"
 									}
 								}

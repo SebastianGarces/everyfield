@@ -218,11 +218,11 @@ function CodeEntry({ typed, problem }: { typed: string; problem: string | null }
 
 function CodeShown({ code }: { code: InvitationCode }) {
 	return (
-		<div className="mb-6 flex items-end gap-3">
-			<Field label="Invitation code" className="min-w-0 flex-1">
+		<div className="mb-6 flex flex-wrap items-end gap-x-3 gap-y-2">
+			<Field label="Invitation code" className="min-w-0 grow basis-28">
 				<Input value={code} readOnly className="tabular-nums" {...CODE_INPUT} />
 			</Field>
-			<AuthLink href="/register" className="mb-2.5 shrink-0 text-sm">
+			<AuthLink href="/register" className="py-2.5 text-sm">
 				Use a different code
 			</AuthLink>
 		</div>
@@ -231,7 +231,7 @@ function CodeShown({ code }: { code: InvitationCode }) {
 
 function InvitedNotice({ icon, children }: { icon: typeof Ticket02Icon; children: ReactNode }) {
 	return (
-		<div className="mb-7 flex items-center gap-3 rounded-md bg-blue-50 px-4 py-3.5 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]">
+		<div className="mb-7 flex items-center gap-3 rounded-card bg-blue-50 px-4 py-3.5 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--ef-blue-500)_20%,transparent)]">
 			<Icon icon={icon} className="size-5 shrink-0 text-blue-700" />
 			<p className="min-w-0 text-sm font-semibold text-pretty text-ink">{children}</p>
 		</div>

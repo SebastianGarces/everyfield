@@ -105,8 +105,8 @@ agent-browser find label "Name" fill "Map Outreach"
 agent-browser find role button click --name "Create ministry" --exact
 agent-browser wait --load networkidle
 agent-browser wait --url "**/ministries/*"
-agent-browser find role heading text --name "Map Outreach" --exact
-agent-browser find role button text --name "Appoint leader" --exact
+agent-browser find role heading text --name "Map Outreach"
+agent-browser find role button text --name "More actions" --exact
 ```
 
 #### teams.list#setup-responsibilities
@@ -167,7 +167,7 @@ agent-browser wait --url "**/ministries/*"
 
 States:
 
-- **worship**: heading "Worship"; tab containing "Roles"; button "Appoint leader"; button "Add role". As `owner`, on the QA seed:
+- **worship**: heading containing "Worship"; tab containing "Roles"; button "More actions"; button "Add role". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/ministries"
@@ -175,13 +175,13 @@ agent-browser wait --load networkidle
 agent-browser find role link click --name "Worship"
 agent-browser wait --load networkidle
 agent-browser wait --url "**/ministries/*"
-agent-browser find role heading text --name "Worship" --exact
+agent-browser find role heading text --name "Worship"
 agent-browser find role tab text --name "Roles"
-agent-browser find role button text --name "Appoint leader" --exact
+agent-browser find role button text --name "More actions" --exact
 agent-browser find role button text --name "Add role" --exact
 ```
 
-- **kids**: heading "Kids"; heading "No roles yet"; button "Add role". As `owner`, on the QA seed:
+- **kids**: heading containing "Kids"; heading "No roles yet"; button "Add role". As `owner`, on the QA seed:
 
 ```bash
 agent-browser open "$ORIGIN/ministries"
@@ -189,7 +189,7 @@ agent-browser wait --load networkidle
 agent-browser find role link click --name "Kids"
 agent-browser wait --load networkidle
 agent-browser wait --url "**/ministries/*"
-agent-browser find role heading text --name "Kids" --exact
+agent-browser find role heading text --name "Kids"
 agent-browser find role heading text --name "No roles yet" --exact
 agent-browser find role button text --name "Add role" --exact
 ```
@@ -273,7 +273,9 @@ Appoint leader names the ministry's leader from the church's people.
 - Browser, presence proof only (the control is there; the tests prove the outcome), from state worship:
 
 ```bash
-agent-browser find role button click --name "Appoint leader" --exact
+agent-browser find role button click --name "More actions" --exact
+agent-browser wait --load networkidle
+agent-browser find role menuitem click --name "Appoint leader" --exact
 agent-browser wait --load networkidle
 agent-browser find role heading text --name "Appoint a leader for"
 agent-browser find role button text --name "Cancel" --exact

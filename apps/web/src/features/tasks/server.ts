@@ -43,7 +43,7 @@ export const templates = createTemplateReader();
 export const reader = {
 	list: (tx: WriteTx, v: PlantSeat, q: TaskQuery) => taskReader.list(tx, v.authority, listRequest(q)).then(withError),
 	count: (tx: WriteTx, v: PlantSeat, q: TaskQuery) =>
-		taskReader.count(tx, v.authority, countRequest(q)).then(withError),
+		taskReader.pageCounts(tx, v.authority, countRequest(q)).then(withError),
 	get: (tx: WriteTx, v: PlantSeat, taskId: string) => taskReader.get(tx, v.authority, { taskId }).then(withError),
 	history: (tx: WriteTx, v: PlantSeat, taskId: string, page = 1) =>
 		taskReader.statusHistory(tx, v.authority, { taskId, page, limit: 50 }).then(withError),
@@ -148,7 +148,7 @@ export async function loadTasksPage(viewer: PlantSeat, query: TaskQuery, open: s
 			value: {
 				query,
 				page: list.value,
-				counts: counts.value,
+				...counts.value,
 				opened: opened?.status === "ok" ? opened.value : null,
 				missing: opened?.status === "refused",
 			},

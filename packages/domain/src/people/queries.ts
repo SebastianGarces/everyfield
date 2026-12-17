@@ -7,6 +7,8 @@ import * as c from "@everyfield/contracts/people";
 import type { PeopleReader } from "@everyfield/contracts/people";
 import {
 	authorizeRead,
+	authorizeCachedRead,
+	type PeopleReadContext,
 	canReadPerson,
 	deny,
 	hash,
@@ -174,6 +176,21 @@ const matchRow = z.object({
 	household: c.personMatch.shape.household.nullable(),
 	movedOn: c.personMatch.shape.movedOn.nullable(),
 });
+export function directorySkillMatches(ctx: PeopleReadContext) {
+	const input = c.listPeopleRequest.parse({ skillCategories: c.skillCategory.options, limit: 100 });
+	const gate = filterGate(ctx, input, authorizeCachedRead(ctx).gate);
+	return sql`SELECT coalesce(json_agg(json_build_object('personId', id, 'skills', matches->'skills') ORDER BY created_at,id),'[]'::json)
+		FROM (SELECT person.id, person.created_at, ${matchJson(ctx, input)} AS matches FROM person
+			WHERE ${and(...peopleFilters(ctx, input, gate))} ORDER BY person.created_at, person.id LIMIT ${input.limit}) skilled`;
+}
+
+export function missingEmailCount(ctx: PeopleReadContext) {
+	const input = c.listPeopleRequest.parse({ archived: "exclude" });
+	const gate = filterGate(ctx, input, authorizeCachedRead(ctx).gate);
+	return sql`CASE WHEN ${gate} THEN (SELECT count(*)::int FROM person
+		WHERE ${and(...peopleFilters(ctx, input, gate))} AND (email IS NULL OR email ~ '^[[:space:]]*$')) END`;
+}
+
 async function list(tx: Tx, ctx: Context, raw: unknown, directory = false) {
 	if (ctx.selected.kind !== "plant") deny("unavailable");
 	const input = parse(c.listPeopleRequest, raw);

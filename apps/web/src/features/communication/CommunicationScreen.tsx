@@ -1,13 +1,13 @@
 "use client";
 
-import { Add01Icon } from "@hugeicons/core-free-icons";
-import { Button, PageHeader, SegmentedControl } from "@everyfield/ui/controls";
+import { File01Icon, MailSend01Icon } from "@hugeicons/core-free-icons";
+import { Button, PageHeader } from "@everyfield/ui/controls";
 import { useState } from "react";
 import { addAddressRule, useAddress, writeAddress } from "../../components/location.ts";
 import { Address } from "./Address.tsx";
 import { ownSuppression } from "./OwnEmail.tsx";
 import { Compose } from "./Compose.tsx";
-import { History } from "./HistoryPanel.tsx";
+import { History, forgetHistory } from "./HistoryPanel.tsx";
 import { parseRoute, routeHref, type PageData, type Route, type Step, type Template } from "./model.ts";
 import { Templates } from "./Templates.tsx";
 
@@ -35,12 +35,6 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 
 	const section: Section = route.kind === "templates" ? "templates" : route.kind === "address" ? "address" : "messages";
 	const composing = route.kind === "compose";
-	const sections: { value: Section; label: string }[] = [
-		{ value: "messages", label: "Messages" },
-		{ value: "templates", label: "Templates" },
-		{ value: "address", label: "Your address" },
-	];
-
 	const openSection = (value: Section) => {
 		setBanner(null);
 		if (value === "address") ownSuppression.prefetch();
@@ -66,9 +60,41 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 				subtitle="See what was sent, write a new message, and send or schedule the email."
 				actions={
 					!composing ? (
-						<Button variant="primary" icon={Add01Icon} onClick={newMessage}>
-							New message
-						</Button>
+						<>
+							<div
+								role="group"
+								aria-label="Message sections"
+								className="flex max-w-full flex-wrap items-center gap-1 [&_button[aria-pressed=true]]:underline [&_button[aria-pressed=true]]:underline-offset-4"
+							>
+								<Button
+									className="max-sm:px-1"
+									variant="ghost"
+									aria-pressed={section === "messages"}
+									onClick={() => openSection("messages")}
+								>
+									Messages
+								</Button>
+								<Button
+									className="max-sm:px-1"
+									variant="ghost"
+									aria-pressed={section === "address"}
+									onClick={() => openSection("address")}
+								>
+									Your address
+								</Button>
+								<Button
+									variant="secondary"
+									icon={File01Icon}
+									aria-pressed={section === "templates"}
+									onClick={() => openSection("templates")}
+								>
+									Templates
+								</Button>
+							</div>
+							<Button variant="primary" icon={MailSend01Icon} onClick={newMessage}>
+								New message
+							</Button>
+						</>
 					) : null
 				}
 			/>
@@ -87,19 +113,13 @@ export function CommunicationScreen({ data }: { data: PageData }) {
 						go({ kind: "history", message: null, meeting: null, person: null });
 					}}
 					onDone={(messageId, text) => {
+						forgetHistory(messageId);
 						setBanner(text);
 						go({ kind: "history", message: messageId, meeting: null, person: null });
 					}}
 				/>
 			) : (
 				<>
-					<SegmentedControl
-						label="Message sections"
-						value={section}
-						onValueChange={openSection}
-						options={sections}
-						wrap
-					/>
 					{route.kind === "templates" ? (
 						<Templates
 							templates={templates}

@@ -1,3 +1,4 @@
+import { PeopleHeader } from "./PeopleHeader.tsx";
 import type { PlantSeat } from "@/server/request-context";
 import { requireSeat } from "@/server/sign-in";
 import type { SitePath } from "@everyfield/contracts/identity";
@@ -5,7 +6,7 @@ import { privateStorage } from "@everyfield/db/schema";
 import { LockKeyIcon, UserSearch01Icon } from "@hugeicons/core-free-icons";
 import { personRequest } from "@everyfield/contracts/people";
 import { buttonVariants, Card, EmptyState, PageHeader, Skeleton, StatePanel } from "@everyfield/ui/controls";
-import { TableSkeleton } from "@everyfield/ui/display";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -25,9 +26,19 @@ export async function gate(returnTo: SitePath): Promise<{ viewer: PlantSeat } | 
 	return {
 		blocked: (
 			<>
-				<PageHeader size="xl" title="People" />
+				<PeopleHeader />
 				<Card>
-					<StatePanel tone="lock" icon={LockKeyIcon} title="People is not part of your seat" headingLevel="h2">
+					<StatePanel
+						tone="lock"
+						actions={
+							<Link href="/overview" className={buttonVariants({ variant: "ghost" })}>
+								Back to overview
+							</Link>
+						}
+						icon={LockKeyIcon}
+						title="People is not part of your seat"
+						headingLevel="h2"
+					>
 						People belongs to a church plant account. You have no current seat in one, so there is nothing to show here.
 					</StatePanel>
 				</Card>
@@ -78,6 +89,7 @@ export async function PersonPage({
 
 	return (
 		<PersonScreen
+			inviter={loaded.value.inviter}
 			key={person.id}
 			person={person}
 			activities={
@@ -150,18 +162,64 @@ export function PersonNotFound() {
 
 export function PeopleLoading() {
 	return (
-		<div aria-busy="true" className="flex flex-col gap-6">
-			<span className="sr-only" role="status">
-				Loading people
-			</span>
-			<Skeleton className="h-14 w-60" />
-			<Card className="gap-4">
-				<div className="flex flex-wrap gap-3">
-					<Skeleton className="h-11 w-[320px] max-w-full" />
-					<Skeleton className="h-11 w-28" />
-					<Skeleton className="h-11 w-28" />
+		<div aria-busy="true">
+			<PeopleHeader />
+			<Card>
+				<div className="mb-[18px] flex flex-wrap gap-3">
+					<Skeleton height={44} width={320} className="max-w-full" />
+					<Skeleton height={44} width={110} />
+					<Skeleton height={44} width={110} />
 				</div>
-				<TableSkeleton rows={6} />
+				<table
+					aria-hidden="true"
+					className="w-full border-separate border-spacing-0 max-app-md:[&_tr>*:nth-child(n+4)]:hidden max-app-sm:[&_tr>*:first-child]:hidden"
+				>
+					<thead>
+						<tr>
+							{["", "Person", "Stage", "Last contact", "Vision meetings", "Ministry"].map((label) => (
+								<th
+									key={label}
+									className="border-b border-line px-3.5 pb-3 text-left text-sm font-normal text-text-3 first:w-9"
+								>
+									{label}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{[60, 72, 55, 66, 50, 62].map((width) => (
+							<tr key={width} className="last:[&>td]:border-0 [&>td]:border-b [&>td]:border-line [&>td]:p-3.5">
+								<td>
+									<Skeleton height={18} width={18} />
+								</td>
+								<td>
+									<div className="flex items-center gap-3">
+										<Skeleton shape="circle" height={32} width={32} />
+										<div className="flex flex-1 flex-col gap-1.5">
+											<Skeleton height={12} width={`${width}%`} />
+											<Skeleton height={10} width={`${width - 25}%`} />
+										</div>
+									</div>
+								</td>
+								<td>
+									<Skeleton height={22} width={90} className="rounded-pill" />
+								</td>
+								<td>
+									<Skeleton height={12} width={50} />
+								</td>
+								<td>
+									<Skeleton height={12} width={30} />
+								</td>
+								<td>
+									<Skeleton height={22} width={70} />
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+				<span role="status" className="mt-3.5 text-center text-xs text-text-3">
+					Loading people
+				</span>
 			</Card>
 		</div>
 	);

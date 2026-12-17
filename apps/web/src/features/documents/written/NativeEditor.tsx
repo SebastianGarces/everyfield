@@ -318,7 +318,7 @@ export default function NativeEditor({
 							{note}
 						</p>
 					) : null}
-					<div className="flex min-w-0 flex-col gap-3.5 lg:shadow-[inset_0_0_0_1px_var(--ef-line)] lg:bg-canvas lg:px-[4%] lg:pt-3.5 lg:pb-14">
+					<div className="flex min-w-0 flex-col gap-3.5 rounded-card lg:shadow-[inset_0_0_0_1px_var(--ef-line)] lg:bg-canvas lg:px-[4%] lg:pt-3.5 lg:pb-14">
 						<div className="sticky top-[calc(var(--ef-topbar-h)+34px)] z-20 w-fit max-w-full self-center overflow-hidden rounded-card bg-surface-raised shadow-[var(--ef-shadow-raised),inset_0_0_0_1px_var(--ef-line)]">
 							{editor ? (
 								<>

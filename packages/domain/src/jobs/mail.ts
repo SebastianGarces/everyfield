@@ -22,7 +22,7 @@ import {
 	type Turns,
 } from "./queue.ts";
 import { transaction } from "./transaction.ts";
-import { emailHtml, emailLinkHtml, emailText, mailSender, type EmailLink } from "./templates.ts";
+import { digestLayout, emailHtml, emailLinkHtml, emailText, mailSender, type EmailLink } from "./templates.ts";
 import { logFailure, logLine } from "../log.ts";
 
 const owner = z.discriminatedUnion("kind", [
@@ -48,6 +48,8 @@ export const mailPurpose = z.enum([
 	"seat_invitation",
 ]);
 const contentSchema = z.strictObject({
+	digest: digestLayout.optional(),
+	overdueInitials: z.string().nullable().optional(),
 	subject: z.string().min(1).max(500),
 	text: z.string().min(1).max(100_000),
 	html: z.string().min(1).max(100_000).optional(),
@@ -201,6 +203,8 @@ export function render(
 	}
 	const layout = {
 		title: subject,
+		digest: content.digest,
+		overdueInitials: content.overdueInitials,
 		about: about ?? null,
 		paragraphs: text.split(/\n{2,}/),
 		action: action ? actionLink(action, origin) : null,

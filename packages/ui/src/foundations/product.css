@@ -1,4 +1,6 @@
 @theme inline {
+	--radius-media: var(--corner-media);
+	--radius-check: calc(var(--corner-control) / 2);
 	--radius-nav: var(--ef-nav-radius);
 	--radius-nav-item: var(--ef-nav-item-radius);
 	--spacing-topbar: var(--ef-topbar-h);
@@ -10,17 +12,16 @@
 	--text-nav--line-height: 1.2;
 
 	--shadow-modal: var(--ef-shadow-pop), inset 0 0 0 1px var(--ef-card-edge);
-	--shadow-control: 0 0 0 1px var(--ef-edge);
+	--shadow-control: 0 0 0 1px var(--ef-line-2);
 	--shadow-control-focus: 0 0 0 1.5px var(--ef-focus), 0 0 0 5px rgba(106, 174, 255, 0.25);
-	--shadow-control-invalid:
-		0 0 0 1px color-mix(in srgb, var(--ef-magenta-500) 40%, var(--ef-magenta-600)), 0 0 0 4px rgba(242, 114, 138, 0.15);
+	--shadow-control-invalid: 0 0 0 1px var(--ef-magenta-500), 0 0 0 4px rgba(242, 114, 138, 0.15);
+	--shadow-choice: inset 0 0 0 1.5px var(--ef-line-2);
 	--shadow-switch: inset 0 1px 2px rgba(24, 29, 25, 0.08);
 	--shadow-thumb: 0 1px 3px rgba(24, 29, 25, 0.25);
 	--shadow-badge: inset 0 0 0 1px var(--ef-line), 0 1px 2px rgba(24, 29, 25, 0.05);
 	--shadow-brand: 0 4px 10px -6px rgba(3, 125, 76, 0.6);
-	--shadow-card: var(--ef-panel-rim), var(--ef-shadow-card);
-	--shadow-raised: var(--ef-panel-rim), var(--ef-shadow-raised);
-	--shadow-card-inset: var(--ef-panel-rim), 0 1px 2px rgba(24, 29, 25, 0.04);
+	--shadow-card-inset: 0 1px 2px rgba(24, 29, 25, 0.04);
+	--shadow-edge: 0 0 0 1px var(--ef-edge);
 	--shadow-edge-inset: inset 0 0 0 1.5px var(--ef-edge);
 
 	--breakpoint-app-sm: 640px;
@@ -34,32 +35,21 @@
 	--color-ink-fixed: #181d19;
 }
 
+:root:has([data-product-root]) {
+	--corner-card: 16px;
+	--corner-control: 12px;
+	--corner-pill: 999px;
+	--corner-petal: var(--corner-pill);
+	--corner-media: 26px;
+}
+
 :root {
 	--ef-edge: #7a808c;
-	--ef-panel-rim: 0 0 transparent;
 	--ef-label-tracking: 0.06em;
 }
 [data-theme="dark"],
 :root:has([data-product-root][data-theme="dark"]) {
 	--ef-edge: #747b88;
-}
-
-[data-product-root] {
-	--ef-text-3: #606674;
-	--ef-panel-rim: 0 0 0 1px rgba(22, 30, 46, 0.16);
-	--ef-line-2: rgba(22, 30, 46, 0.25);
-}
-:root [data-product-root][data-theme="dark"] {
-	--ef-text-3: #949ba8;
-	--ef-panel-rim: 0 0 0 1px rgba(255, 255, 255, 0.18);
-	--ef-line-2: rgba(255, 255, 255, 0.26);
-}
-
-@layer utilities {
-	[data-product-root] .shadow-control:disabled {
-		color: var(--ef-text-3);
-		opacity: 1;
-	}
 }
 
 @utility section-label {
@@ -107,13 +97,6 @@
 		letter-spacing: -0.02em;
 	}
 
-	[data-product-root] :where(input, select, textarea) {
-		--ef-line-2: var(--ef-edge);
-	}
-	[data-product-root] :where(button[role="radio"], label:has(> input[type="radio"]), input[type="checkbox"], textarea) {
-		box-shadow: inset 0 0 0 1px var(--ef-edge);
-	}
-
 	[data-product-root] :is(a, button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
 		outline: 2px solid var(--ef-focus);
 		outline-offset: 2px;
@@ -140,6 +123,31 @@
 }
 
 @layer components {
+	[data-product-root] table {
+		border-radius: var(--ef-radius-card);
+
+		& > thead > tr:first-child > :first-child {
+			border-top-left-radius: var(--ef-radius-card);
+		}
+		& > thead > tr:first-child > :last-child {
+			border-top-right-radius: var(--ef-radius-card);
+		}
+		& > tbody > tr:last-child > :first-child {
+			border-bottom-left-radius: var(--ef-radius-card);
+		}
+		& > tbody > tr:last-child > :last-child {
+			border-bottom-right-radius: var(--ef-radius-card);
+		}
+		& > tbody > tr:is(:hover, [data-highlight]) > :first-child {
+			border-top-left-radius: var(--ef-radius-card);
+			border-bottom-left-radius: var(--ef-radius-card);
+		}
+		& > tbody > tr:is(:hover, [data-highlight]) > :last-child {
+			border-top-right-radius: var(--ef-radius-card);
+			border-bottom-right-radius: var(--ef-radius-card);
+		}
+	}
+
 	[data-product-root] .ef-brand-fixed {
 		--ef-ink: #181d19;
 		--ef-green-700: #0b5c38;

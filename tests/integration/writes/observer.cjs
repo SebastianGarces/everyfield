@@ -7,7 +7,7 @@ const output = process.env.EVF_WRITE_COUNTS;
 if (!output) throw Error("observer.cjs needs EVF_WRITE_COUNTS");
 const root = join(__dirname, "../../..");
 const requests = new AsyncLocalStorage();
-const { repeatedShapes, statementKind, statementShape } = require("./kinds.cjs");
+const { repeatedShapes, startsRetry, statementKind, statementShape } = require("./kinds.cjs");
 
 const pg = require(require.resolve("pg", { paths: [join(root, "packages/db")] }));
 const query = pg.Client.prototype.query;
@@ -21,6 +21,7 @@ pg.Client.prototype.query = function (config, ...rest) {
 		row.count++;
 		row.kinds[kind] = (row.kinds[kind] ?? 0) + 1;
 		if (kind === "write") row.writes++;
+		if (startsRetry(text)) row.rollbacks++;
 	}
 	return Reflect.apply(query, this, [config, ...rest]);
 };

@@ -10,7 +10,7 @@ const { renderToStaticMarkup } = web("react-dom/server");
 const { createElement } = web("react");
 const { AppRouterContext } = web("next/dist/shared/lib/app-router-context.shared-runtime");
 const router = { back() {}, forward() {}, refresh() {}, push() {}, replace() {}, prefetch() {} };
-const { DoneStep } = await import("../../../apps/web/src/features/people/import-export/ImportSteps.tsx");
+const { DoneStep, ReviewStep } = await import("../../../apps/web/src/features/people/import-export/ImportSteps.tsx");
 const { progressOf } = await import("../../../apps/web/src/features/people/import-export/model.ts");
 
 const PERSON = "0b6c3f1e-2a7d-4c3b-9f5e-1d2c3b4a5f60";
@@ -158,4 +158,28 @@ test("the expired Done screen says to upload the file again and offers the file,
 	);
 	assert.match(refused, /This is not the file this import used/);
 	assert.match(refused, /Upload the file again to finish the remaining 3 rows\./);
+});
+
+test("one CSV row can match several records without counting the row twice or inventing a phone match", () => {
+	const row = {
+		row: 1,
+		status: "valid",
+		values: { displayName: "Alex Lee", email: "alex@example.org", phone: null },
+		existingDuplicates: [
+			{ personId: PERSON, displayName: "Alex Li" },
+			{ personId: "1c7d4f2a-3b8e-4d4c-8a6f-2e3d4c5b6a71", displayName: "Alex Morgan" },
+		],
+		withinFileDuplicateOf: null,
+	};
+	const preview = {
+		columns: { ignored: [] },
+		counts: { rows: 1, valid: 1, invalid: 0, existingDuplicates: 1, withinFileDuplicates: 0 },
+		rows: [row],
+	};
+	const review = { preview, choices: new Map([[1, "skip"]]) };
+	const content = text(renderToStaticMarkup(createElement(ReviewStep, { heading: { current: null }, review })));
+	assert.match(content, /Possible duplicates 1 /);
+	assert.match(content, /Alex Li Same email .*Alex Morgan Same email /);
+	assert.doesNotMatch(content, /phone|Choose for all/);
+	assert.match(content, /Add new Add, review later Skip/);
 });

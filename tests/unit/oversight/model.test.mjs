@@ -1,9 +1,13 @@
 import "../runs-in/react-server.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { totals } from "../../../apps/web/src/features/oversight/report.ts";
 import { meetingCounts } from "../../../packages/contracts/src/oversight/index.ts";
 import {
 	attendanceText,
+	directoryAreas,
+	directorySummary,
+	visiblePlants,
 	chosenText,
 	HOME_HEADING,
 	intelligenceWords,
@@ -13,6 +17,7 @@ import {
 	locality,
 	pathText,
 	phaseLabel,
+	plantsByLens,
 	provenanceLabel,
 	sharedCount,
 	VIEWS,
@@ -49,7 +54,7 @@ test("a milestone-path row is labelled Milestone with its progress, never read a
 	);
 });
 
-test("the attendance line covers only meetings whose attendance is known, and says Unknown when none is", () => {
+test("INV-attendance: totals cover known observations and the latest count distinguishes zero from unknown", () => {
 	const line = (...attended) => {
 		const known = attended.filter((n) => n !== null);
 		return attendanceText(
@@ -60,14 +65,15 @@ test("the attendance line covers only meetings whose attendance is known, and sa
 			}),
 		);
 	};
-	assert.equal(line(1, 2, 3, 1, 2, 3), "Attendance at the last 6 meetings · 12 in total");
-	assert.equal(line(0, 0), "Attendance at the last 2 meetings · 0 in total");
-	assert.equal(line(4), "Attendance at the last 1 meeting · 4 in total");
-	assert.equal(line(1200, 34), "Attendance at the last 2 meetings · 1,234 in total");
-	assert.equal(line(3, 2, null), "Attendance at 2 of the last 3 meetings · 5 in total");
-	assert.equal(line(0, null), "Attendance at 1 of the last 2 meetings · 0 in total");
-	assert.equal(line(null, null, null), "Attendance at the last 3 meetings · Unknown");
-	assert.equal(line(null), "Attendance at the last meeting · Unknown");
+	assert.equal(line(1, 2, 3, 1, 2, 3), "Attendance at the last 6 meetings · 12 in total · latest 3");
+	assert.equal(line(0, 0), "Attendance at the last 2 meetings · 0 in total · latest 0");
+	assert.equal(line(14, 0), "Attendance at the last 2 meetings · 14 in total · latest 0");
+	assert.equal(line(4), "Attendance at the last 1 meeting · 4 in total · latest 4");
+	assert.equal(line(1200, 34), "Attendance at the last 2 meetings · 1,234 in total · latest 34");
+	assert.equal(line(3, 2, null), "Attendance at 2 of the last 3 meetings · 5 in total · latest Unknown");
+	assert.equal(line(0, null), "Attendance at 1 of the last 2 meetings · 0 in total · latest Unknown");
+	assert.equal(line(null, null, null), "Attendance at the last 3 meetings · Unknown · latest Unknown");
+	assert.equal(line(null), "Attendance at the last meeting · Unknown · latest Unknown");
 });
 
 test("a meetings total that disagrees with its meetings is refused", () => {
@@ -146,6 +152,7 @@ test("a sending church's Intelligence page and view switch use its own name and 
 test("a network's Intelligence page and view switch keep their wording", () => {
 	assert.deepEqual(intelligenceWords("sending_network", "Hill Country Network"), {
 		title: "Network Intelligence",
+		sharingNote: "Each plant decides what it shares with your network.",
 		levels: { region: "Region", state: "State", country: "Country", portfolio: "Whole portfolio" },
 		howItWorks:
 			"Everyfield's network rubric v1 reads only counts and dates each church plant shares with you: launch dates, unfilled roles, overdue follow-ups, when its newest committed adult signed and required training, plus the concerns of its released Plant Intelligence assessment. It never names a person, ranks or scores church plants. A church plant that doesn't share counts as Not shared, never as zero.",
@@ -260,4 +267,114 @@ test("follow-up, growth and training results keep zero, the 21 and 28 day lines 
 	assert.equal(trainingResult(counts({ requiredTraining: 3, outstandingTraining: 0 })), "clear");
 	assert.equal(trainingResult(counts({ outstandingTraining: 0 })), "unknown");
 	assert.equal(trainingResult(counts({ requiredTraining: 3 })), "unknown");
+});
+
+test("INV-oversight: a lens lists each sharing plant with a matching released concern once", () => {
+	const plant = (plantId, ...lenses) => ({
+		plantId,
+		name: "Community",
+		status: "shared",
+		assessment: { status: "released", phase: 2, concerns: lenses.map((lens) => ({ lens })) },
+	});
+	const groups = plantsByLens([
+		plant("a", "leadership", "leadership", "training"),
+		plant("b", "leadership"),
+		plant("c", null),
+		plant("d"),
+		{ plantId: "e", status: "not_shared" },
+		{ plantId: "f", status: "shared", assessment: { status: "withheld" } },
+		{ plantId: "g", status: "shared", assessment: { status: "not_assessed" } },
+	]);
+	assert.deepEqual(
+		[...groups].map(([name, plants]) => [name, plants.map((p) => p.plantId)]),
+		[
+			["Emerging Leadership", ["a", "b"]],
+			["Comprehensive Training", ["a"]],
+			["Launch progress", ["c"]],
+		],
+	);
+});
+
+test("directory counts only dated launches from today until the anniversary and distinguishes attention from limited visibility", () => {
+	const row = (name, date, health, stateProvince) => ({
+		name,
+		path: { kind: "launch_sunday", date },
+		health,
+		stateProvince,
+	});
+	const rows = [
+		row("Past", "2026-11-30", "limited_visibility", "TX"),
+		row("Later", "2027-11-30", "watch", "TX"),
+		row("Next year", "2027-12-01", "not_assessed", "OK"),
+		row("Today", "2026-12-01", "launch_readiness", null),
+		row("Undated", null, "on_track", null),
+		{ path: { kind: "milestone", progress: { date: "2026-12-03" } } },
+	];
+	assert.deepEqual(directorySummary(rows, "2026-12-01"), {
+		states: 2,
+		launching: 2,
+		attention: 2,
+		next: { name: "Today", date: "2026-12-01" },
+	});
+	assert.equal(directorySummary(rows.slice(4), "2026-12-01").next, undefined);
+});
+
+test("directory search intersects named areas, leaving chip counts independent of the query", () => {
+	const north = { name: "Grace", city: "Austin", region: { title: "Central" } };
+	const south = { name: "Hope", city: "Kyle", region: { title: "Central" } };
+	const other = { name: "Grace", city: "Dallas", region: null };
+	const rows = [north, south, other];
+	assert.deepEqual(directoryAreas(rows), [
+		["Central", 2],
+		["Dallas", 1],
+	]);
+	assert.deepEqual(visiblePlants(rows, "  AUS ", null), [north]);
+	assert.deepEqual(visiblePlants(rows, "grace", "Central"), [north]);
+	assert.deepEqual(visiblePlants(rows, "kyle", "Dallas"), []);
+	assert.deepEqual(visiblePlants(rows, "", "Central"), [north, south]);
+	assert.deepEqual(visiblePlants(rows, "grace", null), [north, other]);
+	assert.deepEqual(visiblePlants(rows, "", null), rows);
+});
+
+test("INV-oversight: run groups intersect current sharing, phases and scheduled launch months by plant", () => {
+	const plant = (plantId, phase, date, sections) => ({
+		plantId,
+		phase,
+		path: { kind: "launch_sunday", date },
+		sections,
+	});
+	const data = totals(
+		{
+			rows: [
+				{ plantId: "a", status: "shared" },
+				{ plantId: "b", status: "not_shared" },
+				{ plantId: "c", status: "shared" },
+			],
+		},
+		{
+			month: "2026-12",
+			plants: [
+				plant("a", 0, "2027-01-01", ["tasks"]),
+				plant("b", 6, null, ["people"]),
+				plant("c", 6, "2027-01-31", ["tasks", "wiki"]),
+				plant("elsewhere", 2, "2027-01-01", ["wiki"]),
+			],
+		},
+	);
+	assert.deepEqual(
+		data.shared.map((r) => r.plantId),
+		["a", "c"],
+	);
+	assert.deepEqual(
+		data.phases.map((p) => p.count),
+		[1, 0, 0, 0, 0, 0, 2],
+	);
+	assert.deepEqual(
+		data.months.filter((m) => m.count).map((m) => [m.month, m.count]),
+		[["2027-01", 2]],
+	);
+	assert.equal(data.coverage("tasks"), 2);
+	assert.equal(data.coverage("people"), 1);
+	assert.equal(data.coverage("wiki"), 1);
+	assert.equal(data.coverage("meetings"), 0);
 });

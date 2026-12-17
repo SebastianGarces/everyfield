@@ -56,7 +56,7 @@ export function OutcomeFields({
 					data-invalid={errors.outcome ? "true" : undefined}
 					value={draft.outcome}
 					onValueChange={(v) => onDraft(pickOutcome(draft, v as OutcomeValue))}
-					className="gap-y-2"
+					className="grid grid-cols-1 gap-2"
 				>
 					{outcomes.map((o) => (
 						<Radio
@@ -66,7 +66,7 @@ export function OutcomeFields({
 							description={OUTCOME_HINT[o]}
 							aria-describedby={errors.outcome ? groupError : undefined}
 							className={cn(
-								"rounded-card px-3.5 shadow-[inset_0_0_0_1px_var(--ef-line-2)] transition-[box-shadow] duration-150 has-[[data-state=checked]]:shadow-[inset_0_0_0_2px_var(--ef-ink)]",
+								"rounded-card bg-surface-raised px-3.5 py-2 shadow-[inset_0_0_0_1px_var(--ef-line-2)] transition-[box-shadow] duration-150 has-[[data-state=checked]]:shadow-[inset_0_0_0_2px_var(--ef-ink)]",
 							)}
 						/>
 					))}

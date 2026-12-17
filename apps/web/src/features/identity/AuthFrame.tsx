@@ -10,7 +10,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
 		<div className="group/auth grid min-h-dvh grid-cols-2 has-[[data-seat-create]]:block max-app-md:grid-cols-1 max-app-md:grid-rows-[auto_1fr]">
 			<aside
 				aria-label="Everyfield"
-				className="group-has-[[data-seat-create]]/auth:hidden relative m-4 mr-0 flex flex-col overflow-hidden rounded-card bg-ink-fixed px-[52px] dark:group-not-has-[[data-sign-in]]/auth:shadow-[inset_0_0_0_1px_var(--ef-line)] py-11 text-cream max-app-md:m-3 max-app-md:px-6 max-app-md:py-6"
+				className="group-has-[[data-seat-create]]/auth:hidden relative m-4 mr-0 flex flex-col overflow-hidden rounded-media bg-ink-fixed px-[52px] dark:group-not-has-[[data-sign-in]]/auth:shadow-[inset_0_0_0_1px_var(--ef-line)] py-11 text-cream max-app-md:m-3 max-app-md:px-6 max-app-md:py-6"
 			>
 				<div
 					aria-hidden="true"
@@ -40,7 +40,9 @@ export function AuthFrame({ children }: { children: ReactNode }) {
 				id="main"
 				className="grid place-items-center p-10 has-[[data-seat-create]]:min-h-dvh has-[[data-seat-create]]:p-0 max-app-md:content-start max-app-md:px-5 max-app-md:pt-8 max-app-md:pb-12"
 			>
-				<div className="w-full max-w-[400px]">{children}</div>
+				<div className="w-full max-w-[400px] has-[[data-seat-create]]:min-h-[656px] has-[[data-seat-create]]:max-w-[306px] has-[[data-seat-create]]:px-[18px] has-[[data-seat-create]]:pt-[58px] has-[[data-seat-create]]:pb-[18px]">
+					{children}
+				</div>
 			</main>
 		</div>
 	);

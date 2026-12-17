@@ -192,7 +192,7 @@ export function DialogBody({ className, ...props }: ComponentPropsWithRef<"div">
 const footerPadding = {
 	drawer: "px-7 pt-6 pb-[max(20px,env(safe-area-inset-bottom))]",
 	dialog: "px-7 pt-6 pb-[26px] max-app-sm:pb-5",
-	modal: "border-t border-line bg-surface py-3.5 pr-5 pl-8",
+	modal: "rounded-b-card border-t border-line bg-surface py-3.5 pr-5 pl-8",
 };
 
 export function DialogFooter({ className, ...props }: ComponentPropsWithRef<"div">) {
@@ -229,6 +229,8 @@ type ConfirmDialogProps = {
 	title: ReactNode;
 	description?: ReactNode;
 	consequences?: ReactNode[];
+	review?: ReactNode;
+	confirmIcon?: IconSvgElement;
 	confirmLabel: string;
 	cancelLabel?: string;
 	tone?: "default" | "danger";
@@ -242,6 +244,8 @@ export function ConfirmDialog({
 	title,
 	description,
 	consequences,
+	review,
+	confirmIcon,
 	confirmLabel,
 	cancelLabel = "Cancel",
 	tone = "default",
@@ -275,16 +279,26 @@ export function ConfirmDialog({
 	const body = (
 		<>
 			<div
-				className={cn(HEAD, headPadding[phone ? "drawer" : "modal"], !phone && !consequences?.length && "pb-[22px]")}
+				className={cn(
+					HEAD,
+					headPadding[phone ? "drawer" : "modal"],
+					!phone && !review && !consequences?.length && "pb-[22px]",
+				)}
 			>
-				{tone === "danger" ? <CardIcon icon={Alert02Icon} tone="magenta" /> : null}
+				{!review && tone === "danger" ? <CardIcon icon={Alert02Icon} tone="magenta" /> : null}
 				<div className="min-w-0 flex-1">
 					<P.Title className={phone ? DIALOG_TITLE : MODAL_TITLE}>{title}</P.Title>
 					{description ? (
 						<P.Description className={cn("text-md text-text-2", phone ? "mt-1" : "mt-2")}>{description}</P.Description>
 					) : null}
 				</div>
+				{review && !pending ? (
+					<P.Cancel asChild>
+						<IconButton icon={Cancel01Icon} label="Close" size="sm" />
+					</P.Cancel>
+				) : null}
 			</div>
+			{review ? <DialogBody className="pt-1.5">{review}</DialogBody> : null}
 			{consequences?.length ? (
 				<DialogBody>
 					<ul className="flex flex-col gap-2 rounded-md bg-surface px-5 py-4 text-text-2">
@@ -304,7 +318,12 @@ export function ConfirmDialog({
 						{cancelLabel}
 					</Button>
 				</P.Cancel>
-				<Button variant={tone === "danger" ? "danger" : "primary"} loading={pending} onClick={confirm}>
+				<Button
+					icon={confirmIcon}
+					variant={tone === "danger" ? "danger" : "primary"}
+					loading={pending}
+					onClick={confirm}
+				>
 					{confirmLabel}
 				</Button>
 			</DialogFooter>
@@ -343,6 +362,8 @@ type SheetProps = {
 	onOpenChange?: (open: boolean) => void;
 	trigger?: ReactNode;
 	title: ReactNode;
+	leading?: ReactNode;
+	context?: ReactNode;
 	description?: ReactNode;
 	modal?: boolean;
 	actions?: ReactNode;
@@ -364,6 +385,8 @@ export function Sheet({
 	onOpenChange,
 	trigger,
 	title,
+	leading,
+	context,
 	description,
 	modal = true,
 	actions,
@@ -383,29 +406,57 @@ export function Sheet({
 		onEscapeKeyDown,
 		onInteractOutside: modal ? undefined : (e: Event) => e.preventDefault(),
 	};
+	const companion = !!leading;
 	const parts = (
 		<>
-			<div className="flex flex-none items-start gap-3 border-b border-line px-6 pt-5 pb-4 max-app-sm:pt-4">
+			<div
+				className={cn(
+					"flex flex-none gap-3 border-b border-line",
+					companion ? "items-center pt-[18px] pr-[18px] pb-3.5 pl-5" : "items-start px-6 pt-5 pb-4 max-app-sm:pt-4",
+				)}
+			>
+				{leading}
 				<div className="min-w-0 flex-1">
-					<DialogPrimitive.Title className="font-title text-title-sm leading-[1.2] tracking-[-0.02em] text-ink">
+					<DialogPrimitive.Title
+						className={cn(
+							"font-title tracking-[-0.02em] text-ink",
+							companion ? "text-[19px] leading-[1.45]" : "text-title-sm leading-[1.2]",
+						)}
+					>
 						{title}
 					</DialogPrimitive.Title>
 					{description ? (
-						<DialogPrimitive.Description className="mt-1 text-sm text-text-3">
+						<DialogPrimitive.Description
+							className={companion ? "text-xs leading-[1.45] text-text-3" : "mt-1 text-sm text-text-3"}
+						>
 							{description}
 						</DialogPrimitive.Description>
 					) : null}
 				</div>
 				{actions}
 				<DialogPrimitive.Close asChild>
-					<IconButton icon={Cancel01Icon} label="Close" size="sm" />
+					<IconButton
+						icon={Cancel01Icon}
+						label="Close"
+						size="sm"
+						className={companion ? "rounded-none px-1.5 py-px" : undefined}
+					/>
 				</DialogPrimitive.Close>
 			</div>
-			<div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 text-text-2">
+			{context}
+			<div
+				ref={bodyRef}
+				className={cn("min-h-0 flex-1 overflow-y-auto text-text-2", companion ? "px-[18px] py-3.5" : "px-6 py-5")}
+			>
 				{children}
 			</div>
 			{footer ? (
-				<div className="flex flex-none flex-wrap items-center gap-2.5 border-t border-line bg-surface px-6 py-3.5 max-app-sm:pb-[max(14px,env(safe-area-inset-bottom))] max-app-sm:rounded-none rounded-b-card">
+				<div
+					className={cn(
+						"flex flex-none flex-wrap items-center gap-2.5 border-t border-line bg-surface py-3.5 max-app-sm:pb-[max(14px,env(safe-area-inset-bottom))] max-app-sm:rounded-none rounded-b-card",
+						companion ? "rounded-none px-3.5" : "px-6",
+					)}
+				>
 					{footer}
 				</div>
 			) : null}
@@ -424,8 +475,21 @@ export function Sheet({
 		<DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={modal}>
 			{trigger ? <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger> : null}
 			<DialogPrimitive.Portal container={container}>
-				{modal ? <DialogPrimitive.Overlay className={cn(SCRIM, "backdrop-blur-none")} /> : null}
-				<DialogPrimitive.Content {...content} {...focus} className={cn(SHEET_SIDE, SHEET_WIDTH[size])}>
+				{modal ? (
+					<DialogPrimitive.Overlay className={cn(SCRIM, "backdrop-blur-none")} />
+				) : companion ? (
+					<div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 bg-ink-fixed/12" />
+				) : null}
+				<DialogPrimitive.Content
+					{...content}
+					{...focus}
+					className={cn(
+						SHEET_SIDE,
+						SHEET_WIDTH[size],
+						companion &&
+							"top-5 right-5 bottom-5 max-w-[calc(100vw-40px)] overflow-hidden rounded-none bg-surface shadow-modal",
+					)}
+				>
 					{parts}
 				</DialogPrimitive.Content>
 			</DialogPrimitive.Portal>

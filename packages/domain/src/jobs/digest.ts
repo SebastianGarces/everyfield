@@ -6,6 +6,7 @@ import { sql } from "@everyfield/db/query";
 import {
 	compileOversightDigest,
 	compilePlanterDigest,
+	digestRange,
 	digestRecipientLive,
 	OVERSIGHT_SLOT,
 	owedPeriod,
@@ -18,6 +19,7 @@ import { z } from "zod";
 import { claimInTurn, finishClaim, finishJob, lockClaim, queueJobsFor, type Claim } from "./queue.ts";
 import { MAIL_PASSES, type AuthorizeMail, type createMailService } from "./mail.ts";
 import { transaction } from "./transaction.ts";
+import { digestRows } from "./templates.ts";
 import { logLine } from "../log.ts";
 
 const PLAN_LIMIT = 500;
@@ -169,6 +171,15 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 		const upNext = "upNext" in digest && digest.upNext !== null;
 		const send = (digest.total > 0 || upNext) && (inApp || email);
 		const { text } = digest;
+		const layout = "email" in digest ? digest.email : null;
+		const emailDigest = layout && {
+			phase: layout.phase,
+			core: layout.core,
+			sunday: layout.sunday,
+			overdue: layout.overdue,
+			rows: digestRows(text.lines, layout.items, upNext),
+			period: digestRange(period.start, period.end),
+		};
 		const key = digestKey(tenant, category, row.coverage, period.start, period.end);
 		const notice = randomUUID();
 		const mail = config.mail.queued(
@@ -187,6 +198,7 @@ export function createDigestWorker(config: { mail: ReturnType<typeof createMailS
 							eligibleAt: new Date().toISOString(),
 							content: {
 								subject: text.title,
+								...(emailDigest ? { digest: emailDigest } : {}),
 								text: text.lines.join("\n"),
 								action: upNext
 									? { label: "Open Up next", href: UP_NEXT_PATH }

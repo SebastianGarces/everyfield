@@ -26,6 +26,8 @@ import {
 	listDuplicatePairs,
 	listOrganizationDuplicatePairs,
 	listedDuplicatePair,
+	directorySkillMatches,
+	missingEmailCount,
 	peopleCsv,
 	peopleMerge,
 	peopleReader,
@@ -486,6 +488,7 @@ async function seedChurchA() {
 			keys,
 		),
 	);
+	await f.admin.execute(sql`UPDATE mail SET sent_at = clock_timestamp() WHERE communication_id = ${a.sent}`);
 	await f.admin.execute(sql`UPDATE person SET linked_account_id = ${ownerA.id} WHERE id = ${avery.id}`);
 }
 
@@ -605,6 +608,35 @@ function cases(who: TenancyOwner) {
 		comm("listHistory", () => comms((tx) => communicationWriter.listHistory(tx, who.actor, { limit: 100 })), {
 			partial: { items: [], visibleCount: 0, foreignRows: [], complete: true },
 		}),
+		comm("readHistoryRows", () => comms((tx) => communicationWriter.readHistoryRows(tx, who.actor, [a.sent])), {
+			value: {},
+			control: (value) => assert.ok(value[a.sent]),
+		}),
+		comm(
+			"readHistoryMetrics",
+			() => comms((tx) => communicationWriter.readHistoryMetrics(tx, who.actor, new Date().toISOString(), [a.sent])),
+			{
+				value: {
+					messages: 0,
+					sent: 0,
+					delivered: 0,
+					reachable: 0,
+					opened: 0,
+					bounced: 0,
+					previousOpened: 0,
+					previousDelivered: 0,
+					audience: 0,
+					missing: 0,
+					latest: null,
+					rows: {},
+				},
+				control: (value) => {
+					assert.equal(value.latest?.id, a.sent);
+					assert.ok(value.rows[a.sent]);
+					assert.equal(value.audience, 2);
+				},
+			},
+		),
 		comm("getDetail", () => comms((tx) => communicationWriter.getDetail(tx, who.actor, { id: a.sent }, keys)), {
 			refused: "not_found",
 		}),
@@ -653,6 +685,32 @@ function cases(who: TenancyOwner) {
 			},
 		),
 
+		ppl(
+			"directorySkillMatches",
+			() =>
+				reads((tx, ctx) =>
+					plain(async () => {
+						const result = await tx.execute<{ matches: unknown[] }>(
+							sql`SELECT (${directorySkillMatches(ctx)}) AS matches`,
+						);
+						return result.rows[0]!.matches;
+					}),
+				),
+			{ value: [], control: (matches) => assert.ok(matches.length > 0) },
+		),
+		ppl(
+			"missingEmailCount",
+			() =>
+				reads((tx, ctx) =>
+					plain(async () => {
+						const result = await tx.execute<{ missing: number | null }>(
+							sql`SELECT ${missingEmailCount(ctx)} AS missing`,
+						);
+						return result.rows[0]!.missing;
+					}),
+				),
+			{ value: 0, control: (missing) => assert.ok(missing !== null && missing > 0) },
+		),
 		ppl("getAccountLink", () => reads((t, c) => getAccountLink(t, c, { personId: a.avery })), unavailable),
 		ppl("peopleViewer", () => plain(() => peopleViewer(who.actor, null)), {
 			partial: { accountId: ownerB.id, selected: plantB, role: "owner" },
