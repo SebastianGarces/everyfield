@@ -24,7 +24,6 @@ import { church, memoryStorage, noReminders, plantPerson, reads } from "./people
 const f = await sendingWorld("people_retire_photo");
 after(() => f.close());
 const { db, admin, tenant, tx } = f;
-// Storage checks upload expiry against real time. Use database time for the whole scene.
 await pinSchemaClock(admin, f.schema, "database");
 await admin.execute(sql`UPDATE auth_session SET expires_at=clock_timestamp()+interval '1 day'`);
 const owner = await f.authority(f.actors.owner);
@@ -99,7 +98,6 @@ for (const [code, name, viewer] of await viewers()) {
 	const session = viewer?.session ?? sessionId.parse(randomUUID());
 	const target = { session, selected: church(tenant.id) };
 
-	// Follow the person page's seat, page availability and edit gates.
 	async function noControls(personId: string) {
 		const user = await readViewer(db, session);
 		if (!viewer) return assert.equal(user, null);
