@@ -45,22 +45,15 @@ const tree = createElement(
 	),
 );
 if (clientRead) {
-	const { parseHTML } = await import("linkedom");
-	const { window } = parseHTML("<html><body><main></main></body></html>");
+	const { mount } = await import("../../../unit/evry/fake-dom.mts");
 	Object.assign(globalThis, {
-		window,
-		document: window.document,
 		location: url,
-		IS_REACT_ACT_ENVIRONMENT: true,
 		fetch: async (path: string) => {
 			if (path !== clientRead.url) throw Error("Unexpected client read");
 			return new Response(clientRead.body);
 		},
 	});
-	const { createRoot } = web("react-dom/client") as typeof import("react-dom/client");
-	const container = document.querySelector("main")!;
-	const root = createRoot(container);
-	await react.act(async () => root.render(tree));
-	process.stdout.write(container.innerHTML);
-	await react.act(async () => root.unmount());
+	const page = await mount(() => tree, {});
+	process.stdout.write(page.lines().join("\n"));
+	await page.unmount();
 } else process.stdout.write(renderToString(tree));
