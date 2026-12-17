@@ -104,7 +104,6 @@ for (const [row, role, createActor] of denied) {
 		const { w, command, checkState } = await pendingInvitation();
 		const actor = await f.actor((await createActor(w)).session);
 		const unavailable = (error: unknown) => codeOf(error) === "invitation_unavailable";
-		// The Seats page builds its revoke controls from this list.
 		await assert.rejects(f.invitations.list(actor, { workspace: w }), unavailable);
 		await assert.rejects(f.invitations.revoke(actor, command), unavailable);
 		await checkState("pending");
