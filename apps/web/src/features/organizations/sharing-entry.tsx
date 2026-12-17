@@ -1,13 +1,16 @@
 import type { ReactElement } from "react";
 import type { SitePath } from "@everyfield/contracts/identity";
-import type { organizationViewer } from "./viewer.ts";
+import type { viewerOf } from "./mount.ts";
 import { Card } from "@everyfield/ui/controls";
 import { NotAvailable } from "../access/AccessStates";
 
-export async function sharingEntry<T extends ReturnType<typeof organizationViewer>>(
-	who: T,
+type Entry = Awaited<ReturnType<typeof viewerOf>>;
+export type SharingViewer = Extract<Entry, { kind: "viewer" }>;
+
+export async function sharingEntry(
+	who: Entry,
 	signIn: (returnTo: SitePath) => ReactElement,
-	load: (viewer: T & { kind: "viewer" }) => Promise<{ residencies: unknown[]; content: ReactElement }>,
+	load: (viewer: SharingViewer) => Promise<{ residencies: unknown[]; content: ReactElement }>,
 ) {
 	if (who.kind === "signed_out") return signIn("/settings/sharing");
 	const refused = (

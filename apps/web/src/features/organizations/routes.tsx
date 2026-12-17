@@ -1,6 +1,6 @@
 import { signIn } from "@/server/sign-in";
 import type { Metadata } from "next";
-import { sharingEntry } from "./sharing-entry";
+import { sharingEntry, type SharingViewer } from "./sharing-entry";
 import {
 	idsIn,
 	namesFor,
@@ -32,7 +32,7 @@ export async function SharingPage() {
 	return sharingEntry(await viewerOf(), signIn, loadSharing);
 }
 
-async function loadSharing(who: Extract<Awaited<ReturnType<typeof viewerOf>>, { kind: "viewer" }>) {
+async function loadSharing(who: SharingViewer) {
 	const { mount: m, viewer } = who;
 	const listed = viewer.kind !== "account";
 	const [
