@@ -679,6 +679,7 @@ const MULTIPLICATION = [
 	`login ${QA_LOGINS.discoverySender}`,
 	"Discovery Nico Alvarez",
 	`expired request from Nico Alvarez to ${ORGS.hill}`,
+	`withdrawn request from Harvest Point East (QA) to ${ORGS.network}`,
 ].join(", ");
 const DISCOVERY_PLANTER = [
 	`login ${QA_LOGINS.discovery}`,
@@ -953,6 +954,7 @@ test("INV-qa-seed: each organization has one active connection to the church, ma
 			JOIN auth_user u ON u.id = a.auth_user_id JOIN invitation i ON i.id = e.subject_id
 			WHERE i.purpose IN ('plant_network', 'plant_church') AND e.kind = 'create' GROUP BY 1 ORDER BY 1`),
 		[
+			{ email: QA_LOGINS.eastOwner, n: 1 },
 			{ email: QA_LOGINS.owner, n: 4 },
 			{ email: QA_LOGINS.riverside, n: 1 },
 		],
@@ -1073,11 +1075,12 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 		beforeLogins = await logins();
 	assert.equal(beforeLogins.length, 3);
 
-	const [upgradeSummary, upgradeLink, ...more] = old.seed().split("\n");
+	const [upgradeSummary, upgradeLink, withdrawnLink, ...more] = old.seed().split("\n");
 	assert.match(
 		upgradeLink!,
 		/^QA link, Expired discovery request: \/connections\/respond\?invitation=[0-9a-f-]{36}#\S+$/,
 	);
+	assert.ok(withdrawnLink?.startsWith("QA link, Withdrawn connection request: "));
 	assert.deepEqual(more, []);
 	const upgrade = upgradeSummary!.split(
 		/wiki copies of [^,]+, wiki revision of [^,]+, wiki reading, wiki church versions of [^,]+/,
@@ -2258,9 +2261,29 @@ test("INV-qa-seed: the Discovery planter has two private documents, two foundati
 	);
 });
 
+test("INV-qa-seed: the withdrawn link identifies Harvest Network's revoked request alongside accepted and pending requests", async () => {
+	const { links, query } = await fresh();
+	assert.equal(links.length, 2);
+	const link = links.find((line) => line.startsWith("Withdrawn connection request: "));
+	assert.ok(link);
+	const withdrawn = new URL(link.slice("Withdrawn connection request: ".length));
+	assert.equal(withdrawn.pathname, "/connections/respond");
+	assert.deepEqual(
+		await query(`SELECT p.name, i.state, i.id = '${withdrawn.searchParams.get("invitation")}' AS linked
+		FROM invitation i JOIN relationship_invitation r ON r.invitation_id=i.id
+		JOIN organization o ON o.id=r.organization_id JOIN plant p ON p.id=r.plant_id
+		WHERE o.name='${ORGS.network}' ORDER BY i.state`),
+		[
+			{ name: "Harvest Point (QA)", state: "accepted", linked: false },
+			{ name: "Riverside (QA)", state: "pending", linked: false },
+			{ name: "Harvest Point East (QA)", state: "revoked", linked: true },
+		],
+	);
+});
+
 test("INV-qa-seed: the Discovery sender's request to the Hill Country Owner is 35 days old, and its printed link reads as expired", async () => {
 	const { links, expired, query, seen } = await fresh();
-	assert.equal(links.length, 1, links.join("\n"));
+
 	assert.match(
 		links[0]!,
 		/^Expired discovery request: https:\/\/qa\.everyfield\.invalid\/connections\/respond\?invitation=[0-9a-f-]{36}#[A-Za-z0-9_-]{43}$/,
