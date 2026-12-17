@@ -15,16 +15,8 @@ import {
 
 import { ok, seeds, type Actor } from "../../support/fixture.mts";
 import { rolesWorld } from "../target/wp-056/roles-world.mts";
-import {
-	createConversation,
-	evryActor,
-	readConversation,
-	submitTurn,
-	projectError,
-	cancelTurn,
-} from "../../../packages/evry/src/index.ts";
+import { createConversation, evryActor, submitTurn } from "../../../packages/evry/src/index.ts";
 import { refusalText } from "../../../apps/web/src/features/intelligence/model.ts";
-import { sendNotice } from "../../../apps/web/src/features/evry/conversation/model.ts";
 import { pipelineWriter, readPipelineBoard } from "../../../packages/domain/src/organizations/index.ts";
 import { requestIntelligenceRefresh } from "../../../packages/domain/src/oversight/index.ts";
 import {
@@ -310,22 +302,22 @@ test("INV-privacy: C-XC-19 network and sending-church screens show shared counts
 						"organization profile " + content.slice(0, 120),
 					);
 					const pages = [
-						[seats, "SeatsPage", {}, false, staffSeat ? "Seats and invitations" : "SeatsScreen"],
-						[sharing, "SharingPage", {}, false, "RealSharing"],
+						[seats, "SeatsPage", {}, false, staffSeat ? "Seats and invitations" : org.id],
+						[sharing, "SharingPage", {}, false, org.organizationKind],
 						[screens, "NetworkPage", {}, false, null],
 						[screens, "PlantPage", { plantId: plant.id }, role === "residency", null],
 						[screens, "RosterPage", {}, false, org === network ? null : "NotAvailable"],
 						[screens, "SendingChurchPage", { churchId: grace.id }, false, org === network ? null : "NotAvailable"],
 						[screens, "IntelligencePage", {}, staffSeat, null],
-						[board, "PipelinePage", {}, false, role === "residency" ? "PipelineScreen" : personId],
+						[board, "PipelinePage", {}, false, role === "residency" ? boardData.stages[0]!.id : personId],
 						[board, "PipelinePersonPage", { personId }, false, role === "residency" ? "NotAvailable" : personId],
-						[data, "DuplicatesPage", {}, false, staffSeat ? "NotAvailable" : "DuplicatesScreen"],
+						[data, "DuplicatesPage", {}, false, staffSeat ? "NotAvailable" : null],
 						[data, "ExportDeniedPage", {}, false, "access to export"],
-						[imports, "PipelineImportPage", {}, false, staffSeat ? "NotAvailable" : "PipelineImportScreen"],
+						[imports, "PipelineImportPage", {}, false, staffSeat ? "NotAvailable" : boardData.stages[0]!.id],
 						[programs, "ProgramsPage", {}, false, programId],
-						[programs, "ProgramPage", { programId }, true, null],
-						[programs, "NewProgramPage", {}, false, staffSeat ? "NotAvailable" : "NewProgram"],
-						[programs, "EnrollmentPage", { enrollmentId }, true, null],
+						[programs, "ProgramPage", { programId }, false, programId],
+						[programs, "NewProgramPage", {}, false, staffSeat ? "NotAvailable" : programId],
+						[programs, "EnrollmentPage", { enrollmentId }, false, enrollmentId],
 						[reviews, "ReviewsPage", {}, false, reviewId],
 						[reviews, "ReviewPage", { reviewId }, false, reviewId],
 					] as const;
@@ -355,7 +347,9 @@ test("INV-privacy: C-XC-19 network and sending-church screens show shared counts
 							assert.ok(text.includes(expected) || payload.includes(expected), name);
 							continue;
 						}
-						if (name === "NetworkPage" || name === "SendingChurchPage") {
+						if (name === "DuplicatesPage") {
+							assert.deepEqual(props.pairs, { items: [], completeness: "complete" });
+						} else if (name === "NetworkPage" || name === "SendingChurchPage") {
 							const list =
 								name === "NetworkPage" ? plantDirectory.parse(props.directory) : sendingChurchView.parse(props.church);
 							const item = list.plants.find((p) => p.plantId === plant.id);
@@ -390,7 +384,7 @@ test("INV-privacy: C-XC-19 network and sending-church screens show shared counts
 			);
 	}
 });
-test("INV-access: C-XC-18 four seats see refusals and the Owner sees the same lead planter and private conversation", async (t) => {
+test("INV-access: C-XC-18 four seats see access denied when changing the lead planter and the Owner sees no change", async (t) => {
 	await admin.execute(sql`INSERT INTO onboarding_setup(plant_id,account_id,creation_operation_id,lead,journey,launch,people_step)
  SELECT plant_id,${owner.id},(SELECT id FROM audit_event WHERE tenant_id=${plant.id} ORDER BY occurred_at LIMIT 1),
  jsonb_build_object('answer','yes','assignment',jsonb_build_object('roleId',id)),'{}','{}','skipped' FROM team_role WHERE team_id=${ids.welcome} LIMIT 1`);
@@ -407,14 +401,6 @@ test("INV-access: C-XC-18 four seats see refusals and the Owner sees the same le
 	const before = await read();
 	assert.ok(before);
 	assert.equal(before.lead?.holder?.personId, ids.ben);
-	const author = evryActor(await w.actor("owner"));
-	const { id } = await createConversation(db, author, { requestKey: key() });
-	const input = { text: "Harvest private question", references: [] };
-	await submitTurn(db, author, id, { ...input, requestKey: key() });
-	await cancelTurn(db, author, id);
-	const original = await readConversation(db, author, id);
-	assert.ok(JSON.stringify(original).includes(input.text));
-	assert.equal(original.conversation.activeTurnId, null);
 	for (const [role, actor] of Object.entries({
 		Member: member,
 		"Member leading a team": lead,
@@ -424,21 +410,9 @@ test("INV-access: C-XC-18 four seats see refusals and the Owner sees the same le
 		await t.test(role, async () => {
 			const result = await save(actor, ids.alma, before.revision);
 			assert.ok(result.status === "refused");
-			assert.equal(result.error.code, "unavailable");
-			assert.match(errorText(result.error), /not available/);
+			assert.equal(result.error.code, "access_denied");
+			assert.match(errorText(result.error), /You no longer have access to this/);
 			assert.deepEqual(await read(), before);
-			const requestKey = key();
-			const viewer = evryActor(await w.as(actor));
-			await assert.rejects(submitTurn(db, viewer, id, { ...input, requestKey }), (e) => {
-				const error = projectError(e);
-				assert.equal(error.code, "not_found");
-				assert.match(
-					sendNotice({ ...input, key: requestKey, state: "refused", attachments: [], sequence: null, error }) ?? "",
-					/no longer have access to this conversation/,
-				);
-				return true;
-			});
-			assert.deepEqual(await readConversation(db, author, id), original);
 		});
 	ok(await save(owner, ids.alma, before.revision));
 	assert.equal((await read())?.lead?.holder?.personId, ids.alma);

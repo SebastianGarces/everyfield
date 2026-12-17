@@ -4245,8 +4245,8 @@ test("AC:TARGET-IDN-014 the Owner of a church converted from Discovery hands the
 
 	const hand = (personId: string, expected: string = first.revision) => command({ plant: p, personId }, expected);
 	const v = hand(ana);
-	denied(await call("setLeadPlanter", adminSeat, v, p));
-	denied(await call("setLeadPlanter", member, v, p));
+	denied(await call("setLeadPlanter", adminSeat, v, p), "access_denied");
+	denied(await call("setLeadPlanter", member, v, p), "access_denied");
 	denied(await call("setLeadPlanter", a, hand(outsider), p), "invalid_subject");
 	denied(await call("setLeadPlanter", a, hand(ana, "99"), p), "conflict");
 	assert.deepEqual(present(await read(a)), first, "refusals change nothing");
