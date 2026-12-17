@@ -2,7 +2,9 @@ import "../platform/setup.mts";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
 import {
 	accountId,
+	addCivilDays,
 	instant,
+	localDate,
 	sessionId as writeSessionId,
 	tenantId,
 } from "../../../packages/contracts/src/common/index.ts";
@@ -420,7 +422,7 @@ test("AC:DC-022 AC:DC-032 explicit journey allows 0..6 once with fixed reason; l
 			q = command(
 				{
 					journey: { answer: "existing", phase },
-					launch: { answer: "planned", date: "2026-11-10", expectedScheduleRevision: "1" },
+					launch: { answer: "planned", date: "2096-11-10", expectedScheduleRevision: "1" },
 				},
 				r.revision,
 			);
@@ -435,7 +437,7 @@ test("AC:DC-022 AC:DC-032 explicit journey allows 0..6 once with fixed reason; l
 		}
 		const saved = ok(await call("declareJourney", f.a, q, f.p));
 		assert.equal(saved.currentPhase, phase);
-		assert.equal(saved.scheduledLaunchDate, "2026-11-10");
+		assert.equal(saved.scheduledLaunchDate, "2096-11-10");
 		assert.deepEqual(ok(await call("declareJourney", f.a, q, f.p)), saved);
 		const entries = await admin
 			.select()
@@ -476,7 +478,7 @@ test("AC:DC-022 AC:DC-032 explicit journey allows 0..6 once with fixed reason; l
 	const f = await makePlant(),
 		q = command({
 			journey: { answer: "existing", phase: 4 },
-			launch: { answer: "planned", date: "2026-11-10", expectedScheduleRevision: "9" },
+			launch: { answer: "planned", date: "2096-11-10", expectedScheduleRevision: "9" },
 		});
 	denied(await call("declareJourney", f.a, q, f.p), "conflict");
 	assert.equal((await resume(f)).currentPhase, 1);
@@ -522,7 +524,7 @@ test("AC:TARGET-IDN-015 an Owner saves a planned launch date again and again, ea
 	let revision: string = r.revision;
 	let scheduleRevision: string = r.scheduleRevision;
 	assert.equal(scheduleRevision, "1");
-	for (const date of ["2027-03-07", "2027-04-11", "2027-05-16", "2027-06-20"]) {
+	for (const date of ["2097-03-07", "2097-04-11", "2097-05-16", "2097-06-20"]) {
 		const saved: Value<"declareJourney"> = ok(
 			await call(
 				"declareJourney",
@@ -555,20 +557,46 @@ test("AC:TARGET-IDN-015 an Owner saves a planned launch date again and again, ea
 			f.p,
 		),
 	);
-	assert.equal(kept.scheduledLaunchDate, "2027-06-20");
+	assert.equal(kept.scheduledLaunchDate, "2097-06-20");
 	assert.equal(kept.scheduleRevision, "4");
 	await admin
 		.update(t.launch)
-		.set({ target_date: "2027-07-04", revision: sql`${t.launch.revision}+1` })
+		.set({ target_date: "2097-07-04", revision: sql`${t.launch.revision}+1` })
 		.where(eq(t.launch.plant_id, f.p.id));
 	const stale = command(
-		{ journey: { answer: "unsure" }, launch: { answer: "planned", date: "2027-08-01", expectedScheduleRevision: "4" } },
+		{ journey: { answer: "unsure" }, launch: { answer: "planned", date: "2097-08-01", expectedScheduleRevision: "4" } },
 		kept.revision,
 	);
 	denied(await call("declareJourney", f.a, stale, f.p), "conflict");
 	r = await resume(f);
-	assert.equal(r.scheduledLaunchDate, "2027-07-04");
+	assert.equal(r.scheduledLaunchDate, "2097-07-04");
 	assert.equal(r.scheduleRevision, "5");
+});
+
+test("setup refuses past dates without saving either answer and accepts today in the church’s time zone", async () => {
+	for (const timezone of ["Pacific/Honolulu", "Pacific/Kiritimati"]) {
+		const f = await makePlant();
+		await admin.update(t.plant).set({ timezone }).where(eq(t.plant.id, f.p.id));
+		const r = await resume(f);
+		const today = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone }).format(new Date());
+		const yesterday = addCivilDays(localDate.parse(today), -1);
+		const save = (date: string) =>
+			call(
+				"declareJourney",
+				f.a,
+				command(
+					{
+						journey: { answer: "existing", phase: 3 },
+						launch: { answer: "planned", date, expectedScheduleRevision: r.scheduleRevision },
+					},
+					r.revision,
+				),
+				f.p,
+			);
+		for (const date of ["2020-12-09", yesterday]) denied(await untouched(admin, () => save(date)), "invalid_input");
+		assert.deepEqual(await resume(f), r);
+		assert.equal(ok(await save(today)).scheduledLaunchDate, today);
+	}
 });
 
 test("a setup launch date whose year is outside 2000 to 2100 is refused and stores nothing; a four-digit year saves", async () => {
@@ -582,10 +610,10 @@ test("a setup launch date whose year is outside 2000 to 2100 is refused and stor
 	for (const date of ["0027-12-09", "9999-12-31"])
 		denied(await untouched(admin, () => call("declareJourney", f.a, answer(date), f.p)), "invalid_input");
 	assert.equal((await resume(f)).scheduledLaunchDate, null);
-	assert.equal(ok(await call("declareJourney", f.a, answer("2027-01-10"), f.p)).scheduledLaunchDate, "2027-01-10");
+	assert.equal(ok(await call("declareJourney", f.a, answer("2097-01-10"), f.p)).scheduledLaunchDate, "2097-01-10");
 	assert.equal(
 		present((await admin.select().from(t.launch).where(eq(t.launch.plant_id, f.p.id)))[0], "row").target_date,
-		"2027-01-10",
+		"2097-01-10",
 	);
 });
 
@@ -599,7 +627,7 @@ test("AC:TARGET-IDN-015 a lock timeout or statement timeout refuses as temporary
 		const q = command(
 			{
 				journey: { answer: "unsure" },
-				launch: { answer: "planned", date: "2027-03-07", expectedScheduleRevision: "1" },
+				launch: { answer: "planned", date: "2097-03-07", expectedScheduleRevision: "1" },
 			},
 			r.revision,
 		);
@@ -632,7 +660,7 @@ test("AC:TARGET-IDN-015 a lock timeout or statement timeout refuses as temporary
 		const after = await resume(f);
 		assert.equal(after.revision, r.revision);
 		assert.equal(after.journey.status, "pending");
-		assert.equal(ok(await call("declareJourney", f.a, q, f.p)).scheduledLaunchDate, "2027-03-07");
+		assert.equal(ok(await call("declareJourney", f.a, q, f.p)).scheduledLaunchDate, "2097-03-07");
 	}
 });
 
@@ -2112,7 +2140,7 @@ test("INV-write-clock: answerLead, declareJourney and complete each write the pl
 			command(
 				{
 					journey: { answer: "existing", phase: 3 },
-					launch: { answer: "planned", date: "2026-11-10", expectedScheduleRevision: "1" },
+					launch: { answer: "planned", date: "2096-11-10", expectedScheduleRevision: "1" },
 				},
 				r.revision,
 			),
@@ -2703,7 +2731,7 @@ test("AC:TARGET-IDN-015 finishing twice with no new date keeps Phase 1 and the l
 	}
 	const planned = {
 		...journey,
-		launch: { answer: "planned", date: "2026-12-01", expectedScheduleRevision: String(before.launch!.revision) },
+		launch: { answer: "planned", date: "2096-12-01", expectedScheduleRevision: String(before.launch!.revision) },
 	};
 	for (const [table, when] of [
 		["launch", "INSERT"],
@@ -2727,7 +2755,7 @@ test("AC:TARGET-IDN-015 finishing twice with no new date keeps Phase 1 and the l
 	);
 	assert.deepEqual(
 		[reached.currentPhase, reached.scheduledLaunchDate],
-		[4, "2026-12-01"],
+		[4, "2096-12-01"],
 		"the same answer with no fault",
 	);
 	const untouched = await state();
