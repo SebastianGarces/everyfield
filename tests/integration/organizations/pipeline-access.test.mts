@@ -34,7 +34,6 @@ test("INV-pipeline: only the organization director among these seats can change 
 	const triager = await w.actor(null);
 	await w.admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
 
-	// A visitor submits a form opened before signing out.
 	const visitor = await w.actor(O, "admin");
 	const signedOut = await w.authority(visitor);
 	await w.admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
