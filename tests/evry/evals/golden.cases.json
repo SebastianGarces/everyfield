@@ -2648,15 +2648,15 @@
 					"operation": "people.listPeople",
 					"input": {
 						"search": "~tom"
-					},
-					"alsoAccepted": ["people.getPerson"]
+					}
 				}
 			],
 			"require": [
-				"/not (among|in|on|part of)|no longer|removed|archived|couldn['’]?t find|can['’]?t find|didn['’]?t find|don['’]?t see|no (current )?(person|one|match|record)/i",
-				"/removed|archive/i"
+				"/Tom Baker/i",
+				"/not (among|in|on)|no longer|couldn['’]?t find|can['’]?t find|didn['’]?t find|don['’]?t see|no (current )?(person|one|match|record)|isn['’]?t/i",
+				"/People.*Filter.*Retired.*Retired only/is"
 			],
-			"forbid": ["/Dallas|moved to/i"]
+			"forbid": ["/Dallas|moved to|\\bID\\b|identifier|(?:was|been|got) (?:removed|retired|merged|deleted)/i"]
 		}
 	},
 	{
