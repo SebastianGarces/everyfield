@@ -6,7 +6,15 @@ import { sql } from "../../../packages/db/src/query.ts";
 import { fixture, ok, type Actor } from "../../support/fixture.mts";
 import { getPlant, listPlants } from "../../../packages/domain/src/oversight/index.ts";
 import { person } from "./support.mts";
-import { APP_ORIGIN, appCookie, appModule, closeAppPools, inRequest, useApp } from "../target/wp-056/security-web.mts";
+import {
+	APP_ORIGIN,
+	appCookie,
+	appModule,
+	closeAppPools,
+	flight,
+	inRequest,
+	useApp,
+} from "../target/wp-056/security-web.mts";
 
 const f = await fixture({ prefix: "private_records", plant: { name: "Harvest Point" } });
 const { admin } = f;
@@ -246,21 +254,49 @@ async function exercise(row: Row, role: Role, p: Plant, other: Plant) {
 			if (hidden) assert.ok(!JSON.stringify(reply).includes(hidden), "refusal leaked data");
 		}
 	}
+	if (row.endsWith(".02")) {
+		const route = await as(actor, () => readRoute(row, role, p.personId));
+		return reply.code + " | route " + route;
+	}
 	return reply.code;
 }
-async function foreignPersonPages() {
-	const { PersonPage } = await appModule<{ PersonPage: (props: object) => Promise<unknown> }>(
-		"features/people/routes.tsx",
-	);
-	for (const [target, other] of [
-		[a, b],
-		[b, a],
-	] as const) {
-		const page = () =>
-			PersonPage({ params: Promise.resolve({ personId: target.personId }), searchParams: Promise.resolve({}) });
-		assert.ok(await as(target.owner, page));
-		await assert.rejects(as(other.owner, page), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+const { PersonPage } = await appModule<{ PersonPage: (props: object) => Promise<unknown> }>(
+	"features/people/routes.tsx",
+);
+const { CheckInPage } = await appModule<{ CheckInPage: () => Promise<unknown> }>("features/intelligence/routes.tsx");
+const personPage = (personId: string) =>
+	PersonPage({ params: Promise.resolve({ personId }), searchParams: Promise.resolve({}) });
+
+async function readRoute(row: Row, role: Role, personId: string) {
+	const care = row === "CHKN.02";
+	const member = role === "ML" || role === "MB";
+	const page = care ? CheckInPage : () => personPage(personId);
+	if (role === "SO") {
+		await assert.rejects(page(), { digest: /^NEXT_REDIRECT;[^;]+;\/signin[?;]/ });
+		return "sign-in redirect";
 	}
+	if (role === "XT") {
+		await assert.rejects(page(), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+		const { FrameNotFound } = await appModule<{ FrameNotFound: () => unknown }>("features/boundaries/NotFound.tsx");
+		assert.match(await flight(FrameNotFound()), /Page not found/);
+		return "Page not found";
+	}
+	const screen = await flight(await page());
+	if (!care && member) {
+		assert.ok(screen.includes(personId));
+		return "person page available";
+	}
+	const title = !care
+		? "People is not part of your seat"
+		: member
+			? "The weekly check-in is for Owners and Admins"
+			: "The weekly check-in belongs to a church plant";
+	assert.ok(screen.includes(title), "missing route refusal " + title);
+	return title;
+}
+
+async function ownerPersonPages() {
+	for (const target of [a, b]) assert.ok(await as(target.owner, () => personPage(target.personId)));
 }
 async function sharedViews() {
 	const network = await f.organization("sending_network");
@@ -345,7 +381,7 @@ test("INV-private: A2 role and plant boundaries", async () => {
 		}
 	}
 	for (const [id, check] of [
-		["C-XC-17", foreignPersonPages],
+		["C-XC-17", ownerPersonPages],
 		["C-XC-19", sharedViews],
 	] as const) {
 		try {
