@@ -7,7 +7,7 @@ import type { SettingsReply } from "../../../packages/contracts/src/settings/ser
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
 import { landingFor } from "../../../packages/contracts/src/identity/navigation.ts";
 import { dashboardReader } from "../../../packages/domain/src/dashboard/index.ts";
-import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
+import { createOnboardingProducer, readOnboardingEntry } from "../../../packages/domain/src/onboarding/index.ts";
 import { createOrganizationAdapter } from "../../../packages/domain/src/organizations/index.ts";
 import { enqueueJob } from "../../../packages/domain/src/jobs/queue.ts";
 import {
@@ -76,6 +76,12 @@ const onboarding = createOnboardingProducer({
 	relationships: async () => assert.fail(),
 	enqueue: async () => assert.fail(),
 });
+const session = (a: Actor) => ({
+	status: "active" as const,
+	accountId: accountId.parse(a.id),
+	sessionId: a.session,
+	expiresAt: instant.parse("2026-10-18T16:00:00Z"),
+});
 for (const [id, label, a] of [...managers, ...observers, residencyDirector, foreign]) {
 	test(`INV-tenancy: PLNT.01.${id} ${label} returns home without creating a plant`, async () => {
 		const plants = () => w.rows(sql`SELECT id FROM plant ORDER BY id`);
@@ -91,11 +97,13 @@ for (const [id, label, a] of [...managers, ...observers, residencyDirector, fore
 		assert.deepEqual(await plants(), before);
 		const authority = await w.authority(a);
 		assert.deepEqual(authority.actor.context.owner, a.selected);
+		const organization = a.selected.kind === "organization";
+		assert.deepEqual(await readOnboardingEntry(db, onboarding, session(a), authority, true), {
+			kind: "elsewhere",
+			reason: organization ? "organization" : "member",
+		});
 		const home = await dashboardReader.resolveHome(db, authority);
-		assert.equal(
-			landingFor({ status: "active", plant: home }),
-			a.selected.kind === "organization" ? "/network" : "/overview",
-		);
+		assert.equal(landingFor({ status: "active", plant: home }), organization ? "/network" : "/overview");
 	});
 }
 
@@ -176,10 +184,7 @@ for (const [id, label, actor] of [...observers, ...outsiders]) {
 		const viewer = settingsViewerOf(
 			identity
 				? {
-						status: "active",
-						accountId: accountId.parse(a.id),
-						sessionId: a.session,
-						expiresAt: instant.parse("2026-10-18T16:00:00Z"),
+						...session(a),
 						authority: identity.authority,
 						people: null,
 						discovery: identity.discovery,
