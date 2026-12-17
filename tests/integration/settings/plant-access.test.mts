@@ -22,6 +22,7 @@ import { ok, refusedWith, type Actor } from "../../support/fixture.mts";
 import { sendingWorld } from "../organizations/sending-world.mts";
 
 setServerEnv();
+const { refusedProfile } = await import("./plant-render.mts");
 const w = await sendingWorld("plantaccess");
 after(w.close);
 const { admin, db, tenant: plant, actors } = w;
@@ -83,7 +84,7 @@ const session = (a: Actor) => ({
 	expiresAt: instant.parse("2026-10-18T16:00:00Z"),
 });
 for (const [id, label, a] of [...managers, ...observers, residencyDirector, foreign]) {
-	test(`INV-tenancy: PLNT.01.${id} ${label} returns home without creating a plant`, async () => {
+	test(`INV-tenancy: PLNT.01.${id} ${label} keeps the original seat and home without creating a plant`, async () => {
 		const plants = () => w.rows(sql`SELECT id FROM plant ORDER BY id`);
 		const before = await plants();
 		const result = await w.tx((tx) =>
@@ -143,26 +144,53 @@ const signedOut = {
 	email: null,
 	avatar: null,
 } as const;
+const visitor = await w.actor(null);
+await admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
+async function viewerFor(a: Actor) {
+	const identity = await readViewer(db, a.session);
+	assert.equal(Boolean(identity), a !== visitor);
+	return settingsViewerOf(
+		identity
+			? {
+					...session(a),
+					authority: identity.authority,
+					people: null,
+					discovery: identity.discovery,
+					verified: true,
+					displayName: "Synthetic",
+					email: a.email,
+					avatar: null,
+					zone: identity.zone,
+				}
+			: signedOut,
+	);
+}
+const openProfile = await viewerFor(actors.owner);
+assert.ok(openProfile && openProfile.context === "plant");
 for (const [id, label, a] of outsiders) {
-	test(`INV-privacy: PLNT.02.${id} ${label} sees an unavailable message without profile details`, async () => {
-		if (a === XT) assert.equal((await profile(XT, other)).values.profile.name, "South Church");
+	test(`INV-privacy: PLNT.02.${id} ${label} request from an open target profile displays a refusal without details`, async () => {
+		const current = await viewerFor(a ?? visitor);
+		if (a === XT) {
+			assert.ok(current);
+			assert.deepEqual(sectionRequest(current, "church"), { section: "plant", plant: other });
+			assert.equal((await profile(XT, other)).values.profile.name, "South Church");
+		} else if (current) assert.equal(sectionRequest(current, "church"), null);
+		else assert.equal(a, null);
 		const result = a
 			? await sections.getOwnSection(db, await w.authority(a), request)
 			: await readSection(signedOut, request);
 		assert.equal(result.status, "refused");
 		refusedWith({ details: {} })(result, a ? "unavailable" : "access_denied");
-		assert.equal(
-			errorText(result.error),
-			a
-				? "This is not available right now."
-				: "You no longer have access to this. Ask an Owner or Admin of your church.",
-		);
-		assert.doesNotMatch(JSON.stringify(result), /North Church|America\/Chicago/);
 		assert.ok(!("value" in result));
+		assert.doesNotMatch(JSON.stringify(result), /North Church|America\/Chicago/);
+		const text = await refusedProfile(openProfile, async (input) => {
+			assert.deepEqual(input, request);
+			return result;
+		});
+		assert.match(text, a ? /This is not available right now/ : /You no longer have access/);
+		assert.doesNotMatch(text, /North Church|America\/Chicago/);
 	});
 }
-const visitor = await w.actor(null);
-await admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
 const context = (a: Actor) => ({ session: a.session, selected: owner.parse(plant) });
 const rename = (a: Actor, name: string, revision: string) =>
 	w.tx((tx) => sections.updatePlantProfile(tx, context(a), command({ plant, patch: { name } }, revision)));
@@ -179,23 +207,7 @@ for (const [id, label, actor] of [...observers, ...outsiders]) {
 	test(`INV-tenancy: PLNT.03.${id} ${label} cannot change profile or time zone`, async () => {
 		const a = actor ?? visitor;
 		const before = await profile(actors.owner);
-		const identity = await readViewer(db, a.session);
-		assert.equal(Boolean(identity), Boolean(actor));
-		const viewer = settingsViewerOf(
-			identity
-				? {
-						...session(a),
-						authority: identity.authority,
-						people: null,
-						discovery: identity.discovery,
-						verified: true,
-						displayName: "Synthetic",
-						email: a.email,
-						avatar: null,
-						zone: identity.zone,
-					}
-				: signedOut,
-		);
+		const viewer = await viewerFor(a);
 		if (viewer && offeredSections(viewer, []).includes("church"))
 			assert.notDeepEqual(sectionRequest(viewer, "church"), request);
 		deny(await rename(a, "Changed", before.revision));
