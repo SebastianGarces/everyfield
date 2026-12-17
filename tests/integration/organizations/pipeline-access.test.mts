@@ -16,6 +16,7 @@ const program = await world.residency(director, seats.D, programDirector);
 const residentId = await world.place(director, "Casey Lee", { stage: "resident" });
 await world.link(O, residentId, resident);
 await world.enroll(director, program, residentId);
+assert.equal(ok(await world.record(director, residentId)).name, "Casey Lee");
 
 const leader = await world.actor(tenant, "member");
 const person = randomUUID();
@@ -48,9 +49,9 @@ const seatsToCheck = [
 ] as const;
 
 const stageId = (await world.board(director)).stages[0]!.id;
-const input = (displayName: string) => ({
+const newPerson = () => ({
 	personId: randomUUID(),
-	displayName,
+	displayName: "River Lane",
 	email: "river@example.test",
 	stageId,
 	responsibleSeatId: null,
@@ -61,7 +62,7 @@ for (const [id, role, actor] of seatsToCheck) {
 	const authority = actor ? await world.authority(actor) : signedOut;
 	test(`INV-access: PIPE.01.${id} ${role} gets an access message and adds nobody`, async () => {
 		const before = await people();
-		const result = await pipelineWriter.addPerson(db, authority, input("River Lane"));
+		const result = await pipelineWriter.addPerson(db, authority, newPerson());
 		assert.equal(result.status, "refused");
 		assert.equal(refusalText(result), "You don’t have access to make this change.");
 		assert.deepEqual(await people(), before);
@@ -70,14 +71,13 @@ for (const [id, role, actor] of seatsToCheck) {
 	if (id === "OM" || id === "RD") continue;
 	test(`INV-privacy: PIPE.02.${id} ${role} gets unavailable without pipeline details`, async () => {
 		if (actor) assert.equal(organizationSeatContext(authority), null);
-		assert.equal(ok(await world.record(director, residentId)).name, "Casey Lee");
 		const result = await readPipelinePersonRecord(db, authority, { personId: residentId });
 		assert.deepEqual(result, { status: "refused", refusal: { code: "unavailable" } });
 	});
 }
 
 test("INV-access: organization director adds River Lane and sees them in the pipeline", async () => {
-	const person = input("River Lane");
+	const person = newPerson();
 	ok(await pipelineWriter.addPerson(db, await world.authority(director), person));
 	const added = (await people()).find((p) => p.personId === person.personId);
 	assert.equal(added?.name, person.displayName);
