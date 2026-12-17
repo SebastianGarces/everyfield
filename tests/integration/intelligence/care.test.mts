@@ -650,7 +650,7 @@ test("AC:B03-035 the strip shows the latest twelve weeks, the thirteenth is on p
 	);
 });
 
-test("AC:PI-CARE-001 AC:ROLE43-010 AC:B03-025 AC:TEN-006 AC:TARGET-IDN-031 only the author reads or corrects a check-in", async () => {
+test("AC:PI-CARE-001 AC:ROLE43-010 AC:B03-025 AC:TEN-006 AC:TARGET-IDN-031 same-plant Owner and Admin cannot read or correct another author’s check-in or change their history", async () => {
 	now = "2026-10-13T16:00:00.000Z";
 	const w = await f.workspace();
 	const a = await seated(w, "admin", "America/Chicago");

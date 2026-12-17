@@ -185,6 +185,26 @@ test("a network's Owner or Admin sees a church plant's reporting Region and wher
 	assert.match(text(routed({ view: plantView(null), settingsLink })), /Reporting Region No Region set/);
 });
 
+test("INV-residency: only administrators see the invite control on an unlinked record", () => {
+	const show = (audience: string) =>
+		text(
+			createElement(ResidencyLink, {
+				record: {
+					audience,
+					personId: id(70),
+					name: "Ana Member",
+					email: "ana@example.test",
+					retired: false,
+					residency: { status: "not_linked" },
+					organizationRevision: "4",
+				},
+				onChanged: async () => {},
+			}),
+		);
+	assert.match(show("administrator"), /Invite to link account/);
+	assert.doesNotMatch(show("responsible"), /Invite to link account/);
+});
+
 test("INV-residency: only an active link shows saved choices and Leave residency, and departure replaces them with confirmation", async () => {
 	const { ResidencySharing } = await import("../../../apps/web/src/features/organizations/Residency.tsx");
 	const linkId = id(51);
