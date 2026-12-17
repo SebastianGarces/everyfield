@@ -12,8 +12,7 @@ html:has(.homepage)::-webkit-scrollbar,
 	--text-mk-lead-sm: clamp(16px, 1.45vw, 20px);
 	--frame: 0 0 0 8px rgb(255 255 255/0.46);
 }
-.homepage header[data-on],
-.homepage header[data-on] :is(a, button) {
+.homepage header[data-on] {
 	border-radius: 999px;
 }
 .homepage header:not([data-on]) :is(a, button) {
@@ -104,7 +103,7 @@ html:has(.homepage)::-webkit-scrollbar,
 }
 #vision:before {
 	left: calc(49% + clamp(22px, 3vw, 42px) + 38px);
-	right: 25%;
+	right: 24%;
 	height: 56px;
 	border-left: var(--wire);
 	border-bottom: var(--wire);
@@ -255,15 +254,12 @@ html:has(.homepage)::-webkit-scrollbar,
 	display: grid;
 	place-items: center;
 	height: clamp(340px, 27vw, 385px);
-	position: relative;
 }
 .tour-picture .mk-photo {
 	width: var(--active);
 	height: 100%;
 }
-.tour-track [aria-hidden="true"] .tour-picture {
-	position: static;
-}
+
 .tour-preview {
 	position: relative;
 	width: min(82%, 340px);
@@ -311,7 +307,7 @@ html:has(.homepage)::-webkit-scrollbar,
 	background: rgb(255 255 255/0.85);
 	font-family: var(--ef-font-title);
 }
-.tour-track [aria-hidden="true"] :is(.tour-preview, .tour-copy) {
+.tour-track article:not([data-position="0"], [data-position="5"]) :is(.tour-preview, .tour-copy) {
 	opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -330,6 +326,9 @@ html:has(.homepage)::-webkit-scrollbar,
 		transition:
 			left 0.65s var(--ease-mk),
 			width 0.65s var(--ease-mk);
+	}
+	.tour-track [data-position="1"] :is(.tour-preview, .tour-copy) {
+		transition: opacity 0.25s;
 	}
 	.tour-track [data-position="0"] :is(.tour-preview, .tour-copy) {
 		animation: arrive 0.5s 0.16s both;

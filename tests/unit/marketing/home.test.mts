@@ -85,6 +85,18 @@ test("the visible card and timer follow manual wrap, pause, visibility and motio
 	check(1);
 	await tick(1);
 	check(2);
+	const hidden = (value: boolean) =>
+		page.run(() => {
+			Object.assign(document, { hidden: value });
+			for (const f of visibilityListeners) f();
+		});
+	await tick(4000);
+	await hidden(true);
+	await tick(9000);
+	check(2);
+	await hidden(false);
+	await tick(5999);
+	check(2);
 	await page.run(() => {
 		reduced = true;
 		for (const f of motionListeners) f();
