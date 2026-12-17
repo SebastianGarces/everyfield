@@ -66,7 +66,6 @@ function save(who: Actor, draft?: Saved) {
 		...(draft ? changed : original),
 		communicationId: draft?.communicationId ?? null,
 	});
-	// Even a different plant's Owner must attempt the write against this plant.
 	return gatedTransaction(db, (tx) =>
 		communicationWriter.saveDraft(
 			tx,
