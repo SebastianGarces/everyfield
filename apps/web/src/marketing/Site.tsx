@@ -23,13 +23,12 @@ export function Site({
 	children: ReactNode;
 }) {
 	const S = COPY.shared;
-	const links = S.nav
-		.filter((n) => path !== "/" || n.href !== "/discovery")
-		.map((n) => ({ ...n, current: n.href === path }));
+	const home = path === "/";
+	const links = S.nav.filter((n) => !home || n.href !== "/discovery").map((n) => ({ ...n, current: n.href === path }));
 	const cta = { href: ACCESS_PATH, label: S.nav_cta, current: path === ACCESS_PATH };
 	const signin = { href: "/signin", label: S.nav_signin };
 	return (
-		<div className={path === "/" ? "homepage" : undefined}>
+		<div className={home ? "homepage" : undefined}>
 			<SkipLink />
 			<LogoSymbols />
 			<SiteNav
@@ -44,7 +43,7 @@ export function Site({
 			<main id="view" tabIndex={-1} className="focus:outline-none">
 				{children}
 			</main>
-			<SiteFooter home={path === "/"} headline={footerHeadline} />
+			<SiteFooter home={home} headline={footerHeadline} />
 		</div>
 	);
 }

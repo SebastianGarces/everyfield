@@ -66,7 +66,6 @@ html:has(.homepage)::-webkit-scrollbar,
 .homepage .mk-gsurf .shadow-card {
 	border-radius: 14px;
 }
-.plan > div > div,
 .homepage .rounded-frame,
 .proposal,
 .tour-preview > div {
@@ -100,8 +99,6 @@ html:has(.homepage)::-webkit-scrollbar,
 	content: "";
 	position: absolute;
 	pointer-events: none;
-}
-#vision:before {
 	left: calc(49% + clamp(22px, 3vw, 42px) + 38px);
 	right: 24%;
 	height: 56px;

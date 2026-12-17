@@ -7,7 +7,6 @@ import { Avatar, CardIcon, type Tone } from "@/components/kit/kit";
 import { ICONS } from "../icons";
 
 export function AppFrame({
-	tabs,
 	title,
 	sub,
 	body,
@@ -16,7 +15,6 @@ export function AppFrame({
 	avatar = "DR",
 	className,
 }: {
-	tabs?: boolean;
 	title: ReactNode;
 	sub: string;
 	body: ReactNode;
@@ -31,21 +29,6 @@ export function AppFrame({
 				<span className="grid size-10 flex-none place-items-center bg-green-500 text-ink">
 					<Mark className="size-5" />
 				</span>
-				{tabs ? (
-					<span className="flex gap-0.5 bg-surface-raised p-1 shadow-[0_0_0_1px_var(--color-line)]">
-						{["Overview", "People", "Meetings", "Tasks"].map((x, i) => (
-							<span
-								key={x}
-								className={cn(
-									"rounded-sm px-[13px] py-[7px] type-sm font-medium whitespace-nowrap",
-									i ? "text-text-2 max-mk-sm:hidden" : "bg-ink text-on-ink",
-								)}
-							>
-								{x}
-							</span>
-						))}
-					</span>
-				) : null}
 				<span className="flex-1" />
 				{topRight}
 				<Avatar tone="green">{avatar}</Avatar>

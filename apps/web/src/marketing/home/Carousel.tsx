@@ -77,15 +77,11 @@ export function Carousel({ intro, cards }: { intro: ReactNode; cards: ReactNode[
 			>
 				{cards.map((card, i) => {
 					const offset = (i - index + count) % count;
+					const waiting = offset === 1 || offset === 2;
 					return (
-						<article
-							key={i}
-							data-position={offset}
-							data-waiting={offset === 1 || offset === 2}
-							aria-hidden={offset !== 0}
-						>
+						<article key={i} data-position={offset} data-waiting={waiting} aria-hidden={offset !== 0}>
 							{card}
-							{(offset === 1 || offset === 2) && (
+							{waiting && (
 								<button
 									type="button"
 									className="absolute inset-0 z-10"
