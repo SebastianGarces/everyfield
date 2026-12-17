@@ -4,6 +4,23 @@
 	"note": "T-741 (guided tasks ask 08): asking Evry what needs you this week, why a step was suggested, and having it add Up next steps, set them to Later or Not for us, add an article's suggested tasks or move the phase, on the scripted model with the real catalog, adapters, approvals and effect executor. Hope Fellowship (golden-church.mts) is in Core Group Development with three Up next steps from Planning Your Vision Meeting, which upnext.test.mts publishes in the plant's Wiki. Owner Nate Ellis, Admin Lena Park, Member Priya Shah; Owen Brooks owns New Hope, with no Up next steps and no tasks. Cases run in this order and each sees the earlier approved changes. `decline` closes the card instead of approving it. `setup` names a fixture in upnext.test.mts run before the case, and `check` the native read-back after approval. `criterion` is the T-741 Done criterion.",
 	"cases": [
 		{
+			"id": "UPN-21",
+			"operation": "dashboard.availableActions",
+			"criterion": 1,
+			"actor": "owner",
+			"ask": "what should I focus on this week?",
+			"calls": [
+				"launch.readCountdown",
+				"dashboard.availableActions",
+				"dashboard.metrics",
+				"meetings.list",
+				"people.getPipelineData"
+			],
+			"answer": [
+				"**Suggested next steps** (from Overview):\n- [Set the Vision Meeting date and time](/overview#up-next)\n- [Confirm the venue](/overview#up-next)\n- [Decide whether the meeting needs childcare, and arrange it if so](/overview#up-next)"
+			]
+		},
+		{
 			"id": "UPN-01",
 			"operation": "tasks.readUpNext",
 			"criterion": 1,
