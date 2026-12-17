@@ -248,7 +248,7 @@ test("INV-tenancy: connection management and history stay with authorized partic
 	const rendered = execFileSync(
 		"packages/domain/node_modules/.bin/tsx",
 		["--tsconfig", "tests/unit/render.tsconfig.json", "tests/integration/organizations/connection-screen.mts"],
-		{ cwd: root, input: JSON.stringify(screens), encoding: "utf8" },
+		{ cwd: root, env: { ...process.env, NODE_OPTIONS: "" }, input: JSON.stringify(screens), encoding: "utf8" },
 	);
 	const text: Record<string, string> = JSON.parse(rendered);
 	assert.match(text.owner!, /Connected with First Church/);
