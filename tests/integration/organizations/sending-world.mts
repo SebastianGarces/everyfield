@@ -35,6 +35,10 @@ export const refusedWith = (reply: Reply, code = "unavailable", field?: string) 
 
 export async function sendingWorld(prefix: string) {
 	const database = await fixture({ prefix, max: 8, clock: NOW });
+	return sendingFixtures(database);
+}
+
+export function sendingFixtures(database: Awaited<ReturnType<typeof fixture>>) {
 	const { admin } = database;
 	const db = database.pools.runtime;
 	const rows = async <R extends Row = Row>(query: SQL) => (await admin.execute<R>(query)).rows;

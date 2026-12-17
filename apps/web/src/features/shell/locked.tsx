@@ -5,11 +5,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getViewer } from "../../server/request-context.ts";
+import { intelligenceLock } from "./intelligence-lock.ts";
 
 type Locked = { children: ReactNode };
 
 async function discoveryLock(page: string, title: string, what: string, children: ReactNode) {
 	if (!(await getViewer()).discovery) return children;
+	return lockedPage(page, title, what, children);
+}
+
+function lockedPage(page: string, title: string, what: string, children: ReactNode) {
 	return (
 		<PageState
 			page={page}
@@ -68,13 +73,10 @@ export const MessagesLock = ({ children }: Locked) =>
 		"This is where your church sends email to the people it reaches.",
 		children,
 	);
-export const IntelligenceLock = ({ children }: Locked) =>
-	discoveryLock(
-		"Plant Intelligence",
-		"Plant Intelligence opens when you start your church",
-		"This is where your church sees how it is growing, phase by phase.",
-		children,
-	);
+export async function IntelligenceLock({ children }: Locked) {
+	const lock = intelligenceLock(await getViewer());
+	return lock ? lockedPage("Plant Intelligence", lock.title, lock.what, children) : children;
+}
 
 async function redirectDiscovery(to: string, children: ReactNode) {
 	if ((await getViewer()).discovery) redirect(to);
