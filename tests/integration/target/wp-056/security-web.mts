@@ -65,6 +65,7 @@ const withExtension = (path: string) =>
 	[path, `${path}.ts`, `${path}.tsx`, join(path, "index.ts")].find((p) => existsSync(p) && statSync(p).isFile()) ??
 	path;
 const SERVER_LAYER: Record<string, string> = {
+	"next/server": "next/server.js",
 	"next/navigation": "next/dist/api/navigation.react-server.js",
 	"next/link": "next/dist/client/app-dir/link.js",
 	"next/error": "next/dist/api/error.react-server.js",
