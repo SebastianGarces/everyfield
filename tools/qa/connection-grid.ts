@@ -113,8 +113,8 @@ export async function checkConnections(m: Multiplication, east: Multiplication["
 		for (const [role, a] of Object.entries(actors)) {
 			for (const row of ["01", "02", "03", "04"]) {
 				if (row === "04" && (role === "OM" || role === "RD")) continue;
-				// D-4415: Members read their own history. Only foreign history must be refused.
-				const target = role === "XT" || (row === "04" && (role === "ML" || role === "MB")) ? other : source;
+				const foreignHistory = row === "04" && (role === "ML" || role === "MB");
+				const target = role === "XT" || foreignHistory ? other : source;
 				let step = "owner baseline";
 				let result = "";
 				let passed = false;
@@ -178,7 +178,7 @@ export async function checkConnections(m: Multiplication, east: Multiplication["
 					assert.deepEqual(await Promise.all([source.state(), other.state()]), before);
 					passed = true;
 				} catch (e) {
-					result = step + " " + (e instanceof OrganizationRefusal ? e.code : e instanceof Error ? e.name : "error");
+					result = step + " " + (e instanceof OrganizationRefusal ? e.code : "check failed");
 				}
 				console.log("CONN_RESULT " + JSON.stringify({ id: "CONN." + row + "." + role, direction, result, passed }));
 			}
