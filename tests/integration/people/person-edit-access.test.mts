@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import test, { after } from "node:test";
+import type { Outcome } from "../../../packages/contracts/src/common/values.ts";
 import { sql } from "../../../packages/db/src/query.ts";
 import { ok, type Actor } from "../../support/fixture.mts";
 import { pinSchemaClock } from "../../support/test-database.mts";
@@ -26,7 +27,6 @@ const { O, A, D, R, seats } = await w.scene("owner");
 const resident = await w.place(A, "Casey Lee");
 await w.link(O, resident, R);
 await w.enroll(A, await w.residency(A, seats.D, D), resident);
-// The residency fixture uses a historical clock. Sign in with current sessions.
 await pinSchemaClock(w.admin, w.schema, "database");
 const lead = await w.actor(w.tenant, "member");
 await w.admin.execute(sql`WITH leader AS (
@@ -40,10 +40,12 @@ await w.admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALU
 
 await import(createRequire(new URL("../../../packages/domain/package.json", import.meta.url)).resolve("tsx/esm"));
 useApp(w.logins.runtime.url.href);
-const actions =
-	await appModule<typeof import("../../../apps/web/src/features/people/actions.ts")>("features/people/actions.ts");
-const { PersonPage } =
-	await appModule<typeof import("../../../apps/web/src/features/people/routes.tsx")>("features/people/routes.tsx");
+const actions = await appModule<{
+	createPerson(key: string, input: object): Promise<Outcome<{ personId: string }>>;
+	updatePerson(key: string, revision: string, id: string, patch: object): Promise<Outcome<unknown>>;
+	changeStatus(key: string, revision: string, input: object): Promise<Outcome<unknown>>;
+}>("features/people/actions.ts");
+const { PersonPage } = await appModule<{ PersonPage(props: object): Promise<unknown> }>("features/people/routes.tsx");
 const request = async (actor?: Actor) => (actor ? { cookie: await appCookie(w.admin, actor.session) } : {});
 const owner = await request(w.actors.owner);
 async function create(displayName: string) {
