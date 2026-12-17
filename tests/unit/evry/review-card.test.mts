@@ -575,3 +575,46 @@ test("INV-invitations: a prepared review is actionable and only a send receipt c
 	);
 	assert.match(accepted.text, /saved the invitation. Sent to 1 person. Delivery not confirmed yet/);
 });
+
+test("INV-evry: an unavailable review offers no Approve, Revise or Cancel control", async () => {
+	for (const [code, status] of [
+		["not_found", 404],
+		["access_denied", 403],
+	] as const) {
+		recorded(() =>
+			Response.json({ error: { code, correlationId: "x", retry: "never", outcome: "refused" } }, { status }),
+		);
+		const at = await mount(ReviewCard, { proposalId: ID, target: null, church });
+		try {
+			assert.match(at.text(), /Not available to you/);
+			assert.deepEqual(
+				at
+					.byTag("BUTTON")
+					.map((button) => button.textContent.trim())
+					.filter((name) => ["Approve", "Revise", "Cancel"].includes(name)),
+				[],
+			);
+		} finally {
+			await at.unmount();
+		}
+	}
+});
+
+test("INV-evry: a person's city review shows the saved city, pending revision or cancellation", async () => {
+	const profile = (city: string, over: Record<string, unknown>) =>
+		reviewed("people.updatePerson", [], {
+			...over,
+			review: {
+				target: { kind: "person", id: ID, label: "Maria Santos" },
+				changes: [change("city", city, "Round Rock")],
+			},
+		});
+	const saved = await shown(profile("Waco", { status: "approved", approvedAt: NOW, outcome: "completed" }));
+	assert.match(saved.text, /Saved/);
+	assert.match(saved.text, /Waco/);
+	const revised = await shown(profile("Dallas", { revision: 2 }));
+	for (const label of ["Review before saving", "Revision 2", "Dallas", "Approve", "Revise", "Cancel"])
+		assert.ok(revised.text.includes(label), revised.text);
+	const cancelled = await shown(profile("Waco", { status: "cancelled" }));
+	assert.match(cancelled.text, /Canceled/);
+});
