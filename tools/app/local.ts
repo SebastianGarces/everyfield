@@ -57,6 +57,7 @@ export const PERSONAS: Record<Persona, string> = {
 	hopeMember: "Priya Shah, Member of Hope Fellowship (QA): the fixture church as a Member",
 	hopeEmpty: "Owen Brooks, Owner of New Hope (QA): a church with no people",
 	hopeOversight: "Grace Holt, Owner of Hill Country Church (Hope QA): oversees Redeemer Church (QA)",
+	eastOwner: "Elena Rivera, Owner of Harvest Point East (QA) for Eastern-time Evry checks",
 };
 
 export function personaKey(raw: string): Persona {

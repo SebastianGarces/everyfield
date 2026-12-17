@@ -38,6 +38,7 @@ import { errorClass } from "../../packages/domain/src/log.ts";
 import { canonical, hash, stableId } from "../../packages/reference/src/hash.ts";
 import { loadStarter } from "../../packages/reference/src/starter-load.ts";
 
+const EAST = "Harvest Point East (QA)";
 const CHURCH = "Harvest Point (QA)";
 const RIVERSIDE = { name: "Riverside (QA)", city: "Dallas", owner: "Rachel Moss" } as const;
 const SHARED = { name: "Ana Lee", label: "ana" } as const;
@@ -282,7 +283,14 @@ async function fill(
 	const noop = async () => {};
 	const onboarding = createOnboardingProducer({ relationships: noop, enqueue: noop });
 	const write = <T>(run: (tx: never) => Promise<T>) => gatedTransaction(runtime, (tx) => run(tx as never));
-	async function church(name: string, city: string, ownerAccount: string, ownerEmail: string, label: string) {
+	async function church(
+		name: string,
+		city: string,
+		ownerAccount: string,
+		ownerEmail: string,
+		label: string,
+		timeZone = "America/Chicago",
+	) {
 		let id = (await rows(admin, sql`SELECT id FROM plant WHERE name=${name} ORDER BY id LIMIT 1`))[0]?.id as
 			string | undefined;
 		if (!id) {
@@ -296,7 +304,7 @@ async function fill(
 						{
 							requestKey: randomUUID(),
 							expectedRevision: "1",
-							input: { name, locality: { city }, timeZone: "America/Chicago", confirmed: true },
+							input: { name, locality: { city }, timeZone, confirmed: true },
 						} as never,
 					),
 				),
@@ -327,7 +335,6 @@ async function fill(
 	}
 	const plantId = await church(CHURCH, "Austin", owner, QA_LOGINS.owner, "");
 	const plant = { kind: "plant", id: plantId } as const;
-	const ctx = async (): Promise<Ctx> => ({ session: await ownerSession(), selected: plant });
 
 	for (const [accountId, role, name, label] of [
 		[adminAccount, "admin", "Lena Park", "admin seat"],
@@ -356,105 +363,147 @@ async function fill(
 				sql`SELECT id, revision::text AS revision FROM person WHERE plant_id=${church} AND display_name=${name} AND state='live' LIMIT 1`,
 			)
 		)[0] as { id: string; revision: string } | undefined;
-	const personId = (name: string) => personIn(plantId, name);
-
-	for (const [displayName, stage, label] of PEOPLE) {
-		if (await personId(displayName)) continue;
-		const c = await ctx();
-		const email = displayName === SHARED.name ? shared : label ? address(label) : null;
-		ok(
-			`create ${displayName}`,
-			await write((tx) =>
-				peopleWriter.createPerson(
-					tx,
-					c as never,
-					{
-						requestKey: randomUUID(),
-						input: { displayName, stage, email, source: "other" },
-					} as never,
-				),
-			),
-		);
-		done.push(`person ${displayName}`);
-	}
-
-	const household = async () =>
-		(await rows(admin, sql`SELECT id FROM household WHERE plant_id=${plantId} AND name='Santos household'`))[0]?.id as
-			string | undefined;
-	if (!(await household())) {
-		const c = await ctx();
-		const maria = (await personId("Maria Santos"))!;
-		ok(
-			"household",
-			await write((tx) =>
-				personFields.createHouseholdWithHead(tx, c as never, {
-					requestKey: randomUUID(),
-					expectedRevision: maria.revision,
-					input: { name: "Santos household", city: "Austin", headPersonId: maria.id },
-				}),
-			),
-		);
-		done.push("household");
-	}
-	const joao = (await personId("Joao Santos"))!;
-	if (!(await rows(admin, sql`SELECT 1 FROM person WHERE id=${joao.id} AND household_id IS NOT NULL`)).length) {
-		const c = await ctx(),
-			householdId = (await household())!;
-		ok(
-			"household spouse",
-			await write((tx) =>
-				personFields.addToHousehold(tx, c as never, {
-					requestKey: randomUUID(),
-					expectedRevision: joao.revision,
-					input: { householdId, personId: joao.id, role: "spouse" },
-				}),
-			),
-		);
-		done.push("household spouse");
-	}
-
-	for (const name of TEAMS) {
-		if ((await rows(admin, sql`SELECT 1 FROM team WHERE plant_id=${plantId} AND name=${name}`)).length) continue;
-		const c = await ctx();
-		ok(
-			`team ${name}`,
-			await write((tx) => teamsWriter.create(tx, c as never, { requestKey: randomUUID(), input: { name } })),
-		);
-		done.push(`team ${name}`);
-	}
 
 	const date = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
-	const guests: string[] = [];
-	for (const name of ["Sara Nunez", "Leo Pratt", "James Okafor"]) guests.push((await personId(name))!.id);
-	const prep =
-		existsSync(".intent/evry-meetings") &&
-		!(await rows(admin, sql`SELECT 1 FROM meeting WHERE plant_id=${plantId} LIMIT 1`)).length
-			? await import("./fixtures/evry-meetings.ts")
-			: null;
-	if (prep) await prep.seedVisionHistory(admin, runtime, await ctx(), guests);
-	for (const [index, title] of MEETINGS.entries()) {
-		if ((await rows(admin, sql`SELECT 1 FROM meeting WHERE plant_id=${plantId} AND title=${title}`)).length) continue;
-		const c = await ctx();
-		ok(
-			`meeting ${title}`,
-			await write((tx) =>
-				meetingsWriter.schedule(tx, c as never, {
-					requestKey: randomUUID(),
-					input: {
-						type: index === 0 ? "vision_meeting" : "orientation",
-						title,
-						date,
-						time: "18:30",
-						guests,
-						...(index === 0 ? { venue: { kind: "new", venue: VISION_VENUE } } : {}),
-					},
-				}),
-			),
-		);
-		done.push(`meeting ${title}`);
-	}
+	async function seedHarvest(plantId: string, login: string, changes: string[]) {
+		const east = login === QA_LOGINS.eastOwner;
+		const ctx = async (): Promise<Ctx> => ({
+			session: await sessionOf(login),
+			selected: { kind: "plant", id: plantId },
+		});
+		const harvestName = (name: string) => (east ? name.replace(" Santos", " Garcia") : name);
+		const personId = (name: string) => personIn(plantId, harvestName(name));
+		for (const [name, stage, label] of PEOPLE) {
+			if (await personId(name)) continue;
+			const displayName = harvestName(name);
+			const c = await ctx();
+			const email =
+				!east && displayName === SHARED.name ? shared : label ? address(east ? `east-${label}` : label) : null;
+			ok(
+				`create ${displayName}`,
+				await write((tx) =>
+					peopleWriter.createPerson(
+						tx,
+						c as never,
+						{
+							requestKey: randomUUID(),
+							input: { displayName, stage, email, source: "other" },
+						} as never,
+					),
+				),
+			);
+			changes.push(`person ${displayName}`);
+		}
 
-	if (prep) await admin.execute(prep.visionPrep);
+		const householdName = east ? "Garcia" : "Santos household";
+		const household = async () =>
+			(await rows(admin, sql`SELECT id FROM household WHERE plant_id=${plantId} AND name=${householdName}`))[0]?.id as
+				string | undefined;
+		if (!(await household())) {
+			const c = await ctx();
+			const maria = (await personId("Maria Santos"))!;
+			ok(
+				"household",
+				await write((tx) =>
+					personFields.createHouseholdWithHead(tx, c as never, {
+						requestKey: randomUUID(),
+						expectedRevision: maria.revision,
+						input: { name: householdName, city: "Austin", headPersonId: maria.id },
+					}),
+				),
+			);
+			changes.push("household");
+		}
+		const joao = (await personId("Joao Santos"))!;
+		if (!(await rows(admin, sql`SELECT 1 FROM person WHERE id=${joao.id} AND household_id IS NOT NULL`)).length) {
+			const c = await ctx(),
+				householdId = (await household())!;
+			ok(
+				"household spouse",
+				await write((tx) =>
+					personFields.addToHousehold(tx, c as never, {
+						requestKey: randomUUID(),
+						expectedRevision: joao.revision,
+						input: { householdId, personId: joao.id, role: "spouse" },
+					}),
+				),
+			);
+			changes.push("household spouse");
+		}
+
+		for (const name of TEAMS) {
+			if ((await rows(admin, sql`SELECT 1 FROM team WHERE plant_id=${plantId} AND name=${name}`)).length) continue;
+			const c = await ctx();
+			ok(
+				`team ${name}`,
+				await write((tx) => teamsWriter.create(tx, c as never, { requestKey: randomUUID(), input: { name } })),
+			);
+			changes.push(`team ${name}`);
+		}
+
+		const guests: string[] = [];
+		for (const name of ["Sara Nunez", "Leo Pratt", "James Okafor"]) guests.push((await personId(name))!.id);
+		const prep =
+			!east &&
+			existsSync(".intent/evry-meetings") &&
+			!(await rows(admin, sql`SELECT 1 FROM meeting WHERE plant_id=${plantId} LIMIT 1`)).length
+				? await import("./fixtures/evry-meetings.ts")
+				: null;
+		if (prep) await prep.seedVisionHistory(admin, runtime, await ctx(), guests);
+		for (const [index, title] of MEETINGS.entries()) {
+			if ((await rows(admin, sql`SELECT 1 FROM meeting WHERE plant_id=${plantId} AND title=${title}`)).length) continue;
+			const c = await ctx();
+			ok(
+				`meeting ${title}`,
+				await write((tx) =>
+					meetingsWriter.schedule(tx, c as never, {
+						requestKey: randomUUID(),
+						input: {
+							type: index === 0 ? "vision_meeting" : "orientation",
+							title,
+							date,
+							time: "18:30",
+							guests,
+							...(index === 0
+								? { venue: { kind: "new", venue: east ? { ...VISION_VENUE, name: "Coffee shop" } : VISION_VENUE } }
+								: {}),
+						},
+					}),
+				),
+			);
+			changes.push(`meeting ${title}`);
+		}
+
+		if (prep) await admin.execute(prep.visionPrep);
+		return { ctx, personId };
+	}
+	const { ctx, personId } = await seedHarvest(plantId, QA_LOGINS.owner, done);
+	const eastOwner = await account("Elena Rivera", QA_LOGINS.eastOwner);
+	const eastId = await church(EAST, "Austin", eastOwner, QA_LOGINS.eastOwner, ` ${EAST}`, ZONE);
+	const eastChanges: string[] = [];
+	await seedHarvest(eastId, QA_LOGINS.eastOwner, eastChanges);
+	if (eastChanges.length) done.push("Harvest Point East examples");
+	await admin.execute(sql`WITH program AS (
+		INSERT INTO training_program (plant_id, team_id, name, required)
+		SELECT plant_id, id, 'Guest welcome', true FROM team t
+		WHERE plant_id=${eastId} AND name='Hospitality'
+		AND NOT EXISTS (SELECT FROM training_program WHERE team_id=t.id AND name='Guest welcome')
+		RETURNING id, plant_id, team_id, version
+	), roster(person, role, position) AS (
+		VALUES ('Ana Lee', 'Greeter', 1), ('Tom Baker', 'Usher', 2)
+	), roles AS (
+		INSERT INTO team_role (plant_id, team_id, name, leadership, sort_order)
+		SELECT plant_id, team_id, role, false, position FROM program CROSS JOIN roster RETURNING id, plant_id, name
+	), members AS (
+		INSERT INTO team_tenure (plant_id, role_id, person_id, started_on)
+		SELECT r.plant_id, r.id, p.id, (now() AT TIME ZONE ${ZONE})::date
+		FROM roles r JOIN roster ON roster.role=r.name
+		JOIN person p ON p.plant_id=r.plant_id AND p.state='live' AND p.display_name=roster.person
+		RETURNING plant_id, person_id, started_on
+	)
+	INSERT INTO training_assignment (plant_id, program_id, person_id, version, state, effective_on)
+	SELECT g.plant_id, g.id, m.person_id, g.version, 'active', m.started_on
+	FROM program g JOIN members m USING (plant_id)`);
 
 	const tasks = createTaskWriter({ reminders: async () => {} } as never);
 	const taskInputs = [

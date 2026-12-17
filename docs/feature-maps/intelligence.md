@@ -46,12 +46,12 @@ flowchart LR
 Plant Intelligence: the church's latest assessment, marked when records changed since, or what to record first while none is prepared.
 
 - Routes: `/intelligence`
-- Personas: `owner` write, `admin` write, `member` none, `visitor` none, `discovery` read, `resident` read
+- Personas: `owner` write, `eastOwner` write, `admin` write, `member` none, `visitor` none, `discovery` read, `resident` read
 - Catalog: PI-021, PI-024, PI-025, PI-034, PI-037
 
 Reach:
 
-- Rail "Plant Intelligence" for `owner`, `admin`, `discovery`, `resident`
+- Rail "Plant Intelligence" for `owner`, `eastOwner`, `admin`, `discovery`, `resident`
 
 States:
 

@@ -11,7 +11,7 @@
 			"reach": [
 				{
 					"rail": "Messages",
-					"personas": ["owner", "admin", "discovery", "resident"]
+					"personas": ["owner", "eastOwner", "admin", "discovery", "resident"]
 				},
 				{
 					"link": "/communication?message={communicationId}",
@@ -22,6 +22,7 @@
 			],
 			"personas": {
 				"owner": "write",
+				"eastOwner": "write",
 				"admin": "write",
 				"member": "none",
 				"triage": "none",

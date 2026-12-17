@@ -51,15 +51,15 @@ flowchart LR
 
 ### overview.home
 
-A seated church's home: the first week's steps, Up next for Owners and Admins, four key numbers, recent changes, the Launch Sunday card and quick actions.
+Church home with first-week steps, Up next for Owners and Admins, four key numbers, recent changes, the Launch Sunday card and quick actions.
 
 - Routes: `/overview`
-- Personas: `owner` write, `admin` write, `member` read, `signup` none, `visitor` none
+- Personas: `owner` write, `eastOwner` write, `admin` write, `member` read, `signup` none, `visitor` none
 - Catalog: ADM-004, ADM-005, LCH-008, TSK-010
 
 Reach:
 
-- Rail "Overview" for `owner`, `admin`, `member`
+- Rail "Overview" for `owner`, `eastOwner`, `admin`, `member`
 - Link `/overview`
 
 States:

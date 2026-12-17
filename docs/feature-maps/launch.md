@@ -44,12 +44,12 @@ The named phase, Launch Sunday's date and countdown, its readiness, and the outc
 
 - Routes: `/launch`
 - Endpoints: `/launch/read`
-- Personas: `owner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read
+- Personas: `owner` write, `eastOwner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read
 - Catalog: LCH-001, LCH-003, LCH-006, LCH-007, LCH-008
 
 Reach:
 
-- Rail "Launch" for `owner`, `admin`, `member`, `discovery`, `resident`
+- Rail "Launch" for `owner`, `eastOwner`, `admin`, `member`, `discovery`, `resident`
 - From overview.home as `owner`:
 
 ```bash
