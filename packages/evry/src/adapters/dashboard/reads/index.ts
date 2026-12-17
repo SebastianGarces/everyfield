@@ -14,6 +14,7 @@ import { dashboardReader } from "@everyfield/domain/dashboard";
 import { z } from "zod";
 import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
 import { localWhen, phaseText, TYPE_LABEL } from "../../../catalog/labels.ts";
+import { upNextReader } from "../../tasks/reads/upnext.ts";
 import { plantSeat } from "../../native.ts";
 
 const STEP: Record<SetupStep, { title: string; action: string; href: string }> = {
@@ -59,8 +60,7 @@ const denied = (operation: string): SourceResult => ({
 });
 const valueOf = <T>(reply: DashboardReply<T>) => (reply.status === "ok" ? reply.value : null);
 
-function nextSteps(frame: OverviewFrame, plantId: string): SourceRow[] {
-	if (frame.role === "member") return [];
+function setupActions(frame: OverviewFrame, plantId: string): SourceRow[] {
 	const shown = phaseSetupSteps(frame.phase).filter((s) => {
 		const p = PROMPT_OF[s];
 		if (!frame.firstWeek) return p !== undefined && frame.prompts.includes(p);
@@ -143,7 +143,21 @@ export const DASHBOARD_READS = [
 			const frame = valueOf(await dashboardReader.readAvailableActions(tx, actor.authority));
 			if (!frame) return denied("dashboard.availableActions");
 			const steps = phaseSetupSteps(frame.phase).length;
-			return result("dashboard.availableActions", nextSteps(frame, actor.owner.id), {
+			const rows: SourceRow[] = [];
+			if (frame.role !== "member") {
+				const next = await upNextReader.readUpNext(tx, actor.authority);
+				if (next.status !== "ok") return denied("dashboard.availableActions");
+				for (const step of next.value.steps) {
+					rows.push({
+						kind: "step",
+						id: step.key,
+						label: step.title,
+						fields: { status: "suggested", source: "Overview", href: "/overview#up-next" },
+					});
+				}
+				rows.push(...setupActions(frame, actor.owner.id));
+			}
+			return result("dashboard.availableActions", rows, {
 				church: frame.plantName,
 				phase: phaseText(frame.phase),
 				today: frame.today,

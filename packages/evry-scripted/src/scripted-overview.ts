@@ -70,8 +70,12 @@ function weekAnswer(prompt: Prompt, outputs: Output[], lead: string[]) {
 	if (ok(frame)) {
 		const steps = frame.rows ?? [];
 		if (steps.length) {
-			lines.push("", "**Next steps** (from Overview):");
-			for (const s of steps) lines.push(`- [${s.label}](${String(s.fields.href)})`);
+			for (const suggested of [true, false]) {
+				const group = steps.filter((s) => (s.fields.status === "suggested") === suggested);
+				if (!group.length) continue;
+				lines.push("", suggested ? "**Suggested next steps** (from Overview):" : "**Next steps** (from Overview):");
+				for (const s of group) lines.push(`- [${s.label}](${String(s.fields.href)})`);
+			}
 		} else if (frame.facts?.role === "member")
 			lines.push("", "Overview offers your seat no next steps: an Owner or Admin takes those (from Overview).");
 		else lines.push("", "Overview has no next steps for you right now (from Overview).");
