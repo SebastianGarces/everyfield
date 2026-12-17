@@ -149,7 +149,7 @@ for (const [role, settings, context, picker] of [
 					...store.getState().chat,
 					conversation: {
 						id: "chat",
-						context: settings.context,
+						context: settings.context === "organization" ? settings.organization.organizationKind : settings.context,
 						discovery: false,
 						title: "Chat",
 						activeTurnId: null,
