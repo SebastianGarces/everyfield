@@ -18,7 +18,6 @@ import {
 	useApp,
 } from "../target/wp-056/security-web.mts";
 
-// test:access runs plain Node. Load the web routes with the domain suite’s TSX loader.
 await import(createRequire(new URL("../../../packages/domain/package.json", import.meta.url)).resolve("tsx/esm"));
 const f = await fixture({ prefix: "private_records", plant: { name: "Harvest Point" } });
 const { admin } = f;
@@ -166,6 +165,7 @@ async function screen(role: string, actor: Actor | null) {
 			assert.ok(payload.includes(personId));
 			const rendered = await html(element as Parameters<typeof html>[0], "/people/" + personId);
 			assert.match(rendered, /Harvest Person/);
+			assert.doesNotMatch(rendered + payload, /Record (a|the) 4 C|Committed|Compelled|Contagious|Courageous/i);
 			return rendered + payload;
 		}
 		assert.match(payload, /People is not part of your seat/);
