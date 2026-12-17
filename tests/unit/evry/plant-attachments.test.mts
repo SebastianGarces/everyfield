@@ -16,6 +16,9 @@ const { createElement, isValidElement, Children } = web("react");
 const { renderToStaticMarkup } = web("react-dom/server");
 const { AppRouterContext } = web("next/dist/shared/lib/app-router-context.shared-runtime");
 const { PathnameContext } = web("next/dist/shared/lib/hooks-client-context.shared-runtime");
+const { NextRequest } = web("next/server");
+const { getPathMatch } = web("next/dist/shared/lib/router/utils/path-match.js");
+const { proxy, config } = await import("../../../apps/web/src/proxy.ts");
 const { ProductFrame } = await import("../../../apps/web/src/features/shell/ProductFrame.tsx");
 const { NotificationsProvider } = await import("../../../apps/web/src/features/notifications/feed.tsx");
 const { Panel } = await import("../../../apps/web/src/features/evry/conversation/panel.tsx");
@@ -65,37 +68,57 @@ function panelInputs(settings: Parameters<typeof ProductFrame>[0]["settings"]) {
 	assert.ok(inputs);
 	return inputs;
 }
-const context = "plant:hope";
-const organization = { kind: "organization", organizationKind: "sending_church", id: "grace" } as const;
-for (const [row, settings, expected] of [
-	["OD", { context: "organization", accountId: "director", organization, role: "owner" }, "organization:grace"],
-	["OM", { context: "organization", accountId: "staff", organization, role: "member" }, "organization:grace"],
-	["RD", { context: "organization", accountId: "residency", organization, role: "member" }, "organization:grace"],
-	["DS", { context: "account", accountId: "discovery" }, "account"],
-	["RS", { context: "account", accountId: "resident" }, "account"],
-	["TR", { context: "account", accountId: "triager" }, "account"],
-	["XT", { context: "plant", accountId: "other", plant: { kind: "plant", id: "other" }, role: "owner" }, "plant:other"],
-] as const) {
-	test(`INV-tenancy: EVRY.06.${row} shell offers no Hope attachment controls`, () => {
-		const panel = panelInputs(settings);
-		assert.equal(panel.context, expected);
-		assert.notEqual(panel.context, context);
-	});
-}
 
-const roles = [
-	["EVRY.06.ML team-leading Member", "member"],
-	["EVRY.06.MB Member", "member"],
-	["Owner", "owner"],
-	["Admin", "admin"],
-] as const;
-for (const [role, seat] of roles) {
-	const canAttach = seat !== "member";
+test("INV-tenancy: EVRY.06.SO signed-out visitor reaches sign-in before the Evry picker", async () => {
+	const request = new NextRequest("https://everyfield.test/overview");
+	assert.ok(config.matcher.some((path) => typeof path === "string" && getPathMatch(path)("/overview")));
+	const response = await proxy(request);
+	assert.equal(response.status, 307);
+	assert.equal(response.headers.get("location"), "https://everyfield.test/signin?returnTo=%2Foverview");
+});
+
+const hope = { context: "plant", accountId: "a", plant: { kind: "plant", id: "hope" } } as const;
+const organization = { kind: "organization", organizationKind: "sending_church", id: "grace" } as const;
+for (const [role, settings, context, picker] of [
+	["EVRY.06.ML team-leading Member", { ...hope, role: "member" }, "plant:hope", "photo"],
+	["EVRY.06.MB Member", { ...hope, role: "member" }, "plant:hope", "photo"],
+	["Owner", { ...hope, role: "owner" }, "plant:hope", "church"],
+	["Admin", { ...hope, role: "admin" }, "plant:hope", "church"],
+	[
+		"EVRY.06.OD",
+		{ context: "organization", accountId: "director", organization, role: "owner" },
+		"organization:grace",
+		"photo",
+	],
+	[
+		"EVRY.06.OM",
+		{ context: "organization", accountId: "staff", organization, role: "member" },
+		"organization:grace",
+		"photo",
+	],
+	[
+		"EVRY.06.RD",
+		{ context: "organization", accountId: "residency", organization, role: "member" },
+		"organization:grace",
+		"photo",
+	],
+	["EVRY.06.DS", { context: "account", accountId: "discovery" }, "account", "documents"],
+	["EVRY.06.RS", { context: "account", accountId: "resident" }, "account", "documents"],
+	["EVRY.06.TR", { context: "account", accountId: "triager" }, "account", "documents"],
+	[
+		"EVRY.06.XT other plant Owner",
+		{ context: "plant", accountId: "other", plant: { kind: "plant", id: "other" }, role: "owner" },
+		"plant:other",
+		"church",
+	],
+] as const) {
+	const canAttach = picker === "church";
 	for (const [kind, name, type] of [
 		["photo", "plan.png", "image/png"],
 		["file", "plan.csv", "text/csv"],
 	] as const) {
-		test(`INV-tenancy: ${role} ${kind} picker ${canAttach ? "shows " + name + " on the message" : "never adds a church attachment"}`, async (t) => {
+		test(`INV-tenancy: ${role} ${kind} picker in ${context} ${canAttach ? "shows " + name + " on the message" : "never adds a church attachment"}`, async (t) => {
+			const personalPhoto = picker === "photo" && kind === "photo";
 			const file = new File([kind === "file" ? "name\nCasey" : "sample"], name, { type });
 			const item = { id: crypto.randomUUID(), name };
 			const avatar = crypto.randomUUID();
@@ -126,7 +149,7 @@ for (const [role, seat] of roles) {
 					...store.getState().chat,
 					conversation: {
 						id: "chat",
-						context: "plant",
+						context: settings.context,
 						discovery: false,
 						title: "Chat",
 						activeTurnId: null,
@@ -135,7 +158,7 @@ for (const [role, seat] of roles) {
 					},
 				},
 			});
-			const props = panelInputs({ context: "plant", accountId: "a", plant: { kind: "plant", id: "hope" }, role: seat });
+			const props = panelInputs(settings);
 			assert.equal(props.context, context);
 			function Footer() {
 				return EvryPanel(props).props.footer;
@@ -145,12 +168,14 @@ for (const [role, seat] of roles) {
 			const buttons = at.byTag("BUTTON").filter((n) => n.getAttribute("aria-label")?.startsWith("Attach"));
 			const labels = buttons.map((n) => n.getAttribute("aria-label"));
 			assert.equal(buttons[0]?.getAttribute("disabled"), null);
-			assert.deepEqual(labels, [canAttach ? "Attach a file" : "Attach a photo"]);
-			const input = at.byTag("INPUT").find((n) => propsOf(n).type === "file")!;
-			assert.equal(String(propsOf(input).accept).includes(type), canAttach || kind === "photo");
+			assert.deepEqual(labels, [picker === "photo" ? "Attach a photo" : "Attach a file"]);
+			const files = at.byTag("INPUT").filter((n) => propsOf(n).type === "file");
+			assert.equal(files.length, 1);
+			const input = files[0]!;
+			assert.equal(String(propsOf(input).accept).includes(type), canAttach || personalPhoto);
 			await at.run(() => propsOf(input).onChange?.({ target: { files: [file] } }));
 			assert.deepEqual(staged, canAttach ? [name] : []);
-			if (!canAttach && kind === "photo") {
+			if (personalPhoto) {
 				const photo = store.getState().photo;
 				assert.ok(photo?.status === "ready");
 				assert.deepEqual([photo.avatarId, photo.attachment], [avatar, null]);
@@ -159,7 +184,7 @@ for (const [role, seat] of roles) {
 			assert.equal(sent.length, 1);
 			const [, , text, references, attachments] = sent[0]!;
 			assert.deepEqual(attachments, canAttach ? [item] : []);
-			if (!canAttach) assert.deepEqual(references, kind === "photo" ? [{ kind: "photo", id: avatar }] : []);
+			if (!canAttach) assert.deepEqual(references, personalPhoto ? [{ kind: "photo", id: avatar }] : []);
 			const turn = turnsOf([
 				{
 					kind: "user_message",
