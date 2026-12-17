@@ -50,6 +50,7 @@ async function seed() {
 	}
 	const lead = await member(),
 		director = await member(org.w),
+		discovery = await f.account(),
 		triager = await f.account();
 	const person = key();
 	await f.admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,
@@ -60,13 +61,14 @@ async function seed() {
 	await f.admin.execute(sql`INSERT INTO development_program(id,organization_id,kind,name,director_seat_id,revision)
  VALUES(${key()},${org.w.id},'residency','Residency',${director.seat},1)`);
 	await f.admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
+	await f.admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${discovery.id})`);
 	const actors = {
 		ML: lead,
 		MB: await member(),
 		OD: org.sender,
 		OM: await member(org.w),
 		RD: director,
-		DS: await f.account(),
+		DS: discovery,
 		RS: org.recipient,
 		XT: (await f.setup()).sender,
 		SO: null,
