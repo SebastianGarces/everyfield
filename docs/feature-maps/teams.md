@@ -39,12 +39,12 @@ Ministries: every team with its state, leader and how many serve, and the organi
 
 - Routes: `/ministries`
 - Endpoints: `/ministries/read`
-- Personas: `owner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read
+- Personas: `owner` write, `eastOwner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read
 - Catalog: TEAM-001, TEAM-012
 
 Reach:
 
-- Rail "Ministries" for `owner`, `admin`, `member`, `discovery`, `resident`
+- Rail "Ministries" for `owner`, `eastOwner`, `admin`, `member`, `discovery`, `resident`
 
 States:
 

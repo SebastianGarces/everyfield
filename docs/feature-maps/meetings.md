@@ -51,12 +51,12 @@ flowchart LR
 Every meeting of the church, with the next one first, filtered by when, type and status.
 
 - Routes: `/meetings`
-- Personas: `owner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read
+- Personas: `owner` write, `eastOwner` write, `admin` write, `member` read, `visitor` none, `discovery` read, `resident` read
 - Catalog: MTG-001, MTG-002, MTG-003
 
 Reach:
 
-- Rail "Meetings" for `owner`, `admin`, `member`, `discovery`, `resident`
+- Rail "Meetings" for `owner`, `eastOwner`, `admin`, `member`, `discovery`, `resident`
 
 States:
 

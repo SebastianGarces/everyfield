@@ -79,6 +79,11 @@ If a step fails, the command removes what it made and prints the error with ever
 | Hope Member             | `delivered+qa-hope-member@resend.dev`       | `Everyfield-QA-preview-1` |
 | New Hope Owner          | `delivered+qa-hope-empty@resend.dev`        | `Everyfield-QA-preview-1` |
 | Hope oversight Owner    | `delivered+qa-hope-org@resend.dev`          | `Everyfield-QA-preview-1` |
+| Harvest Point East Owner | `delivered+qa-east-owner@resend.dev`        | `Everyfield-QA-preview-1` |
+
+Elena Rivera is the lead planter and Owner of Harvest Point East (QA), in Eastern time (America/New_York).
+For Evry date checks, use the saved place "Coffee shop" and the Garcia household. Ask "Who on Hospitality
+hasn’t finished Guest welcome training?" Expect Ana Lee and Tom Baker.
 
 These accounts exist only on QA Neon branches, behind Vercel Deployment Protection. The Owner, Admin, Member and Second
 Member land on the test church "Harvest Point (QA)". The church has people, a household, three teams, two meetings,

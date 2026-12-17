@@ -34,6 +34,7 @@ export const QA_LOGINS = {
 	hopeMember: "delivered+qa-hope-member@resend.dev",
 	hopeEmpty: "delivered+qa-hope-empty@resend.dev",
 	hopeOversight: "delivered+qa-hope-org@resend.dev",
+	eastOwner: "delivered+qa-east-owner@resend.dev",
 } as const;
 
 export const QA_ROLES = { runtime: "evf_qa_runtime", auth: "evf_qa_auth" } as const;

@@ -43,16 +43,16 @@ flowchart LR
 
 ### tasks.list
 
-The church's tasks: yours or everyone's, searched, filtered and changed in bulk. Steps added from Up next or Catch up arrive as undated tasks.
+Search, filter or bulk-edit your tasks or everyone’s. Up next and Catch up add undated tasks.
 
 - Routes: `/tasks`
 - Endpoints: `/tasks/read`
-- Personas: `owner` write, `admin` write, `member` write, `signup` none, `visitor` none, `discovery` write, `resident` read
+- Personas: `owner` write, `eastOwner` write, `admin` write, `member` write, `signup` none, `visitor` none, `discovery` write, `resident` read
 - Catalog: TSK-001, TSK-002, TSK-008, TSK-014, TSK-016
 
 Reach:
 
-- Rail "Tasks" for `owner`, `admin`, `member`, `discovery`, `resident`
+- Rail "Tasks" for `owner`, `eastOwner`, `admin`, `member`, `discovery`, `resident`
 
 States:
 

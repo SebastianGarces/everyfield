@@ -12,11 +12,12 @@
 			"reach": [
 				{
 					"rail": "Ministries",
-					"personas": ["owner", "admin", "member", "discovery", "resident"]
+					"personas": ["owner", "eastOwner", "admin", "member", "discovery", "resident"]
 				}
 			],
 			"personas": {
 				"owner": "write",
+				"eastOwner": "write",
 				"admin": "write",
 				"member": "read",
 				"visitor": "none",
