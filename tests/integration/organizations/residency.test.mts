@@ -449,7 +449,6 @@ test("INV-residency: only the linked resident controls sharing and departure", a
 	for (const [id, label, actor] of actors) {
 		const viewer = await sharingViewer(actor, actor === planter);
 		if (actor === visitor) {
-			// Even an already loaded page loses access on sign-out.
 			await f.admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
 			assert.deepEqual(await RequestActor.resolve(f.db, visitor.session), { status: "unavailable" });
 		}
@@ -460,7 +459,6 @@ test("INV-residency: only the linked resident controls sharing and departure", a
 			await t.test(`INV-residency: RLNK.${row}.${id} ${label} cannot ${action}`, async () => {
 				const link = await linkRow();
 				assert.ok(link);
-				// The Sharing page renders both controls only for an active residency row.
 				assert.deepEqual(await residencyLinks(f.db, viewer), []);
 				const choices = { shareFoundations: !link.shareFoundations, shareMilestones: !link.shareMilestones };
 				const attempt = asResident(
