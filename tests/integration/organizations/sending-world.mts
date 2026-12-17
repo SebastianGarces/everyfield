@@ -34,8 +34,7 @@ export const refusedWith = (reply: Reply, code = "unavailable", field?: string) 
 };
 
 export async function sendingWorld(prefix: string) {
-	const database = await fixture({ prefix, max: 8, clock: NOW });
-	return sendingFixtures(database);
+	return sendingFixtures(await fixture({ prefix, max: 8, clock: NOW }));
 }
 
 export function sendingFixtures(database: Awaited<ReturnType<typeof fixture>>) {
