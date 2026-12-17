@@ -15,7 +15,7 @@ export function Carousel({ intro, cards }: { intro: ReactNode; cards: ReactNode[
 	const [running, setRunning] = useState(false);
 	const start = useRef<{ x: number; y: number } | null>(null);
 	const count = cards.length;
-	const clock = useMemo(() => {
+	const { move, hold, observe } = useMemo(() => {
 		const timer = createAutoplay(interval, setRunning);
 		function move(delta: number) {
 			setIndex((i) => (i + delta + count) % count);
@@ -33,17 +33,17 @@ export function Carousel({ intro, cards }: { intro: ReactNode; cards: ReactNode[
 							type="button"
 							aria-label={paused ? "Play carousel" : "Pause carousel"}
 							onClick={() => {
-								clock.hold("paused", !paused);
+								hold("paused", !paused);
 								setPaused(!paused);
 							}}
 						>
 							<Icon icon={paused ? PlayIcon : PauseIcon} size={20} className="fill-current" />
 						</button>
 					)}
-					<button type="button" aria-label="Previous card" onClick={() => clock.move(-1)}>
+					<button type="button" aria-label="Previous card" onClick={() => move(-1)}>
 						<Icon icon={ArrowLeft02Icon} size={22} />
 					</button>
-					<button type="button" aria-label="Next card" onClick={() => clock.move(1)}>
+					<button type="button" aria-label="Next card" onClick={() => move(1)}>
 						<Icon icon={ArrowRight02Icon} size={22} />
 					</button>
 					<div className="tour-dots" style={{ "--interval": interval + "ms" } as CSSProperties}>
@@ -59,28 +59,20 @@ export function Carousel({ intro, cards }: { intro: ReactNode; cards: ReactNode[
 				</div>
 			</div>
 			<div
-				ref={clock.observe}
+				ref={observe}
 				className="tour-track"
 				aria-live={paused || reduced ? "polite" : "off"}
-				onPointerDown={(e) => {
-					start.current = { x: e.clientX, y: e.clientY };
-					e.currentTarget.setPointerCapture(e.pointerId);
+				onTouchStart={(e) => {
+					const touch = e.touches[0];
+					start.current = e.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null;
 				}}
-				onPointerCancel={() => {
-					start.current = null;
-				}}
-				onPointerUp={(e) => {
+				onTouchEnd={(e) => {
 					const origin = start.current;
 					start.current = null;
-					if (!origin) return;
-					const dx = e.clientX - origin.x,
-						dy = e.clientY - origin.y;
-					if (Math.abs(dx) > Math.max(32, Math.abs(dy))) clock.move(dx < 0 ? 1 : -1);
-					else if (
-						Math.hypot(dx, dy) < 10 &&
-						document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-waiting=true]")
-					)
-						clock.move(1);
+					const end = e.changedTouches[0];
+					if (!origin || !end) return;
+					const dx = end.clientX - origin.x;
+					if (Math.abs(dx) > Math.max(32, Math.abs(end.clientY - origin.y))) move(dx < 0 ? 1 : -1);
 				}}
 			>
 				{cards.map((card, i) => {
@@ -93,6 +85,15 @@ export function Carousel({ intro, cards }: { intro: ReactNode; cards: ReactNode[
 							aria-hidden={offset !== 0}
 						>
 							{card}
+							{(offset === 1 || offset === 2) && (
+								<button
+									type="button"
+									className="absolute inset-0 z-10"
+									tabIndex={-1}
+									aria-label="Advance carousel"
+									onClick={() => move(1)}
+								/>
+							)}
 							<span aria-hidden="true" className="tour-number">
 								{i + 1}
 							</span>

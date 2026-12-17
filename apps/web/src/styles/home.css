@@ -166,7 +166,8 @@ html:has(.homepage)::-webkit-scrollbar,
 .tour-layout {
 	max-width: 1360px;
 	margin: auto;
-	grid-template-columns: 29% 66%;
+	grid-template-columns: 32% 66%;
+	gap: 2%;
 }
 .tour-controls,
 .tour-dots {
@@ -231,6 +232,7 @@ html:has(.homepage)::-webkit-scrollbar,
 	left: 0;
 	visibility: visible;
 }
+.tour-track [data-position="4"],
 .tour-track [data-position="5"] {
 	left: calc(-1 * var(--active) - var(--gap));
 }
@@ -396,7 +398,7 @@ html:has(.homepage)::-webkit-scrollbar,
 .meeting > div:nth-child(2) aside {
 	left: auto;
 	right: calc(100% + 60px);
-	top: 34%;
+	top: 180px;
 	text-align: right;
 }
 .meeting > div:nth-child(2) aside:after,
@@ -441,7 +443,7 @@ html:has(.homepage)::-webkit-scrollbar,
 	.proposal aside {
 		top: calc(100% + 54px) !important;
 		white-space: normal;
-		width: 155px;
+		width: 128px;
 	}
 	.meeting aside:after,
 	.meeting > div:nth-child(2) aside:after,

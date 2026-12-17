@@ -91,7 +91,7 @@ test("the visible card and timer follow manual wrap, pause, visibility and motio
 	});
 	await tick(7000);
 	check(2);
-	assert.equal(page.byTag("BUTTON").length, 2);
+	assert.ok(!page.lines().includes("Pause carousel"));
 	await click("Next card");
 	check(3);
 	await page.unmount();
