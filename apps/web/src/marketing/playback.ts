@@ -5,16 +5,9 @@ import { reinstall } from "@/components/install";
 type Listener = () => void;
 
 const pageListeners = new Set<Listener>();
-let reduced = false;
-let reducedTurns = 0;
 const pageChanged = () => {
-	const now = prefersReducedMotion();
-	if (now && !reduced) reducedTurns++;
-	reduced = now;
 	for (const listener of pageListeners) listener();
 };
-
-export const reducedMotionTurns = () => reducedTurns;
 
 export function onPageStateChange(listener: Listener): () => void {
 	pageListeners.add(listener);
@@ -31,7 +24,6 @@ function install() {
 		document.removeEventListener("visibilitychange", previous.changed);
 		previous.media.removeEventListener("change", previous.changed);
 	}
-	reduced = media.matches;
 	document.addEventListener("visibilitychange", pageChanged);
 	media.addEventListener("change", pageChanged);
 }
