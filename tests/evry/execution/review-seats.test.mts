@@ -44,9 +44,8 @@ async function reviewers() {
 	await admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${discovery.id}),(${resident})`);
 	const triager = await f.actor(null);
 	await admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
-	// Retain an in-flight viewer from the proposal author's own session across sign-out.
-	const visitor = await extraSession(ACTOR_SPECS.owner.account);
-	await admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
+	const signedOutOwner = await extraSession(ACTOR_SPECS.owner.account);
+	await admin.execute(sql`DELETE FROM auth_session WHERE id=${signedOutOwner.session}`);
 	return {
 		ML: await actorOf(ACTOR_SPECS.member.session),
 		MB: await actorOf(SEATS.ana.session),
@@ -56,7 +55,7 @@ async function reviewers() {
 		DS: await actorOf(discovery.session),
 		RS: await extraSession(resident),
 		XT: await actorOf(ACTOR_SPECS.other.session),
-		SO: visitor,
+		SO: signedOutOwner,
 		TR: await actorOf(triager.session),
 		Owner: await actorOf(ACTOR_SPECS.owner.session),
 		Admin: await actorOf(ACTOR_SPECS.admin.session),
