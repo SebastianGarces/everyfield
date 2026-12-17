@@ -152,7 +152,6 @@ export async function fixture({
 			.innerJoin(t.mail_request, eq(t.mail_request.id, t.mail_request_member.request_id))
 			.where(eq(t.mail.logical_key, `invitation/${invitationId}/${i.revision}`));
 		if (!request) throw Error("No invitation mail request");
-		// The fixture schedules immediate mail on the host clock. The worker claims it on the database clock.
 		await admin.execute(sql`UPDATE job SET eligible_at=clock_timestamp()
 			WHERE kind='mail' AND subject_record_id=${request.mailId} AND state='ready' AND eligible_at>clock_timestamp()`);
 		await dispatch();
