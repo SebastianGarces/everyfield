@@ -266,7 +266,8 @@ export function MailChanges({ review }: { review: Review }) {
 }
 
 export const MAIL_CONSEQUENCE: Record<string, string> = {
-	"communication.saveDraft": "The draft is saved in Messages. Nothing is sent.",
+	"communication.saveDraft":
+		"Nothing is saved until you approve. Approving saves the draft in Messages without sending it.",
 	"communication.scheduleReviewed":
 		"Everyfield keeps the email until this time, then hands it to the email service. Anyone who unsubscribes before then doesn't get it.",
 	"communication.rescheduleReviewed":
