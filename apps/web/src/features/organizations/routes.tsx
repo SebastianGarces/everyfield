@@ -1,7 +1,6 @@
 import { signIn } from "@/server/sign-in";
 import type { Metadata } from "next";
-import { Card } from "@everyfield/ui/controls";
-import { NotAvailable } from "../access/AccessStates";
+import { sharingEntry } from "./sharing-entry";
 import {
 	idsIn,
 	namesFor,
@@ -30,16 +29,10 @@ export const sharingMetadata: Metadata = { title: "Sharing and privacy", robots:
 export const respondMetadata: Metadata = { title: "Connection request", robots: { index: false, follow: false } };
 
 export async function SharingPage() {
-	const who = await viewerOf();
-	if (who.kind === "signed_out") signIn("/settings/sharing");
-	const refused = (
-		<div className="py-12">
-			<Card className="mx-auto max-w-[560px]">
-				<NotAvailable scope="page" homeHref="/onboarding" />
-			</Card>
-		</div>
-	);
-	if (who.kind !== "viewer") return refused;
+	return sharingEntry(await viewerOf(), signIn, loadSharing);
+}
+
+async function loadSharing(who: Extract<Awaited<ReturnType<typeof viewerOf>>, { kind: "viewer" }>) {
 	const { mount: m, viewer } = who;
 	const listed = viewer.kind !== "account";
 	const [
@@ -82,7 +75,6 @@ export async function SharingPage() {
 			? query(m, who.authority, viewer.selected, readOrganizationCodes)
 			: null,
 	]);
-	if (!listed && residencies.length === 0) return refused;
 	const { pending, withdrawn } = sent;
 	const names = await namesFor(m.db, viewer, [
 		...(history?.status === "available" ? idsIn(history) : []),
@@ -104,7 +96,7 @@ export async function SharingPage() {
 		prompts,
 		codes: codes?.status === "ok" && codes.value ? { ...codes.value, origin: m.origin } : null,
 	};
-	return <RealSharing data={data} />;
+	return { residencies, content: <RealSharing data={data} /> };
 }
 
 type Search = Promise<Record<string, string | string[] | undefined>>;

@@ -8,11 +8,14 @@ import * as S from "./support.mts";
 import * as Q from "../../../packages/contracts/src/organizations/index.ts";
 import {
 	OrganizationRefusal,
+	residencyLinks,
 	readSentInvitations,
 	readWithdrawnInvitation,
 	subjectFacts,
 } from "../../../packages/domain/src/organizations/index.ts";
-import { liveAccess, RequestActor } from "../../../packages/domain/src/access/index.ts";
+import { liveAccess, readViewer, RequestActor } from "../../../packages/domain/src/access/index.ts";
+
+import { organizationViewer } from "../../../apps/web/src/features/organizations/viewer.ts";
 
 after(S.teardown);
 type Tenant = Awaited<ReturnType<typeof S.tenant>>;
@@ -210,12 +213,27 @@ test("INV-tenancy: connection management and history stay with authorized partic
 	const east = await history(owner, foreign);
 	const names = { [s.church.id]: "First Church", [s.network.id]: "North Network", [s.plant.id]: "Harvest" };
 	const screens: Record<string, object> = {};
-	const add = (key: string, h: unknown, canManage: boolean, side = "subject") => {
-		screens[key] = { history: h, canManage, side, names };
+	const add = async (key: string, actor: { session: Identity["session"] }, history: unknown) => {
+		const session = await readViewer(S.runtime, actor.session);
+		const who = organizationViewer({
+			status: session?.registration ?? "unauthenticated",
+			authority: session?.authority ?? null,
+			discovery: session?.discovery ?? false,
+		});
+		if (key === "SO") assert.equal(who.kind, "signed_out");
+		else assert.equal(who.kind, "viewer", key);
+		const viewer = who.kind === "viewer" ? who.viewer : null;
+		const residencies = viewer ? await residencyLinks(S.runtime, viewer) : [];
+		screens[key] = {
+			who: { kind: who.kind, viewer: viewer && { kind: viewer.kind, canManage: viewer.canManage } },
+			residencies,
+			history,
+			names,
+		};
 	};
-	add("owner", before, true);
-	add("director", await history(s.pastor, { organization: s.church }), true, "organization");
-	add("east", east, true);
+	await add("owner", s.planter, before);
+	await add("director", s.pastor, await history(s.pastor, { organization: s.church }));
+	await add("east", owner, east);
 	const roles = {
 		ML: "Member team lead",
 		MB: "Member",
@@ -232,16 +250,11 @@ test("INV-tenancy: connection management and history stay with authorized partic
 		const actor = actors[role];
 		const staff = role === "OM" || role === "RD";
 		const member = role === "ML" || role === "MB";
-		const authority = await RequestActor.resolve(S.runtime, actor.session);
-		if (role === "SO") assert.equal(authority.status, "unavailable");
-		else assert.ok(authority instanceof RequestActor, role);
-		const context = authority instanceof RequestActor ? authority.actor.context : null;
-		const manage = context?.kind === "seat" ? context.role !== "member" : role === "DS" || role === "RS";
 		const read = (scope: object) => S.call("associations.getHistory", actor, scope);
 		const current = await read(staff ? { organization: s.church } : local);
-		add(role, context && current, manage, staff ? "organization" : "subject");
+		await add(role, actor, current);
 		const denied = member ? await read(foreign) : current;
-		if (!staff) add(role + "history", context && denied, manage);
+		if (!staff) screens[role + "history"] = { ...screens[role], history: denied };
 		cases.push({ role, actor, staff, member, denied });
 	}
 	const root = new URL("../../../", import.meta.url);
@@ -256,11 +269,12 @@ test("INV-tenancy: connection management and history stay with authorized partic
 	assert.match(text.director!, /End connection/);
 	assert.match(text.east!, /Connected with North Network/);
 	for (const { role, actor, staff, member, denied } of cases) {
+		const entry = role === "SO" ? /Sign in to continue\./ : role === "TR" ? /This page is not available/ : null;
 		await t.test(`INV-tenancy: CONN.03.${role} ${roles[role]} cannot end the active connection`, async () => {
 			const view = text[role]!;
 			if (member) assert.match(view, /Connected with First Church/);
 			if (staff) assert.match(view, /Connected with Harvest/);
-			assert.match(view, role === "SO" ? /Sign in to continue\./ : /Connections/);
+			assert.match(view, entry ?? /Connections/);
 			assert.doesNotMatch(view, /\bLeave\b|End connection/);
 			await assert.rejects(
 				S.call(
@@ -279,7 +293,7 @@ test("INV-tenancy: connection management and history stay with authorized partic
 		await t.test(`INV-tenancy: CONN.04.${role} ${roles[role]} cannot read another plant's history`, () => {
 			assert.deepEqual(denied, { status: "unavailable" });
 			const view = text[role + "history"]!;
-			assert.match(view, role === "SO" ? /Sign in to continue\./ : /This is not available/);
+			assert.match(view, entry ?? /This is not available/);
 			assert.doesNotMatch(view, /Connected with|Connection with|North Network|First Church|Harvest/);
 		});
 	}
