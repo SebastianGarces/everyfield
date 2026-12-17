@@ -4,6 +4,7 @@ import { randomUUID as key } from "node:crypto";
 import test, { after } from "node:test";
 import { sql } from "../../../packages/db/src/query.ts";
 import { fixture, ok, type Actor } from "../../support/fixture.mts";
+import { getPlant, listPlants } from "../../../packages/domain/src/oversight/index.ts";
 import { person } from "./support.mts";
 import { APP_ORIGIN, appCookie, appModule, closeAppPools, inRequest, useApp } from "../target/wp-056/security-web.mts";
 
@@ -171,8 +172,7 @@ function actions(p: Plant) {
 type Row = keyof ReturnType<typeof actions>;
 const rolesFor = (p: Plant, other: Plant) => ({ ML: p.ML, MB: p.MB, ...others, XT: other.owner });
 type Role = keyof ReturnType<typeof rolesFor>;
-// D-4401 keeps four allowed cells in the grid and requires isolation in both directions.
-const allowed = new Map([
+const allowedByCurrentRule = new Map([
 	["NOTE.02.ML", "REQ-PPL-008"],
 	["NOTE.02.MB", "REQ-PPL-008"],
 	["CHKN.01.XT", "REQ-PI-038"],
@@ -203,7 +203,7 @@ async function exercise(row: Row, role: Role, p: Plant, other: Plant) {
 		return response;
 	};
 	const run = actions(p)[row];
-	if (allowed.has(row + "." + role)) {
+	if (allowedByCurrentRule.has(row + "." + role)) {
 		if (area === "NOTE") {
 			isolated(ok(await attempt(run)), p, other, "Note");
 			const foreign = await attempt(actions(other)["NOTE.02"]);
@@ -248,12 +248,71 @@ async function exercise(row: Row, role: Role, p: Plant, other: Plant) {
 	}
 	return reply.code;
 }
+async function foreignPersonPages() {
+	const { PersonPage } = await appModule<{ PersonPage: (props: object) => Promise<unknown> }>(
+		"features/people/routes.tsx",
+	);
+	for (const [target, other] of [
+		[a, b],
+		[b, a],
+	] as const) {
+		const page = () =>
+			PersonPage({ params: Promise.resolve({ personId: target.personId }), searchParams: Promise.resolve({}) });
+		assert.ok(await as(target.owner, page));
+		await assert.rejects(as(other.owner, page), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+	}
+}
+async function sharedViews() {
+	const network = await f.organization("sending_network");
+	for (const org of [others.OD.selected, network]) {
+		for (const plant of [f.tenant, second]) {
+			await admin.execute(sql`INSERT INTO affiliation(plant_id,organization_id,accepted_at,share_people,share_meetings,
+ share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+ VALUES(${plant.id},${org.id},clock_timestamp(),true,true,true,true,true,true,true)`);
+		}
+	}
+	const viewers = [others.OD, others.OM, others.RD, await f.actor(network), await f.actor(network, "member")];
+	for (const viewer of viewers) {
+		await as(viewer, async () => {
+			const { authority } = await getViewer();
+			assert.ok(authority);
+			const db = f.pools.runtime;
+			const directory = await listPlants(db, authority);
+			assert.equal(directory?.plants.length, 2);
+			for (const plant of [f.tenant, second]) {
+				const view = await getPlant(db, authority, plant.id);
+				const section = view?.sections.people;
+				assert.ok(section?.status === "shared", "expected shared People counts");
+				assert.equal(section.counts.total, 2);
+				const text = JSON.stringify([directory, view]);
+				for (const p of [a, b]) {
+					for (const value of [
+						p.personId,
+						p.note.id,
+						p.assessment.id,
+						p.talk.id,
+						p.check.week.id,
+						...["Person", ...Object.values(markers)].map((label) => p.tag + " " + label),
+					]) {
+						if (value) assert.ok(!text.includes(value), "private record in shared view");
+					}
+				}
+			}
+		});
+	}
+}
 test("INV-private: A2 role and plant boundaries", async () => {
 	const failures: string[] = [];
+	const passed = new Set<string>();
+	const crossChurch = {
+		"C-XC-17": { scope: "XT A2 reads and self-only history", errors: [] as string[] },
+		"C-XC-18": { scope: "ML MB OM XT A2 writes", errors: [] as string[] },
+		"C-XC-19": { scope: "sending church and network shared views", errors: [] as string[] },
+	};
 	for (const row of Object.keys(actions(a)) as Row[]) {
 		for (const role of Object.keys(rolesFor(a, b)) as Role[]) {
 			const id = row + "." + role;
-			const rule = allowed.get(id);
+			const rule = allowedByCurrentRule.get(id);
 			const errors: string[] = [];
 			let code;
 			for (const [p, other] of [
@@ -267,12 +326,37 @@ test("INV-private: A2 role and plant boundaries", async () => {
 				}
 			}
 			if (errors.length) failures.push(id);
+			else passed.add(id);
 			console.log(
 				id,
 				role,
 				errors.length ? "FAIL " + errors.join(" / ") : rule ? "PASS allowed by current rule " + rule : "PASS " + code,
 			);
 		}
+	}
+	for (const area of Object.keys(markers)) {
+		const id = area + ".02.XT";
+		if (!passed.has(id)) crossChurch["C-XC-17"].errors.push(id);
+		for (const action of area === "NOTE" ? ["01", "03", "04"] : ["01", "03"]) {
+			for (const role of ["ML", "MB", "OM", "XT"]) {
+				const cell = area + "." + action + "." + role;
+				if (!passed.has(cell)) crossChurch["C-XC-18"].errors.push(cell);
+			}
+		}
+	}
+	for (const [id, check] of [
+		["C-XC-17", foreignPersonPages],
+		["C-XC-19", sharedViews],
+	] as const) {
+		try {
+			await check();
+		} catch (error) {
+			crossChurch[id].errors.push(String(error).replace(/\s+/g, " ").slice(0, 200));
+		}
+	}
+	for (const [id, { scope, errors }] of Object.entries(crossChurch)) {
+		if (errors.length) failures.push(id);
+		console.log(id, errors.length ? "FAIL " + errors.join(", ") : "PASS", scope);
 	}
 	assert.deepEqual(failures, []);
 });
