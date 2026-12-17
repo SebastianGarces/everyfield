@@ -26,7 +26,13 @@ export function SignInScreen({ returnTo, signedIn }: { returnTo: string | null; 
 	if (signedIn) return <SignedInState status={signedIn} returnTo={returnTo} />;
 	return (
 		<div data-sign-in className="app-md:pt-[102px]">
-			<AuthHeading title="Welcome back">{returnTo ? "Sign in to continue." : "Sign in to your church."}</AuthHeading>
+			<AuthHeading title="Welcome back">
+				{returnTo === "/network/sending-churches"
+					? "This page is not available to you while you’re signed out."
+					: returnTo
+						? "Sign in to continue."
+						: "Sign in to your church."}
+			</AuthHeading>
 			<SignInForm returnTo={returnTo} />
 			<AuthFooter>
 				New to Everyfield? <AuthLink href="/register">Start your church</AuthLink>
