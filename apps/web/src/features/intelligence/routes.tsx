@@ -3,7 +3,7 @@ import { LockKeyIcon } from "@hugeicons/core-free-icons";
 import { Card, PageHeader, Skeleton, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
 import { PlantIntelligenceBlocked } from "../phases/PlantIntelligenceBlocked.tsx";
-import { intelligenceSeat, noPlant } from "../phases/intelligence-seat.ts";
+import { intelligenceSeat, noPlant } from "../phases/model.ts";
 import { AssessmentScreen } from "./AssessmentScreen.tsx";
 import { loadAssessment, loadTrends } from "./assessment-server.ts";
 import { AttestationsScreen } from "./AttestationsScreen.tsx";

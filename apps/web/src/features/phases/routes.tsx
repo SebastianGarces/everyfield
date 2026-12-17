@@ -3,7 +3,7 @@ import { Skeleton } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
 import { JourneyScreen } from "./JourneyScreen.tsx";
 import { PlantIntelligenceBlocked } from "./PlantIntelligenceBlocked.tsx";
-import { intelligenceSeat } from "./intelligence-seat.ts";
+import { intelligenceSeat } from "./model.ts";
 import { loadJourney } from "./server.ts";
 
 export const journeyMetadata: Metadata = { title: "Journey", robots: { index: false, follow: false } };

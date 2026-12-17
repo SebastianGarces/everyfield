@@ -20,7 +20,7 @@ import { scriptedAssessmentDrafter } from "../../../packages/evry-scripted/src/s
 import { QUALITY, STANDING } from "../../../apps/web/src/features/intelligence/assessment-model.ts";
 import { ok, refusedWith } from "../../support/fixture.mts";
 import { createPhaseWriter, phaseReader } from "../../../packages/domain/src/phases/index.ts";
-import { intelligenceSeat } from "../../../apps/web/src/features/phases/intelligence-seat.ts";
+import { intelligenceSeat } from "../../../apps/web/src/features/phases/model.ts";
 import { intelligenceLock } from "../../../apps/web/src/features/shell/intelligence-lock.ts";
 import { sendingFixtures } from "../organizations/sending-world.mts";
 import { person } from "../access/support.mts";

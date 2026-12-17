@@ -11,10 +11,10 @@ type Locked = { children: ReactNode };
 
 async function discoveryLock(page: string, title: string, what: string, children: ReactNode) {
 	if (!(await getViewer()).discovery) return children;
-	return lockedPage(page, title, what, children);
+	return lockedPage(page, title, what);
 }
 
-function lockedPage(page: string, title: string, what: string, children: ReactNode) {
+function lockedPage(page: string, title: string, what: string) {
 	return (
 		<PageState
 			page={page}
@@ -75,7 +75,7 @@ export const MessagesLock = ({ children }: Locked) =>
 	);
 export async function IntelligenceLock({ children }: Locked) {
 	const lock = intelligenceLock(await getViewer());
-	return lock ? lockedPage("Plant Intelligence", lock.title, lock.what, children) : children;
+	return lock ? lockedPage("Plant Intelligence", lock.title, lock.what) : children;
 }
 
 async function redirectDiscovery(to: string, children: ReactNode) {
