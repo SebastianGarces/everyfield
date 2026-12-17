@@ -88,7 +88,7 @@ test("INV-oversight: OVSG.03.SO signed-out visitor sees the unavailable message 
 	const page = await inRequest({}, () => SignInPage({ searchParams: Promise.resolve({ returnTo: path }) }));
 	const output = await html(page, "/signin");
 	assert.doesNotMatch(output, rosterContent);
-	assert.match(output, /This page is not available/);
+	assert.match(output, /This page is not available to you while you’re signed out/);
 });
 
 test("INV-oversight: network director sees both linked sending churches and none from another network", async () => {
