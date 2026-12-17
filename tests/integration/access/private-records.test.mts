@@ -118,6 +118,11 @@ function entry(personId: string, label: string) {
 async function history(actor: Actor, personId: string) {
 	return assessmentsResult.parse(ok(await as(actor, () => read("assessments", personId))));
 }
+const personId = await createPerson("Harvest Person");
+const known = entry(personId, "Harvest");
+const { assessment } = ok(await as(owner, () => records.recordAssessment(key(), known)));
+const seats = await roles();
+
 for (const [label, actor] of [
 	["Owner", owner],
 	["Admin", f.actors.admin],
@@ -144,10 +149,6 @@ for (const [label, actor] of [
 		assert.match(JSON.stringify(ok(await as(actor, () => read("activities", personId)))), /assessment_recorded/);
 	});
 }
-const personId = await createPerson("Harvest Person");
-const known = entry(personId, "Harvest");
-const { assessment } = ok(await as(owner, () => records.recordAssessment(key(), known)));
-const seats = await roles();
 async function screen(role: string, actor: Actor | null, personId: string) {
 	return as(actor, async () => {
 		const page = personPage(personId);
