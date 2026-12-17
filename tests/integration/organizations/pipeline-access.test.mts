@@ -47,9 +47,8 @@ test("INV-pipeline: logging conversations and removing a pipeline person require
 	const triager = await w.actor(null);
 	await w.admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
 
-	// Sign out after resolving the request so even a previously authorized submission must fail.
 	const visitor = await w.actor(O, "admin");
-	const signedOut = await w.authority(visitor);
+	const authorityBeforeSignOut = await w.authority(visitor);
 	await w.admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
 	assert.equal((await RequestActor.resolve(w.db, visitor.session)).status, "unavailable");
 
@@ -61,7 +60,7 @@ test("INV-pipeline: logging conversations and removing a pipeline person require
 		["DS", "Discovery planter", await w.authority(await w.actor(null))],
 		["RS", "linked resident", await w.authority(resident)],
 		["XT", "another church plant’s Owner", await w.authority(await w.actor(await w.plant()))],
-		["SO", "signed-out visitor", signedOut],
+		["SO", "signed-out visitor", authorityBeforeSignOut],
 		["TR", "feedback triager", await w.authority(triager)],
 	] as const;
 
