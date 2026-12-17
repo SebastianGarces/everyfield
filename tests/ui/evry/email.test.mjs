@@ -170,7 +170,8 @@ for (const [engine, launcher] of ENGINES) {
 			assert.match(text, /3 get it/);
 			assert.match(text, /3 left out/);
 			assert.match(text, /interest meeting on Sunday at 4 pm/);
-			assert.match(text, /Nothing is sent/);
+			assert.match(text, /Nothing is saved until you approve/);
+			assert.match(text, /Approving saves the draft in Messages without sending it/);
 			assert.equal(await d.count(), before, "nothing is saved before the planter approves");
 		}));
 

@@ -370,7 +370,7 @@
 			"id": "COM-DR-01",
 			"operation": "communication.preview",
 			"actor": "owner",
-			"ask": "draft an email inviting all our prospects to vision night",
+			"ask": "draft an email inviting all our prospects to vision night, preview only",
 			"calls": ["communication.preview"],
 			"facts": "draft",
 			"answer": [
