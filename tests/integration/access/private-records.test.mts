@@ -1,10 +1,11 @@
 import "../platform/setup.mts";
 import assert from "node:assert/strict";
 import { randomUUID as key } from "node:crypto";
+import { createRequire } from "node:module";
 import test, { after } from "node:test";
 import { sql } from "../../../packages/db/src/query.ts";
 import { fixture, ok, type Actor } from "../../support/fixture.mts";
-import { interviewsResult } from "../../../packages/contracts/src/people/index.ts";
+import { assessmentsResult, interviewsResult } from "../../../packages/contracts/src/people/index.ts";
 import { person } from "./support.mts";
 import {
 	APP_ORIGIN,
@@ -17,6 +18,7 @@ import {
 	useApp,
 } from "../target/wp-056/security-web.mts";
 
+await import(createRequire(new URL("../../../packages/domain/package.json", import.meta.url)).resolve("tsx/esm"));
 const f = await fixture({ prefix: "private_records", plant: { name: "Harvest Point" } });
 const { admin } = f;
 useApp(f.logins.runtime.url.href);
@@ -26,6 +28,8 @@ after(async () => {
 });
 const { getViewer } =
 	await appModule<typeof import("../../../apps/web/src/server/request-context.ts")>("server/request-context.ts");
+const people =
+	await appModule<typeof import("../../../apps/web/src/features/people/actions.ts")>("features/people/actions.ts");
 const records = await appModule<typeof import("../../../apps/web/src/features/people/assessments/actions.ts")>(
 	"features/people/assessments/actions.ts",
 );
@@ -34,7 +38,13 @@ const corrections = await appModule<typeof import("../../../apps/web/src/feature
 );
 type Handler = { GET: (request: Request) => Promise<Response> };
 const timeline = await appModule<Handler>("features/people/read.ts");
-
+type Reply = { status: "ok"; value: unknown } | { status: "refused"; code: string } | { status: "lost" };
+async function read(what: "assessments" | "activities" | "interviews", personId: string): Promise<Reply> {
+	const params = new URLSearchParams({ what, in: JSON.stringify({ personId, page: 1 }) });
+	const response = await timeline.GET(new Request(APP_ORIGIN + "?" + params));
+	assert.equal(response.status, 200);
+	return response.json();
+}
 async function as<T>(actor: Actor | null, run: () => Promise<T>) {
 	return inRequest(actor ? { cookie: await appCookie(admin, actor.session) } : {}, async () => {
 		const viewer = await getViewer();
@@ -45,7 +55,6 @@ async function as<T>(actor: Actor | null, run: () => Promise<T>) {
 		return run();
 	});
 }
-
 async function roles() {
 	const org = await f.organization();
 	const OD = await f.actor(org),
@@ -67,34 +76,107 @@ async function roles() {
  VALUES(${aff},${RS.id},${org.id},clock_timestamp(),false,false,false,false,false,false,false)`);
 	await admin.execute(sql`INSERT INTO residency_link(id,organization_id,person_id,account_id,affiliation_id,invitation_id,accepted_at,consent_revision,share_foundations,share_milestones,revision)
  VALUES(${key()},${org.id},${p},${RS.id},${aff},${inv},clock_timestamp(),1,true,false,1)`);
-	const plant = f.tenant;
-	const ML = await f.actor(plant, "member");
-	const leader = await person(admin, plant, ML.id);
+	const ML = await f.actor(f.tenant, "member");
+	const leader = await person(admin, f.tenant, ML.id);
 	await admin.execute(sql`INSERT INTO team(id,plant_id,name,state,sort_order,leader_person_id,leader_source)
- VALUES(${key()},${plant.id},'Worship','active',1,${leader},'explicit')`);
-	return [
-		["ML", "team-lead Member", ML],
-		["MB", "Member", f.actors.member],
-		["OD", "organization director", OD],
-		["OM", "organization staff member", OM],
-		["RD", "residency director", RD],
-		["DS", "Discovery planter", DS],
-		["RS", "linked resident", RS],
-		["XT", "another plant's Owner", await f.actor(await f.plant())],
-		["SO", "signed-out visitor", null],
-		["TR", "feedback triager", TR],
-	] as const;
+ VALUES(${key()},${f.tenant.id},'Worship','active',1,${leader},'explicit')`);
+	return {
+		ML,
+		MB: f.actors.member,
+		OD,
+		OM,
+		RD,
+		DS,
+		RS,
+		XT: await f.actor(await f.plant({ name: "River" })),
+		SO: null,
+		TR,
+	};
 }
+const { PersonPage } = await appModule<{ PersonPage: (props: object) => Promise<unknown> }>(
+	"features/people/routes.tsx",
+);
+const personPage = (personId: string) =>
+	PersonPage({ params: Promise.resolve({ personId }), searchParams: Promise.resolve({}) });
 
 const { owner } = f.actors;
-type PersonPage = (props: {
-	params: Promise<{ personId: string }>;
-	searchParams: Promise<object>;
-}) => Promise<Parameters<typeof html>[0]>;
-const { PersonPage } = await appModule<{ PersonPage: PersonPage }>("features/people/routes.tsx");
-
-async function recordedInterview() {
-	const personId = await person(admin, f.tenant);
+async function createPerson(displayName: string) {
+	return ok(
+		await as(owner, () => people.createPerson(key(), { displayName, stage: "prospect", adultClassification: "adult" })),
+	).personId;
+}
+function entry(personId: string, label: string) {
+	return {
+		personId,
+		occurredOn: "2026-01-12",
+		committed: { score: 2, notes: label + " commitment" },
+		compelled: { score: 3, notes: label + " motivation" },
+		contagious: { score: 4, notes: label + " outreach" },
+		courageous: { score: 5, notes: label + " courage" },
+	};
+}
+async function history(actor: Actor, personId: string) {
+	return assessmentsResult.parse(ok(await as(actor, () => read("assessments", personId))));
+}
+for (const [label, actor] of [
+	["Owner", owner],
+	["Admin", f.actors.admin],
+] as const) {
+	test(`INV-private: ${label} records and reopens all four C's`, async () => {
+		const personId = await createPerson(label + " Person");
+		const input = entry(personId, label);
+		const { assessment } = ok(await as(actor, () => records.recordAssessment(key(), input)));
+		const reopened = await history(actor, personId);
+		assert.partialDeepStrictEqual(reopened.latest, { ...input, id: assessment.id });
+		const page = await as(actor, () => personPage(personId));
+		const rendered = await html(page as Parameters<typeof html>[0], "/people/" + personId);
+		const visible = rendered.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+		for (const [name, lens] of Object.entries({
+			Committed: input.committed,
+			Compelled: input.compelled,
+			Contagious: input.contagious,
+			Courageous: input.courageous,
+		})) {
+			assert.ok(visible.includes(`${name} ${lens.score} of 5 ${lens.notes}`));
+		}
+		assert.match(visible, /assessment recorded/);
+		assert.match(rendered, /Record a 4 C/);
+		assert.match(JSON.stringify(ok(await as(actor, () => read("activities", personId)))), /assessment_recorded/);
+	});
+}
+const personId = await createPerson("Harvest Person");
+const known = entry(personId, "Harvest");
+const { assessment } = ok(await as(owner, () => records.recordAssessment(key(), known)));
+const seats = await roles();
+async function screen(role: string, actor: Actor | null, personId: string) {
+	return as(actor, async () => {
+		const page = personPage(personId);
+		if (role === "SO") {
+			await assert.rejects(page, { digest: /^NEXT_REDIRECT;[^;]+;\/signin[?;]/ });
+			return "";
+		}
+		if (role === "XT") {
+			await assert.rejects(page, { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+			const { FrameNotFound } = await appModule<{ FrameNotFound: () => unknown }>("features/boundaries/NotFound.tsx");
+			const message = await flight(FrameNotFound());
+			assert.match(message, /Page not found/);
+			return message;
+		}
+		const element = await page;
+		const payload = await flight(element);
+		if (role === "ML" || role === "MB") {
+			assert.ok(payload.includes(personId));
+			const rendered = await html(element as Parameters<typeof html>[0], "/people/" + personId);
+			assert.match(rendered, /Harvest Person/);
+			assert.doesNotMatch(rendered + payload, /Record (a|the) 4 C|Committed|Compelled|Contagious|Courageous/i);
+			return rendered + payload;
+		}
+		assert.match(payload, /People is not part of your seat/);
+		return payload;
+	});
+}
+async function recordedInterview(label: string) {
+	const personId = await createPerson("Harvest Person " + label);
 	const pass = { rating: "pass" };
 	const { interview } = ok(
 		await as(owner, () =>
@@ -111,14 +193,8 @@ async function recordedInterview() {
 			}),
 		),
 	);
-	const page = () => PersonPage({ params: Promise.resolve({ personId }), searchParams: Promise.resolve({}) });
-	const read = (actor: Actor) =>
-		as(actor, async () => {
-			const params = new URLSearchParams({ what: "interviews", in: JSON.stringify({ personId, page: 1 }) });
-			const response = await timeline.GET(new Request(APP_ORIGIN + "?" + params));
-			assert.equal(response.status, 200);
-			return interviewsResult.parse(ok(await response.json()));
-		});
+	const reopen = async (actor: Actor) =>
+		interviewsResult.parse(ok(await as(actor, () => read("interviews", personId))));
 	const correct = (actor: Actor | null) =>
 		as(actor, () =>
 			corrections.correctRecord(key(), interview.revision, {
@@ -129,32 +205,41 @@ async function recordedInterview() {
 				changes: { nextSteps: "Call tomorrow" },
 			}),
 		);
-	const render = (actor: Actor) => as(actor, async () => html(await page(), `/people/${personId}`));
-	return { interview, page, read, correct, render };
+	return { personId, interview, reopen, correct };
 }
 
-for (const [role, label, actor] of await roles()) {
-	test(`INV-interview: INTV.03.${role} ${label} cannot correct the interview and it stays unchanged`, async () => {
-		const { interview, page, read, correct, render } = await recordedInterview();
-		const before = await read(owner);
+for (const [role, actor] of Object.entries(seats)) {
+	const member = role === "ML" || role === "MB";
+	const denial = { status: "refused", code: member || role === "XT" ? "unavailable" : "access_denied" };
+	const readDenial = denial.code === "access_denied" ? { ...denial, route: true } : denial;
+	test(`INV-private: FOUR.01.${role} cannot record 4 C's`, async () => {
+		const before = await history(owner, personId);
+		assert.equal(before.latest?.id, assessment.id);
+		assert.doesNotMatch(await screen(role, actor, personId), /Record (a|the) 4 C/i);
+		const reply = await as(actor, () => records.recordAssessment(key(), entry(personId, role)));
+		assert.deepEqual(await history(owner, personId), before);
+		assert.deepEqual(reply, denial);
+	});
+	test(`INV-private: FOUR.02.${role} cannot see 4 C's or their activity`, async () => {
+		assert.partialDeepStrictEqual((await history(owner, personId)).latest, { ...known, id: assessment.id });
+		assert.deepEqual(await as(actor, () => read("assessments", personId)), readDenial);
+		const activities = await as(actor, () => read("activities", personId));
+		if (member) ok(activities);
+		else assert.deepEqual(activities, readDenial);
+		const text = (await screen(role, actor, personId)) + JSON.stringify(activities);
+		assert.ok(!text.includes(assessment.id));
+		assert.doesNotMatch(
+			text,
+			/assessment_recorded|assessment recorded|Harvest (commitment|motivation|outreach|courage)|4 C(?:['’]|&#x27;)/i,
+		);
+	});
+	test(`INV-interview: INTV.03.${role} cannot correct the interview and it stays unchanged`, async () => {
+		const { personId, interview, reopen, correct } = await recordedInterview(role);
+		const before = await reopen(owner);
 		assert.equal(before.latest?.id, interview.id);
-		if (!actor) {
-			await assert.rejects(as(actor, page), { digest: /^NEXT_REDIRECT;[^;]+;\/signin[?;]/ });
-		} else if (role === "XT") {
-			await assert.rejects(as(actor, page), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
-		} else if (role === "ML" || role === "MB") {
-			const screen = await render(actor);
-			assert.match(screen, /Synthetic/);
-			assert.doesNotMatch(screen, /More actions|Edit a record/);
-		} else {
-			const screen = await as(actor, async () => flight(await page()));
-			assert.match(screen, /People is not part of your seat/);
-		}
-		assert.deepEqual(await correct(actor), {
-			status: "refused",
-			code: ["ML", "MB", "XT"].includes(role) ? "unavailable" : "access_denied",
-		});
-		assert.deepEqual(await read(owner), before);
+		assert.doesNotMatch(await screen(role, actor, personId), /More actions|Edit a record/);
+		assert.deepEqual(await correct(actor), denial);
+		assert.deepEqual(await reopen(owner), before);
 	});
 }
 
@@ -163,13 +248,14 @@ for (const [label, actor] of [
 	["Admin", f.actors.admin],
 ] as const) {
 	test(`INV-interview: ${label} sees the saved correction on the recorded interview`, async () => {
-		const { interview, read, correct, render } = await recordedInterview();
+		const { personId, interview, reopen, correct } = await recordedInterview(label);
 		assert.equal(interview.nextSteps, "Visit next week");
 		ok(await correct(actor));
-		const saved = await read(actor);
+		const saved = await reopen(actor);
 		assert.equal(saved.latest?.id, interview.id);
 		assert.equal(saved.latest.nextSteps, "Call tomorrow");
-		const screen = await render(actor);
+		const page = await as(actor, () => personPage(personId));
+		const screen = await html(page as Parameters<typeof html>[0], "/people/" + personId);
 		assert.match(screen, /More actions/);
 		assert.ok(screen.includes("Call tomorrow"));
 	});
