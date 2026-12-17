@@ -17,7 +17,7 @@ import {
 	useApp,
 } from "../target/wp-056/security-web.mts";
 
-const f = await fixture({ prefix: "four_corrections", plant: { name: "Harvest Point" } });
+const f = await fixture({ prefix: "four_corrections" });
 const { admin } = f;
 useApp(f.logins.runtime.url.href);
 after(async () => {
@@ -71,7 +71,18 @@ async function roles() {
 	await admin.execute(sql`INSERT INTO team(id,plant_id,name,state,sort_order,leader_person_id,leader_source)
  VALUES(${key()},${plant.id},'Worship','active',1,${leader},'explicit')`);
 	const XT = await f.actor(await f.plant());
-	return { ML, MB: f.actors.member, OD, OM, RD, DS, RS, XT, SO: null, TR };
+	return [
+		["ML", "Member who leads a team", ML],
+		["MB", "Member", f.actors.member],
+		["OD", "organization director", OD],
+		["OM", "organization staff member", OM],
+		["RD", "residency director", RD],
+		["DS", "Discovery planter", DS],
+		["RS", "linked resident", RS],
+		["XT", "another church plant's Owner", XT],
+		["SO", "signed-out visitor", null],
+		["TR", "feedback triager", TR],
+	] as const;
 }
 
 const { PersonPage } = await appModule<{ PersonPage: (props: object) => Promise<Parameters<typeof html>[0]> }>(
@@ -79,7 +90,6 @@ const { PersonPage } = await appModule<{ PersonPage: (props: object) => Promise<
 );
 const timeline = await appModule<{ GET: (request: Request) => Promise<Response> }>("features/people/read.ts");
 const { owner } = f.actors;
-const actors = await roles();
 const page = (personId: string) =>
 	PersonPage({ params: Promise.resolve({ personId }), searchParams: Promise.resolve({}) });
 
@@ -131,22 +141,8 @@ function correct(actor: Actor | null, { personId, assessment }: Awaited<ReturnTy
 	);
 }
 
-const denied = {
-	ML: "Member who leads a team",
-	MB: "Member",
-	OD: "organization director",
-	OM: "organization staff member",
-	RD: "residency director",
-	DS: "Discovery planter",
-	RS: "linked resident",
-	XT: "another church plant's Owner",
-	SO: "signed-out visitor",
-	TR: "feedback triager",
-};
-for (const role of Object.keys(denied) as (keyof typeof actors)[]) {
-	const name = denied[role];
+for (const [role, name, actor] of await roles()) {
 	test(`INV-access: FOUR.03.${role} ${name} cannot correct the recorded 4 C's`, async () => {
-		const actor = actors[role];
 		const target = await seed();
 		const { personId, assessment } = target;
 		const before = await read(owner, personId);
