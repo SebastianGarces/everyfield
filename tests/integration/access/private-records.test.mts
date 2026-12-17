@@ -109,7 +109,6 @@ async function followUp() {
 	);
 	return task;
 }
-// Flight development frames include the arguments passed into server components.
 async function responseText(page: unknown) {
 	return (await flight(page))
 		.split("\n")
@@ -171,7 +170,6 @@ test("INV-tenancy: C-XC-17 Riverside Owner gets friendly not-found responses and
 			});
 		});
 	await t.test("weekly check-in", async () => {
-		// Weekly check-ins have no per-week URL. Correction is the only operation taking a week ID.
 		const history = await appModule<{ GET: (r: Request) => Promise<Response> }>("features/intelligence/read.ts");
 		const query = new URLSearchParams({ what: "history", in: JSON.stringify({ page: 1 }) });
 		const read = async (actor: Actor) =>
@@ -311,7 +309,6 @@ test("INV-privacy: C-XC-19 network and sending-church screens show shared counts
 						content.includes(org === network ? "Hill Network" : "Grace Austin"),
 						"organization profile " + content.slice(0, 120),
 					);
-					// G22 concerns visibility on these pages. Record the observed screen and markers without asserting either.
 					const pages = [
 						[seats, "SeatsPage", {}, false, staffSeat ? "Seats and invitations" : "SeatsScreen"],
 						[sharing, "SharingPage", {}, false, "RealSharing"],
@@ -410,8 +407,6 @@ test("INV-access: C-XC-18 four seats see refusals and the Owner sees the same le
 	const before = await read();
 	assert.ok(before);
 	assert.equal(before.lead?.holder?.personId, ids.ben);
-	// Settings uses a generic refusal. Only the Harvest Point Owner can post in this conversation,
-	// and the send notice explicitly tells the caller they have no access.
 	const author = evryActor(await w.actor("owner"));
 	const { id } = await createConversation(db, author, { requestKey: key() });
 	const input = { text: "Harvest private question", references: [] };
@@ -445,7 +440,6 @@ test("INV-access: C-XC-18 four seats see refusals and the Owner sees the same le
 			});
 			assert.deepEqual(await readConversation(db, author, id), original);
 		});
-	// The same target and revision still work for the Owner.
 	ok(await save(owner, ids.alma, before.revision));
 	assert.equal((await read())?.lead?.holder?.personId, ids.alma);
 });
