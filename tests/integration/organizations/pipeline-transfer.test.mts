@@ -86,7 +86,6 @@ before(async () => {
 		SO: null,
 		TR: triager.session,
 	};
-	// The standalone organizations runner uses Node without the census runner’s TSX loader.
 	await import(createRequire(new URL("../../../packages/domain/package.json", import.meta.url)).resolve("tsx/esm"));
 	useApp(f.logins.runtime.url.href);
 	({ exportRoute } = await appModule<{ exportRoute: typeof exportRoute }>(
@@ -97,7 +96,6 @@ before(async () => {
 	deniedPage = await appModule("features/organizations/data/routes.tsx");
 	boardPage = await appModule("features/organizations/board/routes.tsx");
 
-	// Start with a real director preview so every seat submits a reviewed file.
 	const cookie = await appCookie(admin, sessionOf("dana"));
 	const response = await inRequest({ cookie }, () => importsRoute.previewRoute(upload("preview", { columns: null })));
 	const preview = pipelineImportPreview.parse(ok(await response.json()));
@@ -124,7 +122,6 @@ const people = async () =>
 		)
 	).rows;
 
-// Render each distinct client screen once, even when several seats receive the same page.
 const rendered = new Map<string, Promise<string>>();
 function importScreen(page: PageElement) {
 	while (page.props.children) page = page.props.children;
