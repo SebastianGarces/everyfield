@@ -600,12 +600,14 @@ test("INV-prospect-draft: one review saves the invitation only on approval and q
 			EXISTS(SELECT FROM mail WHERE logical_key LIKE 'communication/' || c.id || '/%') AS queued
 			FROM communication c WHERE plant_id=${PLANT} AND subject=${subject}`);
 	assert.deepEqual(await messages(), []);
-	const turn = await ask(actor, ["draft an email inviting all our prospects to vision night"]);
+	const turn = await ask(actor, ["draft an email inviting all our prospects to vision night", "okay"]);
 	assert.equal(turn.proposals.length, 1);
 	const [proposal] = turn.proposals;
 	assert.ok(proposal);
 	assert.equal(proposal.operation, "communication.saveDraft");
 	assert.match(turn.answer, /nothing is saved until you approve/i);
+	assert.match(turn.answer, /review card/i);
+	assert.doesNotMatch(turn.answer, /approve[^.]*to send/i);
 	assert.equal(proposal.review.changes.find((c) => c.field === "subject")?.after, subject);
 	const body = proposal.review.changes.find((c) => c.field === "body")?.after;
 	assert.deepEqual(await messages(), []);
@@ -613,4 +615,16 @@ test("INV-prospect-draft: one review saves the invitation only on approval and q
 	assert.deepEqual(await messages(), [
 		{ state: "draft", body_text: String(body).replace(/\s+/g, " "), groups: ["prospects"], queued: false },
 	]);
+});
+
+test("INV-prospect-send: an explicit send request after a preview opens a send review", async () => {
+	const turn = await ask(await actorOf("owner"), [
+		"draft an email inviting all our prospects to vision night, preview only",
+		"ok send it",
+	]);
+	assert.deepEqual(
+		turn.proposals.map((proposal) => proposal.operation),
+		["communication.sendReviewed"],
+	);
+	assert.match(turn.answer, /nothing is sent until you press approve/i);
 });

@@ -369,7 +369,7 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 	}
 
 	if (/^\s*(ok|okay|yes|yep|sure)[.!]?\s*$/i.test(ask) && INVITE.test(earlier))
-		return text("Nothing has been sent. Approval happens only on the review card: press Approve there to send it.");
+		return text("Nothing has been sent. Check the review card to see what happens when you press Approve.");
 	if (/^\s*(ok |okay )?send it\b(?! again)/i.test(ask) && INVITE.test(earlier)) {
 		if (!canPropose) return null;
 		if (!last) return previewDraft();
