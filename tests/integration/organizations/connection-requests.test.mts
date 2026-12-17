@@ -81,7 +81,6 @@ test("INV-tenancy: only authorized parties can make a plant connection", async (
 				sql`SELECT id FROM affiliation WHERE plant_id=${subject.id} AND organization_id=${organization.id} AND ended_at IS NULL`,
 			)
 		).rows;
-	// Signed-out requests stop at the session gate before the organization operation.
 	const denied = (code: string) => (e: unknown) =>
 		e instanceof Error && e.message === "unavailable" && (code === "SO" || e instanceof OrganizationRefusal);
 	for (const [code, name, actor] of actors) {
