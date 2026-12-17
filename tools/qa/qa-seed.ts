@@ -335,7 +335,6 @@ async function fill(
 	}
 	const plantId = await church(CHURCH, "Austin", owner, QA_LOGINS.owner, "");
 	const plant = { kind: "plant", id: plantId } as const;
-	const ctx = async (): Promise<Ctx> => ({ session: await ownerSession(), selected: plant });
 
 	for (const [accountId, role, name, label] of [
 		[adminAccount, "admin", "Lena Park", "admin seat"],
@@ -364,7 +363,6 @@ async function fill(
 				sql`SELECT id, revision::text AS revision FROM person WHERE plant_id=${church} AND display_name=${name} AND state='live' LIMIT 1`,
 			)
 		)[0] as { id: string; revision: string } | undefined;
-	const personId = (name: string) => personIn(plantId, name);
 
 	const date = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
 	async function seedHarvest(plantId: string, login: string, changes: string[]) {
@@ -373,10 +371,11 @@ async function fill(
 			session: await sessionOf(login),
 			selected: { kind: "plant", id: plantId },
 		});
-		const personId = (name: string) => personIn(plantId, name);
+		const harvestName = (name: string) => (east ? name.replace(" Santos", " Garcia") : name);
+		const personId = (name: string) => personIn(plantId, harvestName(name));
 		for (const [name, stage, label] of PEOPLE) {
-			const displayName = east ? name.replace(" Santos", " Garcia") : name;
-			if (await personId(displayName)) continue;
+			if (await personId(name)) continue;
+			const displayName = harvestName(name);
 			const c = await ctx();
 			const email =
 				!east && displayName === SHARED.name ? shared : label ? address(east ? `east-${label}` : label) : null;
@@ -402,7 +401,7 @@ async function fill(
 				string | undefined;
 		if (!(await household())) {
 			const c = await ctx();
-			const maria = (await personId(east ? "Maria Garcia" : "Maria Santos"))!;
+			const maria = (await personId("Maria Santos"))!;
 			ok(
 				"household",
 				await write((tx) =>
@@ -415,7 +414,7 @@ async function fill(
 			);
 			changes.push("household");
 		}
-		const joao = (await personId(east ? "Joao Garcia" : "Joao Santos"))!;
+		const joao = (await personId("Joao Santos"))!;
 		if (!(await rows(admin, sql`SELECT 1 FROM person WHERE id=${joao.id} AND household_id IS NOT NULL`)).length) {
 			const c = await ctx(),
 				householdId = (await household())!;
@@ -476,8 +475,9 @@ async function fill(
 		}
 
 		if (prep) await admin.execute(prep.visionPrep);
+		return { ctx, personId };
 	}
-	await seedHarvest(plantId, QA_LOGINS.owner, done);
+	const { ctx, personId } = await seedHarvest(plantId, QA_LOGINS.owner, done);
 	const eastOwner = await account("Elena Rivera", QA_LOGINS.eastOwner);
 	const eastId = await church(EAST, "Austin", eastOwner, QA_LOGINS.eastOwner, ` ${EAST}`, ZONE);
 	const eastChanges: string[] = [];
