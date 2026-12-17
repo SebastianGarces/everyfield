@@ -1,3 +1,4 @@
+import { seeds } from "../../support/fixture.mts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { createIdentityService } from "../../../packages/domain/src/identity/index.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
@@ -39,10 +40,10 @@ async function up(origin: string) {
 			.map((v) => v.split(";")[0])
 			.join("; ");
 
-	async function account(name: string, email: string) {
+	async function account(name: string, email: string, kind = "plant_precreation") {
 		ip++;
 		const r = await call("register", {
-			kind: "plant_precreation",
+			kind,
 			name,
 			email,
 			password: PASSWORD,
@@ -113,8 +114,55 @@ async function up(origin: string) {
 		if (r.status !== "ok") throw Error(`create ${displayName}: ` + JSON.stringify(r));
 		people[displayName] = { id: r.value.person.id, revision: r.value.person.revision };
 	}
+	const seed = seeds(admin);
+	const church = await seed.organization();
+	const actors: Record<string, string> = { OW: owner.cookie };
+	async function actor(code: string, name: string, kind = "plant_precreation") {
+		const a = await account(name, code.toLowerCase() + "@people-preview.example.test", kind);
+		actors[code] = a.cookie;
+		return { id: a.accountId, email: a.email };
+	}
+	await seed.seat(await actor("AD", "Plant Admin"), plant, "admin");
+	await seed.seat(await actor("MB", "Plant Member"), plant, "member");
+	const lead = await actor("ML", "Team Lead");
+	await seed.seat(lead, plant, "member");
+	const leader = randomUUID();
+	await admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,
+		commitment_state,pipeline_position,state,created_at,linked_account_id) VALUES(${leader},${plant.id},${plant.id},'Team Lead',
+		'other','leader','adult','unknown','100','live',clock_timestamp(),${lead.id})`);
+	await admin.execute(sql`INSERT INTO team(plant_id,name,state,sort_order,leader_person_id,leader_source)
+		VALUES(${plant.id},'Welcome','active',1,${leader},'explicit')`);
+	await seed.seat(await actor("XT", "Other Owner"), await seed.plant());
+	await seed.seat(await actor("OD", "Church Director"), church);
+	await seed.seat(await actor("OM", "Church Staff"), church, "member");
+	const director = await seed.seat(await actor("RD", "Residency Director"), church, "member");
+	await admin.execute(sql`INSERT INTO development_program(id,organization_id,kind,name,director_seat_id,revision)
+		VALUES(${randomUUID()},${church.id},'residency','Residency',${director},1)`);
+	await admin.execute(sql`INSERT INTO affiliation(plant_id,organization_id,accepted_at,share_people,share_meetings,
+		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+		VALUES(${plant.id},${church.id},now(),true,false,false,false,false,false,false)`);
+	const triager = await actor("TR", "Feedback Triager");
+	await admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
+	const planter = await actor("DS", "Discovery Planter", "discovery");
+	const resident = await actor("RS", "Linked Resident", "discovery");
+	await admin.execute(
+		sql`INSERT INTO discovery(account_id) VALUES(${planter.id}),(${resident.id}) ON CONFLICT (account_id) DO NOTHING`,
+	);
+	const link = randomUUID(),
+		person = randomUUID(),
+		invitation = randomUUID();
+	await admin.execute(sql`INSERT INTO affiliation(id,account_id,organization_id,accepted_at,share_people,share_meetings,
+		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+		VALUES(${link},${resident.id},${church.id},now(),false,false,false,false,false,false,false)`);
+	await admin.execute(sql`INSERT INTO person(id,tenant_id,organization_id,display_name,source,state,linked_account_id,created_at,revision)
+		VALUES(${person},${church.id},${church.id},'Linked Resident','other','live',${resident.id},now(),1)`);
+	await admin.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,token_hash,state,created_at,accepted_account_id,resident_person_id)
+		VALUES(${invitation},${church.id},'residency_link',${resident.email},${randomUUID()},'accepted',now(),${resident.id},${person})`);
+	await admin.execute(sql`INSERT INTO residency_link(id,organization_id,person_id,account_id,affiliation_id,invitation_id,
+		accepted_at,consent_revision,revision) VALUES(${randomUUID()},${church.id},${person},${resident.id},${link},${invitation},now(),1,1)`);
 	const fixture = writeFixture("people", env.schema, {
 		origin,
+		actors,
 		plant: plant.id,
 		owner: { cookie: owner.cookie, accountId: owner.accountId },
 		people: Object.fromEntries(Object.entries(people).map(([k, v]) => [k, v.id])),
