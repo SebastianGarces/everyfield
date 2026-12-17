@@ -144,7 +144,6 @@ for (const [id, label] of [
 	});
 }
 
-// Both URLs follow the session's plant. The other Owner can export only Hidden Hollow.
 for (const [role, label] of [
 	["owner", "Owner"],
 	["admin", "Admin"],
