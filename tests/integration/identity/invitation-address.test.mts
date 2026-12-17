@@ -319,9 +319,7 @@ for (const role of Object.keys(roles) as Role[]) {
 			async () => {
 				const other = await f.invitation(await f.setup());
 				const before = await seatRecords();
-				// Knowing the invitation ID alone does not provide its proof.
-				const invalid = invitationId;
-				const options = await native("registration-options?invitationProof=" + invalid, undefined, jar);
+				const options = await native("registration-options?invitationProof=" + invitationId, undefined, jar);
 				assert.deepEqual((await options.json()).invitation, { status: "unavailable" });
 				const registration = await native(
 					"register",
@@ -330,14 +328,14 @@ for (const role of Object.keys(roles) as Role[]) {
 						name: "New person",
 						email: address(),
 						password: PASSWORD,
-						invitationProof: invalid,
+						invitationProof: invitationId,
 						requestKey: key(),
 					},
 					jar,
 					{ "x-test-ip": nextIp() },
 				);
 				assert.deepEqual(await registration.json(), { status: "sign_in_required", refusal: null });
-				const resumed = await native("resume-registration", { requestKey: key(), invitationProof: invalid }, jar);
+				const resumed = await native("resume-registration", { requestKey: key(), invitationProof: invitationId }, jar);
 				assert.equal((await resumed.json()).code, role === "SO" ? "unauthenticated" : "invitation_unavailable");
 				const scoped = await f.invitations.describe({ proof: other.proof });
 				assert.ok(scoped.status === "pending");
