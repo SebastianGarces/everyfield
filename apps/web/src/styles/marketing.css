@@ -1,4 +1,5 @@
 @import "tailwindcss" source("../");
+@import "./home.css";
 @import "../../../../design/handoff/tokens.css";
 @import "../../../../packages/ui/src/foundations/product.css";
 @import "../../../../packages/ui/src/controls/controls.css";

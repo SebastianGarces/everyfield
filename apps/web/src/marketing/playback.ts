@@ -63,7 +63,7 @@ export type Autoplay = {
 	observe<T extends Element>(advance: () => void, threshold: number): NodeRef<T>;
 };
 
-export function createAutoplay(ms: number): Autoplay {
+export function createAutoplay(ms: number, onRunning?: (running: boolean) => void): Autoplay {
 	const holds = new Set(["unseen"]);
 	let advance: () => void = () => {};
 	let running = false;
@@ -83,6 +83,7 @@ export function createAutoplay(ms: number): Autoplay {
 		const next = holds.size === 0 && !document.hidden && !prefersReducedMotion();
 		if (next === running) return;
 		running = next;
+		onRunning?.(running);
 		if (running) start();
 		else stop();
 	};

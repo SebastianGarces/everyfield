@@ -905,6 +905,22 @@
         "privacy": "privacy policy"
       }
     },
+    "home": {
+      "intro": "Open Everyfield and see your core group, your launch team, your next gathering and the follow-ups that need you first.",
+      "about": "About",
+      "title": "Hey, I'm Sebastian. I built Everyfield so planters can focus on people.",
+      "body": "I'm a software engineer, not a church planter. But I watched my pastor plant our church up close, asked a ton of questions, and saw how many practical steps it takes, from incorporating a nonprofit to buying production equipment. Everyfield puts those steps in order, so you can spend your time shepherding and discipling people.",
+      "story": "The longer story →",
+      "email": "sebastian@everyfield.app",
+      "sending": "The view follows the work as it happens.",
+      "ask": "You ask.",
+      "prepare": "Evry prepares it.",
+      "approve": "You approve.",
+      "note": "Nothing changes until you say so.",
+      "request": "Plan a Vision Meeting at the Parks’ home this Sunday at 4. Invite the nine guests from last week.",
+      "added": "Meeting added.",
+      "review": "9 invitations ready for your review."
+    },
     "ops82": {
       "note": "OPS-82 merge (Sebastian's picks, Oct 30 2026): copy this prototype adds or changes on home. The journey section adds two Plant Intelligence stops to the four shared.week steps, one path of six stops; EvryBot speaks one line at each stop. Evry creates tasks for people and never writes to the congregation. The sending section never shows Evry (Revision 27). #/planters keeps the copy above.",
       "hero_eyebrow": "Church planting software",
