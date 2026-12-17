@@ -954,6 +954,7 @@ test("INV-qa-seed: each organization has one active connection to the church, ma
 			JOIN auth_user u ON u.id = a.auth_user_id JOIN invitation i ON i.id = e.subject_id
 			WHERE i.purpose IN ('plant_network', 'plant_church') AND e.kind = 'create' GROUP BY 1 ORDER BY 1`),
 		[
+			{ email: QA_LOGINS.eastOwner, n: 1 },
 			{ email: QA_LOGINS.owner, n: 4 },
 			{ email: QA_LOGINS.riverside, n: 1 },
 		],
