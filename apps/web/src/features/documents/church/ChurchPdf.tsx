@@ -196,12 +196,7 @@ function PdfPage({
 				className="relative w-full overflow-hidden bg-white shadow-[0_0_0_1px_var(--ef-line),0_8px_24px_-12px_color-mix(in_srgb,var(--ef-ink)_25%,transparent)]"
 			>
 				{drawn ? null : <Skeleton shape="block" className="absolute inset-0 rounded-none" />}
-				<canvas
-					ref={attach}
-					role="img"
-					aria-label={`${title}, page ${number} of ${total}`}
-					className="block w-full"
-				/>
+				<canvas ref={attach} role="img" aria-label={`${title}, page ${number} of ${total}`} className="block w-full" />
 			</div>
 			<figcaption className="text-center text-sm text-text-3 tabular-nums">
 				Page {number} of {total}
