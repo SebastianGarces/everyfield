@@ -40,6 +40,7 @@ type Props = {
 	subject: Subject;
 	port: DeletionPort;
 	initial: Promise<Reply<DeletionStatus>> | null;
+	requestedZone?: string;
 	requestedUntil?: string | null;
 	now: () => number;
 	zone: string;
@@ -83,7 +84,7 @@ function Loading() {
 	);
 }
 
-function Deletion({ subject, port, initial, requestedUntil = null, now, zone, signInHref }: Props) {
+function Deletion({ subject, port, initial, requestedZone, requestedUntil = null, now, zone, signInHref }: Props) {
 	const first = initial ? use(initial) : null;
 	const [view, setShown] = useState<View>(() => (first ? viewOf(first) : { step: "proof" }));
 	const moved = useRef(false);
@@ -148,7 +149,7 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 					notice={view.notice}
 					port={port}
 					requestedUntil={requestedUntil}
-					zone={zone}
+					zone={requestedZone ?? zone}
 					onOpened={(status) => setView({ step: "status", status })}
 				/>
 			);
@@ -173,7 +174,7 @@ function Deletion({ subject, port, initial, requestedUntil = null, now, zone, si
 	switch (status.status) {
 		case "pending_deletion": {
 			const open = now() < Date.parse(status.cancelUntil) && cancelError?.code !== "deadline_passed";
-			const deadline = cancellationDeadline(subject.kind, status.cancelUntil, zone, status.organizationZone);
+			const deadline = cancellationDeadline(subject.kind, status.cancelUntil, zone, status.workspaceZone);
 			return (
 				<Panel
 					heading={heading}

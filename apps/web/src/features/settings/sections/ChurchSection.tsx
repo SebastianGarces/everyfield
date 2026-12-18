@@ -305,7 +305,7 @@ function ChurchForm({
 						<WorkspaceDeletionDialog
 							section={section}
 							request={port.flows.requestWorkspaceDeletion}
-							onRequested={onDeletionRequested}
+							onRequested={(status) => onDeletionRequested({ ...status, workspaceZone: section.values.timeZone })}
 						/>
 					</SettingRow>
 				) : null}

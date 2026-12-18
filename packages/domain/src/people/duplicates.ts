@@ -54,7 +54,10 @@ export async function matchPeople(
 	if (!row.allowed) deny("unavailable");
 	return duplicateHints(row.people);
 }
-function matchJson(owner: string, signal: { email: SQL; phone: SQL; name: SQL }, exclude: SQL) {
+type Signals = { email: SQL; phone: SQL; name: SQL };
+const matches = (signal: Signals) =>
+	sql`(${personEmail}=${signal.email} OR ${personPhone}=${signal.phone} OR ${personName}=${signal.name})`;
+function matchJson(owner: string, signal: Signals, exclude: SQL) {
 	return sql`coalesce((SELECT jsonb_agg(jsonb_build_object('id',m.id,'displayName',m.display_name,
  'email',m.e,'phone',m.ph,'name',m.n) ORDER BY m.exact DESC,m.created_at,m.id) FROM (
   SELECT p.id,p.display_name,p.created_at,coalesce(${personEmail}=${signal.email},false) e,coalesce(${personPhone}=${signal.phone},false) ph,
@@ -64,7 +67,7 @@ function matchJson(owner: string, signal: { email: SQL; phone: SQL; name: SQL },
    AND NOT EXISTS(SELECT FROM person_duplicate_dismissal d WHERE d.plant_id=p.tenant_id
     AND ((d.person_id=p.id AND d.with_person_id=${exclude}) OR (d.person_id=${exclude} AND d.with_person_id=p.id)))
    AND NOT EXISTS(SELECT FROM organization_person_removal w WHERE w.person_record_id=p.id AND w.organization_id=p.tenant_id)
-   AND (${personEmail}=${signal.email} OR ${personPhone}=${signal.phone} OR ${personName}=${signal.name})
+   AND ${matches(signal)}
   ORDER BY exact DESC,p.created_at,p.id LIMIT ${LIMIT + 1}) m),'[]'::jsonb)`;
 }
 function duplicateHints(people: z.infer<typeof found>["people"]) {
@@ -76,21 +79,18 @@ function duplicateHints(people: z.infer<typeof found>["people"]) {
 	}));
 	return c.duplicateHints.parse({ items, completeness: people.length > LIMIT ? "partial" : "complete" });
 }
-export const personDuplicatesJson = (owner: string) => {
+function profileSignals(person: SQL) {
 	const trim = (v: SQL) => sql`regexp_replace(${v},'^\\s+|\\s+$','','g')`;
-	const email = sql`lower(${trim(sql`person.email`)})`;
-	const phone = sql`regexp_replace(coalesce(person.phone,''),'\\D','','g')`;
-	const name = sql`lower(regexp_replace(${trim(sql`person.display_name`)},'\\s+',' ','g'))`;
-	return matchJson(
-		owner,
-		{
-			email: sql`(CASE WHEN strpos(${email},'@')>0 THEN ${email} END)`,
-			phone: sql`(CASE WHEN length(${phone})>=7 THEN ${phone} END)`,
-			name: sql`(CASE WHEN char_length(${name})>=2 THEN ${name} END)`,
-		},
-		sql`person.id`,
-	);
-};
+	const email = sql`lower(${trim(sql`${person}.email`)})`;
+	const phone = sql`regexp_replace(coalesce(${person}.phone,''),'\\D','','g')`;
+	const name = sql`lower(regexp_replace(${trim(sql`${person}.display_name`)},'\\s+',' ','g'))`;
+	return {
+		email: sql`(CASE WHEN strpos(${email},'@')>0 THEN ${email} END)`,
+		phone: sql`(CASE WHEN length(${phone})>=7 THEN ${phone} END)`,
+		name: sql`(CASE WHEN char_length(${name})>=2 THEN ${name} END)`,
+	};
+}
+export const personDuplicatesJson = (owner: string) => matchJson(owner, profileSignals(sql`person`), sql`person.id`);
 export const personDuplicates = (raw: unknown) => duplicateHints(found.shape.people.parse(raw));
 export async function checkForDuplicates(tx: Tx, ctx: Context, raw: unknown) {
 	return readReply(async () => {
@@ -187,6 +187,15 @@ SELECT g.allowed,coalesce((SELECT jsonb_agg(jsonb_build_object(
 	});
 }
 
+function canonicalReviewPair(plant: string, a: string, b: string) {
+	return sql`SELECT p.id,m.id with_id,${dismissed} hidden,${flagged} imported
+  FROM person p JOIN person m ON m.tenant_id=p.tenant_id AND m.state='live' AND m.id<>p.id
+  WHERE p.tenant_id=${plant}::uuid AND p.state='live'
+   AND ((p.id=${a}::uuid AND m.id=${b}::uuid) OR (p.id=${b}::uuid AND m.id=${a}::uuid))
+   AND (${flagged} OR ${matches(profileSignals(sql`m`))} OR ${dismissed})
+  ORDER BY hidden DESC,imported DESC,p.id LIMIT 1`;
+}
+
 const listedRow = z.object({
 	allowed: z.boolean(),
 	listed: z.object({ personId: z.uuid(), withPersonId: z.uuid() }).nullable(),
@@ -195,12 +204,8 @@ export async function listedDuplicatePair(tx: Tx, ctx: Context, pair: { a: strin
 	return readReply(async () => {
 		if (ctx.selected.kind !== "plant") deny("unavailable");
 		const plant = ctx.selected.id;
-		const r = await tx.execute(sql`SELECT g.allowed,(SELECT jsonb_build_object('personId',p.id,'withPersonId',m.id)
-  FROM person p JOIN person m ON m.tenant_id=p.tenant_id AND m.state='live'
-  WHERE g.allowed AND p.tenant_id=${plant}::uuid AND p.state='live'
-   AND ((p.id=${pair.a}::uuid AND m.id=${pair.b}::uuid) OR (p.id=${pair.b}::uuid AND m.id=${pair.a}::uuid))
-   AND ${flagged} AND NOT ${dismissed}
-  ORDER BY p.created_at,p.id LIMIT 1) AS listed
+		const r = await tx.execute(sql`SELECT g.allowed,(SELECT jsonb_build_object('personId',p.id,'withPersonId',p.with_id)
+  FROM (${canonicalReviewPair(plant, pair.a, pair.b)}) p WHERE g.allowed AND NOT p.hidden) AS listed
  FROM (SELECT ${adminRead(ctx)} AS allowed) g`);
 		const row = listedRow.parse(r.rows[0]);
 		if (!row.allowed) deny("unavailable");
@@ -228,7 +233,7 @@ export async function listDismissedDuplicatePairs(tx: Tx, ctx: Context) {
   'person',jsonb_build_object('id',x.person_id,'displayName',x.person_name),
   'with',jsonb_build_object('id',x.with_id,'displayName',x.with_name),
   'dismissedBy',(SELECT i.display_name FROM audit_event a CROSS JOIN LATERAL seat_identity(a.actor_id) i
-   WHERE a.tenant_id=${plant}::uuid AND a.subject_id=x.person_id AND a.action='people.duplicate_dismissed'
+   WHERE a.tenant_id=${plant}::uuid AND a.subject_id=x.person_id AND a.metadata->>'withPersonId'=x.with_id::text AND a.action='people.duplicate_dismissed'
    ORDER BY a.occurred_at DESC,a.id LIMIT 1),
   'dismissedAt',to_char(x.dismissed_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) ORDER BY x.dismissed_at DESC,x.id) FROM (
   SELECT d.id,d.dismissed_at,p.id person_id,p.display_name person_name,m.id with_id,m.display_name with_name
@@ -268,8 +273,7 @@ function pairWrite(change: "dismiss" | "restore", tx: Tx, ctx: WriteContext, raw
  RETURNING d.person_id,d.with_person_id`;
 		const action = change === "dismiss" ? "people.duplicate_dismissed" : "people.duplicate_restored";
 		const r = await tx.execute(sql`WITH pair AS (
-  SELECT p.id,m.id with_id FROM person p JOIN person m ON m.id=${input.withPersonId}::uuid AND m.tenant_id=p.tenant_id
-  WHERE p.id=${input.personId}::uuid AND p.tenant_id=${plant}::uuid AND p.state='live' AND m.state='live' AND ${flagged}
+  ${canonicalReviewPair(plant, input.personId, input.withPersonId)}
   FOR SHARE OF p,m
 ), changed AS (${write}), audit AS (
   INSERT INTO audit_event (tenant_id,actor_id,actor_token,action,kind,subject_type,subject_id,metadata)
