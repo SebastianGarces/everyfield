@@ -406,7 +406,7 @@
 		"limit": 2
 	},
 	"communication.saveDraft": {
-		"limit": 2,
+		"limit": 6,
 		"retry": 4
 	},
 	"communication.scheduleReviewed": {
@@ -1516,7 +1516,8 @@
 		"limit": 4
 	},
 	"people.removePersonPhoto": {
-		"limit": 4
+		"limit": 4,
+		"retry": 3
 	},
 	"people.removeSkill": {
 		"limit": 4
