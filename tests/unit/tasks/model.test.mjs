@@ -7,6 +7,7 @@ import {
 	queueAfter,
 	bulkActions,
 	countsAfter,
+	detailAfterStep,
 	openTasksText,
 	dueInputOf,
 	heldAssignees,
@@ -104,11 +105,12 @@ test("INV-counts: a confirmed change moves one task between tallies; a deleted t
 		byPriority: [{ value: "medium", count: 2 }],
 		byCategory: [{ value: "general", count: 2 }],
 		byDue: { overdue: 0, upcoming: 2, undated: 0, settled: 0 },
-		childTaskTotal: 0,
-		childTaskComplete: 0,
+		childTaskTotal: 3,
+		childTaskComplete: 1,
 		completeness: "complete",
 	};
 	const before = {
+		checklist: { total: 2, complete: 1 },
 		status: "not_started",
 		priority: "medium",
 		category: "general",
@@ -127,13 +129,23 @@ test("INV-counts: a confirmed change moves one task between tallies; a deleted t
 	const gone = countsAfter(done, { ...before, status: "complete" }, null);
 	assert.deepEqual(gone, {
 		...counts,
+		childTaskTotal: 1,
+		childTaskComplete: 0,
 		topLevelTotal: 1,
 		byStatus: [{ value: "not_started", count: 1 }],
 		byPriority: [{ value: "medium", count: 1 }],
 		byCategory: [{ value: "general", count: 1 }],
 		byDue: { overdue: 0, upcoming: 1, undated: 0, settled: 0 },
 	});
-	const undated = countsAfter(gone, before, { ...before, due: { kind: "undated" }, overdue: null });
+	const last = { ...before, checklist: { total: 1, complete: 0 } };
+	const parent = { ...before, checklist: { total: 0, complete: 0 }, checklistItems: [] };
+	const withStep = detailAfterStep(parent, { id: "step", title: "Confirm spelling", status: "not_started" }, false);
+	const renamed = { ...last, title: "Order welcome cards today" };
+	const edited = countsAfter(gone, withStep, renamed);
+	assert.deepEqual([edited.childTaskComplete, edited.childTaskTotal], [0, 1]);
+	const empty = countsAfter(edited, renamed, null);
+	assert.deepEqual([empty.childTaskComplete, empty.childTaskTotal], [0, 0]);
+	const undated = countsAfter(gone, last, { ...last, due: { kind: "undated" }, overdue: null });
 	assert.deepEqual(undated.byDue, { overdue: 0, upcoming: 0, undated: 1, settled: 0 });
 });
 

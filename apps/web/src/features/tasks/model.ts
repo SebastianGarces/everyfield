@@ -431,7 +431,7 @@ export const sameDue = (a: DueDraft, b: DueDraft) =>
 	(a.kind === "undated" ||
 		(a.date === b.date && (a.kind === "local_date" || (a.time === b.time && a.offsetSeconds === b.offsetSeconds))));
 
-type Tallied = Pick<TaskItem, "status" | "priority" | "category" | "overdue" | "due">;
+type Tallied = Pick<TaskItem, "checklist" | "status" | "priority" | "category" | "overdue" | "due">;
 function bump<V extends string>(tally: { value: V; count: number }[], value: V, by: number) {
 	const found = tally.some((t) => t.value === value);
 	const next = found
@@ -449,6 +449,8 @@ export function countsAfter(counts: TaskCounts, before: Tallied | null, after: T
 		next = {
 			...next,
 			topLevelTotal: next.topLevelTotal + by,
+			childTaskTotal: next.childTaskTotal + by * t.checklist.total,
+			childTaskComplete: next.childTaskComplete + by * t.checklist.complete,
 			byStatus: bump(next.byStatus, t.status, by),
 			byPriority: bump(next.byPriority, t.priority, by),
 			byCategory: bump(next.byCategory, t.category, by),
@@ -541,6 +543,17 @@ export function withChange(p: Pending, c: Change): Pending {
 	if (c.kind === "panel") return { ...p, panel: { ...p.panel, [c.id]: { ...p.panel[c.id], ...c.panel } } };
 	return { ...p, added: [c.row, ...p.added] };
 }
+export function detailAfterStep(task: TaskDetail, saved: Step, deleted: boolean): TaskDetail {
+	const list = task.checklistItems;
+	const checklistItems = deleted
+		? list.filter((x) => x.id !== saved.id)
+		: list.some((x) => x.id === saved.id)
+			? list.map((x) => (x.id === saved.id ? saved : x))
+			: [...list, saved];
+	const complete = checklistItems.filter((item) => item.status === "complete").length;
+	return { ...task, checklistItems, checklist: { total: checklistItems.length, complete } };
+}
+
 export function shownSteps(saved: readonly Step[], parentId: string, p: Pending): Step[] {
 	return [...saved, ...(p.steps[parentId] ?? [])]
 		.filter((s) => !(s.id in p.rows && p.rows[s.id] === null))
