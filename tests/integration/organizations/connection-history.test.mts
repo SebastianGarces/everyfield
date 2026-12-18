@@ -256,11 +256,15 @@ test("INV-tenancy: connection management and history stay with authorized partic
 		if (member) screens[role + "history"] = { ...screens[role], history: denied };
 		cases.push({ role, actor, staff, member, denied });
 	}
-	const root = new URL("../../../", import.meta.url);
 	const rendered = execFileSync(
-		"packages/domain/node_modules/.bin/tsx",
-		["--tsconfig", "tests/unit/render.tsconfig.json", "tests/integration/organizations/connection-screen.mts"],
-		{ cwd: root, env: { ...process.env, NODE_OPTIONS: "" }, input: JSON.stringify(screens), encoding: "utf8" },
+		process.execPath,
+		["--import", "tsx/esm", "../../tests/integration/organizations/connection-screen.mts"],
+		{
+			cwd: new URL("../../../packages/domain/", import.meta.url),
+			env: { ...process.env, NODE_OPTIONS: "", TSX_TSCONFIG_PATH: "../../tests/unit/render.tsconfig.json" },
+			input: JSON.stringify(screens),
+			encoding: "utf8",
+		},
 	);
 	const text: Record<string, string> = JSON.parse(rendered);
 	assert.match(text.owner!, /Connected with First Church/);
