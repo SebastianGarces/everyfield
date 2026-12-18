@@ -181,7 +181,7 @@ test("INV-pipeline: organization director sees the stage move on the reloaded bo
 test("INV-access: organization director logs a conversation and reads it back on the same person", async () => {
 	const conversationId = randomUUID();
 	ok(await pipelineWriter.logConversation(db, await world.authority(director), { ...conversation, conversationId }));
-	const saved = await record();
+	const saved = await reopen();
 	assert.equal(saved.personId, residentId);
 	assert.deepEqual(
 		saved.conversations.map((c) => [c.id, c.on, c.note, c.metBy]),
