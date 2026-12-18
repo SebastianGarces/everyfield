@@ -18,8 +18,7 @@ import { sendingWorld } from "../organizations/sending-world.mts";
 
 const { refusedProfile } = await import("./plant-render.mts");
 const w = await sendingWorld("plantaccess");
-const { appCookie, appModule, closeAppPools, html, inRequest, useApp } =
-	await import("../target/wp-056/security-web.mts");
+const { appCookie, appModule, closeAppPools, inRequest, useApp } = await import("../target/wp-056/security-web.mts");
 useApp(w.logins.runtime.url.href);
 after(async () => {
 	await closeAppPools();
@@ -27,7 +26,7 @@ after(async () => {
 });
 const { getViewer } = await import("../../../apps/web/src/server/request-context.ts");
 const { readSection, settingsViewerOf } = await import("../../../apps/web/src/features/settings/server.ts");
-type SearchPage = (props: { searchParams: Promise<Record<string, string>> }) => Promise<Parameters<typeof html>[0]>;
+type SearchPage = (props: { searchParams: Promise<Record<string, string>> }) => Promise<unknown>;
 const { OnboardingPage } = await appModule<{ OnboardingPage: SearchPage }>("features/onboarding/routes.tsx");
 const { HomePage } = await appModule<{ HomePage: SearchPage }>("features/identity/routes.tsx");
 const { SettingsSectionPage } = await appModule<{
@@ -110,15 +109,14 @@ async function viewerFor(a: Actor) {
 const openProfile = await viewerFor(actors.owner);
 assert.ok(openProfile && openProfile.context === "plant");
 for (const [id, label, a] of [...managers, ...observers, residencyDirector, foreign]) {
-	test(`INV-tenancy: PLNT.01.${id} ${label} keeps the original seat and home without creating a plant`, async () => {
+	test(`INV-tenancy: PLNT.01.${id} ${label} is redirected home from setup and keeps the original seat without creating a plant`, async () => {
 		const plants = () => w.rows(sql`SELECT id FROM plant ORDER BY id`);
 		const before = await plants();
 		const onboardingPage = () => OnboardingPage({ searchParams: Promise.resolve({ start: "church" }) });
 		if (a.selected.kind === "organization") {
 			await assert.rejects(requestAs(a, onboardingPage), { digest: "NEXT_REDIRECT;replace;/network;307;" });
 		} else {
-			const page = await requestAs(a, onboardingPage);
-			assert.match(await html(page, "/onboarding"), /<a href="\/home"[^>]*>Go to your church<\/a>/);
+			await assert.rejects(requestAs(a, onboardingPage), { digest: "NEXT_REDIRECT;replace;/home;307;" });
 			await assert.rejects(
 				requestAs(a, () => HomePage({ searchParams: Promise.resolve({}) })),
 				{
