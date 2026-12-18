@@ -579,7 +579,9 @@ export async function seedOversight(env: {
 async function up(origin: string) {
 	const env = await openSeedEnvironment(origin);
 	const data = await seedOversight({ ...env, origin, address: (n) => env.loopback("oversight", n) });
-	const fixture = writeFixture("oversight", env.schema, data);
+	const { guestRecords } = await import("./guest.mts");
+	const guest = await guestRecords(env, data);
+	const fixture = writeFixture("oversight", env.schema, { ...data, guest });
 	await env.close();
 	console.log(JSON.stringify({ schema: env.schema, fresh: env.fresh, fixture }));
 }
