@@ -97,6 +97,7 @@ import {
 	DUE_KIND_LABEL,
 	DUE_KINDS,
 	groupsOf,
+	hasDefaultStatuses,
 	isFiltered,
 	openTasksText,
 	isSettled,
@@ -877,7 +878,11 @@ export function TasksScreen({
 			<PageHeader
 				size="xl"
 				title="Tasks"
-				subtitle="Follow-ups, checklists and your own to-dos."
+				subtitle={
+					hasDefaultStatuses(query)
+						? "Showing open tasks. Include Done under Status to see completed tasks."
+						: "Follow-ups, checklists and your own to-dos."
+				}
 				actions={
 					<>
 						<SegmentedControl
@@ -886,7 +891,7 @@ export function TasksScreen({
 							onValueChange={(view) => go(withFilters(query, { view }))}
 							options={[
 								{ value: "my", label: "Mine", count: mineCount },
-								{ value: "all", label: "All" },
+								{ value: "all", label: "All assignees" },
 							]}
 						/>
 						{admin ? (
@@ -1269,11 +1274,7 @@ function Toolbar({
 						size="sm"
 						label="Status, Priority, Linked to, Team"
 						variant={
-							query.priorities.length ||
-							query.relation !== "any" ||
-							query.teamId ||
-							query.statuses.length !== OPEN_STATUSES.length ||
-							query.statuses.some(isSettled)
+							query.priorities.length || query.relation !== "any" || query.teamId || !hasDefaultStatuses(query)
 								? "soft"
 								: "default"
 						}
@@ -1410,7 +1411,7 @@ function Empty({
 					</>
 				}
 			>
-				No open task is assigned to you. All shows the church’s other tasks.
+				No open task is assigned to you. Choose All assignees to see the church’s other open tasks.
 				{admin ? " Up next on Overview suggests steps for where your church plant is now." : null}
 			</EmptyState>
 		);

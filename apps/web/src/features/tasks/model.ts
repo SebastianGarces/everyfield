@@ -284,7 +284,8 @@ const DEFAULT_QUERY: TaskQuery = {
 const oneOf = <T extends string>(list: readonly T[], v: string | null): T | undefined =>
 	list.find((x) => x === v) as T | undefined;
 const manyOf = <T extends string>(list: readonly T[], vs: string[]): T[] => list.filter((x) => vs.includes(x));
-const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+export const hasDefaultStatuses = (q: TaskQuery) =>
+	q.statuses.length === OPEN_STATUSES.length && !q.statuses.some(isSettled);
 
 function teamOf(raw: string | null): string | null {
 	const id = raw?.toLowerCase() ?? "";
@@ -315,7 +316,7 @@ export function querySearch(q: TaskQuery): string {
 	if (q.view !== DEFAULT_QUERY.view) p.set("view", q.view);
 	if (q.search) p.set("q", q.search);
 	if (q.statuses.length === 0) p.set("status", "any");
-	else if (!sameSet(q.statuses, OPEN_STATUSES)) for (const s of q.statuses) p.append("status", s);
+	else if (!hasDefaultStatuses(q)) for (const s of q.statuses) p.append("status", s);
 	for (const v of q.priorities) p.append("priority", v);
 	for (const v of q.categories) p.append("category", v);
 	if (q.relation !== "any") p.set("relation", q.relation);
@@ -335,7 +336,7 @@ export const withFilters = (q: TaskQuery, patch: Partial<Omit<TaskQuery, "page">
 });
 export const isFiltered = (q: TaskQuery) =>
 	q.search !== "" ||
-	!sameSet(q.statuses, OPEN_STATUSES) ||
+	!hasDefaultStatuses(q) ||
 	q.priorities.length > 0 ||
 	q.categories.length > 0 ||
 	q.relation !== "any" ||
