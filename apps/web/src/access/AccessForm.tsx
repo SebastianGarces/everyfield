@@ -82,7 +82,8 @@ const ERROR =
 	"flex items-baseline gap-1.5 type-md leading-[1.4] font-medium text-magenta-600 before:inline-grid before:size-4 before:flex-none before:translate-y-0.5 before:place-items-center before:rounded-full before:bg-magenta-600 before:type-xs before:font-bold before:text-white before:content-['!']";
 const MSG =
 	"type-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink [&_p+p]:mt-1";
-const FAIL = "px-4 py-3.5 bg-magenta-100 text-mk-danger-ink [&_a]:font-semibold [&_a]:text-inherit [&_a]:underline";
+const FAIL =
+	"scroll-mt-[88px] max-mk-sm:scroll-mt-[76px] px-4 py-3.5 bg-magenta-100 text-mk-danger-ink [&_a]:font-semibold [&_a]:text-inherit [&_a]:underline";
 const LINK = "text-green-600 underline";
 const LAYOUT = "grid grid-rows-[auto_1fr_auto] gap-6";
 const VIEW = "col-start-1 row-start-1 min-w-0";
@@ -433,6 +434,14 @@ export function AccessForm({ paths, text, who: chosen }: Props) {
 					<div
 						className={cn(VIEW, "self-start", shown(!!outcome), outcome && cn(MSG, FAIL))}
 						role="alert"
+						onFocus={({ currentTarget }) => {
+							const { top, bottom } = currentTarget.getBoundingClientRect();
+							if (
+								top < Number.parseFloat(getComputedStyle(currentTarget).scrollMarginTop) ||
+								bottom > window.innerHeight
+							)
+								currentTarget.scrollIntoView({ block: "start" });
+						}}
 						tabIndex={outcome ? -1 : undefined}
 						ref={outcome ? msgRef : undefined}
 					>

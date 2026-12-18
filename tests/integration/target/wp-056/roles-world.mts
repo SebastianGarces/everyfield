@@ -479,7 +479,9 @@ async function seed(database: Awaited<ReturnType<typeof fixture>>) {
 			return run(tx, who.session, selected);
 		});
 	const graceOwner = { ...grace, id: tenantId.parse(grace.id) };
-	async function connect(subject: Workspace, subjectOwner: Actor, share: readonly Category[]) {
+	async function invite(subject: Workspace, subjectOwner: Actor, recipient: Actor) {
+		const organization = ownerValue.parse(recipient.selected);
+		if (organization.kind !== "organization") throw Error("Expected organization recipient");
 		const plantOwner = ownerValue.parse(subject);
 		const revision = (await rows<{ r: string }>(sql`SELECT revision::text AS r FROM plant WHERE id=${subject.id}`))[0]!
 			.r;
@@ -488,18 +490,22 @@ async function seed(database: Awaited<ReturnType<typeof fixture>>) {
 				requestKey: key(),
 				expectedRevision: revision,
 				input: {
-					pair: { kind: "plant", subject: plantOwner, organization: graceOwner },
-					recipientEmail: people.director.email,
+					pair: { kind: "plant", subject: plantOwner, organization },
+					recipientEmail: recipient.email,
 				},
 			}),
 		);
+		return { invitationId: invitation.invitationId, proof: proofs.get(invitation.invitationId)! };
+	}
+	async function connect(subject: Workspace, subjectOwner: Actor, share: readonly Category[]) {
+		const plantOwner = ownerValue.parse(subject);
+		const invitation = await invite(subject, subjectOwner, people.director);
 		const accepted = await bound(people.director, (tx, session, selected) =>
 			connections["associations.acceptInvitation"](tx, session, selected, {
 				requestKey: key(),
 				expectedRevision: "1",
 				input: {
-					invitationId: invitation.invitationId,
-					proof: proofs.get(invitation.invitationId),
+					...invitation,
 					decision: "accept",
 				},
 			}),
@@ -546,6 +552,7 @@ async function seed(database: Awaited<ReturnType<typeof fixture>>) {
 		grace,
 		people,
 		actor,
+		invite,
 		hiddenOwner,
 		cedarOwner,
 		as,
