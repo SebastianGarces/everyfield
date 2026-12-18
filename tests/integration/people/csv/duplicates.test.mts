@@ -170,6 +170,8 @@ test("AC:TARGET-PPL-016 Keep both dismisses a same-phone profile hint in either 
 	assert.deepEqual(ok(await dismiss(pair, 3)), { outcome: "noop" });
 	assert.deepEqual(await listed(), pending);
 	ok(await restore({ personId: a.id, withPersonId: b.id }));
+	assert.deepEqual(await listed(), pending);
+	assert.deepEqual(await hints(a.id), [b.id]);
 	assert.deepEqual(await hints(b.id), [a.id]);
 });
 
