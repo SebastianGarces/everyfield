@@ -59,7 +59,6 @@ function devStorage(): string[] {
 	return names.filter((name) => process.env[name]).map((name) => `${name}=${process.env[name]}`);
 }
 
-// Nightly has no object store. The People browser test serves this endpoint while it runs.
 export function configurePeopleBucket(port: number) {
 	if (devStorage().length) return null;
 	appendFileSync(
