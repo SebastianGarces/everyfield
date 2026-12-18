@@ -1,13 +1,22 @@
 import type { OwnFeedback, SubmittedFeedback } from "@everyfield/contracts/feedback";
 
-export type SentRow = OwnFeedback & { description?: string };
-
+type SentRow = OwnFeedback & { description: string };
 const listeners = new Set<(item: SentRow) => void>();
 
-export function watchSent(listener: (item: SentRow) => void) {
-	listeners.add(listener);
-	return () => {
-		listeners.delete(listener);
+export function sentFeedback() {
+	let recent: SentRow[] = [];
+	return {
+		snapshot: () => recent,
+		subscribe(changed: () => void) {
+			const receive = (item: SentRow) => {
+				recent = [item, ...recent.filter((row) => row.id !== item.id)];
+				changed();
+			};
+			listeners.add(receive);
+			return () => {
+				listeners.delete(receive);
+			};
+		},
 	};
 }
 
