@@ -5,6 +5,7 @@ import { randomUUID as key } from "node:crypto";
 import test, { after } from "node:test";
 import { sql } from "../../../packages/db/src/query.ts";
 import { fixture, ok, type Actor } from "../../support/fixture.mts";
+import { activitiesResult } from "../../../packages/contracts/src/people/index.ts";
 import { person } from "./support.mts";
 import {
 	APP_ORIGIN,
@@ -185,5 +186,65 @@ for (const [role, actor, p] of [
 			ok(await people.addNote(key(), p.personRevision, { personId: p.personId, body }));
 		});
 		assert.ok((await as(actor, () => visible(p))).includes(body));
+	});
+}
+
+async function writeNote(author: Actor) {
+	const { personId } = ok(
+		await as(author, () =>
+			people.createPerson(key(), {
+				displayName: "Alma Reyes",
+				stage: "prospect",
+				adultClassification: "adult",
+			}),
+		),
+	);
+	const { note } = ok(await as(author, () => people.addNote(key(), "1", { personId, body: "Original note" })));
+	const input = { personId, noteId: note.id, reason: "Corrected entry" };
+	const readNote = async () => {
+		const feed = ok(await as(author, () => read(personId)));
+		return activitiesResult.parse(feed).items.find((item) => item.id === note.id);
+	};
+	const original = await readNote();
+	assert.ok(original?.kind === "note");
+	assert.equal(original.body, "Original note");
+	return {
+		original,
+		read: readNote,
+		edit: () => people.editNote(key(), note.revision, { ...input, body: "Updated note" }),
+		delete: () => people.deleteNote(key(), note.revision, input),
+	};
+}
+
+const target = await writeNote(f.actors.owner);
+for (const [role, actor] of Object.entries(actors(a, b))) {
+	const code = ["ML", "MB", "XT"].includes(role) ? "unavailable" : "access_denied";
+	for (const [row, action] of [
+		["NOTE.03", "edit"],
+		["NOTE.04", "delete"],
+	] as const) {
+		test(`INV-person-notes: ${row}.${role} cannot ${action} the note (${code}) and it remains unchanged`, async () => {
+			assert.deepEqual(await as(actor, target[action]), { status: "refused", code });
+			assert.deepEqual(await target.read(), target.original);
+		});
+	}
+}
+
+for (const [role, author] of [
+	["Owner", f.actors.owner],
+	["Admin", f.actors.admin],
+] as const) {
+	test(`INV-person-notes: ${role} edits their own note and sees the saved text`, async () => {
+		const note = await writeNote(author);
+		ok(await as(author, note.edit));
+		const saved = await note.read();
+		assert.ok(saved?.kind === "note");
+		assert.equal(saved.body, "Updated note");
+	});
+
+	test(`INV-person-notes: ${role} deletes their own note and sees it removed`, async () => {
+		const note = await writeNote(author);
+		ok(await as(author, note.delete));
+		assert.equal((await note.read())?.kind, "note_removed");
 	});
 }
