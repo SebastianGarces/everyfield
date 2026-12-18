@@ -1,4 +1,4 @@
-import { counted } from "@everyfield/contracts/common";
+import { counted, nextRevision } from "@everyfield/contracts/common";
 import type { Outcome } from "@everyfield/contracts/common";
 import type * as c from "@everyfield/contracts/teams";
 import type { z } from "zod";
@@ -148,15 +148,16 @@ export const applyRetire = (programs: readonly ShownProgram[], result: { program
 export function applyRoster(
 	programs: readonly ShownProgram[],
 	result: { outcome: "changed" | "noop"; programId: string; personIds: string[] },
-	names: Names,
+	form: Pick<AssignForm, "revision" | "names">,
 ): ShownProgram[] {
 	if (result.outcome === "noop") return [...programs];
 	return programs.map((p) =>
-		p.id === result.programId
+		p.id === result.programId && p.revision === form.revision
 			? {
 					...p,
+					revision: nextRevision(form.revision),
 					assignedIds: result.personIds,
-					names: { ...p.names, ...names },
+					names: { ...p.names, ...form.names },
 					requiredPeople: result.personIds.length,
 					countsKnown: false,
 					rosterKnown: true,
