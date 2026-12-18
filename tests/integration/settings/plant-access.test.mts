@@ -82,14 +82,31 @@ const onboarding = createOnboardingProducer({
 	relationships: async () => assert.fail(),
 	enqueue: async () => assert.fail(),
 });
-async function requestAs<T>(actor: Actor | null, run: () => Promise<T>) {
+const cookies = new Map<Actor, string>();
+for (const [, , actor] of [...managers, ...observers, ...outsiders]) {
+	if (actor) cookies.set(actor, await appCookie(admin, actor.session));
+}
+// The fixture clock is pinned, while the web session refresh uses wall time.
+await admin.execute(
+	sql`UPDATE auth_session SET expires_at=greatest(expires_at, pg_catalog.clock_timestamp()+interval '30 days')`,
+);
+function requestAs<T>(actor: Actor | null, run: () => Promise<T>) {
 	if (!actor) return inRequest({}, run);
-	const cookie = await appCookie(admin, actor.session);
-	// The fixture clock is pinned, while the web session refresh uses wall time.
-	await admin.execute(sql`UPDATE auth_session SET expires_at=pg_catalog.clock_timestamp()+interval '30 days'
-		WHERE id=${actor.session}`);
+	const cookie = cookies.get(actor);
+	assert.ok(cookie);
 	return inRequest({ cookie }, run);
 }
+const signedOut = await requestAs(null, getViewer);
+assert.equal(signedOut.status, "unauthenticated");
+const visitor = await w.actor(null);
+await admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
+async function viewerFor(a: Actor) {
+	const viewer = await requestAs(a === visitor ? null : a, getViewer);
+	assert.equal(viewer.status, a === visitor ? "unauthenticated" : "active");
+	return settingsViewerOf(viewer);
+}
+const openProfile = await viewerFor(actors.owner);
+assert.ok(openProfile && openProfile.context === "plant");
 for (const [id, label, a] of [...managers, ...observers, residencyDirector, foreign]) {
 	test(`INV-tenancy: PLNT.01.${id} ${label} keeps the original seat and home without creating a plant`, async () => {
 		const plants = () => w.rows(sql`SELECT id FROM plant ORDER BY id`);
@@ -147,17 +164,6 @@ async function profile(a: Actor, target = plant) {
 	assert.equal(value.section, "plant");
 	return value;
 }
-const signedOut = await requestAs(null, getViewer);
-assert.equal(signedOut.status, "unauthenticated");
-const visitor = await w.actor(null);
-await admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
-async function viewerFor(a: Actor) {
-	const viewer = await requestAs(a === visitor ? null : a, getViewer);
-	assert.equal(viewer.status, a === visitor ? "unauthenticated" : "active");
-	return settingsViewerOf(viewer);
-}
-const openProfile = await viewerFor(actors.owner);
-assert.ok(openProfile && openProfile.context === "plant");
 for (const [id, label, a] of outsiders) {
 	test(`INV-privacy: PLNT.02.${id} ${label} request from an open target profile displays a refusal without details`, async () => {
 		const open = requestAs(a, () => SettingsSectionPage({ params: Promise.resolve({ section: "church" }) }));
