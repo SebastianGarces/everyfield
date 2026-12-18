@@ -559,7 +559,7 @@ export async function seedOversight(env: {
 	if (key) {
 		await admin.execute(sql`UPDATE plant SET onboarding_completed_at=now() WHERE id=${hp.id}`);
 		const owner = await gatedTransaction(runtime, (tx) => RequestActor.resolve(tx, sessionId.parse(dana.sessionId)));
-		if (!owner) throw Error("Missing Harvest Point owner");
+		if (owner.status !== "active") throw Error("Missing active Harvest Point owner");
 		const inbox: string[] = [];
 		const invitations = createInvitationService({
 			db: runtime,
