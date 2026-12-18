@@ -21,11 +21,3 @@ export function PlantIntelligenceBlocked({
 		</>
 	);
 }
-
-export function NoChurchPlantSeat() {
-	return (
-		<PlantIntelligenceBlocked title="Plant Intelligence belongs to a church plant">
-			Your account has no current seat in a church plant, so there is no journey to show here.
-		</PlantIntelligenceBlocked>
-	);
-}

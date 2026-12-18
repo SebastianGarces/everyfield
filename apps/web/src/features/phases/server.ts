@@ -11,8 +11,6 @@ import { phasesMount } from "./mount.ts";
 import type { Outcome } from "./model.ts";
 import { readDb, guardedWrite } from "../../server/platform/tx.ts";
 
-export const administers = (v: Pick<PlantSeat, "role">) => v.role !== "member";
-
 const facts = createFacts();
 const launch = createLaunchReader();
 const signals = createSignals();
