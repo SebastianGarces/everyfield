@@ -19,11 +19,22 @@ function actionId(name) {
 	return found[0];
 }
 
-async function ownerState(owner, db, plant) {
+async function ownerState(owner, db, data) {
+	const plant = data.plants.harvestPoint;
 	const response = await owner.goto(BASE + "/communication");
 	assert.equal(response.status(), 200);
-	for (const subject of ["Private draft", "Future message", "Past message"])
+	for (const subject of ["Private draft", "Past message"])
 		await owner.getByText(subject, { exact: true }).first().waitFor();
+	await owner.getByRole("button", { name: /Future message/ }).click();
+	const panel = owner.getByRole("region", { name: "Scheduled message" });
+	const schedule = await panel.getByRole("heading", { name: /^Scheduled for .+/ }).innerText();
+	await panel.getByText("It goes to 1 person then.", { exact: false }).waitFor();
+	const delivery = await db.execute(sql`SELECT m.scheduled_at::text AS due
+		FROM mail m JOIN communication c ON c.id=m.communication_id
+		WHERE c.id=${data.guest.scheduled} AND c.plant_id=${plant}
+		AND m.recipient_person_id=${data.harvestPointPerson} AND m.state='scheduled'
+		AND m.scheduled_at=c.scheduled_at AND m.scheduled_at>now() AND m.sent_at IS NULL`);
+	assert.equal(delivery.rows.length, 1, "One unsent delivery due at the scheduled time");
 	const projections = [];
 	for (const [table, column] of Object.entries({
 		plant: "id",
@@ -46,7 +57,7 @@ async function ownerState(owner, db, plant) {
 	const result = await db.execute(sql`SELECT ${sql.join(projections, sql`, `)},
  (SELECT md5(jsonb_agg(e ORDER BY conversation_id,sequence)::text)
   FROM conversation_event e JOIN conversation c ON c.id=e.conversation_id WHERE c.tenant_id=${plant}) AS events`);
-	return result.rows[0];
+	return { ...result.rows[0], schedule, due: delivery.rows[0].due };
 }
 
 for (const [name, engine] of ENGINES) {
@@ -63,7 +74,6 @@ for (const [name, engine] of ENGINES) {
 				.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: true });
 			await signIn(staff, data.seats.harvestPointOwner.cookie);
 			const owner = await staff.newPage();
-			const plant = data.plants.harvestPoint;
 
 			await context.setExtraHTTPHeaders({ "x-vercel-forwarded-for": "198.51.100.74" });
 			await page.goto(g.link);
@@ -72,7 +82,7 @@ for (const [name, engine] of ENGINES) {
 				assert.equal(await page.getByLabel("Email").inputValue(), "gsgarces1@gmail.com");
 			};
 			await invitation();
-			const baseline = await ownerState(owner, db, plant);
+			const baseline = await ownerState(owner, db, data);
 			for (const key of ["plant", "mail", "communication", "invitation", "job", "proposal", "events"])
 				assert.ok(baseline[key], key);
 			t.diagnostic(
@@ -84,7 +94,7 @@ for (const [name, engine] of ENGINES) {
 					try {
 						await run();
 					} finally {
-						assert.deepEqual(await ownerState(owner, db, plant), baseline);
+						assert.deepEqual(await ownerState(owner, db, data), baseline);
 					}
 					await invitation();
 				});
@@ -137,7 +147,7 @@ for (const [name, engine] of ENGINES) {
 			await attempt("MSG.07.GU", "cancel schedule", message("cancelScheduled", randomUUID(), "1", g.scheduled));
 			await attempt("MSG.08.GU", "resend to non-openers", message("saveResend", randomUUID(), g.history));
 			await attempt("OVSG.01.GU", "plant list", () => denied("/network"));
-			await attempt("OVSG.02.GU", "plant details", () => denied("/network/plants/" + plant));
+			await attempt("OVSG.02.GU", "plant details", () => denied("/network/plants/" + data.plants.harvestPoint));
 			await attempt("OVSG.03.GU", "sending church roster", () => denied("/network/sending-churches"));
 			const evry = (path, body) => async () => {
 				const r = await context.request.fetch(BASE + "/api/evry/" + path, {
