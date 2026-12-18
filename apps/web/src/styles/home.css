@@ -7,9 +7,14 @@ html:has(.homepage)::-webkit-scrollbar,
 	display: none;
 }
 .homepage {
-	--text-mk-h2: clamp(32px, 3.45vw, 50px);
-	--text-mk-hero: clamp(46px, 5vw, 72px);
-	--text-mk-lead-sm: clamp(16px, 1.45vw, 20px);
+	--ef-home-heading: clamp(32px, 3.45vw, 50px);
+	--ef-home-hero: clamp(46px, 5vw, 72px);
+	--ef-home-lead: clamp(16px, 1.45vw, 20px);
+	--ef-home-intro: clamp(18px, 1.6vw, 23px);
+	--ef-home-card: clamp(27px, 2.6vw, 38px);
+	--text-mk-h2: var(--ef-home-heading);
+	--text-mk-hero: var(--ef-home-hero);
+	--text-mk-lead-sm: var(--ef-home-lead);
 	--frame: 0 0 0 8px rgb(255 255 255/0.46);
 }
 .homepage header[data-on] {
@@ -52,7 +57,7 @@ html:has(.homepage)::-webkit-scrollbar,
 	padding-top: 32px;
 }
 .launch .text-text-2:not(.plan *) {
-	font-size: clamp(18px, 1.6vw, 23px);
+	font-size: var(--ef-home-intro);
 }
 .plan,
 #proof {
@@ -289,7 +294,7 @@ html:has(.homepage)::-webkit-scrollbar,
 	flex: 1;
 }
 .tour-copy h3 {
-	font-size: clamp(27px, 2.6vw, 38px);
+	font-size: var(--ef-home-card);
 	max-width: 17ch;
 }
 .tour-number {
@@ -343,12 +348,17 @@ html:has(.homepage)::-webkit-scrollbar,
 	}
 }
 .meeting {
+	--desk-inset: 44px;
+	--proposal-inset: 24px;
+	--proposal-radius: calc(var(--proposal-inset) + var(--radius-xl));
+	--desk-top: calc(var(--desk-inset) + var(--radius-xl));
+	--desk-bottom: calc(var(--desk-inset) + var(--proposal-radius));
 	position: relative;
 	overflow: visible;
 	max-width: 580px;
 	margin: 52px auto;
-	padding: 44px;
-	border-radius: 56px;
+	padding: var(--desk-inset);
+	border-radius: var(--desk-top) var(--desk-top) var(--desk-bottom) var(--desk-bottom);
 }
 .meeting:before,
 .meeting:after {
@@ -356,8 +366,8 @@ html:has(.homepage)::-webkit-scrollbar,
 }
 .proposal {
 	background: white;
-	padding: 24px;
-	border-radius: 18px;
+	padding: var(--proposal-inset);
+	border-radius: var(--proposal-radius);
 }
 .meeting aside {
 	position: absolute;
@@ -420,14 +430,14 @@ html:has(.homepage)::-webkit-scrollbar,
 @media (max-width: 1200px) {
 	.meeting {
 		margin: 84px auto 124px;
-		padding: 20px;
-		border-radius: 32px;
+		--desk-inset: 20px;
+		--proposal-inset: 16px;
 	}
 	.meeting aside {
 		position: relative;
 		inset: auto !important;
 		width: auto;
-		font-size: 21px;
+		font-size: var(--ef-title-md);
 	}
 	.meeting > div:first-child aside,
 	.proposal aside {
@@ -477,10 +487,6 @@ html:has(.homepage)::-webkit-scrollbar,
 		top: -44px;
 		transform: rotate(135deg);
 	}
-	.proposal {
-		padding: 16px;
-		border-radius: 12px;
-	}
 }
 @media (max-width: 1000px) {
 	.launch,
@@ -527,9 +533,6 @@ html:has(.homepage)::-webkit-scrollbar,
 	}
 	.tour-preview > div {
 		padding: 12px;
-	}
-	.tour-preview .type-title-sm {
-		font-size: 17px;
 	}
 	.tour-picture {
 		height: 336px;

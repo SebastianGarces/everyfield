@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { Display } from "@/components/Display";
 import { Icon } from "@/components/Icon";
 import { Mark } from "@/components/Logo";
 import { EvryBot } from "@/components/kit/EvryBot";
@@ -103,7 +104,9 @@ export function Churches() {
 				</button>
 			))}
 			<div aria-live="polite" className="mt-4 border-t border-line px-2 pt-5">
-				<h3 className="font-display text-mk-h3">{name}</h3>
+				<Display as="h3" size="h3">
+					{name}
+				</Display>
 				<div className="my-6 flex gap-8">
 					<div>
 						<p className="text-text-2">Phase</p>

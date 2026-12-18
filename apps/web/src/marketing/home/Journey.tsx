@@ -75,13 +75,13 @@ const previews = [
 	</div>,
 	<div key="focus" className="mk-gsurf g-field">
 		{heading("compass", "Focus this week", "Plant Intelligence")}
-		<div className="font-display text-3xl">16 d</div>since the last Vision Meeting
+		<div className="font-display type-title-lg">16 d</div>since the last Vision Meeting
 		<div className="mt-3 font-title type-title-sm">{MONDAY.focus.title}</div>
 		<p className="mt-2">{MONDAY.focus.text}</p>
 	</div>,
 	<div key="phase">
 		{heading("flag", "Phase 1", "Core Group Development")}
-		<div className="font-display text-3xl">4 of 6 met</div>
+		<div className="font-display type-title-lg">4 of 6 met</div>
 		<div className="my-3 flex gap-1">
 			{[1, 2, 3, 4, 5, 6].map((n) => (
 				<span
