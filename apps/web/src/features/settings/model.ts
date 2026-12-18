@@ -182,7 +182,7 @@ export function cancellationDeadline(
 	subject: "account" | "workspace" | "organization",
 	until: string,
 	zone: string,
-	organizationZone?: string,
+	workspaceZone?: string,
 ) {
-	return subject === "organization" ? formatStamp(until, organizationZone ?? zone) : formatMoment(until, zone);
+	return subject === "account" ? formatMoment(until, zone) : formatStamp(until, workspaceZone ?? zone);
 }

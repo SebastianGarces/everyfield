@@ -40,7 +40,7 @@ export type LeadRead = ({ status: "ok" } & S.LeadPlanterRead) | { status: "denie
 export type TimezonePreference = z.infer<typeof S.timezonePreference>;
 export type PersonalTimezonePreview = z.infer<typeof N.personalTimezonePreview>;
 export type PersonalTimezoneResult = z.infer<typeof N.personalTimezoneResult>;
-export type DeletionStatus = N.DeletionStatus & { organizationZone?: string };
+export type DeletionStatus = N.DeletionStatus & { workspaceZone?: string };
 export type CredentialOutcome = z.infer<typeof N.credentialOutcome>;
 type ChangePasswordRequest = z.input<typeof N.changePasswordRequest>;
 

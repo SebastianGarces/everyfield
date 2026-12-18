@@ -423,9 +423,9 @@ export async function restrictedStatus(kind: Kind) {
 							N.getOrganizationDeletionStatusRequest.parse(request),
 						),
 		);
-		if (reply.status !== "ok" || reply.value.subject.kind !== "organization") return reply;
-		const organizationZone = await workspaceZoneOf(reply.value.subject);
-		return { ...reply, value: { ...reply.value, organizationZone } };
+		if (reply.status !== "ok" || reply.value.subject.kind === "account") return reply;
+		const workspaceZone = await workspaceZoneOf(reply.value.subject);
+		return { ...reply, value: { ...reply.value, workspaceZone } };
 	});
 }
 
