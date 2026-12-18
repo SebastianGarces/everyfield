@@ -298,7 +298,7 @@ function OrganizationForm({
 						<OrganizationDeletionDialog
 							values={values}
 							request={port.flows.requestOrganizationDeletion}
-							onRequested={(status) => onDeletionRequested({ ...status, organizationZone: values.timeZone })}
+							onRequested={(status) => onDeletionRequested({ ...status, workspaceZone: values.timeZone })}
 						/>
 					</SettingRow>
 				) : null}
