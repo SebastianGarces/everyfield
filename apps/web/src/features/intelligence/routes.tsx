@@ -1,10 +1,9 @@
 import { requireSeat } from "@/server/sign-in";
-import type { SitePath } from "@everyfield/contracts/identity";
 import { LockKeyIcon } from "@hugeicons/core-free-icons";
 import { Card, PageHeader, Skeleton, StatePanel } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
-import { NoChurchPlantSeat, PlantIntelligenceBlocked } from "../phases/PlantIntelligenceBlocked.tsx";
-import { administers } from "../phases/server.ts";
+import { PlantIntelligenceBlocked } from "../phases/PlantIntelligenceBlocked.tsx";
+import { intelligenceSeat, noPlant } from "../phases/model.ts";
 import { AssessmentScreen } from "./AssessmentScreen.tsx";
 import { loadAssessment, loadTrends } from "./assessment-server.ts";
 import { AttestationsScreen } from "./AttestationsScreen.tsx";
@@ -77,7 +76,7 @@ export const attestationsMetadata: Metadata = { title: "Attestations", robots: {
 
 export async function AttestationsPage() {
 	const viewer = await requireSeat("/intelligence/attestations");
-	if (!viewer) return <NoChurchPlantSeat />;
+	if (!viewer) return <PlantIntelligenceBlocked {...noPlant} />;
 	if (viewer.role === "member")
 		return (
 			<PlantIntelligenceBlocked title="Attestations are for Owners and Admins">
@@ -116,19 +115,6 @@ export function AttestationsLoading() {
 export const intelligenceMetadata: Metadata = { title: "Plant Intelligence", robots: { index: false, follow: false } };
 export const trendsMetadata: Metadata = { title: "Trends", robots: { index: false, follow: false } };
 
-async function ownerOrAdmin(path: SitePath) {
-	const viewer = await requireSeat(path);
-	if (!viewer) return { blocked: <NoChurchPlantSeat /> } as const;
-	if (!administers(viewer))
-		return {
-			blocked: (
-				<PlantIntelligenceBlocked title="Plant Intelligence is for Owners and Admins">
-					Your Member seat does not include the church&apos;s Plant Intelligence. Ask an Owner or Admin if you need it.
-				</PlantIntelligenceBlocked>
-			),
-		} as const;
-	return { viewer } as const;
-}
 const loadFailed = (
 	<PlantIntelligenceBlocked title="We could not load Plant Intelligence" tone="error">
 		This is a loading problem. Your assessments are safe. Reload the page in a moment.
@@ -136,16 +122,16 @@ const loadFailed = (
 );
 
 export async function PlantIntelligencePage() {
-	const seat = await ownerOrAdmin("/intelligence");
-	if (!seat.viewer) return seat.blocked;
+	const seat = intelligenceSeat(await requireSeat("/intelligence"), "assessment");
+	if (!seat.viewer) return <PlantIntelligenceBlocked {...seat.blocked} />;
 	const loaded = await loadAssessment(seat.viewer.authority);
 	if (loaded.status !== "ok") return loadFailed;
 	return <AssessmentScreen {...loaded.value} />;
 }
 
 export async function TrendsPage() {
-	const seat = await ownerOrAdmin("/intelligence/trends");
-	if (!seat.viewer) return seat.blocked;
+	const seat = intelligenceSeat(await requireSeat("/intelligence/trends"), "trends");
+	if (!seat.viewer) return <PlantIntelligenceBlocked {...seat.blocked} />;
 	const loaded = await loadTrends(seat.viewer.authority);
 	if (loaded.status !== "ok") return loadFailed;
 	return <TrendsScreen {...loaded.value} />;
