@@ -68,7 +68,7 @@ export const leadOperations: Pick<SettingsProducer<Tx>, "setLeadPlanter"> = {
 				a.identity.context.role !== "owner" ||
 				!a.plant
 			)
-				deny("unavailable");
+				deny("access_denied");
 			const c = await begin(tx, ctx, a.account.id, "settings.setLeadPlanter", v);
 			if (c.kind === "replay") return q.leadPlanterResult.parse(c.value);
 			revision(v.expectedRevision, a.plant.revision);

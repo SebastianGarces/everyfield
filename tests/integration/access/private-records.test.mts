@@ -118,10 +118,46 @@ function entry(personId: string, label: string) {
 async function history(actor: Actor, personId: string) {
 	return assessmentsResult.parse(ok(await as(actor, () => read("assessments", personId))));
 }
+function interviewInput(personId: string, nextSteps: string) {
+	const pass = { rating: "pass" };
+	return {
+		personId,
+		occurredOn: "2026-01-12",
+		maturity: pass,
+		gifted: pass,
+		chemistry: pass,
+		rightReasons: pass,
+		season: pass,
+		result: "qualified",
+		nextSteps,
+	};
+}
+
+async function interviewHistory(actor: Actor, personId: string) {
+	return interviewsResult.parse(ok(await as(actor, () => read("interviews", personId))));
+}
+
 const personId = await createPerson("Harvest Person");
 const known = entry(personId, "Harvest");
 const { assessment } = ok(await as(owner, () => records.recordAssessment(key(), known)));
+const original = interviewInput(personId, "Arrange a private follow-up");
+const { interview } = ok(await as(owner, () => records.recordInterview(key(), original)));
+const baseline = await interviewHistory(owner, personId);
+assert.deepEqual(baseline.items, [interview]);
+assert.match(JSON.stringify(ok(await as(owner, () => read("activities", personId)))), /interview_recorded/);
 const seats = await roles();
+const labels: Record<string, string> = {
+	ML: "Member who leads a team",
+	MB: "Member",
+	OD: "Organization director",
+	OM: "Organization staff member",
+	RD: "Residency director",
+	DS: "Discovery planter",
+	RS: "Linked resident",
+	XT: "Another plant's Owner",
+	SO: "Signed-out visitor",
+	TR: "Feedback triager",
+};
 
 for (const [label, actor] of [
 	["Owner", owner],
@@ -147,6 +183,18 @@ for (const [label, actor] of [
 		assert.match(visible, /assessment recorded/);
 		assert.match(rendered, /Record a 4 C/);
 		assert.match(JSON.stringify(ok(await as(actor, () => read("activities", personId)))), /assessment_recorded/);
+	});
+	test(`INV-private: ${label} records and reopens a person's interview`, async () => {
+		const id = await createPerson(label + " Interviewee");
+		const data = interviewInput(id, label + " follow-up");
+		const saved = ok(await as(actor, () => records.recordInterview(key(), data)));
+		const reopened = await interviewHistory(actor, id);
+		assert.deepEqual(reopened.items, [saved.interview]);
+		assert.partialDeepStrictEqual(reopened.latest, data);
+		const page = await as(actor, () => personPage(id));
+		const rendered = await html(page as Parameters<typeof html>[0], "/people/" + id);
+		assert.ok(rendered.includes(data.nextSteps));
+		assert.ok((await flight(page)).includes(saved.interview.id));
 	});
 }
 async function screen(role: string, actor: Actor | null, personId: string) {
@@ -178,24 +226,10 @@ async function screen(role: string, actor: Actor | null, personId: string) {
 }
 async function recordedInterview(label: string) {
 	const personId = await createPerson("Harvest Person " + label);
-	const pass = { rating: "pass" };
 	const { interview } = ok(
-		await as(owner, () =>
-			records.recordInterview(key(), {
-				personId,
-				occurredOn: "2026-01-12",
-				maturity: pass,
-				gifted: pass,
-				chemistry: pass,
-				rightReasons: pass,
-				season: pass,
-				result: "qualified",
-				nextSteps: "Visit next week",
-			}),
-		),
+		await as(owner, () => records.recordInterview(key(), interviewInput(personId, "Visit next week"))),
 	);
-	const reopen = async (actor: Actor) =>
-		interviewsResult.parse(ok(await as(actor, () => read("interviews", personId))));
+	const reopen = (actor: Actor) => interviewHistory(actor, personId);
 	const correct = (actor: Actor | null) =>
 		as(actor, () =>
 			corrections.correctRecord(key(), interview.revision, {
@@ -233,6 +267,21 @@ for (const [role, actor] of Object.entries(seats)) {
 			text,
 			/assessment_recorded|assessment recorded|Harvest (commitment|motivation|outreach|courage)|4 C(?:['’]|&#x27;)/i,
 		);
+	});
+	test(`INV-private: INTV.01.${role} ${labels[role]} cannot record an interview or change saved interviews`, async () => {
+		const result = await as(actor, () => records.recordInterview(key(), interviewInput(personId, "Call tomorrow")));
+		assert.deepEqual(result, denial);
+		assert.deepEqual(await interviewHistory(owner, personId), baseline);
+	});
+	test(`INV-private: INTV.02.${role} ${labels[role]} cannot see interview details or the Interview recorded event`, async () => {
+		assert.deepEqual(await interviewHistory(owner, personId), baseline);
+		assert.deepEqual(await as(actor, () => read("interviews", personId)), readDenial);
+		const activities = await as(actor, () => read("activities", personId));
+		if (member) assert.partialDeepStrictEqual(ok(activities), { personId });
+		else assert.deepEqual(activities, readDenial);
+		const text = (await screen(role, actor, personId)) + JSON.stringify(activities);
+		assert.ok(!text.includes(interview.id) && !text.includes(original.nextSteps));
+		assert.doesNotMatch(text, /interview_recorded|Interview recorded|Record an interview/i);
 	});
 	test(`INV-interview: INTV.03.${role} cannot correct the interview and it stays unchanged`, async () => {
 		const { personId, interview, reopen, correct } = await recordedInterview(role);
