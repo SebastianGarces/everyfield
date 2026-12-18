@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test, { after } from "node:test";
 import { messagesAccess } from "../../../apps/web/src/features/communication/access.ts";
 import { blankForm, draftPayload, formFrom } from "../../../apps/web/src/features/communication/composeModel.ts";
+import { messagesLock } from "../../../apps/web/src/features/shell/messages-lock.ts";
 import { sql } from "../../../packages/db/src/query.ts";
 import { readViewer } from "../../../packages/domain/src/access/session.ts";
 import { communicationWriter } from "../../../packages/domain/src/communication/index.ts";
@@ -47,6 +48,8 @@ await admin.execute(sql`DELETE FROM auth_session WHERE id=${signedOut.session}`)
 async function openMessages(who: Actor) {
 	const session = await readViewer(db, who.session);
 	if (session) assert.ok(session.authority);
+	const lock = messagesLock(session?.authority?.actor.context.kind === "account" && session.discovery);
+	if (lock) return lock;
 	return messagesAccess({
 		signedOut: !session,
 		viewer: session?.authority ? peopleViewer(session.authority, session.person) : null,
@@ -89,7 +92,7 @@ for (const [suffix, name, who, gate] of [
 	["OD", "organization director", await f.actor(await f.organization("sending_network"), "admin"), "noPlant"],
 	["OM", "organization staff member", await f.actor(org, "member"), "noPlant"],
 	["RD", "residency director", director, "noPlant"],
-	["DS", "Discovery planter", discovery, "noPlant"],
+	["DS", "Discovery planter", discovery, "discovery"],
 	["RS", "linked resident", resident, "noPlant"],
 	["XT", "another plant's Owner", await f.actor(await f.plant({ name: "Other Church" })), "open"],
 	["SO", "signed-out visitor", signedOut, "signIn"],
@@ -98,6 +101,7 @@ for (const [suffix, name, who, gate] of [
 	async function checkAccess() {
 		const access = await openMessages(who);
 		assert.equal(access.kind, gate);
+		if (access.kind === "discovery") assert.equal(access.title, "Messages opens when you start your church");
 		if (access.kind === "member") assert.equal(access.title, "Your seat can't see Messages");
 		if (access.kind === "noPlant") assert.equal(access.title, "Messages are not part of your seat");
 		if (access.kind === "open") {
