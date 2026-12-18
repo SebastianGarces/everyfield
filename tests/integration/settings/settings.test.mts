@@ -42,7 +42,8 @@ import { createPrivateCare } from "../../../packages/domain/src/intelligence/ind
 import { PeopleReadContext, peopleReader, readPersonPhotos } from "../../../packages/domain/src/people/index.ts";
 import { listPeopleRequest } from "../../../packages/contracts/src/people/index.ts";
 import { insertTasks } from "../task-assignees.mts";
-import { ok, refusedWith, waitingOnLock } from "../../support/fixture.mts";
+import { person } from "../access/support.mts";
+import { ok, refusedWith, seeds, waitingOnLock } from "../../support/fixture.mts";
 import { recorded } from "../../support/recorded.mts";
 import { frozenClock, instant, type Instant } from "../../../packages/contracts/src/common/index.ts";
 import { overdueAt } from "../../../packages/contracts/src/tasks/index.ts";
@@ -1224,6 +1225,103 @@ async function credentialSeat(p: Plant, role: "admin" | "member") {
 	await admin.insert(t.seat).values({ plant_id: p.id, account_id: a.id, role, accepted_at: new Date(), revision: "1" });
 	return a;
 }
+test("INV-plant-deletion: only the target Owner can request or cancel deletion", async (suite) => {
+	const seed = seeds(admin);
+	const target = await seed.plant();
+	const p = { ...target, id: tenantId.parse(target.id) };
+	const owner = await credentialActor();
+	await seed.seat(owner, p);
+	const org = await seed.organization();
+	await admin.execute(sql`INSERT INTO affiliation(plant_id,organization_id,accepted_at,share_people,share_meetings,
+		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+		VALUES(${p.id},${org.id},clock_timestamp(),true,true,true,true,true,true,true)`);
+	const leader = await credentialSeat(p, "member");
+	const leadPerson = await person(admin, p, leader.id);
+	await admin.execute(sql`INSERT INTO team(id,plant_id,name,state,sort_order,leader_person_id,leader_source)
+		VALUES(${randomUUID()},${p.id},'Welcome','active',1,${leadPerson},'explicit')`);
+	const director = await credentialActor(),
+		staff = await credentialActor(),
+		programDirector = await credentialActor();
+	await seed.seat(director, org);
+	await seed.seat(staff, org, "member");
+	const directorSeat = await seed.seat(programDirector, org, "member");
+	await admin.execute(sql`INSERT INTO development_program(id,organization_id,kind,name,director_seat_id,revision)
+		VALUES(${randomUUID()},${org.id},'residency','Residency',${directorSeat},1)`);
+	const discovery = await credentialActor(),
+		resident = await credentialActor();
+	await admin.execute(
+		sql`UPDATE account SET registration_kind='discovery' WHERE id IN (${discovery.id},${resident.id})`,
+	);
+	await admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${discovery.id}),(${resident.id})`);
+	const residentPerson = await person(admin, org, resident.id);
+	const affiliation = randomUUID(),
+		invitation = randomUUID();
+	await admin.execute(sql`INSERT INTO affiliation(id,account_id,organization_id,accepted_at,share_people,share_meetings,
+		share_tasks,share_ministry_teams,share_wiki,share_activity,shared_findings)
+		VALUES(${affiliation},${resident.id},${org.id},clock_timestamp(),false,false,false,false,false,false,false)`);
+	await admin.execute(sql`INSERT INTO invitation(id,tenant_id,purpose,recipient_email,token_hash,state,created_at,
+		accepted_account_id,resident_person_id) VALUES(${invitation},${org.id},'residency_link',${resident.email},
+		${randomUUID()},'accepted',clock_timestamp(),${resident.id},${residentPerson})`);
+	await admin.execute(sql`INSERT INTO residency_link(id,organization_id,person_id,account_id,affiliation_id,invitation_id,
+		accepted_at,consent_revision,revision,share_foundations,share_milestones) VALUES(${randomUUID()},${org.id},
+		${residentPerson},${resident.id},${affiliation},${invitation},clock_timestamp(),1,1,true,false)`);
+	const other = await credentialActor();
+	await seed.seat(other, await seed.plant());
+	const triager = await credentialActor();
+	await admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
+	const visitor = await seed.actor();
+	await admin.delete(t.auth_session).where(eq(t.auth_session.id, visitor.session));
+	const actors = [
+		["AD", "Admin", await credentialSeat(p, "admin")],
+		["ML", "Member who leads a team", leader],
+		["MB", "Member", await credentialSeat(p, "member")],
+		["OD", "organization director", director],
+		["OM", "organization staff member", staff],
+		["RD", "residency director", programDirector],
+		["DS", "Discovery planter", discovery],
+		["RS", "linked resident", resident],
+		["XT", "another church plant's Owner", other],
+		["SO", "signed-out visitor", visitor],
+		["TR", "feedback triager", triager],
+	] as const;
+	const witness = () =>
+		admin
+			.select()
+			.from(t.lifecycle_witness)
+			.where(and(eq(t.lifecycle_witness.kind, "plant"), eq(t.lifecycle_witness.opaque_subject_id, p.id)));
+	const read = { section: "plant", plant: p } as const;
+	const { revision } = ok(await section(owner, read));
+	const ask = (a: Session) => call("requestWorkspaceDeletion", a, command({ plant: p, confirmed: true }, revision), p);
+	for (const [id, label, actor] of actors) {
+		await suite.test(`PLNT.04.${id} ${label} cannot request deletion`, async () => {
+			if (id === "SO") assert.equal(await viewerOf(actor), null);
+			else if (id === "AD") assert.deepEqual(ok(await section(actor, read)).plant, p);
+			else denied(await section(actor, read));
+			denied(await ask(actor));
+			assert.deepEqual(await witness(), []);
+		});
+	}
+	await suite.test("Owner requests deletion and sees the pending church plant request", async () => {
+		const pending = ok(await ask(owner));
+		assert.equal(pending.status, "pending_deletion");
+		assert.deepEqual(pending.subject, p);
+		const [saved] = await witness();
+		assert.equal(saved?.state, "pending_deletion");
+		assert.equal(saved.request_id, pending.requestId);
+		assert.equal(saved.cancel_until?.toISOString(), pending.cancelUntil);
+	});
+	for (const [id, label, actor] of actors) {
+		await suite.test(`PLNT.05.${id} ${label} cannot cancel deletion`, async () => {
+			const before = await witness();
+			assert.equal(before[0]?.state, "pending_deletion");
+			const opened =
+				id === "SO" ? await producerDeps.credentials.openWorkspaceDeletion({}, null) : await openWorkspace(actor);
+			assert.deepEqual(opened, PROOF_REFUSED);
+			assert.deepEqual(await witness(), before);
+		});
+	}
+});
+
 test("AC:TARGET-IDN-026 AC:TARGET-IDN-032: only the Owner requests workspace deletion; every seat loses access; only the Owner's fresh proof opens and cancels it", async () => {
 	const owner = await credentialActor();
 	const f = await plant(owner);
