@@ -150,7 +150,7 @@ export function ownerSteps(
 }
 
 export type LaunchShown =
-	| { kind: "held"; date: string; attendance: number | null }
+	| { kind: "held"; date: string; attendance: number | null; guests: Plan["evidence"]["guestNamesEntered"] }
 	| { kind: "ahead"; days: number; date: string }
 	| { kind: "today"; date: string }
 	| { kind: "overdue"; date: string }
@@ -158,7 +158,13 @@ export type LaunchShown =
 	| { kind: "postponed" }
 	| { kind: "none" };
 export function launchShown(plan: Plan): LaunchShown {
-	if (plan.outcome) return { kind: "held", date: plan.outcome.actualDate, attendance: plan.outcome.attendance };
+	if (plan.outcome)
+		return {
+			kind: "held",
+			date: plan.outcome.actualDate,
+			attendance: plan.outcome.attendance,
+			guests: plan.evidence.guestNamesEntered,
+		};
 	const c = countdown(plan.launch, plan.today);
 	const date = plan.launch?.targetDate ?? "";
 	if (c.kind === "ahead") return { kind: "ahead", days: c.days, date };

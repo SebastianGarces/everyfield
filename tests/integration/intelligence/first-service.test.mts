@@ -200,7 +200,7 @@ test("a Launch Sunday church counts an actual Launch Sunday only; planned, sched
 		}),
 	);
 	const held = await read(c.owner);
-	assert.deepEqual(held.firstService, { path: "launch_sunday", status: "met", heldOn: "2026-10-11" });
+	assert.deepEqual(held.firstService, { path: "launch_sunday", status: "met", heldOn: "2026-10-11", attendance: 40 });
 	assert.equal(held.criteria.first_service_complete, "met");
 });
 

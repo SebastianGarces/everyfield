@@ -1,6 +1,7 @@
 "use client";
 
 import { citesVisionInterval, focusDays, visionInterval } from "./focus-days.ts";
+import { submittedGuestBalance } from "../../components/launch-guests.ts";
 import { counted, dayText, lost } from "@everyfield/contracts/common";
 import type {
 	Assessment,
@@ -86,6 +87,7 @@ const QUALITY_ICON = { measured: Analytics01Icon, attested: UserCheck01Icon, unk
 
 export function AssessmentScreen({ view, facts, outOfDate }: Props) {
 	const current = view.current;
+	const { firstService, debrief } = facts;
 	return (
 		<>
 			<PageHeader
@@ -98,6 +100,17 @@ export function AssessmentScreen({ view, facts, outOfDate }: Props) {
 				}
 			/>
 			<IntelligenceTabs current="overview" />
+			{firstService?.path === "launch_sunday" && firstService.heldOn ? (
+				<p className="mb-5 text-md text-text-2">
+					<b className="font-semibold text-ink">
+						Launch Sunday held {dayText(firstService.heldOn, { weekday: "short" })}.
+					</b>{" "}
+					{firstService.attendance === null || firstService.attendance === undefined
+						? "Attendance not recorded."
+						: `${firstService.attendance.toLocaleString("en-US")} attended.`}
+					{debrief?.submitted ? ` ${submittedGuestBalance(debrief.missingCount)}` : null}
+				</p>
+			) : null}
 			{current ? (
 				<Current view={view} assessment={current} outOfDate={outOfDate} />
 			) : (

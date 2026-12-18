@@ -68,7 +68,7 @@ const plan = (launch: { status: string; targetDate: string | null } | null, outc
 	milestones: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => milestone(i, i <= 4)),
 	outcome,
 	guests: { count: 0, named: null },
-	evidence: {},
+	evidence: { guestNamesEntered: { status: "unknown", remaining: null as number | null } },
 	debrief: null,
 	summary: null,
 });
@@ -107,7 +107,11 @@ test("AC:CASE-ADM-005 the launch card counts church-local days and shows the Lau
 			},
 		),
 		today: "2026-11-12",
+		evidence: { guestNamesEntered: { status: "not_met", remaining: 2 } },
 	});
-	assert.match(held, /Launched .*Tue, Nov 10, 2026 Held · Attendance 140/);
+	assert.match(
+		held,
+		/Launched .*Tue, Nov 10, 2026 Held · Attendance 140 2 guests still need to be entered in People\./,
+	);
 	assert.doesNotMatch(held, /days/);
 });
