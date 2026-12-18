@@ -30,9 +30,10 @@ mock.module(pathToFileURL(web.resolve("next/font/google")).href, {
 	),
 });
 const { SettingsDialog } = await import("../../../apps/web/src/features/settings/SettingsDialog.tsx");
-const { SettingsProvider } = await import("../../../apps/web/src/features/settings/store.tsx");
+const { SettingsProvider, sectionError } = await import("../../../apps/web/src/features/settings/store.tsx");
 const { createSettingsStore } = await import("../../../apps/web/src/features/settings/settings.store.ts");
-const { createFixturePort } = await import("../../../apps/web/src/features/settings/preview/fixtures.ts");
+const { createFixturePort, previewViewer } =
+	await import("../../../apps/web/src/features/settings/preview/fixtures.ts");
 const { createElement } = web("react");
 for (const viewer of [
 	{
@@ -59,6 +60,38 @@ for (const viewer of [
 			),
 		);
 		assert.match(html, /Church profile is not available to you/);
-		assert.doesNotMatch(html, /North Church|America\/Chicago|<input/);
+		assert.doesNotMatch(html, /Harvest Point|America\/Chicago|<input/);
 	});
 }
+
+test("BUG-fe386d4: a Church profile read redirected to sign-in shows only unavailability", async (t) => {
+	const { createServer } = await import("node:http");
+	const { getSection } = await import("../../../apps/web/src/features/settings/fetch.ts");
+	const viewer = previewViewer("admin");
+	assert.equal(viewer.context, "plant");
+	const request = { section: "plant", plant: viewer.plant } as const;
+	const paths: string[] = [];
+	const server = createServer((req, res) => {
+		paths.push(new URL(req.url ?? "/", "http://localhost").pathname);
+		if (req.url === "/signin")
+			res.writeHead(200, { "Content-Type": "text/html" }).end("<html>Sign in to Harvest Point Church</html>");
+		else res.writeHead(307, { Location: "/signin" }).end();
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	t.after(() => server.close());
+	const address = server.address();
+	assert.ok(address && typeof address === "object");
+	const original = fetch;
+	t.mock.method(globalThis, "fetch", (url: string, init: RequestInit) =>
+		original(new URL(url, `http://127.0.0.1:${address.port}`), init),
+	);
+	const { port } = createFixturePort("admin");
+	const store = createSettingsStore({ port: { ...port, getSection }, seed: null });
+	const reply = await store.getState().reads.section.get(request);
+	assert.deepEqual(paths, ["/settings/read", "/signin"]);
+	if (reply.status === "ok") assert.fail("Signed-out read returned profile details");
+	const { LoadableView } = await import("../../../packages/ui/src/display/index.ts");
+	const html = renderToStaticMarkup(createElement(LoadableView, { state: sectionError(reply, assert.fail) }));
+	assert.doesNotMatch(html, /Harvest Point|America\/Chicago|<input|could not be reached|connection/i);
+	assert.match(html, /Church profile is not available to you/);
+});

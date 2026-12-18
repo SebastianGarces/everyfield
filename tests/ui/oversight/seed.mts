@@ -26,6 +26,7 @@ export async function seedOversight(env: {
 	authDb: Database;
 	secret: string;
 	origin: string;
+	includeGuestChecks?: boolean;
 	address: (n: number) => string;
 }) {
 	const { admin, runtime, authDb, secret, origin } = env;
@@ -549,10 +550,25 @@ export async function seedOversight(env: {
 			ON x.plant=g.plant_id`);
 	}
 
+	let guestPlant;
+	if (env.includeGuestChecks) {
+		const incoming = (await write(dana, hp, "associations.invite", await revision(hp), {
+			pair: { kind: "plant", subject: hp, organization: gulf },
+			recipientEmail: gulfOwner.email,
+		})) as { invitationId: string };
+		const second = await account("Pat Fields", "plant_precreation");
+		const scheduled = await plant(second, "Lake View", "Austin", "TX", { phase: 1, lead: true });
+		await admin.execute(sql`UPDATE plant SET onboarding_completed_at=now() WHERE id=${scheduled.id}`);
+		guestPlant = {
+			incoming: incoming.invitationId,
+			deletion: { email: second.email, plant: scheduled, cookie: second.cookie, revision: await revision(scheduled) },
+		};
+	}
 	const seat = (a: Account) => ({ cookie: a.cookie, accountId: a.accountId, email: a.email });
 	return {
 		origin,
 		password: PASSWORD,
+		guestPlant,
 		seats: {
 			networkOwner: seat(ruth),
 			networkAdmin: seat(sam),
@@ -578,9 +594,16 @@ export async function seedOversight(env: {
 
 async function up(origin: string) {
 	const env = await openSeedEnvironment(origin);
-	const data = await seedOversight({ ...env, origin, address: (n) => env.loopback("oversight", n) });
+	const data = await seedOversight({
+		...env,
+		includeGuestChecks: true,
+		origin,
+		address: (n) => env.loopback("oversight", n),
+	});
 	const { guestRecords } = await import("./guest.mts");
 	const guest = await guestRecords(env, data);
+	await env.admin.execute(sql`UPDATE invitation SET created_at=created_at-interval '2 minutes'
+			WHERE tenant_id=${data.plants.harvestPoint} AND purpose='seat' AND state='pending'`);
 	const fixture = writeFixture("oversight", env.schema, { ...data, guest });
 	await env.close();
 	console.log(JSON.stringify({ schema: env.schema, fresh: env.fresh, fixture }));

@@ -1,7 +1,9 @@
 "use client";
 
+import { LockKeyIcon } from "@hugeicons/core-free-icons";
 import type { Loadable } from "@everyfield/ui/display";
 import { createContext, use, type ReactNode } from "react";
+import type { ReadFailure } from "../../components/get-reads.ts";
 import { useRead } from "../../components/read.tsx";
 import { storeContext, useShallow } from "../../components/store.ts";
 import { isDirty, isSaving, visible } from "./drafts";
@@ -11,6 +13,7 @@ import type { GetSectionRequest, SectionKey, SectionResult, SettingsPort, Settin
 import {
 	withAccountRevision,
 	selectDirtyKeys,
+	type SectionReply,
 	type SettingsReads,
 	type SettingsState,
 	type SettingsStore,
@@ -104,6 +107,31 @@ export function useLatestFlow<T>(key: string, initial: T): () => T {
 	};
 }
 
+export function sectionError(
+	reply: Exclude<SectionReply, { status: "ok" }> | ReadFailure,
+	retry: () => void,
+): Loadable<never> {
+	if (reply.status === "profile_unavailable")
+		return {
+			status: "error",
+			title: "Church profile is not available to you",
+			icon: LockKeyIcon,
+			text: "Sign in to view this profile.",
+		};
+	return {
+		status: "error",
+		title: "This section did not load",
+		...(reply.status === "failed" ? { text: READ_FAILED, icon: READ_FAILED_ICON } : {}),
+		meta:
+			reply.status === "failed"
+				? undefined
+				: reply.status === "refused"
+					? `${errorText(reply.error)} Reference ${errorReference(reply.error)}.`
+					: "Everyfield could not be reached. Check your connection.",
+		onRetry: retry,
+	};
+}
+
 export function useSection<S extends SectionResult["section"], F = unknown>(
 	request: GetSectionRequest & { section: S },
 	draft?: { key: SectionKey; formOf: (value: Extract<SectionResult, { section: S }>) => F | undefined },
@@ -130,18 +158,7 @@ export function useSection<S extends SectionResult["section"], F = unknown>(
 						status: "ready",
 						data: withAccountRevision(reply.value, accountRevision) as Extract<SectionResult, { section: S }>,
 					}
-				: {
-						status: "error",
-						title: "This section did not load",
-						...(reply.status === "failed" ? { text: READ_FAILED, icon: READ_FAILED_ICON } : {}),
-						meta:
-							reply.status === "failed"
-								? undefined
-								: reply.status === "refused"
-									? `${errorText(reply.error)} Reference ${errorReference(reply.error)}.`
-									: "Everyfield could not be reached. Check your connection.",
-						onRetry: read.retry,
-					};
+				: sectionError(reply, read.retry);
 	return {
 		state,
 		replace: (value) => {
