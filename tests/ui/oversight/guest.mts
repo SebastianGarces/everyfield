@@ -72,7 +72,6 @@ export async function guestRecords(env: SeedEnvironment, data: Awaited<ReturnTyp
 		await admin.execute(sql`INSERT INTO communication(id,plant_id,author_id,state,subject,body_html,body_text,audience,scheduled_at)
  VALUES(${id},${plant},${owner},${at ? "scheduled" : "draft"},${subject},'<p>Private directions</p>','Private directions',${JSON.stringify(audience)}::jsonb,${at})`);
 	}
-	// Historical receipt only. No delivery worker or provider handles this message.
 	await admin.execute(sql`INSERT INTO mail(id,tenant_id,recipient_person_id,purpose,communication_id,logical_key,payload_hash,audience_hash,state,address_hash,created_at,sent_at,delivered_at)
  VALUES(${randomUUID()},${plant},${personId},'communication',${history},${randomUUID()},'payload','audience','sent',null,now()-interval '2 days',now()-interval '2 days',now()-interval '2 days')`);
 
@@ -96,7 +95,6 @@ export async function guestRecords(env: SeedEnvironment, data: Awaited<ReturnTyp
 		{ operation: "people.updatePerson", input: { personId, patch: { city: "Elgin" } } },
 	);
 	assert.ok(proposal?.status === "pending");
-	// Keep other UI tests’ Evry workers from reclaiming the turn between browser engines.
 	await admin.execute(sql`UPDATE job SET lease_until=now()+interval '1 day' WHERE id=${job.id}`);
 	return { link: inbox[0], draft, scheduled, history, audience, idle, retry, active, proposal };
 }

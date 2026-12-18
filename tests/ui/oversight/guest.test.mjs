@@ -25,7 +25,6 @@ async function ownerState(owner, db, plant) {
 	for (const subject of ["Private draft", "Future message", "Past message"])
 		await owner.getByText(subject, { exact: true }).first().waitFor();
 	const projections = [];
-	// Include queued work and attempts even when no visible message has changed yet.
 	for (const [table, column] of Object.entries({
 		plant: "id",
 		communication: "plant_id",
