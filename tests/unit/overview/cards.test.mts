@@ -68,7 +68,7 @@ const plan = (launch: { status: string; targetDate: string | null } | null, outc
 	milestones: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => milestone(i, i <= 4)),
 	outcome,
 	guests: { count: 0, named: null },
-	evidence: { guestNamesEntered: { status: "unknown", remaining: null as number | null } },
+	evidence: {},
 	debrief: null,
 	summary: null,
 });

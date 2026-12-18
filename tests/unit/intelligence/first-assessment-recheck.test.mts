@@ -87,7 +87,7 @@ test("a new Pre-launch plant's first screen names its phase and says the first a
 test("INV-launch: Plant Intelligence shows held attendance and the submitted guest balance before an assessment", async (t) => {
 	const { page } = await openPage(firstRun(null, 5), {
 		firstService: { path: "launch_sunday", status: "met", heldOn: "2026-12-13", attendance: 84 },
-		debrief: { submitted: true, submittedAt: "2026-12-14T10:00:00.000Z", missingNames: "yes", missingCount: 2 },
+		debrief: { submitted: true, submittedAt: "2026-12-14T10:00:00.000Z", missingNames: true, missingCount: 2 },
 	});
 	t.after(() => page.unmount());
 	assert.match(
