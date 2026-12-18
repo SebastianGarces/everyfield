@@ -405,12 +405,20 @@ function firstTimeFollowUps(turn: Turn): Block[] {
 
 function answering(blocks: Block[], inputs: ReadonlyMap<number, unknown>): Block[] {
 	const reads = blocks.filter((b) => b.kind === "result");
+	const hasGuests = reads.some(
+		(b) => b.operation === "meetings.listGuests" && b.result.rows.some((r) => r.kind === "person"),
+	);
 	const rowKey = (r: SourceRow) => `${r.kind}:${r.id}`;
 	const asked = (b: (typeof reads)[number]) => JSON.stringify(inputs.get(b.sequence) ?? null);
 	const reached = (b: (typeof reads)[number]) =>
 		b.result.rows.filter((r) => !(b.operation === "communication.preview" && r.kind === "meeting"));
 	const hidden = new Set(
 		reads.filter((b) => {
+			if (hasGuests && b.operation === "meetings.list" && b.result.total === 0) {
+				const input = b.input;
+				if (b.result.facts?.noTitleMatch || (input && typeof input === "object" && "search" in input && input.search))
+					return true;
+			}
 			const later = reads.filter((l) => l.sequence > b.sequence);
 			const ids = new Set(b.result.rows.map((r) => r.id));
 			const keys = reached(b).map(rowKey);

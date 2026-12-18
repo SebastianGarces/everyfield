@@ -8,6 +8,7 @@ import { Button, Card, EmptyState, ProblemText } from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList, List, ListRow, Tag } from "@everyfield/ui/display";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { watchSent, type SentRow } from "./sent.ts";
 import { loadOwnFeedback } from "./fetch.ts";
 import { CATEGORY_NAME, dateLabel, STATUS_NAME, STATUS_TONE } from "./model.ts";
 
@@ -30,7 +31,11 @@ function PublicLink({ url }: { url: string }) {
 
 export function OwnFeedbackList({ initial }: { initial: OwnFeedbackPage }) {
 	const zone = useChurchZone();
-	const [items, setItems] = useState(initial.items);
+	const [items, setItems] = useState<SentRow[]>(initial.items);
+	function listen(node: HTMLDivElement | null) {
+		if (!node) return;
+		return watchSent((item) => setItems((shown) => [item, ...shown.filter((row) => row.id !== item.id)]));
+	}
 	const [next, setNext] = useState(initial.next);
 	const [failed, setFailed] = useState<"lost" | "failed" | null>(null);
 	const [pending, start] = useTransition();
@@ -48,21 +53,22 @@ export function OwnFeedbackList({ initial }: { initial: OwnFeedbackPage }) {
 
 	if (!items.length)
 		return (
-			<Card>
+			<Card ref={listen}>
 				<EmptyState icon={MessageEdit01Icon} title="You have not sent feedback yet" headingLevel="h2">
 					Use Send feedback in the rail on any page. What you send shows here with its status.
 				</EmptyState>
 			</Card>
 		);
 	return (
-		<Card>
+		<Card ref={listen}>
 			<List aria-label="Sent feedback">
 				{items.map((item) => (
 					<ListRow
 						key={item.id}
 						title={
-							<Link href={`/feedback/${item.id}`} className="hover:underline hover:underline-offset-2">
+							<Link href={`/feedback/${item.id}`} className="wrap-anywhere hover:underline hover:underline-offset-2">
 								{CATEGORY_NAME[item.category]}
+								{item.description && ` · ${item.description}`}
 							</Link>
 						}
 						subtitle={`Sent ${dateLabel(item.submittedAt, zone)}${item.publicUrl ? "" : " · Public issue: None yet"}`}
