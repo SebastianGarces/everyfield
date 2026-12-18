@@ -148,12 +148,33 @@ test("AC:TARGET-PPL-016 a dismissed pair leaves the list for the Dismissed view,
 	]);
 });
 
+const hints = async (id: string) =>
+	ok(await read(0, (t, c) => readPersonPage(t, c, { personId: id }, 1, { duplicates: true }))).duplicates?.items.map(
+		(h) => h.personId,
+	);
+
+test("AC:TARGET-PPL-016 Keep both dismisses a same-phone profile hint in either direction", async () => {
+	const pending = await listed();
+	const a = await person("Sol Hint", { phone: "312-555-0189" });
+	const b = await person("Kai Hint", { phone: "3125550189" });
+	assert.deepEqual(await hints(a.id), [b.id]);
+	assert.deepEqual(await hints(b.id), [a.id]);
+	const pair = await listedOn(a.id, b.id);
+	assert.ok(pair);
+	assert.deepEqual(await listedOn(b.id, a.id), pair);
+	assert.deepEqual(await listed(), pending);
+	assert.deepEqual(ok(await dismiss(pair)), { outcome: "changed" });
+	assert.deepEqual(await hints(a.id), []);
+	assert.deepEqual(await hints(b.id), []);
+	assert.equal(await listedOn(b.id, a.id), null);
+	assert.deepEqual(ok(await dismiss(pair, 3)), { outcome: "noop" });
+	assert.deepEqual(await listed(), pending);
+	ok(await restore({ personId: a.id, withPersonId: b.id }));
+	assert.deepEqual(await hints(b.id), [a.id]);
+});
+
 test("AC:TARGET-PPL-016 a pair marked not a duplicate stops showing as a possible duplicate on both people until it is restored", async () => {
 	const [pair] = await flaggedPairs(["Hollis"]);
-	const hints = async (id: string) =>
-		ok(await read(0, (t, c) => readPersonPage(t, c, { personId: id }, 1, { duplicates: true }))).duplicates?.items.map(
-			(h) => h.personId,
-		);
 	assert.deepEqual(await hints(pair.personId), [pair.withPersonId]);
 	assert.deepEqual(await hints(pair.withPersonId), [pair.personId]);
 	ok(await dismiss(pair));
@@ -301,13 +322,7 @@ test("AC:TARGET-PPL-016 the review of a listed pair names the imported person fi
 	assert.deepEqual(await listedOn(pair.withPersonId, pair.personId), direction);
 });
 
-test("AC:TARGET-PPL-016 a hint-only pair is not listed, and a dismiss after one side merged is refused with nothing written", async () => {
-	const email = `sol-${randomUUID().slice(0, 8)}@example.test`;
-	const a = await person("Sol Hint", { email });
-	const b = await person("Sol Hint Too", { email });
-	assert.equal(await listedOn(a.id, b.id), null);
-	assert.equal(await listedOn(b.id, a.id), null);
-
+test("AC:TARGET-PPL-016 a dismiss after one side merged is refused with nothing written", async () => {
 	const [pair] = await flaggedPairs(["Tam"]);
 	const loaded = await listedOn(pair.withPersonId, pair.personId);
 	const merge = ok(
