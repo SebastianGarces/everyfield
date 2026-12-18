@@ -105,9 +105,11 @@ export function AssessmentScreen({ view, facts, outOfDate }: Props) {
 					<b className="font-semibold text-ink">
 						Launch Sunday held {dayText(firstService.heldOn, { weekday: "short" })}.
 					</b>{" "}
-					{firstService.attendance === null || firstService.attendance === undefined
-						? "Attendance not recorded."
-						: `${firstService.attendance.toLocaleString("en-US")} attended.`}
+					{firstService.attendance === null || firstService.attendance === undefined ? (
+						"Attendance not recorded."
+					) : (
+						<span className="whitespace-nowrap">{firstService.attendance.toLocaleString("en-US")} attended.</span>
+					)}
 					{debrief?.submitted ? ` ${submittedGuestBalance(debrief.missingCount)}` : null}
 				</p>
 			) : null}
