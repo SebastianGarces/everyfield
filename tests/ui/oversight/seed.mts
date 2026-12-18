@@ -1,7 +1,9 @@
 import { connectionLink } from "../../../packages/domain/src/proofs.ts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
-import { createIdentityService } from "../../../packages/domain/src/identity/index.ts";
+import { addressSuppressed } from "../../../packages/domain/src/jobs/mail.ts";
+import { sessionId } from "../../../packages/contracts/src/common/index.ts";
+import { createIdentityService, createInvitationService } from "../../../packages/domain/src/identity/index.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import {
 	createOrganizationAdapter,
@@ -9,8 +11,8 @@ import {
 	installGeographyRelease,
 } from "../../../packages/domain/src/organizations/index.ts";
 import { SEED } from "../../../packages/domain/src/launch/catalog.ts";
-import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
-import { randomUUID } from "node:crypto";
+import { accountPersonProducer, peopleWriter } from "../../../packages/domain/src/people/index.ts";
+import { createHmac, randomUUID } from "node:crypto";
 import { dropSeed, openSeedEnvironment, writeFixture } from "../seed-env.mts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
@@ -26,6 +28,7 @@ export async function seedOversight(env: {
 	authDb: Database;
 	secret: string;
 	origin: string;
+	guestInboxKey?: Buffer;
 	address: (n: number) => string;
 }) {
 	const { admin, runtime, authDb, secret, origin } = env;
@@ -549,10 +552,42 @@ export async function seedOversight(env: {
 			ON x.plant=g.plant_id`);
 	}
 
+	let guest: { email: string; link: string } | undefined;
+	const key = env.guestInboxKey;
+	if (key) {
+		await admin.execute(sql`UPDATE plant SET onboarding_completed_at=now() WHERE id=${hp.id}`);
+		const owner = await gatedTransaction(runtime, (tx) => RequestActor.resolve(tx, sessionId.parse(dana.sessionId)));
+		if (!owner) throw Error("Missing Harvest Point owner");
+		const inbox: string[] = [];
+		const invitations = createInvitationService({
+			db: runtime,
+			origin,
+			people: accountPersonProducer,
+			budgetSecret: createHmac("sha256", secret).update("invitation-budget").digest("hex"),
+			addressBlocked: (email) =>
+				addressSuppressed(createHmac("sha256", key).update(email.trim().toLowerCase()).digest("hex")),
+			enqueueMail: async (_tx, mail) => {
+				const link = /\S+\/(?:invitation#|join\/)\S+/.exec(mail.text)?.[0];
+				if (!link) throw Error("Missing seat link");
+				inbox.push(link);
+				return randomUUID();
+			},
+		});
+		const email = "sebastian@everyfield.app";
+		await invitations.invite(owner, {
+			requestKey: randomUUID(),
+			expectedRevision: await revision(hp),
+			input: { workspace: hp, role: "member", recipientEmail: email },
+		});
+		const link = inbox.shift();
+		if (!link) throw Error("Owner invitation did not reach test inbox");
+		guest = { email, link };
+	}
 	const seat = (a: Account) => ({ cookie: a.cookie, accountId: a.accountId, email: a.email });
 	return {
 		origin,
 		password: PASSWORD,
+		guest,
 		seats: {
 			networkOwner: seat(ruth),
 			networkAdmin: seat(sam),
@@ -578,7 +613,12 @@ export async function seedOversight(env: {
 
 async function up(origin: string) {
 	const env = await openSeedEnvironment(origin);
-	const data = await seedOversight({ ...env, origin, address: (n) => env.loopback("oversight", n) });
+	const data = await seedOversight({
+		...env,
+		guestInboxKey: env.addressKey,
+		origin,
+		address: (n) => env.loopback("oversight", n),
+	});
 	const fixture = writeFixture("oversight", env.schema, data);
 	await env.close();
 	console.log(JSON.stringify({ schema: env.schema, fresh: env.fresh, fixture }));
