@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import * as c from "../../../packages/contracts/src/intelligence/index.ts";
 import { coldStartTitle } from "../../../packages/contracts/src/intelligence/cold-start.ts";
 import { sql } from "../../../packages/db/src/query.ts";
-import { RequestActor } from "../../../packages/domain/src/access/session.ts";
+import { RequestActor, readViewer } from "../../../packages/domain/src/access/session.ts";
 import {
 	createAssessmentJob,
 	createAssessments,
@@ -15,10 +15,15 @@ import {
 	type Drafter,
 } from "../../../packages/domain/src/intelligence/index.ts";
 import { getPlant, listPlants } from "../../../packages/domain/src/oversight/index.ts";
-import { peopleWriter, withPeopleWrite } from "../../../packages/domain/src/people/index.ts";
+import { peopleViewer, peopleWriter, withPeopleWrite } from "../../../packages/domain/src/people/index.ts";
 import { scriptedAssessmentDrafter } from "../../../packages/evry-scripted/src/scripted-assessment.ts";
 import { QUALITY, STANDING } from "../../../apps/web/src/features/intelligence/assessment-model.ts";
-import { ok } from "../../support/fixture.mts";
+import { ok, refusedWith } from "../../support/fixture.mts";
+import { createPhaseWriter, phaseReader } from "../../../packages/domain/src/phases/index.ts";
+import { intelligenceSeat } from "../../../apps/web/src/features/phases/model.ts";
+import { intelligenceLock } from "../../../apps/web/src/features/shell/intelligence-lock.ts";
+import { sendingFixtures } from "../organizations/sending-world.mts";
+import { person } from "../access/support.mts";
 import { caseOf, type Case } from "../target/sql/core/support.mts";
 import { CANARY, church, type Church, type ChurchPlant, type StoredRun } from "./assessment-church.mts";
 
@@ -761,4 +766,157 @@ test("AC:PI-CASE-017 the focus read returns primary I1, supplements I2 and I3, p
 	);
 	const member = await seat(c0, p, "member");
 	assert.equal(refusedCode(await assessments.readFocus(c0.db, member.actor, {})), "access_denied");
+});
+
+test("INV-privacy: Plant Intelligence reads by workspace and role", async (t) => {
+	clockMs = Date.parse(NOW);
+	const sending = sendingFixtures(c0.database);
+	const { O: organization, A: director, D: residencyDirector, seats, R: resident } = await sending.scene();
+	const plant = await c0.harvest("Assessment readers", { network: organization });
+	const run = await publish(plant);
+	assert.equal(run.outcome, "published");
+	const admin = await seat(c0, plant, "admin");
+	for (const [role, reader] of [
+		["Owner", plant],
+		["Admin", admin],
+	] as const) {
+		await t.test(`INV-privacy: ${role} reads assessment content and all eight lenses`, async () => {
+			const seat = intelligenceSeat(peopleViewer(reader.actor, null), "assessment");
+			assert.ok(seat.viewer);
+			const { current } = await view(reader);
+			assert.ok(current);
+			assert.equal(current.runId, run.id);
+			assert.match(current.summary, /launch progress in Phase 1/);
+			assert.ok(current.summary.toLowerCase().includes(current.focus.title.toLowerCase()));
+			assert.deepEqual(
+				new Set(current.lenses.map((lens) => lens.label)),
+				new Set([
+					"Vision Casting",
+					"Shared Ownership",
+					"Critical Mass",
+					"Core Group Cohesion",
+					"Prayer",
+					"Generosity & Financial Readiness",
+					"Emerging Leadership",
+					"Comprehensive Training",
+				]),
+			);
+			const mass = current.lenses.find((lens) => lens.key === "critical_mass");
+			assert.equal(mass?.evidence.find((fact) => fact.key === "committedAdults.atLeast")?.value, 30);
+		});
+	}
+
+	const other = await c0.phaseThree("Other church");
+	const ownRun = await publish(other);
+	assert.equal(ownRun.outcome, "published");
+	const target = (await view(plant)).current;
+	assert.ok(target);
+	const journey = (actor: RequestActor) => phaseReader.readHistory(c0.db, actor);
+	const trends = (actor: RequestActor) => assessments.readHistory(c0.db, actor);
+	const phases = createPhaseWriter({ notices: async () => {} });
+	const reason = "The assessment readers have formed a launch team.";
+	const moved = ok(
+		await phases.transition(c0.db, plant.actor, {
+			requestKey: randomUUID(),
+			expectedRevision: ok(await journey(plant.actor)).state.revision,
+			input: { toPhase: 2, reason },
+		}),
+	);
+	assert.equal(moved.outcome, "moved");
+	assert.ok(ok(await journey(plant.actor)).entries.some((e) => e.kind === "movement" && e.reason === reason));
+	const series = ok(await trends(plant.actor)).runs;
+	assert.equal(series[0]?.runId, run.id);
+	assert.deepEqual(series[0]?.values[0], { state: "measured", value: 30 });
+
+	const hidden = [target.summary, run.id, reason, plant.name];
+	function excludesTarget(value: unknown) {
+		const text = JSON.stringify(value);
+		for (const detail of hidden) assert.ok(!text.includes(detail), detail);
+	}
+
+	await t.test("INV-tenancy: ASMT.01.XT another plant's Owner reads only their own assessment and lenses", async () => {
+		const assessment = await view(other);
+		excludesTarget(assessment);
+		const own = assessment.current;
+		assert.ok(own);
+		assert.equal(own.runId, ownRun.id);
+		assert.match(own.summary, /launch progress in Phase 3/);
+		assert.equal(
+			own.lenses.find((l) => l.key === "critical_mass")?.evidence.find((f) => f.key === "committedAdults.atLeast")
+				?.value,
+			12,
+		);
+		assert.equal(own.lenses.length, 8);
+	});
+
+	await t.test("INV-tenancy: ASMT.04.XT another plant's Owner reads only their own journey and trends", async () => {
+		const history = ok(await journey(other.actor));
+		assert.equal(history.plantName, other.name);
+		assert.equal(history.state.phase, 3);
+		assert.deepEqual(history.entries, []);
+		const runs = ok(await trends(other.actor)).runs;
+		excludesTarget({ history, runs });
+		assert.deepEqual(
+			runs.map((r) => [r.runId, r.phase, r.values[0]]),
+			[[ownRun.id, 3, { state: "measured", value: 12 }]],
+		);
+	});
+
+	const { database, db } = c0;
+	const lead = await database.actor(plant, "member");
+	const leader = await person(c0.admin, plant, lead.id);
+	const appointed = await c0.admin.execute(sql`UPDATE team SET leader_person_id=${leader}, leader_source='explicit'
+		WHERE plant_id=${plant.id} AND name='worship' RETURNING id`);
+	assert.equal(appointed.rows.length, 1);
+	await sending.residency(director, seats.D, residencyDirector);
+	await sending.link(organization, await sending.place(director, "Linked resident"), resident);
+	const discovery = await database.actor(null);
+	await c0.admin.execute(sql`INSERT INTO discovery(account_id) VALUES(${discovery.id}),(${resident.id})`);
+	const triager = await database.actor(null);
+	await c0.admin.execute(
+		sql`INSERT INTO platform_grant(account_id, capability) VALUES(${triager.id}, 'feedback_triage')`,
+	);
+
+	const denied = refusedWith({ details: {}, hidden: [...hidden, "Vision Casting"] });
+	const unavailable = {
+		discovery: "Plant Intelligence opens when you start your church",
+		"no plant": "Plant Intelligence belongs to a church plant",
+	};
+	for (const [id, label, account, expected] of [
+		["ML", "Member who leads a team", lead, "member"],
+		["MB", "Member", await database.actor(plant, "member"), "member"],
+		["OD", "organization director", director, "no plant"],
+		["OM", "organization staff member", await database.actor(organization, "member"), "no plant"],
+		["RD", "residency director", residencyDirector, "no plant"],
+		["DS", "Discovery planter", discovery, "discovery"],
+		["RS", "linked resident", resident, "discovery"],
+		["TR", "feedback triager", triager, "no plant"],
+	] as const) {
+		const viewer = await readViewer(db, account.session);
+		assert.ok(viewer?.authority);
+		const actor = viewer.authority;
+		const seat = peopleViewer(actor, viewer.person);
+		const lock = intelligenceLock(viewer);
+		function checkMessage(page: "assessment" | "journey" | "trends") {
+			const message = lock ?? intelligenceSeat(seat, page).blocked;
+			assert.ok(message);
+			const memberTitle =
+				page === "journey" ? "The journey is for Owners and Admins" : "Plant Intelligence is for Owners and Admins";
+			assert.equal(message.title, expected === "member" ? memberTitle : unavailable[expected]);
+			excludesTarget(message);
+		}
+		if (id !== "OD")
+			await t.test(`INV-privacy: ASMT.01.${id} ${label} sees a message without assessment or lenses`, async () => {
+				checkMessage("assessment");
+				const result = await assessments.readAssessment(db, actor);
+				assert.deepEqual(result, { status: "refused", error: denied(result, "access_denied") });
+			});
+		await t.test(`INV-privacy: ASMT.04.${id} ${label} sees messages without journey or trend details`, async () => {
+			checkMessage("journey");
+			checkMessage("trends");
+			for (const result of [await journey(actor), await trends(actor)]) {
+				assert.deepEqual(result, { status: "refused", error: denied(result, "access_denied") });
+			}
+		});
+	}
 });
