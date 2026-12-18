@@ -3,6 +3,18 @@ import { test } from "node:test";
 import { guestChecks } from "./guest-actions.mjs";
 import { BASE, ENGINES, fixture, signIn, withPage } from "../setup.mjs";
 
+async function deletionSchedule(page, email, password) {
+	await page.context().clearCookies();
+	assert.equal((await page.goto(BASE + "/workspace-deletion")).status(), 200);
+	await page.locator('input[name="email"]').fill(email);
+	await page.locator('input[name="password"]').fill(password);
+	await page.getByRole("button", { name: "Continue" }).click();
+	await page.getByRole("heading", { name: /is scheduled for deletion/ }).waitFor();
+	const schedule = await page.getByText(/You can cancel until/).innerText();
+	assert.match(schedule, /You can cancel until .+\. After that/);
+	return schedule;
+}
+
 const reads = [
 	[
 		"PLNT.02.GU",
@@ -47,6 +59,8 @@ const reads = [
 			const choices = await list.innerText();
 			assert.match(choices, /Not shared/);
 			assert.match(choices, /Shared/);
+			const activity = list.getByRole("switch", { name: "Share Activity updates with Hill Country Network" });
+			assert.equal(await activity.getAttribute("aria-checked"), "false");
 			return choices;
 		},
 	],
@@ -72,31 +86,19 @@ for (const [engineName, engine] of ENGINES) {
 			const { state, actions, scheduled, attempt } = await guestChecks(t, data, invitation);
 			const visitor = await context.newPage();
 			await withPage(engine, async (owner, ownerContext) => {
-				await signIn(ownerContext, seats.harvestPointOwner.cookie);
-				async function withConsent(page, visible, grace) {
-					await signIn(ownerContext, grace.cookie);
-					try {
-						assert.equal((await page.goto(BASE + "/settings/sharing")).status(), 200);
-						const toggle = page.getByRole("switch", { name: "Share pipeline totals with Hill Country Network" });
-						const consent = await toggle.getAttribute("aria-checked");
-						assert.equal(consent, "false");
-						return { visible, consent };
-					} finally {
-						await signIn(ownerContext, seats.harvestPointOwner.cookie);
-					}
-				}
 				const views = new Map(reads.map(([id, path, read]) => [id.split(".")[0], { path, read }]));
 				const checks = reads.map(([id]) => [id]);
 				for (const [id, run, code] of [...checks, ...actions]) {
 					const area = id.split(".")[0];
 					const { path, read } = views.get(area === "SINV" ? "SEAT" : area);
 					await t.test(`INV-privacy: ${id} prompts sign-in and preserves the Owner view`, async () => {
-						if (id === "PLNT.05.GU") await scheduled();
+						const cancellation = id === "PLNT.05.GU";
+						if (cancellation) await scheduled();
 						const reopen = async () => {
+							if (cancellation) return deletionSchedule(owner, guest.deletion.email, data.password);
+							await signIn(ownerContext, seats.harvestPointOwner.cookie);
 							assert.equal((await owner.goto(BASE + path)).status(), 200);
-							const visible = await read(owner);
-							if (id !== "SHAR.03.GU") return visible;
-							return withConsent(owner, visible, seats.graceOwner);
+							return read(owner);
 						};
 						const stored = await state();
 						const original = await reopen();
@@ -108,7 +110,7 @@ for (const [engineName, engine] of ENGINES) {
 							assert.equal(new URL(visitor.url()).pathname, "/signin");
 							assert.doesNotMatch(
 								await visitor.locator("body").innerText(),
-								/Harvest Point|Round Rock|Dana Ortiz|Mia Torres|Hill Country Network|Gulf Coast Network|Grace Austin|Private Street|sebastian@|Marcus Hill|Connected with|Not shared/i,
+								/Lake View|Pat Fields|Harvest Point|Round Rock|Dana Ortiz|Mia Torres|Hill Country Network|Gulf Coast Network|Grace Austin|Private Street|sebastian@|Marcus Hill|Connected with|Not shared/i,
 							);
 						} finally {
 							assert.deepEqual(await reopen(), original);

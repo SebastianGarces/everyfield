@@ -40,9 +40,8 @@ export async function guestChecks(t, data, invitation) {
 		),
 		mail: await rows(sql`SELECT id,state FROM mail WHERE tenant_id=${plant.id} ORDER BY id`),
 		links: await rows(
-			sql`SELECT id,plant_id,sending_church_id,organization_id,ended_at,revision,consent_revision,share_people,share_wiki FROM affiliation ORDER BY id`,
+			sql`SELECT id,plant_id,sending_church_id,organization_id,ended_at,revision,consent_revision,share_people,share_wiki,share_activity FROM affiliation ORDER BY id`,
 		),
-		consent: await rows(sql`SELECT relationship_id,share_pipeline_totals,revision FROM pipeline_sharing ORDER BY id`),
 	});
 	const before = await state();
 	const profile = before.plants.find((p) => p.id === plant.id);
@@ -60,10 +59,9 @@ export async function guestChecks(t, data, invitation) {
 	assert.equal(before.invitations.find((i) => i.id === guest.incoming).state, "pending");
 	const active = before.links.filter((a) => !a.ended_at && a.organization_id === network.id);
 	const link = active.find((a) => a.plant_id === plant.id);
-	const church = active.find((a) => a.sending_church_id === organizations.grace);
 	assert.equal(link.share_people, true);
 	assert.equal(link.share_wiki, false);
-	assert.equal(before.consent.find((c) => c.relationship_id === church.id)?.share_pipeline_totals ?? false, false);
+	assert.equal(link.share_activity, false);
 	const edit = (input) => command({ plant, ...input }, profile.revision);
 	const seat = (op, input) => runSeatCommand(op, command({ ...target, ...input }, member.revision));
 	const manage = (op) => runSeatCommand(op, command({ invitationId: offer.id }, offer.revision));
@@ -158,10 +156,7 @@ export async function guestChecks(t, data, invitation) {
 		],
 		["SHAR.02.GU on", () => share("wiki", true)],
 		["SHAR.02.GU off", () => share("people", false)],
-		[
-			"SHAR.03.GU",
-			() => org.savePipelineConsent(command({ relationshipId: church.id, sharePipelineTotals: true }, church.revision)),
-		],
+		["SHAR.03.GU", () => share("activity", true)],
 	];
 	async function scheduled() {
 		const d = guest.deletion;
@@ -187,7 +182,7 @@ export async function guestChecks(t, data, invitation) {
 		if (reply.error) assert.deepEqual(reply.error.details, {});
 		assert.doesNotMatch(
 			JSON.stringify(response),
-			/Harvest Point|Mia Torres|Dana Ortiz|Hill Country Network|Gulf Coast Network|Grace Austin|sebastian@|Marcus Hill/i,
+			/Lake View|Pat Fields|Harvest Point|Mia Torres|Dana Ortiz|Hill Country Network|Gulf Coast Network|Grace Austin|sebastian@|Marcus Hill/i,
 		);
 	}
 	return { state, actions, scheduled, attempt };

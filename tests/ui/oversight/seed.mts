@@ -553,7 +553,12 @@ export async function seedOversight(env: {
 	}
 
 	let guest:
-		| { email: string; link: string; incoming: string; deletion: { plant: Owner; cookie: string; revision: string } }
+		| {
+				email: string;
+				link: string;
+				incoming: string;
+				deletion: { email: string; plant: Owner; cookie: string; revision: string };
+		  }
 		| undefined;
 	const key = env.guestInboxKey;
 	if (key) {
@@ -596,7 +601,7 @@ export async function seedOversight(env: {
 			email,
 			link,
 			incoming: incoming.invitationId,
-			deletion: { plant: scheduled, cookie: second.cookie, revision: await revision(scheduled) },
+			deletion: { email: second.email, plant: scheduled, cookie: second.cookie, revision: await revision(scheduled) },
 		};
 	}
 	const seat = (a: Account) => ({ cookie: a.cookie, accountId: a.accountId, email: a.email });
