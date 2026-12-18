@@ -110,7 +110,7 @@ for (const [engineName, engine] of ENGINES) {
 							assert.equal(new URL(visitor.url()).pathname, "/signin");
 							assert.doesNotMatch(
 								await visitor.locator("body").innerText(),
-								/Lake View|Pat Fields|Harvest Point|Round Rock|Dana Ortiz|Mia Torres|Hill Country Network|Gulf Coast Network|Grace Austin|Private Street|sebastian@|Marcus Hill|Connected with|Not shared/i,
+								/Lake View|Pat Fields|Harvest Point|Round Rock|Dana Ortiz|Mia Torres|Hill Country Network|Gulf Coast Network|Grace Austin|Private Street|@oversight-preview\.example\.test|Marcus Hill|Connected with|Not shared/i,
 							);
 						} finally {
 							assert.deepEqual(await reopen(), original);

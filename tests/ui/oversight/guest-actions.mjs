@@ -116,7 +116,10 @@ export async function guestChecks(t, data, invitation) {
 			() =>
 				runSeatCommand(
 					"invite",
-					command({ workspace: plant, recipientEmail: "sebastian@vertical.family", role: "member" }, profile.revision),
+					command(
+						{ workspace: plant, recipientEmail: "other@oversight-preview.example.test", role: "member" },
+						profile.revision,
+					),
 				),
 		],
 		["SINV.02.GU", () => manage("resend")],

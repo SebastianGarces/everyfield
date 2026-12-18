@@ -580,7 +580,7 @@ export async function seedOversight(env: {
 				return randomUUID();
 			},
 		});
-		const email = "sebastian@everyfield.app";
+		const email = "guest@oversight-preview.example.test";
 		await invitations.invite(owner, {
 			requestKey: randomUUID(),
 			expectedRevision: await revision(hp),
