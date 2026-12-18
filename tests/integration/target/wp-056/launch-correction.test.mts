@@ -147,10 +147,10 @@ test("INV-corrections: correcting a wrong Launch debrief answer and outcome move
 			name: "Plant Intelligence facts",
 			read: async () => {
 				const f = await w.factsNow();
-				return [f.firstService, f.criteria.first_service_complete];
+				return [f.firstService, f.debrief?.missingCount, f.criteria.first_service_complete];
 			},
-			before: [{ path: "launch_sunday", status: "met", heldOn: w.day(-1) }, "met"],
-			after: [{ path: "launch_sunday", status: "met", heldOn: w.day(-2) }, "met"],
+			before: [{ path: "launch_sunday", status: "met", heldOn: w.day(-1), attendance: 40 }, 3, "met"],
+			after: [{ path: "launch_sunday", status: "met", heldOn: w.day(-2), attendance: 50 }, null, "met"],
 		},
 		{
 			name: "Plant Intelligence freshness",

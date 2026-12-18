@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { createRequire, registerHooks } from "node:module";
 import { mock, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { instant, localDate } from "../../../packages/contracts/src/common/time.ts";
 import type { AssessmentView, NewestRun } from "../../../packages/contracts/src/intelligence/assessment.ts";
+import type { PlantFacts } from "../../../packages/contracts/src/intelligence/facts.ts";
 import { mount } from "../evry/fake-dom.mts";
 import { facts } from "./views-fixture.mjs";
 
@@ -25,14 +27,14 @@ const firstRun = (state: NewestRun["state"] | null, currentPhase = 1): Assessmen
 	feedback: [],
 });
 
-async function openPage(view: AssessmentView) {
+async function openPage(view: AssessmentView, launch: Pick<PlantFacts, "firstService" | "debrief"> = {}) {
 	let rechecks = 0;
 	const router = { back() {}, forward() {}, push() {}, replace() {}, prefetch() {}, refresh: () => rechecks++ };
 	const Page = ({ view }: { view: AssessmentView }) =>
 		createElement(
 			AppRouterContext.Provider,
 			{ value: router },
-			createElement(AssessmentScreen, { view, facts, outOfDate: false }),
+			createElement(AssessmentScreen, { view, facts: { ...facts, ...launch }, outOfDate: false }),
 		);
 	const page = await mount(Page, { view });
 	return { page, rechecks: () => rechecks, show: (next: AssessmentView) => page.update({ view: next }) };
@@ -81,4 +83,21 @@ test("a new Pre-launch plant's first screen names its phase and says the first a
 	const { page } = await openPage(firstRun("failed", 4));
 	assert.match(page.text(), /Your first assessment couldn't be prepared yet/, "a genuine failure still says so");
 	await page.unmount();
+});
+
+test("INV-launch: Plant Intelligence shows held attendance and the submitted guest balance before an assessment", async (t) => {
+	const { page } = await openPage(firstRun(null, 5), {
+		firstService: { path: "launch_sunday", status: "met", heldOn: localDate.parse("2026-12-13"), attendance: 84 },
+		debrief: {
+			submitted: true,
+			submittedAt: instant.parse("2026-12-14T10:00:00.000Z"),
+			missingNames: true,
+			missingCount: 2,
+		},
+	});
+	t.after(() => page.unmount());
+	assert.match(
+		page.text(),
+		/Launch Sunday held.*Sun, Dec 13, 2026.*84 attended\. 2 guests still need to be entered in People\./,
+	);
 });
