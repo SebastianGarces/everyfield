@@ -89,6 +89,7 @@ export const factInputs = z.strictObject({
 		.strictObject({
 			target: z.string().nullable(),
 			actual: z.string().nullable(),
+			attendance: z.int().nullable(),
 			status: z.enum(["planning", "scheduled", "postponed", "completed"]),
 			path: z.enum(["launch_sunday", "milestone"]),
 			reachedOn: z.string().nullable(),
@@ -189,7 +190,9 @@ function firstServiceOf(l: FactInputs["launch"], today: string): z.input<typeof 
 		return { path: "milestone", status: heldOn ? "met" : "unknown", milestone: heldOn ? l.reachedName : null, heldOn };
 	}
 	const heldOn = l?.status === "completed" ? held(l.actual) : null;
-	return { path: "launch_sunday", status: heldOn ? "met" : "unknown", heldOn };
+	return heldOn
+		? { path: "launch_sunday", status: "met", heldOn, attendance: l?.attendance }
+		: { path: "launch_sunday", status: "unknown", heldOn: null };
 }
 
 function debriefOf(d: FactInputs["debrief"]): z.input<typeof c.debriefFact> {
@@ -672,7 +675,7 @@ function inputsSql() {
     WHEN 'date_only' THEN x.at>=((t.due_date+1)::timestamp AT TIME ZONE x.zone) ELSE false END) ORDER BY t.id)
   FROM task t JOIN person p ON p.id=t.person_id AND p.tenant_id=t.plant_id AND p.state='live'
   WHERE t.plant_id=x.plant AND ${followUpTask(sql`t`)} AND t.status IN ${OPEN}),'[]'::jsonb),
- 'launch',(SELECT jsonb_build_object('target',l.target_date::text,'actual',l.actual_date::text,'status',l.status,
+ 'launch',(SELECT jsonb_build_object('target',l.target_date::text,'actual',l.actual_date::text,'attendance',l.attendance,'status',l.status,
   'path',l.gathering_path,'reachedOn',l.gathering_reached_on::text,'reachedName',l.gathering_reached_name)
   FROM launch l WHERE l.plant_id=x.plant),
  'debrief',(SELECT jsonb_build_object('submittedAt',${iso(sql`d.submitted_at`)},'missingNames',d.missing_names,

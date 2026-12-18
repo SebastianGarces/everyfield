@@ -91,11 +91,13 @@ import {
 	CATEGORY_LABEL,
 	clearFilters,
 	countsAfter,
+	detailAfterStep,
 	assignedTo,
 	queueAfter,
 	DUE_KIND_LABEL,
 	DUE_KINDS,
 	groupsOf,
+	hasDefaultStatuses,
 	isFiltered,
 	openTasksText,
 	isSettled,
@@ -292,6 +294,10 @@ export function TasksScreen({
 			queue: queueAfter(p.queue, before, task, admin, viewer.accountId),
 			progress: progressAfter(p.progress, before ? [before] : [], [task]),
 		}));
+	const pendingCounts = items.reduce(
+		(current, row) => (pending.rows[row.id] === null ? countsAfter(current, row, null) : current),
+		counts,
+	);
 	const pendingQueue = items.reduce((q, row) => {
 		const status = pending.status[row.id];
 		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
@@ -545,13 +551,7 @@ export function TasksScreen({
 		setDetails((d) => {
 			const c = d[parentId];
 			if (c?.status !== "ok") return d;
-			const list = c.task.checklistItems;
-			const checklistItems = step.deleted
-				? list.filter((x) => x.id !== step.id)
-				: list.some((x) => x.id === step.id)
-					? list.map((x) => (x.id === step.id ? saved : x))
-					: [...list, saved];
-			return { ...d, [parentId]: { ...c, task: { ...c.task, checklistItems } } };
+			return { ...d, [parentId]: { ...c, task: detailAfterStep(c.task, saved, step.deleted) } };
 		});
 		if (!total && !complete) return;
 		const bump = (k: TaskItem["checklist"]) => ({ total: k.total + total, complete: k.complete + complete });
@@ -878,7 +878,11 @@ export function TasksScreen({
 			<PageHeader
 				size="xl"
 				title="Tasks"
-				subtitle="Follow-ups, checklists and your own to-dos."
+				subtitle={
+					hasDefaultStatuses(query)
+						? "Showing open tasks. Include Done under Status to see completed tasks."
+						: "Follow-ups, checklists and your own to-dos."
+				}
 				actions={
 					<>
 						<SegmentedControl
@@ -887,7 +891,7 @@ export function TasksScreen({
 							onValueChange={(view) => go(withFilters(query, { view }))}
 							options={[
 								{ value: "my", label: "Mine", count: mineCount },
-								{ value: "all", label: "All" },
+								{ value: "all", label: "All assignees" },
 							]}
 						/>
 						{admin ? (
@@ -1002,7 +1006,7 @@ export function TasksScreen({
 					<QueueAlert count={pendingQueue.total} overdue={counts.byDue.overdue} />
 					{today && <Week progress={weeklyProgress(optimistic, today, progress, items, query, viewer.accountId)} />}
 					{admin ? <Templates year={year} onImported={addTasks} /> : <MemberCallout />}
-					<Summary counts={counts} query={query} />
+					<Summary counts={pendingCounts} query={query} />
 				</aside>
 			</div>
 			<TaskSheet
@@ -1270,11 +1274,7 @@ function Toolbar({
 						size="sm"
 						label="Status, Priority, Linked to, Team"
 						variant={
-							query.priorities.length ||
-							query.relation !== "any" ||
-							query.teamId ||
-							query.statuses.length !== OPEN_STATUSES.length ||
-							query.statuses.some(isSettled)
+							query.priorities.length || query.relation !== "any" || query.teamId || !hasDefaultStatuses(query)
 								? "soft"
 								: "default"
 						}
@@ -1411,7 +1411,7 @@ function Empty({
 					</>
 				}
 			>
-				No open task is assigned to you. All shows the church’s other tasks.
+				No open task is assigned to you. Choose All assignees to see the church’s other open tasks.
 				{admin ? " Up next on Overview suggests steps for where your church plant is now." : null}
 			</EmptyState>
 		);

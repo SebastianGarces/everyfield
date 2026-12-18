@@ -4,7 +4,7 @@ import { codeLinkFor, onboardingCommand, onboardingEntry, provisionOrganizationF
 import { namesFor, viewerOf } from "../organizations/mount";
 import { getViewer, organizationSeatOf } from "@/server/request-context";
 import { signIn } from "@/server/sign-in";
-import { DISCOVERY_HOME, ORGANIZATION_HOME } from "@everyfield/contracts/identity";
+import { DISCOVERY_HOME, LANDING_ROUTE, ORGANIZATION_HOME } from "@everyfield/contracts/identity";
 import { FOUNDATION_ARTICLES } from "./foundations";
 import { addressStep, initialState, parseStep } from "./model";
 import { parseEntry } from "./port";
@@ -31,6 +31,9 @@ export async function OnboardingPage({ searchParams }: { searchParams: Search })
 	const viewer = await getViewer();
 	if (organizationSeatOf(viewer.authority)) redirect(ORGANIZATION_HOME);
 	const context = viewer.authority?.actor.context;
+	const search = await searchParams;
+	const startChurch = search.start === "church";
+	if (startChurch && context?.kind === "seat") redirect(LANDING_ROUTE);
 	const load = parseEntry(await onboardingEntry(viewer));
 	if (load.kind === "signed_out") signIn("/onboarding");
 	if (load.kind === "organization") {
@@ -38,10 +41,8 @@ export async function OnboardingPage({ searchParams }: { searchParams: Search })
 		return <RealOnboarding entry={{ kind: "elsewhere", reason: "unavailable" }} step={null} articles={[]} />;
 	}
 	if (load.kind === "organization_name") return <OrganizationName organization={load.organization} />;
-	const search = await searchParams;
 	const raw = search.step;
 	const requested = parseStep(typeof raw === "string" ? raw : null);
-	const startChurch = search.start === "church";
 	if (load.entry.kind === "discovery") {
 		if (!startChurch || context?.kind !== "account") redirect(DISCOVERY_HOME);
 		const who = await viewerOf();

@@ -996,7 +996,9 @@ test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as
 	assert.deepEqual(compared.baseline, { status: "known", value: 4, count: 50 });
 	assert.deepEqual(compared.delta, { status: "known", value: 1 });
 
-	const trend = ok(await read(admin, reads.attendanceTrend, { from: "2026-09-01", to: "2026-09-30" }));
+	const future = await meeting("vision_meeting", "2099-09-01T23:00:00Z", w);
+	ok(await finalize(admin, future, [p3]));
+	const trend = ok(await read(admin, reads.attendanceTrend, { from: "2026-09-01", limit: 2 }));
 	assert.deepEqual(
 		trend.points.map((p) => [p.attended, p.growth.status]),
 		[
@@ -1004,7 +1006,7 @@ test("AC:TARGET-MTG-016 reports count attended Persons and never show unknown as
 			[2, "unavailable"],
 		],
 	);
-	const stats = ok(await read(admin, reads.summaryStats, { from: "2026-09-01", to: "2026-09-30" }));
+	const stats = ok(await read(admin, reads.summaryStats, { from: "2026-09-01", limit: 2 }));
 	assert.deepEqual(
 		[
 			stats.held,
