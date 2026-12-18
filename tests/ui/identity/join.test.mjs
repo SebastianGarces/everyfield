@@ -26,6 +26,14 @@ async function confirmAddress(email) {
 	const { admin, sql } = await seedDb();
 	await admin.execute(sql`UPDATE auth_user SET email_verified=true WHERE email=${email}`);
 }
+async function activePlantSeats(email) {
+	const { admin, sql } = await seedDb();
+	const result = await admin.execute(
+		sql`SELECT count(*)::int n FROM seat s JOIN account a ON a.id=s.account_id JOIN auth_user u ON u.id=a.auth_user_id
+			WHERE u.email=${email} AND s.plant_id IS NOT NULL AND s.accepted_at IS NOT NULL AND s.ended_at IS NULL`,
+	);
+	return result.rows[0].n;
+}
 async function verificationMails(email) {
 	const { admin, sql } = await seedDb();
 	const r = await admin.execute(
@@ -60,13 +68,17 @@ for (const [name, engine] of ENGINES) {
 		}));
 
 	test(
-		`AC:TARGET-IDN-017 (${name}): a signed-out invitee creates an account from the seat link, gets one confirmation email and is seated in the workspace`,
+		`AC:TARGET-IDN-017 (${name}, 1440px): a signed-out invitee creates an account from the seat link, gets one confirmation email and is seated in the workspace`,
 		{ timeout: 180_000 },
 		() =>
 			withPage(engine, async (page, context) => {
 				const { link, email, workspace } = seed().joins[name].seat;
 				await trusted(context);
-				await page.goto(BASE + link);
+				assert.equal(await page.evaluate(() => innerWidth), 1440);
+				const opened = await page.goto(BASE + link).catch(() => {
+					throw Error("Seat invitation navigation failed");
+				});
+				assert.equal(opened?.status(), 200);
 				await page.getByRole("button", { name: "Create account and join" }).waitFor({ timeout: 60_000 });
 				await page.getByLabel("Your name").fill("Jo Joiner");
 				const address = page.getByLabel("Email");
@@ -77,10 +89,12 @@ for (const [name, engine] of ENGINES) {
 				await page.getByRole("heading", { name: "Confirm your email to join" }).waitFor({ timeout: 60_000 });
 				await neverUnavailable(page, "after sign-up");
 				await page.getByText(`We sent a link to ${email}.`).waitFor({ timeout: 60_000 });
+				assert.equal(await activePlantSeats(email), 0);
 				await confirmAddress(email);
 				await page.getByRole("button", { name: "Continue", exact: true }).click();
 				await page.getByRole("heading", { name: `You joined ${workspace}` }).waitFor({ timeout: 60_000 });
 				await neverUnavailable(page, "after the accept");
+				assert.equal(await activePlantSeats(email), 1);
 				assert.equal(await verificationMails(email), 1);
 				await page.getByRole("button", { name: "Continue", exact: true }).click();
 				await page.waitForURL((url) => url.pathname === "/overview", { timeout: 60_000 });
