@@ -35,9 +35,24 @@ const REFERENCE = { article: randomUUID(), revision: randomUUID() };
 let w: CaseWorld;
 let c: Church;
 let traces: Awaited<ReturnType<typeof traceSink>>;
+function registerForExplicitFlush(env: typeof traces.env) {
+	const { LANGFUSE_FLUSH_AT, LANGFUSE_FLUSH_INTERVAL } = process.env;
+	const queueCapacity = 2048;
+	const hourInSeconds = 60 * 60;
+	try {
+		process.env.LANGFUSE_FLUSH_AT = String(queueCapacity);
+		process.env.LANGFUSE_FLUSH_INTERVAL = String(hourInSeconds);
+		assert.ok(registerTracing(env));
+	} finally {
+		if (LANGFUSE_FLUSH_AT === undefined) delete process.env.LANGFUSE_FLUSH_AT;
+		else process.env.LANGFUSE_FLUSH_AT = LANGFUSE_FLUSH_AT;
+		if (LANGFUSE_FLUSH_INTERVAL === undefined) delete process.env.LANGFUSE_FLUSH_INTERVAL;
+		else process.env.LANGFUSE_FLUSH_INTERVAL = LANGFUSE_FLUSH_INTERVAL;
+	}
+}
 before(async () => {
 	traces = await traceSink();
-	assert.ok(registerTracing(traces.env));
+	registerForExplicitFlush(traces.env);
 	w = await caseWorld("casetenancy", { native: nativePorts(), now: ten.clock.now });
 	c = await w.church({ name: "Harvest Point" });
 	await seedWiki((query) => w.admin.execute(query), c.P.id, ids);
