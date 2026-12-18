@@ -25,7 +25,7 @@ const program = (id, extra = {}) => ({
 	...extra,
 });
 
-test("Who must finish opens with every saved person's name, and a saved list keeps the names it was given", () => {
+test("BUG-e3b980a66: Who must finish reopens with the saved people and program revision", () => {
 	const load = {
 		programs: [program("a", { requiredPeople: 1 })],
 		assigned: [{ id: "a", personIds: ["p1"], people: [{ personId: "p1", name: "Outside Ministry" }] }],
@@ -33,13 +33,12 @@ test("Who must finish opens with every saved person's name, and a saved list kee
 	const [shown] = toShown(load, team);
 	const form = assignForm(shown);
 	assert.deepEqual([form.personIds, form.names], [["p1"], { p1: "Outside Ministry" }]);
-	const [saved] = applyRoster(
-		[shown],
-		{ outcome: "changed", programId: "a", personIds: ["p1", "p2"] },
-		{
-			p2: "Picked Later",
-		},
-	);
+	const result = { outcome: "changed", programId: "a", personIds: ["p1", "p2"] };
+	const submitted = { ...form, names: { ...form.names, p2: "Picked Later" } };
+	const [saved] = applyRoster([shown], result, submitted);
+	assert.deepEqual(applyRoster([saved], result, submitted), [saved]);
+	assert.equal(assignForm(saved).revision, "2");
+	assert.deepEqual(assignForm(saved).personIds, ["p1", "p2"]);
 	assert.deepEqual(assignForm(saved).names, { p1: "Outside Ministry", p2: "Picked Later" });
 });
 

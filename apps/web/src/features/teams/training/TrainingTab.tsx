@@ -209,7 +209,7 @@ export function TrainingTab({
 							rosterDigest,
 						}),
 					ok: (value) => {
-						setPrograms((rows) => applyRoster(rows, value, form.names));
+						setPrograms((rows) => applyRoster(rows, value, form));
 						tell(
 							value.outcome === "noop" ? "info" : "success",
 							value.outcome === "noop"

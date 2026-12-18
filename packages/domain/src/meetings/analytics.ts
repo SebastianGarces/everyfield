@@ -349,7 +349,7 @@ export const attendanceReader = {
 			raw,
 			(plant, i) => sql`SELECT (SELECT coalesce(json_agg(x ORDER BY x.occurred_at, x.id), '[]') FROM
 				(SELECT ${pointColumns}, ${tally} AS tally, ${previousSql} AS previous FROM meeting m
-				WHERE m.plant_id = ${plant} AND ${window(i)} AND m.finalized_at IS NOT NULL AND ${counted("m")}
+				WHERE m.plant_id = ${plant} AND ${window(i)} AND m.finalized_at IS NOT NULL AND ${heldMeeting()}
 				ORDER BY ${here} DESC, m.id DESC LIMIT ${i.limit}) x) AS points`,
 			(row, i) =>
 				c.attendanceTrend.parse({
