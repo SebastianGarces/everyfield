@@ -34,7 +34,6 @@ const { invitationRoute } = await appModule<
 const { getViewer } =
 	await appModule<typeof import("../../../apps/web/src/server/request-context.ts")>("server/request-context.ts");
 
-// Keep the same verified recipient from the mail landing through every attempted action.
 export function asGuest<T>(attempt: () => Promise<T>) {
 	return inRequest(guest, async () => {
 		const viewer = await getViewer();
@@ -44,7 +43,7 @@ export function asGuest<T>(attempt: () => Promise<T>) {
 }
 
 export async function openInvitation() {
-	const response = await asGuest(() =>
+	const response = await asGuest(async () =>
 		invitationRoute(
 			new Request(APP_ORIGIN + "/api/invitation", {
 				method: "POST",
