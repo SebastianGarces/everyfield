@@ -14,7 +14,6 @@ import type {
 	OrderRead,
 	RegionRead,
 	RegionSuggestion,
-	Reply,
 	SectionKey,
 	SectionResult,
 	SectionSeed,
@@ -23,7 +22,7 @@ import type {
 import type { ReadFailure } from "../../components/get-reads.ts";
 import { type Lost, lost } from "@everyfield/contracts/common";
 
-export type SectionReply = Reply<SectionResult> | Lost;
+export type SectionReply = Awaited<ReturnType<SettingsPort["getSection"]>> | Lost;
 export type BrandRead = BrandReply<BrandView> | Lost;
 
 export type SettingsReads = {
