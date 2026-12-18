@@ -2,12 +2,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test, { after } from "node:test";
 import { sql } from "../../../packages/db/src/query.ts";
-import { owner, accountId, instant } from "../../../packages/contracts/src/common/index.ts";
+import { owner, accountId } from "../../../packages/contracts/src/common/index.ts";
 import type { SettingsReply } from "../../../packages/contracts/src/settings/server.ts";
-import { readViewer } from "../../../packages/domain/src/access/session.ts";
-import { landingFor } from "../../../packages/contracts/src/identity/navigation.ts";
-import { dashboardReader } from "../../../packages/domain/src/dashboard/index.ts";
-import { createOnboardingProducer, readOnboardingEntry } from "../../../packages/domain/src/onboarding/index.ts";
+import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import { createOrganizationAdapter } from "../../../packages/domain/src/organizations/index.ts";
 import { enqueueJob } from "../../../packages/domain/src/jobs/queue.ts";
 import {
@@ -16,15 +13,23 @@ import {
 	type SettingsEffects,
 } from "../../../packages/domain/src/settings/index.ts";
 import { errorText, offeredSections, sectionRequest } from "../../../apps/web/src/features/settings/model.ts";
-import { readSection, settingsViewerOf } from "../../../apps/web/src/features/settings/server.ts";
-import { setServerEnv } from "../../support/server-env.mts";
 import { ok, refusedWith, type Actor } from "../../support/fixture.mts";
 import { sendingWorld } from "../organizations/sending-world.mts";
 
-setServerEnv();
+// Load the client renderer before the request harness registers server component imports.
 const { refusedProfile } = await import("./plant-render.mts");
 const w = await sendingWorld("plantaccess");
-after(w.close);
+const { appCookie, closeAppPools, html, inRequest, useApp } = await import("../target/wp-056/security-web.mts");
+useApp(w.logins.runtime.url.href);
+after(async () => {
+	await closeAppPools();
+	await w.close();
+});
+const { getViewer } = await import("../../../apps/web/src/server/request-context.ts");
+const { readSection, settingsViewerOf } = await import("../../../apps/web/src/features/settings/server.ts");
+const { OnboardingPage } = await import("../../../apps/web/src/features/onboarding/routes.tsx");
+const { HomePage } = await import("../../../apps/web/src/features/identity/routes.tsx");
+const { SettingsSectionPage } = await import("../../../apps/web/src/features/settings/dialog-routes.tsx");
 const { admin, db, tenant: plant, actors } = w;
 const other = await w.plant({ name: "South Church", onboarding_completed_at: sql`clock_timestamp()` });
 await admin.execute(
@@ -77,16 +82,31 @@ const onboarding = createOnboardingProducer({
 	relationships: async () => assert.fail(),
 	enqueue: async () => assert.fail(),
 });
-const session = (a: Actor) => ({
-	status: "active" as const,
-	accountId: accountId.parse(a.id),
-	sessionId: a.session,
-	expiresAt: instant.parse("2026-10-18T16:00:00Z"),
-});
+async function requestAs<T>(actor: Actor | null, run: () => Promise<T>) {
+	if (!actor) return inRequest({}, run);
+	const cookie = await appCookie(admin, actor.session);
+	// The fixture clock is pinned, while the web session refresh uses wall time.
+	await admin.execute(sql`UPDATE auth_session SET expires_at=pg_catalog.clock_timestamp()+interval '30 days'
+		WHERE id=${actor.session}`);
+	return inRequest({ cookie }, run);
+}
 for (const [id, label, a] of [...managers, ...observers, residencyDirector, foreign]) {
 	test(`INV-tenancy: PLNT.01.${id} ${label} keeps the original seat and home without creating a plant`, async () => {
 		const plants = () => w.rows(sql`SELECT id FROM plant ORDER BY id`);
 		const before = await plants();
+		const onboardingPage = () => OnboardingPage({ searchParams: Promise.resolve({ start: "church" }) });
+		if (a.selected.kind === "organization") {
+			await assert.rejects(requestAs(a, onboardingPage), { digest: "NEXT_REDIRECT;replace;/network;307;" });
+		} else {
+			const page = await requestAs(a, onboardingPage);
+			assert.match(await html(page, "/onboarding"), /<a href="\/home"[^>]*>Go to your church<\/a>/);
+			await assert.rejects(
+				requestAs(a, () => HomePage({ searchParams: Promise.resolve({}) })),
+				{
+					digest: "NEXT_REDIRECT;replace;/overview;307;",
+				},
+			);
+		}
 		const result = await w.tx((tx) =>
 			onboarding.createPlant(
 				tx,
@@ -98,13 +118,6 @@ for (const [id, label, a] of [...managers, ...observers, residencyDirector, fore
 		assert.deepEqual(await plants(), before);
 		const authority = await w.authority(a);
 		assert.deepEqual(authority.actor.context.owner, a.selected);
-		const organization = a.selected.kind === "organization";
-		assert.deepEqual(await readOnboardingEntry(db, onboarding, session(a), authority, true), {
-			kind: "elsewhere",
-			reason: organization ? "organization" : "member",
-		});
-		const home = await dashboardReader.resolveHome(db, authority);
-		assert.equal(landingFor({ status: "active", plant: home }), organization ? "/network" : "/overview");
 	});
 }
 
@@ -134,41 +147,22 @@ async function profile(a: Actor, target = plant) {
 	assert.equal(value.section, "plant");
 	return value;
 }
-const signedOut = {
-	status: "unauthenticated",
-	authority: null,
-	people: null,
-	discovery: false,
-	verified: false,
-	displayName: null,
-	email: null,
-	avatar: null,
-} as const;
+const signedOut = await requestAs(null, getViewer);
+assert.equal(signedOut.status, "unauthenticated");
 const visitor = await w.actor(null);
 await admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
 async function viewerFor(a: Actor) {
-	const identity = await readViewer(db, a.session);
-	assert.equal(Boolean(identity), a !== visitor);
-	return settingsViewerOf(
-		identity
-			? {
-					...session(a),
-					authority: identity.authority,
-					people: null,
-					discovery: identity.discovery,
-					verified: true,
-					displayName: "Synthetic",
-					email: a.email,
-					avatar: null,
-					zone: identity.zone,
-				}
-			: signedOut,
-	);
+	const viewer = await requestAs(a === visitor ? null : a, getViewer);
+	assert.equal(viewer.status, a === visitor ? "unauthenticated" : "active");
+	return settingsViewerOf(viewer);
 }
 const openProfile = await viewerFor(actors.owner);
 assert.ok(openProfile && openProfile.context === "plant");
 for (const [id, label, a] of outsiders) {
 	test(`INV-privacy: PLNT.02.${id} ${label} request from an open target profile displays a refusal without details`, async () => {
+		const open = requestAs(a, () => SettingsSectionPage({ params: Promise.resolve({ section: "church" }) }));
+		if (a) await open;
+		else await assert.rejects(open, { digest: "NEXT_REDIRECT;replace;/signin?returnTo=%2Fsettings%2Fchurch;307;" });
 		const current = await viewerFor(a ?? visitor);
 		if (a === XT) {
 			assert.ok(current);
