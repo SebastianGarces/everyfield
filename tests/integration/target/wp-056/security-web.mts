@@ -163,7 +163,11 @@ export async function appCookie(admin: Executor, session: string) {
 const SSR = fileURLToPath(new URL("./security-ssr.mts", import.meta.url));
 const TSX = createRequire(new URL("../../../../packages/domain/package.json", import.meta.url)).resolve("tsx/esm");
 const WEB_TSCONFIG = fileURLToPath(new URL("../../../../apps/web/tsconfig.json", import.meta.url));
-export async function html(element: { type: { $$id?: string }; props: object }, pathname: string): Promise<string> {
+export async function html(
+	element: { type: { $$id?: string }; props: object },
+	pathname: string,
+	clientRead?: { url: string; body: string },
+): Promise<string> {
 	const id = element.type.$$id ?? "";
 	const hash = id.lastIndexOf("#");
 	if (hash < 0) throw Error("the page did not hand its data to a client component");
@@ -174,6 +178,7 @@ export async function html(element: { type: { $$id?: string }; props: object }, 
 			name: id.slice(hash + 1),
 			props: element.props,
 			pathname,
+			clientRead,
 		}),
 		encoding: "utf8",
 		env: { ...process.env, NODE_OPTIONS: "", TSX_TSCONFIG_PATH: WEB_TSCONFIG },

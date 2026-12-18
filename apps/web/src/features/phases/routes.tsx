@@ -2,20 +2,15 @@ import { requireSeat } from "@/server/sign-in";
 import { Skeleton } from "@everyfield/ui/controls";
 import type { Metadata } from "next";
 import { JourneyScreen } from "./JourneyScreen.tsx";
-import { NoChurchPlantSeat, PlantIntelligenceBlocked } from "./PlantIntelligenceBlocked.tsx";
-import { administers, loadJourney } from "./server.ts";
+import { PlantIntelligenceBlocked } from "./PlantIntelligenceBlocked.tsx";
+import { intelligenceSeat } from "./model.ts";
+import { loadJourney } from "./server.ts";
 
 export const journeyMetadata: Metadata = { title: "Journey", robots: { index: false, follow: false } };
 
 export async function JourneyPage() {
-	const viewer = await requireSeat("/intelligence/journey");
-	if (!viewer) return <NoChurchPlantSeat />;
-	if (!administers(viewer))
-		return (
-			<PlantIntelligenceBlocked title="The journey is for Owners and Admins">
-				Your Member seat does not include the church&apos;s phase journey. Ask an Owner or Admin if you need it.
-			</PlantIntelligenceBlocked>
-		);
+	const { viewer, blocked } = intelligenceSeat(await requireSeat("/intelligence/journey"), "journey");
+	if (!viewer) return <PlantIntelligenceBlocked {...blocked} />;
 	const loaded = await loadJourney(viewer);
 	if (loaded.status !== "ok")
 		return (
