@@ -29,7 +29,7 @@ export async function guestRecords(env: SeedEnvironment, data: Awaited<ReturnTyp
 	).rows;
 	const viewer = await readViewer(runtime, sessionId.parse(session?.id));
 	assert.ok(viewer?.authority);
-	const email = "gsgarces1@gmail.com";
+	const email = process.env.UI_GUEST_EMAIL ?? "invitee@example.test";
 	const inbox: string[] = [];
 	const invitations = createInvitationService({
 		db: runtime,
@@ -62,7 +62,7 @@ export async function guestRecords(env: SeedEnvironment, data: Awaited<ReturnTyp
 		history = randomUUID();
 	const audience = { groups: [], teamIds: [], personIds: [personId] };
 	await admin.execute(
-		sql`UPDATE person SET email='sebastian@everyfield.app', adult_classification='adult' WHERE id=${personId}`,
+		sql`UPDATE person SET email='recipient@example.test', adult_classification='adult' WHERE id=${personId}`,
 	);
 	for (const [id, subject, at] of [
 		[draft, "Private draft", null],
@@ -99,5 +99,5 @@ export async function guestRecords(env: SeedEnvironment, data: Awaited<ReturnTyp
 	);
 	assert.ok(proposal?.status === "pending");
 	await admin.execute(sql`UPDATE job SET lease_until=now()+interval '1 day' WHERE id=${job.id}`);
-	return { link: inbox[0], draft, scheduled, history, audience, idle, retry, active, proposal };
+	return { email, link: inbox[0], draft, scheduled, history, audience, idle, retry, active, proposal };
 }

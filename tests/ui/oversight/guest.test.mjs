@@ -79,7 +79,7 @@ for (const [name, engine] of ENGINES) {
 			await page.goto(g.link);
 			const invitation = async () => {
 				await page.getByRole("button", { name: "Create account and join" }).waitFor();
-				assert.equal(await page.getByLabel("Email").inputValue(), "gsgarces1@gmail.com");
+				assert.equal(await page.getByLabel("Email").inputValue(), g.email);
 			};
 			await invitation();
 			const baseline = await ownerState(owner, db, data);
@@ -111,7 +111,7 @@ for (const [name, engine] of ENGINES) {
 				await prompt.getByRole("button", { name: "Sign in", exact: true }).waitFor({ timeout: 10000 });
 				assert.doesNotMatch(
 					await prompt.locator("body").innerText(),
-					/Harvest Point|Private draft|Private directions|Marcus Hill|sebastian@everyfield[.]app/i,
+					/Harvest Point|Private draft|Private directions|Marcus Hill|recipient@example[.]test/i,
 				);
 			};
 			const message =
