@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { getViewer } from "../../server/request-context.ts";
+import { intelligenceLock } from "./intelligence-lock.ts";
 import { messagesLock } from "./messages-lock.ts";
 
 type Locked = { children: ReactNode };
@@ -71,13 +72,10 @@ export const MessagesLock = async ({ children }: Locked) => {
 	if (!lock) return children;
 	return lockedPage("Messages", lock.title, "This is where your church sends email to the people it reaches.");
 };
-export const IntelligenceLock = ({ children }: Locked) =>
-	discoveryLock(
-		"Plant Intelligence",
-		"Plant Intelligence opens when you start your church",
-		"This is where your church sees how it is growing, phase by phase.",
-		children,
-	);
+export async function IntelligenceLock({ children }: Locked) {
+	const lock = intelligenceLock(await getViewer());
+	return lock ? lockedPage("Plant Intelligence", lock.title, lock.what) : children;
+}
 
 async function redirectDiscovery(to: string, children: ReactNode) {
 	if ((await getViewer()).discovery) redirect(to);
