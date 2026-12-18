@@ -1,3 +1,4 @@
+import { parseEnv } from "node:util";
 import { createDatabase, closeDatabase, type Database } from "../../packages/db/src/client.ts";
 import {
 	createLoginRole,
@@ -49,6 +50,7 @@ export type SeedEnvironment = Omit<Saved, "mailKey" | "addressKey"> & {
 	runtime: Database;
 	authDb: Database;
 	loopback(name: SeedName, n: number): string;
+	configureServerActions(): void;
 	close(): Promise<void>;
 };
 
@@ -119,24 +121,21 @@ export async function openSeedEnvironment(origin: string): Promise<SeedEnvironme
 		addressKey: randomBytes(32).toString("hex"),
 	};
 	const url = (name: string) => loginUrl(source, name, env.password, env.schema).href;
+	const settings = [
+		`IDENTITY_DATABASE_URL=${url(env.role)}`,
+		`IDENTITY_AUTH_DATABASE_URL=${url(env.authRole)}`,
+		`IDENTITY_ORIGIN=${origin}`,
+		`IDENTITY_SECRET=${env.secret}`,
+		`IDENTITY_MAIL_KEY=${env.mailKey}`,
+		`IDENTITY_ADDRESS_KEY=${env.addressKey}`,
+		`IDENTITY_MAIL_FROM=security@example.test`,
+		"EVRY_SCRIPTED_MODEL=1",
+		"VERCEL=1",
+		...devStorage(),
+		"",
+	];
 	if (!saved) {
-		writeFileSync(
-			ENV_FILE,
-			[
-				`IDENTITY_DATABASE_URL=${url(env.role)}`,
-				`IDENTITY_AUTH_DATABASE_URL=${url(env.authRole)}`,
-				`IDENTITY_ORIGIN=${origin}`,
-				`IDENTITY_SECRET=${env.secret}`,
-				`IDENTITY_MAIL_KEY=${env.mailKey}`,
-				`IDENTITY_ADDRESS_KEY=${env.addressKey}`,
-				`IDENTITY_MAIL_FROM=security@example.test`,
-				"EVRY_SCRIPTED_MODEL=1",
-				"VERCEL=1",
-				...devStorage(),
-				"",
-			].join("\n"),
-			{ mode: 0o600 },
-		);
+		writeFileSync(ENV_FILE, settings.join("\n"), { mode: 0o600 });
 	}
 	const admin = createDatabase({ connectionString: source.href, max: 4, options: searchPath(env.schema) });
 	if (!saved) {
@@ -156,6 +155,9 @@ export async function openSeedEnvironment(origin: string): Promise<SeedEnvironme
 		runtime,
 		authDb,
 		loopback: (name, n) => `127.0.${SEEDS.indexOf(name) + 1}.${n}`,
+		configureServerActions() {
+			Object.assign(process.env, parseEnv(settings.join("\n")));
+		},
 		async close() {
 			await closeDatabase(runtime);
 			await closeDatabase(authDb);
