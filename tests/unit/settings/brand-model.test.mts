@@ -220,3 +220,14 @@ test("INV-brand-patch: only changed fields are sent, and a cleared optional fiel
 		headingFont: "Lora",
 	});
 });
+
+test("BUG-21f0ea3: the neutral letter previews each font before a primary color is chosen", () => {
+	const form = { ...defaults, headingFont: "Merriweather" } as const;
+	assert.deepEqual(themeOf("Harvest Point", form, "formal/legal").fonts, {
+		heading: "Merriweather",
+		body: DEFAULT_BODY_FONT,
+	});
+	const letter = themeOf("Harvest Point", { ...form, bodyFont: "Source Serif 4" }, "formal/legal");
+	assert.equal(letter.kind, "everyfield-neutral");
+	assert.deepEqual(letter.fonts, { heading: "Merriweather", body: "Source Serif 4" });
+});
