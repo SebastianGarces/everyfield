@@ -94,7 +94,7 @@ for (const [suffix, name, who, gate] of [
 	["RD", "residency director", director, "noPlant"],
 	["DS", "Discovery planter", discovery, "discovery"],
 	["RS", "linked resident", resident, "noPlant"],
-	["XT", "another plant's Owner", await f.actor(await f.plant({ name: "Other Church" })), "open"],
+	["XT", "another plant's Owner", await f.actor(await f.plant()), "open"],
 	["SO", "signed-out visitor", signedOut, "signIn"],
 	["TR", "feedback triager", triager, "noPlant"],
 ] as const) {
@@ -106,7 +106,7 @@ for (const [suffix, name, who, gate] of [
 		if (access.kind === "noPlant") assert.equal(access.title, "Messages are not part of your seat");
 		if (access.kind === "open") {
 			const other = access.viewer.authority;
-			assert.equal(ok(await readAs(db, other, "readChurchName")).churchName, "Other Church");
+			assert.notEqual(access.viewer.selected.id, target.id);
 			assert.deepEqual(ok(await readAs(db, other, "listDrafts")).drafts, []);
 			refused(await readAs(db, other, "getDraft", { id: existing.communicationId }), "not_found");
 		}

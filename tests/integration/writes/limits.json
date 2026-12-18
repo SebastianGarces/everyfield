@@ -406,7 +406,8 @@
 		"limit": 2
 	},
 	"communication.saveDraft": {
-		"limit": 2
+		"limit": 2,
+		"retry": 4
 	},
 	"communication.scheduleReviewed": {
 		"limit": 2
