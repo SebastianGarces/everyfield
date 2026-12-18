@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire, registerHooks } from "node:module";
 import { mock, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { instant, localDate } from "../../../packages/contracts/src/common/time.ts";
 import type { AssessmentView, NewestRun } from "../../../packages/contracts/src/intelligence/assessment.ts";
 import type { PlantFacts } from "../../../packages/contracts/src/intelligence/facts.ts";
 import { mount } from "../evry/fake-dom.mts";
@@ -86,8 +87,13 @@ test("a new Pre-launch plant's first screen names its phase and says the first a
 
 test("INV-launch: Plant Intelligence shows held attendance and the submitted guest balance before an assessment", async (t) => {
 	const { page } = await openPage(firstRun(null, 5), {
-		firstService: { path: "launch_sunday", status: "met", heldOn: "2026-12-13", attendance: 84 },
-		debrief: { submitted: true, submittedAt: "2026-12-14T10:00:00.000Z", missingNames: true, missingCount: 2 },
+		firstService: { path: "launch_sunday", status: "met", heldOn: localDate.parse("2026-12-13"), attendance: 84 },
+		debrief: {
+			submitted: true,
+			submittedAt: instant.parse("2026-12-14T10:00:00.000Z"),
+			missingNames: true,
+			missingCount: 2,
+		},
 	});
 	t.after(() => page.unmount());
 	assert.match(
