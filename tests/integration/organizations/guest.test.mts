@@ -33,7 +33,6 @@ after(async () => {
 	await f.close();
 });
 useApp(f.runtimeUrl);
-// The invitation code resolver needs a trusted client IP on the test request.
 process.env.VERCEL = "1";
 const boardActions = await appModule<typeof import("../../../apps/web/src/features/organizations/board/actions.ts")>(
 	"features/organizations/board/actions.ts",
@@ -60,7 +59,6 @@ const invitation = async (body: object) => {
 
 const plant = await f.setup();
 const seat = await f.invitation(plant);
-// Use the recipient’s pending account throughout, without accepting the seat.
 const guest = {
 	cookie: await appCookie(f.admin, plant.recipient.session),
 	headers: { referer: APP_ORIGIN + "/invitation" },
