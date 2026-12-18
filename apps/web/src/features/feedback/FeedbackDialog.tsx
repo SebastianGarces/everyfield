@@ -26,6 +26,7 @@ import { cn, EvryBot, Icon, type IconSvgElement } from "@everyfield/ui/foundatio
 
 import { useId, useState, useTransition } from "react";
 import { createRead, useRead } from "../../components/read.tsx";
+import { feedbackSent } from "./sent.ts";
 import { sendFeedback, type DialogContext, type Run } from "./actions.ts";
 import { loadSendContext } from "./fetch.ts";
 import { CATEGORIES, counter, pageDetails, PROMPT, type PageDetails } from "./model.ts";
@@ -178,7 +179,10 @@ function FeedbackForm({
 				screenHeight: details.screenHeight,
 				theme: details.theme,
 			}).catch(() => lost);
-			if (r.status === "ok") return onSent(r.value);
+			if (r.status === "ok") {
+				feedbackSent(r.value, text.trim());
+				return onSent(r.value);
+			}
 			const next = r.status === "refused" ? r.code : r.status;
 			if (next === "unavailable") setRequestKey(crypto.randomUUID());
 			setFailure(next);

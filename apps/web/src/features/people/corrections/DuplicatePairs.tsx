@@ -65,7 +65,7 @@ function usePairs<P extends Pair>(items: readonly P[], action: PairAction) {
 			setSaid(
 				action === "dismiss"
 					? `${p.person.displayName} and ${p.with.displayName} marked not a duplicate.`
-					: `${p.person.displayName} and ${p.with.displayName} are back on the list.`,
+					: `Dismissal undone for ${p.person.displayName} and ${p.with.displayName}.`,
 			);
 	};
 	return { shown: pairsShown(items, state), notice: (p: P) => state.notices[pairKey(p)], run, said };
@@ -189,9 +189,7 @@ export function DismissedPairs({ pairs }: { pairs: Dismissed }) {
 							<CardTitle as="h2" id="dismissed-title">
 								{pairs.completeness === "partial" ? `Latest ${count} dismissed` : `${count} dismissed`}
 							</CardTitle>
-							<CardDescription>
-								Pairs marked not a duplicate. Restore puts a pair back on the list to review.
-							</CardDescription>
+							<CardDescription>Restore undoes Keep both.</CardDescription>
 						</CardHeading>
 					</CardHeader>
 					<ul className="flex flex-col">

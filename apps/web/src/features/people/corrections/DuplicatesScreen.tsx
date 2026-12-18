@@ -480,7 +480,7 @@ function PairReview({
 							disabled={loading}
 							onClick={() => view.listed && onNotDuplicate(view.listed)}
 						>
-							Not a duplicate
+							Keep both
 						</Button>
 					) : null}
 
@@ -492,12 +492,6 @@ function PairReview({
 					>
 						Merge
 					</Button>
-					<IntentLink
-						href={`/people/${survivor.personId}`}
-						className={buttonVariants({ variant: "ghost", className: "app-sm:basis-full" })}
-					>
-						Keep both
-					</IntentLink>
 				</div>
 			</div>
 

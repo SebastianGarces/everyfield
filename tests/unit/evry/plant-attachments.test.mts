@@ -165,10 +165,12 @@ for (const [role, settings, context, picker] of [
 			}
 			const at = await mount(() => createElement(Panel.Provider, { value: store }, createElement(Footer)), {});
 			t.after(() => at.unmount());
-			const buttons = at.byTag("BUTTON").filter((n) => n.getAttribute("aria-label")?.startsWith("Attach"));
+			const buttons = at
+				.byTag("BUTTON")
+				.filter((n) => /^(Attach|Set your profile photo)/.test(n.getAttribute("aria-label") ?? ""));
 			const labels = buttons.map((n) => n.getAttribute("aria-label"));
 			assert.equal(buttons[0]?.getAttribute("disabled"), null);
-			assert.deepEqual(labels, [picker === "photo" ? "Attach a photo" : "Attach a file"]);
+			assert.deepEqual(labels, [picker === "photo" ? "Set your profile photo" : "Attach a file"]);
 			const files = at.byTag("INPUT").filter((n) => propsOf(n).type === "file");
 			assert.equal(files.length, 1);
 			const input = files[0]!;
