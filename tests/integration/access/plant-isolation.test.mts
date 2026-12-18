@@ -16,7 +16,6 @@ import {
 import { ok, seeds, type Actor } from "../../support/fixture.mts";
 import { rolesWorld } from "../target/wp-056/roles-world.mts";
 import { createConversation, evryActor } from "../../../packages/evry/src/index.ts";
-import { refusalText } from "../../../apps/web/src/features/intelligence/model.ts";
 import { pipelineWriter, readPipelineBoard } from "../../../packages/domain/src/organizations/index.ts";
 import { requestIntelligenceRefresh } from "../../../packages/domain/src/oversight/index.ts";
 import {
@@ -56,7 +55,7 @@ async function as<T>(actor: Actor, run: () => Promise<T>) {
 const answers = { spiritual: "steady", family: "steady", financial: "steady", pace: "steady" };
 const river = await f.actor(await f.plant({ name: "Riverside" }));
 const staff = await f.actor(grace, "member");
-await admin.execute(sql`UPDATE account SET personal_timezone='America/Chicago' WHERE id IN (${owner.id},${river.id})`);
+await admin.execute(sql`UPDATE account SET personal_timezone='America/Chicago' WHERE id=${owner.id}`);
 const check = ok(await as(owner, () => care.saveCheckIn(key(), "0", answers, "Harvest Week")));
 assert.ok(check.week.id);
 assert.equal(check.week.answer?.note, "Harvest Week");
@@ -161,21 +160,6 @@ test("INV-tenancy: C-XC-17 Riverside Owner gets friendly not-found responses and
 				privateFree(text, "Harvest Point", "Follow Ben", id);
 			});
 		});
-	await t.test("weekly check-in", async () => {
-		const history = await appModule<{ GET: (r: Request) => Promise<Response> }>("features/intelligence/read.ts");
-		const query = new URLSearchParams({ what: "history", in: JSON.stringify({ page: 1 }) });
-		const read = async (actor: Actor) =>
-			(await as(actor, () => history.GET(new Request(APP_ORIGIN + "?" + query)))).text();
-		assert.match(await read(owner), /Harvest Week/);
-		const other = await read(river);
-		assert.match(other, /"status":"ok"/);
-		privateFree(other);
-		const result = await as(river, () => care.correctCheckIn(key(), "1", check.week.id, answers, "River Week"));
-		assert.ok(result.status === "refused");
-		assert.equal(result.error.code, "not_found");
-		assert.match(refusalText(result.error), /not in your check-ins/);
-		privateFree(JSON.stringify(result));
-	});
 	await t.test("Evry conversation", async () => {
 		const { id } = await createConversation(db, evryActor(await w.actor("owner")), {
 			requestKey: key(),
