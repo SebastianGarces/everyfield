@@ -11,7 +11,7 @@ import { MondayOverview, People, Meetings, ComingUp, NeedsYou } from "../visuals
 import { AppFrame } from "../visuals/dash";
 import { MONDAY } from "./demo";
 import { Churches, Meeting, Overview } from "./Demos";
-import signature from "./signature.png";
+import signature from "../photo/files/signature.png";
 
 const { home, ops82 } = COPY.shared;
 const { hero, vision, cta } = COPY.journey;
