@@ -284,7 +284,8 @@ const DEFAULT_QUERY: TaskQuery = {
 const oneOf = <T extends string>(list: readonly T[], v: string | null): T | undefined =>
 	list.find((x) => x === v) as T | undefined;
 const manyOf = <T extends string>(list: readonly T[], vs: string[]): T[] => list.filter((x) => vs.includes(x));
-const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+export const hasDefaultStatuses = (q: TaskQuery) =>
+	q.statuses.length === OPEN_STATUSES.length && !q.statuses.some(isSettled);
 
 function teamOf(raw: string | null): string | null {
 	const id = raw?.toLowerCase() ?? "";
@@ -315,7 +316,7 @@ export function querySearch(q: TaskQuery): string {
 	if (q.view !== DEFAULT_QUERY.view) p.set("view", q.view);
 	if (q.search) p.set("q", q.search);
 	if (q.statuses.length === 0) p.set("status", "any");
-	else if (!sameSet(q.statuses, OPEN_STATUSES)) for (const s of q.statuses) p.append("status", s);
+	else if (!hasDefaultStatuses(q)) for (const s of q.statuses) p.append("status", s);
 	for (const v of q.priorities) p.append("priority", v);
 	for (const v of q.categories) p.append("category", v);
 	if (q.relation !== "any") p.set("relation", q.relation);
@@ -335,7 +336,7 @@ export const withFilters = (q: TaskQuery, patch: Partial<Omit<TaskQuery, "page">
 });
 export const isFiltered = (q: TaskQuery) =>
 	q.search !== "" ||
-	!sameSet(q.statuses, OPEN_STATUSES) ||
+	!hasDefaultStatuses(q) ||
 	q.priorities.length > 0 ||
 	q.categories.length > 0 ||
 	q.relation !== "any" ||
@@ -430,7 +431,7 @@ export const sameDue = (a: DueDraft, b: DueDraft) =>
 	(a.kind === "undated" ||
 		(a.date === b.date && (a.kind === "local_date" || (a.time === b.time && a.offsetSeconds === b.offsetSeconds))));
 
-type Tallied = Pick<TaskItem, "status" | "priority" | "category" | "overdue" | "due">;
+type Tallied = Pick<TaskItem, "checklist" | "status" | "priority" | "category" | "overdue" | "due">;
 function bump<V extends string>(tally: { value: V; count: number }[], value: V, by: number) {
 	const found = tally.some((t) => t.value === value);
 	const next = found
@@ -448,6 +449,8 @@ export function countsAfter(counts: TaskCounts, before: Tallied | null, after: T
 		next = {
 			...next,
 			topLevelTotal: next.topLevelTotal + by,
+			childTaskTotal: next.childTaskTotal + by * t.checklist.total,
+			childTaskComplete: next.childTaskComplete + by * t.checklist.complete,
 			byStatus: bump(next.byStatus, t.status, by),
 			byPriority: bump(next.byPriority, t.priority, by),
 			byCategory: bump(next.byCategory, t.category, by),
@@ -540,6 +543,17 @@ export function withChange(p: Pending, c: Change): Pending {
 	if (c.kind === "panel") return { ...p, panel: { ...p.panel, [c.id]: { ...p.panel[c.id], ...c.panel } } };
 	return { ...p, added: [c.row, ...p.added] };
 }
+export function detailAfterStep(task: TaskDetail, saved: Step, deleted: boolean): TaskDetail {
+	const list = task.checklistItems;
+	const checklistItems = deleted
+		? list.filter((x) => x.id !== saved.id)
+		: list.some((x) => x.id === saved.id)
+			? list.map((x) => (x.id === saved.id ? saved : x))
+			: [...list, saved];
+	const complete = checklistItems.filter((item) => item.status === "complete").length;
+	return { ...task, checklistItems, checklist: { total: checklistItems.length, complete } };
+}
+
 export function shownSteps(saved: readonly Step[], parentId: string, p: Pending): Step[] {
 	return [...saved, ...(p.steps[parentId] ?? [])]
 		.filter((s) => !(s.id in p.rows && p.rows[s.id] === null))

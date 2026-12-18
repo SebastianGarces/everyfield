@@ -107,7 +107,11 @@ test("AC:CASE-ADM-005 the launch card counts church-local days and shows the Lau
 			},
 		),
 		today: "2026-11-12",
+		evidence: { guestNamesEntered: { status: "not_met", remaining: 2 } },
 	});
-	assert.match(held, /Launched .*Tue, Nov 10, 2026 Held · Attendance 140/);
+	assert.match(
+		held,
+		/Launched .*Tue, Nov 10, 2026 Held · Attendance 140 2 guests still need to be entered in People\./,
+	);
 	assert.doesNotMatch(held, /days/);
 });

@@ -49,12 +49,11 @@ registerHooks({
 mock.method(web("next/headers"), "cookies", async () => new Map());
 const { useProductSettings } = await import("../../../apps/web/src/features/settings/ProductSettings.tsx");
 const { WorkspaceDeletionPage } = await import("../../../apps/web/src/features/settings/routes.tsx");
-const { formatMoment } = await import("../../../apps/web/src/components/time.ts");
 
 function churchSettings(role: "owner" | "admin") {
 	location.pathname = "/settings/church";
 	const viewer = previewViewer(role);
-	const { port } = createFixturePort(role, { now: () => Date.parse("2026-12-17T12:00:00Z") });
+	const { port } = createFixturePort(role, { now: () => Date.parse("2026-12-17T05:30:00Z") });
 	const store = createSettingsStore({ port, seed: null });
 	return mount(() => {
 		const { parts } = useProductSettings(viewer, true);
@@ -89,7 +88,7 @@ test("INV-plant-deletion: PLNT.05 visitors without Owner proof see the proof for
 	await page.unmount();
 });
 
-test("INV-plant-deletion: the Owner confirms deletion in settings and sees the scheduled workspace deadline", async (t) => {
+test("INV-plant-deletion: the Owner confirms deletion in settings and sees the church deadline after Eastern midnight", async (t) => {
 	t.mock.timers.enable({ apis: ["setInterval"] });
 	const assign = t.mock.fn();
 	Object.assign(location, { assign });
@@ -110,10 +109,9 @@ test("INV-plant-deletion: the Owner confirms deletion in settings and sees the s
 	assert.ok(destination instanceof URL);
 	assert.equal(destination.pathname, "/workspace-deletion");
 	const requestedUntil = destination.searchParams.get("until");
-	assert.equal(requestedUntil, "2027-01-16T12:00:00.000Z");
+	assert.equal(requestedUntil, "2027-01-16T05:30:00.000Z");
 	const status = await workspacePage(destination.searchParams);
 	assert.match(status.text(), /Your church plant account is scheduled for deletion/);
-	const deadline = formatMoment(requestedUntil, Intl.DateTimeFormat().resolvedOptions().timeZone);
-	assert.ok(status.text().includes(`You can cancel until ${deadline}`));
+	assert.ok(status.text().includes("You can cancel until Jan 15, 2027, 11:30 PM CT"));
 	await status.unmount();
 });

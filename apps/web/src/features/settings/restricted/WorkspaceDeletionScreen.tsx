@@ -13,9 +13,11 @@ const PORT: DeletionPort = {
 
 export function WorkspaceDeletionScreen({
 	initial,
+	requestedZone,
 	requestedUntil,
 }: {
 	initial: Promise<Reply<DeletionStatus>>;
+	requestedZone: string;
 	requestedUntil: string | null;
 }) {
 	return (
@@ -23,6 +25,7 @@ export function WorkspaceDeletionScreen({
 			subject={{ kind: "workspace" }}
 			port={PORT}
 			initial={initial}
+			requestedZone={requestedZone}
 			requestedUntil={requestedUntil}
 			now={Date.now}
 			zone={useBrowserZone() ?? "UTC"}

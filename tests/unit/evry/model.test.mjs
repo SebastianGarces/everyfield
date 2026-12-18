@@ -134,6 +134,14 @@ const cardsOf = (events) =>
 		.blocks.filter((b) => b.kind === "result")
 		.map((b) => b.sequence);
 
+test("An empty meeting title search gives way to the RSVP list in the same answer", () => {
+	const miss = read(2, "meetings.list", [], { search: "Thursday" });
+	const guests = read(3, "meetings.listGuests", [casey, sam], { meetingId: "m1" });
+	assert.deepEqual(cardsOf([ask(1), miss, guests]), [3]);
+	assert.deepEqual(cardsOf([ask(1), miss]), [2]);
+	assert.deepEqual(cardsOf([ask(1), read(2, "meetings.list", [], { window: "past" }), guests]), [2, 3]);
+});
+
 test("INV-answer-cards: a repeated identical read shows one card, the latest, in the same answer", () => {
 	const preview = (sequence, subject) =>
 		read(sequence, "communication.preview", [casey, sam], { subject, audience: { groups: ["prospects"] } });
