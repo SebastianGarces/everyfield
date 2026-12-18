@@ -310,3 +310,111 @@ for (const [label, actor] of [
 		assert.ok(screen.includes("Call tomorrow"));
 	});
 }
+
+const care = await appModule<typeof import("../../../apps/web/src/features/intelligence/actions.ts")>(
+	"features/intelligence/actions.ts",
+);
+const checkInHistory = await appModule<Handler>("features/intelligence/read.ts");
+const answers = { spiritual: "steady", family: "steady", financial: "steady", pace: "steady" };
+type ClientScreen = Parameters<typeof html>[0];
+const { CheckInPage } = await appModule<{ CheckInPage: (props: object) => Promise<ClientScreen> }>(
+	"features/intelligence/routes.tsx",
+);
+const { SignInPage } = await appModule<{ SignInPage: (props: object) => Promise<ClientScreen> }>(
+	"features/identity/routes.tsx",
+);
+const { run } = await appModule<typeof import("../../../apps/web/src/features/intelligence/server.ts")>(
+	"features/intelligence/server.ts",
+);
+
+const { ML, MB, XT } = seats;
+await admin.execute(sql`UPDATE seat SET role='admin',revision=revision+1 WHERE account_id IN (${ML.id},${MB.id})`);
+
+async function readCheckIns(author?: string) {
+	const params = new URLSearchParams({ what: "history", in: JSON.stringify({ page: 1, author }) });
+	const response = await checkInHistory.GET(new Request(APP_ORIGIN + "?" + params));
+	assert.equal(response.status, 200);
+	return response.json();
+}
+
+for (const [name, actor] of Object.entries({ owner, ML, MB, XT })) {
+	await admin.execute(sql`UPDATE account SET personal_timezone='America/Chicago' WHERE id=${actor.id}`);
+	await as(actor, async () => {
+		const note = "Private week for " + name;
+		ok(await care.saveCheckIn(key(), "0", answers, note));
+		assert.ok(JSON.stringify(ok(await readCheckIns())).includes(note));
+	});
+}
+await admin.execute(sql`UPDATE seat SET role='member',revision=revision+1 WHERE account_id IN (${ML.id},${MB.id})`);
+
+async function stored() {
+	return (await admin.execute(sql`SELECT * FROM private_week ORDER BY id`)).rows;
+}
+
+async function checkInScreenFor(role: string, author?: string) {
+	const path = "/me/check-in";
+	const page = CheckInPage({ searchParams: Promise.resolve(author ? { author } : {}) });
+	if (role === "SO") {
+		await assert.rejects(page, { digest: /^NEXT_REDIRECT;[^;]+;\/signin\?returnTo=%2Fme%2Fcheck-in;/ });
+		const signIn = await html(await SignInPage({ searchParams: Promise.resolve({ returnTo: path }) }), "/signin");
+		assert.match(signIn, /Sign in to continue/);
+		assert.doesNotMatch(signIn, /Private week for/);
+		return;
+	}
+	const element = await page;
+	const screen = await flight(element);
+	if (role === "XT") {
+		const rendered = await html(element, path);
+		assert.match(rendered, /Only you can read your check-ins/);
+		assert.doesNotMatch(rendered, /Private week for (owner|ML|MB)/);
+		assert.match(screen, /Private week for XT/);
+		assert.doesNotMatch(screen, /Private week for (owner|ML|MB)/);
+		return;
+	}
+	assert.match(screen, /There is nothing to show for your seat/);
+	assert.doesNotMatch(screen, /Private week for|Save check-in|Save changes|CheckInScreen/);
+}
+
+for (const [role, actor] of Object.entries(seats)) {
+	const member = role === "ML" || role === "MB";
+	for (const target of member ? ["own", "other"] : ["other"]) {
+		const author = target === "own" ? undefined : owner.id;
+		test(`INV-private: CHKN.01.${role} refuses ${target} save and leaves all weeks unchanged`, async () => {
+			const before = await stored();
+			await as(actor, async () => {
+				await checkInScreenFor(role);
+				if (role !== "XT" && (!member || !author)) {
+					const saved = await care.saveCheckIn(key(), "0", answers, "New week");
+					assert.equal(saved.status, "refused");
+					assert.equal(saved.code, "access_denied");
+				}
+				if (!author) return;
+				const result = await run((service, db, authority) =>
+					service.save(db, authority, {
+						requestKey: key(),
+						expectedRevision: "0",
+						input: { answers, note: "New week", author },
+					}),
+				);
+				assert.equal(result.status, "refused");
+				assert.equal(result.code, role === "XT" ? "invalid_input" : "access_denied");
+			});
+			assert.deepEqual(await stored(), before);
+		});
+		test(`INV-private: CHKN.02.${role} refuses ${target} history without private text`, async () => {
+			await as(actor, async () => {
+				await checkInScreenFor(role, author);
+				if (!member && role !== "XT") {
+					const own = await readCheckIns();
+					assert.equal(own.status, "refused");
+					assert.equal(own.code, "access_denied");
+					assert.doesNotMatch(JSON.stringify(own), /Private week for/);
+				}
+				const reply = await readCheckIns(author);
+				assert.equal(reply.status, "refused");
+				assert.equal(reply.code, author ? "invalid_input" : "access_denied");
+				assert.doesNotMatch(JSON.stringify(reply), /Private week for/);
+			});
+		});
+	}
+}
