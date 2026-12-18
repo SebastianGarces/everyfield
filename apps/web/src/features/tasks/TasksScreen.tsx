@@ -863,6 +863,7 @@ export function TasksScreen({
 	const listNotices = modal ? [] : seen.notices.filter(([id]) => id === NEW || id === BULK);
 	const groups = groupsOf(shown, query.sort);
 	const filtered = isFiltered(query);
+	const openOnly = query.statuses.length === OPEN_STATUSES.length && !query.statuses.some(isSettled);
 	const selectable = shown.filter((t) => !t.id.startsWith(PENDING_PREFIX));
 	const chosen = selectable.filter((t) => selected.has(t.id));
 	const bulkWait = chosen.some((t) => seen.of(t.id).wait !== null) ? "saving" : seen.of(BULK).wait;
@@ -878,7 +879,11 @@ export function TasksScreen({
 			<PageHeader
 				size="xl"
 				title="Tasks"
-				subtitle="Follow-ups, checklists and your own to-dos."
+				subtitle={
+					openOnly
+						? "Showing open tasks. Include Done under Status to see completed tasks."
+						: "Follow-ups, checklists and your own to-dos."
+				}
 				actions={
 					<>
 						<SegmentedControl
@@ -887,7 +892,7 @@ export function TasksScreen({
 							onValueChange={(view) => go(withFilters(query, { view }))}
 							options={[
 								{ value: "my", label: "Mine", count: mineCount },
-								{ value: "all", label: "All" },
+								{ value: "all", label: "All assignees" },
 							]}
 						/>
 						{admin ? (
@@ -1411,7 +1416,7 @@ function Empty({
 					</>
 				}
 			>
-				No open task is assigned to you. All shows the church’s other tasks.
+				No open task is assigned to you. Choose All assignees to see the church’s other open tasks.
 				{admin ? " Up next on Overview suggests steps for where your church plant is now." : null}
 			</EmptyState>
 		);
