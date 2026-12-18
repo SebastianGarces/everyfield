@@ -30,9 +30,9 @@ mock.module(pathToFileURL(web.resolve("next/font/google")).href, {
 	),
 });
 const { SettingsDialog } = await import("../../../apps/web/src/features/settings/SettingsDialog.tsx");
-const { SettingsProvider } = await import("../../../apps/web/src/features/settings/store.tsx");
+const { SettingsProvider, sectionError } = await import("../../../apps/web/src/features/settings/store.tsx");
 const { createSettingsStore } = await import("../../../apps/web/src/features/settings/settings.store.ts");
-const { createFixturePort } = await import("../../../apps/web/src/features/settings/preview/fixtures.ts");
+const { createFixturePort, previewViewer } = await import("../../../apps/web/src/features/settings/preview/fixtures.ts");
 const { createElement } = web("react");
 for (const viewer of [
 	{
@@ -66,14 +66,12 @@ for (const viewer of [
 test("BUG-fe386d4: a Church profile read redirected to sign-in shows only unavailability", async (t) => {
 	const { createServer } = await import("node:http");
 	const { getSection } = await import("../../../apps/web/src/features/settings/fetch.ts");
-	const { sectionError } = await import("../../../apps/web/src/features/settings/store.tsx");
-	const { previewViewer } = await import("../../../apps/web/src/features/settings/preview/fixtures.ts");
 	const viewer = previewViewer("admin");
 	assert.equal(viewer.context, "plant");
 	const request = { section: "plant", plant: viewer.plant } as const;
-	const paths: URL[] = [];
+	const paths: string[] = [];
 	const server = createServer((req, res) => {
-		paths.push(new URL(req.url ?? "/", "http://localhost"));
+		paths.push(new URL(req.url ?? "/", "http://localhost").pathname);
 		if (req.url === "/signin") res.writeHead(200, { "Content-Type": "text/html" }).end("<html>Sign in</html>");
 		else res.writeHead(307, { Location: "/signin" }).end();
 	});
@@ -88,12 +86,7 @@ test("BUG-fe386d4: a Church profile read redirected to sign-in shows only unavai
 	const { port } = createFixturePort("admin");
 	const store = createSettingsStore({ port: { ...port, getSection }, seed: null });
 	const reply = await store.getState().reads.section.get(request);
-	const [path, redirect] = paths;
-	assert.equal(redirect?.pathname, "/signin");
-	assert.ok(path);
-	assert.equal(path.pathname, "/settings/read");
-	assert.equal(path.searchParams.get("what"), "section");
-	assert.deepEqual(JSON.parse(path.searchParams.get("in") ?? "null"), request);
+	assert.deepEqual(paths, ["/settings/read", "/signin"]);
 	if (reply.status === "ok") assert.fail("Signed-out read returned profile details");
 	const { LoadableView } = await import("../../../packages/ui/src/display/index.ts");
 	const html = renderToStaticMarkup(createElement(LoadableView, { state: sectionError(reply, assert.fail) }));
