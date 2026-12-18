@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mock, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { residencySharingResult } from "../../../packages/contracts/src/organizations/results.ts";
 
 mock.module(new URL("../../../apps/web/src/features/organizations/board/actions.ts", import.meta.url).href, {
 	namedExports: { runLinkInvitation: async () => assert.fail("nothing is sent") },
@@ -202,4 +203,35 @@ test("INV-residency: only administrators see the invite control on an unlinked r
 		);
 	assert.match(show("administrator"), /Invite to link account/);
 	assert.doesNotMatch(show("responsible"), /Invite to link account/);
+});
+
+test("INV-residency: only an active link shows saved choices and Leave residency, and departure replaces them with confirmation", async () => {
+	const { ResidencySharing } = await import("../../../apps/web/src/features/organizations/Residency.tsx");
+	const linkId = id(51);
+	const card = (sharing: unknown) =>
+		createElement(ResidencySharing, {
+			linkId,
+			organizationName: "Grace Austin",
+			initial: { sharing: residencySharingResult.parse(sharing), linkRevision: "2" },
+		});
+	const active = card({
+		status: "active",
+		linkId,
+		organization: { kind: "organization", id: id(2), organizationKind: "sending_church" },
+		consentRevision: "2",
+		choices: { shareFoundations: true, shareMilestones: false },
+	});
+	const switches = (renderToStaticMarkup(active) as string).match(/<[^>]*role="switch"[^>]*>/g);
+	assert.ok(switches);
+	assert.equal(switches.length, 2);
+	assert.match(switches[0]!, /aria-label="Share foundation progress with Grace Austin"/);
+	assert.match(switches[0]!, /aria-checked="true"/);
+	assert.match(switches[1]!, /aria-label="Share milestone progress with Grace Austin"/);
+	assert.match(switches[1]!, /aria-checked="false"/);
+	assert.match(text(active), /Leave residency/);
+	const ended = card({ status: "ended", linkId });
+	assert.match(text(ended), /You left this residency\. Nothing is shared with Grace Austin\./);
+	for (const inactive of [ended, card({ status: "unavailable" })]) {
+		assert.doesNotMatch(renderToStaticMarkup(inactive), /role="switch"|Leave residency/);
+	}
 });

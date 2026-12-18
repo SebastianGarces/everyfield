@@ -91,6 +91,7 @@ import {
 	CATEGORY_LABEL,
 	clearFilters,
 	countsAfter,
+	detailAfterStep,
 	assignedTo,
 	queueAfter,
 	DUE_KIND_LABEL,
@@ -292,6 +293,10 @@ export function TasksScreen({
 			queue: queueAfter(p.queue, before, task, admin, viewer.accountId),
 			progress: progressAfter(p.progress, before ? [before] : [], [task]),
 		}));
+	const pendingCounts = items.reduce(
+		(current, row) => (pending.rows[row.id] === null ? countsAfter(current, row, null) : current),
+		counts,
+	);
 	const pendingQueue = items.reduce((q, row) => {
 		const status = pending.status[row.id];
 		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
@@ -545,13 +550,7 @@ export function TasksScreen({
 		setDetails((d) => {
 			const c = d[parentId];
 			if (c?.status !== "ok") return d;
-			const list = c.task.checklistItems;
-			const checklistItems = step.deleted
-				? list.filter((x) => x.id !== step.id)
-				: list.some((x) => x.id === step.id)
-					? list.map((x) => (x.id === step.id ? saved : x))
-					: [...list, saved];
-			return { ...d, [parentId]: { ...c, task: { ...c.task, checklistItems } } };
+			return { ...d, [parentId]: { ...c, task: detailAfterStep(c.task, saved, step.deleted) } };
 		});
 		if (!total && !complete) return;
 		const bump = (k: TaskItem["checklist"]) => ({ total: k.total + total, complete: k.complete + complete });
@@ -1002,7 +1001,7 @@ export function TasksScreen({
 					<QueueAlert count={pendingQueue.total} overdue={counts.byDue.overdue} />
 					{today && <Week progress={weeklyProgress(optimistic, today, progress, items, query, viewer.accountId)} />}
 					{admin ? <Templates year={year} onImported={addTasks} /> : <MemberCallout />}
-					<Summary counts={counts} query={query} />
+					<Summary counts={pendingCounts} query={query} />
 				</aside>
 			</div>
 			<TaskSheet
