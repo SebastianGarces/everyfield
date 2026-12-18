@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/src/query.ts";
 import { appModule, inRequest, closeAppPools } from "../../integration/target/wp-056/security-web.mts";
 import { openSeedEnvironment } from "../seed-env.mts";
 import { BASE } from "../setup.mjs";
+
+await import(createRequire(new URL("../../../packages/domain/package.json", import.meta.url)).resolve("tsx/esm"));
 
 const command = (input, expectedRevision = "1") => ({ requestKey: randomUUID(), expectedRevision, input });
 
