@@ -210,7 +210,6 @@ test("INV-tenancy: connection management and history stay with authorized partic
 		before.activeRelationships.map((r) => r.id),
 		[link.id],
 	);
-	const east = await history(owner, foreign);
 	const names = { [s.church.id]: "First Church", [s.network.id]: "North Network", [s.plant.id]: "Harvest" };
 	const screens: Record<string, object> = {};
 	const add = async (key: string, actor: { session: Identity["session"] }, history: unknown) => {
@@ -233,7 +232,7 @@ test("INV-tenancy: connection management and history stay with authorized partic
 	};
 	await add("owner", s.planter, before);
 	await add("director", s.pastor, await history(s.pastor, { organization: s.church }));
-	await add("east", owner, east);
+	await add("east", owner, await history(owner, foreign));
 	const roles = {
 		ML: "Member team lead",
 		MB: "Member",
@@ -254,7 +253,7 @@ test("INV-tenancy: connection management and history stay with authorized partic
 		const current = await read(staff ? { organization: s.church } : local);
 		await add(role, actor, current);
 		const denied = member ? await read(foreign) : current;
-		if (!staff) screens[role + "history"] = { ...screens[role], history: denied };
+		if (member) screens[role + "history"] = { ...screens[role], history: denied };
 		cases.push({ role, actor, staff, member, denied });
 	}
 	const root = new URL("../../../", import.meta.url);
@@ -292,7 +291,7 @@ test("INV-tenancy: connection management and history stay with authorized partic
 		if (staff) continue;
 		await t.test(`INV-tenancy: CONN.04.${role} ${roles[role]} cannot read another plant's history`, () => {
 			assert.deepEqual(denied, { status: "unavailable" });
-			const view = text[role + "history"]!;
+			const view = text[member ? role + "history" : role]!;
 			assert.match(view, entry ?? /This is not available/);
 			assert.doesNotMatch(view, /Connected with|Connection with|North Network|First Church|Harvest/);
 		});
