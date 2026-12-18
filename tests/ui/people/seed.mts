@@ -1,9 +1,11 @@
+import { createServer } from "node:net";
+import { once } from "node:events";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { createIdentityService } from "../../../packages/domain/src/identity/index.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
 import { randomUUID } from "node:crypto";
-import { dropSeed, openSeedEnvironment, writeFixture } from "../seed-env.mts";
+import { configurePeopleBucket, dropSeed, openSeedEnvironment, writeFixture } from "../seed-env.mts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
 const PASSWORD = "People-preview-pass-1";
@@ -174,8 +176,14 @@ VALUES(${church},'sending_church','Sending Church','America/Chicago',1)`);
 		VALUES(${invitation},${church},'residency_link',${resident.email},${randomUUID()},'accepted',now(),${resident.accountId},${person})`);
 	await admin.execute(sql`INSERT INTO residency_link(id,organization_id,person_id,account_id,affiliation_id,invitation_id,
 		accepted_at,consent_revision,revision) VALUES(${randomUUID()},${church},${person},${resident.accountId},${link},${invitation},now(),1,1)`);
+	const probe = createServer().listen(0, "127.0.0.1");
+	await once(probe, "listening");
+	const address = probe.address();
+	probe.close();
+	if (!address || typeof address === "string") throw Error("Expected a loopback port");
 	const fixture = writeFixture("people", env.schema, {
 		origin,
+		bucketPort: configurePeopleBucket(address.port),
 		actors,
 		plant: plant.id,
 		owner: { cookie: owner.cookie, accountId: owner.accountId },

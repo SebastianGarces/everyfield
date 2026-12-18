@@ -383,6 +383,7 @@ test("INV-facts: a real zero stays a measured zero", () => {
 const sunday = {
 	target: null,
 	actual: null,
+	attendance: null,
 	status: "planning",
 	path: "launch_sunday",
 	reachedOn: null,
@@ -449,10 +450,10 @@ test("a reached or held day after the facts' plant-local date never counts", () 
 
 test("a Launch Sunday plant counts only an actual Launch Sunday; its launch-date criteria do not change", () => {
 	const at = (launch: FactInputs["launch"]) => facts({ launch }, TODAY);
-	const held = at({ ...sunday, status: "completed", target: null, actual: day(-7) });
+	const held = at({ ...sunday, status: "completed", target: null, actual: day(-7), attendance: 84 });
 	assert.deepEqual(
 		[held.criteria.first_service_complete, held.firstService],
-		["met", { path: "launch_sunday", status: "met", heldOn: day(-7) }],
+		["met", { path: "launch_sunday", status: "met", heldOn: day(-7), attendance: 84 }],
 	);
 	assert.equal(held.criteria.launch_date_set, undefined);
 	assert.equal(held.criteria.launch_window, undefined);

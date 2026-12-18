@@ -7,7 +7,8 @@ import type { OwnFeedback, OwnFeedbackPage } from "@everyfield/contracts/feedbac
 import { Button, Card, EmptyState, ProblemText } from "@everyfield/ui/controls";
 import { KeyValue, KeyValueList, List, ListRow, Tag } from "@everyfield/ui/display";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { sentFeedback } from "./sent.ts";
 import { loadOwnFeedback } from "./fetch.ts";
 import { CATEGORY_NAME, dateLabel, STATUS_NAME, STATUS_TONE } from "./model.ts";
 
@@ -30,7 +31,10 @@ function PublicLink({ url }: { url: string }) {
 
 export function OwnFeedbackList({ initial }: { initial: OwnFeedbackPage }) {
 	const zone = useChurchZone();
-	const [items, setItems] = useState(initial.items);
+	const [loaded, setLoaded] = useState(initial.items);
+	const [sent] = useState(sentFeedback);
+	const recent = useSyncExternalStore(sent.subscribe, sent.snapshot, sent.snapshot);
+	const items = [...recent, ...loaded.filter((item) => !recent.some((row) => row.id === item.id))];
 	const [next, setNext] = useState(initial.next);
 	const [failed, setFailed] = useState<"lost" | "failed" | null>(null);
 	const [pending, start] = useTransition();
@@ -41,7 +45,7 @@ export function OwnFeedbackList({ initial }: { initial: OwnFeedbackPage }) {
 		start(async () => {
 			const r = await loadOwnFeedback(next);
 			if (r.status !== "ok") return setFailed(r.status === "failed" ? "failed" : "lost");
-			setItems((shown) => [...shown, ...r.value.items]);
+			setLoaded((shown) => [...shown, ...r.value.items]);
 			setNext(r.value.next);
 		});
 	}
@@ -61,8 +65,9 @@ export function OwnFeedbackList({ initial }: { initial: OwnFeedbackPage }) {
 					<ListRow
 						key={item.id}
 						title={
-							<Link href={`/feedback/${item.id}`} className="hover:underline hover:underline-offset-2">
+							<Link href={`/feedback/${item.id}`} className="wrap-anywhere hover:underline hover:underline-offset-2">
 								{CATEGORY_NAME[item.category]}
+								{"description" in item && ` · ${item.description}`}
 							</Link>
 						}
 						subtitle={`Sent ${dateLabel(item.submittedAt, zone)}${item.publicUrl ? "" : " · Public issue: None yet"}`}
