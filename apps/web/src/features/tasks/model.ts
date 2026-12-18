@@ -430,7 +430,7 @@ export const sameDue = (a: DueDraft, b: DueDraft) =>
 	(a.kind === "undated" ||
 		(a.date === b.date && (a.kind === "local_date" || (a.time === b.time && a.offsetSeconds === b.offsetSeconds))));
 
-type Tallied = Pick<TaskItem, "status" | "priority" | "category" | "overdue" | "due">;
+type Tallied = Pick<TaskItem, "checklist" | "status" | "priority" | "category" | "overdue" | "due">;
 function bump<V extends string>(tally: { value: V; count: number }[], value: V, by: number) {
 	const found = tally.some((t) => t.value === value);
 	const next = found
@@ -448,6 +448,8 @@ export function countsAfter(counts: TaskCounts, before: Tallied | null, after: T
 		next = {
 			...next,
 			topLevelTotal: next.topLevelTotal + by,
+			childTaskTotal: next.childTaskTotal + by * t.checklist.total,
+			childTaskComplete: next.childTaskComplete + by * t.checklist.complete,
 			byStatus: bump(next.byStatus, t.status, by),
 			byPriority: bump(next.byPriority, t.priority, by),
 			byCategory: bump(next.byCategory, t.category, by),

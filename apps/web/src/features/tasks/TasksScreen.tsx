@@ -292,6 +292,10 @@ export function TasksScreen({
 			queue: queueAfter(p.queue, before, task, admin, viewer.accountId),
 			progress: progressAfter(p.progress, before ? [before] : [], [task]),
 		}));
+	const pendingCounts = items.reduce(
+		(current, row) => (pending.rows[row.id] === null ? countsAfter(current, row, null) : current),
+		counts,
+	);
 	const pendingQueue = items.reduce((q, row) => {
 		const status = pending.status[row.id];
 		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
@@ -1002,7 +1006,7 @@ export function TasksScreen({
 					<QueueAlert count={pendingQueue.total} overdue={counts.byDue.overdue} />
 					{today && <Week progress={weeklyProgress(optimistic, today, progress, items, query, viewer.accountId)} />}
 					{admin ? <Templates year={year} onImported={addTasks} /> : <MemberCallout />}
-					<Summary counts={counts} query={query} />
+					<Summary counts={pendingCounts} query={query} />
 				</aside>
 			</div>
 			<TaskSheet
