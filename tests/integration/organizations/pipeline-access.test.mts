@@ -18,7 +18,6 @@ const program = await world.residency(director, seats.D, programDirector);
 const residentId = await world.place(director, "Casey Lee", { stage: "resident" });
 await world.link(O, residentId, resident);
 await world.enroll(director, program, residentId);
-assert.equal(ok(await world.record(director, residentId)).name, "Casey Lee");
 
 const leader = await world.actor(tenant, "member");
 const person = randomUUID();
@@ -36,7 +35,7 @@ const former = await world.actor(O, "owner");
 const signedOut = await world.authority(former);
 await admin.execute(sql`DELETE FROM auth_session WHERE id=${former.session}`);
 
-assert.equal((await RequestActor.resolve(db, former.session)).status, "unavailable");
+assert.deepEqual(await RequestActor.resolve(db, former.session), { status: "unavailable" });
 
 const seatsToCheck = [
 	["OW", "plant Owner", actors.owner],
@@ -62,7 +61,7 @@ const newPerson = () => ({
 });
 const people = async () => (await world.board(director)).stages.flatMap((stage) => stage.people);
 
-const record = async () => ok(await world.record(director, residentId));
+const reopen = async () => ok(await world.record(director, residentId));
 const conversation = { personId: residentId, occurredOn: "2026-10-16", note: "Discussed next steps with Casey" };
 ok(
 	await pipelineWriter.addNote(db, await world.authority(director), {
@@ -78,16 +77,27 @@ function denied(reply: PipelineReply<unknown>) {
 	assert.equal(refusalText(reply), "You don’t have access to make this change.");
 }
 
-test("INV-access: organization director logs a conversation and reads it back on the same person", async () => {
-	const conversationId = randomUUID();
-	ok(await pipelineWriter.logConversation(db, await world.authority(director), { ...conversation, conversationId }));
-	const saved = await record();
-	assert.equal(saved.personId, residentId);
-	assert.deepEqual(
-		saved.conversations.map((c) => [c.id, c.on, c.note, c.metBy]),
-		[[conversationId, conversation.occurredOn, conversation.note, "Alex"]],
-	);
-});
+const original = await reopen();
+assert.equal(original.name, "Casey Lee");
+assert.equal(original.stage.kind, "resident");
+assert.equal(original.residency.status, "linked");
+const destination = (await world.board(director)).stages.find((stage) => stage.kind === "commissioned");
+assert.ok(destination);
+const edit = (actor: RequestActor, expectedRevision: string) =>
+	pipelineWriter.editPerson(db, actor, {
+		personId: residentId,
+		expectedRevision,
+		displayName: "Casey Park",
+		email: resident.email,
+		responsibleSeatId: null,
+	});
+const move = (actor: RequestActor, expectedRevision: string) =>
+	pipelineWriter.movePerson(db, actor, {
+		personId: residentId,
+		expectedRevision,
+		stageId: destination.id,
+		reason: "Completed residency",
+	});
 
 for (const [id, role, actor] of seatsToCheck) {
 	const authority = actor ? await world.authority(actor) : signedOut;
@@ -105,10 +115,20 @@ for (const [id, role, actor] of seatsToCheck) {
 		assert.deepEqual(result, { status: "refused", refusal: { code: "unavailable" } });
 	});
 
+	for (const [action, submit] of [
+		["edit details", edit],
+		["move stage", move],
+	] as const) {
+		test(`INV-pipeline: PIPE.03.${id} ${role} cannot ${action}`, async () => {
+			denied(await submit(authority, original.revision));
+			assert.deepEqual(await reopen(), original);
+		});
+	}
+
 	test(`INV-access: PIPE.04.${id} ${role} cannot log a conversation or note`, async () => {
-		const before = await record();
+		const before = await reopen();
 		async function unchanged() {
-			const current = await record();
+			const current = await reopen();
 			assert.deepEqual(current.conversations, before.conversations);
 			assert.deepEqual(current.notes, before.notes);
 		}
@@ -127,9 +147,9 @@ for (const [id, role, actor] of seatsToCheck) {
 	});
 
 	test(`INV-access: PIPE.05.${id} ${role} cannot remove the pipeline person`, async () => {
-		const expectedRevision = (await record()).revision;
+		const expectedRevision = (await reopen()).revision;
 		denied(await pipelineWriter.retirePerson(db, authority, { personId: residentId, expectedRevision }));
-		const current = await record();
+		const current = await reopen();
 		assert.equal(current.personId, residentId);
 		assert.equal(current.retired, false);
 		assert.ok((await people()).some((p) => p.personId === residentId));
@@ -142,4 +162,29 @@ test("INV-access: organization director adds River Lane and sees them in the pip
 	const added = (await people()).find((p) => p.personId === person.personId);
 	assert.equal(added?.name, person.displayName);
 	assert.equal(added.email, person.email);
+});
+
+test("INV-pipeline: organization director sees edited details after reopening", async () => {
+	ok(await edit(await world.authority(director), original.revision));
+	assert.equal((await reopen()).name, "Casey Park");
+});
+
+test("INV-pipeline: organization director sees the stage move on the reloaded board", async () => {
+	ok(await move(await world.authority(director), (await reopen()).revision));
+	const board = await world.board(director);
+	assert.deepEqual(
+		board.stages.filter((stage) => stage.people.some((p) => p.personId === residentId)).map((stage) => stage.id),
+		[destination.id],
+	);
+});
+
+test("INV-access: organization director logs a conversation and reads it back on the same person", async () => {
+	const conversationId = randomUUID();
+	ok(await pipelineWriter.logConversation(db, await world.authority(director), { ...conversation, conversationId }));
+	const saved = await record();
+	assert.equal(saved.personId, residentId);
+	assert.deepEqual(
+		saved.conversations.map((c) => [c.id, c.on, c.note, c.metBy]),
+		[[conversationId, conversation.occurredOn, conversation.note, "Alex"]],
+	);
 });
