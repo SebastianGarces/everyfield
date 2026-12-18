@@ -7,6 +7,7 @@ import {
 	queueAfter,
 	bulkActions,
 	countsAfter,
+	detailAfterStep,
 	openTasksText,
 	dueInputOf,
 	heldAssignees,
@@ -137,7 +138,12 @@ test("INV-counts: a confirmed change moves one task between tallies; a deleted t
 		byDue: { overdue: 0, upcoming: 1, undated: 0, settled: 0 },
 	});
 	const last = { ...before, checklist: { total: 1, complete: 0 } };
-	const empty = countsAfter(gone, last, null);
+	const parent = { ...before, checklist: { total: 0, complete: 0 }, checklistItems: [] };
+	const withStep = detailAfterStep(parent, { id: "step", title: "Confirm spelling", status: "not_started" }, false);
+	const renamed = { ...last, title: "Order welcome cards today" };
+	const edited = countsAfter(gone, withStep, renamed);
+	assert.deepEqual([edited.childTaskComplete, edited.childTaskTotal], [0, 1]);
+	const empty = countsAfter(edited, renamed, null);
 	assert.deepEqual([empty.childTaskComplete, empty.childTaskTotal], [0, 0]);
 	const undated = countsAfter(gone, last, { ...last, due: { kind: "undated" }, overdue: null });
 	assert.deepEqual(undated.byDue, { overdue: 0, upcoming: 0, undated: 1, settled: 0 });

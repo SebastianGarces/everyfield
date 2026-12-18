@@ -91,6 +91,7 @@ import {
 	CATEGORY_LABEL,
 	clearFilters,
 	countsAfter,
+	detailAfterStep,
 	assignedTo,
 	queueAfter,
 	DUE_KIND_LABEL,
@@ -549,13 +550,7 @@ export function TasksScreen({
 		setDetails((d) => {
 			const c = d[parentId];
 			if (c?.status !== "ok") return d;
-			const list = c.task.checklistItems;
-			const checklistItems = step.deleted
-				? list.filter((x) => x.id !== step.id)
-				: list.some((x) => x.id === step.id)
-					? list.map((x) => (x.id === step.id ? saved : x))
-					: [...list, saved];
-			return { ...d, [parentId]: { ...c, task: { ...c.task, checklistItems } } };
+			return { ...d, [parentId]: { ...c, task: detailAfterStep(c.task, saved, step.deleted) } };
 		});
 		if (!total && !complete) return;
 		const bump = (k: TaskItem["checklist"]) => ({ total: k.total + total, complete: k.complete + complete });

@@ -542,6 +542,17 @@ export function withChange(p: Pending, c: Change): Pending {
 	if (c.kind === "panel") return { ...p, panel: { ...p.panel, [c.id]: { ...p.panel[c.id], ...c.panel } } };
 	return { ...p, added: [c.row, ...p.added] };
 }
+export function detailAfterStep(task: TaskDetail, saved: Step, deleted: boolean): TaskDetail {
+	const list = task.checklistItems;
+	const checklistItems = deleted
+		? list.filter((x) => x.id !== saved.id)
+		: list.some((x) => x.id === saved.id)
+			? list.map((x) => (x.id === saved.id ? saved : x))
+			: [...list, saved];
+	const complete = checklistItems.filter((item) => item.status === "complete").length;
+	return { ...task, checklistItems, checklist: { total: checklistItems.length, complete } };
+}
+
 export function shownSteps(saved: readonly Step[], parentId: string, p: Pending): Step[] {
 	return [...saved, ...(p.steps[parentId] ?? [])]
 		.filter((s) => !(s.id in p.rows && p.rows[s.id] === null))
