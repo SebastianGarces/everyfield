@@ -1,23 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BASE, ENGINES, fixture, hydrated, signIn, withPage } from "../setup.mjs";
+import { viewers } from "./viewers.mjs";
 
-const blocked = "People is not part of your seat";
-const discovery = "People opens when you start your church";
-const cases = [
-	["OW", "Owner", "restore"],
-	["AD", "Admin", "restore"],
-	["ML", "Member leading a team", "read"],
-	["MB", "Member without team leadership", "read"],
-	["OD", "organization director", blocked],
-	["OM", "organization staff member", blocked],
-	["RD", "residency director", blocked],
-	["DS", "Discovery planter", discovery],
-	["RS", "linked resident", discovery],
-	["XT", "another plant's Owner", "Person not found"],
-	["SO", "signed-out visitor", "signin"],
-	["TR", "feedback triager", blocked],
-];
+const cases = [["OW", "Owner", "restore"], ["AD", "Admin", "restore"], ...viewers];
 
 for (const [browser, engine] of ENGINES) {
 	for (const [code, role, access] of cases) {
