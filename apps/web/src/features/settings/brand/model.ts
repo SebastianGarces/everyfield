@@ -99,7 +99,11 @@ export const themeOf = (
 	form: BrandForm,
 	documentClass: DocumentClass,
 	assets: BrandKitData["assets"] = NO_ASSETS,
-) => resolveDocumentTheme({ name: churchName, kit: draftKit(form, assets) }, documentClass);
+) => {
+	const theme = resolveDocumentTheme({ name: churchName, kit: draftKit(form, assets) }, documentClass);
+	if (documentClass === "email" || theme.kind === "church") return theme;
+	return { ...theme, fonts: { heading: form.headingFont, body: form.bodyFont } };
+};
 
 const NO_ASSETS: BrandKitData["assets"] = {
 	full_logo: null,

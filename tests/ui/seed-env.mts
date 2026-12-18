@@ -10,7 +10,7 @@ import {
 } from "../support/test-database.mts";
 import { migrate } from "../../packages/db/src/schema/migrate.ts";
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { fixturePath } from "./setup.mjs";
 
@@ -57,6 +57,22 @@ function devStorage(): string[] {
 	const bucket = process.env.AWS_BUCKET_NAME;
 	if (!bucket || bucket === "everyfield" || names.slice(0, 4).some((name) => !process.env[name])) return [];
 	return names.filter((name) => process.env[name]).map((name) => `${name}=${process.env[name]}`);
+}
+
+export function configurePeopleBucket(port: number) {
+	if (devStorage().length) return null;
+	appendFileSync(
+		ENV_FILE,
+		[
+			"AWS_BUCKET_NAME=people-ui",
+			"AWS_ACCESS_KEY_ID=synthetic",
+			"AWS_SECRET_ACCESS_KEY=synthetic",
+			"AWS_REGION=auto",
+			`AWS_ENDPOINT_URL_S3=http://127.0.0.1:${port}`,
+			"",
+		].join("\n"),
+	);
+	return port;
 }
 
 function readSaved(): Saved | null {

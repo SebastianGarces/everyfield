@@ -166,7 +166,7 @@ const WEB_TSCONFIG = fileURLToPath(new URL("../../../../apps/web/tsconfig.json",
 export async function html(
 	element: { type: { $$id?: string }; props: object },
 	pathname: string,
-	clientRead?: { url: string; body: string },
+	options?: { url: string; body: string } | { inlineMenus: boolean },
 ): Promise<string> {
 	const id = element.type.$$id ?? "";
 	const hash = id.lastIndexOf("#");
@@ -178,7 +178,8 @@ export async function html(
 			name: id.slice(hash + 1),
 			props: element.props,
 			pathname,
-			clientRead,
+			clientRead: options && "url" in options ? options : undefined,
+			inlineMenus: options && "inlineMenus" in options && options.inlineMenus,
 		}),
 		encoding: "utf8",
 		env: { ...process.env, NODE_OPTIONS: "", TSX_TSCONFIG_PATH: WEB_TSCONFIG },

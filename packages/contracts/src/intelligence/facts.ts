@@ -143,6 +143,7 @@ export const firstService = z.discriminatedUnion("path", [
 	}),
 	z.strictObject({
 		path: z.literal("launch_sunday"),
+		attendance: z.int().min(0).nullable().optional(),
 		status: z.enum(["met", "unknown"]),
 		heldOn: localDate.nullable(),
 	}),

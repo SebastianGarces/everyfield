@@ -1,7 +1,7 @@
 import { owner, type Owner } from "@everyfield/contracts/common";
 import * as C from "@everyfield/contracts/organizations";
 import type { Database } from "@everyfield/db/client";
-import { liveAccess, type RequestActor, type WriteTx } from "@everyfield/domain/access";
+import { type RequestActor, type WriteTx } from "@everyfield/domain/access";
 import { createSeatService, readAccountContacts } from "@everyfield/domain/identity";
 import { auditTransaction, gatedTransaction, WriteUnavailable } from "@everyfield/domain/operations";
 import {
@@ -17,7 +17,6 @@ import {
 	residencyLinks,
 	readSharingDisclosure,
 	workspaceZone,
-	type Kind,
 	type OrganizationEffects,
 	type Viewer,
 } from "@everyfield/domain/organizations";
@@ -38,6 +37,7 @@ import {
 } from "@everyfield/domain/jobs";
 import { withMailDelay } from "../../server/switches.ts";
 import { getViewer } from "../../server/request-context";
+import { organizationViewer } from "./viewer.ts";
 import type { refusalCode, replyOf } from "./model";
 
 export type RefusalCode = z.infer<typeof refusalCode>;
@@ -135,41 +135,9 @@ export function current() {
 }
 
 export type { Viewer } from "@everyfield/domain/organizations";
-const viewerKind = (selected: Owner, discovery: boolean): Kind =>
-	selected.kind === "plant"
-		? "plant"
-		: selected.kind === "organization"
-			? selected.organizationKind
-			: discovery
-				? "discovery"
-				: "account";
-export async function viewerOf(): Promise<
-	| { kind: "signed_out" }
-	| { kind: "unavailable" }
-	| { kind: "viewer"; viewer: Viewer; mount: Mount; authority: RequestActor }
-> {
-	const s = await getViewer();
-	if (s.status === "unauthenticated") return { kind: "signed_out" };
-	if (s.status !== "active") return { kind: "unavailable" };
-	const authority = s.authority;
-	if (!authority) return { kind: "unavailable" };
-	const actor = authority.actor;
-	if (!actor) return { kind: "unavailable" };
-	const context = actor.context;
-	const selected = context.owner;
-	return {
-		kind: "viewer",
-		mount: current(),
-		authority,
-		viewer: {
-			kind: viewerKind(selected, s.discovery),
-			session: s.sessionId,
-			accountId: s.accountId,
-			selected,
-			canManage: context.kind === "seat" ? context.role !== "member" : s.discovery,
-			access: liveAccess(authority),
-		},
-	};
+export async function viewerOf() {
+	const who = organizationViewer(await getViewer());
+	return who.kind === "viewer" ? { ...who, mount: current() } : who;
 }
 
 export const workspaceZoneOf = (owner: { kind: "plant" | "organization"; id: string }) =>

@@ -19,7 +19,7 @@ export const ACCEPTS: Record<Attaches, { accept: string; label: string; hint: st
 		hint: "Attach a CSV, Word, text or PDF file, or a photo",
 	},
 	documents: { accept: ".docx,.doc,.txt,text/plain", label: "Attach a file", hint: "Attach a Word or text file" },
-	photo: { accept: ATTACH.photos, label: "Attach a photo", hint: "Attach a photo" },
+	photo: { accept: ATTACH.photos, label: "Set your profile photo", hint: "Set your profile photo" },
 };
 export const isCsv = (name: string) => /\.csv$/i.test(name);
 export const isPdf = (name: string) => /\.pdf$/i.test(name);

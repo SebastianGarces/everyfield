@@ -1,3 +1,4 @@
+import { submittedGuestBalance } from "../../components/launch-guests.ts";
 import { counted, dayText } from "@everyfield/contracts/common";
 import type { Activity, Metrics, OverviewFrame } from "@everyfield/contracts/dashboard";
 import type { Plan } from "@everyfield/contracts/launch";
@@ -259,6 +260,9 @@ function LaunchFigure({ shown }: { shown: ReturnType<typeof launchShown> }) {
 							{shown.attendance === null ? "not recorded" : formatCount(shown.attendance)}
 						</b>
 					</p>
+					{shown.guests.status !== "unknown" ? (
+						<p className="text-md text-text-2">{submittedGuestBalance(shown.guests.remaining)}</p>
+					) : null}
 				</div>
 			);
 		case "ahead":
