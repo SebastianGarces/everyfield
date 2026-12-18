@@ -72,7 +72,7 @@ export type Relationship = {
 };
 
 export interface SettingsPort {
-	getSection(request: GetSectionRequest): Promise<Reply<SectionResult>>;
+	getSection(request: GetSectionRequest): Promise<Reply<SectionResult> | { status: "profile_unavailable" }>;
 	saveSection(request: SaveSectionRequest): Promise<Reply<SavedSection>>;
 	saveChurch(request: SaveChurchRequest): Promise<Reply<SavedSection>>;
 	previewPlantTimezone(request: z.input<typeof S.previewPlantTimezoneRequest>): Promise<Reply<PlantTimezonePreview>>;

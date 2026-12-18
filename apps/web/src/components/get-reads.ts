@@ -21,7 +21,10 @@ export async function refusalAs<T, C extends string, F>(
 	return refusedByRead<C>(r) ? reply(r) : (r as Exclude<T, ReadRefusal<C>>);
 }
 
-export function readsFrom<H extends ReadsHandler<Record<string, Entry>, string>>(path: string) {
+export function readsFrom<H extends ReadsHandler<Record<string, Entry>, string>>(
+	path: string,
+	signedOut?: SignedOut<H>,
+) {
 	return async function get<K extends keyof Wire<H> & string>(
 		what: K,
 		...[input]: Args<Wire<H>[K]>
@@ -30,6 +33,8 @@ export function readsFrom<H extends ReadsHandler<Record<string, Entry>, string>>
 		if (input !== undefined) params.set("in", JSON.stringify(input));
 		try {
 			const r = await fetch(`${path}?${params}`, { cache: "no-store" });
+			if (signedOut !== undefined && r.redirected && new URL(r.url).pathname === "/signin")
+				return { status: "refused", code: signedOut, route: true };
 			if (r.ok) return await r.json();
 			return r.status === 500 ? { status: "failed" } : lost;
 		} catch {
