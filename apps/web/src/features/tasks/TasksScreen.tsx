@@ -96,6 +96,7 @@ import {
 	DUE_KIND_LABEL,
 	DUE_KINDS,
 	groupsOf,
+	hasDefaultStatuses,
 	isFiltered,
 	openTasksText,
 	isSettled,
@@ -863,7 +864,6 @@ export function TasksScreen({
 	const listNotices = modal ? [] : seen.notices.filter(([id]) => id === NEW || id === BULK);
 	const groups = groupsOf(shown, query.sort);
 	const filtered = isFiltered(query);
-	const openOnly = query.statuses.length === OPEN_STATUSES.length && !query.statuses.some(isSettled);
 	const selectable = shown.filter((t) => !t.id.startsWith(PENDING_PREFIX));
 	const chosen = selectable.filter((t) => selected.has(t.id));
 	const bulkWait = chosen.some((t) => seen.of(t.id).wait !== null) ? "saving" : seen.of(BULK).wait;
@@ -880,7 +880,7 @@ export function TasksScreen({
 				size="xl"
 				title="Tasks"
 				subtitle={
-					openOnly
+					hasDefaultStatuses(query)
 						? "Showing open tasks. Include Done under Status to see completed tasks."
 						: "Follow-ups, checklists and your own to-dos."
 				}
@@ -1275,11 +1275,7 @@ function Toolbar({
 						size="sm"
 						label="Status, Priority, Linked to, Team"
 						variant={
-							query.priorities.length ||
-							query.relation !== "any" ||
-							query.teamId ||
-							query.statuses.length !== OPEN_STATUSES.length ||
-							query.statuses.some(isSettled)
+							query.priorities.length || query.relation !== "any" || query.teamId || !hasDefaultStatuses(query)
 								? "soft"
 								: "default"
 						}
