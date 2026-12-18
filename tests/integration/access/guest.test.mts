@@ -1,4 +1,15 @@
-import { asGuest, authority, f, openInvitation, owner, pending, w } from "./guest-world.mts";
+import {
+	answers,
+	check,
+	recipientHistory,
+	asGuest,
+	authority,
+	f,
+	openInvitation,
+	owner,
+	pending,
+	w,
+} from "./guest-world.mts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash, randomUUID as key } from "node:crypto";
@@ -34,7 +45,6 @@ async function read(handler: Handler, what: string, input: object) {
 	return response.json();
 }
 const person = (displayName: string) => ({ displayName, stage: "prospect", adultClassification: "adult" });
-const answers = { spiritual: "steady", family: "steady", financial: "steady", pace: "steady" };
 const signal = "prayer_leader_assigned";
 const assessments = createAssessments();
 const signals = createSignals();
@@ -72,7 +82,7 @@ const seed = await inRequest(owner, async () => {
 		nextSteps: "Private interview",
 	};
 	const { interview, person: updated } = ok(await records.recordInterview(key(), interviewInput));
-	const check = ok(await care.saveCheckIn(key(), "0", answers, "Private week"));
+	ok(await care.saveCheckIn(key(), "0", answers, "Private week"));
 	const actor = await authority();
 	ok(
 		await signals.attest(f.db, actor, {
@@ -99,12 +109,11 @@ const seed = await inRequest(owner, async () => {
 		interviewInput,
 		interview,
 		revision: updated.revision,
-		check,
 		runId: current.runId,
 		retire: await retirement(personId),
 	};
 });
-const { personId, retired, note, four, assessment, interviewInput, interview, revision, check, runId, retire } = seed;
+const { personId, retired, note, four, assessment, interviewInput, interview, revision, runId, retire } = seed;
 const corrections = await appModule<typeof import("../../../apps/web/src/features/people/corrections/actions.ts")>(
 	"features/people/corrections/actions.ts",
 );
@@ -141,6 +150,7 @@ async function reopen() {
 			four: ok(await history("assessments")()),
 			interviews: ok(await history("interviews")()),
 			weeks: ok(await weeks()),
+			recipientWeeks: await recipientHistory(),
 			assessment: ok(await assessments.readAssessment(f.db, actor, {})),
 			signals: ok(await signals.readAttestations(f.db, actor, {})),
 			people: (await f.admin.execute(sql`SELECT * FROM person WHERE tenant_id=${w.id} ORDER BY id`)).rows,
@@ -149,6 +159,9 @@ async function reopen() {
 	});
 }
 const baseline = await reopen();
+assert.partialDeepStrictEqual(baseline.recipientWeeks, [
+	{ id: check.week.id, note: "Recipient week", entry: { note: "Recipient week" } },
+]);
 for (const [data, marker] of [
 	[baseline.list, "Avery Quinn"],
 	[baseline.retired, "Robin Reed"],
@@ -284,7 +297,7 @@ row(
 );
 row(
 	"CHKN.01.GU save",
-	privateRefusal(() => care.saveCheckIn(key(), "0", answers, "Guest week")),
+	privateRefusal(() => care.saveCheckIn(key(), check.revision, answers, "Guest week")),
 );
 row("CHKN.02.GU history", privateRefusal(weeks));
 row(
