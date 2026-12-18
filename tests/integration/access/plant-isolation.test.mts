@@ -118,6 +118,7 @@ test("INV-tenancy: C-XC-17 Riverside Owner gets friendly not-found responses and
 	const { FollowUpCallPage } = await routes("followups");
 	const { CommunicationPage } = await routes("communication");
 	const { FrameNotFound } = await appModule<{ FrameNotFound: () => unknown }>("features/boundaries/NotFound.tsx");
+	const { default: RootNotFound } = await appModule<{ default: () => Promise<unknown> }>("app/not-found.tsx");
 	const taskId = await followUp();
 	const empty = Promise.resolve({});
 	const meeting = { params: Promise.resolve({ meetingId: ids.planning }) };
@@ -147,7 +148,7 @@ test("INV-tenancy: C-XC-17 Riverside Owner gets friendly not-found responses and
 			ids.letter,
 			FrameNotFound,
 		],
-		["meeting check-in", () => CheckInPage!(meeting), ids.planning, FrameNotFound],
+		["meeting check-in", () => CheckInPage!(meeting), ids.planning, RootNotFound],
 	] as const;
 	for (const [kind, open, id, boundary] of pages)
 		await t.test(kind, async () => {
@@ -246,7 +247,36 @@ test("INV-privacy: C-XC-19 network and sending-church screens show shared counts
 	const programs = await routes("organizations/programs");
 	const reviews = await routes("organizations/reviews");
 	const imports = await routes("organizations/import");
+	const { POST } = await appModule<typeof import("../../../apps/web/src/app/api/connections/invitation/route.ts")>(
+		"app/api/connections/invitation/route.ts",
+	);
 	for (const org of [network, grace]) {
+		await t.test(org.organizationKind + " pending invitation", async () => {
+			const recipient = await f.actor(await f.organization(org.organizationKind));
+			const invitation = await w.invite(plant, owner, recipient);
+			await as(recipient, async () => {
+				const page = await sharing.RespondPage!({
+					searchParams: Promise.resolve({ invitation: invitation.invitationId }),
+				});
+				const screen = await responseText(page);
+				assert.ok(screen.includes(invitation.invitationId));
+				privateFree(screen);
+				const response = await POST(
+					new Request(APP_ORIGIN + "/api/connections/invitation", {
+						method: "POST",
+						headers: { "content-type": "application/json", origin: APP_ORIGIN },
+						body: JSON.stringify({ op: "read", ...invitation }),
+					}),
+				);
+				assert.equal(response.status, 200);
+				const body = await response.json();
+				privateFree(JSON.stringify(body));
+				assert.equal(body.kind, "invitation");
+				assert.equal(body.invitation.status, "pending");
+				assert.equal(body.invitation.invitationId, invitation.invitationId);
+				assert.equal(body.invitation.pair.subject.id, plant.id);
+			});
+		});
 		const director = org === grace ? people.director : await f.actor(org);
 		const employee = org === grace ? staff : await f.actor(org, "member");
 		const residency = await f.actor(org, "member");
