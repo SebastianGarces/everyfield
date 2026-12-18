@@ -204,7 +204,13 @@ const care = await appModule<typeof import("../../../apps/web/src/features/intel
 );
 const checkInHistory = await appModule<Handler>("features/intelligence/read.ts");
 const answers = { spiritual: "steady", family: "steady", financial: "steady", pace: "steady" };
-const { CheckInPage } = await appModule<{ CheckInPage: () => Promise<unknown> }>("features/intelligence/routes.tsx");
+type ClientScreen = Parameters<typeof html>[0];
+const { CheckInPage } = await appModule<{ CheckInPage: (props: object) => Promise<ClientScreen> }>(
+	"features/intelligence/routes.tsx",
+);
+const { SignInPage } = await appModule<{ SignInPage: (props: object) => Promise<ClientScreen> }>(
+	"features/identity/routes.tsx",
+);
 const { run } = await appModule<typeof import("../../../apps/web/src/features/intelligence/server.ts")>(
 	"features/intelligence/server.ts",
 );
@@ -233,13 +239,22 @@ async function stored() {
 	return (await admin.execute(sql`SELECT * FROM private_week ORDER BY id`)).rows;
 }
 
-async function checkInScreenFor(role: string) {
+async function checkInScreenFor(role: string, author?: string) {
+	const path = "/me/check-in";
+	const page = CheckInPage({ searchParams: Promise.resolve(author ? { author } : {}) });
 	if (role === "SO") {
-		await assert.rejects(CheckInPage(), { digest: /^NEXT_REDIRECT;[^;]+;\/signin[?;]/ });
+		await assert.rejects(page, { digest: /^NEXT_REDIRECT;[^;]+;\/signin\?returnTo=%2Fme%2Fcheck-in;/ });
+		const signIn = await html(await SignInPage({ searchParams: Promise.resolve({ returnTo: path }) }), "/signin");
+		assert.match(signIn, /Sign in to continue/);
+		assert.doesNotMatch(signIn, /Private week for/);
 		return;
 	}
-	const screen = await flight(await CheckInPage());
+	const element = await page;
+	const screen = await flight(element);
 	if (role === "XT") {
+		const rendered = await html(element, path);
+		assert.match(rendered, /Only you can read your check-ins/);
+		assert.doesNotMatch(rendered, /Private week for (owner|ML|MB)/);
 		assert.match(screen, /Private week for XT/);
 		assert.doesNotMatch(screen, /Private week for (owner|ML|MB)/);
 		return;
@@ -276,7 +291,7 @@ for (const [role, actor] of Object.entries(seats)) {
 		});
 		test(`INV-private: CHKN.02.${role} refuses ${target} history without private text`, async () => {
 			await as(actor, async () => {
-				await checkInScreenFor(role);
+				await checkInScreenFor(role, author);
 				if (!member && role !== "XT") {
 					const own = await readCheckIns();
 					assert.equal(own.status, "refused");
