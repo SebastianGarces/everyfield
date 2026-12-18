@@ -10,7 +10,7 @@ import { gatedTransaction } from "../../../packages/domain/src/operations/writes
 import { peopleViewer } from "../../../packages/domain/src/people/index.ts";
 import { fixture, ok, refused, type Actor } from "../../support/fixture.mts";
 import { person } from "../access/support.mts";
-import { readAs } from "./communication-support.mts";
+import { readAs, writeAs } from "./communication-support.mts";
 
 const f = await fixture({ prefix: "draftaccess" });
 after(() => f.close());
@@ -59,23 +59,19 @@ const changed = { subject: "New time", text: "Meet us at noon." };
 const audience = { groups: [], teamIds: [], personIds: [recipient] };
 type Saved = { communicationId: string; revision: string };
 
-function save(who: Actor, draft?: Saved) {
+function draftRequest(draft?: Saved) {
 	const input = draftPayload({
 		...blankForm(),
 		audience,
 		...(draft ? changed : original),
 		communicationId: draft?.communicationId ?? null,
 	});
+	return { requestKey: randomUUID(), expectedRevision: draft?.revision, input };
+}
+
+function attemptTargetSave(who: Actor, draft?: Saved) {
 	return gatedTransaction(db, (tx) =>
-		communicationWriter.saveDraft(
-			tx,
-			{ session: who.session, selected: target },
-			{
-				requestKey: randomUUID(),
-				expectedRevision: draft?.revision,
-				input,
-			},
-		),
+		communicationWriter.saveDraft(tx, { session: who.session, selected: target }, draftRequest(draft)),
 	);
 }
 
@@ -83,7 +79,7 @@ const owner = await openMessages(actors.owner);
 assert.equal(owner.kind, "open");
 const { authority, selected: target } = owner.viewer;
 assert.equal(target.id, tenant.id);
-const existing = ok(await save(actors.owner));
+const existing = ok(await writeAs(db, authority, "saveDraft", draftRequest()));
 const drafts = async () => ok(await readAs(db, authority, "listDrafts")).drafts;
 const reopen = async () => ok(await readAs(db, authority, "getDraft", { id: existing.communicationId }));
 
@@ -115,13 +111,13 @@ for (const [suffix, name, who, gate] of [
 	test(`INV-messages: MSG.01.${suffix} ${name} cannot create a draft`, async () => {
 		const before = await drafts();
 		await checkAccess();
-		refused(await save(who), code);
+		refused(await attemptTargetSave(who), code);
 		assert.deepEqual(await drafts(), before);
 	});
 	test(`INV-messages: MSG.03.${suffix} ${name} cannot edit a draft`, async () => {
 		const before = await reopen();
 		await checkAccess();
-		refused(await save(who, before), code);
+		refused(await attemptTargetSave(who, before), code);
 		assert.deepEqual(await reopen(), before);
 	});
 }
@@ -133,8 +129,9 @@ for (const [name, who] of [
 	test(`INV-messages: ${name} writes, reopens, edits and reopens the same draft`, async () => {
 		const access = await openMessages(who);
 		assert.equal(access.kind, "open");
+		assert.equal(access.viewer.selected.id, target.id);
 		const editor = access.viewer.authority;
-		const { communicationId } = ok(await save(who));
+		const { communicationId } = ok(await writeAs(db, editor, "saveDraft", draftRequest()));
 		async function checkForm(expected: typeof original, revision: string) {
 			const draft = ok(await readAs(db, editor, "getDraft", { id: communicationId }));
 			assert.equal(draft.state, "draft");
@@ -146,7 +143,7 @@ for (const [name, who] of [
 			return draft;
 		}
 		const draft = await checkForm(original, "1");
-		ok(await save(who, draft));
+		ok(await writeAs(db, editor, "saveDraft", draftRequest(draft)));
 		await checkForm(changed, "2");
 	});
 }
