@@ -22,7 +22,7 @@ export async function guestChecks(t, data, invitation) {
 	const { runSeatCommand } = await appModule("features/identity/seats/actions.ts");
 	const org = await appModule("features/organizations/actions.ts");
 	const { runOnboardingCommand } = await appModule("features/onboarding/actions.ts");
-	const { guest, seats, plants, organizations } = data;
+	const { guestPlant: guest, seats, plants, organizations } = data;
 	const plant = { kind: "plant", id: plants.harvestPoint };
 	const network = { kind: "organization", id: organizations.network, organizationKind: "sending_network" };
 	const pair = { kind: "plant", subject: plant, organization: network };

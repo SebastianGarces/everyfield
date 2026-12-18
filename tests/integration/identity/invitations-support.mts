@@ -2,7 +2,7 @@ import { randomUUID, randomBytes, createHmac } from "node:crypto";
 import { eq } from "../../../packages/db/src/query.ts";
 import type { Workspace } from "../../support/fixture.mts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
-import { testDatabase } from "../../support/test-database.mts";
+import { testDatabase, type TestDatabase } from "../../support/test-database.mts";
 import { seeds } from "../../support/fixture.mts";
 import {
 	createInvitationService,
@@ -23,16 +23,18 @@ import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 export const key = randomUUID;
 export async function fixture({
+	database: shared,
 	lockTimeout = "0",
 	mailKeys = null,
 	clock,
 }: {
+	database?: TestDatabase<"runtime">;
 	lockTimeout?: string;
 	mailKeys?: { addressKey: Buffer; encryptionKey: Buffer } | null;
 	clock?: Date | "database";
 } = {}) {
 	const connections = 8;
-	const database = await testDatabase({ prefix: "wp008", max: connections, clock });
+	const database = shared ?? (await testDatabase({ prefix: "wp008", max: connections, clock }));
 	const { admin, schema } = database;
 	const db = database.connect("runtime", { options: `-c lock_timeout=${lockTimeout}` });
 	const runtimeUrl = database.logins.runtime.url;

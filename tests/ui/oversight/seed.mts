@@ -1,9 +1,7 @@
 import { connectionLink } from "../../../packages/domain/src/proofs.ts";
 import { sql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { RequestActor } from "../../../packages/domain/src/access/session.ts";
-import { addressSuppressed } from "../../../packages/domain/src/jobs/mail.ts";
-import { sessionId } from "../../../packages/contracts/src/common/index.ts";
-import { createIdentityService, createInvitationService } from "../../../packages/domain/src/identity/index.ts";
+import { createIdentityService } from "../../../packages/domain/src/identity/index.ts";
 import { createOnboardingProducer } from "../../../packages/domain/src/onboarding/index.ts";
 import {
 	createOrganizationAdapter,
@@ -11,8 +9,8 @@ import {
 	installGeographyRelease,
 } from "../../../packages/domain/src/organizations/index.ts";
 import { SEED } from "../../../packages/domain/src/launch/catalog.ts";
-import { accountPersonProducer, peopleWriter } from "../../../packages/domain/src/people/index.ts";
-import { createHmac, randomUUID } from "node:crypto";
+import { peopleWriter } from "../../../packages/domain/src/people/index.ts";
+import { randomUUID } from "node:crypto";
 import { dropSeed, openSeedEnvironment, writeFixture } from "../seed-env.mts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 
@@ -28,7 +26,7 @@ export async function seedOversight(env: {
 	authDb: Database;
 	secret: string;
 	origin: string;
-	guestInboxKey?: Buffer;
+	includeGuestChecks?: boolean;
 	address: (n: number) => string;
 }) {
 	const { admin, runtime, authDb, secret, origin } = env;
@@ -552,54 +550,16 @@ export async function seedOversight(env: {
 			ON x.plant=g.plant_id`);
 	}
 
-	let guest:
-		| {
-				email: string;
-				link: string;
-				incoming: string;
-				deletion: { email: string; plant: Owner; cookie: string; revision: string };
-		  }
-		| undefined;
-	const key = env.guestInboxKey;
-	if (key) {
-		await admin.execute(sql`UPDATE plant SET onboarding_completed_at=now() WHERE id=${hp.id}`);
-		const owner = await gatedTransaction(runtime, (tx) => RequestActor.resolve(tx, sessionId.parse(dana.sessionId)));
-		if (owner.status !== "active") throw Error("Missing active Harvest Point owner");
-		const inbox: string[] = [];
-		const invitations = createInvitationService({
-			db: runtime,
-			origin,
-			people: accountPersonProducer,
-			budgetSecret: createHmac("sha256", secret).update("invitation-budget").digest("hex"),
-			addressBlocked: (email) =>
-				addressSuppressed(createHmac("sha256", key).update(email.trim().toLowerCase()).digest("hex")),
-			enqueueMail: async (_tx, mail) => {
-				const link = /\S+\/(?:invitation#|join\/)\S+/.exec(mail.text)?.[0];
-				if (!link) throw Error("Missing seat link");
-				inbox.push(link);
-				return randomUUID();
-			},
-		});
-		const email = "guest@oversight-preview.example.test";
-		await invitations.invite(owner, {
-			requestKey: randomUUID(),
-			expectedRevision: await revision(hp),
-			input: { workspace: hp, role: "member", recipientEmail: email },
-		});
-		const link = inbox.shift();
-		if (!link) throw Error("Owner invitation did not reach test inbox");
+	let guestPlant;
+	if (env.includeGuestChecks) {
 		const incoming = (await write(dana, hp, "associations.invite", await revision(hp), {
 			pair: { kind: "plant", subject: hp, organization: gulf },
 			recipientEmail: gulfOwner.email,
 		})) as { invitationId: string };
-		await admin.execute(sql`UPDATE invitation SET created_at=created_at-interval '2 minutes'
-			WHERE tenant_id=${hp.id} AND purpose='seat' AND state='pending'`);
 		const second = await account("Pat Fields", "plant_precreation");
 		const scheduled = await plant(second, "Lake View", "Austin", "TX", { phase: 1, lead: true });
 		await admin.execute(sql`UPDATE plant SET onboarding_completed_at=now() WHERE id=${scheduled.id}`);
-		guest = {
-			email,
-			link,
+		guestPlant = {
 			incoming: incoming.invitationId,
 			deletion: { email: second.email, plant: scheduled, cookie: second.cookie, revision: await revision(scheduled) },
 		};
@@ -608,7 +568,7 @@ export async function seedOversight(env: {
 	return {
 		origin,
 		password: PASSWORD,
-		guest,
+		guestPlant,
 		seats: {
 			networkOwner: seat(ruth),
 			networkAdmin: seat(sam),
@@ -636,11 +596,15 @@ async function up(origin: string) {
 	const env = await openSeedEnvironment(origin);
 	const data = await seedOversight({
 		...env,
-		guestInboxKey: env.addressKey,
+		includeGuestChecks: true,
 		origin,
 		address: (n) => env.loopback("oversight", n),
 	});
-	const fixture = writeFixture("oversight", env.schema, data);
+	const { guestRecords } = await import("./guest.mts");
+	const guest = await guestRecords(env, data);
+	await env.admin.execute(sql`UPDATE invitation SET created_at=created_at-interval '2 minutes'
+			WHERE tenant_id=${data.plants.harvestPoint} AND purpose='seat' AND state='pending'`);
+	const fixture = writeFixture("oversight", env.schema, { ...data, guest });
 	await env.close();
 	console.log(JSON.stringify({ schema: env.schema, fresh: env.fresh, fixture }));
 }
