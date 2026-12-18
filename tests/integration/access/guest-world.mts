@@ -22,7 +22,7 @@ await world.release("methodology-2026.11");
 const plant = await world.plant("Harbor Plant");
 export const w = { kind: "plant" as const, id: tenantId.parse(plant.id) };
 const sender = { ...plant.owner, id: accountId.parse(plant.owner.id) };
-const recipient = await f.account("active", "sebastian@everyfield.app");
+const recipient = await f.account("active", process.env.GUEST_TEST_INBOX);
 export const answers = { spiritual: "steady", family: "steady", financial: "steady", pace: "steady" };
 const priorSeat = await f.seat(recipient, w, "admin");
 await f.admin.execute(sql`UPDATE account SET personal_timezone=${ZONE} WHERE id=${recipient.id}`);
