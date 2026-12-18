@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import test, { after } from "node:test";
 import { sql } from "../../../packages/db/src/query.ts";
 import { fixture, ok, type Actor } from "../../support/fixture.mts";
-import { assessmentsResult } from "../../../packages/contracts/src/people/index.ts";
+import { assessmentsResult, interviewsResult } from "../../../packages/contracts/src/people/index.ts";
 import { person } from "./support.mts";
 import {
 	APP_ORIGIN,
@@ -33,10 +33,13 @@ const people =
 const records = await appModule<typeof import("../../../apps/web/src/features/people/assessments/actions.ts")>(
 	"features/people/assessments/actions.ts",
 );
+const corrections = await appModule<typeof import("../../../apps/web/src/features/people/corrections/actions.ts")>(
+	"features/people/corrections/actions.ts",
+);
 type Handler = { GET: (request: Request) => Promise<Response> };
 const timeline = await appModule<Handler>("features/people/read.ts");
 type Reply = { status: "ok"; value: unknown } | { status: "refused"; code: string } | { status: "lost" };
-async function read(what: "assessments" | "activities", personId: string): Promise<Reply> {
+async function read(what: "assessments" | "activities" | "interviews", personId: string): Promise<Reply> {
 	const params = new URLSearchParams({ what, in: JSON.stringify({ personId, page: 1 }) });
 	const response = await timeline.GET(new Request(APP_ORIGIN + "?" + params));
 	assert.equal(response.status, 200);
@@ -115,6 +118,11 @@ function entry(personId: string, label: string) {
 async function history(actor: Actor, personId: string) {
 	return assessmentsResult.parse(ok(await as(actor, () => read("assessments", personId))));
 }
+const personId = await createPerson("Harvest Person");
+const known = entry(personId, "Harvest");
+const { assessment } = ok(await as(owner, () => records.recordAssessment(key(), known)));
+const seats = await roles();
+
 for (const [label, actor] of [
 	["Owner", owner],
 	["Admin", f.actors.admin],
@@ -141,11 +149,7 @@ for (const [label, actor] of [
 		assert.match(JSON.stringify(ok(await as(actor, () => read("activities", personId)))), /assessment_recorded/);
 	});
 }
-const personId = await createPerson("Harvest Person");
-const known = entry(personId, "Harvest");
-const { assessment } = ok(await as(owner, () => records.recordAssessment(key(), known)));
-const seats = await roles();
-async function screen(role: string, actor: Actor | null) {
+async function screen(role: string, actor: Actor | null, personId: string) {
 	return as(actor, async () => {
 		const page = personPage(personId);
 		if (role === "SO") {
@@ -172,6 +176,39 @@ async function screen(role: string, actor: Actor | null) {
 		return payload;
 	});
 }
+async function recordedInterview(label: string) {
+	const personId = await createPerson("Harvest Person " + label);
+	const pass = { rating: "pass" };
+	const { interview } = ok(
+		await as(owner, () =>
+			records.recordInterview(key(), {
+				personId,
+				occurredOn: "2026-01-12",
+				maturity: pass,
+				gifted: pass,
+				chemistry: pass,
+				rightReasons: pass,
+				season: pass,
+				result: "qualified",
+				nextSteps: "Visit next week",
+			}),
+		),
+	);
+	const reopen = async (actor: Actor) =>
+		interviewsResult.parse(ok(await as(actor, () => read("interviews", personId))));
+	const correct = (actor: Actor | null) =>
+		as(actor, () =>
+			corrections.correctRecord(key(), interview.revision, {
+				personId,
+				recordType: "interview",
+				recordId: interview.id,
+				reason: "Corrected entry",
+				changes: { nextSteps: "Call tomorrow" },
+			}),
+		);
+	return { personId, interview, reopen, correct };
+}
+
 for (const [role, actor] of Object.entries(seats)) {
 	const member = role === "ML" || role === "MB";
 	const denial = { status: "refused", code: member || role === "XT" ? "unavailable" : "access_denied" };
@@ -179,7 +216,7 @@ for (const [role, actor] of Object.entries(seats)) {
 	test(`INV-private: FOUR.01.${role} cannot record 4 C's`, async () => {
 		const before = await history(owner, personId);
 		assert.equal(before.latest?.id, assessment.id);
-		assert.doesNotMatch(await screen(role, actor), /Record (a|the) 4 C/i);
+		assert.doesNotMatch(await screen(role, actor, personId), /Record (a|the) 4 C/i);
 		const reply = await as(actor, () => records.recordAssessment(key(), entry(personId, role)));
 		assert.deepEqual(await history(owner, personId), before);
 		assert.deepEqual(reply, denial);
@@ -190,12 +227,38 @@ for (const [role, actor] of Object.entries(seats)) {
 		const activities = await as(actor, () => read("activities", personId));
 		if (member) ok(activities);
 		else assert.deepEqual(activities, readDenial);
-		const text = (await screen(role, actor)) + JSON.stringify(activities);
+		const text = (await screen(role, actor, personId)) + JSON.stringify(activities);
 		assert.ok(!text.includes(assessment.id));
 		assert.doesNotMatch(
 			text,
 			/assessment_recorded|assessment recorded|Harvest (commitment|motivation|outreach|courage)|4 C(?:['’]|&#x27;)/i,
 		);
+	});
+	test(`INV-interview: INTV.03.${role} cannot correct the interview and it stays unchanged`, async () => {
+		const { personId, interview, reopen, correct } = await recordedInterview(role);
+		const before = await reopen(owner);
+		assert.equal(before.latest?.id, interview.id);
+		assert.doesNotMatch(await screen(role, actor, personId), /More actions|Edit a record/);
+		assert.deepEqual(await correct(actor), denial);
+		assert.deepEqual(await reopen(owner), before);
+	});
+}
+
+for (const [label, actor] of [
+	["Owner", owner],
+	["Admin", f.actors.admin],
+] as const) {
+	test(`INV-interview: ${label} sees the saved correction on the recorded interview`, async () => {
+		const { personId, interview, reopen, correct } = await recordedInterview(label);
+		assert.equal(interview.nextSteps, "Visit next week");
+		ok(await correct(actor));
+		const saved = await reopen(actor);
+		assert.equal(saved.latest?.id, interview.id);
+		assert.equal(saved.latest.nextSteps, "Call tomorrow");
+		const page = await as(actor, () => personPage(personId));
+		const screen = await html(page as Parameters<typeof html>[0], "/people/" + personId);
+		assert.match(screen, /More actions/);
+		assert.ok(screen.includes("Call tomorrow"));
 	});
 }
 
