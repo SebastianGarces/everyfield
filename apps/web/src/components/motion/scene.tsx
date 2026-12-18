@@ -14,10 +14,6 @@ export function useTo(t: MotionValue<number>, f: (t: number) => Frame) {
 	return { transform, opacity };
 }
 
-export function useText(t: MotionValue<number>, f: (t: number) => string) {
-	return useTransform(t, f);
-}
-
 export type PanelClock = { t: MotionValue<number>; since: MotionValue<number>; stagger: number };
 const PanelContext = createContext<PanelClock | null>(null);
 export function PanelClockProvider({ clock, children }: { clock: PanelClock; children: ReactNode }) {

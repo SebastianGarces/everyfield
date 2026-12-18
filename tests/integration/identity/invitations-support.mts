@@ -1,5 +1,5 @@
 import { randomUUID, randomBytes, createHmac } from "node:crypto";
-import { eq } from "../../../packages/db/src/query.ts";
+import { eq, sql } from "../../../packages/db/src/query.ts";
 import type { Workspace } from "../../support/fixture.mts";
 import * as t from "../../../packages/db/src/schema/tables.ts";
 import { testDatabase } from "../../support/test-database.mts";
@@ -146,13 +146,16 @@ export async function fixture({
 			.where(eq(t.invitation.id, invitationId));
 		if (!i) throw Error("No invitation " + invitationId);
 		const [request] = await admin
-			.select({ provider_key: t.mail_request.provider_key })
+			.select({ mailId: t.mail.id, provider_key: t.mail_request.provider_key })
 			.from(t.mail)
 			.innerJoin(t.mail_request_member, eq(t.mail_request_member.mail_id, t.mail.id))
 			.innerJoin(t.mail_request, eq(t.mail_request.id, t.mail_request_member.request_id))
 			.where(eq(t.mail.logical_key, `invitation/${invitationId}/${i.revision}`));
+		if (!request) throw Error("No invitation mail request");
+		await admin.execute(sql`UPDATE job SET eligible_at=clock_timestamp()
+			WHERE kind='mail' AND subject_record_id=${request.mailId} AND state='ready' AND eligible_at>clock_timestamp()`);
 		await dispatch();
-		const row = effects.findLast((e) => e.key === request?.provider_key);
+		const row = effects.findLast((e) => e.key === request.provider_key);
 		if (!row) throw Error("No dispatched invitation");
 		const [, token] = row.text.match(/http:\/\/invitation\.example\.test\/(?:invitation#proof=|join\/)([^\s]+)/) ?? [];
 		if (!token) throw Error("Missing invitation proof");

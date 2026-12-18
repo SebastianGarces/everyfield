@@ -1,16 +1,4 @@
-import type { HeroDemo } from "../hero/HeroAnimation";
 import type { MondayDemo } from "../visuals/MondayOverview";
-
-export const HERO: HeroDemo = {
-	meeting: { title: "Vision Meeting #12", sub: "Sun, Oct 12 · 6:00 PM" },
-	task: {
-		title: "Follow up with Emily Carter after Vision Meeting #12",
-		assignee: "Jen Park",
-		initials: "JP",
-		due: "due Tue, Oct 14",
-	},
-	person: { name: "Emily Carter", initials: "EC", following: [23, 22], core: [34, 35] },
-};
 
 export const MONDAY: MondayDemo = {
 	title: "Good morning, Daniel",
