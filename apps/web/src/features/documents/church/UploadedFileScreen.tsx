@@ -8,9 +8,11 @@ import { Icon } from "@everyfield/ui/foundations";
 import { useChurchZone } from "../../../components/church-zone.ts";
 import { fileSize } from "../../../components/FilePicker.tsx";
 import { savedWhen } from "../model.ts";
+import { ChurchPdf } from "./ChurchPdf.tsx";
 import { archiveChurchDocument, deleteChurchDocument, type ChurchActionResult } from "./actions.ts";
 
 export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUploadRecord; canManage: boolean }) {
+	const download = `/documents/church/${upload.id}/download`;
 	const zone = useChurchZone();
 	const type = CHURCH_UPLOAD_TYPES[upload.type].label;
 
@@ -37,7 +39,7 @@ export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUpload
 				actions={
 					<>
 						<Button asChild variant="primary">
-							<a href={`/documents/church/${upload.id}/download`}>
+							<a href={download}>
 								<Icon icon={Download01Icon} size={18} />
 								Download
 							</a>
@@ -85,6 +87,11 @@ export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUpload
 					Archived by {upload.archived.by ?? "a former member"} on {savedWhen(upload.archived.at, zone)}. It can still
 					be downloaded.
 				</p>
+			) : null}
+			{upload.type === "pdf" ? (
+				<section aria-label="Preview" className="mx-auto mb-6 w-full max-w-[880px]">
+					<ChurchPdf key={download} title={upload.title} src={download} page={{ width: 612, height: 792 }} />
+				</section>
 			) : null}
 			<Card className="max-w-[640px]">
 				<KeyValueList>
