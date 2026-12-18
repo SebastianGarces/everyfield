@@ -47,15 +47,19 @@ async function neverUnavailable(page, step) {
 	assert.equal(shown, 0, `"${UNAVAILABLE}" shown ${step}`);
 }
 
+async function openInvitation(page, link, action) {
+	const response = await page.goto(BASE + link);
+	assert.equal(response?.status(), 200);
+	assert.equal(response.request().redirectedFrom(), null);
+	await page.getByRole("button", { name: action, exact: true }).waitFor();
+}
+
 for (const [name, engine] of ENGINES) {
 	test(`BUG-14e01f45633e (${name}): signed-out seat invitation document loads directly`, () =>
 		withPage(engine, async (page, context) => {
 			const { link, email } = seed().joins[name].seat;
 			await trusted(context);
-			const response = await page.goto(BASE + link);
-			assert.equal(response?.status(), 200);
-			assert.equal(response.request().redirectedFrom(), null);
-			await page.getByRole("button", { name: "Create account and join" }).waitFor();
+			await openInvitation(page, link, "Create account and join");
 			assert.equal(await page.getByLabel("Email").inputValue(), email);
 		}));
 
@@ -78,6 +82,9 @@ for (const [name, engine] of ENGINES) {
 				await neverUnavailable(page, "after sign-up");
 				await page.getByText(`We sent a link to ${email}.`).waitFor({ timeout: 60_000 });
 				await confirmAddress(email);
+				const signedIn = await context.newPage();
+				await openInvitation(signedIn, link, "Accept and join");
+				await signedIn.close();
 				await page.getByRole("button", { name: "Continue", exact: true }).click();
 				await page.getByRole("heading", { name: `You joined ${workspace}` }).waitFor({ timeout: 60_000 });
 				await neverUnavailable(page, "after the accept");

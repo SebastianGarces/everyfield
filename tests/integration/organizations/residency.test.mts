@@ -3,11 +3,11 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { sql } from "../../../packages/db/src/query.ts";
-import { fixture } from "../identity/invitations-support.mts";
+import { codeOf, fixture } from "../identity/invitations-support.mts";
 import { seeds, waitingOnLock, type Actor as SeededActor, type Workspace } from "../../support/fixture.mts";
 import { authorityOf } from "../people/people-support.mts";
-import { liveAccess, RequestActor } from "../../../packages/domain/src/access/session.ts";
-import { accountId, instant } from "../../../packages/contracts/src/common/index.ts";
+import { liveAccess, readViewer, RequestActor } from "../../../packages/domain/src/access/session.ts";
+import { accountId, instant, sessionId } from "../../../packages/contracts/src/common/index.ts";
 import {
 	createOrganizationAdapter,
 	pipelineWriter,
@@ -22,6 +22,7 @@ import {
 	readVersionReviews,
 	residencyLinks,
 	residentWriter,
+	type Viewer,
 } from "../../../packages/domain/src/organizations/index.ts";
 import { gatedTransaction } from "../../../packages/domain/src/operations/writes.ts";
 import { createOnboardingProducer, readOnboardingEntry } from "../../../packages/domain/src/onboarding/index.ts";
@@ -49,19 +50,32 @@ const record = async (a: Actor, personId = caseyPerson) =>
 	ok(await readPipelinePersonRecord(f.db, await authority(a), { personId }));
 const enrollment = async (a: Actor, enrollmentId = caseyEnrollment) =>
 	ok(await readEnrollment(f.db, await authority(a), { enrollmentId }));
-const navLink = async (a: Actor) => {
+async function sharingViewer(a: Actor, discovery = false): Promise<Viewer> {
 	const who = await authority(a);
-	const owner = who.actor.context.owner;
-	const links = await residencyLinks(f.db, {
-		kind: "discovery",
+	const context = who.actor.context;
+	const selected = context.owner;
+	return {
+		kind:
+			selected.kind === "organization"
+				? selected.organizationKind
+				: selected.kind === "plant"
+					? "plant"
+					: discovery
+						? "discovery"
+						: "account",
 		session: a.session,
-		accountId: owner.id,
-		selected: owner,
-		canManage: true,
+		accountId: who.actor.accountId,
+		selected,
+		canManage: context.kind === "seat" ? context.role !== "member" : discovery,
 		access: liveAccess(who),
-	});
+	};
+}
+const navLink = async (a: Actor) => {
+	const links = await residencyLinks(f.db, await sharingViewer(a, true));
 	return links.find((l) => l.sharing.status === "active")?.organizationName ?? null;
 };
+const residentSharing = async (id: string) =>
+	(await residencyLinks(f.db, await sharingViewer(casey, true), id))[0]?.sharing;
 const onboarding = createOnboardingProducer({
 	relationships: async () => {
 		throw Error("no relationship notices here");
@@ -114,27 +128,33 @@ const adapter = createOrganizationAdapter(
 	},
 	{ candidates: () => sql`SELECT NULL::uuid WHERE false` },
 );
-async function asResident(name: "residency.setSharing" | "residency.leave", input: unknown) {
-	const owner = { kind: "account" as const, id: accountId.parse(casey.id) };
+async function asResident(name: "residency.setSharing" | "residency.leave", input: unknown, actor = casey) {
+	const owner = { kind: "account" as const, id: accountId.parse(actor.id) };
 	return gatedTransaction(f.db, async (tx) => {
-		if (!(await RequestActor.claimWrite(tx, casey.session, owner))) throw Error("unavailable");
-		return adapter[name](tx, casey.session, owner, input);
+		if (!(await RequestActor.claimWrite(tx, actor.session, owner))) return null;
+		return adapter[name](tx, actor.session, owner, input);
 	});
 }
 async function linkRow() {
 	return (
 		await f.admin.execute(
-			sql`SELECT id,revision::text AS revision,consent_revision::text AS consent FROM residency_link WHERE account_id=${casey.id}::uuid AND ended_at IS NULL`,
+			sql`SELECT id,revision::text AS revision,consent_revision::text AS consent,
+			share_foundations AS "shareFoundations", share_milestones AS "shareMilestones"
+			FROM residency_link WHERE account_id=${casey.id}::uuid AND ended_at IS NULL`,
 		)
-	).rows[0] as { id: string; revision: string; consent: string } | undefined;
+	).rows[0] as
+		{ id: string; revision: string; consent: string; shareFoundations: boolean; shareMilestones: boolean } | undefined;
 }
 async function share(choices: { shareFoundations: boolean; shareMilestones: boolean }) {
 	const l = (await linkRow())!;
-	await asResident("residency.setSharing", {
-		requestKey: randomUUID(),
-		expectedRevision: l.revision,
-		input: { linkId: l.id, expectedConsentRevision: l.consent, choices },
-	});
+	assert.deepEqual(
+		await asResident("residency.setSharing", {
+			requestKey: randomUUID(),
+			expectedRevision: l.revision,
+			input: { linkId: l.id, expectedConsentRevision: l.consent, choices },
+		}),
+		{ status: "committed" },
+	);
 }
 async function accountState() {
 	const [state] = (
@@ -195,6 +215,7 @@ before(async () => {
 	};
 	casey = await discovery("casey@example.test", "Casey Lee");
 	rae = await discovery("rae@example.test", "Rae");
+	seats = await otherSeats();
 	const anaSeat = (
 		await f.admin.execute(
 			sql`SELECT id FROM seat WHERE account_id=${ana.id}::uuid AND organization_id=${grace.id}::uuid`,
@@ -232,7 +253,7 @@ before(async () => {
 	const potential = board.stages.find((s) => s.label === "Potential leader")!.id;
 	for (const [personId, displayName, email] of [
 		[caseyPerson, "Casey Lee", "casey@example.test"],
-		[jordanPerson, "Jordan Price", null],
+		[jordanPerson, "Jordan Price", "jordan@example.test"],
 	] as const)
 		ok(
 			await pipelineWriter.addPerson(f.db, await authority(dana), {
@@ -356,16 +377,37 @@ test("AC:ADR1-004 an Admin invites Casey to link; the record shows it pending wi
 	await assert.rejects(f.invitations.respondResident(casey.session, claim(sent, { decision: "decline" })));
 });
 
-test("AC:ADR1-004 someone with another email cannot accept; Casey's decline leaves her account as it was", async () => {
+let seats: Awaited<ReturnType<typeof otherSeats>>;
+async function otherSeats() {
+	const seed = seeds(f.admin);
+	const plant = await seed.plant();
+	const lead = await seed.actor(plant, "member");
+	const person = randomUUID();
+	await f.admin.execute(sql`INSERT INTO person(id,tenant_id,plant_id,display_name,source,stage,adult_classification,
+ commitment_state,pipeline_position,state,created_at,linked_account_id) VALUES(${person},${plant.id},${plant.id},'Team leader',
+ 'other','leader','adult','unknown','2','live',clock_timestamp(),${lead.id})`);
+	await f.admin.execute(sql`INSERT INTO team(id,plant_id,name,state,sort_order,leader_person_id,leader_source)
+ VALUES(${randomUUID()},${plant.id},'Worship','active',1,${person},'explicit')`);
+	const triager = await seed.actor(null);
+	await f.admin.execute(sql`INSERT INTO platform_grant(account_id,capability) VALUES(${triager.id},'feedback_triage')`);
+	return [
+		["OW", "church plant Owner", await seed.actor(plant)],
+		["AD", "church plant Admin", await seed.actor(plant, "admin")],
+		["ML", "Member who leads a team", lead],
+		["MB", "Member", await seed.actor(plant, "member")],
+		["OM", "organization staff member", await seed.actor(grace, "member")],
+		["RD", "residency director", ana],
+		["DS", "Discovery planter", rae],
+		["XT", "another plant's Owner", await seed.actor(await seed.plant())],
+		["SO", "signed-out visitor", null],
+		["TR", "feedback triager", triager],
+	] as const;
+}
+const unavailable = (error: unknown) => codeOf(error) === "invitation_unavailable";
+
+test("AC:ADR1-004 Casey's decline leaves her account as it was", async () => {
 	const before = await accountState();
 	const sent = await invite();
-	await assert.rejects(
-		f.invitations.respondResident(
-			rae.session,
-			claim(sent, { decision: "accept", choices: { shareFoundations: true, shareMilestones: true } }),
-		),
-	);
-	assert.equal((await f.admin.execute(sql`SELECT count(*)::int AS n FROM residency_link`)).rows[0]!.n, 0);
 	const declined = await f.invitations.respondResident(casey.session, claim(sent, { decision: "decline" }));
 	assert.equal(declined.status, "declined");
 	assert.deepEqual(await accountState(), before);
@@ -373,13 +415,37 @@ test("AC:ADR1-004 someone with another email cannot accept; Casey's decline leav
 	assert.deepEqual(ok(await readMyResidency(f.db, await authority(casey))), { status: "not_linked" });
 });
 
-test("AC:ADR1-004 AC:ADR1-013 Casey accepts sharing milestone progress only: no seat, still a Discovery account, and Grace Austin sees her linked", async () => {
+test("AC:ADR1-004 AC:ADR1-013 organization director sends an invitation and only the invited resident accepts it", async (t) => {
 	const sent = await invite();
-	const accepted = await f.invitations.respondResident(
-		casey.session,
-		claim(sent, { decision: "accept", choices: { shareFoundations: false, shareMilestones: true } }),
-	);
+	assert.equal(f.effects.at(-1)?.to, casey.email);
+	const pending = (await record(luis)).residency;
+	assert.equal(pending.status, "pending");
+	assert.equal(pending.invitationId, sent.invitationId);
+	assert.equal(pending.recipientEmail, casey.email);
+	const offer = await f.invitations.describe({ proof: sent.proof });
+	assert.equal(offer.status, "pending");
+	assert.equal(offer.recipientEmail, casey.email);
+	assert.equal(offer.invitationId, sent.invitationId);
+	assert.deepEqual(offer.subject, { purpose: "residency_link", organization: grace, personId: caseyPerson });
+	const accept = () => claim(sent, { decision: "accept", choices: { shareFoundations: false, shareMilestones: true } });
+	for (const [id, name, viewer] of [...seats, ["OD", "organization director", luis] as const]) {
+		await t.test(`INV-residency: RLNK.02.${id} ${name} cannot accept Casey's invitation`, async () => {
+			await assert.rejects(f.invitations.respondResident(viewer?.session ?? randomUUID(), accept()), unavailable);
+			assert.deepEqual((await record(luis)).residency, pending);
+			assert.deepEqual((await f.admin.execute(sql`SELECT id FROM residency_link`)).rows, []);
+		});
+	}
+	const accepted = await f.invitations.respondResident(casey.session, accept());
 	assert.equal(accepted.status, "accepted");
+	assert.equal(accepted.invitationId, sent.invitationId);
+	assert.deepEqual(accepted.organization, grace);
+	assert.deepEqual(
+		(
+			await f.admin.execute(sql`SELECT i.state,l.account_id,l.organization_id FROM invitation i
+ JOIN residency_link l ON l.invitation_id=i.id WHERE i.id=${sent.invitationId} AND l.id=${accepted.linkId}`)
+		).rows,
+		[{ state: "accepted", account_id: casey.id, organization_id: grace.id }],
+	);
 	const state = await accountState();
 	assert.equal(state.seats, 0);
 	assert.equal(state.kind, "discovery");
@@ -395,6 +461,80 @@ test("AC:ADR1-004 AC:ADR1-013 Casey accepts sharing milestone progress only: no 
 		milestones: "shared",
 		foundations: { status: "not_shared" },
 	});
+});
+
+test("INV-residency: only an organization administrator can send a residency invitation", async (t) => {
+	const target = await record(luis, jordanPerson);
+	assert.equal(target.email, "jordan@example.test");
+	assert.equal(target.residency.status, "not_linked");
+	assert.equal(await navLink(casey), "Grace Austin");
+	const counts = async () =>
+		(
+			await f.admin.execute(
+				sql`SELECT (SELECT count(*) FROM invitation) AS invitations, (SELECT count(*) FROM job) AS jobs`,
+			)
+		).rows;
+	const before = await counts();
+	for (const [id, name, viewer] of [...seats, ["RS", "linked resident", casey] as const]) {
+		await t.test(`INV-residency: RLNK.01.${id} ${name} cannot invite a resident or queue delivery`, async () => {
+			const session = viewer?.session ?? sessionId.parse(randomUUID());
+			if (viewer) {
+				const view = await readPipelinePersonRecord(f.db, await authority(viewer), { personId: jordanPerson });
+				if (view.status === "ok") assert.equal(view.value.audience, "responsible");
+				else assert.equal(view.refusal.code, "unavailable");
+			} else assert.ok(!(await readViewer(f.db, session)));
+			await assert.rejects(
+				f.actor(session).then((actor) =>
+					f.invitations.inviteResident(actor, {
+						requestKey: randomUUID(),
+						expectedRevision: target.organizationRevision,
+						input: { organization: grace, personId: jordanPerson, recipientEmail: target.email },
+					}),
+				),
+				unavailable,
+			);
+			assert.deepEqual(await counts(), before);
+		});
+	}
+});
+
+test("INV-residency: only the linked resident controls sharing and departure", async (t) => {
+	const visitor = await seeds(f.admin).actor(null);
+	for (const [id, label, seat] of [...seats, ["OD", "organization director", luis] as const]) {
+		const actor = seat ?? visitor;
+		const viewer = await sharingViewer(actor, id === "DS");
+		if (actor === visitor) {
+			await f.admin.execute(sql`DELETE FROM auth_session WHERE id=${visitor.session}`);
+			assert.deepEqual(await RequestActor.resolve(f.db, visitor.session), { status: "unavailable" });
+		}
+		for (const [row, operation, action] of [
+			["03", "residency.setSharing", "change sharing"],
+			["04", "residency.leave", "leave the residency"],
+		] as const) {
+			await t.test(`INV-residency: RLNK.${row}.${id} ${label} cannot ${action}`, async () => {
+				const link = await linkRow();
+				assert.ok(link);
+				assert.deepEqual(await residencyLinks(f.db, viewer), []);
+				const choices = { shareFoundations: !link.shareFoundations, shareMilestones: !link.shareMilestones };
+				const attempt = asResident(
+					operation,
+					{
+						requestKey: randomUUID(),
+						expectedRevision: link.revision,
+						input: {
+							linkId: link.id,
+							expectedConsentRevision: link.consent,
+							...(operation === "residency.setSharing" ? { choices } : {}),
+						},
+					},
+					actor,
+				);
+				if (actor === visitor) assert.equal(await attempt, null);
+				else await assert.rejects(attempt, { code: "unavailable" });
+				assert.deepEqual(await linkRow(), link);
+			});
+		}
+	}
 });
 
 test("AC:ADR1-013 My residency shows the program, program stage, next meeting in Casey's zone, milestones and reading, and no staff facts", async () => {
@@ -546,8 +686,20 @@ test("AC:ADR1-014 foundations: not shared, then a count of the six once Casey sh
 	for (const a of foundations) assert.ok(!text.includes(a.title), a.title);
 });
 
-test("AC:ADR1-003 AC:ADR1-014 milestone sharing off hides Casey's own marks; the milestone Ana recorded before Casey linked stays", async () => {
-	await share({ shareFoundations: true, shareMilestones: false });
+test("AC:ADR1-003 AC:ADR1-014 linked resident Casey sees her sharing change saved and only Ana's recorded milestone stays visible to staff", async () => {
+	const before = await linkRow();
+	assert.ok(before?.shareMilestones);
+	const choices = { shareFoundations: true, shareMilestones: false };
+	await share(choices);
+	const shownSharing = await residentSharing(before.id);
+	assert.ok(shownSharing);
+	assert.equal(shownSharing.status, "active");
+	assert.deepEqual(shownSharing.choices, choices);
+	const saved = await linkRow();
+	assert.ok(saved);
+	assert.equal(saved.id, before.id);
+	assert.equal(saved.shareFoundations, shownSharing.choices.shareFoundations);
+	assert.equal(saved.shareMilestones, shownSharing.choices.shareMilestones);
 	const shown = await enrollment(ana);
 	assert.deepEqual(shown.resident, {
 		status: "linked",
@@ -908,13 +1060,18 @@ test("AC:ADR1-013 My residency drops a program its director ended; other program
 	await f.admin.execute(sql`UPDATE development_enrollment SET status='active' WHERE id=${caseyEnrollment}`);
 });
 
-test("AC:ADR1-003 AC:ADR1-013 Casey leaves: My residency is gone at once and Grace Austin sees her as not linked; its own facts stay", async () => {
+test("AC:ADR1-003 AC:ADR1-013 linked resident Casey sees confirmation she left and Grace Austin keeps its own facts", async () => {
 	const l = (await linkRow())!;
-	await asResident("residency.leave", {
-		requestKey: randomUUID(),
-		expectedRevision: l.revision,
-		input: { linkId: l.id, expectedConsentRevision: l.consent },
-	});
+	assert.deepEqual(
+		await asResident("residency.leave", {
+			requestKey: randomUUID(),
+			expectedRevision: l.revision,
+			input: { linkId: l.id, expectedConsentRevision: l.consent },
+		}),
+		{ status: "committed" },
+	);
+	assert.deepEqual(await residentSharing(l.id), { status: "ended", linkId: l.id });
+	assert.equal(await linkRow(), undefined);
 	const ended = await mine();
 	assert.equal(ended.status, "ended");
 	assert.deepEqual("history" in ended ? ended.history.map((h) => h.kind) : [], ["left", "linked"]);
