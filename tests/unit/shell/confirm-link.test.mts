@@ -95,3 +95,22 @@ test("INV-route: a signed-in visitor opening / or /register lands on their home,
 		assert.deepEqual([posted.status, posted.headers.get("location")], [200, null]);
 	}
 });
+
+for (const [id, action, paths] of [
+	["ASMT.01.SO", "assessment and lenses", ["/intelligence"]],
+	["ASMT.04.SO", "journey and trends", ["/intelligence/journey", "/intelligence/trends"]],
+] as const) {
+	test(`INV-privacy: ${id} signed-out visitor opening ${action} goes to sign-in without details`, async () => {
+		for (const path of paths) {
+			const url = "https://everyfield.test" + path;
+			assert.ok(proxied(url));
+			const response = proxy(new NextRequest(url));
+			assert.equal(response.status, 307);
+			assert.equal(
+				response.headers.get("location"),
+				"https://everyfield.test/signin?returnTo=" + encodeURIComponent(path),
+			);
+			assert.equal(await response.text(), "");
+		}
+	});
+}
