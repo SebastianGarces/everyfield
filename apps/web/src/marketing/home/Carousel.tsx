@@ -24,7 +24,7 @@ export function Carousel({ intro, cards }: { intro: ReactNode; cards: ReactNode[
 		return { move, observe: timer.observe<HTMLDivElement>(() => move(1), 0), hold: timer.hold };
 	}, [count]);
 	return (
-		<div className="tour-layout">
+		<div id="intelligence" className="tour-layout">
 			<div>
 				{intro}
 				<div className="tour-controls">

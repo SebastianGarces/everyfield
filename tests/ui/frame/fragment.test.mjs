@@ -58,6 +58,11 @@ for (const [name, engine] of ENGINES)
 					await page.waitForURL((url) => url.pathname === "/" && url.hash === "#intelligence");
 					await page.waitForLoadState("load");
 					await assertTargetHeldAtTop(page, "intelligence");
+					const tour = page.locator("#intelligence");
+					assert.deepEqual(await tour.getByRole("heading", { level: 2 }).allTextContents(), [
+						"Reach, gather, follow up, commit.",
+					]);
+					assert.match(await tour.textContent(), /Plant Intelligence reads your records/);
 				}),
 		);
 

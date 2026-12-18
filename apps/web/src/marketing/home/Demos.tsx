@@ -127,7 +127,7 @@ export function Churches() {
 export function Overview({ views }: { views: ReactNode[] }) {
 	const [index, set] = useState(0);
 	return (
-		<div className="relative" id="intelligence">
+		<div className="relative">
 			<div className="absolute top-3 left-[68px] z-10 flex rounded-full bg-white p-1 shadow-mk-card max-mk-sm:static max-mk-sm:mb-3 max-mk-sm:justify-center">
 				{["Overview", "People", "Meetings", "Tasks"].map((name, i) => (
 					<button
