@@ -32,7 +32,8 @@ mock.module(pathToFileURL(web.resolve("next/font/google")).href, {
 const { SettingsDialog } = await import("../../../apps/web/src/features/settings/SettingsDialog.tsx");
 const { SettingsProvider, sectionError } = await import("../../../apps/web/src/features/settings/store.tsx");
 const { createSettingsStore } = await import("../../../apps/web/src/features/settings/settings.store.ts");
-const { createFixturePort, previewViewer } = await import("../../../apps/web/src/features/settings/preview/fixtures.ts");
+const { createFixturePort, previewViewer } =
+	await import("../../../apps/web/src/features/settings/preview/fixtures.ts");
 const { createElement } = web("react");
 for (const viewer of [
 	{
