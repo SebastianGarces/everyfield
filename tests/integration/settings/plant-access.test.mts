@@ -16,10 +16,10 @@ import { errorText, offeredSections, sectionRequest } from "../../../apps/web/sr
 import { ok, refusedWith, type Actor } from "../../support/fixture.mts";
 import { sendingWorld } from "../organizations/sending-world.mts";
 
-// Load the client renderer before the request harness registers server component imports.
 const { refusedProfile } = await import("./plant-render.mts");
 const w = await sendingWorld("plantaccess");
-const { appCookie, closeAppPools, html, inRequest, useApp } = await import("../target/wp-056/security-web.mts");
+const { appCookie, appModule, closeAppPools, html, inRequest, useApp } =
+	await import("../target/wp-056/security-web.mts");
 useApp(w.logins.runtime.url.href);
 after(async () => {
 	await closeAppPools();
@@ -27,9 +27,12 @@ after(async () => {
 });
 const { getViewer } = await import("../../../apps/web/src/server/request-context.ts");
 const { readSection, settingsViewerOf } = await import("../../../apps/web/src/features/settings/server.ts");
-const { OnboardingPage } = await import("../../../apps/web/src/features/onboarding/routes.tsx");
-const { HomePage } = await import("../../../apps/web/src/features/identity/routes.tsx");
-const { SettingsSectionPage } = await import("../../../apps/web/src/features/settings/dialog-routes.tsx");
+type SearchPage = (props: { searchParams: Promise<Record<string, string>> }) => Promise<Parameters<typeof html>[0]>;
+const { OnboardingPage } = await appModule<{ OnboardingPage: SearchPage }>("features/onboarding/routes.tsx");
+const { HomePage } = await appModule<{ HomePage: SearchPage }>("features/identity/routes.tsx");
+const { SettingsSectionPage } = await appModule<{
+	SettingsSectionPage(props: { params: Promise<{ section: string }> }): Promise<unknown>;
+}>("features/settings/dialog-routes.tsx");
 const { admin, db, tenant: plant, actors } = w;
 const other = await w.plant({ name: "South Church", onboarding_completed_at: sql`clock_timestamp()` });
 await admin.execute(
@@ -86,7 +89,6 @@ const cookies = new Map<Actor, string>();
 for (const [, , actor] of [...managers, ...observers, ...outsiders]) {
 	if (actor) cookies.set(actor, await appCookie(admin, actor.session));
 }
-// The fixture clock is pinned, while the web session refresh uses wall time.
 await admin.execute(
 	sql`UPDATE auth_session SET expires_at=greatest(expires_at, pg_catalog.clock_timestamp()+interval '30 days')`,
 );
