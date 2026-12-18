@@ -552,7 +552,9 @@ export async function seedOversight(env: {
 			ON x.plant=g.plant_id`);
 	}
 
-	let guest: { email: string; link: string } | undefined;
+	let guest:
+		| { email: string; link: string; incoming: string; deletion: { plant: Owner; cookie: string; revision: string } }
+		| undefined;
 	const key = env.guestInboxKey;
 	if (key) {
 		await admin.execute(sql`UPDATE plant SET onboarding_completed_at=now() WHERE id=${hp.id}`);
@@ -581,7 +583,21 @@ export async function seedOversight(env: {
 		});
 		const link = inbox.shift();
 		if (!link) throw Error("Owner invitation did not reach test inbox");
-		guest = { email, link };
+		const incoming = (await write(dana, hp, "associations.invite", await revision(hp), {
+			pair: { kind: "plant", subject: hp, organization: gulf },
+			recipientEmail: gulfOwner.email,
+		})) as { invitationId: string };
+		await admin.execute(sql`UPDATE invitation SET created_at=created_at-interval '2 minutes'
+			WHERE tenant_id=${hp.id} AND purpose='seat' AND state='pending'`);
+		const second = await account("Pat Fields", "plant_precreation");
+		const scheduled = await plant(second, "Lake View", "Austin", "TX", { phase: 1, lead: true });
+		await admin.execute(sql`UPDATE plant SET onboarding_completed_at=now() WHERE id=${scheduled.id}`);
+		guest = {
+			email,
+			link,
+			incoming: incoming.invitationId,
+			deletion: { plant: scheduled, cookie: second.cookie, revision: await revision(scheduled) },
+		};
 	}
 	const seat = (a: Account) => ({ cookie: a.cookie, accountId: a.accountId, email: a.email });
 	return {

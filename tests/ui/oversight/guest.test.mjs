@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { guestChecks } from "./guest-actions.mjs";
 import { BASE, ENGINES, fixture, signIn, withPage } from "../setup.mjs";
 
 const reads = [
@@ -27,10 +28,14 @@ const reads = [
 	],
 	[
 		"CONN.04.GU",
-		"/settings/sharing#connections",
+		"/settings/sharing",
 		async (page) => {
 			await page.getByText("Connected with Hill Country Network", { exact: true }).first().waitFor();
-			return page.getByText(/^Connected with /).allInnerTexts();
+			await page.getByRole("button", { name: "Withdraw the invitation to Gulf Coast Network" }).waitFor();
+			return {
+				history: await page.getByText(/^Connected with /).allInnerTexts(),
+				pending: await page.getByText(/^Pending, expires/).allInnerTexts(),
+			};
 		},
 	],
 	[
@@ -49,9 +54,11 @@ const reads = [
 
 for (const [engineName, engine] of ENGINES) {
 	test(`INV-privacy: opened seat invitation at 1440px (${engineName})`, async (t) => {
-		const { guest, seats } = fixture("oversight");
+		const data = fixture("oversight");
+		const { guest, seats } = data;
 		await withPage(engine, async (invitation, context) => {
 			assert.equal(await invitation.evaluate(() => innerWidth), 1440);
+			await context.setExtraHTTPHeaders({ "x-vercel-forwarded-for": "198.51.100.191" });
 			const opened = await invitation.goto(guest.link).catch(() => {
 				throw Error("Invitation navigation failed");
 			});
@@ -61,24 +68,56 @@ for (const [engineName, engine] of ENGINES) {
 				assert.equal(await invitation.getByLabel("Email").inputValue(), guest.email);
 			}
 			await pending();
+			t.diagnostic("Owner invitation opened at 1440px, HTTP 200, recipient matched pending join form");
+			const { state, actions, scheduled, attempt } = await guestChecks(t, data, invitation);
 			const visitor = await context.newPage();
 			await withPage(engine, async (owner, ownerContext) => {
 				await signIn(ownerContext, seats.harvestPointOwner.cookie);
-				for (const [id, path, read] of reads) {
+				async function withConsent(page, visible, grace) {
+					await signIn(ownerContext, grace.cookie);
+					try {
+						assert.equal((await page.goto(BASE + "/settings/sharing")).status(), 200);
+						const toggle = page.getByRole("switch", { name: "Share pipeline totals with Hill Country Network" });
+						const consent = await toggle.getAttribute("aria-checked");
+						assert.equal(consent, "false");
+						return { visible, consent };
+					} finally {
+						await signIn(ownerContext, seats.harvestPointOwner.cookie);
+					}
+				}
+				const views = new Map(reads.map(([id, path, read]) => [id.split(".")[0], { path, read }]));
+				const checks = reads.map(([id]) => [id]);
+				for (const [id, run, code] of [...checks, ...actions]) {
+					const area = id.split(".")[0];
+					const { path, read } = views.get(area === "SINV" ? "SEAT" : area);
 					await t.test(`INV-privacy: ${id} prompts sign-in and preserves the Owner view`, async () => {
+						if (id === "PLNT.05.GU") await scheduled();
 						const reopen = async () => {
 							assert.equal((await owner.goto(BASE + path)).status(), 200);
-							return read(owner);
+							const visible = await read(owner);
+							if (id !== "SHAR.03.GU") return visible;
+							return withConsent(owner, visible, seats.graceOwner);
 						};
-						const before = await reopen();
-						assert.equal((await visitor.goto(BASE + path)).status(), 200);
-						await visitor.getByRole("heading", { name: "Welcome back" }).waitFor();
-						assert.equal(new URL(visitor.url()).pathname, "/signin");
-						assert.doesNotMatch(
-							await visitor.locator("body").innerText(),
-							/Harvest Point|Round Rock|Dana Ortiz|Mia Torres|Hill Country Network|Grace Austin|Connected with|Not shared/i,
-						);
-						assert.deepEqual(await reopen(), before);
+						const stored = await state();
+						const original = await reopen();
+						try {
+							if (run) await attempt(run, code);
+
+							assert.equal((await visitor.goto(BASE + (id === "PLNT.01.GU" ? "/onboarding" : path))).status(), 200);
+							await visitor.getByRole("heading", { name: "Welcome back" }).waitFor();
+							assert.equal(new URL(visitor.url()).pathname, "/signin");
+							assert.doesNotMatch(
+								await visitor.locator("body").innerText(),
+								/Harvest Point|Round Rock|Dana Ortiz|Mia Torres|Hill Country Network|Gulf Coast Network|Grace Austin|Private Street|sebastian@|Marcus Hill|Connected with|Not shared/i,
+							);
+						} finally {
+							assert.deepEqual(await reopen(), original);
+							assert.deepEqual(await state(), stored);
+						}
+						if (id.startsWith("SINV.")) {
+							const response = await invitation.reload();
+							assert.equal(response.status(), 200);
+						}
 						await pending();
 					});
 				}
