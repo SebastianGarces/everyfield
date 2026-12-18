@@ -8,20 +8,20 @@ import type { ReactNode } from "react";
 import { CommunicationScreen } from "./CommunicationScreen.tsx";
 import { parseRoute, routeHref } from "./model.ts";
 import { params } from "../../components/search-params.ts";
-import { canWrite } from "../../components/seat-role.ts";
+import { messagesAccess } from "./access.ts";
 import { communicationViewer, loadCommunicationPage, messageLink, type Viewer } from "./server.ts";
 
 async function gate(returnTo: SitePath, title: string): Promise<{ viewer: Viewer } | { blocked: ReactNode }> {
-	const seat = await communicationViewer();
-	if (seat.signedOut) signIn(returnTo);
-	if (seat.viewer && canWrite(seat.viewer)) return { viewer: seat.viewer };
-	if (seat.viewer)
+	const access = messagesAccess(await communicationViewer());
+	if (access.kind === "signIn") signIn(returnTo);
+	if (access.kind === "open") return access;
+	if (access.kind === "member")
 		return {
 			blocked: (
 				<>
 					<PageHeader size="xl" title={title} />
 					<Card>
-						<StatePanel tone="lock" icon={LockKeyIcon} title="Your seat can't see Messages" headingLevel="h2">
+						<StatePanel tone="lock" icon={LockKeyIcon} title={access.title} headingLevel="h2">
 							Your Member seat does not include the church&apos;s messages, their recipients or drafts. Ask an Owner or
 							Admin if you need one.
 						</StatePanel>
@@ -34,13 +34,13 @@ async function gate(returnTo: SitePath, title: string): Promise<{ viewer: Viewer
 			<>
 				<PageHeader size="xl" title={title} />
 				<Card>
-					{seat.ok ? (
-						<StatePanel tone="lock" icon={LockKeyIcon} title="Messages are not part of your seat" headingLevel="h2">
+					{access.kind === "noPlant" ? (
+						<StatePanel tone="lock" icon={LockKeyIcon} title={access.title} headingLevel="h2">
 							Messages belong to a church plant account. You have no current seat in one, so there is nothing to show
 							here.
 						</StatePanel>
 					) : (
-						<StatePanel tone="error" title="Messages did not load" headingLevel="h2">
+						<StatePanel tone="error" title={access.title} headingLevel="h2">
 							This is a loading problem. Nothing was changed. Try again in a moment.
 						</StatePanel>
 					)}
