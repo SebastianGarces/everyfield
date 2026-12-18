@@ -31,9 +31,15 @@ export const workspaceDeletionMetadata: Metadata = {
 };
 
 export async function WorkspaceDeletionPage({ searchParams }: { searchParams: Search }) {
-	const until = instant.safeParse(one((await searchParams).until));
+	const params = await searchParams;
+	const until = instant.safeParse(one(params.until));
+	const zone = timeZone.safeParse(one(params.zone));
 	return (
-		<WorkspaceDeletionScreen initial={restrictedStatus("plant")} requestedUntil={until.success ? until.data : null} />
+		<WorkspaceDeletionScreen
+			requestedZone={zone.data ?? "UTC"}
+			initial={restrictedStatus("plant")}
+			requestedUntil={until.success ? until.data : null}
+		/>
 	);
 }
 
