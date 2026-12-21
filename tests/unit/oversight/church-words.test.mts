@@ -286,40 +286,87 @@ const VIEWS = LEVELS.flatMap((l) => [
 	intelligence(l, { run: null, history: [], groups: [], canRefresh: false }),
 ]);
 
-test("BUG-5e83f3d2c: directory links follow Launch Sunday, then name and plant ID, with milestones and undated plants last", async () => {
-	signedIn = church;
-	const dated = [
-		{ ...row(), plantId: plantNumber(1), name: "Zion", path: { kind: "launch_sunday", date: "2025-12-28" } },
-		row({ plantId: plantNumber(2), name: "Hope" }),
-		row({ plantId: plantNumber(3), name: "Hope" }),
-		row({ plantId: plantNumber(4), name: "River" }),
-	];
-	const undated = [
-		row({ plantId: plantNumber(5), name: "Cedar", path: milestone({ status: "not_reached" }) }),
-		row({ plantId: plantNumber(6), name: "Cedar", path: { kind: "launch_sunday", date: null } }),
-		row({ plantId: plantNumber(7), name: "Oak", path: milestone({ status: "reached", date: "2024-01-07" }) }),
-	];
-	for (const expected of [[...dated, ...undated], undated]) {
-		const plants = expected.toReversed().map((p) => ({
-			...p,
-			people: { status: "empty" },
-			assessment: { status: "withheld" },
-		}));
-		loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants }) };
-		const element = await routes.NetworkPage();
-		const page = await mount(() => element, {});
-		const links = page
-			.byTag("A")
-			.map((a) => a.getAttribute("href"))
-			.filter((href) => href?.startsWith("/network/plants/"));
-		assert.deepEqual(
-			links,
-			expected.map((p) => `/network/plants/${p.plantId}`),
-		);
-		assert.ok(page.lines().some((line) => line.includes("In order of launch date, earliest first.")));
-		await page.unmount();
-	}
-});
+for (const kind of ["sending_network", "sending_church"] as const) {
+	const network = kind === "sending_network";
+	const caption = network ? "Church plants" : "Your church plants";
+	const viewer = authority({ kind: "organization", organizationKind: kind, id: ID }, "owner");
+
+	test(`${kind} names the Directory region in both states and shows its badge consistently on Intelligence`, async () => {
+		signedIn = viewer;
+		const plant = { ...row(), people: { status: "empty" }, assessment: { status: "withheld" } };
+		for (const plants of [[], [plant]]) {
+			loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants }) };
+			const element = await routes.NetworkPage();
+			const page = await mount(() => element, {});
+			assert.equal(page.byTag("H1")[0].textContent, CHURCH);
+			assert.equal(page.lines().includes("Network view"), network);
+			const section = page.byTag("SECTION").find((s) => s.getAttribute("aria-labelledby") === "plants-title");
+			assert.ok(section);
+			const titles = page.all().filter((node) => node.getAttribute("id") === "plants-title");
+			assert.deepEqual(
+				titles.map((node) => [node.tagName, node.textContent]),
+				[["H2", caption]],
+			);
+			assert.ok(section.contains(titles[0]));
+			const search = page.byTag("INPUT").find((input) => input.getAttribute("aria-label") === "Search church plants");
+			assert.equal(Boolean(search), plants.length > 0);
+			if (plants.length) {
+				assert.equal(page.byTag("UL")[0].getAttribute("aria-label"), caption);
+				const status = section.all().find((node) => node.getAttribute("role") === "status");
+				assert.equal(status?.textContent, `${caption} · 1`);
+			} else {
+				assert.equal(page.byTag("H3")[0].textContent, "No church plants are linked yet");
+				assert.equal(
+					page
+						.byTag("A")
+						.find((a) => a.textContent === "Open Connections")
+						?.getAttribute("href"),
+					"/settings/sharing#connections",
+				);
+			}
+			await page.unmount();
+		}
+		const report = await mount(IntelligenceScreen, { view: intelligence("portfolio"), kind });
+		assert.equal(report.byTag("H1")[0].textContent, network ? "Network Intelligence" : `${CHURCH} Intelligence`);
+		assert.equal(report.lines().includes("Network view"), network);
+		await report.unmount();
+	});
+
+	test(`BUG-5e83f3d2c: ${kind} directory links follow Launch Sunday, then name and plant ID, with milestones and undated plants last`, async () => {
+		signedIn = viewer;
+		const dated = [
+			{ ...row(), plantId: plantNumber(1), name: "Zion", path: { kind: "launch_sunday", date: "2025-12-28" } },
+			row({ plantId: plantNumber(2), name: "Hope" }),
+			row({ plantId: plantNumber(3), name: "Hope" }),
+			row({ plantId: plantNumber(4), name: "River" }),
+		];
+		const undated = [
+			row({ plantId: plantNumber(5), name: "Cedar", path: milestone({ status: "not_reached" }) }),
+			row({ plantId: plantNumber(6), name: "Cedar", path: { kind: "launch_sunday", date: null } }),
+			row({ plantId: plantNumber(7), name: "Oak", path: milestone({ status: "reached", date: "2024-01-07" }) }),
+		];
+		for (const expected of [[...dated, ...undated], undated]) {
+			const plants = expected.toReversed().map((p) => ({
+				...p,
+				people: { status: "empty" },
+				assessment: { status: "withheld" },
+			}));
+			loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants }) };
+			const element = await routes.NetworkPage();
+			const page = await mount(() => element, {});
+			const links = page
+				.byTag("A")
+				.map((a) => a.getAttribute("href"))
+				.filter((href) => href?.startsWith("/network/plants/"));
+			assert.deepEqual(
+				links,
+				expected.map((p) => `/network/plants/${p.plantId}`),
+			);
+			assert.ok(page.lines().some((line) => line.includes("In order of launch date, earliest first.")));
+			await page.unmount();
+		}
+	});
+}
 
 test("one directory request loads one or many rows with the full sharing total and visible counts", async () => {
 	signedIn = church;

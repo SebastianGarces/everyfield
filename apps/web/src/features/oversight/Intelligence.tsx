@@ -1,5 +1,6 @@
 "use client";
 
+import { OversightHeader } from "./Headers.tsx";
 import { counted, lost } from "@everyfield/contracts/common";
 import type { IntelligenceGroup, IntelligencePattern, Level } from "@everyfield/contracts/oversight";
 import { LEVELS, patternText } from "@everyfield/contracts/oversight";
@@ -20,7 +21,6 @@ import {
 	InsightPill,
 	InsightTitle,
 	InsightTop,
-	PageHeader,
 	Dialog,
 	DialogTrigger,
 	DialogClose,
@@ -99,10 +99,9 @@ export function IntelligenceBody({ initial, kind }: { initial: Report; kind: Org
 
 	return (
 		<div className="flex min-w-0 flex-col">
-			<PageHeader
-				size="xl"
+			<OversightHeader
+				kind={kind}
 				title={words.title}
-				titleBadge={kind === "sending_network" ? <StatusBadge status="measured">Network view</StatusBadge> : null}
 				className="mb-5 [&_p]:max-w-none"
 				subtitle="Patterns across your church plants, from what each one shares with you. A pattern needs at least 2 church plants."
 				actions={
