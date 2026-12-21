@@ -102,7 +102,9 @@ test("INV-qa: a retained screenshot and clip identify the same scenario and buil
 		screenshot: "mail.png",
 	};
 	for (const file of [clip.file, clip.screenshot]) writeFileSync(join(scratch, file), file);
-	const [, index, manifest] = await publish(root, run, clip, [], join(scratch, clip.file));
+	await publish(root, run, clip, [], join(scratch, clip.file));
+	const index = join(root, run.id, "index.md");
+	const manifest = join(root, run.id, "manifest.json");
 	rmSync(scratch, { recursive: true });
 	const data = JSON.parse(readFileSync(manifest, "utf8"));
 	assert.equal(data.run.build, run.build);
