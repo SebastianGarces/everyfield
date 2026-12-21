@@ -1,3 +1,4 @@
+import { DirectoryHeading, OversightHeader } from "./Headers.tsx";
 import { Directory, PlantList, SharingTotal } from "./Directory";
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
@@ -127,10 +128,9 @@ export function DirectoryScreen({
 	];
 	return (
 		<div className="flex flex-col">
-			<PageHeader
-				size="xl"
+			<OversightHeader
+				kind={kind}
 				title={organizationName}
-				titleBadge={kind === "sending_network" ? <StatusBadge status="measured">Network view</StatusBadge> : null}
 				subtitle={
 					plants.length
 						? `${counted(plants.length, "church plant")} linked to you. You only see what each church plant chooses to share.`
@@ -156,12 +156,10 @@ export function DirectoryScreen({
 			</div>
 			<Card as="section" aria-labelledby="plants-title">
 				{plants.length ? (
-					<Directory plants={plants.toSorted(byLaunchDate)} caption={HOME_HEADING[kind]} />
+					<Directory plants={plants.toSorted(byLaunchDate)} kind={kind} />
 				) : (
 					<>
-						<h2 id="plants-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
-							{HOME_HEADING[kind]}
-						</h2>
+						<DirectoryHeading kind={kind} />
 						<EmptyState
 							icon={ChurchIcon}
 							title="No church plants are linked yet"

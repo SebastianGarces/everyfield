@@ -39,6 +39,7 @@ import type { DocTemplateSummary } from "@everyfield/domain/documents";
 import Link from "next/link";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { createChurchDocument, deleteChurchTemplate, type ChurchActionResult } from "./actions.ts";
+import { ChurchNotice } from "./ChurchNotice.tsx";
 import { EditTemplateDialog, type TemplateDetails } from "./EditTemplate.tsx";
 import { CLASS_LABEL, formatList, paperText, updatedText, uploadedText } from "./labels.ts";
 import { UploadFileButton } from "./UploadFile.tsx";
@@ -104,14 +105,7 @@ export function ChurchLibrary({ documents, uploads, templates, churchTemplates, 
 					) : null
 				}
 			/>
-			{notice ? (
-				<p
-					role="status"
-					className="mb-4 rounded-card bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
-				>
-					{NOTICE[notice]}
-				</p>
-			) : null}
+			{notice ? <ChurchNotice>{NOTICE[notice]}</ChurchNotice> : null}
 			{entries.length === 0 ? (
 				<Card>
 					<EmptyState icon={File02Icon} title="No church documents yet" headingLevel="h2">
