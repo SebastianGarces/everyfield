@@ -655,7 +655,7 @@ When Nora finishes, or once a week:
 
 Files that Nora uploads go to the shared development bucket and stay there.
 
-Before creating a branch, `up` registers a per-repository LaunchAgent on the lead’s Mac. It runs
+Before creating a branch, `up` registers a `launchd` job for this repository on the lead’s Mac. The job runs
 `bin/qa sweep` from the home checkout every minute and at login, independently of drive. Keep the checkout and
 provider logins available. Neon also receives its own branch deadline. If the Mac sleeps or is signed out, remaining
 cleanup resumes on the next execution. Partial failures stay inactive in the registry for retry. An identity mismatch
