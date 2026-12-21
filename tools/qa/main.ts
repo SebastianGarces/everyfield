@@ -5,7 +5,13 @@ import { parseTestRecipients, qaDown, qaJohnsons, qaList, qaUp } from "./qa.ts";
 import { hookNotice } from "./stop.ts";
 import { fail, QaError, watchedRun } from "./store.ts";
 
-const HELP = `QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebastian's Mac with neonctl and vercel logged in.
+const HELP = `Local QA (docs/runbooks/qa-preview.md)
+  qa campaign qa-YYYY-MM-DD-name    run read, write and fresh until Ctrl-C
+  qa local-flag <persona> <flag> on|off|clear    change one account in this campaign checkout
+  qa local-johnsons contacted|attempted|admin|none    switch GST-04 in this campaign checkout
+  qa recover qa-YYYY-MM-DD-name     clean up an abandoned local campaign
+
+Legacy QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebastian's Mac with neonctl and vercel logged in.
   qa up <branch> [--test-recipients a@x,b@x]
                    Neon branch off development, migrate, seed, Vercel preview of the branch head; prints the id and URL.
                    --test-recipients: full addresses that get real mail on this one deployment (EMAIL_TEST_RECIPIENTS);
@@ -59,13 +65,24 @@ function stopHook(args: string[]): number {
 	return 0;
 }
 
-function main(args: string[]): number {
+async function main(args: string[]): Promise<number> {
 	const [sub, arg, ...rest] = args;
 	if (!sub || sub === "help" || sub === "--help") {
 		console.log(HELP);
 		return 0;
 	}
 	if (sub === "stop-hook") return stopHook(args.slice(1));
+	if (sub === "local-johnsons" || sub === "local-flag") {
+		if (!arg || rest.length !== (sub === "local-flag" ? 2 : 0)) return usage([sub]);
+		const { repoAt } = await import("../app/state.ts");
+		console.log((await import("../app/local.ts")).localFixture(repoAt(process.cwd()), sub, [arg, ...rest]));
+		return 0;
+	}
+	if (sub === "campaign" || sub === "recover") {
+		if (!arg || rest.length) return usage([sub]);
+		await (await import("./campaign.ts")).campaign(arg, sub === "recover");
+		return 0;
+	}
 	let recipients: string[] = [];
 	if (sub === "up" && rest.length) {
 		const [flag, ...value] = rest[0]!.split("=");
@@ -93,7 +110,7 @@ function main(args: string[]): number {
 }
 
 try {
-	process.exitCode = main(process.argv.slice(2));
+	process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
 	if (!(error instanceof QaError)) throw error;
 	console.error(`qa: ${error.message}`);

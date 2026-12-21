@@ -25,7 +25,7 @@ export function section(clip, marks) {
 	return `
 ## ${clip.id} · ${clip.title}
 
-[${clip.file}](${clip.file}) · ${clip.seat} · ${clip.scenario} · ${clip.check_id} · ${clip.viewport} · ${clip.duration_s} s · ${clip.recorded_at}
+[${clip.file}](${clip.file}) · ${clip.seat} · ${clip.scenario} · ${clip.check_id} · ${clip.viewport} · ${clip.duration_s} s · ${clip.recorded_at}${clip.screenshot ? ` · [Final screenshot](${clip.screenshot})` : ""}
 
 ${clip.description}
 
