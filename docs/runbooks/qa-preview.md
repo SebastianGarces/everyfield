@@ -92,6 +92,41 @@ from `docker ps`. The RUN folder and recordings survive both paths.
 
 Use `bin/app personas` for the current login keys and roles. Each scenario starts with the same fixtures.
 
+### Local QA logins
+
+Pass the key to bin/app login. The church has people, meetings, a sending church, "Grace Fellowship (QA)", and a sending network,
+"Harvest Network (QA)". The network oversees Harvest Point (QA). The Network Admin lands on the organization home at `/network`.
+Grace Church (QA) also oversees Harvest Point (QA). On the church side, check the "Connections" list
+at `/settings/sharing`. Use the owner for historical check-ins.
+
+| Role | Seed address | Key |
+|---|---|---|
+| Owner | `delivered+qa-owner@resend.dev` | `owner` |
+| Admin | `delivered+qa-admin@resend.dev` | `admin` |
+| Member | `delivered+qa-member@resend.dev` | `member` |
+| Network Admin | `delivered+qa-network-admin@resend.dev` | `network` |
+| Sending-church director | `delivered+qa-sending-director@resend.dev` | `sending` |
+| Second Member | `delivered+qa-member-2@resend.dev` | `member2` |
+| Sign-up | `delivered+qa-signup@resend.dev` | `signup` |
+| Riverside Owner | `delivered+qa-riverside-owner@resend.dev` | `riverside` |
+| Feedback triager | `delivered+qa-triage@resend.dev` | `triage` |
+| Grace Austin Owner | `delivered+qa-grace-owner@resend.dev` | `graceOwner` |
+| Grace Austin Admin | `delivered+qa-grace-admin@resend.dev` | `graceAdmin` |
+| Residency director | `delivered+qa-grace-director@resend.dev` | `graceDirector` |
+| Responsible Member | `delivered+qa-grace-staff@resend.dev` | `graceStaff` |
+| Counts-only Member | `delivered+qa-grace-member@resend.dev` | `graceMember` |
+| Linked resident | `delivered+qa-resident@resend.dev` | `resident` |
+| Ended resident | `delivered+qa-resident-ended@resend.dev` | `endedResident` |
+| Hill Country Owner | `delivered+qa-hill-owner@resend.dev` | `hillOwner` |
+| Discovery sender | `delivered+qa-discovery-sender@resend.dev` | `discoverySender` |
+| Discovery planter | `delivered+qa-discovery@resend.dev` | `discovery` |
+| Hope Owner | `delivered+qa-hope-owner@resend.dev` | `hopeOwner` |
+| Hope Admin | `delivered+qa-hope-admin@resend.dev` | `hopeAdmin` |
+| Hope Member | `delivered+qa-hope-member@resend.dev` | `hopeMember` |
+| New Hope Owner | `delivered+qa-hope-empty@resend.dev` | `hopeEmpty` |
+| Hope oversight Owner | `delivered+qa-hope-org@resend.dev` | `hopeOversight` |
+| Harvest Point East Owner | `delivered+qa-east-owner@resend.dev` | `eastOwner` |
+
 ### Pipeline, residency and privacy (T-312)
 
 The seed makes a sending church, "Grace Austin (QA)", and a network, "Hill Country Network (QA)". Use them to check
