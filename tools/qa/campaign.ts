@@ -31,15 +31,15 @@ async function supervise(repo: Repo, folder: string, id: string) {
 	let busy = false;
 	let running = false;
 	async function tick() {
-		const stop = readStop(folder);
+		const state = writeState(readStop(folder), id);
 		if (!existsSync(folder)) fail("Lost campaign folder");
-		const stopped = writeState(stop, id) === "stopped";
+		const stopped = state === "stopped";
 		if (previous !== stopped) {
 			previous = undefined;
 			const status = await localJob(repo, "/api/qa/stop", stopped);
 			if (status !== 200) fail(`stop HTTP ${status}`);
 			previous = stopped;
-			console.log(id, "writes", writeState(stop, id));
+			console.log(id, "writes", state);
 		}
 		if (Date.now() - heard >= 25000) {
 			const status = await localJob(repo, "/api/qa/heartbeat");

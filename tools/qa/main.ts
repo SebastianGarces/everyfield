@@ -64,13 +64,21 @@ function stopHook(args: string[]): number {
 	return 0;
 }
 
-function main(args: string[]): number {
+async function main(args: string[]): Promise<number> {
 	const [sub, arg, ...rest] = args;
 	if (!sub || sub === "help" || sub === "--help") {
 		console.log(HELP);
 		return 0;
 	}
 	if (sub === "stop-hook") return stopHook(args.slice(1));
+	if (sub === "local-johnsons" || sub === "campaign" || sub === "recover") {
+		if (!arg || rest.length) return usage([sub]);
+		if (sub === "local-johnsons") {
+			const { repoAt } = await import("../app/state.ts");
+			console.log((await import("../app/local.ts")).localJohnsons(repoAt(process.cwd()), arg));
+		} else await (await import("./campaign.ts")).campaign(arg, sub === "recover");
+		return 0;
+	}
 	let recipients: string[] = [];
 	if (sub === "up" && rest.length) {
 		const [flag, ...value] = rest[0]!.split("=");
@@ -98,17 +106,7 @@ function main(args: string[]): number {
 }
 
 try {
-	const [, , command, id, ...extra] = process.argv;
-	if (command === "local-johnsons") {
-		if (!id || extra.length) process.exitCode = usage([command]);
-		else {
-			const { repoAt } = await import("../app/state.ts");
-			console.log((await import("../app/local.ts")).localJohnsons(repoAt(process.cwd()), id));
-		}
-	} else if (command === "campaign" || command === "recover") {
-		if (!id || extra.length) process.exitCode = usage([command]);
-		else await (await import("./campaign.ts")).campaign(id, command === "recover");
-	} else process.exitCode = main(process.argv.slice(2));
+	process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
 	if (!(error instanceof QaError)) throw error;
 	console.error(`qa: ${error.message}`);
