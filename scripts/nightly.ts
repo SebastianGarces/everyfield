@@ -1,3 +1,6 @@
+import "../tests/support/check-local.mts";
+import { freshDatabase } from "./test-postgres.ts";
+import { databaseEnv } from "./throwaway-postgres.ts";
 import { spawnSync } from "node:child_process";
 import {
 	appendFileSync,
@@ -348,14 +351,15 @@ function realDeps(): NightlyDeps {
 	const common = run("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"]).stdout.trim();
 	const main = dirname(common);
 	const home = ciHome();
-	const fixtures = join(home, "nightly-fixtures");
+	const fixtures = join(home, `nightly-fixtures-${process.pid}`);
+	let database: ReturnType<typeof databaseEnv>;
 	const fixtureEnv = (worktree: string) =>
 		Object.fromEntries(
 			seedsOf(worktree).map(({ name }) => [`${name.toUpperCase()}_UI_FIXTURE`, join(fixtures, `${name}.json`)]),
 		);
 	const startPreview = (worktree: string) => {
 		const r = must(
-			run(process.execPath, [PREVIEW, worktree], { env: { ...process.env, EVF_PREVIEW_WAIT_MS: "1" } }),
+			run(process.execPath, [PREVIEW, worktree], { env: { ...process.env, ...database, EVF_PREVIEW_WAIT_MS: "1" } }),
 			"preview.mjs",
 		);
 		return JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) as { id: string; url: string };
@@ -363,22 +367,10 @@ function realDeps(): NightlyDeps {
 	const seed = (worktree: string, action: "up" | "down", url?: string) => {
 		for (const { file } of seedsOf(worktree))
 			must(
-				run(
-					process.execPath,
-					[
-						`--env-file=${join(main, "apps/web/.env.local")}`,
-						"--conditions=react-server",
-						"--import",
-						TSX,
-						file,
-						action,
-						...(url ? [url] : []),
-					],
-					{
-						cwd: worktree,
-						env: { ...process.env, ...fixtureEnv(worktree) },
-					},
-				),
+				run(process.execPath, ["--conditions=react-server", "--import", TSX, file, action, ...(url ? [url] : [])], {
+					cwd: worktree,
+					env: { ...process.env, ...database, ...fixtureEnv(worktree) },
+				}),
 				`seed ${file} ${action}`,
 			);
 	};
@@ -400,8 +392,9 @@ function realDeps(): NightlyDeps {
 		checkout: () => {
 			must(run("git", ["-C", main, "fetch", "--quiet", "origin", "main"]), "git fetch");
 			const head = must(run("git", ["-C", main, "rev-parse", "origin/main^{commit}"]), "git rev-parse").stdout.trim();
-			const worktree = join(main, ".worktrees", `nightly-${head.slice(0, 12)}`);
+			const worktree = join(main, ".worktrees", `nightly-${head.slice(0, 12)}-${process.pid}`);
 			const remove = () => {
+				rmSync(fixtures, { recursive: true, force: true });
 				rmSync(join(common, "evf-evidence", `verify-preview-${basename(worktree)}.json`), { force: true });
 				run("git", ["-C", main, "worktree", "remove", "--force", worktree]);
 			};
@@ -416,25 +409,31 @@ function realDeps(): NightlyDeps {
 			return { head, worktree, remove };
 		},
 		preview: async (worktree) => {
-			let preview = startPreview(worktree);
-			const stop = () => run("portless", ["preview", "down", preview.id]);
+			const db = freshDatabase(worktree);
+			database = databaseEnv(db.url);
+			let preview: ReturnType<typeof startPreview> | undefined;
+			const stop = () => {
+				if (preview) run("portless", ["preview", "down", preview.id]);
+			};
+			const close = () => {
+				try {
+					stop();
+					seed(worktree, "down");
+				} finally {
+					db.stop();
+				}
+			};
 			try {
+				preview = startPreview(worktree);
 				mkdirSync(fixtures, { recursive: true });
 				seed(worktree, "up", preview.url);
 				stop();
 				preview = startPreview(worktree);
+				return { url: preview.url, close };
 			} catch (error) {
-				stop();
-				seed(worktree, "down");
+				close();
 				throw error;
 			}
-			return {
-				url: preview.url,
-				close: () => {
-					stop();
-					seed(worktree, "down");
-				},
-			};
 		},
 		ui: (worktree, url, engine) => {
 			const files = uiTestFiles(worktree);
@@ -454,7 +453,7 @@ function realDeps(): NightlyDeps {
 				],
 				{
 					cwd: worktree,
-					env: { ...process.env, ...fixtureEnv(worktree), UI_BASE_URL: url, UI_ENGINE: engine },
+					env: { ...process.env, ...database, ...fixtureEnv(worktree), UI_BASE_URL: url, UI_ENGINE: engine },
 				},
 			);
 			return counts(r.output);

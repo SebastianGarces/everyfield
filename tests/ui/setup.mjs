@@ -1,3 +1,4 @@
+import "../support/check-local.mts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium, webkit } from "../../apps/web/node_modules/playwright/index.mjs";

@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cancellationDeadline } from "../../../apps/web/src/features/settings/model.ts";

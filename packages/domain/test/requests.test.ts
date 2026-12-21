@@ -1,7 +1,8 @@
+import "../../../tests/support/check-local.mts";
 import { early_access_request } from "@everyfield/db/tables";
 import { asc } from "@everyfield/db/query";
 import { createDatabase, closeDatabase } from "@everyfield/db/client";
-import { assertDevelopmentDatabase } from "@everyfield/db/development";
+import { disposableUrl } from "../../../tests/support/test-settings.mts";
 import { sql as querySql } from "@everyfield/db/query";
 import { randomUUID } from "node:crypto";
 import { migrate } from "../../db/src/schema/migrate.ts";
@@ -13,7 +14,7 @@ import { jobDatabase } from "../../../apps/web/src/server/database.ts";
 import { setServerEnv } from "../../../tests/support/server-env.mts";
 import { GET } from "../../../apps/web/src/app/api/cron/access-retention/route.js";
 
-const source = assertDevelopmentDatabase(process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL);
+const source = disposableUrl();
 const isolatedSchema = "db1_early_" + randomUUID().replaceAll("-", "");
 source.searchParams.set("options", `-c search_path=${isolatedSchema},pg_catalog,pg_temp`);
 process.env.DATABASE_URL = source.href;

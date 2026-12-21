@@ -1,3 +1,4 @@
+require('../../tests/support/check-local.mts');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const promote = require('./promote.cjs');

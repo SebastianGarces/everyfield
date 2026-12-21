@@ -1,18 +1,17 @@
 import { createDatabase, closeDatabase } from "../../../packages/db/src/client.ts";
-import { assertDevelopmentDatabase, developmentHosts } from "../../../packages/db/src/development.ts";
+import { assertLocalSettings, disposableUrl } from "../../support/test-settings.mts";
 import { sql as querySql } from "../../../packages/db/node_modules/drizzle-orm/index.js";
 import { randomBytes } from "node:crypto";
 import { createMailService } from "../../../packages/domain/src/jobs/mail.ts";
 import { createResendTransport } from "../../../apps/web/src/server/jobs/resend.ts";
 import { unusedOutbox } from "../../support/unused-outbox.mts";
 import { claimDue } from "../../../packages/domain/src/jobs/queue.ts";
-let url: URL;
-try {
-	url = assertDevelopmentDatabase(process.env.JOBS_TEST_CONNECTION);
-} catch {
-	throw Error("test_database_required");
-}
-if (!developmentHosts.has(url.hostname) && url.pathname !== "/everyfield_ci") throw Error("test_database_required");
+assertLocalSettings();
+const url = disposableUrl({
+	...process.env,
+	DATABASE_URL: process.env.JOBS_TEST_CONNECTION,
+	DATABASE_URL_UNPOOLED: undefined,
+});
 const endpoint = new URL(process.env.JOBS_TEST_ENDPOINT ?? "about:blank");
 if (endpoint.hostname !== "127.0.0.1") throw Error("local_provider_required");
 const db = createDatabase({ connectionString: url.href, options: process.env.JOBS_TEST_OPTIONS, max: 2 });

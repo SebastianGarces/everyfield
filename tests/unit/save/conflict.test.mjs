@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeDraft, pickField, pickTyped } from "../../../apps/web/src/components/save/conflict.ts";

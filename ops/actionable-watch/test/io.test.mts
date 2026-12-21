@@ -1,3 +1,4 @@
+import "../../../tests/support/check-local.mts";
 import { execFile } from "node:child_process";
 import assert from "node:assert/strict";
 import { chmod, mkdtemp, readdir, readFile, stat, symlink, writeFile } from "node:fs/promises";

@@ -347,10 +347,7 @@ test("AC:CASE-OPS-006 a reset aimed at a shared database is refused whatever sen
 			try {
 				Object.assign(process.env, sentinel, { DATABASE_URL: shared });
 				delete process.env.DATABASE_URL_UNPOOLED;
-				assert.throws(
-					() => testDatabaseUrl(),
-					/Approved shared development database or disposable CI database required/,
-				);
+				assert.throws(() => testDatabaseUrl(), shared === unknownUrl ? /disposable local/ : /Refused DATABASE_URL/);
 			} finally {
 				for (const name of [...Object.keys(sentinel), "DATABASE_URL", "DATABASE_URL_UNPOOLED"])
 					if (saved[name] === undefined) delete process.env[name];
@@ -431,10 +428,7 @@ test("AC:CASE-OPS-007 passing mocked suites are no acceptance without the real r
 	try {
 		delete process.env.DATABASE_URL_UNPOOLED;
 		delete process.env.DATABASE_URL;
-		await assert.rejects(
-			testDatabase({ prefix: "nowhere" }),
-			/Approved shared development database or disposable CI database required/,
-		);
+		await assert.rejects(testDatabase({ prefix: "nowhere" }), /disposable local/);
 	} finally {
 		if (saved.direct !== undefined) process.env.DATABASE_URL_UNPOOLED = saved.direct;
 		if (saved.pooled !== undefined) process.env.DATABASE_URL = saved.pooled;
@@ -566,10 +560,7 @@ test("AC:CASE-OPS-008 a preview of another checkout or server is not accepted, a
 		);
 		assert.match(refusedPreview.stdout, /preview fixture read/);
 		assert.equal(refusedPreview.code === 0, result.preview_allowed);
-		assert.match(
-			refusedPreview.stderr,
-			/Refused: the composed preview env DATABASE_URL is not the shared development database/,
-		);
+		assert.match(refusedPreview.stderr, /Refused DATABASE_URL/);
 		assert.doesNotMatch(refusedPreview.stdout + refusedPreview.stderr, /PRODUCTION-SECRET|ep-gentle-dust/);
 		assert.equal(existsSync(calls), false, "no preview was started");
 		const storageKeys = {

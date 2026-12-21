@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import { createHash, createSecretKey, randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";

@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { canonicalTimeZone } from "../../../packages/db/src/schema/time.ts";

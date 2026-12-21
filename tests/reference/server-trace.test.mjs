@@ -1,3 +1,4 @@
+import "../support/check-local.mts";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

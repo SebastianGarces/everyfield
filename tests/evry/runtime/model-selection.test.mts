@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Output, streamText, tool, type ToolSet } from "../../../packages/evry/node_modules/ai/dist/index.js";

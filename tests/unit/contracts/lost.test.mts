@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lost, type Lost } from "../../../packages/contracts/src/common/index.ts";

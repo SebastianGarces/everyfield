@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import sharp from "../../../packages/db/node_modules/sharp/dist/index.mjs";

@@ -1,3 +1,4 @@
+import "../../../../support/check-local.mts";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { invokeRead } from "../../../../../packages/evry/src/catalog/invoke.ts";

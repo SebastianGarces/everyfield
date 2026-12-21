@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -83,7 +84,7 @@ test("INV-dev-database: the tests/ui seeds' guard takes CI's everyfield_ci only 
 	env(DISPOSABLE);
 	for (const host of ["localhost:5432", "127.0.0.1:5432"])
 		assert.equal(at(`postgres://ci:ci@${host}/everyfield_ci`)().pathname, "/everyfield_ci");
-	assert.equal(at(url(direct!))().searchParams.get("sslmode"), "verify-full");
+	assert.throws(at(url(direct!)), /DATABASE_URL/);
 	assert.throws(at("postgres://ci:ci@localhost:5432/other_db"));
 	assert.throws(at("postgres://ci:ci@db.example.org:5432/everyfield_ci"));
 	env({});
@@ -109,5 +110,48 @@ test("INV-dev-database: the development reset refuses a disposable localhost dat
 		assert.doesNotMatch(printed, /Development reset failed/);
 		for (const part of ["made-up-user", "made-up-secret", "made_up_database", host])
 			assert.equal(printed.includes(part), false, part);
+	}
+});
+
+const settings = ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "IDENTITY_DATABASE_URL", "IDENTITY_AUTH_DATABASE_URL"];
+const local = "postgres://127.0.0.1/everyfield_ci";
+const fixture = { ...DISPOSABLE, ...Object.fromEntries(settings.map((key) => [key, local])) };
+
+test("INV-test-database: a remote setting cannot hide behind a local one or redirect a local connection", async () => {
+	const { disposableUrl } = await import("../../support/test-settings.mts");
+	assert.equal(disposableUrl(fixture).hostname, "127.0.0.1");
+	for (const key of settings)
+		for (const value of [url(direct!), "postgres://remote.example/db", local + "?host=remote.example", "invalid"])
+			assert.throws(
+				() => disposableUrl({ ...fixture, [key]: value }),
+				(error: Error) => error.message.includes(key) && !/secret-pw|example|ep-|invalid/.test(error.message),
+			);
+});
+
+test("INV-test-database: direct Node tests refuse remote settings before fixtures or socket connections", () => {
+	const spy = `import { Socket } from "node:net";
+		Socket.prototype.connect = () => {
+			console.error("socket attempted");
+			process.exit(77);
+		};`;
+	for (const [file, flags] of [
+		["tests/workflow/evry-evals-coverage.test.mjs", []],
+		["tests/integration/identity/mail-settings-refused.test.mts", ["--conditions=react-server"]],
+	] as const) {
+		for (const key of settings) {
+			const run = spawnSync(
+				process.execPath,
+				["--import", "data:text/javascript," + encodeURIComponent(spy), ...flags, "--test", file],
+				{
+					cwd: new URL("../../../", import.meta.url),
+					env: { PATH: process.env.PATH, ...fixture, [key]: url("remote.invalid") },
+					encoding: "utf8",
+				},
+			);
+			const printed = run.stdout + run.stderr;
+			assert.equal(run.status, 1, file);
+			assert.ok(printed.includes(`Refused ${key}.`), file);
+			assert.doesNotMatch(printed, /socket attempted|remote\.invalid|secret-pw/);
+		}
 	}
 });

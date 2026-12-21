@@ -1,3 +1,4 @@
+import "../support/check-local.mts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -31,6 +32,7 @@ const DEV = [
 	"bin/dev",
 	"bin/lib/node24.sh",
 	"scripts/dev.ts",
+	"tests/support/test-settings.mts",
 	"scripts/browser.ts",
 	"scripts/fast-check.ts",
 	"scripts/package.json",

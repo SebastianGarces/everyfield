@@ -17,8 +17,7 @@ Outside a seat, when you need Jonah, run `evf ping need --kind <kind> --msg "<1-
 ## Rules
 
 - Three guards hold. Everything else is your judgment.
-  1. Never use the production database. Tests and checks use the shared development database, which may be wiped and
-     reseeded.
+  1. Never use the production database. Tests, verifier previews and nightly runs use disposable local Docker Postgres only.
   2. Only evf lands work. Never push to main, force-push or merge by hand.
   3. Never read or print secrets: `.env*` files, credentials or connection strings.
 - The repository is public. PR bodies, commit messages and committed docs name an unfixed security weakness by its task

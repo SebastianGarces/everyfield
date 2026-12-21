@@ -1,6 +1,6 @@
 ---
 name: verify-preview
-description: "Apply when you verify a change as the independent Opus verifier. Run the head on its own portless preview against the shared dev database, check UI in Chromium and WebKit and backend with a temporary script, drive interactive checks with agent-browser, publish the evidence, then record the review with evf review submit."
+description: "Apply when you verify a change as the independent Opus verifier. Run the head on a seeded local app with disposable Docker Postgres, check UI in Chromium and WebKit and backend with a temporary script, drive interactive checks with agent-browser, publish the evidence, then record the review with evf review submit."
 ---
 
 # Verify on a preview
@@ -30,19 +30,6 @@ The machine has little CPU and memory. These rules apply to every role that open
 - A machine without agent-browser installs the version `.github/workflows/ci.yml` pins, then `agent-browser install`;
   video needs `ffmpeg`. WebKit parity stays in `capture.mjs`: agent-browser drives Chrome only.
 
-## Shared preview service
-
-These Everyfield rules sit on top of the verbatim `portless-preview` skill and apply to every role that runs a preview.
-
-- An app whose auth trusts one origin sets that origin to `${PREVIEW_URL}` in the preview config `env`.
-- Do not time on a shared preview and call it a qualifying timing set; report the measurement and what it shared the
-  machine with.
-- Never stop another workspace's preview, and never restart, reinstall, `clean` or stop the shared service or its
-  supervisor: one restart removes every live preview (D74 in `docs/architecture/decisions.md`). Stop another agent's
-  preview only when its PR is merged or closed, and say so in your report.
-- Tests of Portless itself use their own `PORTLESS_STATE_DIR`, `PORTLESS_PREVIEW_DIR`, ports and
-  `PORTLESS_PREVIEW_HTTP=1`, never the shared service.
-
 ## 1. Read
 
 Read your brief, the full diff against the base commit your brief names, the requirements the task names, and
@@ -52,14 +39,17 @@ and the app disagree, that is a finding.
 
 ## 2. Start the previews
 
+Run these commands in the worktree at the requested head. For a comparison, run them again in a separate
+worktree at the base commit. Use the origins printed by each app for capture.
+
 ```bash
-node $S/preview.mjs --pr <n>      # after: the PR head
-node $S/preview.mjs --main        # before: current origin/main
-node $S/preview.mjs --ref <sha>   # any other commit
+bin/app up --mode prod
+bin/app status
+bin/app personas
 ```
 
-Stop your own old previews first (`portless preview down <id>`). Never point a check at production and never print
-credentials. Do not submit a valid access form unless the task needs it: it sends a real email.
+Each app has its own Docker Postgres and synthetic QA seed. Never print credentials or load development settings.
+The portless script is for the Mac nightly UI fixtures only.
 
 ## 3. App proof
 
@@ -100,7 +90,7 @@ at both widths, each with one line naming what you saw. `pnpm review-proof` enfo
 ## 5. Backend changes
 
 Write a temporary probe in `$E/probe.mjs` that calls the real endpoints on the preview and the real commands against the
-dev database. Check every business rule and refusal the task names: the allowed result, each denied actor or input, and
+disposable local database supplied by `bin/dev pg run`. Check every business rule and refusal the task names: the allowed result, each denied actor or input, and
 what the database holds afterwards. Keep its output in `$E`. A tooling-only change gets its commands rerun as the probe.
 A diff that touches a state machine also runs its chart's proof test with `EVF_MACHINE_COVERAGE` and
 `node tools/ci/machines.ts coverage`; `pnpm review-proof` prints the Machines table.
@@ -108,8 +98,7 @@ A diff that touches a state machine also runs its chart's proof test with `EVF_M
 ## 6. Publish
 
 `node $S/publish.mjs "$E" --task <task>` publishes the evidence page and prints its link; `--delete <task>` removes it.
-Everything you publish is public to anyone with the link. Upload only synthetic data or data from the shared
-development database. Never upload:
+Everything you publish is public to anyone with the link. Upload only synthetic data. Never upload:
 
 - credentials, tokens, API keys, cookies or connection strings;
 - real personal data (names, emails or messages of real people);
@@ -173,7 +162,4 @@ Record it once with `evf review submit --verdict approved|changes --report-file 
 
 ## 8. Clean up
 
-```bash
-agent-browser --session <task>-verify close
-portless preview down <id> --remove-worktree    # both previews and their verify worktrees
-```
+In each worktree you started, run `bin/app close` and `bin/app down`. Remove any comparison worktrees you created.

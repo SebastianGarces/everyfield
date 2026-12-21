@@ -1,3 +1,4 @@
+import "../tests/support/check-local.mts";
 import { run } from "node:test";
 import { spec } from "node:test/reporters";
 import { readdirSync, writeFileSync } from "node:fs";

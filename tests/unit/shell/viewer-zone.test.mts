@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { viewerZone } from "../../../apps/web/src/components/viewer-zone.ts";

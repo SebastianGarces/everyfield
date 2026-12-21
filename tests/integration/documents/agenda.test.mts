@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 process.env.TZ = "America/New_York";
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";

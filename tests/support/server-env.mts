@@ -1,7 +1,8 @@
+import "./check-local.mts";
 export const SERVER_ENV = {
 	IDENTITY_ORIGIN: "https://app.everyfield.test",
-	IDENTITY_DATABASE_URL: "postgres://unused.test/runtime",
-	IDENTITY_AUTH_DATABASE_URL: "postgres://unused.test/auth",
+	IDENTITY_DATABASE_URL: "postgres://127.0.0.1:1/everyfield_ci",
+	IDENTITY_AUTH_DATABASE_URL: "postgres://127.0.0.1:1/everyfield_ci",
 	IDENTITY_SECRET: "s".repeat(32),
 	IDENTITY_MAIL_KEY: "a".repeat(64),
 	IDENTITY_ADDRESS_KEY: "b".repeat(64),

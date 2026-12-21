@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import type { JSONObject as Result, LanguageModelV4Message } from "@ai-sdk/provider";
 import assert from "node:assert/strict";
 import test from "node:test";

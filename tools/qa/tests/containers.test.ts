@@ -1,3 +1,4 @@
+import "../../../tests/support/check-local.mts";
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";

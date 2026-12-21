@@ -1,3 +1,4 @@
+import "../../../tests/support/check-local.mts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, unlinkSync } from "node:fs";

@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shellNav, type NavViewer } from "../../../apps/web/src/features/shell/nav.ts";

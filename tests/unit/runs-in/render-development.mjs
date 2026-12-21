@@ -1,1 +1,1 @@
-export {};
+import "../../support/check-local.mts";
