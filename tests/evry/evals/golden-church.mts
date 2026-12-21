@@ -5,7 +5,7 @@ import { createPhaseWriter } from "../../../packages/domain/src/phases/index.ts"
 import { notifyUpNext } from "../../../packages/domain/src/tasks/index.ts";
 import { evryActor, type EvryActor } from "../../../packages/evry/src/context/actor.ts";
 import { resolveSelf } from "../../../packages/evry/src/context/self.ts";
-import { testDatabase, type Database } from "../../support/test-database.mts";
+import type { Database } from "../../support/test-database.mts";
 import { seedWiki, wikiIds } from "../adapters/wiki/corpus.mts";
 import { forkTemplate, nativeFromText } from "../../../packages/contracts/src/documents/index.ts";
 import { docTemplateById } from "../../../packages/domain/src/documents/doc-templates.ts";
@@ -1599,8 +1599,10 @@ async function seedIntelligence(admin: Database, db: Database, owner: EvryActor,
 	);
 }
 
-export const evalDatabase = (options: { prefix: string; max?: number; clock?: Date }) =>
-	testDatabase({ clock: NOW, ...options });
+export async function evalDatabase(options: { prefix: string; max?: number; clock?: Date }) {
+	const { testDatabase } = await import("../../support/test-database.mts");
+	return testDatabase({ clock: NOW, ...options });
+}
 
 export type GoldenChurch = {
 	db: Database;
