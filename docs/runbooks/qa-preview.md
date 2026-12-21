@@ -161,7 +161,7 @@ milestone progress and does not share foundations. She holds no seat.
 
 Riley has his own login, the Ended resident. Luis invited him to link his account to Grace Austin (QA), and he
 accepted. Then he left the residency himself, through the resident's leave command, so the link has ended. He holds no
-seat. A scenario made before T-536 merged has no Ended resident login.
+seat.
 
 Hill Country Network (QA) has its own Owner, Ruth Calder, and its own pipeline person, Morgan Diaz. Grace Austin (QA)
 is connected to the network and shares its pipeline totals with it. Harvest Point (QA) is connected to both
@@ -183,8 +183,6 @@ What each login should see:
 - **Hill Country Owner** sees Morgan Diaz only. Even with sharing on, she sees no Grace Austin (QA) person, count,
   goal or conversation. The network needs at least two sharing churches before it shows any totals.
 - **Harvest Point's planter**, the Owner login, sees nothing from either organization's pipeline or residency.
-
-A scenario made before T-312 merged has none of these logins or data.
 
 ### Expired discovery request (T-543)
 
@@ -254,11 +252,8 @@ the Wiki.
 
 Article A keeps its one church version, from Grace Fellowship (QA). Grace Church (QA) has no version of article A.
 
-The seed picks these three articles as the first, second and third article by position, then by slug, in the active
-wiki release of the development database. If the development wiki changes, the seed can pick other articles. Its
-output names the three titles ("wiki copies of …", "wiki revision of …" and "wiki church versions of …"), so check
-them when you send the URL to Nora. The seed stops with an error if the active release has fewer than three published
-articles.
+The seed uses the first three published global articles in the local active release, ordered by position
+then slug. Check the titles in the seed output. The seed stops if fewer than three are available.
 
 ### Refused recipient and suppressed address (T-51)
 
@@ -353,4 +348,4 @@ any past week, as a planter can.
 
 The weeks are relative to the day the scenario was made. They do not move forward while the scenario stays up, so on a
 scenario made two weeks ago the run ends three weeks back. The admin and member logins have no check-in weeks and no
-personal timezone. A scenario made before OPS-125 merged has no check-in history.
+personal timezone.
