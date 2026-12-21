@@ -1,4 +1,3 @@
-import "../tests/support/check-local.mts";
 import { spawn, spawnSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { appendFileSync, createWriteStream, mkdirSync, mkdtempSync, readFileSync } from "node:fs";

@@ -1,4 +1,3 @@
-import "../support/check-local.mts";
 import assert from "node:assert/strict";
 import { globSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
