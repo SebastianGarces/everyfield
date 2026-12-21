@@ -12,12 +12,14 @@ const modes = ["read", "write", "fresh"];
 
 async function command(cwd: string, program: string, args: string[], id?: string) {
 	const child = spawn(program, args, {
-		cwd, stdio: "inherit", detached: true,
+		cwd,
+		stdio: "inherit",
+		detached: true,
 		env: { PATH: process.env.PATH, HOME: homedir(), TMPDIR: process.env.TMPDIR, EVF_LOCAL_QA_ID: id },
 	});
 	await new Promise<void>((resolve, reject) => {
 		child.once("error", reject);
-		child.once("exit", code => code === 0 ? resolve() : reject(new Error(`${program} ${args[0]} failed`)));
+		child.once("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${program} ${args[0]} failed`))));
 	});
 }
 
@@ -33,6 +35,7 @@ async function supervise(repo: Repo, folder: string, id: string) {
 		if (!existsSync(folder)) fail("Lost campaign folder");
 		const stopped = writeState(stop, id) === "stopped";
 		if (previous !== stopped) {
+			previous = undefined;
 			const status = await localJob(repo, "/api/qa/stop", stopped);
 			if (status !== 200) fail(`stop HTTP ${status}`);
 			previous = stopped;
@@ -46,17 +49,27 @@ async function supervise(repo: Repo, folder: string, id: string) {
 		if (!busy && !stopped && Date.now() >= nextJob) {
 			busy = true;
 			nextJob = Date.now() + 60000;
-			void localJob(repo, "/api/cron/jobs").then(status => console.log(id, "jobs HTTP", status),
-				() => console.error(id, "jobs failed")).finally(() => { busy = false; });
+			void localJob(repo, "/api/cron/jobs")
+				.then(
+					(status) => console.log(id, "jobs HTTP", status),
+					() => console.error(id, "jobs failed"),
+				)
+				.finally(() => {
+					busy = false;
+				});
 		}
 	}
 	await tick();
 	const timer = setInterval(async () => {
 		if (running) return;
 		running = true;
-		try { await tick(); }
-		catch { console.error(id, "supervision failed, retrying"); }
-		finally { running = false; }
+		try {
+			await tick();
+		} catch {
+			console.error(id, "supervision failed, retrying");
+		} finally {
+			running = false;
+		}
 	}, 5000);
 	return () => clearInterval(timer);
 }
@@ -80,7 +93,10 @@ export async function campaign(name: string, recover: boolean) {
 	}
 	const done = Promise.withResolvers<void>();
 	let ending = recover;
-	const stop = () => { ending = true; done.resolve(); };
+	const stop = () => {
+		ending = true;
+		done.resolve();
+	};
 	for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, stop);
 	const timers: (() => void)[] = [];
 	console.log("RUN", folder, "pid", process.pid);
@@ -101,16 +117,18 @@ export async function campaign(name: string, recover: boolean) {
 		await done.promise;
 	} finally {
 		for (const cancel of timers) cancel();
-		const results = await Promise.allSettled(modes.map(async mode => {
-			const cwd = join(folder, name + "-" + mode);
-			if (!existsSync(cwd)) return;
-			const repo = repoAt(cwd);
-			if (repo.common !== common || repo.root !== cwd) fail("Unexpected worktree");
-			await command(cwd, "bin/app", ["close"]);
-			await command(cwd, "bin/app", ["down"]);
-			await command(root, "git", ["worktree", "remove", "--force", cwd]);
-		}));
-		if (results.some(result => result.status === "rejected")) fail(`Cleanup incomplete. Retry bin/qa recover ${name}`);
+		const results = await Promise.allSettled(
+			modes.map(async (mode) => {
+				const cwd = join(folder, name + "-" + mode);
+				if (!existsSync(cwd)) return;
+				const repo = repoAt(cwd);
+				if (repo.common !== common || repo.root !== cwd) fail("Unexpected worktree");
+				if (readLocalApp(repo)) await command(cwd, "bin/app", ["down"]);
+				await command(root, "git", ["worktree", "remove", "--force", cwd]);
+			}),
+		);
+		if (results.some((result) => result.status === "rejected"))
+			fail(`Cleanup incomplete. Retry bin/qa recover ${name}`);
 		rmSync(owner);
 	}
 }

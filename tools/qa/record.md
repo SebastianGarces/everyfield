@@ -1,6 +1,8 @@
 # Record a desktop QA scenario
 
-1. Run `bin/app up` in your worktree. Check the printed build and QA seed. Use only seeded
+1. For a [local campaign](../../docs/runbooks/qa-preview.md), work in the assigned checkout and use its
+   exact ID (including `-read`, `-write` or `-fresh`) as the run name. The campaign handles startup and
+   shutdown. For standalone checks run `bin/app up` in your worktree. Check the printed build and QA seed. Use only seeded
    personas, masked password fields and local scripted Evry. Install Playwright Chromium
    and its video tools, plus `ffprobe` and `ffmpeg` with VP8 and libx264 on PATH. On macOS
    the recorder uses the PATH encoder in a temporary Playwright cache. It checks the WebM
@@ -44,8 +46,8 @@
    paths before resuming. Fix the setup off camera and record the remaining steps in a fresh
    run. Leave completed clips and their metadata alone.
 6. Call `problem("Save stayed disabled")` at any issue. Return normally to publish.
-   Open the printed MP4, `manifest.json` and `index.md` under the shared checkout’s
+   Open the linked final PNG, the printed MP4, `manifest.json` and `index.md` under the shared checkout’s
    `.notes/qa-videos/<run-name>/`. Check the estimated timestamps at normal speed.
    Use one build and URL per run. A repeat filename needs a fresh run. Keep the manifests
-   and hidden ID counter so seats retain stable IDs. Run `bin/app close` and then
+   and hidden ID counter so seats retain stable IDs. For standalone checks run `bin/app close` and then
    `bin/app down` when finished with this build.

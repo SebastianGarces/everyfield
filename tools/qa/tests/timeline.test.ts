@@ -77,3 +77,38 @@ test("INV-qa: concurrent runs allocate distinct QAV IDs and preserve earlier cli
 	await assert.rejects(publish(root, run, clip("seat1"), marks, video()), /Already recorded/);
 	assert.deepEqual(JSON.parse(readFileSync(manifest, "utf8")), data);
 });
+
+test("INV-qa: a retained screenshot and clip identify the same scenario and build after capture cleanup", async (t) => {
+	const root = mkdtempSync(join(tmpdir(), "qa-evidence-"));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const scratch = mkdtempSync(join(root, ".capture-"));
+	const run = {
+		id: "qa-2026-12-21-local-write",
+		build: "b".repeat(40),
+		base_url: "http://127.0.0.1:3001",
+		title: "Local",
+		started_at: new Date().toISOString(),
+	};
+	const clip = {
+		title: "Schedule",
+		description: "Inspect the outbox",
+		seat: "owner",
+		scenario: "mail",
+		check_id: "T-1313",
+		viewport: "desktop",
+		duration_s: 2,
+		recorded_at: run.started_at,
+		file: "mail.mp4",
+		screenshot: "mail.png",
+	};
+	for (const file of [clip.file, clip.screenshot]) writeFileSync(join(scratch, file), file);
+	const [, index, manifest] = await publish(root, run, clip, [], join(scratch, clip.file));
+	rmSync(scratch, { recursive: true });
+	const data = JSON.parse(readFileSync(manifest, "utf8"));
+	assert.equal(data.run.build, run.build);
+	assert.equal(data.recordings[0].scenario, "mail");
+	for (const file of [data.recordings[0].file, data.recordings[0].screenshot]) {
+		assert.equal(readFileSync(join(root, run.id, file), "utf8"), file);
+		assert.ok(readFileSync(index, "utf8").includes("](" + file + ")"));
+	}
+});

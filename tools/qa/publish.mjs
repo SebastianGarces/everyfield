@@ -60,6 +60,7 @@ export async function publish(root, run, recording, marks, output) {
 		writeFileSync(join(scratch, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 		writeFileSync(join(scratch, "counter"), String(number));
 		renameSync(join(scratch, "counter"), join(root, ".last-id"));
+		if (clip.screenshot) renameSync(join(scratch, clip.screenshot), join(directory, clip.screenshot));
 		renameSync(output, destination);
 		renameSync(join(scratch, "index.md"), indexPath);
 		renameSync(join(scratch, "manifest.json"), manifestPath);

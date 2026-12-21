@@ -403,7 +403,11 @@ export async function cronTick(repo: Repo): Promise<number> {
 	return localJob(repo, "/api/cron/jobs");
 }
 
-export async function localJob(repo: Repo, route: "/api/cron/jobs" | "/api/qa/stop" | "/api/qa/heartbeat", stopped?: boolean): Promise<number> {
+export async function localJob(
+	repo: Repo,
+	route: "/api/cron/jobs" | "/api/qa/stop" | "/api/qa/heartbeat",
+	stopped?: boolean,
+): Promise<number> {
 	const app = readLocalApp(repo);
 	const secrets = readJson<Secrets>(secretsPath(repo));
 	if (!app || !serving(repo, app) || !secrets)
@@ -439,7 +443,11 @@ function stopApp(repo: Repo): string {
 			sleepSync(100);
 		}
 	}
-	if (app.container === containerName(repo)) run("docker", ["rm", "-f", "-v", app.container]);
+	if (app.container === containerName(repo)) {
+		const removed = run("docker", ["rm", "-f", "-v", app.container]);
+		if (app.qaId && removed.status !== 0 && !removed.stderr.includes("No such container"))
+			throw new AppError(EXIT.noTarget, "Could not remove the QA database. Check Docker and retry recovery.");
+	}
 	removeAppDir(repo);
 	return `down ${app.origin}`;
 }
