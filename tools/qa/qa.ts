@@ -92,6 +92,12 @@ function neon(redactor: Redactor, ...args: string[]): Result {
 	return tool(redactor, "neonctl", [...args, "--project-id", NEON_PROJECT]);
 }
 
+function neonEndpoints(redactor: Redactor) {
+	return json<{ endpoints: (NeonEndpoint & { project_id?: string })[] }>(
+		tool(redactor, "neonctl", ["api", `/projects/${NEON_PROJECT}/endpoints`]),
+	).endpoints;
+}
+
 function neonBranches(redactor: Redactor): NeonBranch[] {
 	return json<NeonBranch[]>(neon(redactor, "branches", "list", "--output", "json"));
 }
@@ -149,9 +155,7 @@ export function qaUp(
 	)
 		fail("--replace needs an existing preview id.");
 	const head = resolveHead(root, branch);
-	const endpoints = json<{ endpoints: NeonEndpoint[] }>(
-		tool(redactor, "neonctl", ["api", `/projects/${NEON_PROJECT}/endpoints`]),
-	).endpoints;
+	const endpoints = neonEndpoints(redactor);
 	const parent = devParent(endpoints, neonBranches(redactor));
 	if (typeof parent === "string") fail(`qa up refused before creating anything. ${parent}`);
 
@@ -172,8 +176,8 @@ export function qaUp(
 		deployment: null,
 		created_at: new Date().toISOString(),
 	});
-	let links: string[] = [];
-	let deployed: string;
+	let preview;
+	let links: string[];
 	console.error(`qa up: ${id} for ${branch} at ${head.slice(0, 12)}, Neon branch off ${parent.name}.`);
 	try {
 		const created = json<{ branch: NeonBranch }>(
@@ -220,7 +224,7 @@ export function qaUp(
 		};
 		const direct = cs(),
 			pooled = cs("--pooled");
-		const { deployment, cronSecret, seeded } = deployCheckout(root, redactor, {
+		preview = deployCheckout(root, redactor, {
 			id,
 			head,
 			url,
@@ -228,9 +232,8 @@ export function qaUp(
 			pooled,
 			recipients,
 		});
-		deployed = deployment;
-		links = seedLinks(seeded, url);
-		writeCronSecret(root, id, cronSecret);
+		links = seedLinks(preview.seeded, url);
+		writeCronSecret(root, id, preview.cronSecret);
 		if (!(deadline(lease.expires_at) > Date.now())) fail("Preview expired during creation.");
 		activatePreview(root, id, replace);
 	} catch (error) {
@@ -251,7 +254,7 @@ export function qaUp(
 			console.error(`Removal of ${replace} pending. Automatic cleanup will retry.`);
 		}
 	}
-	const cron = scheduledSends(root, id, deployed, lease.run);
+	const cron = scheduledSends(root, id, preview.deployment, lease.run);
 	console.log([`QA preview ${id}`, url, ...links].join("\n"));
 	console.error(
 		`Sign in as ${QA_LOGINS.owner} (also qa-admin, qa-member; Riverside (QA): ${QA_LOGINS.riverside}). Remove it with: bin/qa down ${id}. Runbook: docs/runbooks/qa-preview.md`,
@@ -553,13 +556,10 @@ function branchOf(row: QaPreview, redactor: Redactor) {
 		b.project_id !== NEON_PROJECT ||
 		b.protected ||
 		b.default ||
-		b.primary ||
-		branches.some((other) => other !== b && other.id === b.id)
+		b.primary
 	)
 		fail("Unverified QA branch.");
-	const { endpoints } = json<{ endpoints: (NeonEndpoint & { project_id?: string })[] }>(
-		tool(redactor, "neonctl", ["api", `/projects/${NEON_PROJECT}/endpoints`]),
-	);
+	const endpoints = neonEndpoints(redactor);
 	const dev = devParent(endpoints, branches);
 	const prod = endpoints.filter((e) => e.id.startsWith(PROD_ENDPOINT));
 	if (

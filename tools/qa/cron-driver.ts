@@ -270,8 +270,8 @@ export function drive(root: string, runArg: string): number {
 			return;
 		}
 		const ids = new Map(records.map((r) => [r.id, r.deployment]));
-		for (const id of [...driven.keys()])
-			if (ids.get(id) !== driven.get(id)?.deployment) stopOne(id, "preview no longer eligible");
+		for (const [id, d] of driven)
+			if (ids.get(id) !== d.deployment) stopOne(id, "preview no longer eligible");
 			else if (!existsSync(cronSecretPath(root, id))) stopOne(id, "bin/qa down removed the preview");
 		for (const r of records) {
 			if (driven.has(r.id) || !r.deployment) continue;
@@ -320,7 +320,7 @@ export function drive(root: string, runArg: string): number {
 	for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.on(signal, () => stop(signal));
 
 	console.log(
-		`qa drive: pid ${process.pid} calls ${ROUTE} once a minute for eligible previews in ${previewsPath(root)}. Stop it with Ctrl-C.`,
+		`qa drive: pid ${process.pid} calls ${ROUTE} once a minute for eligible previews in ${registry}. Stop it with Ctrl-C.`,
 	);
 	console.log(
 		`qa drive: watching ${run} for ${STOP_FILE}: while it exists, every preview no STOP-P0-EXEMPT-*.md names refuses writes.`,
