@@ -5,8 +5,6 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fail, repoHome } from "./store.ts";
 
-// The shared registry and the CLI logins belong to this Mac user. Use the
-// permanent checkout so deleting a task worktree cannot disable cleanup.
 export function ensureSweep(root: string) {
 	const home = repoHome(root);
 	const command = join(home, "bin/qa");

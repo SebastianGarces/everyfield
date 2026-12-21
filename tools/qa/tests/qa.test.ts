@@ -1837,7 +1837,6 @@ test("INV-qa-heartbeat: drive beats every preview with its own cron secret at le
 
 		host.child.kill("SIGKILL");
 		await host.exited;
-		// A curl already spawned by the killed driver can finish after its parent exits.
 		const run = s.run;
 		const restarted = s.drive("--run", run);
 		const restartedAt = Date.now();

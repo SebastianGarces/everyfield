@@ -135,7 +135,6 @@ export const removePreview = (root: string, id: string) =>
 		records.previews = records.previews.filter((preview) => preview.id !== id);
 	});
 
-// Require an explicit zone and reject dates Date.parse would roll into the next month.
 export function deadline(value: unknown): number {
 	if (
 		typeof value !== "string" ||
@@ -163,7 +162,6 @@ export const updatePreview = (root: string, id: string, fields: Partial<QaPrevie
 		Object.assign(row, fields);
 	});
 
-// Publish the new preview and queue its predecessor for removal in one registry write.
 export const activatePreview = (root: string, id: string, replace?: string) =>
 	change(root, ({ previews }) => {
 		const row = previews.find((r) => r.id === id);

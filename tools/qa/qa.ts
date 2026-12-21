@@ -502,7 +502,6 @@ type Deployment = {
 type Alias = { uid: string; alias: string; projectId: string; deploymentId: string };
 
 function vercelApi<T>(path: string, method = "GET"): T | null {
-	// The CLI can exit zero for JSON error bodies. Check the HTTP status itself.
 	const result = spawnSync("vercel", ["api", path, "--method", method, "--include", "--raw", "--scope", VERCEL.orgId], {
 		encoding: "utf8",
 		timeout: 30000,
@@ -606,7 +605,6 @@ export function qaDown(root: string, id: string, quiet = false): number {
 		console.log(`No QA preview ${id}. Nothing to remove.`);
 		return 0;
 	}
-	// A deployment in flight must publish its identity before it can be removed.
 	if (row.status === "creating" && row.creator && row.creator !== process.pid && pidAlive(row.creator))
 		fail("Preview creation in progress.");
 	updatePreview(root, id, { status: "removing" });
