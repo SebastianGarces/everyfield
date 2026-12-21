@@ -42,6 +42,45 @@ After the due time check Messages and `bin/app goto /api/dev/outbox` in that che
 recipient and recorded time, then check that subject is absent in read and fresh. Mail is captured locally
 even for test addresses. No external delivery key is supplied. Keep private message links out of reports.
 
+### Check an opt-out in the same outbox
+
+1. In write as Harvest Point Owner, send Ana Lee a message. Find it in `/api/dev/outbox`, follow
+   Unsubscribe and confirm the opt-out. Note the time and Ana's address.
+2. In Messages choose an audience that includes Ana and another eligible person who still receives
+   mail. Note the control address. Use a new unique subject and choose Send now.
+3. After processing, open the same write outbox. Require the new subject at the control address and
+   no new mail to Ana after the opt-out. If the control is missing, the check is inconclusive.
+
+## Test both states of a flagged feature
+
+Nora checks the feature on and off for the assigned persona. Start with a clean campaign. In each
+checkout run `bin/app login owner --goto /overview`. The Harvest Point subtitle shows the church and
+phase without a role. Run these commands only in the write checkout, pausing to inspect each result.
+
+```sh
+bin/qa local-flag owner overview-role-subtitle on
+bin/app goto /overview
+bin/app snapshot --scope main --all
+```
+
+Expect the subtitle to end in “· Owner”. While on, reload Overview as owner in read and fresh.
+Neither should show the role. In write, sign in as admin and verify there is no “· Admin”, then
+return to owner. Capture the subtitle at each step with the desktop evidence instructions below.
+
+```sh
+bin/qa local-flag owner overview-role-subtitle off
+bin/app goto /overview
+bin/app snapshot --scope main --all
+bin/qa local-flag owner overview-role-subtitle clear
+bin/app goto /overview
+bin/app snapshot --scope main --all
+```
+
+Off removes the role. Clear removes the account override and restores the default, also off here.
+For another feature substitute its registry name and check its expected behavior in both states.
+All three changes require a live campaign heartbeat and obey STOP-P0. Leave overrides in place
+during a stop until Jonah lifts it.
+
 ## Emergency stop
 
 Raise the stop immediately on finding a P0. Put the finding and evidence references in
@@ -126,6 +165,11 @@ at `/settings/sharing`. Use the owner for historical check-ins.
 | New Hope Owner | `delivered+qa-hope-empty@resend.dev` | `hopeEmpty` |
 | Hope oversight Owner | `delivered+qa-hope-org@resend.dev` | `hopeOversight` |
 | Harvest Point East Owner | `delivered+qa-east-owner@resend.dev` | `eastOwner` |
+
+Use `bin/app login eastOwner` for Elena Rivera, lead planter and Owner of Harvest Point East (QA)
+in Eastern time (`America/New_York`). For Evry date checks use the saved place “Coffee shop” and
+the Garcia household. Ask “Who on Hospitality hasn’t finished Guest welcome training?” Expect
+Ana Lee and Tom Baker.
 
 ### Pipeline, residency and privacy (T-312)
 
