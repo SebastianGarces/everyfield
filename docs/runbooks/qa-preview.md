@@ -60,7 +60,7 @@ phase without a role. Run these commands only in the write checkout, pausing to 
 ```sh
 bin/qa local-flag owner overview-role-subtitle on
 bin/app goto /overview
-bin/app snapshot --scope main --all
+bin/app raw -- get text main | head -n 5
 ```
 
 Expect the subtitle to end in “· Owner”. While on, reload Overview as owner in read and fresh.
@@ -70,10 +70,10 @@ return to owner. Capture the subtitle at each step with the desktop evidence ins
 ```sh
 bin/qa local-flag owner overview-role-subtitle off
 bin/app goto /overview
-bin/app snapshot --scope main --all
+bin/app raw -- get text main | head -n 5
 bin/qa local-flag owner overview-role-subtitle clear
 bin/app goto /overview
-bin/app snapshot --scope main --all
+bin/app raw -- get text main | head -n 5
 ```
 
 Off removes the role. Clear removes the account override and restores the default, also off here.
