@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import { drive } from "./cron-driver.ts";
-import { parseTestRecipients, qaDown, qaJohnsons, qaList, qaUp } from "./qa.ts";
+import { qaSweep, parseTestRecipients, qaDown, qaJohnsons, qaList, qaUp } from "./qa.ts";
 import { hookNotice } from "./stop.ts";
-import { fail, QaError, watchedRun } from "./store.ts";
+import { deadline, fail, QaError, watchedRun } from "./store.ts";
 
 const HELP = `Local QA (docs/runbooks/qa-preview.md)
   qa campaign qa-YYYY-MM-DD-name    run read, write and fresh until Ctrl-C
@@ -11,21 +12,22 @@ const HELP = `Local QA (docs/runbooks/qa-preview.md)
   qa local-johnsons contacted|attempted|admin|none    switch GST-04 in this campaign checkout
   qa recover qa-YYYY-MM-DD-name     clean up an abandoned local campaign
 
-Legacy QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebastian's Mac with neonctl and vercel logged in.
-  qa up <branch> [--test-recipients a@x,b@x]
+Hosted QA requires separate approval. Recorded QA defaults to local.
+QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebastian's Mac with neonctl and vercel logged in.
+  qa up <branch> --owner <name> --expires <ISO timestamp with zone> [--run <folder>] [--replace <id>] [--test-recipients a@x,b@x]
                    Neon branch off development, migrate, seed, Vercel preview of the branch head; prints the id and URL.
                    --test-recipients: full addresses that get real mail on this one deployment (EMAIL_TEST_RECIPIENTS);
                    the first is Ana Lee's address in both test churches
                    Never starts a driver: it says whether qa drive is running, else the command to start it
-  qa drive [--run <run folder>]
-                   scheduled sends: calls /api/cron/jobs once a minute for every open preview, until Ctrl-C or SIGTERM.
+  qa drive --run <run folder>
+                   scheduled sends: calls /api/cron/jobs once a minute for each active, unexpired preview assigned to this run, until Ctrl-C or SIGTERM.
                    Jonah starts it in a terminal outside any seat (a seat's processes end with its turn);
                    seats never start it. One per repository; previews that qa up adds join without a restart.
                    --run: while <run folder>/STOP-P0.md exists, every preview no STOP-P0-EXEMPT-*.md there names
                    refuses writes (pushed within 15 seconds); removing the file lifts the stop.
-                   With or without --run, drive sends each preview a heartbeat at least every 30 seconds;
+                   Drive sends each eligible preview a heartbeat at least every 30 seconds;
                    a QA preview that has not heard one for 2 minutes refuses writes until drive runs again
-  qa list          open QA previews: id, branch, URL, Neon branch, age, head, last heartbeat (ET),
+  qa list          owner, expiry, resource status, id, branch, URL, Neon branch, age, head, last heartbeat (ET),
                    writes stopped|exempt|open|refused (drive silent), and whether qa drive watches a run folder
   qa stop-hook [--run <run folder>]
                    a seat session's PreToolUse hook: while STOP-P0.md exists in the run folder (default: the one
@@ -84,27 +86,55 @@ async function main(args: string[]): Promise<number> {
 		return 0;
 	}
 	let recipients: string[] = [];
-	if (sub === "up" && rest.length) {
-		const [flag, ...value] = rest[0]!.split("=");
-		const raw = value.length ? value.join("=") : rest[1];
-		if (flag !== "--test-recipients" || rest.length !== (value.length ? 1 : 2)) return usage(args);
-		const parsed = parseTestRecipients(raw ?? "");
-		if (typeof parsed === "string") return usage(args, `qa up refused before creating anything. ${parsed}`);
-		recipients = parsed;
-	}
 	const top = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
 	if (top.status !== 0) fail("qa must run inside the everyfield repository.");
 	const root = top.stdout.trim();
-	if (sub === "up" && arg && !arg.startsWith("-")) return qaUp(root, arg, recipients);
+	if (sub === "up") {
+		if (arg?.startsWith("-")) rest.unshift(arg);
+		const flags = new Map<string, string>();
+		while (rest.length) {
+			const [flag, ...inline] = rest.shift()!.split("=");
+			if (
+				!flag ||
+				!["--owner", "--expires", "--run", "--replace", "--test-recipients"].includes(flag) ||
+				flags.has(flag)
+			)
+				return usage(args);
+			const value = inline.length ? inline.join("=") : rest[0]?.startsWith("--") ? "" : (rest.shift() ?? "");
+			flags.set(flag, value.trim());
+		}
+		const owner = flags.get("--owner") ?? "";
+		const expires = deadline(flags.get("--expires"));
+		const errors = [];
+		if (!arg || arg.startsWith("-")) errors.push("up needs a branch");
+		if (!owner) errors.push("--owner needs a name");
+		if (!(expires > Date.now())) errors.push("--expires needs a future ISO timestamp with a time zone");
+		if (errors.length) return usage(args, "qa up refused before creating anything. " + errors.join(". "));
+		if (flags.has("--test-recipients")) {
+			const parsed = parseTestRecipients(flags.get("--test-recipients")!);
+			if (typeof parsed === "string") return usage(args, `qa up refused before creating anything. ${parsed}`);
+			recipients = parsed;
+		}
+		const folder = flags.get("--run");
+		if (folder !== undefined && (!folder || !statSync(folder, { throwIfNoEntry: false })?.isDirectory()))
+			return usage(args, "--run needs an existing folder");
+		return qaUp(
+			root,
+			arg!,
+			{ owner, expires_at: new Date(expires).toISOString(), run: folder && resolve(folder) },
+			recipients,
+			flags.get("--replace"),
+		);
+	}
 	if (sub === "johnsons" && arg && rest.length === 1) return qaJohnsons(root, arg, rest[0]!);
 	if (!rest.length) {
 		if (sub === "down" && arg) return qaDown(root, arg);
 		if (sub === "list" && !arg) return qaList(root);
-		if (sub === "drive" && !arg) return drive(root);
+		if (sub === "sweep" && !arg) return qaSweep(root);
 	}
 	if (sub === "drive") {
 		const run = runFlag(args.slice(1));
-		if (run) return drive(root, run);
+		if (run?.trim()) return drive(root, run);
 	}
 	return usage(args);
 }

@@ -431,3 +431,25 @@ any past week, as a planter can.
 The weeks are relative to the day the scenario was made. They do not move forward while the scenario stays up, so on a
 scenario made two weeks ago the run ends three weeks back. The admin and member logins have no check-in weeks and no
 personal timezone.
+
+## Separately approved hosted QA exceptions
+
+Recorded QA defaults to local campaigns. For an approved hosted exception, agree on an owner, deadline and
+run folder first. Use the lead’s Mac with neonctl and Vercel signed in.
+
+1. Run `bin/qa up <branch> --owner "$OWNER" --expires "$DEADLINE" --run "$RUN"`. Supply a name and a future
+   timestamp with a zone such as `2027-01-12T18:00:00Z`. The Neon compute starts at 0.25 CU and can suspend
+   when idle. For a fresh rebuild add `--replace <old-id>`. Only a successful replacement retires and removes
+   that predecessor.
+2. For scheduled work, Jonah runs `bin/qa drive --run "$RUN"` outside any seat. Use the same existing folder
+   for both commands. Only active, unexpired previews assigned to that run receive jobs, heartbeats and
+   STOP-P0 updates. Omit `--run` on creation to exclude a preview from all driver traffic.
+3. Run `bin/qa list` to check owner, UTC expiry, run and resource status without contacting the preview or
+   database. Missing means the provider confirmed absence. Unknown means lookup or identity verification
+   failed. Remove each preview with `bin/qa down <id>` as soon as testing ends.
+
+Before creating a branch, `up` registers a `launchd` job for this repository on the lead’s Mac. The job runs
+`bin/qa sweep` from the home checkout every minute and at login, independently of drive. Keep the checkout and
+provider logins available. Neon also receives its own branch deadline. If the Mac sleeps or is signed out, remaining
+cleanup resumes on the next execution. Partial failures stay inactive in the registry for retry. An identity mismatch
+requires investigation. Older records without a deadline get no driver traffic and need manual review.
