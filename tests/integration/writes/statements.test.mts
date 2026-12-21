@@ -1,3 +1,5 @@
+import { prepareDatabase } from "../../../scripts/test-postgres.ts";
+import { assertLocalSettings } from "../../support/test-settings.mts";
 import { appendFileSync, globSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -42,7 +44,12 @@ function censusMode(
 	if (!(index >= 1 && index <= total)) throw Error(`EVF_CENSUS_PART must be i/N with 1 <= i <= N, not "${part}"`);
 	return { kind: "part", index, total };
 }
+assertLocalSettings();
 const census = censusMode();
+if (census.kind !== "union") {
+	const stop = prepareDatabase();
+	if (stop) test.after(stop);
+}
 const CONCURRENCY = 3;
 const LIMIT = 30 * 60 * 1000;
 
@@ -771,9 +778,7 @@ test("INV-census: every request and write stays within its statement budget", as
 		env: environment,
 		files,
 	});
-	const envFile = "--env-file-if-exists=" + join(root, "apps/web/.env.local");
-	const run = (label: string, args: string[], nodeOptions: string[]) =>
-		phases.run(label, [envFile, ...args], nodeOptions);
+	const run = (label: string, args: string[], nodeOptions: string[]) => phases.run(label, args, nodeOptions);
 	const deadline = process.env.EVF_EVIDENCE_DIR
 		? evfCheckDeadline({
 				toml: await readFile(join(root, "evf.toml"), "utf8"),

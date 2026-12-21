@@ -1,3 +1,4 @@
+import { assertLocalSettings } from "../support/test-settings.mts";
 import { parseEnv } from "node:util";
 import { createDatabase, closeDatabase, type Database } from "../../packages/db/src/client.ts";
 import {
@@ -85,6 +86,7 @@ function readSaved(): Saved | null {
 			.filter((line) => line.includes("="))
 			.map((line) => line.split(/=(.*)/s).slice(0, 2) as [string, string]),
 	);
+	assertLocalSettings(vars);
 	const schema = /search_path=([^,]+)/.exec(
 		new URL(vars.IDENTITY_DATABASE_URL ?? "about:blank").searchParams.get("options") ?? "",
 	)?.[1];

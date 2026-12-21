@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { join } from "node:path";
 import { test } from "node:test";
 import { BASE, ENGINES, fixture, hydrated, signIn, withPage } from "../setup.mjs";
 
@@ -11,12 +9,6 @@ const SUBJECT = "Sunday's interest meeting";
 let db = null;
 async function database() {
 	if (db) return db;
-	if (!process.env.DATABASE_URL && !process.env.DATABASE_URL_UNPOOLED) {
-		const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
-			encoding: "utf8",
-		}).trim();
-		process.loadEnvFile(join(common, "..", "apps/web/.env.local"));
-	}
 	const { openSeedEnvironment } = await import("../seed-env.mts");
 	const { sql } = await import("../../../packages/db/node_modules/drizzle-orm/index.js");
 	const env = await openSeedEnvironment(fixture("people").origin);

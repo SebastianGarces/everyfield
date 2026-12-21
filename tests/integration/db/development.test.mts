@@ -83,7 +83,7 @@ test("INV-dev-database: the tests/ui seeds' guard takes CI's everyfield_ci only 
 	env(DISPOSABLE);
 	for (const host of ["localhost:5432", "127.0.0.1:5432"])
 		assert.equal(at(`postgres://ci:ci@${host}/everyfield_ci`)().pathname, "/everyfield_ci");
-	assert.equal(at(url(direct!))().searchParams.get("sslmode"), "verify-full");
+	assert.throws(at(url(direct!)), /DATABASE_URL/);
 	assert.throws(at("postgres://ci:ci@localhost:5432/other_db"));
 	assert.throws(at("postgres://ci:ci@db.example.org:5432/everyfield_ci"));
 	env({});
@@ -110,4 +110,18 @@ test("INV-dev-database: the development reset refuses a disposable localhost dat
 		for (const part of ["made-up-user", "made-up-secret", "made_up_database", host])
 			assert.equal(printed.includes(part), false, part);
 	}
+});
+
+test("INV-test-database: a remote setting cannot hide behind a local one or redirect a local connection", async () => {
+	const { disposableUrl } = await import("../../support/test-settings.mts");
+	const keys = ["DATABASE_URL", "DATABASE_URL_UNPOOLED", "IDENTITY_DATABASE_URL", "IDENTITY_AUTH_DATABASE_URL"];
+	const local = "postgres://127.0.0.1/everyfield_ci";
+	const fixture = { ...DISPOSABLE, ...Object.fromEntries(keys.map((key) => [key, local])) };
+	assert.equal(disposableUrl(fixture).hostname, "127.0.0.1");
+	for (const key of keys)
+		for (const value of [url(direct!), "postgres://remote.example/db", local + "?host=remote.example", "invalid"])
+			assert.throws(
+				() => disposableUrl({ ...fixture, [key]: value }),
+				(error: Error) => error.message.includes(key) && !/secret-pw|example|ep-|invalid/.test(error.message),
+			);
 });

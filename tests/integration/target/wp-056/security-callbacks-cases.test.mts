@@ -271,7 +271,7 @@ test("AC:SEC-10 a preview or fixture that names a production or shared database,
 			["production", { DATABASE_URL_UNPOOLED: production, DATABASE_URL: production }],
 			[
 				"production under a disposable flag",
-				{ DATABASE_URL_UNPOOLED: production, EVERYFIELD_DISPOSABLE_DATABASE: "1" },
+				{ DATABASE_URL: local, DATABASE_URL_UNPOOLED: production, EVERYFIELD_DISPOSABLE_DATABASE: "1" },
 			],
 			[
 				"a local database not marked disposable",
@@ -289,7 +289,7 @@ test("AC:SEC-10 a preview or fixture that names a production or shared database,
 						writes++;
 						await made.close();
 					}),
-					/development database or disposable CI database required/,
+					/Refused DATABASE_URL|disposable local/,
 					name,
 				);
 			}

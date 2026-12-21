@@ -1,7 +1,7 @@
 import { createDatabase, closeDatabase } from "../../packages/db/src/client.ts";
 import { sql } from "../../packages/db/src/query.ts";
 import { migrate as applyMigrations } from "../../packages/db/src/schema/migrate.ts";
-import { assertDevelopmentDatabase, developmentHosts } from "../../packages/db/src/development.ts";
+import { disposableUrl } from "./test-settings.mts";
 import { randomBytes, randomUUID } from "node:crypto";
 
 export type Database = ReturnType<typeof createDatabase>;
@@ -9,17 +9,7 @@ export type Database = ReturnType<typeof createDatabase>;
 export type Capability = "runtime" | "auth" | "cleanup" | "flag_reader";
 
 export function testDatabaseUrl(): URL {
-	const refused = Error("Approved shared development database or disposable CI database required");
-	let source: URL;
-	try {
-		source = assertDevelopmentDatabase(process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL);
-	} catch {
-		throw refused;
-	}
-	const ci = !developmentHosts.has(source.hostname);
-	if (ci && source.pathname !== "/everyfield_ci") throw refused;
-	if (!ci) source.searchParams.set("sslmode", "verify-full");
-	return source;
+	return disposableUrl();
 }
 
 export const searchPath = (schema: string) => `-c search_path=${schema},pg_catalog,pg_temp`;

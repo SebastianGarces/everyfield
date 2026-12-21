@@ -1,3 +1,4 @@
+import { assertLocalSettings } from "../tests/support/test-settings.mts";
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { browserRun } from "./browser.ts";
@@ -170,6 +171,8 @@ function usage(): number {
 }
 
 async function main([command, ...args]: string[]): Promise<number> {
+	if (["check", "census", "nightly", "pg", "formal", "fast-check", "browser"].includes(command ?? ""))
+		assertLocalSettings();
 	switch (command) {
 		case "browser":
 			return browser(args);

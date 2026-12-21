@@ -1,3 +1,4 @@
+import { assertLocalSettings } from "../../tests/support/test-settings.mts";
 import { spawnSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
 import { join, posix, relative, resolve } from "node:path";
@@ -104,6 +105,7 @@ function main(): void {
 }
 
 if (import.meta.main) {
+	assertLocalSettings();
 	try {
 		main();
 	} catch (error) {

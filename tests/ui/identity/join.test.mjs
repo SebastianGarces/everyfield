@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { join } from "node:path";
 import { test } from "node:test";
 import { BASE, ENGINES, fixture, hydrated, withPage } from "../setup.mjs";
 
@@ -10,12 +8,6 @@ const UNAVAILABLE = "This page is not available";
 let env = null;
 async function seedDb() {
 	if (!env) {
-		if (!process.env.DATABASE_URL && !process.env.DATABASE_URL_UNPOOLED) {
-			const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
-				encoding: "utf8",
-			}).trim();
-			process.loadEnvFile(join(common, "..", "apps/web/.env.local"));
-		}
 		const { openSeedEnvironment } = await import("../seed-env.mts");
 		env = await openSeedEnvironment(seed().origin);
 	}

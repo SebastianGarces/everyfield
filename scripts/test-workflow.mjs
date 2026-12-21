@@ -1,8 +1,11 @@
+import { assertLocalSettings } from "../tests/support/test-settings.mts";
 import { run } from "node:test";
 import { spec } from "node:test/reporters";
 import { readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+assertLocalSettings();
 
 export const OWN_STEP = new Set(["server-logs.test.mjs", "evry-evals-coverage.test.mjs"]);
 if (import.meta.main) {

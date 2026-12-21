@@ -1,3 +1,4 @@
+import { assertLocalSettings } from "../../tests/support/test-settings.mts";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -233,8 +234,10 @@ async function command(repo: Repo, args: string[], outer: Values | null): Promis
 	const values: Values = outer ? { ...outer, ...own } : own;
 	const [verb, ...rest] = positionals;
 	if (!verb || verb === "help") return HELP;
-	if (verb === "up")
+	if (verb === "up") {
+		assertLocalSettings();
 		return up(repo, { mode: values.mode ?? "prod", timeoutSeconds: number(values.timeout, 600, "--timeout") });
+	}
 	if (verb === "status") return [await status(repo), browserStatus(repo, values)].join("\n");
 	if (verb === "personas") return personas();
 	if (verb === "down") return [closeLine(repo, values), down(repo)].join("\n");
