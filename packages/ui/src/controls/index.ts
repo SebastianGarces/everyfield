@@ -30,6 +30,7 @@ export {
 	type Tone,
 } from "./Card";
 export { Checkbox, Radio, RadioGroup, Switch } from "./Choice";
+export { OptionCheckMark } from "./OptionCheckMark";
 export { Combobox, FilterChip, type ComboboxOption } from "./Combobox";
 export { Command, keepKeyInField } from "./Command";
 export { Count } from "./Count";
