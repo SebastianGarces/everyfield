@@ -4,7 +4,7 @@ import { globSync, readFileSync } from "node:fs";
 import { join, posix, relative, resolve } from "node:path";
 
 export class UnitGroupError extends Error {
-	name = "ToolError";
+	override name = "ToolError";
 }
 
 function fail(message: string): never {
