@@ -29,25 +29,26 @@ test("INV-isolation: a test schema's drop waits for a running migration, so file
 			await released;
 		});
 		const holderPid = await gateLocked;
-		const order: string[] = [];
-		const migrating = migrate(database.admin, database.schema, pathToFileURL(`${directory}/`)).then(() =>
-			order.push("migrate"),
+		const dropper = database.connect("admin", { max: 1 });
+		const { rows: dropSession } = await dropper.execute<{ pid: number }>(
+			sql`SELECT pg_catalog.pg_backend_pid() AS pid`,
 		);
+		const migrating = migrate(database.admin, database.schema, pathToFileURL(`${directory}/`));
 		await waitingOnLock(database.admin, { blockedBy: holderPid });
 		const { rows: blocked } = await database.admin.execute<{ pid: number }>(
 			sql`SELECT pid FROM pg_catalog.pg_stat_activity WHERE ${holderPid}::int=ANY(pg_catalog.pg_blocking_pids(pid))`,
 		);
 		const migrationPid = blocked[0]!.pid;
 		const dropped = new AbortController();
-		const dropping = dropSchema(database.admin, other).then(() => {
-			order.push("drop");
-			dropped.abort();
+		const dropping = dropSchema(dropper, other).then(() => dropped.abort());
+		const dropWaited = await waitingOnLock(database.admin, {
+			pids: [dropSession[0]!.pid],
+			blockedBy: migrationPid,
+			signal: dropped.signal,
 		});
-		const dropWaited = await waitingOnLock(database.admin, { blockedBy: migrationPid, signal: dropped.signal });
 		release();
 		await Promise.all([holding, migrating, dropping]);
 		assert.equal(dropWaited, true, "the drop waits for the migration lock");
-		assert.deepEqual(order, ["migrate", "drop"]);
 		const { rows } = await database.admin.execute<{ n: number }>(
 			sql`SELECT count(*)::int AS n FROM pg_catalog.pg_namespace WHERE nspname=${other}`,
 		);
