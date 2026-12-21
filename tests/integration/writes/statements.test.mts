@@ -778,7 +778,6 @@ test("INV-census: every request and write stays within its statement budget", as
 		env: environment,
 		files,
 	});
-	const run = (label: string, args: string[], nodeOptions: string[]) => phases.run(label, args, nodeOptions);
 	const deadline = process.env.EVF_EVIDENCE_DIR
 		? evfCheckDeadline({
 				toml: await readFile(join(root, "evf.toml"), "utf8"),
@@ -791,7 +790,7 @@ test("INV-census: every request and write stays within its statement budget", as
 	try {
 		await withinLimit({ limit: LIMIT, deadline, phases }, async (pending: string[], attempt: number) => {
 			if (part.index === 1 && !proofs.includes(requestsScript)) {
-				const requests = await run("requests", [requestsScript], typescript);
+				const requests = await phases.run("requests", [requestsScript], typescript);
 				if (requests.exit !== 0)
 					throw Error(
 						`HTTP request proof failed (exit ${requests.exit ?? requests.signal}): ${requests.evidence}\n${requests.log.slice(-2000)}`,
@@ -799,7 +798,7 @@ test("INV-census: every request and write stays within its statement budget", as
 				proofs.push(requestsScript);
 			}
 			if (part.index === 1 && !proofs.includes(nativeScript)) {
-				const native = await run("native", [nativeScript], counted);
+				const native = await phases.run("native", [nativeScript], counted);
 				if (native.exit !== 0)
 					throw Error(
 						`Native boundary proof failed (exit ${native.exit ?? native.signal}): ${native.evidence}\n${native.log.slice(-1000)}`,
@@ -808,7 +807,7 @@ test("INV-census: every request and write stays within its statement budget", as
 			}
 			if (!pending.length) return;
 			const label = attempt === 1 ? "behaviors" : "behaviors-retry";
-			const behaviors = await run(
+			const behaviors = await phases.run(
 				label,
 				["--test", "--test-concurrency=" + CONCURRENCY, ...phases.reporters(label), ...pending],
 				counted,

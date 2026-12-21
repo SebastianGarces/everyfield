@@ -19,7 +19,6 @@ export function freshDatabase(root: string) {
 }
 
 export function prepareDatabase() {
-	assertLocalSettings();
 	if (process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED) {
 		Object.assign(process.env, databaseEnv(disposableUrl().href));
 		return;
