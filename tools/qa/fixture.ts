@@ -161,9 +161,11 @@ async function switchJohnsons(admin: Database, state: JohnsonState): Promise<str
 export const interestForm = () => readFileSync(new URL("fixtures/launch-interest-form.csv", import.meta.url), "utf8");
 
 if (import.meta.main) {
-	const [action, state] = process.argv.slice(2);
-	const local = action === "local-johnsons";
-	if ((!local && action !== "johnsons") || !(JOHNSON_STATES as readonly string[]).includes(state ?? "")) {
+	const [action, state, flag, value] = process.argv.slice(2);
+	const local = action === "local-johnsons" || action === "local-flag";
+	if (action === "local-flag") {
+		if (!state || !Object.hasOwn(QA_LOGINS, state) || !flag || flag === "qa-writes" || !value) process.exit(2);
+	} else if ((!local && action !== "johnsons") || !(JOHNSON_STATES as readonly string[]).includes(state ?? "")) {
 		console.error(`Usage: fixture.ts johnsons ${JOHNSON_STATES.join("|")}`);
 		process.exit(2);
 	}
@@ -179,9 +181,22 @@ if (import.meta.main) {
 			const id = process.env.EVF_LOCAL_QA_ID;
 			if (!id || (await readDriveHeard(admin)).silent || !(await readFlags(admin, null)).value("qa-writes"))
 				throw Error("Campaign writes are disabled.");
-			refuseWhileStopped(dirname(process.cwd()), id, "local-johnsons");
+			refuseWhileStopped(dirname(process.cwd()), id, action);
 		}
-		console.log(await switchJohnsons(admin, state as JohnsonState));
+		if (action === "local-flag") {
+			const { runFlag } = await import("../flag/flag.ts");
+			const email = QA_LOGINS[state as keyof typeof QA_LOGINS];
+			await runFlag(["set", flag!, value!, "--account", email], {
+				db: admin,
+				target: process.env.EVF_LOCAL_QA_ID!,
+				out: console.log,
+				err: console.error,
+				ci: false,
+				evf: () => {
+					throw Error("Campaign flags are account-only.");
+				},
+			});
+		} else console.log(await switchJohnsons(admin, state as JohnsonState));
 	} finally {
 		await closeDatabase(admin);
 	}

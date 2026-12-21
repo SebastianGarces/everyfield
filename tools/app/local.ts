@@ -400,11 +400,11 @@ export function cookieFor(repo: Repo, persona: Persona, fresh: boolean): { name:
 	return readJson<Cookies>(cookiesPath(repo))![persona]!;
 }
 
-export function localJohnsons(repo: Repo, state: string): string {
+export function localFixture(repo: Repo, action: "local-johnsons" | "local-flag", args: string[]): string {
 	const app = readLocalApp(repo);
 	const secrets = readJson<Secrets>(secretsPath(repo));
 	if (!app?.qaId || app.qaId !== repo.name || !serving(repo, app) || !secrets)
-		qaFail("Run local-johnsons inside a running campaign checkout.");
+		qaFail(`Run ${action} inside a running campaign checkout.`);
 	const result = run(
 		process.execPath,
 		[
@@ -412,8 +412,8 @@ export function localJohnsons(repo: Repo, state: string): string {
 			"--import",
 			tsxLoader(repo.root),
 			fileURLToPath(new URL("../qa/fixture.ts", import.meta.url)),
-			"local-johnsons",
-			state,
+			action,
+			...args,
 		],
 		{
 			cwd: repo.root,
@@ -424,7 +424,7 @@ export function localJohnsons(repo: Repo, state: string): string {
 			},
 		},
 	);
-	if (result.status !== 0) qaFail("Johnson switch refused. Check the state, STOP-P0 and campaign heartbeat.");
+	if (result.status !== 0) qaFail(`${action} refused. Check arguments, STOP-P0 and campaign heartbeat.`);
 	return result.stdout.trim();
 }
 

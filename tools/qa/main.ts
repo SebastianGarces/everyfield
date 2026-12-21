@@ -7,6 +7,7 @@ import { fail, QaError, watchedRun } from "./store.ts";
 
 const HELP = `Local QA (docs/runbooks/qa-preview.md)
   qa campaign qa-YYYY-MM-DD-name    run read, write and fresh until Ctrl-C
+  qa local-flag <persona> <flag> on|off|clear    change one account in this campaign checkout
   qa local-johnsons contacted|attempted|admin|none    switch GST-04 in this campaign checkout
   qa recover qa-YYYY-MM-DD-name     clean up an abandoned local campaign
 
@@ -71,12 +72,15 @@ async function main(args: string[]): Promise<number> {
 		return 0;
 	}
 	if (sub === "stop-hook") return stopHook(args.slice(1));
-	if (sub === "local-johnsons" || sub === "campaign" || sub === "recover") {
+	if (sub === "local-johnsons" || sub === "local-flag") {
+		if (!arg || rest.length !== (sub === "local-flag" ? 2 : 0)) return usage([sub]);
+		const { repoAt } = await import("../app/state.ts");
+		console.log((await import("../app/local.ts")).localFixture(repoAt(process.cwd()), sub, [arg, ...rest]));
+		return 0;
+	}
+	if (sub === "campaign" || sub === "recover") {
 		if (!arg || rest.length) return usage([sub]);
-		if (sub === "local-johnsons") {
-			const { repoAt } = await import("../app/state.ts");
-			console.log((await import("../app/local.ts")).localJohnsons(repoAt(process.cwd()), arg));
-		} else await (await import("./campaign.ts")).campaign(arg, sub === "recover");
+		await (await import("./campaign.ts")).campaign(arg, sub === "recover");
 		return 0;
 	}
 	let recipients: string[] = [];

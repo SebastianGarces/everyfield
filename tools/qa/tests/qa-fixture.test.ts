@@ -78,7 +78,12 @@ async function seedTwice() {
 	const johnsons = (state: string) => tsxRun(["tools/qa/fixture.ts", "johnsons", state], env);
 	const local = (state: string) =>
 		tsxRun(["tools/qa/fixture.ts", "local-johnsons", state], { ...env, EVF_LOCAL_QA_ID: "qa-test-write" });
-	return { local, query, first, second, churches, logins, after: await perChurch(), probe, johnsons };
+	const flag = (value: string) =>
+		tsxRun(["tools/qa/fixture.ts", "local-flag", "owner", "overview-role-subtitle", value], {
+			...env,
+			EVF_LOCAL_QA_ID: "qa-test-write",
+		});
+	return { flag, local, query, first, second, churches, logins, after: await perChurch(), probe, johnsons };
 }
 const seeded = () => (shared ??= seedTwice());
 
@@ -216,4 +221,21 @@ test("INV-qa-fixture: the Johnson switch removes and restores Ana Rivera's recor
 	assert.deepEqual(await call(), recorded);
 	assert.deepEqual(probe().failures, []);
 	assert.equal(johnsons("maybe").status, 2);
+});
+
+test("INV-qa-fixture: account flags require a live campaign heartbeat and clear back to default", async () => {
+	const { flag, query } = await seeded();
+	const overrides = () =>
+		query("SELECT value FROM feature_flag WHERE name='overview-role-subtitle' AND value IS NOT NULL");
+	await query(
+		"INSERT INTO qa_drive_heartbeat (heard_at) VALUES (now() - interval '3 minutes') ON CONFLICT (id) DO UPDATE SET heard_at=excluded.heard_at",
+	);
+	assert.notEqual(flag("on").status, 0);
+	assert.deepEqual(await overrides(), []);
+	await query("UPDATE qa_drive_heartbeat SET heard_at=now()");
+	for (const value of ["on", "off", "clear"]) {
+		const result = flag(value);
+		assert.equal(result.status, 0, result.stderr);
+		assert.deepEqual(await overrides(), value === "clear" ? [] : [{ value: value === "on" }]);
+	}
 });
