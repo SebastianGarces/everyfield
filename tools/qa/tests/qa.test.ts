@@ -231,7 +231,8 @@ else if (a[0] === "api") {
 				kind === "call" && of === id ? [{ at: +at!, due: due === "now" ? ("now" as const) : +due! }] : [],
 			);
 		const scans = () => entries().flatMap(([at, kind]) => (kind === "scan" ? [+at!] : []));
-		return { child, exited, output: () => readFileSync(out, "utf8"), plans, ticks, scans };
+		const dispatches = () => entries().filter(([, kind]) => ["call", "push", "beat"].includes(kind!));
+		return { child, exited, output: () => readFileSync(out, "utf8"), plans, ticks, scans, dispatches };
 	};
 	const calls = (name: string): string[][] => {
 		try {
@@ -2602,13 +2603,16 @@ test("INV-qa-cost: scans and retries exclude other runs, unassigned, retired and
 		writeFileSync(registry, JSON.stringify(data));
 		writeFileSync(join(s.run, "STOP-P0.md"), "stop");
 		await until(() => host.output().includes("stopped " + first) && host.output().includes("stopped " + second));
-		const count = traffic().length;
+		const dispatched = host.dispatches();
 		await sleep(TEST_MINUTE + 300);
 		host.child.kill("SIGTERM");
 		await host.exited;
 		const next = s.drive();
 		await until(() => next.scans().length >= 6);
-		assert.equal(traffic().length, count);
+		assert.deepEqual(host.dispatches(), dispatched);
+		assert.deepEqual(next.dispatches(), []);
+		assert.equal(traffic().length, dispatched.length);
+		assert.ok(traffic().every((c) => c[3]!.includes(first) || c[3]!.includes(second)));
 	} finally {
 		s.done();
 	}
