@@ -54,7 +54,7 @@ function tool(
 	redactor: Redactor,
 	cmd: string,
 	args: string[],
-	opts: { cwd?: string; env?: Record<string, string | undefined>; allow?: RegExp } = {},
+	opts: { cwd?: string; env?: Record<string, string | undefined> } = {},
 ): Result {
 	const env: NodeJS.ProcessEnv = { ...process.env };
 	for (const [k, v] of Object.entries(opts.env ?? {}))
@@ -66,7 +66,7 @@ function tool(
 		stdout: r.stdout ?? "",
 		stderr: r.stderr ?? String(r.error ?? ""),
 	};
-	if (result.code !== 0 && !(opts.allow && opts.allow.test(result.stdout + result.stderr))) {
+	if (result.code !== 0) {
 		const tail = (result.stderr.trim() || result.stdout.trim()).split("\n").slice(-15).join("\n");
 		fail(`${cmd} ${args[0]} failed (exit ${result.code}):\n${redactor.clean(tail)}`);
 	}
@@ -410,6 +410,7 @@ export function qaList(root: string): number {
 	const pid = drivePid(root),
 		run = watchedRun(root);
 	const watched = run ? readStop(run) : undefined;
+	const snapshot = neonSnapshot(new Redactor());
 	for (const r of open) {
 		const stop = run && eligible(r, run) ? watched : undefined;
 		const pushed = pushedState(root, r.id);
@@ -435,7 +436,7 @@ export function qaList(root: string): number {
 				`owner:${r.owner || "missing"}`,
 				`expires:${r.expires_at || "missing"}`,
 				`run:${r.run || "unassigned"}`,
-				`branch:${resourceStatus(() => branchOf(r, new Redactor()))}`,
+				`branch:${resourceStatus(() => branchOf(r, snapshot))}`,
 				`deployment:${resourceStatus(() => deploymentOf(r))}`,
 				`age ${age(r.created_at)}`,
 				r.head.slice(0, 12),
@@ -501,8 +502,10 @@ type Deployment = {
 };
 type Alias = { uid: string; alias: string; projectId: string; deploymentId: string };
 
-function vercelApi<T>(path: string, method = "GET"): T | null {
-	const result = spawnSync("vercel", ["api", path, "--method", method, "--include", "--raw", "--scope", VERCEL.orgId], {
+function vercelApi<T>(path: string, method: "GET" | "DELETE" = "GET"): T | null {
+	const args = ["api", path, "--method", method, "--include", "--raw", "--scope", VERCEL.orgId];
+	if (method === "DELETE") args.push("--dangerously-skip-permissions");
+	const result = spawnSync("vercel", args, {
 		encoding: "utf8",
 		timeout: 30000,
 	});
@@ -535,14 +538,32 @@ function deploymentOf(row: QaPreview) {
 	return d;
 }
 
-function branchOf(row: QaPreview, redactor: Redactor) {
+function neonSnapshot(redactor: Redactor) {
+	function once<T>(read: () => T) {
+		let result: T | null | undefined;
+		return () => {
+			if (result === undefined) {
+				result = null;
+				result = read() ?? null;
+			}
+			if (result === null) fail("Neon lookup failed.");
+			return result;
+		};
+	}
+	return {
+		branches: once(() => neonBranches(redactor) as Branch[]),
+		endpoints: once(() => neonEndpoints(redactor)),
+	};
+}
+
+function branchOf(row: QaPreview, snapshot: ReturnType<typeof neonSnapshot>) {
 	if (
 		!QA_ID.test(row.id) ||
 		row.neon_branch !== row.id ||
 		(row.neon_project !== undefined && row.neon_project !== NEON_PROJECT)
 	)
 		fail("Invalid QA branch record.");
-	const branches = neonBranches(redactor) as Branch[];
+	const branches = snapshot.branches();
 	const matches = branches.filter((b) => b.name === row.id || b.id === row.neon_id);
 	if (!matches.length) return null;
 	const b = matches[0]!;
@@ -558,7 +579,7 @@ function branchOf(row: QaPreview, redactor: Redactor) {
 		b.primary
 	)
 		fail("Unverified QA branch.");
-	const endpoints = neonEndpoints(redactor);
+	const endpoints = snapshot.endpoints();
 	const dev = devParent(endpoints, branches);
 	const prod = endpoints.filter((e) => e.id.startsWith(PROD_ENDPOINT));
 	if (
@@ -612,7 +633,7 @@ export function qaDown(root: string, id: string, quiet = false): number {
 	const secret = cronSecretPath(root, id);
 	if (existsSync(secret)) removed.push("scheduled sends");
 	rmSync(secret, { force: true });
-	const branch = branchOf(row, redactor);
+	const branch = branchOf(row, neonSnapshot(redactor));
 	if (row.deployment !== null) {
 		const d = deploymentOf(row);
 		const host = aliasHost(id);

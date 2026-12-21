@@ -178,6 +178,7 @@ else if (a[0] === "api") {
 	const d = deployments[host];
 	if (fs.existsSync(path.join(S, "OFFLINE"))) process.exit(1);
 	if (a.includes("DELETE")) {
+		if (!a.includes("--dangerously-skip-permissions")) process.exit(1);
 		console.log("HTTP 200 OK\\n");
 		if (alias && version === "v2") delete aliases[key.replaceAll("_",".")];
 		else if (version === "v13") {
@@ -2446,7 +2447,11 @@ test("INV-qa-cost: same-branch runs retain independent leases, small suspendable
 		assert.equal(create[create.indexOf("--expires-at") + 1], "2099-01-01T00:00:00.000Z");
 		assert.equal(create[create.indexOf("--cu") + 1], "0.25");
 		assert.equal(create[create.indexOf("--suspend-timeout") + 1], "300");
+		const beforeList = s.calls("neonctl").length;
 		const list = s.qa("list").stdout;
+		const reads = s.calls("neonctl").slice(beforeList);
+		assert.equal(reads.filter((c) => c[1] === "list").length, 1);
+		assert.equal(reads.filter((c) => c[0] === "api").length, 1);
 		assert.ok(list.includes("owner:Jonah  expires:2099-01-01T00:00:00.000Z  run:" + s.root));
 		assert.ok(list.includes("owner:Nora  expires:2099-01-01T00:00:00.000Z  run:" + s.run));
 		const rebuild = () => s.qa("up", branchName, "--replace", old);
