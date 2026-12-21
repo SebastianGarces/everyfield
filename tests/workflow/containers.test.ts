@@ -147,6 +147,40 @@ test("INV-containers: the owner labels name the repository, the worktree and the
 	assert.deepEqual(of(plain, { EVF_TASK: "7", EVF_HOME: "/another/.git/evf2" }), base(plain));
 });
 
+test("INV-containers: overlapping checks and censuses keep their database when a peer fails migration", () => {
+	const { root } = repository();
+	const sql = (container: string, query: string) =>
+		sh("docker", "exec", container, "psql", "-U", "ci", "-d", "everyfield_ci", "-Atc", query);
+	for (const scope of [undefined, "census"]) {
+		const base = { root, scope, env: {}, readyTimeoutMs: 60_000, sleep: sleepSync, watch: watchProcess };
+		const first = startPostgres({ ...base, run: migrates() });
+		try {
+			sql(first.container, "create table marker as select 17 as value");
+			let peer = "";
+			assert.throws(
+				() =>
+					startPostgres({
+						...base,
+						watch(container) {
+							peer = container;
+							return watchProcess(container);
+						},
+						run(command, args, options) {
+							if (command === "corepack") assert.equal(sql(peer, "select to_regclass('marker') is null"), "t");
+							return migrates(false)(command, args, options);
+						},
+					}),
+				/db:migrate failed/,
+			);
+			assert.equal(has("container", peer), false);
+			assert.equal(sql(first.container, "select value from marker"), "17");
+		} finally {
+			first.stop();
+		}
+		assert.equal(has("container", first.container), false);
+	}
+});
+
 test("INV-containers: each start path labels its container", (t) => {
 	const { root, worktree } = repository();
 	const path = worktree(`t${OPEN}-labels`);

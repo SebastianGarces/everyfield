@@ -1,6 +1,6 @@
 import "../support/check-local.mts";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -785,13 +785,14 @@ test("T-105 each database failure fails test:db and the run with its reason, nev
 test("T-105 a container a crashed run left for this checkout is removed at the next start", (t) => {
 	const { root, home } = repo(t, { "packages/db/src/client.ts": "export const c = 1;\n" }, DB_PACKAGES);
 	const { run: base, commands } = fakeDb({ listed: ["@everyfield/db"] });
+	const exited = spawnSync(process.execPath, ["-e", ""]).pid;
 	const run: Runner = (command, args, options) =>
 		command === "docker" && args[0] === "ps"
-			? (base(command, args, options), { status: 0, stdout: "abc123\n", output: "" })
+			? (base(command, args, options), { status: 0, stdout: `abc123 ${exited}\ndef456 ${process.pid}\n`, output: "" })
 			: base(command, args, options);
 	check({ root, full: false, home, run, database: noWait });
 	const sweep = commands().find((c) => c.startsWith("docker ps"))!;
-	assert.match(sweep, new RegExp(`^docker ps -aq --filter label=${LABEL.replaceAll(".", "\\.")}=[0-9a-f]{16}$`));
+	assert.match(sweep, new RegExp(`^docker ps -a --filter label=${LABEL.replaceAll(".", "\\.")}=[0-9a-f]{16} `));
 	assert.equal(commands()[commands().indexOf(sweep) + 1], "docker rm -f -v abc123");
 });
 

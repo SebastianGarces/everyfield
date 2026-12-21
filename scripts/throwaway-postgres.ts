@@ -9,6 +9,18 @@ const DATABASE = "everyfield_ci";
 const USER = "ci";
 export const LABEL = "everyfield.check.checkout";
 
+const PID_LABEL = "everyfield.check.pid";
+
+function ownerExited(pid: string): boolean {
+	if (!pid) return true;
+	try {
+		process.kill(Number(pid), 0);
+		return false;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "ESRCH";
+	}
+}
+
 export type ThrowawayPostgres = { container: string; image: string; url: string; password: string };
 export type PostgresOptions = {
 	root: string;
@@ -64,9 +76,13 @@ export function startPostgres(options: PostgresOptions): ThrowawayPostgres & { s
 	const owner = ownerLabels(root);
 	const docker = (...args: string[]) => run("docker", args, { cwd: root, env });
 	const label = `${LABEL}=${checkoutLabel(scope ? `${root}#${scope}` : root)}`;
-	const left = docker("ps", "-aq", "--filter", `label=${label}`);
+	const left = docker("ps", "-a", "--filter", `label=${label}`, "--format", `{{.ID}} {{.Label "${PID_LABEL}"}}`);
 	if (left.status !== 0) throw new DatabaseError(`Docker cannot be reached: ${firstLine(left.output)}`);
-	const stale = left.stdout.split("\n").filter(Boolean);
+	const stale = [];
+	for (const line of left.stdout.split("\n")) {
+		const [id, pid = ""] = line.split(" ");
+		if (id && ownerExited(pid)) stale.push(id);
+	}
 	if (stale.length) docker("rm", "-f", "-v", ...stale);
 
 	const slug = basename(root)
@@ -75,7 +91,8 @@ export function startPostgres(options: PostgresOptions): ThrowawayPostgres & { s
 	const container = `evf-${scope ?? "check"}-db-${slug}-${randomBytes(3).toString("hex")}`;
 	const password = randomBytes(18).toString("hex");
 	const started = docker(
-		...["run", "-d", "--rm", "--name", container, "--label", label, ...owner, ...labels],
+		...["run", "-d", "--rm", "--name", container],
+		...["--label", label, "--label", `${PID_LABEL}=${process.pid}`, ...owner, ...labels],
 		...["-e", `POSTGRES_USER=${USER}`, "-e", `POSTGRES_PASSWORD=${password}`, "-e", `POSTGRES_DB=${DATABASE}`],
 		...["-p", "127.0.0.1::5432", IMAGE],
 	);
