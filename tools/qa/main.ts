@@ -7,6 +7,7 @@ import { fail, QaError, watchedRun } from "./store.ts";
 
 const HELP = `Local QA (docs/runbooks/qa-preview.md)
   qa campaign qa-YYYY-MM-DD-name    run read, write and fresh until Ctrl-C
+  qa local-johnsons contacted|attempted|admin|none    switch GST-04 in this campaign checkout
   qa recover qa-YYYY-MM-DD-name     clean up an abandoned local campaign
 
 Legacy QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebastian's Mac with neonctl and vercel logged in.
@@ -98,7 +99,13 @@ function main(args: string[]): number {
 
 try {
 	const [, , command, id, ...extra] = process.argv;
-	if (command === "campaign" || command === "recover") {
+	if (command === "local-johnsons") {
+		if (!id || extra.length) process.exitCode = usage([command]);
+		else {
+			const { repoAt } = await import("../app/state.ts");
+			console.log((await import("../app/local.ts")).localJohnsons(repoAt(process.cwd()), id));
+		}
+	} else if (command === "campaign" || command === "recover") {
 		if (!id || extra.length) process.exitCode = usage([command]);
 		else await (await import("./campaign.ts")).campaign(id, command === "recover");
 	} else process.exitCode = main(process.argv.slice(2));

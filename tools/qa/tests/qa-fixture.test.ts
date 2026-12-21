@@ -76,7 +76,9 @@ async function seedTwice() {
 		return JSON.parse(r.stdout) as Probe;
 	};
 	const johnsons = (state: string) => tsxRun(["tools/qa/fixture.ts", "johnsons", state], env);
-	return { query, first, second, churches, logins, after: await perChurch(), probe, johnsons };
+	const local = (state: string) =>
+		tsxRun(["tools/qa/fixture.ts", "local-johnsons", state], { ...env, EVF_LOCAL_QA_ID: "qa-test-write" });
+	return { local, query, first, second, churches, logins, after: await perChurch(), probe, johnsons };
 }
 const seeded = () => (shared ??= seedTwice());
 
@@ -194,12 +196,18 @@ test("INV-qa-fixture: the fixture's Owner, Admin, Member, empty-church Owner and
 });
 
 test("INV-qa-fixture: the Johnson switch removes and restores Ana Rivera's recorded call", async () => {
-	const { johnsons, query, probe } = await seeded();
+	const { johnsons, local, query, probe } = await seeded();
 	const call = () =>
 		query(`SELECT outcome, occurred_at::date::text AS day FROM contact_outcome WHERE id='${JOHNSON_CALL}'`);
 	const recorded = await call();
 	assert.equal(recorded.length, 1);
-	const none = johnsons("none");
+	await query(
+		"INSERT INTO qa_drive_heartbeat (heard_at) VALUES (now() - interval '3 minutes') ON CONFLICT (id) DO UPDATE SET heard_at=excluded.heard_at",
+	);
+	assert.notEqual(local("none").status, 0);
+	assert.deepEqual(await call(), recorded);
+	await query("UPDATE qa_drive_heartbeat SET heard_at=now()");
+	const none = local("none");
 	assert.equal(none.status, 0, none.stderr);
 	assert.deepEqual(await call(), []);
 	assert.deepEqual(probe().failures, ["GST-04: no recorded call with Beth Johnson that has a date"]);

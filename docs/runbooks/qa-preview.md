@@ -191,13 +191,35 @@ The seed sent one connection request from him to Hill Country Network (QA), addr
 (`delivered+qa-hill-owner@resend.dev`). The request was created 35 days before the scenario was made and was never
 resent, so its 30 days are over. Nico has no connection and no other request to the network.
 
-What each login should see:
+Run this in the write checkout. The seed saves the old link only in the private setup log. Define this
+function once to pass the complete relative link (including its fragment) straight to the local browser.
+Keep shell tracing off. Never include the log, links, address bar or navigation output in reports or recordings.
 
+```sh
+open_expired_request() {
+  sed -n 's/^QA link, Expired discovery request: /goto /p' \
+    "$(git rev-parse --git-common-dir)/evf-app/$(basename "$PWD")/setup.log" | bin/app do >/dev/null 2>&1
+}
+bin/app login hillOwner
+open_expired_request
+bin/app expect --text "This request has expired"
+bin/app expect --text "Nico Alvarez"
+bin/app expect --no-text "Accept"
+bin/app login member
+open_expired_request
+bin/app expect --text "This page is not available"
+```
+
+- **Hill Country Owner** sees the expiry date and a prompt to ask Nico Alvarez for a new request.
+  An unrelated login such as Member sees only the unavailable page.
 - **Discovery sender** lands in Discovery. Settings → Sharing (`/settings/sharing`) shows no pending request to Hill
   Country Network (QA). To send a fresh one, choose Connect, pick "Hill Country Network (QA) · Sending network" and
   enter `delivered+qa-hill-owner@resend.dev`. It goes through and shows under "Waiting for a reply".
 
-The next scheduled job records the new request in the local outbox. Start another campaign to reset the pair.
+After the next scheduled job, run `bin/app login hillOwner --goto /api/dev/outbox`. Open Nico's new
+request to the Hill Country Owner, choose Review request, then Accept and connect. Confirm “Nico Alvarez
+is connected”. Run `open_expired_request` again as the same Owner. The original page still shows the
+expiry date and no Accept button. Capture the visible outcomes only. Start another campaign to reset the pair.
 
 ### Two churches and a shared person (T-255)
 
@@ -301,6 +323,22 @@ was 4 days ago at 3:30 PM Central, and Sam Patel, Priya Shah and Mike Brennan mo
 days ago. Count "this month" from those dates. The dates do not move while a scenario stays up, so CLN-05's "yesterday",
 PIP-04's "this month" and the tasks' due dates hold only on the day of seeding. If the run is later, make a new
 scenario.
+
+#### The Johnson call (GST-04)
+
+In the assigned write checkout, sign in with `bin/app login hopeOwner`. Verify that Ana Rivera's call
+with Beth has a date and owner and completes her follow-up. Run each command separately, refreshing
+Beth's record and repeating the check after each change. Leave the other checkouts untouched.
+
+```sh
+bin/qa local-johnsons none       # second pass, no matching call and the follow-up is open
+bin/qa local-johnsons attempted  # attempted phone call without contact
+bin/qa local-johnsons admin      # administrative completion without a call
+bin/qa local-johnsons contacted  # restore Ana's recorded phone call and completed follow-up
+```
+
+The switch requires a supervised local campaign and respects STOP-P0, exemptions and heartbeat expiry.
+If refused, follow the emergency stop instructions above. The legacy `qa johnsons` targets hosted previews.
 
 #### Gap cases: login and records
 

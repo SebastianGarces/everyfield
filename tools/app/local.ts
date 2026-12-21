@@ -6,6 +6,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lockLifecycle, lockSupervisor, serving, starting, supervisorPath } from "./ownership.ts";
+import { fail as qaFail } from "../qa/store.ts";
 import { QA_LOGINS } from "../qa/qa-guard.ts";
 import { fakeBucket, resignLink, type BucketKeys } from "./bucket.ts";
 import { ownerLabels, sweepQuietly } from "../../scripts/containers.ts";
@@ -397,6 +398,34 @@ export function cookieFor(repo: Repo, persona: Persona, fresh: boolean): { name:
 	if (!signIn(repo, app, secrets, [persona]).includes(persona))
 		throw new AppError(EXIT.noTarget, `${persona} could not sign in; see ${setupLog(repo)}`);
 	return readJson<Cookies>(cookiesPath(repo))![persona]!;
+}
+
+export function localJohnsons(repo: Repo, state: string): string {
+	const app = readLocalApp(repo);
+	const secrets = readJson<Secrets>(secretsPath(repo));
+	if (!app?.qaId || app.qaId !== repo.name || !serving(repo, app) || !secrets)
+		qaFail("Run local-johnsons inside a running campaign checkout.");
+	const result = run(
+		process.execPath,
+		[
+			"--conditions=react-server",
+			"--import",
+			tsxLoader(repo.root),
+			fileURLToPath(new URL("../qa/fixture.ts", import.meta.url)),
+			"local-johnsons",
+			state,
+		],
+		{
+			cwd: repo.root,
+			env: {
+				PATH: process.env.PATH,
+				DATABASE_URL: dbUrl("ci", secrets.pgPassword, app.ports.pg),
+				EVF_LOCAL_QA_ID: app.qaId,
+			},
+		},
+	);
+	if (result.status !== 0) qaFail("Johnson switch refused. Check the state, STOP-P0 and campaign heartbeat.");
+	return result.stdout.trim();
 }
 
 export async function cronTick(repo: Repo): Promise<number> {
