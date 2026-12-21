@@ -1171,10 +1171,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 
 test("INV-qa-runbook: the runbook's login table lists exactly the QA logins and says what the organization logins see", () => {
 	const runbook = readFileSync(join(source, "docs/runbooks/qa-preview.md"), "utf8");
-	const section = runbook.slice(
-		runbook.indexOf("### Logins on every QA preview"),
-		runbook.indexOf("### Email on a QA preview"),
-	);
+	const section = runbook.slice(runbook.indexOf("### Local QA logins"), runbook.indexOf("### Pipeline, residency"));
 	const table = section
 		.split("\n")
 		.filter((line) => /^\|.*`delivered\+/.test(line))
@@ -1185,7 +1182,7 @@ test("INV-qa-runbook: the runbook's login table lists exactly the QA logins and 
 	);
 	assert.deepEqual(
 		table.map((cells) => cells[3]),
-		Object.values(QA_LOGINS).map(() => QA_PASSWORD),
+		Object.keys(QA_LOGINS),
 	);
 	assert.deepEqual(
 		table.map((cells) => cells[1]),

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { sql } from "../../packages/db/node_modules/drizzle-orm/index.js";
 import { closeDatabase, createDatabase, type Database } from "../../packages/db/src/client.ts";
 import { hashPassword } from "../../packages/domain/node_modules/better-auth/dist/crypto/index.mjs";
@@ -21,6 +22,7 @@ import {
 	TASKS,
 	type JohnsonState,
 } from "../../tests/evry/evals/golden-church.mts";
+import { refuseWhileStopped } from "./stop.ts";
 import { databaseRefusal, QA_LOGINS, QA_PASSWORD } from "./qa-guard.ts";
 
 export const HOPE = {
@@ -159,19 +161,42 @@ async function switchJohnsons(admin: Database, state: JohnsonState): Promise<str
 export const interestForm = () => readFileSync(new URL("fixtures/launch-interest-form.csv", import.meta.url), "utf8");
 
 if (import.meta.main) {
-	const [action, state] = process.argv.slice(2);
-	if (action !== "johnsons" || !(JOHNSON_STATES as readonly string[]).includes(state ?? "")) {
+	const [action, state, flag, value] = process.argv.slice(2);
+	const local = action === "local-johnsons" || action === "local-flag";
+	if (action === "local-flag") {
+		if (!state || !Object.hasOwn(QA_LOGINS, state) || !flag || flag === "qa-writes" || !value) process.exit(2);
+	} else if ((!local && action !== "johnsons") || !(JOHNSON_STATES as readonly string[]).includes(state ?? "")) {
 		console.error(`Usage: fixture.ts johnsons ${JOHNSON_STATES.join("|")}`);
 		process.exit(2);
 	}
 	const refusal = databaseRefusal(process.env);
-	if (refusal) {
-		console.error(`QA fixture refused: ${refusal}`);
+	if (refusal || (local && new URL(process.env.DATABASE_URL!).hostname !== "127.0.0.1")) {
+		console.error(`QA fixture refused: ${refusal ?? "Expected loopback Postgres."}`);
 		process.exit(2);
 	}
 	const admin = createDatabase({ connectionString: process.env.DATABASE_URL!, max: 1 });
 	try {
-		console.log(await switchJohnsons(admin, state as JohnsonState));
+		if (local) {
+			const { readDriveHeard, readFlags } = await import("../../packages/domain/src/flags/index.ts");
+			const id = process.env.EVF_LOCAL_QA_ID;
+			if (!id || (await readDriveHeard(admin)).silent || !(await readFlags(admin, null)).value("qa-writes"))
+				throw Error("Campaign writes are disabled.");
+			refuseWhileStopped(dirname(process.cwd()), id, action);
+		}
+		if (action === "local-flag") {
+			const { runFlag } = await import("../flag/flag.ts");
+			const email = QA_LOGINS[state as keyof typeof QA_LOGINS];
+			await runFlag(["set", flag!, value!, "--account", email], {
+				db: admin,
+				target: process.env.EVF_LOCAL_QA_ID!,
+				out: console.log,
+				err: console.error,
+				ci: false,
+				evf: () => {
+					throw Error("Campaign flags are account-only.");
+				},
+			});
+		} else console.log(await switchJohnsons(admin, state as JohnsonState));
 	} finally {
 		await closeDatabase(admin);
 	}

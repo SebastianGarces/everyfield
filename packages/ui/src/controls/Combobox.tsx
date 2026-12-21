@@ -7,6 +7,7 @@ import { cn, Icon, type IconSvgElement } from "../foundations";
 import { Button, IconButton } from "./Button";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, usePhone } from "./Dialog";
 import { inputBox, inputFocus, inputInvalid, useFieldControl } from "./Field";
+import { OptionCheckMark } from "./OptionCheckMark";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { Spinner } from "./Spinner";
 
@@ -91,17 +92,7 @@ function OptionList({
 										fill ? "min-h-11" : "min-h-[38px]",
 									)}
 								>
-									{multiple ? (
-										<span
-											aria-hidden="true"
-											className={cn(
-												"grid size-[18px] flex-none place-items-center rounded-check",
-												checked ? "bg-ink text-on-ink" : "shadow-[inset_0_0_0_1.5px_var(--ef-text-3)]",
-											)}
-										>
-											{checked ? <Icon icon={Tick02Icon} size={16} /> : null}
-										</span>
-									) : null}
+									{multiple ? <OptionCheckMark checked={checked} /> : null}
 									<span className="min-w-0 flex-1">
 										<span className="block truncate">{o.label}</span>
 										{o.description ? <span className="block truncate text-xs text-text-3">{o.description}</span> : null}

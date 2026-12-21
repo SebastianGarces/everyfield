@@ -1,8 +1,17 @@
 "use client";
 
 import { countWord, lost } from "@everyfield/contracts/common";
-import { Add01Icon, Cancel01Icon, Settings01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { Button, Input, Popover, PopoverContent, PopoverTrigger, Spinner, TextButton } from "@everyfield/ui/controls";
+import { Add01Icon, Cancel01Icon, Settings01Icon } from "@hugeicons/core-free-icons";
+import {
+	Button,
+	Input,
+	OptionCheckMark,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Spinner,
+	TextButton,
+} from "@everyfield/ui/controls";
 import { Tag } from "@everyfield/ui/display";
 import { cn, Icon } from "@everyfield/ui/foundations";
 import { useOptimistic, useRef, useState, useTransition, type KeyboardEvent } from "react";
@@ -298,15 +307,7 @@ function TagPicker({
 										onKeyDown={(e) => move(e, i)}
 										className="flex min-h-[38px] w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-md text-ink transition-[background-color] duration-150 hover:bg-surface-2 disabled:opacity-50"
 									>
-										<span
-											aria-hidden="true"
-											className={cn(
-												"grid size-[18px] flex-none place-items-center rounded-check",
-												on ? "bg-ink text-on-ink" : "shadow-[inset_0_0_0_1.5px_var(--ef-text-3)]",
-											)}
-										>
-											{on ? <Icon icon={Tick02Icon} size={16} /> : null}
-										</span>
+										<OptionCheckMark checked={on} />
 										<Tag tone={look.tone} className="h-auto min-h-[26px] whitespace-normal py-[3px] min-w-0">
 											{look.dot ? (
 												<span
