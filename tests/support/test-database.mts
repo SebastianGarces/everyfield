@@ -25,7 +25,7 @@ export async function createSchema(admin: Database, name: string) {
 	await admin.execute(sql.raw(`CREATE SCHEMA ${identifier(name)}`));
 }
 
-export async function dropSchema(admin: Database, name: string) {
+export async function dropSchema(admin: Pick<Database, "transaction">, name: string) {
 	await admin.transaction(async (tx) => {
 		await tx.execute(sql`SELECT pg_advisory_xact_lock(7341097)`);
 		await tx.execute(sql.raw(`DROP SCHEMA IF EXISTS ${identifier(name)} CASCADE`));
