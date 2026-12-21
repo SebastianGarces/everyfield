@@ -1,6 +1,6 @@
+import "../tests/support/check-local.mts";
 import { freshDatabase } from "./test-postgres.ts";
 import { databaseEnv } from "./throwaway-postgres.ts";
-import { assertLocalSettings } from "../tests/support/test-settings.mts";
 import { spawnSync } from "node:child_process";
 import {
 	appendFileSync,
@@ -20,8 +20,6 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { type CoverageMap, suiteOf } from "../tools/ci/select.ts";
 import { ciHome, type Gh, REPO } from "./check.ts";
-
-assertLocalSettings();
 
 export type SuiteRun = { passed: number; failed: number };
 export type Engine = "chromium" | "webkit";

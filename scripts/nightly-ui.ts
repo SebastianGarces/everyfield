@@ -1,12 +1,10 @@
-import { assertLocalSettings } from "../tests/support/test-settings.mts";
+import "../tests/support/check-local.mts";
 import { spawn, spawnSync } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serveGoogleFonts } from "./google-fonts.ts";
 import { ENGINES, type Engine, seedsOf, TSX, uiTestFiles } from "./nightly.ts";
-
-assertLocalSettings();
 
 export const ORIGIN = "http://nightly.localhost:3000";
 const PORT = "3000";

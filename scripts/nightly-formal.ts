@@ -1,4 +1,4 @@
-import { assertLocalSettings } from "../tests/support/test-settings.mts";
+import "../tests/support/check-local.mts";
 import { spawn, spawnSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { appendFileSync, createWriteStream, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
@@ -7,8 +7,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { engineVerdict } from "./nightly-ui.ts";
-
-assertLocalSettings();
 
 const REPLAY_TEST = "../../tests/integration/access/formal-replay.test.mts";
 const DISAGREES = /Behavior \d+ of \d+ \(seed \d+, [^)]*\) disagrees at step \d+ of \d+/;
