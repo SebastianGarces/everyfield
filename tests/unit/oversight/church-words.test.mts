@@ -298,7 +298,7 @@ for (const kind of ["sending_network", "sending_church"] as const) {
 			loaded = { status: "ok", value: plantDirectory.parse({ organizationName: CHURCH, plants }) };
 			const element = await routes.NetworkPage();
 			const page = await mount(() => element, {});
-			assert.equal(page.byTag("H1")[0].textContent, CHURCH);
+			assert.equal(page.byTag("H1")[0]?.textContent, CHURCH);
 			assert.equal(page.lines().includes("Network view"), network);
 			const section = page.byTag("SECTION").find((s) => s.getAttribute("aria-labelledby") === "plants-title");
 			assert.ok(section);
@@ -307,15 +307,15 @@ for (const kind of ["sending_network", "sending_church"] as const) {
 				titles.map((node) => [node.tagName, node.textContent]),
 				[["H2", caption]],
 			);
-			assert.ok(section.contains(titles[0]));
+			assert.ok(titles[0] && section.contains(titles[0]));
 			const search = page.byTag("INPUT").find((input) => input.getAttribute("aria-label") === "Search church plants");
 			assert.equal(Boolean(search), plants.length > 0);
 			if (plants.length) {
-				assert.equal(page.byTag("UL")[0].getAttribute("aria-label"), caption);
+				assert.equal(page.byTag("UL")[0]?.getAttribute("aria-label"), caption);
 				const status = section.all().find((node) => node.getAttribute("role") === "status");
 				assert.equal(status?.textContent, `${caption} · 1`);
 			} else {
-				assert.equal(page.byTag("H3")[0].textContent, "No church plants are linked yet");
+				assert.equal(page.byTag("H3")[0]?.textContent, "No church plants are linked yet");
 				assert.equal(
 					page
 						.byTag("A")
@@ -327,7 +327,7 @@ for (const kind of ["sending_network", "sending_church"] as const) {
 			await page.unmount();
 		}
 		const report = await mount(IntelligenceScreen, { view: intelligence("portfolio"), kind });
-		assert.equal(report.byTag("H1")[0].textContent, network ? "Network Intelligence" : `${CHURCH} Intelligence`);
+		assert.equal(report.byTag("H1")[0]?.textContent, network ? "Network Intelligence" : `${CHURCH} Intelligence`);
 		assert.equal(report.lines().includes("Network view"), network);
 		await report.unmount();
 	});
