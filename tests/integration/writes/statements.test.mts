@@ -1,5 +1,5 @@
+import "../../support/check-local.mts";
 import { prepareDatabase } from "../../../scripts/test-postgres.ts";
-import { assertLocalSettings } from "../../support/test-settings.mts";
 import { appendFileSync, globSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -44,7 +44,6 @@ function censusMode(
 	if (!(index >= 1 && index <= total)) throw Error(`EVF_CENSUS_PART must be i/N with 1 <= i <= N, not "${part}"`);
 	return { kind: "part", index, total };
 }
-assertLocalSettings();
 const census = censusMode();
 if (census.kind !== "union") {
 	const stop = prepareDatabase();

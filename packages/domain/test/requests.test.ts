@@ -1,3 +1,4 @@
+import "../../../tests/support/check-local.mts";
 import { early_access_request } from "@everyfield/db/tables";
 import { asc } from "@everyfield/db/query";
 import { createDatabase, closeDatabase } from "@everyfield/db/client";

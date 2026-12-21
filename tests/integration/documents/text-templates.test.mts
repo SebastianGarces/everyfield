@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";

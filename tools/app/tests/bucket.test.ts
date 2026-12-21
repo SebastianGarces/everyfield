@@ -1,3 +1,4 @@
+import "../../../tests/support/check-local.mts";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";

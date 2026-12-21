@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import {
 	documentTheme,
 	type BrandKitData,

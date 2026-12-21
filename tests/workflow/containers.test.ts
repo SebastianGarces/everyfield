@@ -1,3 +1,4 @@
+import "../support/check-local.mts";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";

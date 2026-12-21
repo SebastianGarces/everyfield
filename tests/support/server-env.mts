@@ -1,3 +1,4 @@
+import "./check-local.mts";
 export const SERVER_ENV = {
 	IDENTITY_ORIGIN: "https://app.everyfield.test",
 	IDENTITY_DATABASE_URL: "postgres://127.0.0.1:1/everyfield_ci",

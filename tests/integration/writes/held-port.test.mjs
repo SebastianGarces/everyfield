@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:net";

@@ -1,3 +1,4 @@
+import "./check-local.mts";
 import { createDatabase, closeDatabase } from "../../packages/db/src/client.ts";
 import { sql } from "../../packages/db/src/query.ts";
 import { migrate as applyMigrations } from "../../packages/db/src/schema/migrate.ts";

@@ -1,3 +1,4 @@
+import "../../support/check-local.mts";
 import { test } from "node:test";
 import { checks } from "./excerpt-checks.mjs";
 
