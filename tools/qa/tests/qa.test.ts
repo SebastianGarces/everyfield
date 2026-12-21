@@ -74,13 +74,23 @@ ${body}
 		);
 		chmodSync(join(bin, name), 0o755);
 	};
+	const run = join(dir, "run");
+	mkdirSync(run);
+	mkdirSync(join(root, "bin"));
+	writeFileSync(
+		join(root, "bin/qa"),
+		`#!/bin/sh\nexec "${process.execPath}" "${join(source, "tools/qa/main.ts")}" "$@"\n`,
+		{ mode: 0o755 },
+	);
+	stub("launchctl", `if (a[0] === "bootstrap") fs.copyFileSync(a[2],path.join(S,"agent.plist"));`);
+	for (const name of ["deployments", "alias"]) writeFileSync(join(state, name + ".json"), "{}");
 	const cs = `postgres://neondb_owner:${NEON_PASSWORD}@ep-qa-branch-a1.c-14.us-east-1.aws.neon.tech/neondb?sslmode=require`;
 	stub(
 		"neonctl",
 		`if (a[0] === "api") console.log(JSON.stringify(read("endpoints.json")));
 else if (a[0] === "branches" && a[1] === "list") console.log(JSON.stringify(read("branches.json")));
 else if (a[0] === "branches" && a[1] === "create") {
-	const name = a[a.indexOf("--name") + 1], branch = { id: "br-" + name, name };
+	const name = a[a.indexOf("--name") + 1], branch = { id: "br-" + name, name, project_id:"cool-math-76767811", parent_id:"br-dev" };
 	write("branches.json", [...read("branches.json"), branch]);
 	console.log(JSON.stringify({ branch }));
 } else if (a[0] === "branches" && a[1] === "delete") write("branches.json", read("branches.json").filter((b) => b.id !== a[2]));
@@ -113,6 +123,8 @@ if (fs.existsSync(path.join(S, "FAIL_SEED"))) {
 	const env = {};
 	for (let i = 0; i < a.length; i++) if (a[i] === "-e") { const [k, ...v] = a[i + 1].split("="); env[k] = v.join("="); }
 	write("deploy-env.json", env);
+	const url = "everyfield-"+env.QA_PREVIEW_ID+"-team.vercel.app";
+	write("deployments.json",{...read("deployments.json"),[url]:{id:"dpl_"+env.QA_PREVIEW_ID.split("-").pop(),url,projectId:JSON.parse(fs.readFileSync(".vercel/project.json")).projectId,target:null,meta:{qaPreviewId:a[a.indexOf("--meta")+1].split("=")[1]}}});
 	write("deploy-link.json", JSON.parse(fs.readFileSync(".vercel/project.json", "utf8")));
 	console.error("Inspect: https://vercel.com/x  bypass ${BYPASS}");
 	// A DEPLOY_JSON file prints what Vercel CLI 65 prints off a terminal: one JSON object, the URL at deployment.url.
@@ -124,7 +136,7 @@ if (fs.existsSync(path.join(S, "FAIL_SEED"))) {
 			message: "Deployment everyfield-json456-team.vercel.app ready.",
 			next: [{ command: "vercel curl https://everyfield-json456-team.vercel.app", when: "Verify deployment" }],
 		}, null, 2));
-	} else console.log("https://everyfield-abc123-team.vercel.app");
+	} else console.log("https://"+url);
 } else if (a[0] === "curl" && a[1] === "/api/qa/stop") {
 	// The STOP-P0 push: record the preview's secret and the state it sets; STOP_404 plays a deployment built before the route.
 	fs.appendFileSync(path.join(S, "stop-calls.log"), JSON.stringify({
@@ -139,6 +151,7 @@ if (fs.existsSync(path.join(S, "FAIL_SEED"))) {
 	fs.appendFileSync(path.join(S, "heartbeat-calls.log"), JSON.stringify({
 		at: Date.now(),
 		authorization: fs.readFileSync(a[a.indexOf("--header") + 1].slice(1), "utf8"),
+		driver:process.ppid,
 		method: a[a.indexOf("--request") + 1],
 	}) + "\\n");
 	if (fs.existsSync(path.join(S, "HEARTBEAT_404"))) { process.stdout.write("Not Found\\nqa-cron-http:404\\n"); process.exit(0); }
@@ -156,38 +169,51 @@ if (fs.existsSync(path.join(S, "FAIL_SEED"))) {
 	}) + "\\n");
 	if (fs.existsSync(path.join(S, "FAIL_CRON"))) { process.stdout.write("Unauthorized\\nqa-cron-http:401\\n"); process.exit(0); }
 	process.stdout.write('{"status":"ok","messages":1}\\nqa-cron-http:200\\n');
-} else if (a[0] === "alias" && a[1] === "set") write("alias.json", { [a[3]]: a[2] });
-else if ((a[0] === "alias" && a[1] === "rm") || a[0] === "remove") {
-	// As Vercel CLI 65 off a TTY: --yes approves nothing; --confirm-name must name the target exactly as passed.
-	const target = a[0] === "remove" ? a[1] : a[2];
-	if (a.includes("--yes") || !a.includes("--confirm-name") || a[a.indexOf("--confirm-name") + 1] !== target) {
-		console.log(JSON.stringify({ status: "action_required", reason: "confirmation_required", message: "Can't delete " + target + " without approval." }));
-		process.exit(2);
-	}
-	if (a[0] === "alias") {
-		const aliases = fs.existsSync(path.join(S, "alias.json")) ? read("alias.json") : {};
-		if (!aliases[target]) { console.error('Error: Alias not found by "' + target + '" under team'); process.exit(1); }
-		write("alias.json", {});
-	} else {
-		if (fs.existsSync(path.join(S, "removed"))) { console.error('> Could not find any deployments or projects matching "' + target + '".'); process.exit(1); }
-		fs.writeFileSync(path.join(S, "removed"), target);
-	}
-}`,
+} else if (a[0] === "alias" && a[1] === "set") write("alias.json", { ...read("alias.json"), [a[3]]: a[2] });
+else if (a[0] === "api") {
+	const [,version,kind,key] = a[1].split("/");
+	const deployments = read("deployments.json");
+	const aliases = read("alias.json");
+	const alias = kind === "aliases";
+	const host = alias ? aliases[key]?.slice(8) : key;
+	const d = deployments[host];
+	if (fs.existsSync(path.join(S, "OFFLINE"))) process.exit(1);
+	if (a.includes("DELETE")) {
+		if (!a.includes("--dangerously-skip-permissions")) process.exit(1);
+		console.log("HTTP 200 OK\\n");
+		if (alias && version === "v2") delete aliases[key.replaceAll("_",".")];
+		else if (version === "v13") {
+			if (fs.existsSync(path.join(S,"FAIL_DELETE"))) process.exit(1);
+			for (const [url, value] of Object.entries(deployments)) if (value.id === key) delete deployments[url];
+		} else process.exit(1);
+		write("alias.json",aliases);
+		write("deployments.json",deployments);
+	} else if (!d || fs.existsSync(path.join(S,"removed"))) {
+		console.log("HTTP 404 Not Found\\n"); process.exit(1);
+	} else {console.log("HTTP 200 OK\\n"); console.log(JSON.stringify(alias ? {alias:key,uid:key.replaceAll(".","_"),deploymentId:d.id,projectId:d.projectId} : d));}
+}
+`,
 	);
 	const env = {
 		...process.env,
+		HOME: dir,
 		PATH: `${bin}${delimiter}${process.env.PATH}`,
 		TMPDIR: temp,
 		VERCEL_AUTOMATION_BYPASS_SECRET: BYPASS,
 		RESEND_API_KEY: API_KEY,
 	};
 	const main = ["--disable-warning=ExperimentalWarning", join(source, "tools/qa/main.ts")];
-	const qa = (...args: string[]) =>
+	const raw = (...args: string[]) =>
 		spawnSync(process.execPath, [...main, ...args], { cwd: root, encoding: "utf8", env });
+	const qa = (...args: string[]) =>
+		args[0] === "up"
+			? raw(...args, "--owner", "Nora", "--expires", "2099-01-01T00:00:00Z", "--run", run)
+			: raw(...args);
 	const hook = (input: string, ...args: string[]) =>
 		spawnSync(process.execPath, [...main, "stop-hook", ...args], { cwd: root, encoding: "utf8", env, input });
 	const hosts: ChildProcess[] = [];
 	const drive = (...flags: string[]) => {
+		if (!flags.length) flags.push("--run", run);
 		const out = join(dir, `drive-${hosts.length}.out`),
 			tickLog = join(dir, `drive-${hosts.length}.ticks`);
 		const watch = "data:text/javascript,process.stdin.on('end',()=>process.exit(1)).resume().unref()";
@@ -206,7 +232,8 @@ else if ((a[0] === "alias" && a[1] === "rm") || a[0] === "remove") {
 				kind === "call" && of === id ? [{ at: +at!, due: due === "now" ? ("now" as const) : +due! }] : [],
 			);
 		const scans = () => entries().flatMap(([at, kind]) => (kind === "scan" ? [+at!] : []));
-		return { child, exited, output: () => readFileSync(out, "utf8"), plans, ticks, scans };
+		const dispatches = () => entries().filter(([, kind]) => ["call", "push", "beat"].includes(kind!));
+		return { child, exited, output: () => readFileSync(out, "utf8"), plans, ticks, scans, dispatches };
 	};
 	const calls = (name: string): string[][] => {
 		try {
@@ -223,7 +250,7 @@ else if ((a[0] === "alias" && a[1] === "rm") || a[0] === "remove") {
 		for (const host of hosts) if (host.exitCode === null && host.signalCode === null) host.kill("SIGKILL");
 		rmSync(dir, { recursive: true, force: true });
 	};
-	return { dir, root, temp, state, qa, hook, drive, calls, stubState, done };
+	return { dir, root, temp, state, qa, raw, run, env, hook, drive, calls, stubState, done };
 }
 
 function files(dir: string): Array<[string, string]> {
@@ -266,7 +293,7 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 		const up = s.qa("up", "feature/nora-qa");
 		assert.equal(up.status, 0, up.stderr);
 		const [idLine, url] = up.stdout.trim().split("\n");
-		const id = /^QA preview (qa-feature-nora-qa-[0-9a-f]{4})$/.exec(idLine!)?.[1];
+		const id = /^QA preview (qa-feature-nora-qa-[0-9a-f]{16})$/.exec(idLine!)?.[1];
 		assert.ok(id, up.stdout);
 		assert.equal(url, `https://everyfield-${id}.vercel.app`);
 
@@ -333,7 +360,7 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 			up.stderr,
 		);
 		assert.deepEqual(s.stubState("alias.json"), {
-			[`everyfield-${id}.vercel.app`]: "https://everyfield-abc123-team.vercel.app",
+			[`everyfield-${id}.vercel.app`]: `https://everyfield-${id}-team.vercel.app`,
 		});
 
 		const list = s.qa("list");
@@ -341,7 +368,7 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 		assert.match(
 			list.stdout.trim(),
 			new RegExp(
-				`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  heard never  writes:refused \\(drive silent\\)\nqa drive is not running: scheduled sends are off, STOP-P0 cannot reach the previews, and each QA preview refuses writes 2 minutes after its last heartbeat\. Start it with: bin/qa drive --run <run folder>$`,
+				`^${id}  feature/nora-qa  ${url}  neon:${id}  owner:Nora  expires:2099-01-01T00:00:00.000Z  run:${s.run}  branch:present  deployment:present  age 0m  [0-9a-f]{12}  heard never  writes:refused \\(drive silent\\)\nqa drive is not running: scheduled sends are off, STOP-P0 cannot reach the previews, and each QA preview refuses writes 2 minutes after its last heartbeat\. Start it with: bin/qa drive --run <run folder>$`,
 			),
 		);
 
@@ -387,14 +414,14 @@ test("INV-qa-secrets: qa up, list and down keep every secret out of output, the 
 	}
 });
 
-test("INV-qa-preview: qa down approves Vercel removals by name and finishes a preview whose alias and deployment are gone", () => {
+test("INV-qa-preview: qa down finishes a preview whose alias and deployment are gone", () => {
 	const s = setup();
 	try {
 		const up = s.qa("up", "feature/nora-qa");
 		assert.equal(up.status, 0, up.stderr);
 		const id = /^QA preview (qa-\S+)$/.exec(up.stdout.trim().split("\n")[0]!)?.[1];
 		assert.ok(id, up.stdout);
-		const deployment = "https://everyfield-abc123-team.vercel.app";
+		const deployment = `https://everyfield-${id}-team.vercel.app`;
 		writeFileSync(join(s.state, "alias.json"), "{}");
 		writeFileSync(join(s.state, "removed"), deployment);
 
@@ -510,6 +537,7 @@ test("INV-qa-preview: a previews file with a key an older qa wrote still loads, 
 		writeFileSync(file, JSON.stringify({ previews: [preview], retiredIds: [preview.id] }));
 		const listed = s.qa("list");
 		assert.equal(listed.status, 0, listed.stderr);
+		assert.match(listed.stdout, /owner:missing  expires:missing/);
 		assert.match(listed.stdout, /^qa-main-b24e {2}task\/qa-main-b24e/);
 		const down = s.qa("down", preview.id);
 		assert.equal(down.status, 0, down.stderr);
@@ -1144,10 +1172,7 @@ test("INV-qa-seed: the seed stays idempotent, and a branch seeded before the org
 
 test("INV-qa-runbook: the runbook's login table lists exactly the QA logins and says what the organization logins see", () => {
 	const runbook = readFileSync(join(source, "docs/runbooks/qa-preview.md"), "utf8");
-	const section = runbook.slice(
-		runbook.indexOf("### Logins on every QA preview"),
-		runbook.indexOf("### Email on a QA preview"),
-	);
+	const section = runbook.slice(runbook.indexOf("### Local QA logins"), runbook.indexOf("### Pipeline, residency"));
 	const table = section
 		.split("\n")
 		.filter((line) => /^\|.*`delivered\+/.test(line))
@@ -1158,7 +1183,7 @@ test("INV-qa-runbook: the runbook's login table lists exactly the QA logins and 
 	);
 	assert.deepEqual(
 		table.map((cells) => cells[3]),
-		Object.values(QA_LOGINS).map(() => QA_PASSWORD),
+		Object.keys(QA_LOGINS),
 	);
 	assert.deepEqual(
 		table.map((cells) => cells[1]),
@@ -1337,7 +1362,7 @@ test("INV-qa-preview: --test-recipients sets EMAIL_TEST_RECIPIENTS on that one d
 		assert.match(
 			s.qa("list").stdout.trim(),
 			new RegExp(
-				`^${id}  feature/nora-qa  ${url}  neon:${id}  age 0m  [0-9a-f]{12}  heard never  writes:refused \\(drive silent\\)\nqa drive is not running`,
+				`^${id}  feature/nora-qa  ${url}  neon:${id}  owner:Nora  expires:2099-01-01T00:00:00.000Z  run:${s.run}  branch:present  deployment:present  age 0m  [0-9a-f]{12}  heard never  writes:refused \\(drive silent\\)\nqa drive is not running`,
 			),
 		);
 	} finally {
@@ -1423,7 +1448,7 @@ test("INV-qa-cron: qa up writes the cron secret to a private file and starts no 
 		assert.ok(!(up.stdout + up.stderr).includes(deploySecret(s)), "the cron secret was printed");
 		assert.equal(
 			up.stderr.trim().split("\n").pop(),
-			`Scheduled sends: off, and the preview refuses writes, until you run, outside a seat: cd '${s.root}' && bin/qa drive`,
+			`Scheduled sends: off, and the preview refuses writes, until you run, outside a seat: cd '${s.root}' && bin/qa drive --run '${s.run}'`,
 		);
 		assert.ok(!existsSync(join(s.root, ".git/qa/drive.lock")), "qa up started a driver");
 		assert.deepEqual(cronCalls(s.state), [], "qa up started a driver");
@@ -1454,7 +1479,7 @@ test("INV-qa-cron: qa drive calls every preview each minute, picks up new ones, 
 		const pid = host.child.pid!;
 		assert.equal(
 			second.stderr.trim().split("\n").pop(),
-			`Scheduled sends: on. qa drive (pid ${pid}) calls /api/cron/jobs on https://everyfield-abc123-team.vercel.app every minute until bin/qa down. Log: ${logB}`,
+			`Scheduled sends: on. qa drive (pid ${pid}) calls /api/cron/jobs on https://everyfield-${b}-team.vercel.app every minute until bin/qa down. Log: ${logB}`,
 		);
 		assert.match(
 			lines(logB)[0]!,
@@ -1491,7 +1516,7 @@ test("INV-qa-cron: qa drive calls every preview each minute, picks up new ones, 
 		const down = s.qa("down", a);
 		assert.equal(down.status, 0, down.stderr);
 		assert.equal(down.stdout.trim(), `Removed QA preview ${a}: scheduled sends, alias, deployment, Neon branch ${a}.`);
-		assert.match(host.output(), new RegExp(`qa drive: stopped ${a}: bin/qa down removed the preview`));
+		assert.match(host.output(), new RegExp(`qa drive: stopped ${a}: preview no longer eligible`));
 		assert.ok(!existsSync(logA), "qa down removed the log");
 		assert.ok(!existsSync(join(s.root, `.git/qa/${a}.cron-secret`)), "qa down removed the cron secret");
 		const [ticksA, ticksB] = [host.ticks(a).length, host.ticks(b).length];
@@ -1585,7 +1610,7 @@ const stopsOf = (state: string, secret: string) =>
 const ET_TIME = String.raw`[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}:\d{2} [AP]M ET`;
 const heartbeats = (state: string, secret?: string) =>
 	lines(join(state, "heartbeat-calls.log"))
-		.map((l) => JSON.parse(l) as { at: number; authorization: string; method: string })
+		.map((l) => JSON.parse(l) as { at: number; authorization: string; driver: number; method: string })
 		.filter((c) => secret === undefined || c.authorization === `Authorization: Bearer ${secret}\n`);
 const heardFile = (s: ReturnType<typeof setup>, id: string) => join(s.root, `.git/qa/${id}.heard`);
 
@@ -1605,8 +1630,7 @@ test("INV-qa-stop: drive --run pushes STOP-P0 to every preview no exemption name
 		});
 		w!.secret = stopSecret(s, w!.id);
 		f!.secret = stopSecret(s, f!.id);
-		const run = join(s.dir, "qa-full-run");
-		mkdirSync(run);
+		const run = s.run;
 		const host = s.drive("--run", run);
 		await until(() => stopsOf(s.state, w!.secret).length === 1 && stopsOf(s.state, f!.secret).length === 1);
 		await until(() => existsSync(heardFile(s, w!.id)) && existsSync(heardFile(s, f!.id)), "no heartbeat answered");
@@ -1716,27 +1740,18 @@ test("INV-qa-stop: drive --run pushes STOP-P0 to every preview no exemption name
 	}
 });
 
-test("INV-qa-stop: drive without --run says STOP-P0 is not enforced, and a deployment without the stop route is listed as unreachable", async () => {
+test("INV-qa-stop: drive without --run refuses before sending traffic, and a deployment without the stop route is listed as unreachable", async () => {
 	const s = setup();
 	try {
 		const up = s.qa("up", "feature/nora-qa");
 		assert.equal(up.status, 0, up.stderr);
 		const id = upId(up);
-		const plain = s.drive();
-		const warning = /watching no run folder, so STOP-P0 is not enforced/;
-		await until(() => warning.test(plain.output()), "drive did not print the STOP-P0 warning");
-		assert.match(plain.output(), warning);
-		assert.equal(
-			s.qa("list").stdout.trim().split("\n").at(-1),
-			`qa drive (pid ${plain.child.pid}) is not watching a run folder: STOP-P0 is not enforced. Restart it with: bin/qa drive --run <run folder>`,
-		);
+		assert.equal(s.raw("drive").status, 2);
 		assert.deepEqual(stopCalls(s.state), []);
-		await until(() => heartbeats(s.state).length >= 2, "plain drive sent no heartbeat");
-		plain.child.kill("SIGTERM");
-		assert.equal(await plain.exited, 0);
+		assert.deepEqual(heartbeats(s.state), []);
+		assert.deepEqual(cronCalls(s.state), []);
 
-		const run = join(s.dir, "run");
-		mkdirSync(run);
+		const run = s.run;
 		writeFileSync(join(run, "STOP-P0.md"), "stop\n");
 		writeFileSync(join(s.state, "STOP_404"), "");
 		writeFileSync(join(s.state, "HEARTBEAT_404"), "");
@@ -1749,10 +1764,9 @@ test("INV-qa-stop: drive without --run says STOP-P0 is not enforced, and a deplo
 		assert.equal(stopCalls(s.state).length, 1, "the host kept pushing to a deployment without the route");
 		assert.equal(heartbeats(s.state).length, beatsBefore + 1, "the host kept beating a deployment without the route");
 		const beatLines = lines(log).filter((l) => / heartbeat /.test(l));
-		assert.equal(beatLines.length, 2, beatLines.join("\n"));
-		assert.match(beatLines[0]!, / heartbeat ok at /);
+		assert.equal(beatLines.length, 1, beatLines.join("\n"));
 		assert.match(
-			beatLines[1]!,
+			beatLines[0]!,
 			/ heartbeat failed: HTTP 404, this deployment has no \/api\/qa\/heartbeat \(built before T-852\), so it does not fail closed$/,
 		);
 		assert.match(
@@ -1769,7 +1783,7 @@ test("INV-qa-stop: drive without --run says STOP-P0 is not enforced, and a deplo
 	}
 });
 
-test("INV-qa-heartbeat: drive beats every preview with its own cron secret at least twice a minute, with or without --run; a failed beat is logged and retried; a good one is logged only after a start or a failure", async () => {
+test("INV-qa-heartbeat: drive beats every preview with its own cron secret at least twice a minute, in its run; a failed beat is logged and retried; a good one is logged only after a start or a failure", async () => {
 	const s = setup();
 	try {
 		const ups = [s.qa("up", "feature/nora-qa"), s.qa("up", "feature/nora-qa")];
@@ -1823,15 +1837,14 @@ test("INV-qa-heartbeat: drive beats every preview with its own cron secret at le
 
 		host.child.kill("SIGKILL");
 		await host.exited;
-		const beforeRestart = heartbeats(s.state, first!.secret).length;
-		const run = join(s.dir, "run");
-		mkdirSync(run);
+		const run = s.run;
 		const restarted = s.drive("--run", run);
 		const restartedAt = Date.now();
-		await until(() => heartbeats(s.state, first!.secret).length > beforeRestart, "the restarted drive did not beat");
+		const firstBeat = () => heartbeats(s.state, first!.secret).find((beat) => beat.driver === restarted.child.pid);
+		await until(() => !!firstBeat(), "the restarted drive did not beat");
 		const firstScan = restarted.scans()[0]!;
 		assert.ok(
-			heartbeats(s.state, first!.secret)[beforeRestart]!.at - firstScan < 15_000 && Date.now() - restartedAt < 15_000,
+			firstBeat()!.at - firstScan < 15_000 && Date.now() - restartedAt < 15_000,
 			"the restarted drive's first heartbeat came more than 15 seconds after its first scan",
 		);
 		restarted.child.kill("SIGTERM");
@@ -1911,7 +1924,7 @@ test("INV-qa-preview: a bad --test-recipients list exits 2 and says what to fix 
 			assert.equal(r.status, 2, args.join(" "));
 			assert.deepEqual(s.calls("neonctl"), [], args.join(" "));
 		}
-		assert.match(s.qa("help").stdout, /qa up <branch> \[--test-recipients a@x,b@x\]/);
+		assert.match(s.qa("help").stdout, /qa up <branch> .*\[--test-recipients a@x,b@x\]/);
 	} finally {
 		s.done();
 	}
@@ -2391,4 +2404,214 @@ test("INV-qa-seed: Harvest Point East is ready for Eastern Evry date checks", as
 			{ name: "Hospitality", display_name: "Tom Baker" },
 		],
 	);
+});
+
+const future = ["--expires", "2099-01-01T02:00:00+02:00"];
+const owner = ["--owner", "Jonah"];
+const branchName = "feature/nora-qa";
+
+test("INV-qa-cost: reject missing or invalid leases before provider access", () => {
+	const s = setup();
+	try {
+		for (const flags of [
+			[],
+			owner,
+			future,
+			["--owner", "  ", ...future],
+			...["bad", "2099-02-30T00:00:00Z", "2099-01-01T12:00", "2000-01-01T00:00:00Z"].map((v) => [
+				...owner,
+				"--expires",
+				v,
+			]),
+		]) {
+			const result = s.raw("up", branchName, ...flags);
+			assert.equal(result.status, 2);
+			const reason = result.stderr.split("\n")[0]!;
+			if (!flags.includes("Jonah")) assert.match(reason, /--owner/);
+			if (!flags.includes(future[1]!)) assert.match(reason, /--expires/);
+		}
+		for (const tool of ["launchctl", "neonctl", "vercel", "corepack"]) assert.deepEqual(s.calls(tool), []);
+	} finally {
+		s.done();
+	}
+});
+
+test("INV-qa-cost: same-branch runs retain independent leases, small suspendable computes and explicit replacement", () => {
+	const s = setup();
+	try {
+		const old = upId(s.qa("up", branchName));
+		const other = upId(s.raw("up", branchName, ...owner, ...future, "--run", s.root));
+		const create = s.calls("neonctl").find((c) => c[1] === "create")!;
+		assert.ok(create.includes("--compute"));
+		assert.equal(create[create.indexOf("--expires-at") + 1], "2099-01-01T00:00:00.000Z");
+		assert.equal(create[create.indexOf("--cu") + 1], "0.25");
+		assert.equal(create[create.indexOf("--suspend-timeout") + 1], "300");
+		const beforeList = s.calls("neonctl").length;
+		const list = s.qa("list").stdout;
+		const reads = s.calls("neonctl").slice(beforeList);
+		assert.equal(reads.filter((c) => c[1] === "list").length, 1);
+		assert.equal(reads.filter((c) => c[0] === "api").length, 1);
+		assert.ok(list.includes("owner:Jonah  expires:2099-01-01T00:00:00.000Z  run:" + s.root));
+		assert.ok(list.includes("owner:Nora  expires:2099-01-01T00:00:00.000Z  run:" + s.run));
+		const rebuild = () => s.qa("up", branchName, "--replace", old);
+		writeFileSync(join(s.state, "FAIL_MIGRATE"), "");
+		assert.equal(rebuild().status, 1);
+		assert.ok(s.qa("list").stdout.includes(old));
+		rmSync(join(s.state, "FAIL_MIGRATE"));
+		const fresh = upId(rebuild());
+		const after = s.qa("list").stdout;
+		assert.ok(!after.includes(old) && after.includes(other) && after.includes(fresh));
+		for (const file of ["branches.json", "alias.json", "deployments.json"]) {
+			const resources = JSON.stringify(s.stubState(file));
+			assert.ok(!resources.includes(old) && resources.includes(other) && resources.includes(fresh));
+		}
+	} finally {
+		s.done();
+	}
+});
+
+test("INV-qa-cost: registered timer cleans up at expiry without drive, retrying partial removal", () => {
+	const s = setup();
+	try {
+		const id = upId(s.qa("up", branchName));
+		const plist = readFileSync(join(s.state, "agent.plist"), "utf8");
+		assert.match(plist, /StartInterval<\/key><integer>60<\/integer>/);
+		const args = [
+			...plist
+				.split("ProgramArguments</key><array>")[1]!
+				.split("</array>")[0]!
+				.matchAll(/<string>(.*?)<\/string>/g),
+		].map((m) => m[1]!);
+		const fire = (time: string) =>
+			spawnSync(args[0]!, args.slice(1), {
+				cwd: s.root,
+				env: { ...s.env, NODE_OPTIONS: "--import=data:text/javascript,Date.now=()=>" + Date.parse(time) },
+			}).status;
+		assert.equal(fire("2098-12-31T23:59:59Z"), 0);
+		assert.ok(s.qa("list").stdout.includes(id));
+		assert.equal(fire("2099-01-01T00:00:00Z"), 0);
+		assert.deepEqual(s.stubState("branches.json"), BRANCHES);
+		assert.deepEqual(s.stubState("alias.json"), {});
+		assert.deepEqual(s.stubState("deployments.json"), {});
+		assert.equal(s.qa("list").stdout.trim(), "No open QA previews.");
+		const retry = upId(s.qa("up", branchName));
+		assert.ok(s.qa("list").stdout.includes(retry));
+		writeFileSync(join(s.state, "FAIL_DELETE"), "");
+		assert.equal(fire("2099-01-01T00:00:00Z"), 1);
+		assert.deepEqual(s.stubState("alias.json"), {});
+		assert.ok(s.qa("list").stdout.includes(retry));
+		rmSync(join(s.state, "FAIL_DELETE"));
+		assert.equal(fire("2099-01-01T00:01:00Z"), 0);
+		assert.deepEqual(s.stubState("branches.json"), BRANCHES);
+		assert.deepEqual(s.stubState("deployments.json"), {});
+		assert.equal(s.qa("list").stdout.trim(), "No open QA previews.");
+	} finally {
+		s.done();
+	}
+});
+
+test("INV-qa-cost: every teardown rejects protected IDs, misleading names, wrong projects and unavailable identities", () => {
+	const s = setup();
+	try {
+		const id = upId(s.qa("up", branchName));
+		const registry = join(s.root, ".git/qa/previews.json");
+		const original = JSON.parse(readFileSync(registry, "utf8")).previews[0];
+		const branches = s.stubState<typeof BRANCHES>("branches.json");
+		const candidate = branches.at(-1)!;
+		for (const protectedId of ["br-main", "br-dev"]) {
+			writeFileSync(registry, JSON.stringify({ previews: [{ ...original, neon_id: protectedId }] }));
+			writeFileSync(
+				join(s.state, "branches.json"),
+				JSON.stringify([...BRANCHES.filter((b) => b.id !== protectedId), { ...candidate, id: protectedId }]),
+			);
+			assert.equal(s.qa("down", id).status, 1);
+		}
+		writeFileSync(join(s.state, "branches.json"), JSON.stringify(branches));
+		for (const patch of [{ neon_branch: "main" }, { neon_project: "other" }]) {
+			writeFileSync(
+				registry,
+				JSON.stringify({ previews: [{ ...original, ...patch, expires_at: "2000-01-01T00:00:00Z" }] }),
+			);
+			assert.equal(s.qa("sweep").status, 1);
+		}
+		assert.equal(s.qa("up", branchName, "--replace", id).status, 0);
+		writeFileSync(registry, JSON.stringify({ previews: [original] }));
+		const deployments = s.stubState<Record<string, { projectId: string }>>("deployments.json");
+		const host = new URL(original.deployment).hostname;
+		const project = deployments[host]!.projectId;
+		deployments[host]!.projectId = "other";
+		writeFileSync(join(s.state, "deployments.json"), JSON.stringify(deployments));
+		assert.equal(s.qa("down", id).status, 1);
+		deployments[host]!.projectId = project;
+		writeFileSync(join(s.state, "deployments.json"), JSON.stringify(deployments));
+		writeFileSync(join(s.state, "endpoints.json"), JSON.stringify({ endpoints: [DEV] }));
+		assert.equal(s.qa("down", id).status, 1);
+		assert.ok(!s.calls("neonctl").some((c) => c[1] === "delete"));
+		assert.ok(!s.calls("vercel").some((c) => c.includes("DELETE")));
+	} finally {
+		s.done();
+	}
+});
+
+test("INV-qa-cost: list distinguishes missing and unknown resources without preview traffic", () => {
+	const s = setup();
+	try {
+		s.qa("up", branchName);
+		const check = (branch: string, deployment: string) =>
+			assert.ok(s.qa("list").stdout.includes("branch:" + branch + "  deployment:" + deployment));
+		check("present", "present");
+		writeFileSync(join(s.state, "removed"), "");
+		check("present", "missing");
+		writeFileSync(join(s.state, "branches.json"), JSON.stringify(BRANCHES));
+		check("missing", "missing");
+		rmSync(join(s.state, "removed"));
+		check("missing", "present");
+		writeFileSync(join(s.state, "OFFLINE"), "");
+		writeFileSync(join(s.state, "branches.json"), "bad");
+		check("unknown", "unknown");
+		assert.ok(!s.calls("vercel").some((c) => c[0] === "curl"));
+		assert.equal(s.calls("neonctl").filter((c) => c[0] === "connection-string").length, 2);
+	} finally {
+		s.done();
+	}
+});
+
+test("INV-qa-cost: scans and retries exclude other runs, unassigned, retired and expired previews across restart", async () => {
+	const s = setup();
+	try {
+		const first = upId(s.qa("up", branchName));
+		const second = upId(s.qa("up", branchName));
+		s.raw("up", branchName, ...owner, ...future, "--run", s.root);
+		s.raw("up", branchName, ...owner, ...future);
+		const traffic = () => s.calls("vercel").filter((c) => c[0] === "curl");
+		writeFileSync(join(s.state, "HEARTBEAT_FAIL"), "");
+		const host = s.drive();
+		await until(() =>
+			[first, second].every(
+				(id) => traffic().filter((c) => c[1] === "/api/qa/heartbeat" && c[3]!.includes(id)).length >= 2,
+			),
+		);
+		assert.ok(traffic().every((c) => c[3]!.includes(first) || c[3]!.includes(second)));
+		const registry = join(s.root, ".git/qa/previews.json");
+		const data = JSON.parse(readFileSync(registry, "utf8"));
+		data.retiredIds = [first];
+		data.previews[1].expires_at = new Date().toISOString();
+		data.previews[2].run = s.run;
+		data.previews[2].expires_at = "invalid";
+		writeFileSync(registry, JSON.stringify(data));
+		writeFileSync(join(s.run, "STOP-P0.md"), "stop");
+		await until(() => host.output().includes("stopped " + first) && host.output().includes("stopped " + second));
+		const dispatched = host.dispatches();
+		await sleep(TEST_MINUTE + 300);
+		host.child.kill("SIGTERM");
+		await host.exited;
+		const next = s.drive();
+		await until(() => next.scans().length >= 6);
+		assert.deepEqual(host.dispatches(), dispatched);
+		assert.deepEqual(next.dispatches(), []);
+		assert.equal(traffic().length, dispatched.length);
+		assert.ok(traffic().every((c) => c[3]!.includes(first) || c[3]!.includes(second)));
+	} finally {
+		s.done();
+	}
 });

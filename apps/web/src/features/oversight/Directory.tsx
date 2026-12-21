@@ -1,5 +1,6 @@
 "use client";
 
+import { DirectoryHeading } from "./Headers.tsx";
 import { counted, countWord } from "@everyfield/contracts/common";
 import type { BulkPlant } from "@everyfield/contracts/oversight";
 import { SearchInput, CardIcon, IntentLink } from "@everyfield/ui/controls";
@@ -9,6 +10,8 @@ import { ChurchIcon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Tag, StatusBadge } from "@everyfield/ui/display";
 import {
 	HEALTH,
+	HOME_HEADING,
+	type OrganizationKind,
 	leadLabel,
 	locality,
 	regionText,
@@ -19,7 +22,8 @@ import {
 	visiblePlants,
 } from "./model.ts";
 
-export function Directory({ plants, caption }: { plants: readonly BulkPlant[]; caption: string }) {
+export function Directory({ plants, kind }: { plants: readonly BulkPlant[]; kind: OrganizationKind }) {
+	const caption = HOME_HEADING[kind];
 	const [search, setSearch] = useState("");
 	const [area, setArea] = useState<string | null>(null);
 	const visible = visiblePlants(plants, search, area);
@@ -42,9 +46,7 @@ export function Directory({ plants, caption }: { plants: readonly BulkPlant[]; c
 		<>
 			<div className="flex flex-wrap items-start justify-between gap-4 max-app-sm:gap-2">
 				<div className="min-w-60 flex-1">
-					<h2 id="plants-title" className="font-title text-title-sm tracking-[-0.02em] text-ink">
-						{caption}
-					</h2>
+					<DirectoryHeading kind={kind} />
 					<p className="mt-1 text-md text-text-2">
 						In order of launch date, earliest first. Church plants without a launch date appear last. Select a church
 						plant to see what it shares with you.

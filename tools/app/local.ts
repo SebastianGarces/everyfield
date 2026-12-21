@@ -6,6 +6,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lockLifecycle, lockSupervisor, serving, starting, supervisorPath } from "./ownership.ts";
+import { fail as qaFail } from "../qa/store.ts";
 import { QA_LOGINS } from "../qa/qa-guard.ts";
 import { fakeBucket, resignLink, type BucketKeys } from "./bucket.ts";
 import { ownerLabels, sweepQuietly } from "../../scripts/containers.ts";
@@ -168,6 +169,7 @@ function appEnv(app: LocalApp, secrets: Secrets, repo: Repo): Record<string, str
 		EVERYFIELD_STAFF_EMAILS: QA_LOGINS.triage,
 		VERCEL: "1",
 		CRON_SECRET: secrets.cronSecret,
+		...(app.qaId ? { QA_PREVIEW_ID: app.qaId } : {}),
 		AWS_BUCKET_NAME: `app-${repo.name}`,
 		AWS_ACCESS_KEY_ID: bucketKeys(repo, secrets).accessKey,
 		AWS_SECRET_ACCESS_KEY: secrets.bucketSecret,
@@ -225,6 +227,7 @@ async function start(repo: Repo, mode: LocalApp["mode"], timeoutSeconds: number)
 	const container = containerName(repo);
 	const app: LocalApp = {
 		worktree: repo.root,
+		qaId: process.env.EVF_LOCAL_QA_ID,
 		origin: `http://127.0.0.1:${ports.app}`,
 		mode,
 		head: run("git", ["-C", repo.root, "rev-parse", "--short=9", "HEAD"]).stdout.trim(),
@@ -397,12 +400,52 @@ export function cookieFor(repo: Repo, persona: Persona, fresh: boolean): { name:
 	return readJson<Cookies>(cookiesPath(repo))![persona]!;
 }
 
+export function localFixture(repo: Repo, action: "local-johnsons" | "local-flag", args: string[]): string {
+	const app = readLocalApp(repo);
+	const secrets = readJson<Secrets>(secretsPath(repo));
+	if (!app?.qaId || app.qaId !== repo.name || !serving(repo, app) || !secrets)
+		qaFail(`Run ${action} inside a running campaign checkout.`);
+	const result = run(
+		process.execPath,
+		[
+			"--conditions=react-server",
+			"--import",
+			tsxLoader(repo.root),
+			fileURLToPath(new URL("../qa/fixture.ts", import.meta.url)),
+			action,
+			...args,
+		],
+		{
+			cwd: repo.root,
+			env: {
+				PATH: process.env.PATH,
+				DATABASE_URL: dbUrl("ci", secrets.pgPassword, app.ports.pg),
+				EVF_LOCAL_QA_ID: app.qaId,
+			},
+		},
+	);
+	if (result.status !== 0) qaFail(`${action} refused. Check arguments, STOP-P0 and campaign heartbeat.`);
+	return result.stdout.trim();
+}
+
 export async function cronTick(repo: Repo): Promise<number> {
+	return localJob(repo, "/api/cron/jobs");
+}
+
+export async function localJob(
+	repo: Repo,
+	route: "/api/cron/jobs" | "/api/qa/stop" | "/api/qa/heartbeat",
+	stopped?: boolean,
+): Promise<number> {
 	const app = readLocalApp(repo);
 	const secrets = readJson<Secrets>(secretsPath(repo));
 	if (!app || !serving(repo, app) || !secrets)
 		throw new AppError(EXIT.noTarget, "no local app is up for this worktree");
-	const reply = await fetch(`${app.origin}/api/cron/jobs`, {
+	if (app.origin !== `http://127.0.0.1:${app.ports.app}`) throw new Error("Expected local app");
+	const reply = await fetch(app.origin + route, {
+		redirect: "error",
+		signal: AbortSignal.timeout(route === "/api/cron/jobs" ? 330000 : 6000),
+		...(route === "/api/cron/jobs" ? {} : { method: "POST", body: JSON.stringify({ stopped }) }),
 		headers: { authorization: `Bearer ${secrets.cronSecret}` },
 	});
 	await reply.body?.cancel();
@@ -429,7 +472,11 @@ function stopApp(repo: Repo): string {
 			sleepSync(100);
 		}
 	}
-	if (app.container === containerName(repo)) run("docker", ["rm", "-f", "-v", app.container]);
+	if (app.container === containerName(repo)) {
+		const removed = run("docker", ["rm", "-f", "-v", app.container]);
+		if (app.qaId && removed.status !== 0 && !removed.stderr.includes("No such container"))
+			throw new AppError(EXIT.noTarget, "Could not remove the QA database. Check Docker and retry recovery.");
+	}
 	removeAppDir(repo);
 	return `down ${app.origin}`;
 }

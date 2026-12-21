@@ -1,3 +1,4 @@
+import { readLocalApp, repoAt } from "../app/state.ts";
 import { encode } from "./encode.mjs";
 import { execFileSync } from "node:child_process";
 import { readdirSync, symlinkSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -23,6 +24,23 @@ if (
 const status = execFileSync("bin/app", ["status"], { encoding: "utf8" });
 const [, origin, sha] = status.match(/^(http:\/\/127\.0\.0\.1:\d+) \w+ ([a-f0-9]+) · up \(ready\)/m) ?? [];
 if (!origin) throw Error("Start the local QA app with bin/app up first.");
+const repo = repoAt(process.cwd());
+const app = readLocalApp(repo);
+function verifyBuild() {
+	const current = readLocalApp(repo);
+	const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+	if (
+		!app ||
+		current?.launchId !== app.launchId ||
+		app.origin !== origin ||
+		!head.startsWith(sha) ||
+		status.includes("stale:")
+	)
+		throw Error("Local app changed. Restart the app on this build.");
+	if (app.qaId && app.qaId !== id) throw Error("Use this app's campaign ID: " + app.qaId);
+	execFileSync("git", ["diff", "--quiet", "HEAD", "--", "apps/web/src", "packages"]);
+	return head;
+}
 const { default: run, title, description } = await import(pathToFileURL(resolve(file)).href);
 if (!title?.trim() || !description?.trim()) throw Error("Export a title and description from the scenario.");
 const started = new Date().toISOString();
@@ -30,7 +48,7 @@ const metadata = {
 	id,
 	title: id.slice(14).replaceAll("-", " "),
 	started_at: started,
-	build: execFileSync("git", ["rev-parse", sha], { encoding: "utf8" }).trim(),
+	build: verifyBuild(),
 	base_url: origin,
 };
 const root = dirname(
@@ -38,7 +56,7 @@ const root = dirname(
 );
 const directory = join(root, ".notes", "qa-videos");
 mkdirSync(directory, { recursive: true });
-const name = [seat, scenario, check].join("-");
+const name = [sha, seat, scenario, check].join("-");
 const scratch = mkdtempSync(join(directory, ".capture-"));
 const viewport = { width, height: 900 };
 const caption = join(scratch, "caption.png");
@@ -54,7 +72,7 @@ async function makeCaption(browser) {
 			if (label.offsetWidth > innerWidth - 16) label.style.fontSize = "14px";
 			if (label.offsetWidth > innerWidth - 16) throw Error("Shorten the scenario or check ID to fit the caption.");
 		},
-		scenario + "   ·   " + check,
+		sha + "   ·   " + scenario + "   ·   " + check,
 	);
 	await strip.screenshot({ path: caption });
 	await strip.close();
@@ -118,6 +136,7 @@ async function capture(browser) {
 		});
 	});
 	const elapsedMs = performance.now() - start;
+	await page.screenshot({ path: join(scratch, name + ".png") });
 	await context.close();
 	if (stopped) {
 		console.error(stopped);
@@ -156,6 +175,7 @@ try {
 		}),
 	);
 	if (!(seconds > 0)) throw Error("Missing video duration");
+	verifyBuild();
 	const paths = await publish(
 		directory,
 		metadata,
@@ -167,6 +187,7 @@ try {
 			check_id: check,
 			viewport: "desktop",
 			file: name + ".mp4",
+			screenshot: name + ".png",
 			duration_s: seconds,
 			recorded_at: started,
 		},

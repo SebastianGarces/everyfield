@@ -8,6 +8,7 @@ import { Icon } from "@everyfield/ui/foundations";
 import { useChurchZone } from "../../../components/church-zone.ts";
 import { fileSize } from "../../../components/FilePicker.tsx";
 import { savedWhen } from "../model.ts";
+import { ChurchNotice } from "./ChurchNotice.tsx";
 import { ChurchPdf } from "./ChurchPdf.tsx";
 import { archiveChurchDocument, deleteChurchDocument, type ChurchActionResult } from "./actions.ts";
 
@@ -80,13 +81,10 @@ export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUpload
 				}
 			/>
 			{upload.archived ? (
-				<p
-					role="status"
-					className="mb-4 rounded-card bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
-				>
+				<ChurchNotice>
 					Archived by {upload.archived.by ?? "a former member"} on {savedWhen(upload.archived.at, zone)}. It can still
 					be downloaded.
-				</p>
+				</ChurchNotice>
 			) : null}
 			{upload.type === "pdf" ? (
 				<section aria-label="Preview" className="mx-auto mb-6 w-full max-w-[880px]">
