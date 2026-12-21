@@ -150,6 +150,7 @@ if (fs.existsSync(path.join(S, "FAIL_SEED"))) {
 	fs.appendFileSync(path.join(S, "heartbeat-calls.log"), JSON.stringify({
 		at: Date.now(),
 		authorization: fs.readFileSync(a[a.indexOf("--header") + 1].slice(1), "utf8"),
+		driver:process.ppid,
 		method: a[a.indexOf("--request") + 1],
 	}) + "\\n");
 	if (fs.existsSync(path.join(S, "HEARTBEAT_404"))) { process.stdout.write("Not Found\\nqa-cron-http:404\\n"); process.exit(0); }
@@ -1609,7 +1610,7 @@ const stopsOf = (state: string, secret: string) =>
 const ET_TIME = String.raw`[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2}:\d{2} [AP]M ET`;
 const heartbeats = (state: string, secret?: string) =>
 	lines(join(state, "heartbeat-calls.log"))
-		.map((l) => JSON.parse(l) as { at: number; authorization: string; method: string })
+		.map((l) => JSON.parse(l) as { at: number; authorization: string; driver: number; method: string })
 		.filter((c) => secret === undefined || c.authorization === `Authorization: Bearer ${secret}\n`);
 const heardFile = (s: ReturnType<typeof setup>, id: string) => join(s.root, `.git/qa/${id}.heard`);
 
@@ -1836,14 +1837,15 @@ test("INV-qa-heartbeat: drive beats every preview with its own cron secret at le
 
 		host.child.kill("SIGKILL");
 		await host.exited;
-		const beforeRestart = heartbeats(s.state, first!.secret).length;
+		// A curl already spawned by the killed driver can finish after its parent exits.
 		const run = s.run;
 		const restarted = s.drive("--run", run);
 		const restartedAt = Date.now();
-		await until(() => heartbeats(s.state, first!.secret).length > beforeRestart, "the restarted drive did not beat");
+		const firstBeat = () => heartbeats(s.state, first!.secret).find((beat) => beat.driver === restarted.child.pid);
+		await until(() => !!firstBeat(), "the restarted drive did not beat");
 		const firstScan = restarted.scans()[0]!;
 		assert.ok(
-			heartbeats(s.state, first!.secret)[beforeRestart]!.at - firstScan < 15_000 && Date.now() - restartedAt < 15_000,
+			firstBeat()!.at - firstScan < 15_000 && Date.now() - restartedAt < 15_000,
 			"the restarted drive's first heartbeat came more than 15 seconds after its first scan",
 		);
 		restarted.child.kill("SIGTERM");
