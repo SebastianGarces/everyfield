@@ -1,8 +1,11 @@
 # QA preview runbook (OPS-106)
 
+Recorded QA runs locally by default. Use this runbook only for a separately approved hosted exception.
+Agree on the owner, deadline and run folder before provisioning.
+
 A QA preview is a Vercel preview of one branch with its own database. It gives Nora a working copy of the app to test,
 with seeded data, known logins and the same shared credentials as every preview. Nothing builds on a normal push
-or PR. A preview exists only when someone asks for one, and the lead removes it when the testing ends.
+or PR. Remove each approved preview as soon as testing ends. Automatic expiry is the fallback.
 
 `bin/qa` is the only sanctioned way to make a Vercel preview deployment (AGENTS.md). The code is in `tools/qa/`.
 
@@ -25,11 +28,15 @@ Run this on Sebastian's Mac, from the home checkout. `neonctl` and `vercel` must
 1. Make sure the branch is pushed and contains current main. The QA seed (`tools/qa/qa-seed.ts`) runs from the
    branch's own code, so a branch made before OPS-106 merged must merge main first. A branch made before the seed moved
    still works: `bin/qa` runs the older seed path that branch still carries.
-2. Run `bin/qa up <branch>`, or `bin/qa up <branch> --test-recipients a@example.com,b@example.com` when Nora named
-   inboxes (below). It takes 5 to 10 minutes. It does these steps in order:
+2. Run `bin/qa up <branch> --owner "$OWNER" --expires "$DEADLINE" --run "$RUN"`. Supply a name and a future
+   timestamp with a zone such as `2027-01-12T18:00:00Z`. Use the same existing folder for up and drive.
+   Omit `--run` only for a preview that should never receive driver traffic. Add
+   `--test-recipients a@example.com,b@example.com` for named inboxes. For a fresh rebuild add `--replace <old-id>`.
+   Successful creation retires and removes only that predecessor. Failure leaves it running until its own deadline.
+   Allow 5 to 10 minutes for creation.
    1. Finds the development Neon branch (endpoint ep-autumn-dew). It stops before it creates anything if that branch
       is missing or also serves production (ep-gentle-dust).
-   2. Creates a Neon branch named `qa-<branch>-<4 hex>` off development.
+   2. Creates a Neon branch named `qa-<branch>-<16 hex>` off development with 0.25 CU, five-minute idle suspension and the supplied expiry.
    3. Installs the branch's dependencies in a temporary checkout and runs its `db:migrate` on the Neon branch.
    4. Makes the preview's mail keys (`IDENTITY_MAIL_KEY` and `IDENTITY_ADDRESS_KEY`) and runs the QA seed on the Neon
       branch with them. The seed seals and hashes the seeded mail addresses under these keys, so the preview must use
@@ -41,7 +48,7 @@ Run this on Sebastian's Mac, from the home checkout. `neonctl` and `vercel` must
    6. Points the alias `everyfield-<id>.vercel.app` at the deployment. The app trusts only this origin, so always give
       Nora the alias URL, not the deployment URL.
    7. Writes the preview's cron secret to a private file for `bin/qa drive`. It never starts a driver itself. When
-      `bin/qa drive` is running, it waits for that host's first run of the preview (see "Scheduled sends" below).
+      `bin/qa drive` is running for this run, it waits for that host's first run of the preview (see "Scheduled sends" below).
 3. The command prints two lines: `QA preview <id>` and the URL. Send both to Nora. A third line,
    `Expired discovery request: <URL>/connections/respond?invitation=<id>#<proof>`, is the emailed link for the old
    request ("Expired discovery request" below). Send it too. Below them it prints which extra
@@ -404,7 +411,7 @@ Every other address is captured: it never appears in a request to Resend, also w
 Use the flag when Nora needs to see mail arrive in a real inbox, for example to check what a recipient gets or that an
 opted-out person gets nothing:
 
-    bin/qa up main --test-recipients nora-inbox@example.com
+    bin/qa up main --owner "$OWNER" --expires "$DEADLINE" --run "$RUN" --test-recipients nora-inbox@example.com
 
 - The value is one or more full addresses, comma-separated. `bin/qa up` refuses before it makes anything when an entry
   is empty, has no `@`, is a bare domain or holds a wildcard, and says which entry to fix.
@@ -451,10 +458,10 @@ scheduled-send job, which `bin/qa drive` below runs. Evry turns also run in the 
 In production, Vercel calls `/api/cron/jobs` every 15 minutes (`apps/web/vercel.json`). That route sends scheduled
 Messages email at the first tick after its send time, so a production send can be up to about 15 minutes late, and runs
 the other background jobs. Vercel does not run crons on previews, so one process on the lead's Mac, `bin/qa drive`,
-calls the same route on every open QA preview once a minute, a couple of seconds after the minute starts. A message
+calls the same route on each active, unexpired preview assigned to its run once a minute, a couple of seconds after the minute starts. A message
 scheduled for 10:03 goes out by about 10:03:02, through the same code as production, with no manual step.
 
-- Jonah starts it himself, in a terminal outside any seat, from the home checkout: `bin/qa drive`. A seat's processes
+- Jonah starts it himself, in a terminal outside any seat, from the home checkout with `bin/qa drive --run "$RUN"`. A seat's processes
   end when its turn ends, so a seat never starts a driver: `bin/qa up` and `bin/qa down` from a seat only add and remove
   preview records. Nothing starts `bin/qa drive` automatically, and it does not survive a restart of the Mac.
 - It stops with Ctrl-C, or `kill <pid>` (SIGTERM). It writes `stopped` in each preview's log, removes its temporary
@@ -463,7 +470,7 @@ scheduled for 10:03 goes out by about 10:03:02, through the same code as product
   "Fail closed" below).
 - One runs per repository. A second `bin/qa drive` refuses and prints the pid of the one already running. A lock left
   by one that died does not block a new start.
-- It reads `previews.json` every few seconds. A preview that `bin/qa up` adds gets its first run at once, with no
+- It reads `previews.json` every few seconds. A new eligible preview gets its first run at once, with no
   restart. After `bin/qa down <id>`, it logs `stopped` for that preview within seconds and keeps driving the others.
 - Each preview has its own `CRON_SECRET`, made by `bin/qa up` and set on that one deployment like the database
   settings. `bin/qa up` keeps it in `<git common dir>/qa/<id>.cron-secret`, which only the owner can read (0600), and
@@ -530,8 +537,8 @@ Nora tests both states: the flag on, then off again. When she signs off, the fla
 When a seat finds a P0 it writes `STOP-P0.md` in the run folder (`$RUN`). From then on no seat may write to a QA
 preview until Jonah lifts the stop. The previews enforce this themselves; seats no longer have to remember to look.
 
-**Start drive on the run folder.** Run `bin/qa drive --run "$RUN"` (instead of plain `bin/qa drive`), outside any seat.
-Every 5 seconds it reads the folder. While `STOP-P0.md` exists, it pushes "stopped" to every open preview through
+**Start drive on the run folder.** Run `bin/qa drive --run "$RUN"`, outside any seat.
+Every 5 seconds it reads the folder. While `STOP-P0.md` exists, it pushes "stopped" to each eligible preview through
 `POST /api/qa/stop`, signed with that preview's cron secret, and each push is logged with its time in ET in the drive
 output and in the preview's `.cron.log`. A stopped preview stores the state in its own database (the `qa-writes` ops
 flag), so every server instance refuses at once, usually within 10 seconds of the file appearing. It refuses every
@@ -544,8 +551,7 @@ roster or time-zone preview) are POSTs, so they are refused too.
 
 Only previews made by `bin/qa up` after T-847 have the stop route. `bin/qa list` marks an older one "built before the
 stop route: STOP-P0 cannot reach it". `bin/qa list` shows each preview as `writes:stopped`, `writes:exempt` or
-`writes:open`, and its last line says whether drive watches a run folder. Plain `bin/qa drive` pushes no stop and no
-lift: a preview keeps the last state a drive on a run folder pushed. A stopped drive does not leave writes open,
+`writes:open`, and its last line says whether drive watches a run folder. Without `--run`, drive refuses to start. A stopped drive does not leave writes open,
 though: after 2 minutes without it, every QA preview refuses writes ("Fail closed" below).
 
 **Writing bin/qa commands.** `bin/qa johnsons` (and any later `bin/qa` command that writes to an existing preview)
@@ -564,10 +570,9 @@ Nothing else is needed.
 writes through. This holds for every QA preview, including one shared with an outside tester: keep drive running for
 as long as anyone should write to it.
 
-- Drive, with or without `--run`, sends each preview a heartbeat at least every 30 seconds through
+- Drive sends each eligible preview a heartbeat at least every 30 seconds through
   `POST /api/qa/heartbeat`, signed with that preview's cron secret. The preview stores the time it heard it, by its own
-  database clock, where every server instance reads it. A heartbeat never changes the stop state: a preview a drive on
-  a run folder stopped stays stopped under plain `bin/qa drive`, and an open one stays open.
+  database clock, where every server instance reads it. A heartbeat never changes the stop state.
 - A heartbeat that fails is logged in the preview's `.cron.log` (`heartbeat failed at <time> ET: ...; retrying`) and
   sent again at the next scan, 5 seconds later. A heartbeat that succeeds is logged only after drive starts or after a
   failure (`heartbeat ok at <time> ET`). One late or lost heartbeat changes nothing: only 2 minutes of silence refuse.
@@ -578,7 +583,7 @@ as long as anyone should write to it.
   preview that never heard from drive says "it has never heard from bin/qa drive" instead. Each page shows that line
   at the top under "bin/qa drive is silent". Sign-in, sign-out, page loads, GET requests, Evry questions and webhooks
   keep working, as during a stop. When STOP-P0 also applies, the preview shows the STOP-P0 text.
-- To recover, start drive again (`bin/qa drive --run "$RUN"`, or plain `bin/qa drive`). Its first scan sends the
+- To recover, start drive again (`bin/qa drive --run "$RUN"`). Its first scan sends the
   heartbeat, so writes work again within seconds, unless a pushed STOP-P0 still applies to the preview.
 - A new preview refuses writes until drive picks it up, which takes a few seconds while drive runs. `bin/qa up` itself
   is not affected: its seed writes the database directly, not through the app.
@@ -641,13 +646,20 @@ open the URL in a browser that is signed in to Vercel.
 
 When Nora finishes, or once a week:
 
-1. Run `bin/qa list`. It shows each open preview with its id, branch, URL, Neon branch and age.
+1. Run `bin/qa list`. It shows owner, UTC expiry, run and resource status. A missing branch or deployment means the
+   provider confirmed absence. Unknown means lookup or identity verification failed. Check provider access before retrying.
+   The command queries control planes without contacting the preview or database.
 2. Run `bin/qa down <id>` for each preview that is done. It deletes the cron secret, so `bin/qa drive` stops calling
    the preview, removes the alias, the Vercel deployment and the Neon branch, then the log and the record. A second run for the same id does nothing and succeeds.
 3. Check with `neonctl branches list --project-id cool-math-76767811` that no `qa-` branch is left for that id.
 
-Files that Nora uploads go to the shared development bucket and stay there. QA previews do not expire on their own,
-which is why `qa list` exists.
+Files that Nora uploads go to the shared development bucket and stay there.
+
+Before creating a branch, `up` registers a per-repository LaunchAgent on the lead’s Mac. It runs
+`bin/qa sweep` from the home checkout every minute and at login, independently of drive. Keep the checkout and
+provider logins available. Neon also receives its own branch deadline. If the Mac sleeps or is signed out, remaining
+cleanup resumes on the next execution. Partial failures stay inactive in the registry for retry. An identity mismatch
+requires investigation. Older records without a deadline get no driver traffic and need manual review.
 
 ## 5. Where the records are
 

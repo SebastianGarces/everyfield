@@ -22,7 +22,8 @@ import {
 	fail,
 	heardPath,
 	previewsPath,
-	readPreviews,
+	readFile,
+	eligible,
 	stopStatePath,
 } from "./store.ts";
 
@@ -46,9 +47,10 @@ type Driven = {
 	heard?: boolean;
 };
 
-export function drive(root: string, runArg?: string): number {
-	const run = runArg === undefined ? undefined : resolve(runArg);
-	if (run !== undefined && !statSync(run, { throwIfNoEntry: false })?.isDirectory())
+export function drive(root: string, runArg: string): number {
+	const run = resolve(runArg);
+	const registry = previewsPath(root);
+	if (!statSync(run, { throwIfNoEntry: false })?.isDirectory())
 		fail(`qa drive --run needs an existing run folder; ${run} is not one.`);
 	const minute = Number(process.env.QA_DRIVE_MINUTE_MS) || 60_000;
 	const offset = Math.round(minute / 30);
@@ -62,8 +64,8 @@ export function drive(root: string, runArg?: string): number {
 
 	const lock = driveLockPath(root);
 	takeLock(root, lock);
-	if (run) writeFileSync(driveRunPath(root), `${run}\n`, { mode: 0o600 });
-	else rmSync(driveRunPath(root), { force: true });
+	writeFileSync(driveRunPath(root), `${run}\n`, { mode: 0o600 });
+
 	const dir = mkdtempSync(join(tmpdir(), "evf-qa-cron-"));
 	const cleanup = () => {
 		rmSync(dir, { recursive: true, force: true });
@@ -91,7 +93,22 @@ export function drive(root: string, runArg?: string): number {
 		console.log(`qa drive: stopped ${id}: ${why}`);
 	}
 
+	function current(id: string, d: Driven) {
+		try {
+			const row = readFile(registry).previews.find((r) => r.id === id);
+			return (
+				row &&
+				row.deployment === d.deployment &&
+				eligible(row, run) &&
+				existsSync(join(dirname(registry), id + ".cron-secret"))
+			);
+		} catch {
+			return false;
+		}
+	}
+
 	function tick(id: string, d: Driven, due: number | "now"): void {
+		if (!current(id, d)) return;
 		note(`call ${id} ${due}`);
 		const child = spawn(
 			"vercel",
@@ -178,6 +195,7 @@ export function drive(root: string, runArg?: string): number {
 		const state = writeState(stop, id);
 		const target = state === "stopped" ? "stopped" : "open";
 		if (d.pushing || d.pushed === target || d.pushed === "unsupported") return;
+		if (!current(id, d)) return;
 		d.pushing = true;
 		note(`push ${id} ${target}`);
 		const settle = (pushed: Pushed | undefined, line: string) => {
@@ -213,6 +231,7 @@ export function drive(root: string, runArg?: string): number {
 	function beat(id: string, d: Driven): void {
 		const started = Date.now();
 		if (d.beating || d.beatDue === "unsupported" || started < d.beatDue) return;
+		if (!current(id, d)) return;
 		d.beating = true;
 		note(`beat ${id}`);
 		post(d, HEARTBEAT_ROUTE, undefined, (status, failure) => {
@@ -246,13 +265,13 @@ export function drive(root: string, runArg?: string): number {
 		note("scan");
 		let records;
 		try {
-			records = readPreviews(root);
+			records = readFile(registry).previews.filter((r) => eligible(r, run));
 		} catch {
 			return;
 		}
-		const ids = new Set(records.map((r) => r.id));
+		const ids = new Map(records.map((r) => [r.id, r.deployment]));
 		for (const id of [...driven.keys()])
-			if (!ids.has(id)) stopOne(id, "the preview's record is gone");
+			if (ids.get(id) !== driven.get(id)?.deployment) stopOne(id, "preview no longer eligible");
 			else if (!existsSync(cronSecretPath(root, id))) stopOne(id, "bin/qa down removed the preview");
 		for (const r of records) {
 			if (driven.has(r.id) || !r.deployment) continue;
@@ -274,7 +293,7 @@ export function drive(root: string, runArg?: string): number {
 			tick(r.id, d, "now");
 		}
 		for (const [id, d] of driven) beat(id, d);
-		if (!run) return;
+
 		const stop = readStop(run);
 		for (const [id, d] of driven) push(id, d, stop);
 	}
@@ -301,12 +320,10 @@ export function drive(root: string, runArg?: string): number {
 	for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.on(signal, () => stop(signal));
 
 	console.log(
-		`qa drive: pid ${process.pid} calls ${ROUTE} once a minute for every preview in ${previewsPath(root)}. Stop it with Ctrl-C.`,
+		`qa drive: pid ${process.pid} calls ${ROUTE} once a minute for eligible previews in ${previewsPath(root)}. Stop it with Ctrl-C.`,
 	);
 	console.log(
-		run
-			? `qa drive: watching ${run} for ${STOP_FILE}: while it exists, every preview no STOP-P0-EXEMPT-*.md names refuses writes.`
-			: `qa drive: watching no run folder, so STOP-P0 is not enforced. To enforce it, restart with: bin/qa drive --run <run folder>`,
+		`qa drive: watching ${run} for ${STOP_FILE}: while it exists, every preview no STOP-P0-EXEMPT-*.md names refuses writes.`,
 	);
 	console.log(
 		`qa drive: sends each preview a heartbeat every ${beatEvery / 1000} seconds at most. A QA preview that has not heard one for 2 minutes refuses writes.`,

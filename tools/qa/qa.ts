@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	devParent,
+	PROD_ENDPOINT,
 	FULL_ADDRESS,
 	NEON_PROJECT,
 	QA_LOGINS,
@@ -25,11 +26,17 @@ import {
 	readPreviews,
 	removePreview,
 	repoHome,
-	setDeployment,
+	type QaPreview,
+	activatePreview,
+	updatePreview,
+	deadline,
+	eligible,
 	stopStatePath,
 	watchedRun,
 	writeCronSecret,
 } from "./store.ts";
+import { pidAlive } from "./containers.ts";
+import { ensureSweep } from "./expiry.ts";
 import { inEastern, readStop, refuseWhileStopped, writeState } from "./stop.ts";
 
 const OUTBOX_LINE =
@@ -127,9 +134,20 @@ export function seedLinks(stdout: string, origin: string): string[] {
 	});
 }
 
-export function qaUp(root: string, branch: string, recipients: string[] = []): number {
+export function qaUp(
+	root: string,
+	branch: string,
+	lease: { owner: string; expires_at: string; run?: string },
+	recipients: string[],
+	replace?: string,
+): number {
 	if (!/^[A-Za-z0-9._/-]+$/.test(branch) || branch.startsWith("-")) fail(`${branch} is not a branch name.`);
 	const redactor = new Redactor();
+	if (
+		replace !== undefined &&
+		(!QA_ID.test(replace) || !readPreviews(root).some((r) => r.id === replace && r.status !== "creating"))
+	)
+		fail("--replace needs an existing preview id.");
 	const head = resolveHead(root, branch);
 	const endpoints = json<{ endpoints: NeonEndpoint[] }>(
 		tool(redactor, "neonctl", ["api", `/projects/${NEON_PROJECT}/endpoints`]),
@@ -137,9 +155,15 @@ export function qaUp(root: string, branch: string, recipients: string[] = []): n
 	const parent = devParent(endpoints, neonBranches(redactor));
 	if (typeof parent === "string") fail(`qa up refused before creating anything. ${parent}`);
 
-	const id = `qa-${slug(branch)}-${randomBytes(2).toString("hex")}`,
+	ensureSweep(root);
+	const id = `qa-${slug(branch)}-${randomBytes(8).toString("hex")}`,
 		url = `https://${aliasHost(id)}`;
+	if (!(deadline(lease.expires_at) > Date.now())) fail("--expires has elapsed.");
 	addPreview(root, {
+		...lease,
+		neon_project: NEON_PROJECT,
+		status: "creating",
+		creator: process.pid,
 		id,
 		branch,
 		head,
@@ -148,13 +172,38 @@ export function qaUp(root: string, branch: string, recipients: string[] = []): n
 		deployment: null,
 		created_at: new Date().toISOString(),
 	});
-	let cron = "",
-		links: string[] = [];
+	let links: string[] = [];
+	let deployed: string;
 	console.error(`qa up: ${id} for ${branch} at ${head.slice(0, 12)}, Neon branch off ${parent.name}.`);
 	try {
 		const created = json<{ branch: NeonBranch }>(
-			neon(redactor, "branches", "create", "--name", id, "--parent", parent.id, "--output", "json"),
+			neon(
+				redactor,
+				"branches",
+				"create",
+				"--name",
+				id,
+				"--parent",
+				parent.id,
+				"--expires-at",
+				lease.expires_at,
+				"--no-secrets",
+				"--compute",
+				"--cu",
+				"0.25",
+				"--suspend-timeout",
+				"300",
+				"--output",
+				"json",
+			),
 		);
+		updatePreview(root, id, { neon_id: created.branch.id });
+		if (
+			created.branch.name !== id ||
+			created.branch.id === parent.id ||
+			endpoints.some((e) => e.branch_id === created.branch.id)
+		)
+			fail("Unexpected new Neon branch.");
 		const cs = (...extra: string[]) => {
 			const value = neon(
 				redactor,
@@ -179,9 +228,11 @@ export function qaUp(root: string, branch: string, recipients: string[] = []): n
 			pooled,
 			recipients,
 		});
+		deployed = deployment;
 		links = seedLinks(seeded, url);
 		writeCronSecret(root, id, cronSecret);
-		cron = scheduledSends(root, id, deployment);
+		if (!(deadline(lease.expires_at) > Date.now())) fail("Preview expired during creation.");
+		activatePreview(root, id, replace);
 	} catch (error) {
 		console.error(`qa up: ${id} failed; removing what it made.`);
 		try {
@@ -193,6 +244,14 @@ export function qaUp(root: string, branch: string, recipients: string[] = []): n
 		}
 		throw error;
 	}
+	if (replace) {
+		try {
+			qaDown(root, replace, true);
+		} catch {
+			console.error(`Removal of ${replace} pending. Automatic cleanup will retry.`);
+		}
+	}
+	const cron = scheduledSends(root, id, deployed, lease.run);
 	console.log([`QA preview ${id}`, url, ...links].join("\n"));
 	console.error(
 		`Sign in as ${QA_LOGINS.owner} (also qa-admin, qa-member; Riverside (QA): ${QA_LOGINS.riverside}). Remove it with: bin/qa down ${id}. Runbook: docs/runbooks/qa-preview.md`,
@@ -216,10 +275,11 @@ const lastLine = (log: string) => (existsSync(log) ? (readFileSync(log, "utf8").
 const pause = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const shellQuote = (s: string) => `'${s.replaceAll("'", "'\\''")}'`;
 
-function scheduledSends(root: string, id: string, deployment: string): string {
+function scheduledSends(root: string, id: string, deployment: string, run?: string): string {
 	const pid = drivePid(root);
-	if (!pid)
-		return `Scheduled sends: off, and the preview refuses writes, until you run, outside a seat: cd ${shellQuote(repoHome(root))} && bin/qa drive`;
+	if (!run) return "Scheduled sends: off. No run assigned.";
+	if (!pid || watchedRun(root) !== run)
+		return `Scheduled sends: off, and the preview refuses writes, until you run, outside a seat: cd ${shellQuote(repoHome(root))} && bin/qa drive --run ${shellQuote(run)}`;
 	const log = driverLogPath(root, id);
 	let first = "";
 	for (let waited = 0; waited < FIRST_RUN_WAIT_MS && !first; waited += 250) {
@@ -292,10 +352,15 @@ function deployCheckout(
 		writeFileSync(join(checkout, ".vercel/project.json"), JSON.stringify(VERCEL));
 		const flags = Object.entries(settings).flatMap(([k, v]) => ["-e", `${k}=${v}`, "-b", `${k}=${v}`]);
 		console.error("qa up: deploying to a Vercel preview (several minutes).");
-		const deployed = tool(redactor, "vercel", ["deploy", "--yes", "--target", "preview", ...flags], { cwd: checkout });
+		const deployed = tool(
+			redactor,
+			"vercel",
+			["deploy", "--yes", "--target", "preview", "--meta", "qaPreviewId=" + p.id, ...flags],
+			{ cwd: checkout },
+		);
 		const deployment = deploymentUrl(deployed.stdout);
 		if (!deployment) fail("vercel deploy printed no deployment URL.");
-		setDeployment(root, p.id, deployment);
+		updatePreview(root, p.id, { deployment });
 		tool(redactor, "vercel", ["alias", "set", deployment, aliasHost(p.id), "--scope", VERCEL.orgId], { cwd: checkout });
 		return { deployment, cronSecret, seeded };
 	} finally {
@@ -341,8 +406,9 @@ export function qaList(root: string): number {
 	}
 	const pid = drivePid(root),
 		run = watchedRun(root);
-	const stop = run ? readStop(run) : undefined;
+	const watched = run ? readStop(run) : undefined;
 	for (const r of open) {
+		const stop = run && eligible(r, run) ? watched : undefined;
 		const pushed = pushedState(root, r.id);
 		const heard = lastHeard(root, r.id);
 		const stopState =
@@ -363,6 +429,11 @@ export function qaList(root: string): number {
 				r.branch,
 				r.url,
 				`neon:${r.neon_branch}`,
+				`owner:${r.owner || "missing"}`,
+				`expires:${r.expires_at || "missing"}`,
+				`run:${r.run || "unassigned"}`,
+				`branch:${resourceStatus(() => branchOf(r, new Redactor()))}`,
+				`deployment:${resourceStatus(() => deploymentOf(r))}`,
 				`age ${age(r.created_at)}`,
 				r.head.slice(0, 12),
 				heard === "unsupported"
@@ -375,9 +446,9 @@ export function qaList(root: string): number {
 	console.log(
 		!pid
 			? "qa drive is not running: scheduled sends are off, STOP-P0 cannot reach the previews, and each QA preview refuses writes 2 minutes after its last heartbeat. Start it with: bin/qa drive --run <run folder>"
-			: !stop
+			: !watched
 				? `qa drive (pid ${pid}) is not watching a run folder: STOP-P0 is not enforced. Restart it with: bin/qa drive --run <run folder>`
-				: `qa drive (pid ${pid}) watches ${run}: ${stop.raised ? `STOP-P0 raised ${inEastern(stop.since)}` : "no STOP-P0"}.`,
+				: `qa drive (pid ${pid}) watches ${run}: ${watched.raised ? `STOP-P0 raised ${inEastern(watched.since)}` : "no STOP-P0"}.`,
 	);
 	return 0;
 }
@@ -411,27 +482,161 @@ export function qaJohnsons(root: string, id: string, state: string): number {
 	return 0;
 }
 
-const NOT_FOUND = /not found|doesn't exist|does not exist|no such|couldn't find|could not find/i;
+type Branch = NeonBranch & {
+	project_id: string;
+	parent_id: string;
+	protected?: boolean;
+	default?: boolean;
+	primary?: boolean;
+};
+type Deployment = {
+	id: string;
+	url: string;
+	projectId: string;
+	target: string | null;
+	meta?: { qaPreviewId?: string };
+};
+type Alias = { uid: string; alias: string; projectId: string; deploymentId: string };
 
-export function qaDown(root: string, id: string): number {
+function vercelApi<T>(path: string, method = "GET"): T | null {
+	// The CLI can exit zero for JSON error bodies. Check the HTTP status itself.
+	const result = spawnSync("vercel", ["api", path, "--method", method, "--include", "--raw", "--scope", VERCEL.orgId], {
+		encoding: "utf8",
+		timeout: 30000,
+	});
+	const response = result.stdout?.replaceAll("\r\n", "\n") ?? "";
+	const status = /^HTTP(?:\/\S+)? (\d{3})\b/.exec(response)?.[1];
+	if (status === "404") return null;
+	if (result.status !== 0 || !status?.startsWith("2")) fail("Vercel resource request failed.");
+	if (method === "DELETE") return null;
+	try {
+		const value = JSON.parse(response.slice(response.indexOf("\n\n") + 2));
+		if (value && !value.error) return value;
+	} catch {}
+	fail("Invalid Vercel response.");
+}
+
+function deploymentOf(row: QaPreview) {
+	if (row.deployment === null) return null;
+	if (!/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(row.deployment)) fail("Invalid preview deployment.");
+	const host = new URL(row.deployment).hostname;
+	const d = vercelApi<Deployment>("/v13/deployments/" + host);
+	if (
+		d &&
+		(!/^dpl_[a-zA-Z0-9]+$/.test(d.id) ||
+			d.url !== host ||
+			d.projectId !== VERCEL.projectId ||
+			(d.target !== null && d.target !== "preview") ||
+			d.meta?.qaPreviewId !== row.id)
+	)
+		fail("Unverified QA deployment.");
+	return d;
+}
+
+function branchOf(row: QaPreview, redactor: Redactor) {
+	if (
+		!QA_ID.test(row.id) ||
+		row.neon_branch !== row.id ||
+		(row.neon_project !== undefined && row.neon_project !== NEON_PROJECT)
+	)
+		fail("Invalid QA branch record.");
+	const branches = neonBranches(redactor) as Branch[];
+	const matches = branches.filter((b) => b.name === row.id || b.id === row.neon_id);
+	if (!matches.length) return null;
+	const b = matches[0]!;
+	if (
+		matches.length !== 1 ||
+		b.name !== row.id ||
+		b.id !== row.neon_id ||
+		typeof b.id !== "string" ||
+		!/^br-[a-z0-9-]+$/.test(b.id) ||
+		b.project_id !== NEON_PROJECT ||
+		b.protected ||
+		b.default ||
+		b.primary ||
+		branches.some((other) => other !== b && other.id === b.id)
+	)
+		fail("Unverified QA branch.");
+	const { endpoints } = json<{ endpoints: (NeonEndpoint & { project_id?: string })[] }>(
+		tool(redactor, "neonctl", ["api", `/projects/${NEON_PROJECT}/endpoints`]),
+	);
+	const dev = devParent(endpoints, branches);
+	const prod = endpoints.filter((e) => e.id.startsWith(PROD_ENDPOINT));
+	if (
+		typeof dev === "string" ||
+		dev.name !== "development" ||
+		dev.id === b.id ||
+		b.parent_id !== dev.id ||
+		prod.length !== 1 ||
+		!branches.some((other) => other.id === prod[0]!.branch_id && ["main", "production"].includes(other.name)) ||
+		endpoints.some((e) => e.project_id !== undefined && e.project_id !== NEON_PROJECT) ||
+		prod[0]!.branch_id === b.id
+	)
+		fail("Cannot verify protected Neon branches.");
+	return b;
+}
+
+function resourceStatus(lookup: () => unknown) {
+	try {
+		return lookup() ? "present" : "missing";
+	} catch {
+		return "unknown";
+	}
+}
+
+export function qaSweep(root: string): number {
+	let errors = 0;
+	for (const row of readPreviews(root)) {
+		if (row.status !== "removing" && !(deadline(row.expires_at) <= Date.now())) continue;
+		try {
+			qaDown(root, row.id);
+		} catch {
+			console.error(`Cleanup pending for ${row.id}. Will retry.`);
+			errors++;
+		}
+	}
+	return errors ? 1 : 0;
+}
+
+export function qaDown(root: string, id: string, quiet = false): number {
 	if (!QA_ID.test(id)) fail(`${id} is not a QA preview id (qa-...). See bin/qa list.`);
 	const redactor = new Redactor();
 	const row = readPreviews(root).find((r) => r.id === id);
+	if (!row) {
+		console.log(`No QA preview ${id}. Nothing to remove.`);
+		return 0;
+	}
+	// A deployment in flight must publish its identity before it can be removed.
+	if (row.status === "creating" && row.creator && row.creator !== process.pid && pidAlive(row.creator))
+		fail("Preview creation in progress.");
+	updatePreview(root, id, { status: "removing" });
 	const removed: string[] = [];
 	const secret = cronSecretPath(root, id);
 	if (existsSync(secret)) removed.push("scheduled sends");
 	rmSync(secret, { force: true });
-	if (row?.deployment) {
-		const alias = aliasHost(id);
-		tool(redactor, "vercel", ["alias", "rm", alias, "--confirm-name", alias, "--scope", VERCEL.orgId], {
-			allow: NOT_FOUND,
-		});
-		tool(redactor, "vercel", ["remove", row.deployment, "--confirm-name", row.deployment, "--scope", VERCEL.orgId], {
-			allow: NOT_FOUND,
-		});
-		removed.push("alias", "deployment");
+	const branch = branchOf(row, redactor);
+	if (row.deployment !== null) {
+		const d = deploymentOf(row);
+		const host = aliasHost(id);
+		const alias = vercelApi<Alias>("/v4/aliases/" + host);
+		if (alias) {
+			if (
+				!d ||
+				alias.alias !== host ||
+				alias.projectId !== VERCEL.projectId ||
+				alias.deploymentId !== d.id ||
+				typeof alias.uid !== "string" ||
+				!/^[a-zA-Z0-9_-]+$/.test(alias.uid)
+			)
+				fail("Unverified QA alias.");
+			vercelApi("/v2/aliases/" + alias.uid, "DELETE");
+			removed.push("alias");
+		}
+		if (d) {
+			vercelApi("/v13/deployments/" + d.id, "DELETE");
+			removed.push("deployment");
+		}
 	}
-	const branch = neonBranches(redactor).find((b) => b.name === id);
 	if (branch) {
 		neon(redactor, "branches", "delete", branch.id);
 		removed.push(`Neon branch ${branch.name}`);
@@ -443,11 +648,7 @@ export function qaDown(root: string, id: string): number {
 	rmSync(log, { force: true });
 	rmSync(stopStatePath(root, id), { force: true });
 	rmSync(heardPath(root, id), { force: true });
-	if (row) removePreview(root, id);
-	console.log(
-		row || branch
-			? `Removed QA preview ${id}: ${removed.join(", ") || "its record"}.`
-			: `No QA preview ${id}. Nothing to remove.`,
-	);
+	removePreview(root, id);
+	if (!quiet) console.log(`Removed QA preview ${id}: ${removed.join(", ") || "its record"}.`);
 	return 0;
 }

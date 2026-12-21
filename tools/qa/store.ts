@@ -5,6 +5,15 @@ import { pidAlive } from "./containers.ts";
 
 export type QaPreview = {
 	id: string;
+	creator?: number;
+	owner?: string;
+	expires_at?: string;
+	run?: string;
+	retired?: boolean;
+	retired_at?: string;
+	status?: "creating" | "active" | "removing" | "retired";
+	neon_id?: string;
+	neon_project?: string;
 	branch: string;
 	head: string;
 	neon_branch: string;
@@ -79,10 +88,12 @@ export function drivePid(root: string): number | undefined {
 	return /\bmain\.ts drive\b/.test(command) ? pid : undefined;
 }
 
-function readFile(file: string): PreviewFile {
+export function readFile(file: string): PreviewFile {
 	if (!existsSync(file)) return { previews: [] };
 	const parsed = JSON.parse(readFileSync(file, "utf8")) as Partial<PreviewFile>;
 	if (!Array.isArray(parsed.previews)) fail(`${file} has no previews list. Inspect it before you run qa again.`);
+	if ("retiredIds" in parsed && Array.isArray(parsed.retiredIds))
+		for (const row of parsed.previews) if (parsed.retiredIds.includes(row.id)) row.retired = true;
 	return { previews: parsed.previews };
 }
 
@@ -119,12 +130,46 @@ function change<T>(root: string, edit: (records: PreviewFile) => T): T {
 export const addPreview = (root: string, preview: QaPreview) =>
 	change(root, (records) => void records.previews.push(preview));
 
-export const setDeployment = (root: string, id: string, deployment: string) =>
-	change(root, (records) => {
-		for (const preview of records.previews) if (preview.id === id) preview.deployment = deployment;
-	});
-
 export const removePreview = (root: string, id: string) =>
 	change(root, (records) => {
 		records.previews = records.previews.filter((preview) => preview.id !== id);
+	});
+
+// Require an explicit zone and reject dates Date.parse would roll into the next month.
+export function deadline(value: unknown): number {
+	if (
+		typeof value !== "string" ||
+		!/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d\d:\d\d)$/.test(value)
+	)
+		return NaN;
+	const date = value.slice(0, 10);
+	return new Date(date).toJSON()?.startsWith(date) ? Date.parse(value) : NaN;
+}
+
+export function eligible(row: QaPreview, run: string) {
+	return (
+		row.run === run &&
+		!row.retired &&
+		!row.retired_at &&
+		(!row.status || row.status === "active") &&
+		deadline(row.expires_at) > Date.now()
+	);
+}
+
+export const updatePreview = (root: string, id: string, fields: Partial<QaPreview>) =>
+	change(root, ({ previews }) => {
+		const row = previews.find((r) => r.id === id);
+		if (!row) fail(`Missing preview ${id}`);
+		Object.assign(row, fields);
+	});
+
+// Publish the new preview and queue its predecessor for removal in one registry write.
+export const activatePreview = (root: string, id: string, replace?: string) =>
+	change(root, ({ previews }) => {
+		const row = previews.find((r) => r.id === id);
+		if (row?.status !== "creating") fail("Preview creation was cancelled.");
+		delete row.creator;
+		row.status = "active";
+		const old = previews.find((r) => r.id === replace);
+		if (old) old.status = "removing";
 	});
