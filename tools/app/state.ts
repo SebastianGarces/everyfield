@@ -82,6 +82,7 @@ export type LocalApp = {
 	launchId?: string;
 	fingerprint?: string;
 	readyMs?: number;
+	qaId?: string;
 };
 
 export const localAppPath = (repo: Repo) => join(appDir(repo), "app.json");

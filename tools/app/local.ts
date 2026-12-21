@@ -168,6 +168,7 @@ function appEnv(app: LocalApp, secrets: Secrets, repo: Repo): Record<string, str
 		EVERYFIELD_STAFF_EMAILS: QA_LOGINS.triage,
 		VERCEL: "1",
 		CRON_SECRET: secrets.cronSecret,
+		...(app.qaId ? { QA_PREVIEW_ID: app.qaId } : {}),
 		AWS_BUCKET_NAME: `app-${repo.name}`,
 		AWS_ACCESS_KEY_ID: bucketKeys(repo, secrets).accessKey,
 		AWS_SECRET_ACCESS_KEY: secrets.bucketSecret,
@@ -225,6 +226,7 @@ async function start(repo: Repo, mode: LocalApp["mode"], timeoutSeconds: number)
 	const container = containerName(repo);
 	const app: LocalApp = {
 		worktree: repo.root,
+		qaId: process.env.EVF_LOCAL_QA_ID,
 		origin: `http://127.0.0.1:${ports.app}`,
 		mode,
 		head: run("git", ["-C", repo.root, "rev-parse", "--short=9", "HEAD"]).stdout.trim(),
@@ -398,11 +400,19 @@ export function cookieFor(repo: Repo, persona: Persona, fresh: boolean): { name:
 }
 
 export async function cronTick(repo: Repo): Promise<number> {
+	return localJob(repo, "/api/cron/jobs");
+}
+
+export async function localJob(repo: Repo, route: "/api/cron/jobs" | "/api/qa/stop" | "/api/qa/heartbeat", stopped?: boolean): Promise<number> {
 	const app = readLocalApp(repo);
 	const secrets = readJson<Secrets>(secretsPath(repo));
 	if (!app || !serving(repo, app) || !secrets)
 		throw new AppError(EXIT.noTarget, "no local app is up for this worktree");
-	const reply = await fetch(`${app.origin}/api/cron/jobs`, {
+	if (app.origin !== `http://127.0.0.1:${app.ports.app}`) throw new Error("Expected local app");
+	const reply = await fetch(app.origin + route, {
+		redirect: "error",
+		signal: AbortSignal.timeout(route === "/api/cron/jobs" ? 330000 : 6000),
+		...(route === "/api/cron/jobs" ? {} : { method: "POST", body: JSON.stringify({ stopped }) }),
 		headers: { authorization: `Bearer ${secrets.cronSecret}` },
 	});
 	await reply.body?.cancel();

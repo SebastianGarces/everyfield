@@ -5,7 +5,11 @@ import { parseTestRecipients, qaDown, qaJohnsons, qaList, qaUp } from "./qa.ts";
 import { hookNotice } from "./stop.ts";
 import { fail, QaError, watchedRun } from "./store.ts";
 
-const HELP = `QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebastian's Mac with neonctl and vercel logged in.
+const HELP = `Local QA (docs/runbooks/qa-preview.md)
+  qa campaign qa-YYYY-MM-DD-name    run read, write and fresh until Ctrl-C
+  qa recover qa-YYYY-MM-DD-name     clean up an abandoned local campaign
+
+Legacy QA previews for Nora (docs/runbooks/qa-preview.md). Run on Sebastian's Mac with neonctl and vercel logged in.
   qa up <branch> [--test-recipients a@x,b@x]
                    Neon branch off development, migrate, seed, Vercel preview of the branch head; prints the id and URL.
                    --test-recipients: full addresses that get real mail on this one deployment (EMAIL_TEST_RECIPIENTS);
@@ -93,7 +97,11 @@ function main(args: string[]): number {
 }
 
 try {
-	process.exitCode = main(process.argv.slice(2));
+	const [, , command, id, ...extra] = process.argv;
+	if (command === "campaign" || command === "recover") {
+		if (!id || extra.length) process.exitCode = usage([command]);
+		else await (await import("./campaign.ts")).campaign(id, command === "recover");
+	} else process.exitCode = main(process.argv.slice(2));
 } catch (error) {
 	if (!(error instanceof QaError)) throw error;
 	console.error(`qa: ${error.message}`);
