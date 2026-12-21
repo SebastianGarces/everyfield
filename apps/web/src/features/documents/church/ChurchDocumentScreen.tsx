@@ -15,6 +15,7 @@ import { LocalTime, Tag } from "@everyfield/ui/display";
 import dynamic from "next/dynamic";
 import { startTransition, useActionState, useOptimistic, useRef, useState } from "react";
 import { ChurchBranding } from "./ChurchBranding.tsx";
+import { ChurchNotice } from "./ChurchNotice.tsx";
 import { ChurchPdf } from "./ChurchPdf.tsx";
 import { ChurchRevisions } from "./ChurchRevisions.tsx";
 import { liveAssets } from "./editor/brand-assets.ts";
@@ -218,13 +219,10 @@ export function ChurchDocumentScreen({
 				}
 			/>
 			{doc.archived ? (
-				<p
-					role="status"
-					className="mb-4 rounded-card bg-surface-raised px-4 py-3 text-md text-text-2 shadow-[0_0_0_1px_var(--ef-line)]"
-				>
+				<ChurchNotice>
 					Archived by {doc.archived.by ?? "a former member"} on <LocalTime iso={doc.archived.at} />. It is read-only;
 					its revisions and saved exports stay available.
-				</p>
+				</ChurchNotice>
 			) : null}
 			{shownError?.at === null ? (
 				<Alert role="alert" className="mb-4">
