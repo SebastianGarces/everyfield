@@ -882,6 +882,7 @@ function OverlaysSection({ paletteShortcut }: { paletteShortcut: ShortcutMark })
 							</DialogContent>
 						</Dialog>
 						<ConfirmDialog
+							layout="review"
 							trigger={
 								<Button variant="danger" icon={Delete02Icon}>
 									Hide article

@@ -1071,6 +1071,7 @@ function Browser({
 				)}
 			</div>
 			<ConfirmDialog
+				layout="consequences"
 				open={confirm === "follow-up"}
 				onOpenChange={(next) => !next && setConfirm(null)}
 				title="Save a follow-up for people who did not open it?"
@@ -1107,6 +1108,7 @@ function Browser({
 				}}
 			/>
 			<ConfirmDialog
+				layout="consequences"
 				open={confirm === "send"}
 				onOpenChange={(next) => !next && setConfirm(null)}
 				title="Send this email now?"
@@ -1133,6 +1135,7 @@ function Browser({
 				}}
 			/>
 			<ConfirmDialog
+				layout="consequences"
 				open={confirm === "cancel"}
 				onOpenChange={(next) => !next && setConfirm(null)}
 				title="Cancel the scheduled email?"

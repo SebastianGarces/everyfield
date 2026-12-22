@@ -185,6 +185,7 @@ export function InvitationResponse({
 			<ProblemLine problem={answer.held === "accept" ? answer.problem : null} />
 			<div className="mt-6 flex flex-wrap justify-end gap-2.5 max-app-sm:*:flex-1">
 				<ConfirmDialog
+					layout="consequences"
 					title="Decline this request?"
 					consequences={[
 						`${subject} is not connected with ${organization}.`,

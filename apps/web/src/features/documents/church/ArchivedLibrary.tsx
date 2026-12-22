@@ -124,6 +124,7 @@ function ArchivedRow({ doc }: { doc: Archived }) {
 			<span className="flex flex-none items-center gap-3">
 				<Tag>{uploaded ? "Uploaded file" : CLASS_LABEL[doc.documentClass]}</Tag>
 				<ConfirmDialog
+					layout="consequences"
 					trigger={
 						<Button variant="secondary" icon={ArchiveRestoreIcon} aria-label={`Restore ${doc.title}`}>
 							Restore

@@ -668,6 +668,7 @@ export function GuestList({
 						/>
 					) : null}
 					<ConfirmDialog
+						layout="consequences"
 						open={removing !== null}
 						onOpenChange={(o) => !o && setRemoving(null)}
 						tone="danger"

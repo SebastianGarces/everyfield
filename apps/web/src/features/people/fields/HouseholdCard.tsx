@@ -324,6 +324,7 @@ export function HouseholdCard({
 				}
 			/>
 			<ConfirmDialog
+				layout="consequences"
 				open={removing !== null}
 				onOpenChange={(next) => !next && setRemoving(null)}
 				tone="danger"

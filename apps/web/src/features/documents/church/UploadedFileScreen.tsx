@@ -47,6 +47,7 @@ export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUpload
 						</Button>
 						{canManage && !upload.archived ? (
 							<ConfirmDialog
+								layout="consequences"
 								trigger={
 									<Button variant="secondary" icon={Archive02Icon}>
 										Archive
@@ -61,6 +62,7 @@ export function UploadedFileScreen({ upload, canManage }: { upload: ChurchUpload
 						) : null}
 						{canManage ? (
 							<ConfirmDialog
+								layout="consequences"
 								trigger={
 									<Button variant="secondary" icon={Delete02Icon}>
 										Delete
