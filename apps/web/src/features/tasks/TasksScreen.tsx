@@ -143,6 +143,7 @@ import {
 	BULK,
 	replayTaskEdits,
 	commitTaskEdit,
+	commitParentSave,
 	type TaskEdit,
 	type EditSpec,
 	saveTaskEdit,
@@ -386,51 +387,7 @@ export function TasksScreen({
 		};
 		if (!before && task.category === "follow_up" && task.relation?.kind === "person" && !task.followUpOrigin)
 			void refresh(task.id);
-		updateTotals(before, task);
-		const wasIn = before !== null && listed().some((r) => r.id === task.id);
-		const nowIn = fields ? matches(query, task, viewer.accountId) : wasIn;
-		if (wasIn || nowIn) {
-			setItems((rows) =>
-				!nowIn
-					? rows.filter((r) => r.id !== task.id)
-					: rows.some((r) => r.id === task.id)
-						? rows.map((r) => (r.id === task.id ? task : r))
-						: before
-							? rows
-							: [task, ...rows],
-			);
-			if (saved.changed && (wasIn || !before))
-				setCounts((c) => countsAfter(c, wasIn ? before : null, nowIn ? task : null));
-			if (!before && nowIn) setTotal((t) => t + 1);
-			if (wasIn && !nowIn) setTotal((t) => Math.max(0, t - 1));
-		}
-		setDetails((d) => {
-			const cur = d[task.id];
-			if (cur?.status !== "ok") return d;
-			const moved = saved.changed && before && before.status !== task.status;
-			const occurrence = moved || cur.task.recurrence?.seriesId !== task.recurrence?.seriesId ? null : cur.occurrence;
-			const history =
-				moved && cur.history.status === "ok" && cur.history.value.next === null
-					? {
-							status: "ok" as const,
-							value: {
-								...cur.history.value,
-								items: [
-									...cur.history.value.items,
-									{
-										id: saved.receiptId as never,
-										occurredAt: new Date().toISOString() as never,
-										from: before.status,
-										to: task.status,
-										actor: { kind: "account" as const, accountId: viewer.accountId as never, displayName: viewer.name },
-										source: "person" as const,
-									},
-								],
-							},
-						}
-					: cur.history;
-			return { ...d, [task.id]: { ...cur, task, history, occurrence } };
-		});
+		commitParentSave(store, pageStore, scope, before, { ...saved, task }, fields);
 		if (saved.recounted.length || (before && isSettled(before.status) !== isSettled(task.status)))
 			blockersChanged([{ id: task.id, status: task.status, deleted: task.deleted }], saved.recounted);
 	};

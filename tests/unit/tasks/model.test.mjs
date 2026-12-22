@@ -1,4 +1,5 @@
 import {
+	commitParentSave,
 	createTasksPageStore,
 	createTasksStore,
 	replayTaskEdits,
@@ -531,7 +532,7 @@ function taskPage({ member = true, listed = true, search = "", view = "all" } = 
 			await saving;
 		};
 	}
-	return { expect, begin, step, steps, task };
+	return { expect, begin, step, steps, task, store, page, scope };
 }
 
 test("INV-counts: paginated checklist saves replay over confirmations and roll back independently", async () => {
@@ -565,6 +566,41 @@ test("INV-counts: paginated checklist saves replay over confirmations and roll b
 	expect([b, c, d], 0, 160, 41);
 	await remove({ ...a, deleted: true });
 	expect([b, c, d], 0, 160, 41);
+});
+
+test("BUG-16941e12f: reopening a parent during a failed check preserves confirmed progress through retry", async () => {
+	const { begin, step, steps, task, store, page, scope } = taskPage();
+	store.getState().actions.details(({ p }) => ({ p: { ...p, history: { status: "loading" } } }));
+	const view = () =>
+		replayTaskEdits({ ...page.getState(), details: store.getState().details }, store.getState().edits, scope);
+	const saveParent = (next) =>
+		commitParentSave(store, page, scope, view().details.p.task, { changed: true, task: next }, false);
+	const checked = step("b", "complete");
+	const check = () => begin({ kind: "step", parentId: "p", step: checked, deleted: false });
+	function expectChecked(done) {
+		const { details, items, counts, queue, total } = view();
+		const checklist = { total: 3, complete: done ? 2 : 1 };
+		assert.deepEqual(details.p.task.checklistItems, done ? [steps[0], checked, steps[2]] : steps);
+		assert.deepEqual(details.p.task.checklist, checklist);
+		assert.deepEqual(items[0].checklist, checklist);
+		assert.equal(items[0].status, "not_started");
+		assert.equal(details.p.task.status, "not_started");
+		assert.equal(queue.total, 17);
+		assert.equal(total, 81);
+		assert.equal(counts.topLevelTotal, 81);
+		assert.equal(counts.childTaskTotal, 160);
+		assert.equal(counts.childTaskComplete, done ? 43 : 42);
+	}
+	saveParent({ ...task, status: "complete" });
+	const failed = check();
+	saveParent(task);
+	expectChecked(true);
+	await failed();
+	expectChecked(false);
+	const retry = check();
+	expectChecked(true);
+	await retry(checked);
+	expectChecked(true);
 });
 
 test("INV-counts: failed deletion restores a partially complete follow-up with outstanding edits, retry subtracts it once", async () => {

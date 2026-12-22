@@ -267,6 +267,70 @@ export function createTasksStore(init: {
 	});
 }
 
+export function commitParentSave(
+	store: TasksStore,
+	page: TasksPageStore,
+	{ query, viewer, today }: Scope,
+	previous: TaskItem | null,
+	saved: Saved,
+	fields: boolean,
+) {
+	const { task } = saved;
+	const row = page.getState().items.find((item) => item.id === task.id);
+	const before = previous && (row ?? previous);
+	page.getState().actions.change((p) => {
+		const wasIn = !!before && !!row;
+		const nowIn = fields ? matches(query, task, viewer.accountId) : wasIn;
+		const totals = {
+			queue: queueAfter(p.queue, before, task, viewer.role !== "member", viewer.accountId),
+			progress: today
+				? weeklyProgress([task], today, p.progress, before ? [before] : [], query, viewer.accountId).groups
+				: p.progress,
+		};
+		if (!wasIn && !nowIn) return totals;
+		const items = !nowIn
+			? p.items.filter((r) => r.id !== task.id)
+			: row
+				? p.items.map((r) => (r.id === task.id ? task : r))
+				: before
+					? p.items
+					: [task, ...p.items];
+		const counts =
+			saved.changed && (wasIn || !before)
+				? countsAfter(p.counts, wasIn ? before : null, nowIn ? task : null)
+				: p.counts;
+		const total = !before && nowIn ? p.total + 1 : wasIn && !nowIn ? Math.max(0, p.total - 1) : p.total;
+		return { ...totals, items, counts, total };
+	});
+	store.getState().actions.details((d) => {
+		const cur = d[task.id];
+		if (cur?.status !== "ok") return d;
+		const moved = saved.changed && before && before.status !== task.status;
+		const occurrence = moved || cur.task.recurrence?.seriesId !== task.recurrence?.seriesId ? null : cur.occurrence;
+		const history =
+			moved && cur.history.status === "ok" && cur.history.value.next === null
+				? {
+						status: "ok" as const,
+						value: {
+							...cur.history.value,
+							items: [
+								...cur.history.value.items,
+								{
+									id: saved.receiptId as never,
+									occurredAt: new Date().toISOString() as never,
+									from: before.status,
+									to: task.status,
+									actor: { kind: "account" as const, accountId: viewer.accountId as never, displayName: viewer.name },
+									source: "person" as const,
+								},
+							],
+						},
+					}
+				: cur.history;
+		return { ...d, [task.id]: { ...cur, task, history, occurrence } };
+	});
+}
+
 export function commitTaskEdit(
 	store: TasksStore,
 	page: TasksPageStore,
