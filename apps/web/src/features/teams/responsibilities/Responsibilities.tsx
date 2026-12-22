@@ -428,6 +428,7 @@ export function ResponsibilitiesPanel({
 				/>
 			) : null}
 			<ConfirmDialog
+				layout="consequences"
 				open={drop !== null}
 				onOpenChange={(next) => !next && setDrop(null)}
 				tone="danger"
@@ -577,6 +578,7 @@ function OfferCard({
 				</StatePanel>
 			) : null}
 			<ConfirmDialog
+				layout="consequences"
 				open={declineOpen}
 				onOpenChange={setDeclineOpen}
 				tone="danger"

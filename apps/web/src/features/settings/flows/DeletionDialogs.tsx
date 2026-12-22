@@ -225,6 +225,7 @@ export function AccountDeletionDialog({
 			: accountName(viewer.context === "plant" ? "plant" : viewer.organization.organizationKind);
 	return (
 		<ConfirmDialog
+			layout="consequences"
 			open={open}
 			onOpenChange={setOpen}
 			trigger={

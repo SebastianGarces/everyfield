@@ -394,6 +394,7 @@ function ComposeForm({
 			<div className="flex flex-wrap items-center justify-between gap-4">
 				{dirty ? (
 					<ConfirmDialog
+						layout="consequences"
 						trigger={<BackToMessages />}
 						title="Leave without saving?"
 						description="This message has changes that are not saved."
@@ -558,6 +559,7 @@ function ComposeForm({
 					) : null}
 					{canDelete ? (
 						<ConfirmDialog
+							layout="consequences"
 							trigger={
 								<Button variant="ghost" disabled={pending !== null}>
 									Delete draft
@@ -596,6 +598,7 @@ function ComposeForm({
 			</div>
 
 			<ConfirmDialog
+				layout="consequences"
 				open={plan !== null}
 				onOpenChange={(open) => {
 					if (open) return;

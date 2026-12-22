@@ -240,6 +240,7 @@ export default function ChurchEditor({
 							Save
 						</Button>
 						<ConfirmDialog
+							layout="consequences"
 							trigger={
 								<Button variant="secondary" size="sm" icon={Delete02Icon}>
 									Delete all content

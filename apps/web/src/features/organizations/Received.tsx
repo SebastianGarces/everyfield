@@ -143,6 +143,7 @@ export function ReceivedList({
 									/>
 									<div className="mt-4 flex flex-wrap justify-end gap-2.5 max-app-sm:*:flex-1">
 										<ConfirmDialog
+											layout="consequences"
 											title="Decline this request?"
 											consequences={[
 												`${subject} is not connected with ${organization}.`,

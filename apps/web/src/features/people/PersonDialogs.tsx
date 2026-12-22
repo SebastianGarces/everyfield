@@ -583,6 +583,7 @@ export function RestoreDialog({
 	const person = usePersonState(store).saved;
 	return (
 		<ConfirmDialog
+			layout="consequences"
 			open={open}
 			onOpenChange={onOpenChange}
 			title={`Restore ${person.displayName}?`}
