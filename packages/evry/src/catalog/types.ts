@@ -1,3 +1,4 @@
+import type { DraftPreview } from "./draft.ts";
 import type { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
 import type { MailPort, NativePorts } from "../proposals/types.ts";
@@ -53,7 +54,20 @@ export type SourceRow = {
 	fields: Record<string, string | number | boolean | null>;
 };
 
+export type OverviewStep = {
+	kind: "step";
+	id: string;
+	label: string;
+	fields: { source: "Overview" } & (
+		{ status: "suggested"; href: "/overview#up-next" } | { status: "open"; action: string; href: string }
+	);
+};
+
+export type RetiredHint = { retiredPath: string; note: string };
+export type OverviewActions = { role: "member"; rows: [] } | { role: "admin" | "owner"; rows: OverviewStep[] };
+
 export type SourceResult = {
+	retiredHint?: RetiredHint;
 	operation: string;
 	status: "available" | "not_found";
 	rows: SourceRow[];
@@ -62,6 +76,7 @@ export type SourceResult = {
 	next: number | null;
 	completeness: "complete" | "partial";
 	exclusions: string[];
+	state?: DraftPreview["state"];
 	facts?: Record<string, string | number | boolean | null>;
 };
 

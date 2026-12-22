@@ -163,7 +163,7 @@ export const listPeople: ReadAdapter<z.infer<typeof listInput>> = {
 				!input.stages &&
 				!churchWide &&
 				page.total === 0 && {
-					facts: {
+					retiredHint: {
 						retiredPath: "People list → Filter → Retired → Retired only",
 						note: "If asked about someone missing from People, answer now. Say you found no current match for their name and give the full retiredPath to check retired records. Never ask for an ID, speculate about what happened, or give a removal reason or history.",
 					},

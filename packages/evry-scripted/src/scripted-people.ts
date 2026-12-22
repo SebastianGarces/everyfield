@@ -1,3 +1,4 @@
+import type { RetiredHint } from "@everyfield/evry";
 import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import { churchDay, counted, countWord, dayText } from "@everyfield/contracts/common";
 import { call, churchDayText, systemText, say, turnOf, type Content, type Output, type Row } from "./scripted-turn.ts";
@@ -115,10 +116,13 @@ export function peopleStep(options: LanguageModelV4CallOptions, text: string): C
 	if (missing && offers("people.listPeople")) {
 		const people = of("people.listPeople");
 		if (!people) return call("people_read", { operation: "people.listPeople", input: { search: missing[1] } });
-		if (typeof people.facts?.retiredPath === "string")
+		if (people.status === "available" && people.total === 0) {
+			const hint: Partial<RetiredHint> | undefined = people.facts;
+			const path = hint?.retiredPath;
 			return say(
-				`I found no current match for ${missing[1]}. To check retired records, go to **${people.facts.retiredPath}**.`,
+				`I found no current match for ${missing[1]}.` + (path ? ` To check retired records, go to **${path}**.` : ""),
 			);
+		}
 	}
 	const list = /^(?:show|list) (?:me )?(?:the )?(?:two )?people named (.+?) and (?:the )?(.+?) team[.?]?$/i.exec(text);
 	if (list && offers("people.listPeople") && offers("teams.list")) {

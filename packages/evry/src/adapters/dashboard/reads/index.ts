@@ -12,7 +12,7 @@ import {
 } from "@everyfield/contracts/dashboard";
 import { dashboardReader } from "@everyfield/domain/dashboard";
 import { z } from "zod";
-import type { ReadAdapter, SourceResult, SourceRow } from "../../../catalog/types.ts";
+import type { ReadAdapter, SourceResult, SourceRow, OverviewStep, OverviewActions } from "../../../catalog/types.ts";
 import { localWhen, phaseText, TYPE_LABEL } from "../../../catalog/labels.ts";
 import { upNextReader } from "../../tasks/reads/upnext.ts";
 import { plantSeat } from "../../native.ts";
@@ -60,7 +60,7 @@ const denied = (operation: string): SourceResult => ({
 });
 const valueOf = <T>(reply: DashboardReply<T>) => (reply.status === "ok" ? reply.value : null);
 
-function setupActions(frame: OverviewFrame, plantId: string): SourceRow[] {
+function setupActions(frame: OverviewFrame, plantId: string): OverviewStep[] {
 	const shown = phaseSetupSteps(frame.phase).filter((s) => {
 		const p = PROMPT_OF[s];
 		if (!frame.firstWeek) return p !== undefined && frame.prompts.includes(p);
@@ -143,10 +143,12 @@ export const DASHBOARD_READS = [
 			const frame = valueOf(await dashboardReader.readAvailableActions(tx, actor.authority));
 			if (!frame) return denied("dashboard.availableActions");
 			const steps = phaseSetupSteps(frame.phase).length;
-			const rows: SourceRow[] = [];
-			if (frame.role !== "member") {
+			let actions: OverviewActions;
+			if (frame.role === "member") actions = { role: frame.role, rows: [] };
+			else {
 				const next = await upNextReader.readUpNext(tx, actor.authority);
 				if (next.status !== "ok") return denied("dashboard.availableActions");
+				const rows: OverviewStep[] = [];
 				for (const step of next.value.steps) {
 					rows.push({
 						kind: "step",
@@ -156,13 +158,14 @@ export const DASHBOARD_READS = [
 					});
 				}
 				rows.push(...setupActions(frame, actor.owner.id));
+				actions = { role: frame.role, rows };
 			}
-			return result("dashboard.availableActions", rows, {
+			return result("dashboard.availableActions", actions.rows, {
 				church: frame.plantName,
 				phase: phaseText(frame.phase),
 				today: frame.today,
 				firstWeek: frame.firstWeek,
-				role: frame.role,
+				role: actions.role,
 				setupDone: `${steps - frame.setup.gaps.length} of ${steps}`,
 			});
 		},

@@ -86,7 +86,12 @@ const mailChanges = [
 	change("category", "follow_up"),
 	change("copyOf", "Welcome"),
 ];
-const MAIL = [...Object.keys(MAIL_CONSEQUENCE), "evry.prepareMeetingInvitation", "evry.reuseRecipe"];
+const MAIL = [
+	"communication.saveDraft",
+	...Object.keys(MAIL_CONSEQUENCE),
+	"evry.prepareMeetingInvitation",
+	"evry.reuseRecipe",
+];
 const OPERATION: Record<MailReport["kind"], string[]> = {
 	schedule: ["communication.scheduleReviewed"],
 	reschedule: ["communication.rescheduleReviewed"],
@@ -143,6 +148,25 @@ function reports(): MailReport[] {
 	});
 }
 const distinct = <T,>(all: T[]) => [...new Map(all.map((x) => [JSON.stringify(x), x])).values()];
+
+test("INV-mail-draft: COM-01 explains what approval saves without claiming a save", async () => {
+	const changes = [
+		change("subject", "You're invited: Vision Meeting #4"),
+		change("audience", audience),
+		change("body", "Hi {{name}}, please come."),
+	];
+	const { text } = await shown(reviewed("communication.saveDraft", changes));
+	assert.match(text, /Nothing is saved until you approve\. Approving saves the draft in Messages without sending it\./);
+	assert.doesNotMatch(text.replace("Nothing is saved until you approve.", ""), /\bsaved\b/i);
+	const approved = reviewed("communication.saveDraft", changes, { status: "approved", outcome: "completed" });
+	const saved = await shown(approved);
+	assert.match(saved.text, /Saved/);
+	assert.match(saved.text, /as a draft. It has not been sent/);
+	const review = { ...approved.review, refusal: "access_denied" };
+	const refused = await shown({ ...approved, review });
+	assert.doesNotMatch(refused.text, /Saved|I saved/);
+	assert.match(refused.text, /Refused/);
+});
 
 test("INV-mail-wording: whatever the email service confirmed, an email card's result never says an email was delivered", async () => {
 	const said = new Set<string>();

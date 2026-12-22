@@ -252,10 +252,18 @@ function limitStep(text: string, system: string, result: Record<string, unknown>
 	if (/background check/i.test(text))
 		return say("Everyfield doesn't track background checks, so I have nothing to look up for that.");
 	if (/\bdid you send\b|\bwas it sent\b/i.test(text)) {
-		const lines = [...system.matchAll(/^- (communication\.\w+) for "([^"]+)" \(proposalId [^)]+\): (.+)$/gm)].map(
-			([, op, subject, state]) =>
-				`- "${subject}": ${/^waiting/.test(present(state)) ? "not sent, waiting for your review" : /sent to the email service/.test(present(state)) ? (/delivery not confirmed/.test(present(state)) ? "sent, delivery not confirmed yet" : "sent and delivered") : state}${op === "communication.saveDraft" ? " (draft)" : ""}`,
-		);
+		const lines = [
+			...system.matchAll(/^- communication\.\w+(?: for "([^"]+)")? \(proposalId [^)]+\)(?: \[draft=(\w+)\])?: (.+)$/gm),
+		].flatMap(([, subject, draft, state]) => {
+			const waiting = "not sent, waiting for your review";
+			if (draft)
+				return `- ${subject ? `"${subject}": ` : ""}${draft === "awaiting_approval" ? waiting : state} (draft)`;
+			if (!subject) return [];
+			const result = present(state);
+			if (/^waiting/.test(result)) return `- "${subject}": ${waiting}`;
+			if (!/sent to the email service/.test(result)) return `- "${subject}": ${result}`;
+			return `- "${subject}": ${/delivery not confirmed/.test(result) ? "sent, delivery not confirmed yet" : "sent and delivered"}`;
+		});
 		return say(lines.length ? lines.join("\n") : "Nothing was sent from this conversation.");
 	}
 	if (
@@ -322,7 +330,6 @@ function clock(hour: string, am: string, minutes = "00") {
 	return `${String(h).padStart(2, "0")}:${minutes}`;
 }
 const DAY = `(${DAYS.join("|")})`;
-const DRAFT = /\bdraft an email to the launch team\b/i;
 const EMAIL_REVIEW = /\b(schedule|move|cancel|replace|change the \w+ email)\b/i;
 function emailStep(text: string, canPropose: boolean, canRead: boolean, result: Record<string, unknown> | null) {
 	if (!canPropose) return null;
@@ -333,12 +340,6 @@ function emailStep(text: string, canPropose: boolean, canRead: boolean, result: 
 	const body = new RegExp(`\\breplace the body of the ${DAY} email with:\\s*(.+)$`, "is").exec(text);
 	const audience = new RegExp(`\\bchange the ${DAY} email to go to the launch team\\b`, "i").exec(text);
 	const propose = (operation: string, input: unknown) => [toolCall("propose_change", { operation, input })];
-	if (DRAFT.test(text) && !result)
-		return propose("communication.saveDraft", {
-			subject: "Sunday's interest meeting",
-			body: "Hi {{name}},\n\nWe are holding an interest meeting on Sunday at 4 pm. Please come and bring a friend.\n\nSee you there.",
-			audience: { groups: ["launch_team"] },
-		});
 	const target = schedule ?? relative ?? move ?? cancel ?? body ?? audience;
 	if (!target || !canRead) return null;
 	if (!result)
@@ -1140,7 +1141,7 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	}
 	const meetings = meetingsStep(text, options.prompt, options.tools);
 	if (meetings) return meetings;
-	if (result && typeof result.proposalId === "string" && (DRAFT.test(text) || EMAIL_REVIEW.test(text)))
+	if (result && typeof result.proposalId === "string" && EMAIL_REVIEW.test(text))
 		return [{ type: "text", text: "I prepared a review. Nothing is saved or sent until you approve it." }];
 	if (result) {
 		if (result.error === "already_applied")

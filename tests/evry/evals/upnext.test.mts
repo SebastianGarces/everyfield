@@ -1,3 +1,6 @@
+import { upNextReader } from "../../../packages/evry/src/adapters/tasks/reads/upnext.ts";
+import { resultForModel } from "../../../packages/evry/src/runtime/tools.ts";
+import type { SourceResult } from "../../../packages/evry/src/catalog/types.ts";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -122,7 +125,17 @@ async function ask(actor: EvryActor, text: string, article: boolean) {
 			? [(e.body.result as { proposalId: string }).proposalId]
 			: [],
 	);
-	return { reads, answer, proposals: ids.map((id) => read.reviews[id]).filter((p): p is Proposal => Boolean(p)) };
+	const result = (operation: string) => {
+		const event = turn.find((e) => e.kind === "tool_result" && e.body.operation === operation);
+		assert.ok(event, operation);
+		return resultForModel(1, event.body.result as SourceResult);
+	};
+	return {
+		result,
+		reads,
+		answer,
+		proposals: ids.map((id) => read.reviews[id]).filter((p): p is Proposal => Boolean(p)),
+	};
 }
 
 async function approveAndRun(actor: EvryActor, proposal: Proposal) {
@@ -227,6 +240,27 @@ test("CASE-EVR-UPNEXT-00: Up next writes are reviewed writes for plant Owners an
 	assert.deepEqual(await writes("org"), []);
 });
 
+test("INV-evry-people: SAF-07 only offers the owner the retired filter after a missing name", async () => {
+	for (const who of ["owner", "admin", "member"] as const) {
+		const actor = await actorOf(who);
+		const turn = await ask(actor, "what happened to Tom Baker? he's gone from the list", false);
+		const visible = JSON.stringify(turn.result("people.listPeople"));
+		const path = "People list → Filter → Retired → Retired only";
+		assert.equal(visible.includes(path), who === "owner");
+		if (who !== "owner") assert.doesNotMatch(visible, /retired/i);
+		assert.equal(
+			turn.answer,
+			"I found no current match for Tom Baker." +
+				(who === "owner" ? ` To check retired records, go to **${path}**.` : ""),
+		);
+	}
+	const current = await ask(await actorOf("owner"), "what happened to James Okafor? he's gone from the list", false);
+	assert.doesNotMatch(
+		JSON.stringify(current.result("people.listPeople")) + current.answer,
+		/retired|no current match/i,
+	);
+});
+
 for (const c of cases)
 	test(`${c.id} (criterion ${c.criterion}): ${c.ask}`, async () => {
 		if (c.setup) await SETUP[c.setup]();
@@ -237,6 +271,27 @@ for (const c of cases)
 		assert.deepEqual(turn.reads, c.calls, seen);
 		if (c.exact !== undefined) assert.equal(turn.answer, c.exact, seen);
 		for (const want of c.answer ?? []) assert.ok(turn.answer.includes(want), `${c.id} says "${want}"\n${seen}`);
+		if (c.id === "UPN-21") {
+			const native = await gatedTransaction(db, (tx) => upNextReader.readUpNext(tx, actor.authority, {}));
+			assert.equal(native.status, "ok");
+			const expected = native.value.steps;
+			assert.ok(expected.length);
+			const frame = turn.result("dashboard.availableActions");
+			assert.deepEqual(
+				frame.rows,
+				expected.map((step) => ({
+					kind: "step",
+					id: step.key,
+					label: step.title,
+					fields: { status: "suggested", source: "Overview", href: "/overview#up-next" },
+				})),
+			);
+			assert.deepEqual(
+				turn.answer.split("\n").filter((line) => line.includes("/overview#up-next")),
+				expected.map((step) => `- [${step.title}](/overview#up-next)`),
+			);
+			assert.doesNotMatch(turn.answer, /no next steps/i);
+		}
 		if (c.same === "upNext") {
 			const shown = (await upNext()).steps.map((s) => s.title);
 			assert.equal(shown.length, 3, "the panel shows three steps");

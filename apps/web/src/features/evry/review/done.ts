@@ -1,5 +1,5 @@
 import { counted } from "@everyfield/contracts/common";
-import { SHARING_CATEGORY_LABEL } from "@everyfield/evry/labels";
+import { draftOutcome, SHARING_CATEGORY_LABEL } from "@everyfield/evry/labels";
 import {
 	digestSchedule,
 	fieldLabel,
@@ -288,7 +288,8 @@ const LINE: Record<Operation, (r: Review, churchZone?: string) => string | null>
 	"people.deleteNote": (r) => `deleted the note from ${who(r)}`,
 	"people.executeBulkImport": imported,
 
-	"communication.saveDraft": (r) => `saved ${email(r)} as a draft. It has not been sent`,
+	"communication.saveDraft": (r) =>
+		draftOutcome(r)?.state === "saved" ? `saved ${email(r)} as a draft. It has not been sent` : null,
 	"communication.scheduleReviewed": mailed,
 	"communication.rescheduleReviewed": mailed,
 	"communication.cancelScheduledReviewed": mailed,

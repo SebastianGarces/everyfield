@@ -58,7 +58,7 @@ import {
 } from "react";
 import { STAGE_KEY, type StageValue } from "../../people/model.ts";
 import * as api from "./api.ts";
-import { InvitationChanges, MAIL_CONSEQUENCE, MailChanges, MailResult } from "./MailChanges.tsx";
+import { InvitationChanges, mailConsequence, MailChanges, MailResult } from "./MailChanges.tsx";
 import { NoticeChanges } from "./NoticeChanges.tsx";
 import { CurrentState, ImportResult, ImportRows, PeopleResult, ReviewedPeople } from "./PeopleChanges.tsx";
 import {
@@ -314,14 +314,11 @@ function note(view: View, review: Review | null, lapsed: boolean, unknown?: Acti
 }
 
 function announcement(view: View, review: Review | null, lapsed: boolean, zone: string, unknown?: Action) {
-	const head =
-		view === "loading" || view === "lost"
-			? ""
-			: ((review && mailHead(review, view)?.title) ?? HEAD[view].title).replace("…", "");
+	const mail = review && mailHead(review, view);
+	const head = view === "loading" || view === "lost" ? "" : (mail?.title ?? HEAD[view].title).replace("…", "");
 	if (view === "pending" && !(review && review.revision > 1)) return "";
 	if (view === "running") return "Approved. Saving in the background.";
-	if (view === "completed")
-		return (review && (doneText(review, zone) ?? mailHead(review, "completed")?.title)) ?? "Saved.";
+	if (view === "completed") return (review && doneText(review, zone)) ?? mail?.title ?? "Saved.";
 	if (view === "cancelled") return [CANCELED_LINE, note(view, review, lapsed, unknown)].filter(Boolean).join(" ");
 	return [head, note(view, review, lapsed, unknown)].filter(Boolean).join(". ");
 }
@@ -471,7 +468,7 @@ export function ReviewCard({
 								<MailChanges review={review} />
 								{view === "completed" ? <MailResult review={review} /> : null}
 								{view === "pending" && !review.review.refusal && !review.stale ? (
-									<p className="text-sm text-text-2">{MAIL_CONSEQUENCE[review.operation]}</p>
+									<p className="text-sm text-text-2">{mailConsequence(review)}</p>
 								) : null}
 							</>
 						) : isNotification(review.operation) ? (

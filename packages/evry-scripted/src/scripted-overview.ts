@@ -2,7 +2,7 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { systemText, turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, dayText } from "@everyfield/contracts/common";
-import { captured } from "@everyfield/evry";
+import { captured, type OverviewActions, type OverviewStep } from "@everyfield/evry";
 import { phaseLead } from "./scripted-launch.ts";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
@@ -12,7 +12,7 @@ type Output = Record<string, unknown> & {
 	status?: string;
 	error?: string;
 	rows?: Row[];
-	facts?: Record<string, unknown>;
+	facts?: Record<string, unknown> & { role?: OverviewActions["role"] };
 	exclusions?: string[];
 	completeness?: string;
 };
@@ -68,12 +68,15 @@ function weekAnswer(prompt: Prompt, outputs: Output[], lead: string[]) {
 	];
 
 	if (ok(frame)) {
-		const steps = frame.rows ?? [];
+		const steps = (frame.rows ?? []).filter((r): r is OverviewStep => r.kind === "step");
 		if (steps.length) {
-			for (const suggested of [true, false]) {
-				const group = steps.filter((s) => (s.fields.status === "suggested") === suggested);
+			for (const status of ["suggested", "open"] as const) {
+				const group = steps.filter((s) => s.fields.status === status);
 				if (!group.length) continue;
-				lines.push("", suggested ? "**Suggested next steps** (from Overview):" : "**Next steps** (from Overview):");
+				lines.push(
+					"",
+					status === "suggested" ? "**Suggested next steps** (from Overview):" : "**Next steps** (from Overview):",
+				);
 				for (const s of group) lines.push(`- [${s.label}](${String(s.fields.href)})`);
 			}
 		} else if (frame.facts?.role === "member")
