@@ -97,7 +97,7 @@ export type TasksPageState = TasksPageData & {
 
 export type TasksPageStore = StoreApi<TasksPageState>;
 
-export function createTasksPageStore(answer: TasksAnswer): TasksPageStore {
+export function createTasksPageStore(answer: TasksAnswer, accountId: string): TasksPageStore {
 	return createStore<TasksPageState>()((set, get) => ({
 		queue: { total: answer.queue, membership: new Map() },
 		progress: answer.progress,
@@ -107,7 +107,14 @@ export function createTasksPageStore(answer: TasksAnswer): TasksPageStore {
 		mine: answer.mine,
 		selected: new Set(),
 		report: null,
-		actions: { change: (change) => set(change(get())) },
+		actions: {
+			change: (change) => {
+				const page = get();
+				const patch = change(page);
+				if (!patch.items || patch.mine !== undefined) return set(patch);
+				set({ ...patch, mine: mineCountAfter(answer.query, accountId, page.mine, page.items, patch.items) });
+			},
+		},
 	}));
 }
 

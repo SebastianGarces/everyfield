@@ -192,10 +192,16 @@ test("INV-counts: Mine tracks single and bulk completion and reopening across sc
 		const open = parse(`view=${view}`);
 		const any = parse(`view=${view}&status=any`);
 		assert.equal(mineCountAfter(open, "me", 3, initial, single), 2);
-		assert.equal(mineCountAfter(open, "me", 3, initial, bulk), 1);
-		assert.equal(mineCountAfter(open, "me", 3, initial, [first, ...bulk.slice(1)]), 2);
-		assert.equal(mineCountAfter(any, "me", 3, initial, bulk), 3);
-		assert.equal(mineCountAfter(any, "me", 3, bulk, initial), 3);
+		for (const query of [open, any]) {
+			const page = createTasksPageStore({ query, page: { items: initial }, mine: 3 }, "me");
+			const { change } = page.getState().actions;
+			change(() => ({ items: bulk }));
+			assert.equal(page.getState().mine, query === open ? 1 : 3);
+			change(() => ({ items: bulk.map((row) => ({ ...row })) }));
+			assert.equal(page.getState().mine, query === open ? 1 : 3);
+			change(() => ({ items: [first, ...bulk.slice(1)] }));
+			assert.equal(page.getState().mine, query === open ? 2 : 3);
+		}
 	}
 });
 
@@ -492,13 +498,17 @@ function taskPage({ member = true, listed = true, search = "", view = "all" } = 
 	});
 	const other = { ...row, id: "other", title: "unrelated" };
 	const initialMine = view === "my" ? 81 : 29;
-	const page = createTasksPageStore({
-		page: { items: listed ? [row] : [other], total: 81 },
-		mine: initialMine,
-		queue: 17,
-		counts: counts(81, 160, 42),
-		progress: [],
-	});
+	const page = createTasksPageStore(
+		{
+			query: scope.query,
+			page: { items: listed ? [row] : [other], total: 81 },
+			mine: initialMine,
+			queue: 17,
+			counts: counts(81, 160, 42),
+			progress: [],
+		},
+		scope.viewer.accountId,
+	);
 	function expect(list, done, children, complete, total = 81, queue = 17, mine = initialMine) {
 		const { details, edits } = store.getState();
 		const view = replayTaskEdits({ ...page.getState(), details }, edits, scope);
