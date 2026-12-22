@@ -459,10 +459,10 @@ test("BUG-4a083af: a completed task still counts after a rename hides it from th
 	}
 });
 
-function taskPage({ member = true, listed = true, search = "" } = {}) {
+function taskPage({ member = true, listed = true, search = "", view = "all" } = {}) {
 	const scope = {
-		viewer: { accountId: "me", role: "member" },
-		query: { ...parseQuery(new URLSearchParams()), view: "all", page: 2, search },
+		viewer: { accountId: "me", role: listed ? "member" : "owner" },
+		query: { ...parseQuery(new URLSearchParams()), view, page: 2, search },
 		today: null,
 	};
 	const row = {
@@ -490,13 +490,16 @@ function taskPage({ member = true, listed = true, search = "" } = {}) {
 		byDue: { overdue: 0, upcoming: 0, undated: total, settled: 0 },
 		completeness: "complete",
 	});
+	const other = { ...row, id: "other", title: "unrelated" };
+	const initialMine = view === "my" ? 81 : 29;
 	const page = createTasksPageStore({
-		page: { items: listed ? [row] : [], total: 81 },
+		page: { items: listed ? [row] : [other], total: 81 },
+		mine: initialMine,
 		queue: 17,
 		counts: counts(81, 160, 42),
 		progress: [],
 	});
-	function expect(list, done, children, complete, total = 81, queue = 17) {
+	function expect(list, done, children, complete, total = 81, queue = 17, mine = initialMine) {
 		const { details, edits } = store.getState();
 		const view = replayTaskEdits({ ...page.getState(), details }, edits, scope);
 		const checklist = list && { total: list.length, complete: done };
@@ -504,9 +507,10 @@ function taskPage({ member = true, listed = true, search = "" } = {}) {
 			view.details,
 			list ? { p: { status: "ok", task: { ...task, checklist, checklistItems: list } } } : {},
 		);
-		assert.deepEqual(view.items, list && listed ? [{ ...row, checklist }] : []);
+		assert.deepEqual(view.items, listed ? (list ? [{ ...row, checklist }] : []) : [other]);
 		assert.equal(view.queue.total, queue);
 		assert.equal(view.total, total);
+		assert.equal(view.mine, mine);
 		assert.deepEqual(view.counts, counts(total, children, complete));
 	}
 	function begin(edit) {
@@ -556,7 +560,7 @@ test("INV-counts: paginated checklist saves replay over confirmations and roll b
 test("INV-counts: failed deletion restores a partially complete follow-up with outstanding edits, retry subtracts it once", async () => {
 	const { expect, begin, steps, step, task } = taskPage();
 	const remove = () => begin({ kind: "delete", id: "p" });
-	const gone = () => expect(null, 0, 157, 41, 80, 16);
+	const gone = () => expect(null, 0, 157, 41, 80, 16, 28);
 	const first = remove();
 	gone();
 	await first();
@@ -575,16 +579,21 @@ test("INV-counts: failed deletion restores a partially complete follow-up with o
 	gone();
 });
 
-test("INV-counts: deletion respects queue membership independently of list filters", async () => {
-	for (const [options, total, queue, children, complete] of [
-		[{ member: false }, 80, 17, 157, 41],
-		[{ listed: false }, 80, 16, 157, 41],
-		[{ listed: false, search: "unrelated" }, 81, 16, 160, 42],
+test("INV-counts: deletion and retry respect Mine and queue membership on and off the page", async () => {
+	for (const [options, total, queue, children, complete, mine] of [
+		[{ member: false }, 80, 17, 157, 41, 29],
+		[{ listed: false }, 80, 16, 157, 41, 28],
+		[{ listed: false, view: "my" }, 80, 16, 157, 41, 80],
+		[{ listed: false, search: "unrelated" }, 81, 16, 160, 42, 29],
 	]) {
-		const { expect, begin, task } = taskPage(options);
+		const { expect, begin, task, steps } = taskPage(options);
+		const failed = begin({ kind: "delete", id: "p" });
+		expect(null, 0, children, complete, total, queue, mine);
+		await failed();
+		expect(steps, 1, 160, 42);
 		const save = begin({ kind: "delete", id: "p" });
-		expect(null, 0, children, complete, total, queue);
+		expect(null, 0, children, complete, total, queue, mine);
 		await save({ ...task, deleted: true });
-		expect(null, 0, children, complete, total, queue);
+		expect(null, 0, children, complete, total, queue, mine);
 	}
 });

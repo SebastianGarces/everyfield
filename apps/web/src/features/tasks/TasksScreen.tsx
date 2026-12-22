@@ -211,12 +211,13 @@ const doneOf = (a: StatusAction): string =>
 				? "closed as no longer needed"
 				: `moved to ${STATUS_LABEL[a.status]}`;
 const STALE = new Set(["conflict", "open_successor"]);
-const pageFields = ({ items, counts, total, selected, report, queue, progress }: TasksPageState) => ({
+const pageFields = ({ items, counts, total, mine, selected, report, queue, progress }: TasksPageState) => ({
 	progress,
 	queue,
 	items,
 	counts,
 	total,
+	mine,
 	selected,
 	report,
 });
@@ -260,7 +261,11 @@ export function TasksScreen({
 	const pageStore = list.store;
 	const base = useStore(pageStore, useShallow(pageFields));
 	const changePage = pageStore.getState().actions.change;
-	const setItems = (change: (rows: TaskItem[]) => TaskItem[]) => changePage((p) => ({ items: change(p.items) }));
+	const setItems = (change: (rows: TaskItem[]) => TaskItem[]) =>
+		changePage((p) => {
+			const items = change(p.items);
+			return { items, mine: mineCountAfter(query, viewer.accountId, p.mine, p.items, items) };
+		});
 	const setCounts = (change: (c: TaskCounts) => TaskCounts) => changePage((p) => ({ counts: change(p.counts) }));
 	const setTotal = (change: (t: number) => number) => changePage((p) => ({ total: change(p.total) }));
 	const setSelected = (change: ReadonlySet<string> | ((s: ReadonlySet<string>) => ReadonlySet<string>)) =>
@@ -293,7 +298,7 @@ export function TasksScreen({
 	const query = loaded.query;
 	const scope = { query, viewer, today };
 	const { selected, report } = base;
-	const { items, counts, total, queue, progress, details } = replayTaskEdits(
+	const { items, counts, total, mine, queue, progress, details } = replayTaskEdits(
 		{ ...base, details: confirmed },
 		edits,
 		scope,
@@ -313,7 +318,7 @@ export function TasksScreen({
 		const status = pending.status[row.id];
 		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
 	}, queue);
-	const mineCount = mineCountAfter(query, viewer.accountId, loaded.mine, loaded.page.items, shown);
+	const mineCount = mineCountAfter(query, viewer.accountId, mine, items, shown);
 	const addTasks = (tasks: TaskItem[]) => {
 		changePage((p) => ({ progress: progressAfter(p.progress, [], tasks) }));
 		const fresh = tasks.filter((t) => matches(query, t, viewer.accountId));

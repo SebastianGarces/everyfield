@@ -6,6 +6,7 @@ import {
 	countsAfter,
 	detailAfterStep,
 	matches,
+	mineCountAfter,
 	queueAfter,
 	weeklyProgress,
 	type Saved,
@@ -85,6 +86,7 @@ export type TasksPageData = {
 	items: TaskItem[];
 	counts: TaskCounts;
 	total: number;
+	mine: number;
 	selected: ReadonlySet<string>;
 	report: Report | null;
 };
@@ -102,6 +104,7 @@ export function createTasksPageStore(answer: TasksAnswer): TasksPageStore {
 		items: answer.page.items,
 		counts: answer.counts,
 		total: answer.page.total,
+		mine: answer.mine,
 		selected: new Set(),
 		report: null,
 		actions: { change: (change) => set(change(get())) },
@@ -112,7 +115,7 @@ export type TaskEdit =
 	{ kind: "step"; parentId: string; step: Step; deleted: boolean } | { kind: "delete"; id: string };
 
 type Scope = { query: TaskQuery; viewer: Viewer; today: string | null };
-type Snapshot = Pick<TasksPageData, "items" | "counts" | "queue" | "total" | "progress"> & {
+type Snapshot = Pick<TasksPageData, "items" | "counts" | "queue" | "total" | "mine" | "progress"> & {
 	details: TasksState["details"];
 };
 
@@ -134,6 +137,7 @@ function applyTaskEdit(page: Snapshot, edit: TaskEdit, { query, viewer, today }:
 			details,
 			items: page.items.filter((item) => item.id !== id),
 			total: page.total - Number(included),
+			mine: mineCountAfter(query, viewer.accountId, page.mine, [before], []),
 			counts: included ? countsAfter(page.counts, before, null) : page.counts,
 			queue: queueAfter(page.queue, before, { ...before, deleted: true }, viewer.role !== "member", viewer.accountId),
 			progress: today
@@ -263,9 +267,9 @@ export function commitTaskEdit(
 	edit: TaskEdit,
 	pending?: TaskEdit,
 ) {
-	const { items, counts, total, queue, progress } = page.getState();
+	const { items, counts, total, mine, queue, progress } = page.getState();
 	const { details, ...next } = applyTaskEdit(
-		{ items, counts, total, queue, progress, details: store.getState().details },
+		{ items, counts, total, mine, queue, progress, details: store.getState().details },
 		edit,
 		scope,
 	);
