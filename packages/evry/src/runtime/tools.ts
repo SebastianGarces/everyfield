@@ -1,4 +1,4 @@
-import { draftOutcome, draftForModel } from "../catalog/draft.ts";
+import { draftOutcome, type DraftStatus } from "../catalog/draft.ts";
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { COMPOSE_READS, readCatalog, READ_DOMAINS, READ_DRAFT, READ_REVIEW, UPDATE_DRAFT } from "../catalog/catalog.ts";
@@ -191,7 +191,7 @@ export function refusalForModel(code: string, operation?: string) {
 	return {
 		error: code,
 		...(detail && { detail }),
-		...(operation === "communication.saveDraft" && draftForModel({ state: "refused" })),
+		...(operation === "communication.saveDraft" && { status: "refused" satisfies DraftStatus }),
 	};
 }
 
@@ -221,7 +221,7 @@ export function proposalForModel(
 	proposal: Pick<Proposal, "id" | "expiresAt" | "review" | "operation" | "status" | "outcome" | "executing" | "stale">,
 ): ModelReply {
 	const draft = draftOutcome(proposal);
-	const status = draft ? draftForModel(draft).status : proposal.review.refusal ? "refused" : "awaiting_approval";
+	const status = draft?.state ?? (proposal.review.refusal ? "refused" : "awaiting_approval");
 	const target = proposal.review.target;
 	const people = (proposal.review.people ?? []).map((p) => ({
 		kind: "person",

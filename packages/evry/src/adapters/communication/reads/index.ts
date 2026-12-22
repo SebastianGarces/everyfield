@@ -1,4 +1,4 @@
-import { draftForModel } from "../../../catalog/draft.ts";
+import type { DraftOutcome } from "../../../catalog/draft.ts";
 import { meeting, meetingId, standardBody } from "../../meetings/index.ts";
 import type { Transaction } from "@everyfield/db/client";
 import { meetingTitle } from "@everyfield/contracts/common";
@@ -226,11 +226,11 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 			})),
 			...found.people.map((p) => personRow(actor, p.id, p.name, { leftOut: p.reason })),
 		];
-		const draft = draftForModel({
+		const draft: DraftOutcome = {
 			state: "preview",
 			status: rows.length ? "available" : "not_found",
 			facts: { church: found.church, signOff: found.church, getsIt: found.gets_it, leftOut: found.left_out },
-		});
+		};
 		return {
 			operation: "communication.preview",
 			status: draft.status,

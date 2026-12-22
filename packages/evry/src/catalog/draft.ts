@@ -8,12 +8,6 @@ type DraftPreview = {
 export type DraftOutcome = DraftPreview | DraftReviewOutcome;
 export type DraftStatus = DraftPreview["status"] | DraftReviewOutcome["state"];
 
-export function draftForModel(outcome: DraftPreview): Pick<DraftPreview, "status" | "facts">;
-export function draftForModel(outcome: DraftReviewOutcome): { status: DraftReviewOutcome["state"] };
-export function draftForModel(outcome: DraftOutcome) {
-	return outcome.state === "preview" ? { status: outcome.status, facts: outcome.facts } : { status: outcome.state };
-}
-
 type DraftReviewOutcome =
 	| { state: "awaiting_approval" }
 	| { state: "refused" }
