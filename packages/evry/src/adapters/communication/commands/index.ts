@@ -139,7 +139,7 @@ const draftInput = z.strictObject({
 export const saveDraft: ReviewedWrite<z.infer<typeof draftInput>> = {
 	operation: "communication.saveDraft",
 	description:
-		"Propose saving a new email draft with its subject, audience and body. Only approval saves the draft in Messages without sending it.",
+		"Propose saving a new email draft with its subject, audience and body. The draft is saved in Messages and nothing is sent. Nothing changes until the user approves the exact review.",
 	input: draftInput,
 	allowed: ownerOrAdmin,
 	async review(actor, value, context) {

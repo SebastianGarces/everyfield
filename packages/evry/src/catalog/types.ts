@@ -1,4 +1,3 @@
-import type { DraftOutcome } from "./draft.ts";
 import type { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
 import type { MailPort, NativePorts } from "../proposals/types.ts";
@@ -63,13 +62,11 @@ export type OverviewStep = {
 	);
 };
 
-export type ReadHint =
-	| { kind: "overview"; state: "restricted" | "empty" | "steps" }
-	| { kind: "no_current_match"; retiredPath?: string; note?: string };
+export type RetiredHint = { retiredPath: string; note: string };
+export type OverviewActions = { role: "member"; rows: [] } | { role: "admin" | "owner"; rows: OverviewStep[] };
 
 export type SourceResult = {
-	readHint?: ReadHint;
-	draft?: Extract<DraftOutcome, { state: "preview" }>;
+	retiredHint?: RetiredHint;
 	operation: string;
 	status: "available" | "not_found";
 	rows: SourceRow[];

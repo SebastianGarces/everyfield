@@ -12,7 +12,7 @@ import {
 } from "@everyfield/contracts/dashboard";
 import { dashboardReader } from "@everyfield/domain/dashboard";
 import { z } from "zod";
-import type { ReadAdapter, SourceResult, SourceRow, OverviewStep } from "../../../catalog/types.ts";
+import type { ReadAdapter, SourceResult, SourceRow, OverviewStep, OverviewActions } from "../../../catalog/types.ts";
 import { localWhen, phaseText, TYPE_LABEL } from "../../../catalog/labels.ts";
 import { upNextReader } from "../../tasks/reads/upnext.ts";
 import { plantSeat } from "../../native.ts";
@@ -143,10 +143,12 @@ export const DASHBOARD_READS = [
 			const frame = valueOf(await dashboardReader.readAvailableActions(tx, actor.authority));
 			if (!frame) return denied("dashboard.availableActions");
 			const steps = phaseSetupSteps(frame.phase).length;
-			const rows: OverviewStep[] = [];
-			if (frame.role !== "member") {
+			let actions: OverviewActions;
+			if (frame.role === "member") actions = { role: frame.role, rows: [] };
+			else {
 				const next = await upNextReader.readUpNext(tx, actor.authority);
 				if (next.status !== "ok") return denied("dashboard.availableActions");
+				const rows: OverviewStep[] = [];
 				for (const step of next.value.steps) {
 					rows.push({
 						kind: "step",
@@ -156,18 +158,16 @@ export const DASHBOARD_READS = [
 					});
 				}
 				rows.push(...setupActions(frame, actor.owner.id));
+				actions = { role: frame.role, rows };
 			}
-			return {
-				...result("dashboard.availableActions", rows, {
-					church: frame.plantName,
-					phase: phaseText(frame.phase),
-					today: frame.today,
-					firstWeek: frame.firstWeek,
-					role: frame.role,
-					setupDone: `${steps - frame.setup.gaps.length} of ${steps}`,
-				}),
-				readHint: { kind: "overview", state: frame.role === "member" ? "restricted" : rows.length ? "steps" : "empty" },
-			};
+			return result("dashboard.availableActions", actions.rows, {
+				church: frame.plantName,
+				phase: phaseText(frame.phase),
+				today: frame.today,
+				firstWeek: frame.firstWeek,
+				role: actions.role,
+				setupDone: `${steps - frame.setup.gaps.length} of ${steps}`,
+			});
 		},
 	} satisfies ReadAdapter<None>,
 	{

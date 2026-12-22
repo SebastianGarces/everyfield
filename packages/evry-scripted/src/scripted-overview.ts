@@ -2,18 +2,17 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { systemText, turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, dayText } from "@everyfield/contracts/common";
-import { captured, type ReadHint, type OverviewStep } from "@everyfield/evry";
+import { captured, type OverviewActions, type OverviewStep } from "@everyfield/evry";
 import { phaseLead } from "./scripted-launch.ts";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Output = Record<string, unknown> & {
 	operation?: string;
-	readHint?: ReadHint;
 	status?: string;
 	error?: string;
 	rows?: Row[];
-	facts?: Record<string, unknown>;
+	facts?: Record<string, unknown> & { role?: OverviewActions["role"] };
 	exclusions?: string[];
 	completeness?: string;
 };
@@ -68,9 +67,9 @@ function weekAnswer(prompt: Prompt, outputs: Output[], lead: string[]) {
 		`Here is your week, ${dayText(today, { year: "never" })} to ${dayText(end, { year: "never" })}, from what Everyfield has recorded:`,
 	];
 
-	if (ok(frame) && frame.readHint?.kind === "overview") {
-		if (frame.readHint.state === "steps") {
-			const steps = (frame.rows ?? []).filter((r): r is OverviewStep => r.kind === "step");
+	if (ok(frame)) {
+		const steps = (frame.rows ?? []).filter((r): r is OverviewStep => r.kind === "step");
+		if (steps.length) {
 			for (const status of ["suggested", "open"] as const) {
 				const group = steps.filter((s) => s.fields.status === status);
 				if (!group.length) continue;
@@ -80,7 +79,7 @@ function weekAnswer(prompt: Prompt, outputs: Output[], lead: string[]) {
 				);
 				for (const s of group) lines.push(`- [${s.label}](${String(s.fields.href)})`);
 			}
-		} else if (frame.readHint.state === "restricted")
+		} else if (frame.facts?.role === "member")
 			lines.push("", "Overview offers your seat no next steps: an Owner or Admin takes those (from Overview).");
 		else lines.push("", "Overview has no next steps for you right now (from Overview).");
 	}

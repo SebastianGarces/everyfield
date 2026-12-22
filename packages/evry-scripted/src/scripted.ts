@@ -322,7 +322,6 @@ function clock(hour: string, am: string, minutes = "00") {
 	return `${String(h).padStart(2, "0")}:${minutes}`;
 }
 const DAY = `(${DAYS.join("|")})`;
-const DRAFT = /\bdraft an email to the launch team\b/i;
 const EMAIL_REVIEW = /\b(schedule|move|cancel|replace|change the \w+ email)\b/i;
 function emailStep(text: string, canPropose: boolean, canRead: boolean, result: Record<string, unknown> | null) {
 	if (!canPropose) return null;
@@ -333,12 +332,6 @@ function emailStep(text: string, canPropose: boolean, canRead: boolean, result: 
 	const body = new RegExp(`\\breplace the body of the ${DAY} email with:\\s*(.+)$`, "is").exec(text);
 	const audience = new RegExp(`\\bchange the ${DAY} email to go to the launch team\\b`, "i").exec(text);
 	const propose = (operation: string, input: unknown) => [toolCall("propose_change", { operation, input })];
-	if (DRAFT.test(text) && !result)
-		return propose("communication.saveDraft", {
-			subject: "Sunday's interest meeting",
-			body: "Hi {{name}},\n\nWe are holding an interest meeting on Sunday at 4 pm. Please come and bring a friend.\n\nSee you there.",
-			audience: { groups: ["launch_team"] },
-		});
 	const target = schedule ?? relative ?? move ?? cancel ?? body ?? audience;
 	if (!target || !canRead) return null;
 	if (!result)

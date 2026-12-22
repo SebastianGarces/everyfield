@@ -2,13 +2,12 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { turnOutputs, userMessages, messageText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, weekdayOf } from "@everyfield/contracts/common";
-import { present, type DraftOutcome } from "@everyfield/evry";
+import { present, type DraftStatus } from "@everyfield/evry";
 
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Result = {
-	draft?: DraftOutcome;
 	operation?: string;
-	status?: string;
+	status?: DraftStatus;
 	rows?: Row[];
 	proposalId?: string;
 	error?: unknown;
@@ -33,6 +32,7 @@ const rowsOf = (r: Result | undefined, kind: string) => (r?.rows ?? []).filter((
 const list = (names: string[]) =>
 	names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
+const DRAFT = /\bdraft an email to the launch team\b/i;
 const INVITE = /\bdraft an email inviting all our prospects to (?:the )?vision night\b/i;
 const LEFT_OUT: Record<string, string> = {
 	no_address: "no email address",
@@ -320,9 +320,17 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 	const earlier = asks.slice(0, -1).join("\n");
 	const results = turnOutputs<Result>(options.prompt);
 	const last = results.at(-1);
-	if (last?.draft?.state === "awaiting_approval")
-		return text("Nothing is saved until you approve it. Approval saves a draft without sending it.");
-	if (last?.draft?.state === "refused") return text("I couldn't prepare the invitation. Nothing was saved or sent.");
+	if (canPropose && DRAFT.test(ask)) {
+		if (last)
+			return last.status === "awaiting_approval"
+				? text("I prepared a review. Nothing is saved or sent until you approve it.")
+				: text("I couldn't prepare the invitation. Nothing was saved or sent.");
+		return propose("communication.saveDraft", {
+			subject: "Sunday's interest meeting",
+			body: "Hi {{name}},\n\nWe are holding an interest meeting on Sunday at 4 pm. Please come and bring a friend.\n\nSee you there.",
+			audience: { groups: ["launch_team"] },
+		});
+	}
 	if (!canRead) return null;
 	if (/^\s*(ok|okay|yes|yep|sure)[.!]?\s*$/i.test(ask) && /\b(template|fix it)\b/i.test(earlier))
 		return text("Nothing has changed. Approval happens only on the review card: press Approve there.");
@@ -334,7 +342,9 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 
 	if (INVITE.test(ask)) {
 		if (!last) return previewDraft();
-		if (last.draft?.state !== "preview" || last.error || last.problem)
+		if (last.status === "awaiting_approval")
+			return text("Nothing is saved until you approve it. Approval saves a draft without sending it.");
+		if ((last.status !== "available" && last.status !== "not_found") || !last.facts || last.error || last.problem)
 			return text("I couldn't prepare the invitation. Nothing was saved or sent.");
 		const draft = invitation(last);
 		if (canPropose && !/\bpreview only\b/i.test(ask))

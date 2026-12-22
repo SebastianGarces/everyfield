@@ -278,10 +278,10 @@ test("a draft review shows the subject, audience, recipient count and body, and 
 	assert.equal(shown.getsIt, 2, "only the two Alexes can get it: Casey is blocked and Dana unsubscribed");
 	assert.equal(shown.leftOut, 3, "Casey, Dana and the person with no address are left out");
 	const forModel = proposalForModel(proposal);
-	assert.deepEqual(forModel.draft, { state: "awaiting_approval" });
+	assert.equal(forModel.status, "awaiting_approval");
 	const refused = proposalForModel({ ...proposal, review: { ...proposal.review, refusal: "stale_review" } });
 	assert.equal(refused.status, "refused");
-	assert.deepEqual(refused.draft, { state: "refused" });
+
 	assert.doesNotMatch(JSON.stringify(refused), /approve|saved/i);
 	const told = (forModel.changes as { field: string; after: Record<string, unknown> }[]).find(
 		(c) => c.field === "audience",
@@ -307,7 +307,7 @@ test("approving a draft saves it in Messages drafts with no mail and no email se
 	const done = await approve(owner, proposal, service.port);
 	assert.equal(done.outcome, "completed");
 	assert.equal(done.review.outcome, "completed");
-	assert.deepEqual(proposalForModel(done.review).draft, { state: "saved" });
+	assert.equal(proposalForModel(done.review).status, "saved");
 	const [draft] = await rows<{ subject: string; state: string; body_text: string; audience: { personIds: string[] } }>(
 		sql`SELECT subject,state,body_text,audience FROM communication WHERE id=${done.review.receipt!.receiptId!}`,
 	);

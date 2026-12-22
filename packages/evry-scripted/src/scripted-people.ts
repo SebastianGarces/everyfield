@@ -1,3 +1,4 @@
+import type { RetiredHint } from "@everyfield/evry";
 import type { LanguageModelV4CallOptions } from "@ai-sdk/provider";
 import { churchDay, counted, countWord, dayText } from "@everyfield/contracts/common";
 import { call, churchDayText, systemText, say, turnOf, type Content, type Output, type Row } from "./scripted-turn.ts";
@@ -115,8 +116,9 @@ export function peopleStep(options: LanguageModelV4CallOptions, text: string): C
 	if (missing && offers("people.listPeople")) {
 		const people = of("people.listPeople");
 		if (!people) return call("people_read", { operation: "people.listPeople", input: { search: missing[1] } });
-		if (people.status === "available" && people.readHint?.kind === "no_current_match") {
-			const path = people.readHint.retiredPath;
+		if (people.status === "available" && people.total === 0) {
+			const hint: Partial<RetiredHint> | undefined = people.facts;
+			const path = hint?.retiredPath;
 			return say(
 				`I found no current match for ${missing[1]}.` + (path ? ` To check retired records, go to **${path}**.` : ""),
 			);

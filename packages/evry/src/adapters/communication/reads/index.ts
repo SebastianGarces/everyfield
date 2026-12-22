@@ -1,3 +1,4 @@
+import { draftForModel } from "../../../catalog/draft.ts";
 import { meeting, meetingId, standardBody } from "../../meetings/index.ts";
 import type { Transaction } from "@everyfield/db/client";
 import { meetingTitle } from "@everyfield/contracts/common";
@@ -225,10 +226,14 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 			})),
 			...found.people.map((p) => personRow(actor, p.id, p.name, { leftOut: p.reason })),
 		];
+		const draft = draftForModel({
+			state: "preview",
+			status: rows.length ? "available" : "not_found",
+			facts: { church: found.church, signOff: found.church, getsIt: found.gets_it, leftOut: found.left_out },
+		});
 		return {
 			operation: "communication.preview",
-			draft: { state: "preview" },
-			status: rows.length ? "available" : "not_found",
+			status: draft.status,
 			rows,
 			total: found.people.length,
 			page: 1,
@@ -239,7 +244,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 				...(hashes ? [] : ["addresses the email service blocks: the send review checks them"]),
 				...(wantMeeting && !found.meetings?.length ? ["no meeting matched"] : []),
 			],
-			facts: { church: found.church, signOff: found.church, getsIt: found.gets_it, leftOut: found.left_out },
+			facts: draft.facts,
 		};
 	},
 };
