@@ -33,7 +33,6 @@ import {
 	ownerText,
 	PRIORITY_LABEL,
 	problemText,
-	shownSteps,
 	STATUS_LABEL,
 	type Pending,
 	type Prerequisite,
@@ -346,7 +345,7 @@ export function TaskSheet({
 								<DescriptionView value={detail.description} />
 							</Section>
 							<Steps
-								steps={shownSteps(detail.checklistItems, detail.id, pending)}
+								steps={detail.checklistItems}
 								taskAssignees={task.assignees}
 								canAdd={
 									!detail.parentId &&

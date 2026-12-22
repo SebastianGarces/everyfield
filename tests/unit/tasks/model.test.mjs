@@ -1,3 +1,9 @@
+import {
+	createTasksPageStore,
+	createTasksStore,
+	replayTaskEdits,
+	saveTaskEdit,
+} from "../../../apps/web/src/features/tasks/TasksScreen.store.ts";
 import { mergeDraft } from "../../../apps/web/src/components/save/conflict.ts";
 import "../runs-in/react-server.mjs";
 import assert from "node:assert/strict";
@@ -21,7 +27,6 @@ import {
 	assigneeSummary,
 	NO_PENDING,
 	shownRows,
-	shownSteps,
 	withBlockers,
 	withChange,
 	parseQuery,
@@ -162,31 +167,17 @@ test("INV-optimistic: changes in flight show at once; the confirmed rows stand w
 	const items = [row("a"), row("b"), row("c")];
 	let p = withChange(NO_PENDING, { kind: "add", row: row("pending:n", { title: "New" }) });
 	p = withChange(p, { kind: "row", id: "a", row: row("a", { title: "Renamed" }) });
-	p = withChange(p, { kind: "row", id: "b", row: null });
 	p = withChange(p, { kind: "status", id: "c", status: "complete" });
 	assert.deepEqual(
 		shownRows(items, p).map((r) => [r.id, r.title, r.status]),
 		[
 			["pending:n", "New", "not_started"],
 			["a", "Renamed", "not_started"],
+			["b", "b", "not_started"],
 			["c", "c", "complete"],
 		],
 	);
 	assert.deepEqual(shownRows(items, NO_PENDING), items);
-	const steps = [row("s1"), row("s2"), row("s3")];
-	let q = withChange(NO_PENDING, { kind: "step", parentId: "p", step: row("pending:s", { title: "Bring napkins" }) });
-	q = withChange(q, { kind: "step", parentId: "other", step: row("pending:o") });
-	q = withChange(q, { kind: "row", id: "s2", row: null });
-	q = withChange(q, { kind: "status", id: "s3", status: "complete" });
-	assert.deepEqual(
-		shownSteps(steps, "p", q).map((s) => [s.id, s.title, s.status]),
-		[
-			["s1", "s1", "not_started"],
-			["s3", "s3", "complete"],
-			["pending:s", "Bring napkins", "not_started"],
-		],
-	);
-	assert.deepEqual(shownSteps(steps, "p", NO_PENDING), steps);
 });
 
 test("INV-counts: Mine tracks single and bulk completion and reopening across scopes, including off-page tasks", () => {
@@ -465,5 +456,135 @@ test("BUG-4a083af: a completed task still counts after a rename hides it from th
 		{ assignees: [] },
 	]) {
 		assert.deepEqual(after(saved.groups, renamed, { ...renamed, ...change }), { done: 0, total: 0, groups: [] });
+	}
+});
+
+function taskPage({ member = true, listed = true, search = "" } = {}) {
+	const scope = {
+		viewer: { accountId: "me", role: "member" },
+		query: { ...parseQuery(new URLSearchParams()), view: "all", page: 2, search },
+		today: null,
+	};
+	const row = {
+		id: "p",
+		title: "Call",
+		status: "not_started",
+		priority: "medium",
+		category: "follow_up",
+		relation: { kind: "person" },
+		assignees: member ? [{ accountId: "me" }] : [],
+		due: { kind: "undated" },
+		checklist: { total: 3, complete: 1 },
+	};
+	const step = (id, status = "not_started") => ({ id, title: id, status, revision: "1", assignees: [] });
+	const steps = [step("a", "complete"), step("b"), step("c")];
+	const task = { ...row, checklistItems: steps };
+	const store = createTasksStore({ opened: { task }, report: () => {} });
+	const counts = (total, children, complete) => ({
+		topLevelTotal: total,
+		childTaskTotal: children,
+		childTaskComplete: complete,
+		byStatus: [{ value: "not_started", count: total }],
+		byPriority: [{ value: "medium", count: total }],
+		byCategory: [{ value: "follow_up", count: total }],
+		byDue: { overdue: 0, upcoming: 0, undated: total, settled: 0 },
+		completeness: "complete",
+	});
+	const page = createTasksPageStore({
+		page: { items: listed ? [row] : [], total: 81 },
+		queue: 17,
+		counts: counts(81, 160, 42),
+		progress: [],
+	});
+	function expect(list, done, children, complete, total = 81, queue = 17) {
+		const { details, edits } = store.getState();
+		const view = replayTaskEdits({ ...page.getState(), details }, edits, scope);
+		const checklist = list && { total: list.length, complete: done };
+		assert.deepEqual(
+			view.details,
+			list ? { p: { status: "ok", task: { ...task, checklist, checklistItems: list } } } : {},
+		);
+		assert.deepEqual(view.items, list && listed ? [{ ...row, checklist }] : []);
+		assert.equal(view.queue.total, queue);
+		assert.equal(view.total, total);
+		assert.deepEqual(view.counts, counts(total, children, complete));
+	}
+	function begin(edit) {
+		const reply = Promise.withResolvers();
+		const saving = saveTaskEdit(store, page, scope, edit, { what: "Test", send: () => reply.promise });
+		return async (saved) => {
+			reply.resolve(saved ? { status: "ok", value: { task: saved } } : { status: "refused", code: "conflict" });
+			await saving;
+		};
+	}
+	return { expect, begin, step, steps, task };
+}
+
+test("INV-counts: paginated checklist saves replay over confirmations and roll back independently", async () => {
+	const {
+		expect,
+		begin,
+		step,
+		steps: [a, b, c],
+	} = taskPage();
+	const edit = (step, deleted = false) => begin({ kind: "step", parentId: "p", step, deleted });
+	const temp = step("pending:d"),
+		d = { ...step("d"), title: "Saved" },
+		checked = step("b", "complete");
+	const add = edit(temp);
+	expect([a, b, c, temp], 1, 161, 42);
+	const check = edit(checked);
+	expect([a, checked, c, temp], 2, 161, 43);
+	await add(d);
+	expect([a, checked, c, d], 2, 161, 43);
+	await check();
+	expect([a, b, c, d], 1, 161, 42);
+	const retry = edit(checked);
+	expect([a, checked, c, d], 2, 161, 43);
+	await retry(checked);
+	expect([a, checked, c, d], 2, 161, 43);
+	const reopen = edit(b);
+	expect([a, b, c, d], 1, 161, 42);
+	await reopen(b);
+	expect([a, b, c, d], 1, 161, 42);
+	const remove = edit(a, true);
+	expect([b, c, d], 0, 160, 41);
+	await remove({ ...a, deleted: true });
+	expect([b, c, d], 0, 160, 41);
+});
+
+test("INV-counts: failed deletion restores a partially complete follow-up with outstanding edits, retry subtracts it once", async () => {
+	const { expect, begin, steps, step, task } = taskPage();
+	const remove = () => begin({ kind: "delete", id: "p" });
+	const gone = () => expect(null, 0, 157, 41, 80, 16);
+	const first = remove();
+	gone();
+	await first();
+	expect(steps, 1, 160, 42);
+	const temp = step("pending:d");
+	const add = begin({ kind: "step", parentId: "p", step: temp, deleted: false });
+	const second = remove();
+	gone();
+	await second();
+	expect([...steps, temp], 1, 161, 42);
+	await add();
+	expect(steps, 1, 160, 42);
+	const retry = remove();
+	gone();
+	await retry({ ...task, deleted: true });
+	gone();
+});
+
+test("INV-counts: deletion respects queue membership independently of list filters", async () => {
+	for (const [options, total, queue, children, complete] of [
+		[{ member: false }, 80, 17, 157, 41],
+		[{ listed: false }, 80, 16, 157, 41],
+		[{ listed: false, search: "unrelated" }, 81, 16, 160, 42],
+	]) {
+		const { expect, begin, task } = taskPage(options);
+		const save = begin({ kind: "delete", id: "p" });
+		expect(null, 0, children, complete, total, queue);
+		await save({ ...task, deleted: true });
+		expect(null, 0, children, complete, total, queue);
 	}
 });

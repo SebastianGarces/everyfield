@@ -90,8 +90,8 @@ import {
 	CATEGORIES,
 	CATEGORY_LABEL,
 	clearFilters,
+	checklistCountsAfter,
 	countsAfter,
-	detailAfterStep,
 	assignedTo,
 	queueAfter,
 	DUE_KIND_LABEL,
@@ -141,6 +141,11 @@ import { TaskDialog, type Commit, type EditForm } from "./TaskDialog.tsx";
 import { TaskSheet } from "./TaskSheet.tsx";
 import {
 	BULK,
+	replayTaskEdits,
+	commitTaskEdit,
+	type TaskEdit,
+	type EditSpec,
+	saveTaskEdit,
 	createTasksPageStore,
 	createTasksStore,
 	NEW,
@@ -253,7 +258,7 @@ export function TasksScreen({
 	const arrived = list.answer === loaded ? null : loaded.opened;
 	if (list.answer !== loaded) setList({ answer: loaded, store: createTasksPageStore(loaded) });
 	const pageStore = list.store;
-	const { items, counts, total, selected, report, queue, progress } = useStore(pageStore, useShallow(pageFields));
+	const base = useStore(pageStore, useShallow(pageFields));
 	const changePage = pageStore.getState().actions.change;
 	const setItems = (change: (rows: TaskItem[]) => TaskItem[]) => changePage((p) => ({ items: change(p.items) }));
 	const setCounts = (change: (c: TaskCounts) => TaskCounts) => changePage((p) => ({ counts: change(p.counts) }));
@@ -266,7 +271,8 @@ export function TasksScreen({
 	const store = useLocalStore(() =>
 		createTasksStore({ opened: loaded.opened, invitee, report: (line) => console.error(line) }),
 	);
-	const details = useStore(store, (s) => s.details);
+	const confirmed = useStore(store, (s) => s.details);
+	const edits = useStore(store, (s) => s.edits);
 	const openId = useStore(store, (s) => s.openId);
 	const dialogFor = useStore(store, (s) => s.dialogFor);
 	const deleting = useStore(store, (s) => s.deleting);
@@ -281,12 +287,21 @@ export function TasksScreen({
 	const setDeleting = actions.confirmDelete;
 
 	const [pending, setPending] = useOptimistic(NO_PENDING, withChange);
-	const optimistic = shownRows(items, pending);
-	const shown = pending.hidden.length ? optimistic.filter((row) => !pending.hidden.includes(row.id)) : optimistic;
 	const zone = useChurchZone();
 	const now = useViewerNow();
 	const today = now === null ? null : churchDay(new Date(now), zone);
 	const query = loaded.query;
+	const scope = { query, viewer, today };
+	const { selected, report } = base;
+	const { items, counts, total, queue, progress, details } = replayTaskEdits(
+		{ ...base, details: confirmed },
+		edits,
+		scope,
+	);
+	const saveEdit = (edit: TaskEdit, spec: EditSpec) =>
+		startAction(() => saveTaskEdit(store, pageStore, scope, edit, spec));
+	const optimistic = shownRows(items, pending);
+	const shown = pending.hidden.length ? optimistic.filter((row) => !pending.hidden.includes(row.id)) : optimistic;
 	const progressAfter = (groups: WeekGroup[], before: TaskItem[], after: TaskItem[]) =>
 		today ? weeklyProgress(after, today, groups, before, query, viewer.accountId).groups : groups;
 	const updateTotals = (before: TaskItem | null, task: TaskItem) =>
@@ -294,10 +309,6 @@ export function TasksScreen({
 			queue: queueAfter(p.queue, before, task, admin, viewer.accountId),
 			progress: progressAfter(p.progress, before ? [before] : [], [task]),
 		}));
-	const pendingCounts = items.reduce(
-		(current, row) => (pending.rows[row.id] === null ? countsAfter(current, row, null) : current),
-		counts,
-	);
 	const pendingQueue = items.reduce((q, row) => {
 		const status = pending.status[row.id];
 		return status ? queueAfter(q, row, { ...row, status }, admin, viewer.accountId) : q;
@@ -376,7 +387,7 @@ export function TasksScreen({
 			void refresh(task.id);
 		updateTotals(before, task);
 		const wasIn = before !== null && listed().some((r) => r.id === task.id);
-		const nowIn = task.deleted ? false : fields ? matches(query, task, viewer.accountId) : wasIn;
+		const nowIn = fields ? matches(query, task, viewer.accountId) : wasIn;
 		if (wasIn || nowIn) {
 			setItems((rows) =>
 				!nowIn
@@ -394,11 +405,6 @@ export function TasksScreen({
 		}
 		setDetails((d) => {
 			const cur = d[task.id];
-			if (task.deleted) {
-				const { [task.id]: _, ...rest } = d;
-				void _;
-				return rest;
-			}
 			if (cur?.status !== "ok") return d;
 			const moved = saved.changed && before && before.status !== task.status;
 			const occurrence = moved || cur.task.recurrence?.seriesId !== task.recurrence?.seriesId ? null : cur.occurrence;
@@ -424,7 +430,7 @@ export function TasksScreen({
 					: cur.history;
 			return { ...d, [task.id]: { ...cur, task, history, occurrence } };
 		});
-		if (saved.recounted.length || (before && (task.deleted || isSettled(before.status) !== isSettled(task.status))))
+		if (saved.recounted.length || (before && isSettled(before.status) !== isSettled(task.status)))
 			blockersChanged([{ id: task.id, status: task.status, deleted: task.deleted }], saved.recounted);
 	};
 
@@ -496,21 +502,19 @@ export function TasksScreen({
 
 	const gone = (id: string, code: string) => {
 		if (code !== "unavailable") return;
-		const row = listed().find((x) => x.id === id);
-		if (row) updateTotals(row, { ...row, deleted: true });
-		setItems((rows) => rows.filter((x) => x.id !== id));
-		setTotal((t) => Math.max(0, t - 1));
+		commitTaskEdit(store, pageStore, scope, { kind: "delete", id });
 	};
 	const replaceRows = (fresh: ReadonlyMap<string, TaskItem>) =>
 		changePage((page) => {
-			let queue = page.queue;
+			let { queue, counts } = page;
 			const items = page.items.map((row) => {
 				const next = fresh.get(row.id);
 				if (!next) return row;
 				queue = queueAfter(queue, row, next, admin, viewer.accountId);
+				counts = checklistCountsAfter(counts, row.checklist, next.checklist);
 				return next;
 			});
-			return { queue, items, progress: progressAfter(page.progress, page.items, items) };
+			return { queue, counts, items, progress: progressAfter(page.progress, page.items, items) };
 		});
 	const refresh = (id: string): Promise<void> =>
 		loadTask(id)
@@ -536,33 +540,6 @@ export function TasksScreen({
 			});
 	};
 
-	const stepSaved = (parentId: string, step: TaskDetail) => {
-		const cur = known()[parentId];
-		const before = cur?.status === "ok" ? cur.task.checklistItems.find((x) => x.id === step.id) : undefined;
-		const total = step.deleted ? -Number(Boolean(before)) : before ? 0 : 1;
-		const complete = Number(!step.deleted && step.status === "complete") - Number(before?.status === "complete");
-		const saved: Step = {
-			id: step.id,
-			revision: step.revision,
-			title: step.title,
-			status: step.status,
-			assignees: step.assignees,
-		};
-		setDetails((d) => {
-			const c = d[parentId];
-			if (c?.status !== "ok") return d;
-			return { ...d, [parentId]: { ...c, task: detailAfterStep(c.task, saved, step.deleted) } };
-		});
-		if (!total && !complete) return;
-		const bump = (k: TaskItem["checklist"]) => ({ total: k.total + total, complete: k.complete + complete });
-		setItems((rows) => rows.map((r) => (r.id === parentId ? { ...r, checklist: bump(r.checklist) } : r)));
-		if (listed().some((r) => r.id === parentId))
-			setCounts((c) => ({
-				...c,
-				childTaskTotal: c.childTaskTotal + total,
-				childTaskComplete: c.childTaskComplete + complete,
-			}));
-	};
 	const run = <T,>(id: string, show: () => void, spec: SaveSpec<TaskForm, T>) => {
 		const lane = lanes.of(id);
 		if (lane.wait() !== null) return void lane.save(spec);
@@ -591,12 +568,14 @@ export function TasksScreen({
 		});
 
 	const tickStep = (parentId: string, step: Step, complete: boolean) =>
-		run(step.id, () => setPending({ kind: "status", id: step.id, status: complete ? "complete" : "not_started" }), {
-			what: `The step “${step.title}”`,
-			done: complete ? "marked done" : "reopened",
-			send: (key) => reread(parentId, setStep(key, step.revision, parentId, step.id, complete), () => true),
-			ok: (value: Saved) => stepSaved(parentId, value.task),
-		});
+		saveEdit(
+			{ kind: "step", parentId, step: { ...step, status: complete ? "complete" : "not_started" }, deleted: false },
+			{
+				what: `The step “${step.title}”`,
+				done: complete ? "marked done" : "reopened",
+				send: (key) => reread(parentId, setStep(key, step.revision, parentId, step.id, complete), () => true),
+			},
+		);
 	const addStepTo = (parent: TaskItem, title: string, who: StepAssignee) => {
 		const assignees =
 			who.kind === "inherit"
@@ -612,23 +591,27 @@ export function TasksScreen({
 			assignees,
 		};
 		const holder = who.kind === "inherit" ? undefined : who.kind === "nobody" ? [] : [who.accountId];
-		run(shownStep.id, () => setPending({ kind: "step", parentId: parent.id, step: shownStep }), {
-			what: `The step “${title}”`,
-			done: "added",
-			send: (key) => reread(parent.id, addStep(key, parent.revision, parent.id, title, holder)),
-			ok: (value: Saved) => stepSaved(parent.id, value.task),
-		});
+		saveEdit(
+			{ kind: "step", parentId: parent.id, step: shownStep, deleted: false },
+			{
+				what: `The step “${title}”`,
+				done: "added",
+				send: (key) => reread(parent.id, addStep(key, parent.revision, parent.id, title, holder)),
+			},
+		);
 	};
 	const removeStepFrom = (parentId: string, step: Step) =>
-		run(step.id, () => setPending({ kind: "row", id: step.id, row: null }), {
-			what: `The step “${step.title}”`,
-			done: "removed",
-			send: (key) => reread(parentId, removeStep(key, step.revision, parentId, step.id), () => true),
-			ok: (value: Saved) => {
-				stepSaved(parentId, value.task);
-				toast({ tone: "success", message: `Removed the step “${step.title}”. Its history is kept.` });
+		saveEdit(
+			{ kind: "step", parentId, step, deleted: true },
+			{
+				what: `The step “${step.title}”`,
+				done: "removed",
+				send: (key) => reread(parentId, removeStep(key, step.revision, parentId, step.id), () => true),
+				ok: () => {
+					toast({ tone: "success", message: `Removed the step “${step.title}”. Its history is kept.` });
+				},
 			},
-		});
+		);
 
 	const savePrerequisites = (task: TaskItem, list: Prerequisite[]) => {
 		const openCount = list.filter(blocks).length;
@@ -820,16 +803,19 @@ export function TasksScreen({
 
 	const remove = (task: TaskItem) => {
 		if (openId === task.id) close();
-		run(task.id, () => setPending({ kind: "row", id: task.id, row: null }), {
-			what: `“${task.title}”`,
-			done: "deleted",
-			send: (key) => reread(task.id, deleteTask(key, task.revision, task.id)),
-			ok: (value: Saved) => {
-				confirm(task, value);
-				toast({ tone: "success", message: `Deleted “${task.title}”. Its history is kept.` });
+		saveEdit(
+			{ kind: "delete", id: task.id },
+			{
+				what: `“${task.title}”`,
+				done: "deleted",
+				send: (key) => reread(task.id, deleteTask(key, task.revision, task.id)),
+				ok: (value: Saved) => {
+					blockersChanged([{ id: task.id, status: value.task.status, deleted: true }], value.recounted);
+					toast({ tone: "success", message: `Deleted “${task.title}”. Its history is kept.` });
+				},
+				refused: (code) => gone(task.id, code),
 			},
-			refused: (code) => gone(task.id, code),
-		});
+		);
 	};
 	const edit = (task: TaskItem) => {
 		const d = details[task.id];
@@ -1006,7 +992,7 @@ export function TasksScreen({
 					<QueueAlert count={pendingQueue.total} overdue={counts.byDue.overdue} />
 					{today && <Week progress={weeklyProgress(optimistic, today, progress, items, query, viewer.accountId)} />}
 					{admin ? <Templates year={year} onImported={addTasks} /> : <MemberCallout />}
-					<Summary counts={pendingCounts} query={query} />
+					<Summary counts={counts} query={query} />
 				</aside>
 			</div>
 			<TaskSheet
