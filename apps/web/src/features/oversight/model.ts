@@ -314,14 +314,10 @@ export function sharingTotals(plants: readonly BulkPlant[]) {
 }
 
 export function directoryView(model: ReturnType<typeof prepareDirectory>, search: string, area: string | null) {
-	const rows = visiblePlants(model.rows, search, area);
-	return { ...model, rows, visible: sharingTotals(rows) };
-}
-
-function visiblePlants(plants: readonly BulkPlant[], search: string, area: string | null) {
 	const query = search.trim().toLowerCase();
-	return plants.filter(
+	const rows = model.rows.filter(
 		(p) =>
 			(!area || areaOf(p) === area) && (p.name.toLowerCase().includes(query) || p.city?.toLowerCase().includes(query)),
 	);
+	return { ...model, rows, visible: sharingTotals(rows) };
 }
