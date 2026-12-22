@@ -1,5 +1,5 @@
 export type { RetiredHint, OverviewActions, OverviewStep } from "./catalog/types.ts";
-export type { DraftStatus } from "./catalog/draft.ts";
+export type { DraftPreview, DraftStatus } from "./catalog/draft.ts";
 import "server-only";
 export { evryActor, type EvryActor, type ContextKind } from "./context/actor.ts";
 export { EvryRefusal, projectError, type ProjectedError } from "./context/errors.ts";

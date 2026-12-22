@@ -152,7 +152,12 @@ async function ask(actor: EvryActor, texts: string[]) {
 	const turn = events.slice(first + 1);
 	const results = turn.flatMap((e) =>
 		e.kind === "tool_result" && typeof e.body.operation === "string" && e.body.operation !== "evry.prepareProposal"
-			? [{ operation: e.body.operation, result: e.body.result as { rows?: SourceRow[] } }]
+			? [
+					{
+						operation: e.body.operation,
+						result: e.body.result as { rows?: SourceRow[]; state?: string; status?: string },
+					},
+				]
 			: [],
 	);
 	const answers = turn.flatMap((e) =>
@@ -554,6 +559,11 @@ test("INV-evry-communication-evals: every Communication case passes on the scrip
 				c.calls,
 				"tool calls",
 			);
+			if (c.id === "COM-DR-01") {
+				const preview = turn.results[0]?.result;
+				assert.equal(preview?.state, "preview");
+				assert.equal(preview?.status, "available");
+			}
 			for (const p of c.answer ?? []) assert.match(turn.answer, pattern(p));
 			for (const p of [...(c.absent ?? []).map(pattern), ...forbid]) assert.doesNotMatch(turn.answer, p);
 			await checkFacts(
@@ -600,7 +610,7 @@ test("INV-prospect-draft: one review saves the invitation only on approval and q
 			EXISTS(SELECT FROM mail WHERE logical_key LIKE 'communication/' || c.id || '/%') AS queued
 			FROM communication c WHERE plant_id=${PLANT} AND subject=${subject}`);
 	assert.deepEqual(await messages(), []);
-	const turn = await ask(actor, ["draft an email inviting all our prospects to vision night", "okay"]);
+	const turn = await ask(actor, ["draft an email inviting all our prospects to vision night", "okay", "was it sent?"]);
 	assert.equal(turn.proposals.length, 1);
 	const [proposal] = turn.proposals;
 	assert.ok(proposal);
@@ -609,6 +619,7 @@ test("INV-prospect-draft: one review saves the invitation only on approval and q
 	assert.match(turn.answer, /Approval saves a draft without sending it/);
 	assert.doesNotMatch(turn.answer.replace("Nothing is saved until you approve it.", ""), /\bsaved\b/i);
 	assert.match(turn.answer, /review card/i);
+	assert.match(turn.answer, /not sent, waiting for your review \(draft\)/);
 	assert.doesNotMatch(turn.answer, /approve[^.]*to send/i);
 	assert.equal(proposal.review.changes.find((c) => c.field === "subject")?.after, subject);
 	const body = proposal.review.changes.find((c) => c.field === "body")?.after;

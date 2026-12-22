@@ -1,3 +1,4 @@
+import type { DraftPreview } from "./draft.ts";
 import type { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
 import type { MailPort, NativePorts } from "../proposals/types.ts";
@@ -75,6 +76,7 @@ export type SourceResult = {
 	next: number | null;
 	completeness: "complete" | "partial";
 	exclusions: string[];
+	state?: DraftPreview["state"];
 	facts?: Record<string, string | number | boolean | null>;
 };
 

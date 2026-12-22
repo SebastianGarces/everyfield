@@ -696,8 +696,7 @@ function invitationEmail(d: InvitationDelivery, zone: string): string {
 			return `the invitation is saved, but its email was not sent (${NOT_SENT_BECAUSE[d.reason]}); ${RESEND_ON_SEATS}`;
 	}
 }
-export function outcomeOf(r: ReviewOutcome, zone: string): string {
-	const draft = draftOutcome(r);
+export function outcomeOf(r: ReviewOutcome, zone: string, draft = draftOutcome(r)): string {
 	if (draft) {
 		switch (draft.state) {
 			case "awaiting_approval":
@@ -768,10 +767,12 @@ function savedFacts(state: ConversationState | null, zone: string) {
 	if (state.reviews.length)
 		lines.push(
 			"Review cards in this conversation, oldest first (exact app records; they stay true when earlier messages are out of view):",
-			...state.reviews.map(
-				(r) =>
-					`- ${r.operation}${r.review.target ? ` for ${scrub(JSON.stringify(r.review.target.label))}` : ""} (proposalId ${r.id}): ${outcomeOf(r, zone)}`,
-			),
+			...state.reviews.map((r) => {
+				const draft = draftOutcome(r);
+				const target = r.review.target ? ` for ${scrub(JSON.stringify(r.review.target.label))}` : "";
+				const tag = draft ? ` [draft=${draft.state}]` : "";
+				return `- ${r.operation}${target} (proposalId ${r.id})${tag}: ${outcomeOf(r, zone, draft)}`;
+			}),
 			"Never prepare a change again that is listed as applied. When the user asks whether something was done or sent, answer from this list.",
 		);
 	return lines.join("\n");

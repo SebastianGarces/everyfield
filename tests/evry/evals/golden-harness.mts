@@ -154,6 +154,7 @@ type Call =
 	| { kind: "stream"; parts: LanguageModelV4StreamPart[]; usage: Usage }
 	| { kind: "generate"; content: LanguageModelV4Content[]; usage: Usage };
 export type Recorded = {
+	typedPreview?: true;
 	model: string;
 	recordedAt: string;
 	spend: { newCalls: number; newMicroUsd: number; allCalls: number; allMicroUsd: number };
@@ -236,6 +237,8 @@ export function recorder(name: string, selectModel = selectQualifiedModel) {
 			return null;
 		}
 	})();
+	const legacyPreview =
+		name === "golden" && !!loaded && !loaded.typedPreview && (!recording || !!process.env.EVRY_EVAL_CASES);
 	const used = new Map<string, Call>();
 	const fresh: Usage[] = [];
 	let price: Price | null = null;
@@ -325,6 +328,7 @@ export function recorder(name: string, selectModel = selectQualifiedModel) {
 		const calls = Object.fromEntries([...kept, ...used.entries()].sort(([a], [b]) => a.localeCompare(b)));
 		const all = Object.values(calls).map((c) => c.usage);
 		const out: Recorded = {
+			...(name === "golden" && !legacyPreview && { typedPreview: true }),
 			model: loaded?.model || (process.env.EVRY_MODEL ?? ""),
 			recordedAt: fresh.length ? new RealDate().toISOString() : (loaded?.recordedAt ?? new RealDate().toISOString()),
 			spend: {
@@ -340,7 +344,7 @@ export function recorder(name: string, selectModel = selectQualifiedModel) {
 		loaded = out;
 		return out.spend;
 	}
-	return { model, save, file: () => loaded };
+	return { model, save, legacyPreview, file: () => loaded };
 }
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
@@ -661,7 +665,13 @@ export async function converse(
 		};
 	const keep = (resultId: number, result: SourceResult) => {
 		results.set(resultId, result);
-		return resultForModel(resultId, result);
+		const reply = resultForModel(resultId, result);
+		if (!override && recordings.legacyPreview && result.operation === "communication.preview") {
+			const { state, ...recordedPreview } = reply;
+			if (state !== "preview") throw Error("Expected a draft preview");
+			return recordedPreview;
+		}
+		return reply;
 	};
 
 	const tools = modelTools(

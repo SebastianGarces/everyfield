@@ -228,12 +228,11 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 		];
 		const draft: DraftOutcome = {
 			state: "preview",
-			status: rows.length ? "available" : "not_found",
 			facts: { church: found.church, signOff: found.church, getsIt: found.gets_it, leftOut: found.left_out },
 		};
 		return {
 			operation: "communication.preview",
-			status: draft.status,
+			status: rows.length ? "available" : "not_found",
 			rows,
 			total: found.people.length,
 			page: 1,
@@ -244,7 +243,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 				...(hashes ? [] : ["addresses the email service blocks: the send review checks them"]),
 				...(wantMeeting && !found.meetings?.length ? ["no meeting matched"] : []),
 			],
-			facts: draft.facts,
+			...draft,
 		};
 	},
 };

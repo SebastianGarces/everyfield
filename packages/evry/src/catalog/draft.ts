@@ -1,12 +1,11 @@
 import type { Proposal } from "../proposals/review.ts";
 
-type DraftPreview = {
+export type DraftPreview = {
 	state: "preview";
-	status: "available" | "not_found";
 	facts: { church: string; signOff: string; getsIt: number; leftOut: number };
 };
 export type DraftOutcome = DraftPreview | DraftReviewOutcome;
-export type DraftStatus = DraftPreview["status"] | DraftReviewOutcome["state"];
+export type DraftStatus = DraftOutcome["state"];
 
 type DraftReviewOutcome =
 	| { state: "awaiting_approval" }

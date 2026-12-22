@@ -2,18 +2,19 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { turnOutputs, userMessages, messageText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, weekdayOf } from "@everyfield/contracts/common";
-import { present, type DraftStatus } from "@everyfield/evry";
+import { present, type DraftPreview, type DraftStatus } from "@everyfield/evry";
 
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Result = {
 	operation?: string;
-	status?: DraftStatus;
 	rows?: Row[];
 	proposalId?: string;
 	error?: unknown;
 	problem?: unknown;
-	facts?: Record<string, unknown>;
-};
+} & (
+	| (DraftPreview & { status: "available" | "not_found" })
+	| { state?: never; status?: Exclude<DraftStatus, "preview">; facts?: never }
+);
 
 const text = (value: string): LanguageModelV4Content[] => [{ type: "text", text: value }];
 const call = (toolName: string, input: unknown): LanguageModelV4Content => ({
@@ -54,7 +55,7 @@ function startText(startsAt: unknown) {
 }
 function invitation(found: Result | undefined) {
 	const meeting = rowsOf(found, "meeting")[0];
-	const church = typeof found?.facts?.church === "string" ? found.facts.church : null;
+	const church = found?.facts?.church ?? null;
 	const when = meeting ? startText(meeting.fields.startsAt) : "Thursday";
 	const place = typeof meeting?.fields.place === "string" ? ` at ${meeting.fields.place}` : "";
 	const title = meeting?.label ?? "Vision Meeting";
@@ -344,8 +345,7 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 		if (!last) return previewDraft();
 		if (last.status === "awaiting_approval")
 			return text("Nothing is saved until you approve it. Approval saves a draft without sending it.");
-		if ((last.status !== "available" && last.status !== "not_found") || !last.facts || last.error || last.problem)
-			return text("I couldn't prepare the invitation. Nothing was saved or sent.");
+		if (last.state !== "preview") return text("I couldn't prepare the invitation. Nothing was saved or sent.");
 		const draft = invitation(last);
 		if (canPropose && !/\bpreview only\b/i.test(ask))
 			return propose("communication.saveDraft", {

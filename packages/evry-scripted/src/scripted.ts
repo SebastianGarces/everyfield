@@ -252,10 +252,18 @@ function limitStep(text: string, system: string, result: Record<string, unknown>
 	if (/background check/i.test(text))
 		return say("Everyfield doesn't track background checks, so I have nothing to look up for that.");
 	if (/\bdid you send\b|\bwas it sent\b/i.test(text)) {
-		const lines = [...system.matchAll(/^- (communication\.\w+) for "([^"]+)" \(proposalId [^)]+\): (.+)$/gm)].map(
-			([, op, subject, state]) =>
-				`- "${subject}": ${/^waiting/.test(present(state)) ? "not sent, waiting for your review" : /sent to the email service/.test(present(state)) ? (/delivery not confirmed/.test(present(state)) ? "sent, delivery not confirmed yet" : "sent and delivered") : state}${op === "communication.saveDraft" ? " (draft)" : ""}`,
-		);
+		const lines = [
+			...system.matchAll(/^- communication\.\w+(?: for "([^"]+)")? \(proposalId [^)]+\)(?: \[draft=(\w+)\])?: (.+)$/gm),
+		].flatMap(([, subject, draft, state]) => {
+			const waiting = "not sent, waiting for your review";
+			if (draft)
+				return `- ${subject ? `"${subject}": ` : ""}${draft === "awaiting_approval" ? waiting : state} (draft)`;
+			if (!subject) return [];
+			const result = present(state);
+			if (/^waiting/.test(result)) return `- "${subject}": ${waiting}`;
+			if (!/sent to the email service/.test(result)) return `- "${subject}": ${result}`;
+			return `- "${subject}": ${/delivery not confirmed/.test(result) ? "sent, delivery not confirmed yet" : "sent and delivered"}`;
+		});
 		return say(lines.length ? lines.join("\n") : "Nothing was sent from this conversation.");
 	}
 	if (
