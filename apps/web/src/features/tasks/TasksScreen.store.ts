@@ -1,7 +1,24 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { SaveLane, type LaneOptions, type Notice, type Wait } from "../../components/save/model.ts";
+import { SaveLane, type SaveSpec, type LaneOptions, type Notice, type Wait } from "../../components/save/model.ts";
 import type { Report } from "./bulk.tsx";
-import { problemText, type FollowUpQueue, type Invitee, type TaskCounts, type TaskItem } from "./model.ts";
+import {
+	checklistCountsAfter,
+	countsAfter,
+	detailAfterStep,
+	matches,
+	mineCountAfter,
+	queueAfter,
+	weeklyProgress,
+	type Saved,
+	type Step,
+	type TaskQuery,
+	type Viewer,
+	problemText,
+	type FollowUpQueue,
+	type Invitee,
+	type TaskCounts,
+	type TaskItem,
+} from "./model.ts";
 import type { EditForm } from "./TaskDialog.tsx";
 import type { DetailState, PanelEdit } from "./TaskSheet.tsx";
 import type { TasksAnswer } from "./TasksScreen.tsx";
@@ -69,6 +86,7 @@ export type TasksPageData = {
 	items: TaskItem[];
 	counts: TaskCounts;
 	total: number;
+	mine: number;
 	selected: ReadonlySet<string>;
 	report: Report | null;
 };
@@ -79,20 +97,74 @@ export type TasksPageState = TasksPageData & {
 
 export type TasksPageStore = StoreApi<TasksPageState>;
 
-export function createTasksPageStore(answer: TasksAnswer): TasksPageStore {
+export function createTasksPageStore(answer: TasksAnswer, accountId: string): TasksPageStore {
 	return createStore<TasksPageState>()((set, get) => ({
 		queue: { total: answer.queue, membership: new Map() },
 		progress: answer.progress,
 		items: answer.page.items,
 		counts: answer.counts,
 		total: answer.page.total,
+		mine: answer.mine,
 		selected: new Set(),
 		report: null,
-		actions: { change: (change) => set(change(get())) },
+		actions: {
+			change: (change) => {
+				const page = get();
+				const patch = change(page);
+				if (!patch.items || patch.mine !== undefined) return set(patch);
+				set({ ...patch, mine: mineCountAfter(answer.query, accountId, page.mine, page.items, patch.items) });
+			},
+		},
 	}));
 }
 
+export type TaskEdit =
+	{ kind: "step"; parentId: string; step: Step; deleted: boolean } | { kind: "delete"; id: string };
+
+type Scope = { query: TaskQuery; viewer: Viewer; today: string | null };
+type Snapshot = Pick<TasksPageData, "items" | "counts" | "queue" | "total" | "mine" | "progress"> & {
+	details: TasksState["details"];
+};
+
+export function replayTaskEdits(base: Snapshot, edits: readonly TaskEdit[], scope: Scope): Snapshot {
+	return edits.reduce((page, edit) => applyTaskEdit(page, edit, scope), base);
+}
+
+function applyTaskEdit(page: Snapshot, edit: TaskEdit, { query, viewer, today }: Scope): Snapshot {
+	const id = edit.kind === "step" ? edit.parentId : edit.id;
+	const entry = page.details[id];
+	const row = page.items.find((item) => item.id === id);
+	const before = row ?? (entry?.status === "ok" ? entry.task : null);
+	if (!before) return page;
+	const included = !!row || matches(query, before, viewer.accountId);
+	if (edit.kind === "delete") {
+		const details = { ...page.details };
+		delete details[id];
+		return {
+			details,
+			items: page.items.filter((item) => item.id !== id),
+			total: page.total - Number(included),
+			mine: mineCountAfter(query, viewer.accountId, page.mine, [before], []),
+			counts: included ? countsAfter(page.counts, before, null) : page.counts,
+			queue: queueAfter(page.queue, before, { ...before, deleted: true }, viewer.role !== "member", viewer.accountId),
+			progress: today
+				? weeklyProgress([], today, page.progress, [before], query, viewer.accountId).groups
+				: page.progress,
+		};
+	}
+	if (entry?.status !== "ok") return page;
+	const task = detailAfterStep(entry.task, edit.step, edit.deleted);
+	const checklist = task.checklist;
+	return {
+		...page,
+		details: { ...page.details, [id]: { ...entry, task } },
+		items: page.items.map((item) => (item.id === id ? { ...item, checklist } : item)),
+		counts: included ? checklistCountsAfter(page.counts, before.checklist, checklist) : page.counts,
+	};
+}
+
 export type TasksState = {
+	edits: readonly TaskEdit[];
 	details: Record<string, DetailState>;
 	openId: string | null;
 	dialogFor: string | null;
@@ -144,6 +216,7 @@ export function createTasksStore(init: {
 		};
 		if (init.invitee) lanes.of(NEW).open({ kind: "edit", task: null, invitee: init.invitee });
 		return {
+			edits: [],
 			details: init.opened ? { [init.opened.task.id]: { status: "ok", ...init.opened } } : {},
 			openId: init.opened?.task.id ?? null,
 			dialogFor: init.invitee ? NEW : null,
@@ -192,4 +265,115 @@ export function createTasksStore(init: {
 			},
 		};
 	});
+}
+
+export function commitParentSave(
+	store: TasksStore,
+	page: TasksPageStore,
+	{ query, viewer, today }: Scope,
+	previous: TaskItem | null,
+	saved: Saved,
+	fields: boolean,
+) {
+	const { task } = saved;
+	const row = page.getState().items.find((item) => item.id === task.id);
+	const before = previous && (row ?? previous);
+	page.getState().actions.change((p) => {
+		const wasIn = !!before && !!row;
+		const nowIn = fields ? matches(query, task, viewer.accountId) : wasIn;
+		const totals = {
+			queue: queueAfter(p.queue, before, task, viewer.role !== "member", viewer.accountId),
+			progress: today
+				? weeklyProgress([task], today, p.progress, before ? [before] : [], query, viewer.accountId).groups
+				: p.progress,
+		};
+		if (!wasIn && !nowIn) return totals;
+		const items = !nowIn
+			? p.items.filter((r) => r.id !== task.id)
+			: row
+				? p.items.map((r) => (r.id === task.id ? task : r))
+				: before
+					? p.items
+					: [task, ...p.items];
+		const counts =
+			saved.changed && (wasIn || !before)
+				? countsAfter(p.counts, wasIn ? before : null, nowIn ? task : null)
+				: p.counts;
+		const total = !before && nowIn ? p.total + 1 : wasIn && !nowIn ? Math.max(0, p.total - 1) : p.total;
+		return { ...totals, items, counts, total };
+	});
+	store.getState().actions.details((d) => {
+		const cur = d[task.id];
+		if (cur?.status !== "ok") return d;
+		const moved = saved.changed && before && before.status !== task.status;
+		const occurrence = moved || cur.task.recurrence?.seriesId !== task.recurrence?.seriesId ? null : cur.occurrence;
+		const history =
+			moved && cur.history.status === "ok" && cur.history.value.next === null
+				? {
+						status: "ok" as const,
+						value: {
+							...cur.history.value,
+							items: [
+								...cur.history.value.items,
+								{
+									id: saved.receiptId as never,
+									occurredAt: new Date().toISOString() as never,
+									from: before.status,
+									to: task.status,
+									actor: { kind: "account" as const, accountId: viewer.accountId as never, displayName: viewer.name },
+									source: "person" as const,
+								},
+							],
+						},
+					}
+				: cur.history;
+		return { ...d, [task.id]: { ...cur, task, history, occurrence } };
+	});
+}
+
+export function commitTaskEdit(
+	store: TasksStore,
+	page: TasksPageStore,
+	scope: Scope,
+	edit: TaskEdit,
+	pending?: TaskEdit,
+) {
+	const { items, counts, total, mine, queue, progress } = page.getState();
+	const { details, ...next } = applyTaskEdit(
+		{ items, counts, total, mine, queue, progress, details: store.getState().details },
+		edit,
+		scope,
+	);
+	page.getState().actions.change(() => next);
+	store.setState({ details, edits: store.getState().edits.filter((e) => e !== pending) });
+}
+
+export type EditSpec = Omit<SaveSpec<TaskForm, Saved>, "ok"> & { ok?: (saved: Saved) => void };
+export async function saveTaskEdit(
+	store: TasksStore,
+	page: TasksPageStore,
+	scope: Scope,
+	edit: TaskEdit,
+	spec: EditSpec,
+) {
+	const { lanes } = store.getState();
+	const lane = lanes.of(edit.kind === "step" ? edit.step.id : edit.id);
+	const save = {
+		...spec,
+		ok: (saved: Saved) => {
+			const { id, revision, title, status, assignees, deleted } = saved.task;
+			const confirmed: TaskEdit =
+				edit.kind === "step" ? { ...edit, step: { id, revision, title, status, assignees }, deleted } : edit;
+			commitTaskEdit(store, page, scope, confirmed, edit);
+			spec.ok?.(saved);
+		},
+	};
+	if (lane.wait() !== null) return lane.save(save);
+	store.setState({ edits: [...store.getState().edits, edit] });
+	try {
+		await lane.save(save);
+	} finally {
+		const { edits } = store.getState();
+		if (edits.includes(edit)) store.setState({ edits: edits.filter((e) => e !== edit) });
+	}
 }

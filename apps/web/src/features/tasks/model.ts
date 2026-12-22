@@ -439,8 +439,20 @@ function bump<V extends string>(tally: { value: V; count: number }[], value: V, 
 		: [...tally, { value, count: by }];
 	return next.filter((t) => t.count > 0);
 }
+export function checklistCountsAfter(
+	counts: TaskCounts,
+	before: TaskItem["checklist"],
+	after: TaskItem["checklist"],
+): TaskCounts {
+	return {
+		...counts,
+		childTaskTotal: counts.childTaskTotal + after.total - before.total,
+		childTaskComplete: counts.childTaskComplete + after.complete - before.complete,
+	};
+}
 export function countsAfter(counts: TaskCounts, before: Tallied | null, after: Tallied | null): TaskCounts {
-	let next = counts;
+	const empty = { total: 0, complete: 0 };
+	let next = checklistCountsAfter(counts, before?.checklist ?? empty, after?.checklist ?? empty);
 	for (const [t, by] of [
 		[before, -1],
 		[after, 1],
@@ -449,8 +461,6 @@ export function countsAfter(counts: TaskCounts, before: Tallied | null, after: T
 		next = {
 			...next,
 			topLevelTotal: next.topLevelTotal + by,
-			childTaskTotal: next.childTaskTotal + by * t.checklist.total,
-			childTaskComplete: next.childTaskComplete + by * t.checklist.complete,
 			byStatus: bump(next.byStatus, t.status, by),
 			byPriority: bump(next.byPriority, t.priority, by),
 			byCategory: bump(next.byCategory, t.category, by),
@@ -520,26 +530,23 @@ export function problemText(
 
 export type Pending = {
 	status: Readonly<Record<string, Status>>;
-	rows: Readonly<Record<string, TaskItem | null>>;
+	rows: Readonly<Record<string, TaskItem>>;
 	hidden: readonly string[];
 	added: readonly TaskItem[];
-	steps: Readonly<Record<string, readonly Step[]>>;
 	panel: Readonly<Record<string, Partial<Panel>>>;
 };
 type Panel = { recurrence: TaskDetail["recurrence"]; prerequisites: Prerequisite[] };
 export type Change =
 	| { kind: "status"; id: string; status: Status }
-	| { kind: "row"; id: string; row: TaskItem | null; hidden?: boolean }
+	| { kind: "row"; id: string; row: TaskItem; hidden?: boolean }
 	| { kind: "add"; row: TaskItem }
-	| { kind: "step"; parentId: string; step: Step }
 	| { kind: "panel"; id: string; panel: Partial<Panel> };
-export const NO_PENDING: Pending = { status: {}, rows: {}, hidden: [], added: [], steps: {}, panel: {} };
+export const NO_PENDING: Pending = { status: {}, rows: {}, hidden: [], added: [], panel: {} };
 export const PENDING_PREFIX = "pending:";
 export function withChange(p: Pending, c: Change): Pending {
 	if (c.kind === "status") return { ...p, status: { ...p.status, [c.id]: c.status } };
 	if (c.kind === "row")
 		return { ...p, rows: { ...p.rows, [c.id]: c.row }, hidden: c.hidden ? [...p.hidden, c.id] : p.hidden };
-	if (c.kind === "step") return { ...p, steps: { ...p.steps, [c.parentId]: [...(p.steps[c.parentId] ?? []), c.step] } };
 	if (c.kind === "panel") return { ...p, panel: { ...p.panel, [c.id]: { ...p.panel[c.id], ...c.panel } } };
 	return { ...p, added: [c.row, ...p.added] };
 }
@@ -554,20 +561,11 @@ export function detailAfterStep(task: TaskDetail, saved: Step, deleted: boolean)
 	return { ...task, checklistItems, checklist: { total: checklistItems.length, complete } };
 }
 
-export function shownSteps(saved: readonly Step[], parentId: string, p: Pending): Step[] {
-	return [...saved, ...(p.steps[parentId] ?? [])]
-		.filter((s) => !(s.id in p.rows && p.rows[s.id] === null))
-		.map((s) => {
-			const status = p.status[s.id];
-			return status ? { ...s, status } : s;
-		});
-}
 export function shownRows(items: readonly TaskItem[], p: Pending): TaskItem[] {
-	return [...p.added, ...items].flatMap((r) => {
-		const row = r.id in p.rows ? p.rows[r.id] : r;
-		if (!row) return [];
+	return [...p.added, ...items].map((r) => {
+		const row = p.rows[r.id] ?? r;
 		const status = p.status[r.id];
-		return [status ? { ...row, status } : row];
+		return status ? { ...row, status } : row;
 	});
 }
 
