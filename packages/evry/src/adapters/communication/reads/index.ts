@@ -227,6 +227,7 @@ export const preview: ReadAdapter<z.infer<typeof previewInput>> = {
 		];
 		return {
 			operation: "communication.preview",
+			draft: { state: "preview" },
 			status: rows.length ? "available" : "not_found",
 			rows,
 			total: found.people.length,

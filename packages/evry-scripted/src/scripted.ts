@@ -1140,7 +1140,7 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	}
 	const meetings = meetingsStep(text, options.prompt, options.tools);
 	if (meetings) return meetings;
-	if (result && typeof result.proposalId === "string" && (DRAFT.test(text) || EMAIL_REVIEW.test(text)))
+	if (result && typeof result.proposalId === "string" && EMAIL_REVIEW.test(text))
 		return [{ type: "text", text: "I prepared a review. Nothing is saved or sent until you approve it." }];
 	if (result) {
 		if (result.error === "already_applied")

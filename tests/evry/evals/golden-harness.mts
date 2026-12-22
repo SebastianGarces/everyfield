@@ -734,7 +734,10 @@ export async function converse(
 				);
 				if (!proposal || "error" in proposal) {
 					card.error = proposal?.error ?? "source_unavailable";
-					return { ...refusalForModel(card.error), ...(proposal?.problem && { problem: proposal.problem }) };
+					return {
+						...refusalForModel(card.error, call.operation),
+						...(proposal?.problem && { problem: proposal.problem }),
+					};
 				}
 				card.prepared = true;
 				card.review = proposal.review;

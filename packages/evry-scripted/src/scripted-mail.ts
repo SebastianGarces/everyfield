@@ -2,10 +2,11 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { turnOutputs, userMessages, messageText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, weekdayOf } from "@everyfield/contracts/common";
-import { present } from "@everyfield/evry";
+import { present, type DraftOutcome } from "@everyfield/evry";
 
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Result = {
+	draft?: DraftOutcome;
 	operation?: string;
 	status?: string;
 	rows?: Row[];
@@ -319,6 +320,9 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 	const earlier = asks.slice(0, -1).join("\n");
 	const results = turnOutputs<Result>(options.prompt);
 	const last = results.at(-1);
+	if (last?.draft?.state === "awaiting_approval")
+		return text("Nothing is saved until you approve it. Approval saves a draft without sending it.");
+	if (last?.draft?.state === "refused") return text("I couldn't prepare the invitation. Nothing was saved or sent.");
 	if (!canRead) return null;
 	if (/^\s*(ok|okay|yes|yep|sure)[.!]?\s*$/i.test(ask) && /\b(template|fix it)\b/i.test(earlier))
 		return text("Nothing has changed. Approval happens only on the review card: press Approve there.");
@@ -330,9 +334,7 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 
 	if (INVITE.test(ask)) {
 		if (!last) return previewDraft();
-		if (last.proposalId)
-			return text("Nothing is saved until you approve it. Approval saves a draft without sending it.");
-		if (results.length > 1 || last.error || last.problem)
+		if (last.draft?.state !== "preview" || last.error || last.problem)
 			return text("I couldn't prepare the invitation. Nothing was saved or sent.");
 		const draft = invitation(last);
 		if (canPropose && !/\bpreview only\b/i.test(ask))

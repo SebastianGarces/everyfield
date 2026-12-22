@@ -2,13 +2,14 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { systemText, turnOutputs } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { addDays, churchDay, counted, dayText } from "@everyfield/contracts/common";
-import { captured } from "@everyfield/evry";
+import { captured, type ReadHint, type OverviewStep } from "@everyfield/evry";
 import { phaseLead } from "./scripted-launch.ts";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Output = Record<string, unknown> & {
 	operation?: string;
+	readHint?: ReadHint;
 	status?: string;
 	error?: string;
 	rows?: Row[];
@@ -67,16 +68,19 @@ function weekAnswer(prompt: Prompt, outputs: Output[], lead: string[]) {
 		`Here is your week, ${dayText(today, { year: "never" })} to ${dayText(end, { year: "never" })}, from what Everyfield has recorded:`,
 	];
 
-	if (ok(frame)) {
-		const steps = frame.rows ?? [];
-		if (steps.length) {
-			for (const suggested of [true, false]) {
-				const group = steps.filter((s) => (s.fields.status === "suggested") === suggested);
+	if (ok(frame) && frame.readHint?.kind === "overview") {
+		if (frame.readHint.state === "steps") {
+			const steps = (frame.rows ?? []).filter((r): r is OverviewStep => r.kind === "step");
+			for (const status of ["suggested", "open"] as const) {
+				const group = steps.filter((s) => s.fields.status === status);
 				if (!group.length) continue;
-				lines.push("", suggested ? "**Suggested next steps** (from Overview):" : "**Next steps** (from Overview):");
+				lines.push(
+					"",
+					status === "suggested" ? "**Suggested next steps** (from Overview):" : "**Next steps** (from Overview):",
+				);
 				for (const s of group) lines.push(`- [${s.label}](${String(s.fields.href)})`);
 			}
-		} else if (frame.facts?.role === "member")
+		} else if (frame.readHint.state === "restricted")
 			lines.push("", "Overview offers your seat no next steps: an Owner or Admin takes those (from Overview).");
 		else lines.push("", "Overview has no next steps for you right now (from Overview).");
 	}

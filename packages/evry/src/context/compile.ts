@@ -1,3 +1,4 @@
+import { draftOutcome } from "../catalog/draft.ts";
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { Database } from "@everyfield/db/client";
 import { generateText, Output, type ModelMessage } from "ai";
@@ -696,7 +697,32 @@ function invitationEmail(d: InvitationDelivery, zone: string): string {
 	}
 }
 export function outcomeOf(r: ReviewOutcome, zone: string): string {
-	const email = r.operation.startsWith("communication.") && r.operation !== "communication.saveDraft";
+	const draft = draftOutcome(r);
+	if (draft) {
+		switch (draft.state) {
+			case "awaiting_approval":
+				return "waiting for the user's review: nothing changed yet";
+			case "saved":
+				return "approved and applied: the draft is saved, not sent";
+			case "refused":
+				return r.status === "approved"
+					? `approved, but it was not applied (${r.receipt?.code ?? "refused"}): nothing changed`
+					: "refused: nothing changed";
+			case "failed":
+				return "the draft save failed";
+			case "unknown":
+				return "approved; whether it was applied is not known yet";
+			case "running":
+				return "approved and running now";
+			case "queued":
+				return "approved and waiting to run";
+			case "expired":
+				return "the review expired before approval: nothing changed";
+			case "cancelled":
+				return "cancelled: nothing changed";
+		}
+	}
+	const email = r.operation.startsWith("communication.");
 	if (r.status === "pending")
 		return `waiting for the user's review: nothing changed${email ? " and nothing was sent" : ""} yet`;
 	if (r.status === "expired") return "the review expired before approval: nothing changed";
@@ -711,7 +737,7 @@ export function outcomeOf(r: ReviewOutcome, zone: string): string {
 				: `approved and applied: sent to the email service, which accepted it for ${report.accepted}${report.unknown ? ` and has not answered for ${report.unknown}` : ""}; ${delivered ? "delivered" : "delivery not confirmed yet"}`;
 		}
 		if (r.invitationDelivery) return `approved and applied: ${invitationEmail(r.invitationDelivery, zone)}`;
-		return `approved and applied${r.operation === "communication.saveDraft" ? ": the draft is saved, not sent" : ""}`;
+		return "approved and applied";
 	}
 	if (r.outcome === "refused")
 		return `approved, but it was not applied (${r.receipt?.code ?? "refused"}): nothing changed`;

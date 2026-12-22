@@ -1,3 +1,4 @@
+import type { DraftOutcome } from "./draft.ts";
 import type { z } from "zod";
 import type { EvryActor } from "../context/actor.ts";
 import type { MailPort, NativePorts } from "../proposals/types.ts";
@@ -53,7 +54,22 @@ export type SourceRow = {
 	fields: Record<string, string | number | boolean | null>;
 };
 
+export type OverviewStep = {
+	kind: "step";
+	id: string;
+	label: string;
+	fields: { source: "Overview" } & (
+		{ status: "suggested"; href: "/overview#up-next" } | { status: "open"; action: string; href: string }
+	);
+};
+
+export type ReadHint =
+	| { kind: "overview"; state: "restricted" | "empty" | "steps" }
+	| { kind: "no_current_match"; retiredPath?: string; note?: string };
+
 export type SourceResult = {
+	readHint?: ReadHint;
+	draft?: Extract<DraftOutcome, { state: "preview" }>;
 	operation: string;
 	status: "available" | "not_found";
 	rows: SourceRow[];

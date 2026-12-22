@@ -1,3 +1,5 @@
+export type { ReadHint, OverviewStep } from "./catalog/types.ts";
+export type { DraftOutcome } from "./catalog/draft.ts";
 import "server-only";
 export { evryActor, type EvryActor, type ContextKind } from "./context/actor.ts";
 export { EvryRefusal, projectError, type ProjectedError } from "./context/errors.ts";

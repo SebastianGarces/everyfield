@@ -1,3 +1,4 @@
+import { draftOutcome, DRAFT_APPROVAL, type DraftOutcome } from "../catalog/draft.ts";
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { COMPOSE_READS, readCatalog, READ_DOMAINS, READ_DRAFT, READ_REVIEW, UPDATE_DRAFT } from "../catalog/catalog.ts";
@@ -184,9 +185,16 @@ const REFUSAL_DETAIL: Partial<Record<string, string>> = {
 		"Sending email is paused for everyone right now, so nothing was prepared, scheduled or sent. Tell the user that email is paused, that nothing was sent, and that they can ask again later.",
 };
 
-export function refusalForModel(code: string): { error: string; detail?: string } {
+export function refusalForModel(
+	code: string,
+	operation?: string,
+): { error: string; detail?: string; draft?: DraftOutcome } {
 	const detail = REFUSAL_DETAIL[code];
-	return detail ? { error: code, detail } : { error: code };
+	return {
+		error: code,
+		...(detail && { detail }),
+		...(operation === "communication.saveDraft" && { draft: { state: "refused" } }),
+	};
 }
 
 const RECORDED_CRITERIA = z.array(
@@ -211,7 +219,11 @@ function forModel(c: Change) {
 	return open?.success ? { ...c, after: open.data.map(({ label, status }) => ({ label, status })) } : recorded(c);
 }
 
-export function proposalForModel(proposal: Pick<Proposal, "id" | "expiresAt" | "review">): ModelReply {
+export function proposalForModel(
+	proposal: Pick<Proposal, "id" | "expiresAt" | "review" | "operation" | "status" | "outcome" | "executing" | "stale">,
+): ModelReply {
+	const draft = draftOutcome(proposal);
+	const status = draft?.state ?? (proposal.review.refusal ? "refused" : "awaiting_approval");
 	const target = proposal.review.target;
 	const people = (proposal.review.people ?? []).map((p) => ({
 		kind: "person",
@@ -223,9 +235,10 @@ export function proposalForModel(proposal: Pick<Proposal, "id" | "expiresAt" | "
 		scrub(
 			JSON.stringify({
 				proposalId: proposal.id,
-				...(proposal.review.refusal
-					? { status: "refused", refusal: proposal.review.refusal }
-					: { status: "awaiting_approval", expiresAt: proposal.expiresAt }),
+				...(draft && { draft }),
+				...(draft?.state === "awaiting_approval" && { detail: DRAFT_APPROVAL }),
+				status,
+				...(status === "awaiting_approval" && { expiresAt: proposal.expiresAt }),
 				...(proposal.review.refusal ? { refusal: proposal.review.refusal } : {}),
 				rows: target
 					? [

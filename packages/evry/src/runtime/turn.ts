@@ -435,7 +435,7 @@ async function run(
 					offsetSeconds,
 				).catch((error: unknown) =>
 					error instanceof EvryRefusal
-						? { ...refusalForModel(error.code), ...(error.problem && { problem: error.problem }) }
+						? { ...refusalForModel(error.code, call.operation), ...(error.problem && { problem: error.problem }) }
 						: { error: "unknown" },
 				);
 				if (proposal && "error" in proposal) return proposal;

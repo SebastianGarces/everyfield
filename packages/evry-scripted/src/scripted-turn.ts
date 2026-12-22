@@ -1,3 +1,4 @@
+import type { ReadHint } from "@everyfield/evry";
 import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk/provider";
 import { dayText } from "@everyfield/contracts/common";
 import { randomUUID } from "node:crypto";
@@ -41,7 +42,7 @@ export function churchDayText(system: string) {
 }
 
 export type Row = { id: string; label: string; fields: Record<string, unknown> };
-export type Output = Record<string, unknown> & { rows?: Row[]; facts?: Record<string, unknown> };
+export type Output = Record<string, unknown> & { readHint?: ReadHint; rows?: Row[]; facts?: Record<string, unknown> };
 export type Content = LanguageModelV4Content[];
 
 export const call = (toolName: string, input: unknown): Content => [

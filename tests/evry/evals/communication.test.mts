@@ -606,6 +606,8 @@ test("INV-prospect-draft: one review saves the invitation only on approval and q
 	assert.ok(proposal);
 	assert.equal(proposal.operation, "communication.saveDraft");
 	assert.match(turn.answer, /nothing is saved until you approve/i);
+	assert.match(turn.answer, /Approval saves a draft without sending it/);
+	assert.doesNotMatch(turn.answer.replace("Nothing is saved until you approve it.", ""), /\bsaved\b/i);
 	assert.match(turn.answer, /review card/i);
 	assert.doesNotMatch(turn.answer, /approve[^.]*to send/i);
 	assert.equal(proposal.review.changes.find((c) => c.field === "subject")?.after, subject);

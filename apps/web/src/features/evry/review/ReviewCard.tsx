@@ -58,7 +58,7 @@ import {
 } from "react";
 import { STAGE_KEY, type StageValue } from "../../people/model.ts";
 import * as api from "./api.ts";
-import { InvitationChanges, MAIL_CONSEQUENCE, MailChanges, MailResult } from "./MailChanges.tsx";
+import { InvitationChanges, mailConsequence, MailChanges, MailResult } from "./MailChanges.tsx";
 import { NoticeChanges } from "./NoticeChanges.tsx";
 import { CurrentState, ImportResult, ImportRows, PeopleResult, ReviewedPeople } from "./PeopleChanges.tsx";
 import {
@@ -471,7 +471,7 @@ export function ReviewCard({
 								<MailChanges review={review} />
 								{view === "completed" ? <MailResult review={review} /> : null}
 								{view === "pending" && !review.review.refusal && !review.stale ? (
-									<p className="text-sm text-text-2">{MAIL_CONSEQUENCE[review.operation]}</p>
+									<p className="text-sm text-text-2">{mailConsequence(review)}</p>
 								) : null}
 							</>
 						) : isNotification(review.operation) ? (

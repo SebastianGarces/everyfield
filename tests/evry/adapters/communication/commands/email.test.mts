@@ -277,8 +277,15 @@ test("a draft review shows the subject, audience, recipient count and body, and 
 	const shown = change(proposal, "audience")!.after as { getsIt: number; leftOut: number; personIds: string[] };
 	assert.equal(shown.getsIt, 2, "only the two Alexes can get it: Casey is blocked and Dana unsubscribed");
 	assert.equal(shown.leftOut, 3, "Casey, Dana and the person with no address are left out");
-	const forModel = proposalForModel(proposal) as { changes: { field: string; after: Record<string, unknown> }[] };
-	const told = forModel.changes.find((c) => c.field === "audience")!.after;
+	const forModel = proposalForModel(proposal);
+	assert.deepEqual(forModel.draft, { state: "awaiting_approval" });
+	const refused = proposalForModel({ ...proposal, review: { ...proposal.review, refusal: "stale_review" } });
+	assert.equal(refused.status, "refused");
+	assert.deepEqual(refused.draft, { state: "refused" });
+	assert.doesNotMatch(JSON.stringify(refused), /approve|saved/i);
+	const told = (forModel.changes as { field: string; after: Record<string, unknown> }[]).find(
+		(c) => c.field === "audience",
+	)!.after;
 	assert.deepEqual([told.getsIt, told.leftOut], [2, 3], "the model is told the card's own counts");
 	assert.equal("recipients" in told || "noAddress" in told, false, "never the count of people with an address");
 	assert.match(String(change(proposal, "body")!.after), /Come to Sunday's interest meeting at 4 pm\./);
@@ -300,6 +307,7 @@ test("approving a draft saves it in Messages drafts with no mail and no email se
 	const done = await approve(owner, proposal, service.port);
 	assert.equal(done.outcome, "completed");
 	assert.equal(done.review.outcome, "completed");
+	assert.deepEqual(proposalForModel(done.review).draft, { state: "saved" });
 	const [draft] = await rows<{ subject: string; state: string; body_text: string; audience: { personIds: string[] } }>(
 		sql`SELECT subject,state,body_text,audience FROM communication WHERE id=${done.review.receipt!.receiptId!}`,
 	);
