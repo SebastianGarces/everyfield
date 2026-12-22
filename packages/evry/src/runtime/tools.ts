@@ -1,4 +1,4 @@
-import { draftOutcome, type DraftStatus } from "../catalog/draft.ts";
+import { draftOutcome, type DraftReviewOutcome } from "../catalog/draft.ts";
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { COMPOSE_READS, readCatalog, READ_DOMAINS, READ_DRAFT, READ_REVIEW, UPDATE_DRAFT } from "../catalog/catalog.ts";
@@ -191,7 +191,7 @@ export function refusalForModel(code: string, operation?: string) {
 	return {
 		error: code,
 		...(detail && { detail }),
-		...(operation === "communication.saveDraft" && { status: "refused" satisfies DraftStatus }),
+		...(operation === "communication.saveDraft" && { status: "refused" satisfies DraftReviewOutcome["state"] }),
 	};
 }
 

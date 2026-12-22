@@ -5,9 +5,7 @@ export type DraftPreview = {
 	facts: { church: string; signOff: string; getsIt: number; leftOut: number };
 };
 export type DraftOutcome = DraftPreview | DraftReviewOutcome;
-export type DraftStatus = DraftOutcome["state"];
-
-type DraftReviewOutcome =
+export type DraftReviewOutcome =
 	| { state: "awaiting_approval" }
 	| { state: "refused" }
 	| { state: "cancelled" | "expired" }

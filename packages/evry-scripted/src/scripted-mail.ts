@@ -2,7 +2,7 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { turnOutputs, userMessages, messageText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, weekdayOf } from "@everyfield/contracts/common";
-import { present, type DraftPreview, type DraftStatus } from "@everyfield/evry";
+import { present, type DraftPreview, type DraftReviewOutcome } from "@everyfield/evry";
 
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Result = {
@@ -13,7 +13,7 @@ type Result = {
 	problem?: unknown;
 } & (
 	| (DraftPreview & { status: "available" | "not_found" })
-	| { state?: never; status?: Exclude<DraftStatus, "preview">; facts?: never }
+	| { state?: never; status?: DraftReviewOutcome["state"]; facts?: never }
 );
 
 const text = (value: string): LanguageModelV4Content[] => [{ type: "text", text: value }];
