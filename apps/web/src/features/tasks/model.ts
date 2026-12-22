@@ -451,7 +451,8 @@ export function checklistCountsAfter(
 	};
 }
 export function countsAfter(counts: TaskCounts, before: Tallied | null, after: Tallied | null): TaskCounts {
-	let next = counts;
+	const empty = { total: 0, complete: 0 };
+	let next = checklistCountsAfter(counts, before?.checklist ?? empty, after?.checklist ?? empty);
 	for (const [t, by] of [
 		[before, -1],
 		[after, 1],
@@ -460,8 +461,6 @@ export function countsAfter(counts: TaskCounts, before: Tallied | null, after: T
 		next = {
 			...next,
 			topLevelTotal: next.topLevelTotal + by,
-			childTaskTotal: next.childTaskTotal + by * t.checklist.total,
-			childTaskComplete: next.childTaskComplete + by * t.checklist.complete,
 			byStatus: bump(next.byStatus, t.status, by),
 			byPriority: bump(next.byPriority, t.priority, by),
 			byCategory: bump(next.byCategory, t.category, by),
