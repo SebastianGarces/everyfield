@@ -5,9 +5,9 @@ import { totals } from "../../../apps/web/src/features/oversight/report.ts";
 import { meetingCounts } from "../../../packages/contracts/src/oversight/index.ts";
 import {
 	attendanceText,
-	directoryAreas,
+	directoryView,
 	directorySummary,
-	visiblePlants,
+	prepareDirectory,
 	chosenText,
 	HOME_HEADING,
 	intelligenceWords,
@@ -319,21 +319,50 @@ test("directory counts only dated launches from today until the anniversary and 
 	assert.equal(directorySummary(rows.slice(4), "2026-12-01").next, undefined);
 });
 
-test("directory search intersects named areas, leaving chip counts independent of the query", () => {
-	const north = { name: "Grace", city: "Austin", region: { title: "Central" } };
-	const south = { name: "Hope", city: "Kyle", region: { title: "Central" } };
-	const other = { name: "Grace", city: "Dallas", region: null };
-	const rows = [north, south, other];
-	assert.deepEqual(directoryAreas(rows), [
-		["Central", 2],
-		["Dallas", 1],
-	]);
-	assert.deepEqual(visiblePlants(rows, "  AUS ", null), [north]);
-	assert.deepEqual(visiblePlants(rows, "grace", "Central"), [north]);
-	assert.deepEqual(visiblePlants(rows, "kyle", "Dallas"), []);
-	assert.deepEqual(visiblePlants(rows, "", "Central"), [north, south]);
-	assert.deepEqual(visiblePlants(rows, "grace", null), [north, other]);
-	assert.deepEqual(visiblePlants(rows, "", null), rows);
+test("INV-directory: the launch caption, row order and count scopes survive area and search filters", () => {
+	const plant = (plantId, name, city, date, status) => ({
+		plantId,
+		name,
+		city,
+		region: city === "Dallas" ? null : { title: "Central" },
+		path: { kind: "launch_sunday", date },
+		assessment: status === "released" ? { status, concernCount: 0 } : { status },
+	});
+	const plants = [
+		plant("b", "Grace", "Dallas", "2027-03-07", "not_assessed"),
+		plant("f", "Hope", "Kyle", null, "withheld"),
+		plant("d", "Zion", "Austin", "2027-01-03", "released"),
+		plant("e", "Hope", "Dallas", null, "not_assessed"),
+		plant("a", "Grace", "Austin", "2027-03-07", "withheld"),
+		plant("c", "Bethany", "Kyle", "2027-03-07", "not_assessed"),
+		plant("g", "Anthem", "Austin", null, "withheld"),
+	];
+	const caption = "In order of launch date, earliest first. Church plants without a launch date appear last.";
+	for (const input of [plants, plants.toReversed()]) {
+		const model = prepareDirectory(input, "2026-12-01");
+		const view = (search, area) => directoryView(model, search, area);
+		const ids = ({ rows }) => rows.map((p) => p.plantId);
+		const full = view("", null);
+		assert.equal(full.orderCaption, caption);
+		assert.deepEqual(ids(full), ["d", "c", "a", "b", "g", "e", "f"]);
+		assert.equal(full.all.total, 7);
+		assert.deepEqual(full.all.areas, [
+			["Central", 5],
+			["Dallas", 2],
+		]);
+		assert.deepEqual(full.visible, { shared: 4, total: 7 });
+
+		const central = view("", "Central");
+		assert.equal(central.orderCaption, caption);
+		assert.deepEqual(ids(central), ["d", "c", "a", "g", "f"]);
+		assert.deepEqual(central.visible, { shared: 2, total: 5 });
+		assert.deepEqual(central.all, full.all);
+		assert.deepEqual(ids(view("  AUS ", null)), ["d", "a", "g"]);
+		assert.deepEqual(ids(view("grace", null)), ["a", "b"]);
+		assert.deepEqual(ids(view("grace", "Central")), ["a"]);
+		assert.deepEqual(ids(view("kyle", "Dallas")), []);
+		assert.deepEqual(view("", null), full);
+	}
 });
 
 test("INV-oversight: run groups intersect current sharing, phases and scheduled launch months by plant", () => {

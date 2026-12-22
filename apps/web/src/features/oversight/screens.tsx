@@ -3,7 +3,6 @@ import { Directory, PlantList, SharingTotal } from "./Directory";
 import { counted, countWord, dayText } from "@everyfield/contracts/common";
 import type {
 	PlantDirectory,
-	BulkPlant,
 	PlantPath,
 	GuidedSteps,
 	PlantView,
@@ -65,7 +64,7 @@ import {
 	leadLabel,
 	linkedLabel,
 	locality,
-	directorySummary,
+	prepareDirectory,
 	phaseLabel,
 	progressText,
 	regionText,
@@ -98,17 +97,6 @@ function PrivacyNote({ embedded = false }: { embedded?: boolean }) {
 	);
 }
 
-function byLaunchDate(a: BulkPlant, b: BulkPlant) {
-	const first = a.path.kind === "launch_sunday" ? a.path.date : null;
-	const second = b.path.kind === "launch_sunday" ? b.path.date : null;
-	if (first !== second) {
-		if (first === null) return 1;
-		if (second === null) return -1;
-		return first < second ? -1 : 1;
-	}
-	return a.name.localeCompare(b.name, "en") || a.plantId.localeCompare(b.plantId, "en");
-}
-
 export function DirectoryScreen({
 	directory,
 	kind,
@@ -119,9 +107,10 @@ export function DirectoryScreen({
 	today: string;
 }) {
 	const { organizationName, plants } = directory;
-	const { states, launching, next, attention } = directorySummary(plants, today);
+	const model = prepareDirectory(plants, today);
+	const { total, states, launching, next, attention } = model.all;
 	const cards = [
-		{ label: HOME_HEADING[kind], value: plants.length, detail: counted(states, "state") },
+		{ label: HOME_HEADING[kind], value: total, detail: counted(states, "state") },
 		{ label: "Launching in 12 months", value: launching },
 		{ label: "Next", value: next ? dayText(next.date, { year: "never" }) : launchLabel(null), detail: next?.name },
 		{ label: "Needs attention", value: attention, detail: "From shared findings only", warn: attention > 0 },
@@ -132,8 +121,8 @@ export function DirectoryScreen({
 				kind={kind}
 				title={organizationName}
 				subtitle={
-					plants.length
-						? `${counted(plants.length, "church plant")} linked to you. You only see what each church plant chooses to share.`
+					total
+						? `${counted(total, "church plant")} linked to you. You only see what each church plant chooses to share.`
 						: "You only see what each church plant chooses to share."
 				}
 			/>
@@ -155,8 +144,8 @@ export function DirectoryScreen({
 				))}
 			</div>
 			<Card as="section" aria-labelledby="plants-title">
-				{plants.length ? (
-					<Directory plants={plants.toSorted(byLaunchDate)} kind={kind} />
+				{total ? (
+					<Directory model={model} kind={kind} />
 				) : (
 					<>
 						<DirectoryHeading kind={kind} />
