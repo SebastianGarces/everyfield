@@ -287,6 +287,7 @@ function ActiveResidency({
 			<PrivateLine>{PRIVATE}</PrivateLine>
 			<div className="mt-5 border-t border-line pt-4">
 				<ConfirmDialog
+					layout="consequences"
 					tone="danger"
 					title={`Leave the residency at ${organizationName}?`}
 					consequences={[

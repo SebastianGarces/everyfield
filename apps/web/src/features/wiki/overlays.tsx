@@ -274,6 +274,7 @@ export function GuideSheet({ open, onOpenChange, actions, onFeedback }: OverlayP
 	const close = () => onOpenChange(false);
 	return (
 		<Sheet
+			layout="companion"
 			open={open}
 			onOpenChange={onOpenChange}
 			title="Guide"

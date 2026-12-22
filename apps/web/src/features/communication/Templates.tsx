@@ -372,6 +372,7 @@ function RemoveTemplate({
 	const deleting = kind === "delete";
 	return (
 		<ConfirmDialog
+			layout="consequences"
 			trigger={
 				<Button variant={deleting ? "danger" : "secondary"} disabled={disabled}>
 					{deleting ? "Delete template" : "Archive template"}

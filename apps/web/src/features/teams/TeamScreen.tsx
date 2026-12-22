@@ -720,6 +720,7 @@ export function TeamScreen({ data: loaded }: { data: TeamView }) {
 				</NoticeInDialog>
 			) : null}
 			<ConfirmDialog
+				layout="consequences"
 				open={confirm !== null}
 				onOpenChange={(next) => !next && setConfirm(null)}
 				tone="danger"

@@ -2,18 +2,19 @@ import type { LanguageModelV4CallOptions, LanguageModelV4Content } from "@ai-sdk
 import { turnOutputs, userMessages, messageText } from "./scripted-turn.ts";
 import { randomUUID } from "node:crypto";
 import { counted, weekdayOf } from "@everyfield/contracts/common";
-import { present } from "@everyfield/evry";
+import { present, type DraftPreview, type DraftReviewOutcome } from "@everyfield/evry";
 
 type Row = { kind: string; id: string; label: string; fields: Record<string, unknown> };
 type Result = {
 	operation?: string;
-	status?: string;
 	rows?: Row[];
 	proposalId?: string;
 	error?: unknown;
 	problem?: unknown;
-	facts?: Record<string, unknown>;
-};
+} & (
+	| (DraftPreview & { status: "available" | "not_found" })
+	| { state?: never; status?: DraftReviewOutcome["state"]; facts?: never }
+);
 
 const text = (value: string): LanguageModelV4Content[] => [{ type: "text", text: value }];
 const call = (toolName: string, input: unknown): LanguageModelV4Content => ({
@@ -32,6 +33,7 @@ const rowsOf = (r: Result | undefined, kind: string) => (r?.rows ?? []).filter((
 const list = (names: string[]) =>
 	names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
+const DRAFT = /\bdraft an email to the launch team\b/i;
 const INVITE = /\bdraft an email inviting all our prospects to (?:the )?vision night\b/i;
 const LEFT_OUT: Record<string, string> = {
 	no_address: "no email address",
@@ -53,7 +55,7 @@ function startText(startsAt: unknown) {
 }
 function invitation(found: Result | undefined) {
 	const meeting = rowsOf(found, "meeting")[0];
-	const church = typeof found?.facts?.church === "string" ? found.facts.church : null;
+	const church = found?.facts?.church ?? null;
 	const when = meeting ? startText(meeting.fields.startsAt) : "Thursday";
 	const place = typeof meeting?.fields.place === "string" ? ` at ${meeting.fields.place}` : "";
 	const title = meeting?.label ?? "Vision Meeting";
@@ -319,6 +321,17 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 	const earlier = asks.slice(0, -1).join("\n");
 	const results = turnOutputs<Result>(options.prompt);
 	const last = results.at(-1);
+	if (canPropose && DRAFT.test(ask)) {
+		if (last)
+			return last.status === "awaiting_approval"
+				? text("I prepared a review. Nothing is saved or sent until you approve it.")
+				: text("I couldn't prepare the invitation. Nothing was saved or sent.");
+		return propose("communication.saveDraft", {
+			subject: "Sunday's interest meeting",
+			body: "Hi {{name}},\n\nWe are holding an interest meeting on Sunday at 4 pm. Please come and bring a friend.\n\nSee you there.",
+			audience: { groups: ["launch_team"] },
+		});
+	}
 	if (!canRead) return null;
 	if (/^\s*(ok|okay|yes|yep|sure)[.!]?\s*$/i.test(ask) && /\b(template|fix it)\b/i.test(earlier))
 		return text("Nothing has changed. Approval happens only on the review card: press Approve there.");
@@ -330,10 +343,9 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 
 	if (INVITE.test(ask)) {
 		if (!last) return previewDraft();
-		if (last.proposalId)
+		if (last.status === "awaiting_approval")
 			return text("Nothing is saved until you approve it. Approval saves a draft without sending it.");
-		if (results.length > 1 || last.error || last.problem)
-			return text("I couldn't prepare the invitation. Nothing was saved or sent.");
+		if (last.state !== "preview") return text("I couldn't prepare the invitation. Nothing was saved or sent.");
 		const draft = invitation(last);
 		if (canPropose && !/\bpreview only\b/i.test(ask))
 			return propose("communication.saveDraft", {

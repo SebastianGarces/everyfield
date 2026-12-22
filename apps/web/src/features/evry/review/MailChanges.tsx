@@ -1,3 +1,4 @@
+import { draftOutcome, DRAFT_APPROVAL } from "@everyfield/evry/labels";
 import { counted, countWord } from "@everyfield/contracts/common";
 import { ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { cn, Icon } from "@everyfield/ui/foundations";
@@ -265,9 +266,12 @@ export function MailChanges({ review }: { review: Review }) {
 	);
 }
 
+export function mailConsequence(review: Review) {
+	const draft = draftOutcome(review);
+	if (draft) return draft.state === "awaiting_approval" ? DRAFT_APPROVAL : null;
+	return MAIL_CONSEQUENCE[review.operation];
+}
 export const MAIL_CONSEQUENCE: Record<string, string> = {
-	"communication.saveDraft":
-		"Nothing is saved until you approve. Approving saves the draft in Messages without sending it.",
 	"communication.scheduleReviewed":
 		"Everyfield keeps the email until this time, then hands it to the email service. Anyone who unsubscribes before then doesn't get it.",
 	"communication.rescheduleReviewed":

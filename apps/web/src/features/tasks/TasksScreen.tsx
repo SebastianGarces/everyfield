@@ -1001,6 +1001,7 @@ export function TasksScreen({
 				</NoticeInDialog>
 			) : null}
 			<ConfirmDialog
+				layout="consequences"
 				open={deleting !== null}
 				onOpenChange={(o) => !o && setDeleting(null)}
 				title={deleting ? `Delete “${deleting.title}”?` : "Delete task?"}

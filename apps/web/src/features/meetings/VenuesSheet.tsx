@@ -319,6 +319,7 @@ function Place({
 			<SaveNotice {...archive.noticeProps} dialogOpen={false} />
 			{canWrite ? (
 				<ConfirmDialog
+					layout="consequences"
 					open={archiving}
 					onOpenChange={setArchiving}
 					title={`Archive ${venue.name}?`}

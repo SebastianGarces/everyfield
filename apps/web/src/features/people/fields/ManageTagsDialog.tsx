@@ -249,6 +249,7 @@ export function ManageTagsDialog({
 			</DialogContent>
 			{deleting ? (
 				<ConfirmDialog
+					layout="consequences"
 					open
 					onOpenChange={(next) => !next && setDeleting(null)}
 					tone="danger"

@@ -171,6 +171,7 @@ export function EvryPanel({
 
 	return (
 		<Sheet
+			layout="companion"
 			open={open}
 			onOpenChange={actions.show}
 			modal={false}

@@ -1,3 +1,4 @@
+import { draftOutcome } from "../catalog/draft.ts";
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { Database } from "@everyfield/db/client";
 import { generateText, Output, type ModelMessage } from "ai";
@@ -695,8 +696,32 @@ function invitationEmail(d: InvitationDelivery, zone: string): string {
 			return `the invitation is saved, but its email was not sent (${NOT_SENT_BECAUSE[d.reason]}); ${RESEND_ON_SEATS}`;
 	}
 }
-export function outcomeOf(r: ReviewOutcome, zone: string): string {
-	const email = r.operation.startsWith("communication.") && r.operation !== "communication.saveDraft";
+export function outcomeOf(r: ReviewOutcome, zone: string, draft = draftOutcome(r)): string {
+	if (draft) {
+		switch (draft.state) {
+			case "awaiting_approval":
+				return "waiting for the user's review: nothing changed yet";
+			case "saved":
+				return "approved and applied: the draft is saved, not sent";
+			case "refused":
+				return r.status === "approved"
+					? `approved, but it was not applied (${r.receipt?.code ?? "refused"}): nothing changed`
+					: "refused: nothing changed";
+			case "failed":
+				return "the draft save failed";
+			case "unknown":
+				return "approved; whether it was applied is not known yet";
+			case "running":
+				return "approved and running now";
+			case "queued":
+				return "approved and waiting to run";
+			case "expired":
+				return "the review expired before approval: nothing changed";
+			case "cancelled":
+				return "cancelled: nothing changed";
+		}
+	}
+	const email = r.operation.startsWith("communication.");
 	if (r.status === "pending")
 		return `waiting for the user's review: nothing changed${email ? " and nothing was sent" : ""} yet`;
 	if (r.status === "expired") return "the review expired before approval: nothing changed";
@@ -711,7 +736,7 @@ export function outcomeOf(r: ReviewOutcome, zone: string): string {
 				: `approved and applied: sent to the email service, which accepted it for ${report.accepted}${report.unknown ? ` and has not answered for ${report.unknown}` : ""}; ${delivered ? "delivered" : "delivery not confirmed yet"}`;
 		}
 		if (r.invitationDelivery) return `approved and applied: ${invitationEmail(r.invitationDelivery, zone)}`;
-		return `approved and applied${r.operation === "communication.saveDraft" ? ": the draft is saved, not sent" : ""}`;
+		return "approved and applied";
 	}
 	if (r.outcome === "refused")
 		return `approved, but it was not applied (${r.receipt?.code ?? "refused"}): nothing changed`;
@@ -742,10 +767,12 @@ function savedFacts(state: ConversationState | null, zone: string) {
 	if (state.reviews.length)
 		lines.push(
 			"Review cards in this conversation, oldest first (exact app records; they stay true when earlier messages are out of view):",
-			...state.reviews.map(
-				(r) =>
-					`- ${r.operation}${r.review.target ? ` for ${scrub(JSON.stringify(r.review.target.label))}` : ""} (proposalId ${r.id}): ${outcomeOf(r, zone)}`,
-			),
+			...state.reviews.map((r) => {
+				const draft = draftOutcome(r);
+				const target = r.review.target ? ` for ${scrub(JSON.stringify(r.review.target.label))}` : "";
+				const tag = draft ? ` [draft=${draft.state}]` : "";
+				return `- ${r.operation}${target} (proposalId ${r.id})${tag}: ${outcomeOf(r, zone, draft)}`;
+			}),
 			"Never prepare a change again that is listed as applied. When the user asks whether something was done or sent, answer from this list.",
 		);
 	return lines.join("\n");

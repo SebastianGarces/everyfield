@@ -23,6 +23,7 @@ import { z } from "zod";
 import { deliveryUndecided, deliveryView } from "../../identity/seats/delivery.ts";
 import { CHANNEL_LABEL } from "../../followups/model.ts";
 import {
+	draftOutcome,
 	ROLE_LABEL,
 	SHARING_CATEGORIES,
 	SHARING_CATEGORY_LABEL,
@@ -456,7 +457,12 @@ export type Phase =
 export const approvalLeft = (review: Review) => Date.parse(review.expiresAt) - Date.parse(review.now);
 
 export function phaseOf(review: Review, lapsed: boolean): Phase {
-	if (review.outcome === "completed") return "completed";
+	if (review.outcome === "completed") {
+		const draft = draftOutcome(review);
+		if (!draft || draft.state === "saved") return "completed";
+		if (draft.state === "refused") return "refused";
+		return "unconfirmed";
+	}
 	if (review.closed) return "closed";
 	if (review.review.withheld) return "withheld";
 	if (review.status === "cancelled") return "cancelled";
@@ -1662,6 +1668,9 @@ export function mailHead(
 	if (phase === "refused") return { title: "Refused", tone: "magenta" };
 	if (phase === "cancelled") return { title: "Review closed", tone: "gray" };
 	if (phase !== "completed") return null;
+	const draft = draftOutcome(review);
+	if (draft)
+		return draft.state === "saved" ? { title: "Saved", tone: "green" } : { title: "Not confirmed", tone: "amber" };
 	const report = review.receipt?.report;
 	if (!report)
 		return {
