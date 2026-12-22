@@ -97,6 +97,7 @@ function DeleteExport({ saved, onDeleted }: { saved: SavedExport; onDeleted: (id
 	const savedOn = savedWhen(saved.generatedAt, useChurchZone());
 	return (
 		<ConfirmDialog
+			layout="consequences"
 			trigger={
 				<Button
 					variant="secondary"

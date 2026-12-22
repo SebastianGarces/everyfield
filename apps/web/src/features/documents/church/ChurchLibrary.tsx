@@ -447,6 +447,7 @@ function TemplateCard({
 						</>
 					) : null}
 					<ConfirmDialog
+						layout="consequences"
 						trigger={
 							<IconButton icon={Delete02Icon} label={`Delete template ${t.title}`} size="sm" disabled={disabled} />
 						}

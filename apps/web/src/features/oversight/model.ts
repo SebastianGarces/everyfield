@@ -280,7 +280,7 @@ function areaOf({ region, city }: PlantDirectoryRow) {
 	return region?.title ?? city;
 }
 
-export function directoryAreas(plants: readonly PlantDirectoryRow[]) {
+function directoryAreas(plants: readonly PlantDirectoryRow[]) {
 	const areas = new Map<string, number>();
 	for (const plant of plants) {
 		const area = areaOf(plant);
@@ -289,10 +289,35 @@ export function directoryAreas(plants: readonly PlantDirectoryRow[]) {
 	return [...areas];
 }
 
-export function visiblePlants(plants: readonly BulkPlant[], search: string, area: string | null) {
+function byLaunchDate(a: BulkPlant, b: BulkPlant) {
+	const first = a.path.kind === "launch_sunday" ? a.path.date : null;
+	const second = b.path.kind === "launch_sunday" ? b.path.date : null;
+	if (first !== second) {
+		if (first === null) return 1;
+		if (second === null) return -1;
+		return first < second ? -1 : 1;
+	}
+	return a.name.localeCompare(b.name, "en") || a.plantId.localeCompare(b.plantId, "en");
+}
+
+export function prepareDirectory(plants: readonly BulkPlant[], today: string) {
+	const rows = plants.toSorted(byLaunchDate);
+	return {
+		rows,
+		orderCaption: "In order of launch date, earliest first. Church plants without a launch date appear last.",
+		all: { total: plants.length, areas: directoryAreas(rows), ...directorySummary(plants, today) },
+	};
+}
+
+export function sharingTotals(plants: readonly BulkPlant[]) {
+	return { total: plants.length, shared: plants.filter((p) => p.assessment.status !== "withheld").length };
+}
+
+export function directoryView(model: ReturnType<typeof prepareDirectory>, search: string, area: string | null) {
 	const query = search.trim().toLowerCase();
-	return plants.filter(
+	const rows = model.rows.filter(
 		(p) =>
 			(!area || areaOf(p) === area) && (p.name.toLowerCase().includes(query) || p.city?.toLowerCase().includes(query)),
 	);
+	return { ...model, rows, visible: sharingTotals(rows) };
 }

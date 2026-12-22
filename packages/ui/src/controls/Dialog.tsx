@@ -223,6 +223,7 @@ export async function settleConfirm(onConfirm: () => ConfirmResult | Promise<Con
 }
 
 type ConfirmDialogProps = {
+	layout?: "plain" | "consequences" | "review";
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
 	trigger?: ReactNode;
@@ -238,6 +239,7 @@ type ConfirmDialogProps = {
 };
 
 export function ConfirmDialog({
+	layout = "plain",
 	open,
 	onOpenChange,
 	trigger,
@@ -278,37 +280,33 @@ export function ConfirmDialog({
 	const P = phone ? DRAWER_PARTS : ALERT_PARTS;
 	const body = (
 		<>
-			<div
-				className={cn(
-					HEAD,
-					headPadding[phone ? "drawer" : "modal"],
-					!phone && !review && !consequences?.length && "pb-[22px]",
-				)}
-			>
-				{!review && tone === "danger" ? <CardIcon icon={Alert02Icon} tone="magenta" /> : null}
+			<div className={cn(HEAD, headPadding[phone ? "drawer" : "modal"], !phone && layout === "plain" && "pb-[22px]")}>
+				{layout !== "review" && tone === "danger" ? <CardIcon icon={Alert02Icon} tone="magenta" /> : null}
 				<div className="min-w-0 flex-1">
 					<P.Title className={phone ? DIALOG_TITLE : MODAL_TITLE}>{title}</P.Title>
 					{description ? (
 						<P.Description className={cn("text-md text-text-2", phone ? "mt-1" : "mt-2")}>{description}</P.Description>
 					) : null}
 				</div>
-				{review && !pending ? (
+				{layout === "review" && !pending ? (
 					<P.Cancel asChild>
 						<IconButton icon={Cancel01Icon} label="Close" size="sm" />
 					</P.Cancel>
 				) : null}
 			</div>
-			{review ? <DialogBody className="pt-1.5">{review}</DialogBody> : null}
-			{consequences?.length ? (
-				<DialogBody>
-					<ul className="flex flex-col gap-2 rounded-md bg-surface px-5 py-4 text-text-2">
-						{consequences.map((c, i) => (
-							<li key={i} className="flex gap-2.5">
-								<span aria-hidden="true" className="mt-[9px] size-1.5 flex-none rounded-full bg-text-3" />
-								{c}
-							</li>
-						))}
-					</ul>
+			{review || consequences?.length ? (
+				<DialogBody className={layout === "review" ? "pt-1.5" : undefined}>
+					{review}
+					{consequences?.length ? (
+						<ul className="flex flex-col gap-2 rounded-md bg-surface px-5 py-4 text-text-2">
+							{consequences.map((c, i) => (
+								<li key={i} className="flex gap-2.5">
+									<span aria-hidden="true" className="mt-[9px] size-1.5 flex-none rounded-full bg-text-3" />
+									{c}
+								</li>
+							))}
+						</ul>
+					) : null}
 				</DialogBody>
 			) : null}
 			<InlineAlert className={phone ? "px-5 pt-4" : "px-[30px] pb-[22px]"}>{error}</InlineAlert>
@@ -358,6 +356,7 @@ const DRAWER_PARTS = {
 };
 
 type SheetProps = {
+	layout?: "standard" | "companion";
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
 	trigger?: ReactNode;
@@ -381,6 +380,7 @@ const SHEET_SIDE =
 	"ef-sheet fixed top-3 right-3 bottom-3 z-50 flex max-w-[calc(100vw-24px)] flex-col rounded-card bg-surface-raised text-md text-ink shadow-pop outline-none wrap-anywhere";
 
 export function Sheet({
+	layout = "standard",
 	open,
 	onOpenChange,
 	trigger,
@@ -406,7 +406,7 @@ export function Sheet({
 		onEscapeKeyDown,
 		onInteractOutside: modal ? undefined : (e: Event) => e.preventDefault(),
 	};
-	const companion = !!leading;
+	const companion = layout === "companion";
 	const parts = (
 		<>
 			<div

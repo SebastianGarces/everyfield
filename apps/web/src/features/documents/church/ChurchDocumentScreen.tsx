@@ -176,6 +176,7 @@ export function ChurchDocumentScreen({
 						))}
 						{canManage && !doc.archived ? (
 							<ConfirmDialog
+								layout="consequences"
 								trigger={
 									<Button variant="secondary" icon={Archive02Icon}>
 										Archive
@@ -193,6 +194,7 @@ export function ChurchDocumentScreen({
 						) : null}
 						{canManage ? (
 							<ConfirmDialog
+								layout="consequences"
 								trigger={
 									<Button variant="secondary" icon={Delete02Icon}>
 										Delete

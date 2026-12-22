@@ -212,6 +212,7 @@ export function OriginalEditor({
 					</div>
 				</div>
 				<ConfirmDialog
+					layout="review"
 					open={confirming}
 					onOpenChange={setConfirming}
 					title="Publish to your church plants?"
