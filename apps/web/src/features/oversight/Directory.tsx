@@ -18,16 +18,16 @@ import {
 	pathText,
 	phaseLabel,
 	provenanceLabel,
-	directoryAreas,
-	visiblePlants,
+	directoryView,
+	type prepareDirectory,
+	sharingTotals,
 } from "./model.ts";
 
-export function Directory({ plants, kind }: { plants: readonly BulkPlant[]; kind: OrganizationKind }) {
+export function Directory({ model, kind }: { model: ReturnType<typeof prepareDirectory>; kind: OrganizationKind }) {
 	const caption = HOME_HEADING[kind];
 	const [search, setSearch] = useState("");
 	const [area, setArea] = useState<string | null>(null);
-	const visible = visiblePlants(plants, search, area);
-	const areas = directoryAreas(plants);
+	const { rows, orderCaption, all, visible } = directoryView(model, search, area);
 	const chip = (name: string | null, count: number) => (
 		<button
 			type="button"
@@ -48,8 +48,7 @@ export function Directory({ plants, kind }: { plants: readonly BulkPlant[]; kind
 				<div className="min-w-60 flex-1">
 					<DirectoryHeading kind={kind} />
 					<p className="mt-1 text-md text-text-2">
-						In order of launch date, earliest first. Church plants without a launch date appear last. Select a church
-						plant to see what it shares with you.
+						{orderCaption} Select a church plant to see what it shares with you.
 					</p>
 				</div>
 				<div className="w-[260px] shrink-0 max-w-full max-app-sm:w-full">
@@ -63,15 +62,15 @@ export function Directory({ plants, kind }: { plants: readonly BulkPlant[]; kind
 			</div>
 			<div className="mt-5 flex flex-wrap items-center gap-2 max-app-sm:mt-3" role="group" aria-label="Area">
 				<span className="mr-1 text-md text-text-2">Area</span>
-				{chip(null, plants.length)}
-				{areas.map(([name, count]) => chip(name, count))}
+				{chip(null, all.total)}
+				{all.areas.map(([name, count]) => chip(name, count))}
 			</div>
-			<p role="status" className={visible.length ? "sr-only" : "py-5 text-text-2"}>
-				{caption} · {visible.length}
+			<p role="status" className={visible.total ? "sr-only" : "py-5 text-text-2"}>
+				{caption} · {visible.total}
 			</p>
-			<PlantList plants={visible} caption={caption} />
+			<PlantList plants={rows} caption={caption} />
 			<div className="pb-6 app-lg:pt-3">
-				<SharingTotal plants={visible} />
+				<SharingLine {...visible} />
 			</div>
 		</>
 	);
@@ -149,10 +148,13 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function SharingTotal({ plants }: { plants: readonly BulkPlant[] }) {
-	const shared = plants.filter((p) => p.assessment.status !== "withheld").length;
+	return <SharingLine {...sharingTotals(plants)} />;
+}
+
+function SharingLine({ shared, total }: ReturnType<typeof sharingTotals>) {
 	return (
 		<p className="text-md text-text-2">
-			{shared} of {counted(plants.length, "church plant")} {countWord(shared, "shares", "share")} findings with you.
+			{shared} of {counted(total, "church plant")} {countWord(shared, "shares", "share")} findings with you.
 		</p>
 	);
 }
