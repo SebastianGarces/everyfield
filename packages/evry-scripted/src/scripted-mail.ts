@@ -397,29 +397,6 @@ export function mailStep(options: LanguageModelV4CallOptions): LanguageModelV4Co
 		});
 	}
 
-	if (/\bdid you send it\b/i.test(ask)) {
-		if (!last) return read("communication.get", {});
-		const message = rowsOf(last, "message")[0];
-		if (!message) return text("I can't find an email that went out from Messages.");
-		const results = rowsOf(last, "person").map((p) => String(p.fields.result));
-		const n = (r: string) => results.filter((x) => x === r).length;
-		const delivered = n("delivered") + n("opened");
-		const pending = n("sent");
-		const checking = n("checking");
-		if (!delivered && !pending && checking)
-			return text(
-				`"${message.label}" was handed to the email service, but it hasn't answered for ${counted(checking, "person", "people")} yet, so I can't say it was sent. The result is still being checked.`,
-			);
-		return text(
-			[
-				`Yes, "${message.label}" was sent${message.fields.sentAt ? ` (${String(message.fields.sentAt)})` : ""}.`,
-				delivered
-					? `Delivery is confirmed for ${counted(delivered, "person", "people")}${pending ? `, not yet for ${counted(pending, "person", "people")}` : ""}.`
-					: "Delivery isn't confirmed yet for anyone. Messages shows it once the email service reports it.",
-			].join(" "),
-		);
-	}
-
 	const openAsk = /\bdid (\w+) open my last email\b/i;
 	const opened =
 		openAsk.exec(ask) ?? (openAsk.test(earlier) ? /^\s*([A-Z][\w'-]+(?: [A-Z][\w'-]+)?)\s*\.?\s*$/.exec(ask) : null);

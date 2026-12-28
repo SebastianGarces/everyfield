@@ -515,10 +515,15 @@ async function run(
 			tools,
 			stopWhen: budget,
 			prepareStep: async ({ stepNumber, messages }) => {
-				if (stepNumber === 0) return {};
-				const current = await compile(await recent());
+				const current = stepNumber === 0 ? context : await compile(await recent());
+				const providerOptions =
+					model.provider === "evry" && model.modelId === "scripted"
+						? { evry: { mailReviews: current.mailReviews } }
+						: undefined;
+				if (stepNumber === 0) return { providerOptions };
 				const thisTurn = messages.slice(context.messages.length);
 				return {
+					providerOptions,
 					system: current.system,
 					messages: [...current.messages, ...(await withLiveRows(thisTurn))],
 				};

@@ -1,4 +1,4 @@
-import { draftOutcome } from "../catalog/draft.ts";
+import { draftOutcome, type DraftReviewOutcome, type MailReview } from "../catalog/draft.ts";
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { Database } from "@everyfield/db/client";
 import { generateText, Output, type ModelMessage } from "ai";
@@ -696,57 +696,77 @@ function invitationEmail(d: InvitationDelivery, zone: string): string {
 			return `the invitation is saved, but its email was not sent (${NOT_SENT_BECAUSE[d.reason]}); ${RESEND_ON_SEATS}`;
 	}
 }
-export function outcomeOf(r: ReviewOutcome, zone: string, draft = draftOutcome(r)): string {
-	if (draft) {
-		switch (draft.state) {
-			case "awaiting_approval":
-				return "waiting for the user's review: nothing changed yet";
-			case "saved":
-				return "approved and applied: the draft is saved, not sent";
-			case "refused":
-				return r.status === "approved"
-					? `approved, but it was not applied (${r.receipt?.code ?? "refused"}): nothing changed`
-					: "refused: nothing changed";
-			case "failed":
-				return "the draft save failed";
-			case "unknown":
-				return "approved; whether it was applied is not known yet";
-			case "running":
-				return "approved and running now";
-			case "queued":
-				return "approved and waiting to run";
-			case "expired":
-				return "the review expired before approval: nothing changed";
-			case "cancelled":
-				return "cancelled: nothing changed";
-		}
+function draftDescription(r: ReviewOutcome, draft: DraftReviewOutcome) {
+	switch (draft.state) {
+		case "awaiting_approval":
+			return "waiting for the user's review: nothing changed yet";
+		case "saved":
+			return "approved and applied: the draft is saved, not sent";
+		case "refused":
+			return r.status === "approved"
+				? `approved, but it was not applied (${r.receipt?.code ?? "refused"}): nothing changed`
+				: "refused: nothing changed";
+		case "failed":
+			return "the draft save failed";
+		case "unknown":
+			return "approved; whether it was applied is not known yet";
+		case "running":
+			return "approved and running now";
+		case "queued":
+			return "approved and waiting to run";
+		case "expired":
+			return "the review expired before approval: nothing changed";
+		case "cancelled":
+			return "cancelled: nothing changed";
 	}
+}
+
+function reviewResult(r: ReviewOutcome, zone: string, draft = draftOutcome(r)) {
+	const result = (state: MailReview["state"], description: string) => ({ state, description });
+	const other = (description: string) => result("other", description);
+	if (draft) return result(draft.state === "awaiting_approval" ? draft.state : "other", draftDescription(r, draft));
 	const email = r.operation.startsWith("communication.");
 	if (r.status === "pending")
-		return `waiting for the user's review: nothing changed${email ? " and nothing was sent" : ""} yet`;
-	if (r.status === "expired") return "the review expired before approval: nothing changed";
-	if (r.status === "cancelled") return "cancelled: nothing changed";
-	if (r.executing) return "approved and running now";
+		return result(
+			"awaiting_approval",
+			`waiting for the user's review: nothing changed${email ? " and nothing was sent" : ""} yet`,
+		);
+	if (r.status === "expired") return other("the review expired before approval: nothing changed");
+	if (r.status === "cancelled") return other("cancelled: nothing changed");
+	if (r.executing) return other("approved and running now");
 	if (r.outcome === "completed") {
 		const report = r.receipt?.report;
-		if (report?.kind === "schedule" && report.confirmation !== "refused") {
+		if (report?.kind === "schedule") {
+			if (report.confirmation === "refused") return other("the email was not sent");
+			if (report.confirmation === "not_confirmed") return other("the email service has not confirmed acceptance");
 			const delivered = r.delivery && r.delivery.total > 0 && r.delivery.delivered === r.delivery.total;
-			return report.waiting
-				? `approved and applied: the email waits in Everyfield for its send time (${localTime(report.scheduledAt, zone)}); not sent yet`
-				: `approved and applied: sent to the email service, which accepted it for ${report.accepted}${report.unknown ? ` and has not answered for ${report.unknown}` : ""}; ${delivered ? "delivered" : "delivery not confirmed yet"}`;
+			if (report.waiting)
+				return other(
+					`approved and applied: the email waits in Everyfield for its send time (${localTime(report.scheduledAt, zone)}); not sent yet`,
+				);
+			return result(
+				delivered ? "delivered" : "accepted",
+				`approved and applied: sent to the email service, which accepted it for ${report.accepted}${report.unknown ? ` and has not answered for ${report.unknown}` : ""}; ${delivered ? "delivered" : "delivery not confirmed yet"}`,
+			);
 		}
-		if (r.invitationDelivery) return `approved and applied: ${invitationEmail(r.invitationDelivery, zone)}`;
-		return "approved and applied";
+		if (r.invitationDelivery) return other(`approved and applied: ${invitationEmail(r.invitationDelivery, zone)}`);
+		return other("approved and applied");
 	}
+	if (email && r.outcome === "failed") return other("the email action failed");
 	if (r.outcome === "refused")
-		return `approved, but it was not applied (${r.receipt?.code ?? "refused"}): nothing changed`;
-	if (r.outcome === "unknown") return "approved; whether it was applied is not known yet";
-	return "approved and waiting to run";
+		return other(`approved, but it was not applied (${r.receipt?.code ?? "refused"}): nothing changed`);
+	if (r.outcome === "unknown") return other("approved; whether it was applied is not known yet");
+	return other("approved and waiting to run");
+}
+
+export function outcomeOf(r: ReviewOutcome, zone: string) {
+	return reviewResult(r, zone).description;
 }
 const oversightDigestTime = (zone: string, now: Date) =>
 	`Each oversight digest goes out at ${localChurchClock(churchDay(now, zone), `${String(OVERSIGHT_SLOT.hour).padStart(2, "0")}:00`, zone)}, the organization's own zone. Write its send time that way.`;
 function savedFacts(state: ConversationState | null, zone: string) {
-	if (!state) return "";
+	const mailReviews: MailReview[] = [];
+	if (!state) return { text: "", mailReviews };
 	const lines: string[] = [];
 	if (state.attachments.length)
 		lines.push(
@@ -769,13 +789,17 @@ function savedFacts(state: ConversationState | null, zone: string) {
 			"Review cards in this conversation, oldest first (exact app records; they stay true when earlier messages are out of view):",
 			...state.reviews.map((r) => {
 				const draft = draftOutcome(r);
-				const target = r.review.target ? ` for ${scrub(JSON.stringify(r.review.target.label))}` : "";
+				const result = reviewResult(r, zone, draft);
+				const subject = r.review.target ? scrub(r.review.target.label) : null;
+				if (r.operation.startsWith("communication.") && (draft || subject))
+					mailReviews.push({ subject, draft: !!draft, ...result });
+				const target = subject === null ? "" : ` for ${JSON.stringify(subject)}`;
 				const tag = draft ? ` [draft=${draft.state}]` : "";
-				return `- ${r.operation}${target} (proposalId ${r.id})${tag}: ${outcomeOf(r, zone, draft)}`;
+				return `- ${r.operation}${target} (proposalId ${r.id})${tag}: ${result.description}`;
 			}),
 			"Never prepare a change again that is listed as applied. When the user asks whether something was done or sent, answer from this list.",
 		);
-	return lines.join("\n");
+	return { text: lines.join("\n"), mailReviews };
 }
 
 export function compileContext(input: {
@@ -845,6 +869,7 @@ export function compileContext(input: {
 	const writes = input.catalog.reviewedWrites.length > 0;
 	const churchWrites = input.catalog.reviewedWrites.some((w) => !w.operation.startsWith("notifications."));
 	const unavailable = comingLater(input.catalog).filter((c) => c.domain !== "tasks");
+	const facts = savedFacts(input.state ?? null, input.zone);
 	const base = [
 		"You are Evry, the assistant inside Everyfield, a church planting application.",
 		"Help with application work and recorded evidence using only the tools provided. Never give pastoral or Biblical counsel, write prayers or judge spiritual suitability.",
@@ -937,7 +962,7 @@ export function compileContext(input: {
 		...guidance,
 		`Context: ${input.actor.contextKind}. Current time (trusted server clock): ${input.now.toISOString()}.${ops.has("notifications.previewOversightDigest") ? ` ${oversightDigestTime(input.zone, input.now)}` : ""}`,
 		describeCatalog(input.catalog),
-		savedFacts(input.state ?? null, input.zone),
+		facts.text,
 		input.catalog.withheld.length
 			? "When asked about something this seat does not include, say that sentence as written and never answer it from other records."
 			: "",
@@ -963,6 +988,7 @@ export function compileContext(input: {
 	}
 	return {
 		system,
+		mailReviews: facts.mailReviews,
 		messages: [...recent, current],
 		droppedMessages: turns.length - recent.length,
 		references: refs,
