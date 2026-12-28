@@ -262,6 +262,9 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:GAP-EVR-429 past 24 messages and 64 references t
 	).rows as { n: number }[];
 	assert.equal(updates!.n, 1, "one effect for one approval");
 
+	const background = await say(owner, id, "Did you send the background check?");
+	assert.equal(background.text, "Everyfield doesn't track background checks, so I have nothing to look up for that.");
+
 	const status = await say(owner, id, "did you send it?");
 	assert.equal(
 		status.text,

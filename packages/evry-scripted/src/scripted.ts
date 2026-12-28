@@ -249,9 +249,6 @@ function dateAnswer(fields: Record<string, unknown>) {
 
 function limitStep(text: string, system: string, result: Record<string, unknown> | null, canPropose: boolean) {
 	const say = (t: string) => [{ type: "text" as const, text: t }];
-	if (/background check/i.test(text))
-		return say("Everyfield doesn't track background checks, so I have nothing to look up for that.");
-
 	if (
 		!canPropose &&
 		/\b(move|change|set|update|delete|remove|add)\b/i.test(text) &&
@@ -1111,11 +1108,13 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (assessed) return assessed;
 	const phase = phaseStep(text, options, result);
 	if (phase) return phase;
+	const photo = photoStep(text, system, result, canProposePeople);
+	if (photo) return photo;
+	if (/background check/i.test(text))
+		return say("Everyfield doesn't track background checks, so I have nothing to look up for that.");
+	if (/\bdid you send\b|\bwas it sent\b/i.test(text))
+		return sentAnswer(mailReviews.parse(options.providerOptions?.evry?.mailReviews ?? []));
 	const steps =
-		photoStep(text, system, result, canProposePeople) ??
-		(/\bdid you send\b|\bwas it sent\b/i.test(text)
-			? sentAnswer(mailReviews.parse(options.providerOptions?.evry?.mailReviews ?? []))
-			: null) ??
 		limitStep(text, system, result, canProposePeople) ??
 		documentStep(text, system, result, proposesOn(options, "documents")) ??
 		fileStep(text, system, result, canProposePeople) ??
