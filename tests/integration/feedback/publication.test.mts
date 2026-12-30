@@ -232,6 +232,7 @@ for (const [address, section] of [
 	["/overview", "Overview"],
 	["/launch", "Launch"],
 	["/discovery", "Discovery"],
+	["/my-discovery", "Discovery"],
 	["/network", "Network"],
 	["/people", "People"],
 	["/network/plants/12345678-1234-4123-8123-123456789abc", "Application"],
@@ -288,6 +289,7 @@ test("each category has its own fixed title and sentence, and a private or forge
 		"/documents/written/" + randomUUID(),
 		"/settings/notifications",
 		"/meetings/[token]",
+		`/my-discovery/${randomUUID()}`,
 		null,
 	])
 		assert.deepEqual(publicIssue({ category: "bug", address, reference }), application, String(address));
