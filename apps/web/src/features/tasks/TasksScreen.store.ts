@@ -1,3 +1,4 @@
+import { accountId, instant, recordId } from "@everyfield/contracts/common";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { SaveLane, type SaveSpec, type LaneOptions, type Notice, type Wait } from "../../components/save/model.ts";
 import type { Report } from "./bulk.tsx";
@@ -17,6 +18,7 @@ import {
 	type FollowUpQueue,
 	type Invitee,
 	type TaskCounts,
+	type TaskHistory,
 	type TaskItem,
 } from "./model.ts";
 import type { EditForm } from "./TaskDialog.tsx";
@@ -307,26 +309,18 @@ export function commitParentSave(
 		if (cur?.status !== "ok") return d;
 		const moved = saved.changed && before && before.status !== task.status;
 		const occurrence = moved || cur.task.recurrence?.seriesId !== task.recurrence?.seriesId ? null : cur.occurrence;
-		const history =
-			moved && cur.history.status === "ok" && cur.history.value.next === null
-				? {
-						status: "ok" as const,
-						value: {
-							...cur.history.value,
-							items: [
-								...cur.history.value.items,
-								{
-									id: saved.receiptId as never,
-									occurredAt: new Date().toISOString() as never,
-									from: before.status,
-									to: task.status,
-									actor: { kind: "account" as const, accountId: viewer.accountId as never, displayName: viewer.name },
-									source: "person" as const,
-								},
-							],
-						},
-					}
-				: cur.history;
+		let history = cur.history;
+		if (moved && history.status === "ok" && history.value.next === null) {
+			const event: TaskHistory["items"][number] = {
+				id: recordId.parse(saved.receiptId),
+				occurredAt: instant.parse(new Date().toISOString()),
+				from: before.status,
+				to: task.status,
+				actor: { kind: "account", accountId: accountId.parse(viewer.accountId), displayName: viewer.name },
+				source: "person",
+			};
+			history = { status: "ok", value: { ...history.value, items: [...history.value.items, event] } };
+		}
 		return { ...d, [task.id]: { ...cur, task, history, occurrence } };
 	});
 }

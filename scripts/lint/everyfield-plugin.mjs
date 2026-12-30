@@ -403,10 +403,17 @@ const TEST_PATH = /(^|\/)tests?\/|\.test\./;
 const noDoubleCast = {
 	meta: { type: "problem" },
 	create(context) {
-		if (TEST_PATH.test(repoPath(context.filename))) return {};
+		const file = repoPath(context.filename);
+		if (TEST_PATH.test(file)) return {};
 		const inner = (node) => (node.type === "ParenthesizedExpression" ? inner(node.expression) : node);
 		return {
 			"TSAsExpression, TSTypeAssertion"(node) {
+				if (file === "apps/web/src/features/tasks/TasksScreen.store.ts" && enclosingName(node) === "commitParentSave")
+					context.report({
+						node,
+						message:
+							"Build the TaskHistory item without casts. Parse the receipt, timestamp and actor with recordId, instant and accountId.",
+					});
 				const cast = inner(node.expression);
 				if (CASTS.has(cast.type) && cast.typeAnnotation.type === "TSUnknownKeyword")
 					context.report({
