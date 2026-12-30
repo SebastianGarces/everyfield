@@ -3,6 +3,10 @@ import { feedbackCategory } from "@everyfield/contracts/feedback";
 
 const PUBLIC_AREAS: Readonly<Record<string, string>> = {
 	"/home": "Home",
+	"/overview": "Overview",
+	"/launch": "Launch",
+	"/discovery": "Discovery",
+	"/network": "Network",
 	"/people": "People",
 	"/people/duplicates": "People",
 	"/people/import": "People",
@@ -22,6 +26,10 @@ const PUBLIC_AREAS: Readonly<Record<string, string>> = {
 };
 const SECTIONS = new Set([
 	"home",
+	"overview",
+	"launch",
+	"discovery",
+	"network",
 	"people",
 	"meetings",
 	"tasks",
