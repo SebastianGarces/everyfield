@@ -31,7 +31,13 @@ import {
 	target,
 } from "../../native.ts";
 import { COLUMN } from "../../sharing/commands/index.ts";
-import { SHARING_CATEGORIES, SHARING_CATEGORY_LABEL, signupCodeMade } from "../../../catalog/labels.ts";
+import {
+	SHARING_CATEGORIES,
+	SHARING_CATEGORY_LABEL,
+	signupCodeMade,
+	staffAudience,
+	firstSharing,
+} from "../../../catalog/labels.ts";
 import { EvryRefusal } from "../../../context/errors.ts";
 import { gatedTransaction } from "@everyfield/domain/operations";
 
@@ -48,14 +54,14 @@ export const invite = nativeWrite({
 	allowed: plantAdmin,
 	async review(actor, value, { db }) {
 		const found = await db.execute(
-			sql`SELECT o.id,o.kind FROM organization o WHERE lower(o.name)=lower(${value.organizationName}) AND o.id<>${actor.owner.id}::uuid
+			sql`SELECT o.id,o.kind,o.name FROM organization o WHERE lower(o.name)=lower(${value.organizationName}) AND o.id<>${actor.owner.id}::uuid
 				AND NOT EXISTS(SELECT FROM affiliation a WHERE a.plant_id=${actor.owner.id}::uuid AND a.organization_id=o.id AND a.ended_at IS NULL)
 				AND NOT EXISTS(SELECT FROM lifecycle_witness w WHERE w.opaque_subject_id=o.id AND w.state <> 'cancelled')
 				ORDER BY o.id LIMIT 2`,
 		);
 		if (found.rows.length !== 1) return null;
 		const organization = z
-			.strictObject({ id: z.uuid(), kind: z.enum(["sending_church", "sending_network"]) })
+			.strictObject({ id: z.uuid(), name: z.string(), kind: z.enum(["sending_church", "sending_network"]) })
 			.parse(found.rows[0]);
 		const pair = {
 			kind: "plant" as const,
@@ -66,15 +72,14 @@ export const invite = nativeWrite({
 			actor.authority.observe(tx);
 			return readSharingDisclosure(tx, actor.session, actor.owner, pair);
 		});
-		const shared =
-			"choices" in disclosure
-				? SHARING_CATEGORIES.filter((c) => (disclosure.choices as Record<string, boolean>)[c])
-				: [];
+		if (!("choices" in disclosure)) return null;
+		const shared = SHARING_CATEGORIES.filter((c) => disclosure.choices[c]).map((c) => SHARING_CATEGORY_LABEL[c]);
 		const lines = [
 			"Nothing is shared until they accept.",
-			shared.length
-				? `If they accept, they can see: ${shared.map((c) => SHARING_CATEGORY_LABEL[c]).join(", ")}. You can change this in Settings > Sharing.`
-				: "If they accept, they see nothing until you choose what to share in Settings > Sharing.",
+			staffAudience(organization.name),
+			disclosure.kind === "first_invitation"
+				? firstSharing
+				: `Your earlier choices apply. Shared categories: ${shared.join(", ") || "none"}. You can change this in Sharing and privacy.`,
 		];
 		const email = value.recipientEmail ?? null;
 		return sql`SELECT jsonb_build_object('target',jsonb_build_object('kind','organization','id',o.id,'label',o.name),

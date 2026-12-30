@@ -17,6 +17,9 @@ export const SHARING_CATEGORY_LABEL = {
 export type SharingCategory = keyof typeof SHARING_CATEGORY_LABEL;
 export const SHARING_CATEGORIES = Object.keys(SHARING_CATEGORY_LABEL) as [SharingCategory, ...SharingCategory[]];
 
+export const staffAudience = (name: string) => `All staff at ${name} will see what you share with them.`;
+export const firstSharing = `Every category starts on: ${Object.values(SHARING_CATEGORY_LABEL).join(", ")}. You can turn any off in Sharing and privacy.`;
+
 const SIGNUP_CODE_STATE = {
 	open: "Open",
 	used: "Used up",

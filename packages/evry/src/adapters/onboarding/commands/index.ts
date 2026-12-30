@@ -2,8 +2,15 @@ import { sql, type SQL } from "@everyfield/db/query";
 import { carriedChoices, DISCOVERY_CHATS_STAY, journeyAnswer } from "@everyfield/contracts/onboarding";
 import type { OnboardingWriteContext } from "@everyfield/contracts/onboarding/server";
 import type { PeopleContext } from "@everyfield/contracts/people";
+import { pendingCodeLink } from "@everyfield/domain/organizations";
 import { z } from "zod";
-import { phaseText, SHARING_CATEGORIES, type SharingCategory } from "../../../catalog/labels.ts";
+import {
+	firstSharing,
+	staffAudience,
+	phaseText,
+	SHARING_CATEGORIES,
+	type SharingCategory,
+} from "../../../catalog/labels.ts";
 import type { EvryActor } from "../../../context/actor.ts";
 import type { ReviewedWrite } from "../../../proposals/types.ts";
 import { accountContext, change, nativeWrite, notes, plantOwner, settled, target } from "../../native.ts";
@@ -174,12 +181,19 @@ export const createPlant = notForDiscovery(
 			"Propose starting a new church in Everyfield with the user as its Owner: its name and, if given, its city, state or province and country. Only an account with no church seat can start one. Nothing changes until the user approves the exact review.",
 		input: z.strictObject(basics),
 		allowed: accountContext,
-		review(actor, value) {
+		async review(actor, value, { db }) {
 			const b = plantBasics(actor, value);
+			const link = await pendingCodeLink(db, actor.accountId);
 			const discovery =
 				"You have a Discovery space, so it becomes your church instead. Ask me to turn your Discovery space into a church.";
 			return sql`SELECT jsonb_build_object('target',${you},'changes',${b.changes},
-				'notes',${notes([`You become the Owner of ${value.name}. It starts in ${phaseText(1)}, from today.`, NEXT_STEPS])})
+				'notes',${notes([
+					`You become the Owner of ${value.name}. It starts in ${phaseText(1)}, from today.`,
+					...(link
+						? [`Your church connects to ${link.organizationName}.`, staffAudience(link.organizationName), firstSharing]
+						: []),
+					NEXT_STEPS,
+				])})
 				||CASE WHEN EXISTS(SELECT FROM discovery d WHERE d.account_id=a.id AND d.converted_at IS NULL)
 					THEN ${saying(discovery)} ELSE ${saying(b.refusal)} END AS review,
 			jsonb_build_object('expectedRevision',a.revision::text,'input',${JSON.stringify(b.input)}::jsonb) AS args
@@ -285,11 +299,9 @@ export const convertToPlant = nativeWrite({
 		return sql`SELECT jsonb_build_object('target',${you},'changes',${b.changes}||${linkChanges},
 				'notes',${notes([
 					`Your Discovery space becomes ${value.name}, in ${phaseText(1)}. You become its Owner, and your documents and reading stay yours.`,
-					...(links.length
+					...(relationships.length
 						? [
-								links.some((l) => l.carries && l.r.fromCode)
-									? "Each sending church or network stays connected to the church. One you joined with its code sees every category listed for it, and you can turn any off in Sharing and privacy; any other sees nothing new. A link ends only where this review says it ends."
-									: "Each sending church or network stays connected to the church and sees nothing new. A link ends only where this review says it ends.",
+								"All staff at each organization you keep connected will see what you share with it. You can change this in Sharing and privacy.",
 							]
 						: []),
 					DISCOVERY_CHATS_STAY,
