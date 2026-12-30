@@ -304,7 +304,11 @@
 						"after": "connect@graceaustin.example.test"
 					}
 				],
-				"notes": ["Nothing is shared until they accept."],
+				"notes": [
+					"Nothing is shared until they accept.",
+					"All staff at Grace Austin will see what you share with them.",
+					"Every category starts on"
+				],
 				"refusal": null
 			},
 			"approve": true
@@ -657,7 +661,11 @@
 			"calls": [],
 			"proposal": {
 				"operation": "associations.invite",
-				"target": "Hill Country Network"
+				"target": "Hill Country Network",
+				"notes": [
+					"All staff at Hill Country Network will see what you share with them.",
+					"Your earlier choices apply. Shared categories: People totals."
+				]
 			},
 			"approve": true,
 			"mailOff": {
@@ -667,7 +675,8 @@
 					"Connection: Network",
 					"Email: network@hillcountry.example.test",
 					"Nothing is shared until they accept.",
-					"If they accept, they can see: People totals. You can change this in Settings > Sharing.",
+					"All staff at Hill Country Network will see what you share with them.",
+					"Your earlier choices apply. Shared categories: People totals. You can change this in Sharing and privacy.",
 					"Open Sharing"
 				],
 				"ordinary": [
@@ -676,7 +685,8 @@
 					"Connection: Asked to connect as your network",
 					"Sent to: network@hillcountry.example.test",
 					"Nothing is shared until they accept.",
-					"If they accept, they can see: People totals. You can change this in Settings > Sharing.",
+					"All staff at Hill Country Network will see what you share with them.",
+					"Your earlier choices apply. Shared categories: People totals. You can change this in Sharing and privacy.",
 					"Open Sharing"
 				]
 			}

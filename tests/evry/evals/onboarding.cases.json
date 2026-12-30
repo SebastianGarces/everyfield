@@ -367,7 +367,7 @@
 				],
 				"notes": [
 					"Your Discovery space becomes Harvest Point",
-					"Each sending church or network stays connected to the church and sees nothing new.",
+					"All staff at each organization you keep connected will see what you share with it.",
 					"Your Evry chats from Discovery stay in Discovery. You can still read them in Evry's History after you start the church.",
 					"Your sending church or network can cover your church's seat."
 				]
@@ -567,7 +567,7 @@
 					}
 				],
 				"notes": [
-					"A link ends only where this review says it ends.",
+					"All staff at each organization you keep connected will see what you share with it.",
 					"If you plant on your own, you can pay for your seat yourself."
 				],
 				"refusal": null
@@ -618,7 +618,7 @@
 						}
 					}
 				],
-				"notes": ["A link ends only where this review says it ends."],
+				"notes": ["All staff at each organization you keep connected will see what you share with it."],
 				"refusal": null
 			},
 			"revise": {

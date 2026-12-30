@@ -446,6 +446,13 @@ test("AC:AF-029 AC:AF-030 AC:AF-031 AC:AF-040 AC:ORG55-003 turning People off or
 	const indirect = async () =>
 		(await getSendingChurch(S.runtime, await as(networkAdmin), GA.id))!.plants.find((p) => p.plantId === HP.id)!;
 	assert.deepEqual((await indirect()).people, { status: "shared", counts: { core_group: 1 } });
+	await S.db.execute(sql`INSERT INTO launch(plant_id,target_date,status) VALUES(${HP.id},'2027-04-11','scheduled')`);
+	const before = await getPlant(S.runtime, await as(networkAdmin), HP.id);
+	const other = await getPlant(S.runtime, await as(graceOwner), HP.id);
+	assert.ok(before && other);
+	assert.equal(before.sections.people.status, "shared");
+	assert.equal(before.sections.tasks.status, "shared");
+	assert.deepEqual(before.plant.path, { kind: "launch_sunday", date: "2027-04-11" });
 	const turnOff = S.command({
 		plant: HP,
 		organization: N,
@@ -456,9 +463,12 @@ test("AC:AF-029 AC:AF-030 AC:AF-031 AC:AF-040 AC:ORG55-003 turning People off or
 	});
 	await S.call("privacy.setSharing", hpOwner, turnOff);
 	const network = await getPlant(S.runtime, await as(networkAdmin), HP.id);
-	assert.deepEqual(network!.sections.people, { status: "withheld" });
-	assert.equal(JSON.stringify(network).includes('"total"'), false);
+	assert.deepEqual(network, {
+		...before,
+		sections: { ...before.sections, people: { status: "withheld" } },
+	});
 	const grace = await getPlant(S.runtime, await as(graceOwner), HP.id);
+	assert.deepEqual(grace, other);
 	const restricted = await indirect();
 	assert.deepEqual(restricted.people, network!.sections.people);
 	assert.deepEqual(restricted.assessment, { status: "withheld" });

@@ -18,6 +18,10 @@ const HEADING: Record<Disclosure["kind"], (name: string) => { title: string; tex
 	}),
 };
 
+export function staffAudience(name: string) {
+	return `All staff at ${name} will see what you share with them.`;
+}
+
 export function SharingDisclosure({
 	disclosure,
 	organizationName,
@@ -29,6 +33,7 @@ export function SharingDisclosure({
 	return (
 		<section aria-label={title} className="rounded-lg bg-surface px-5 py-4">
 			<h3 className="font-semibold text-ink">{title}</h3>
+			<p className="mt-1 text-sm text-text-2">{staffAudience(organizationName)}</p>
 			<p className="mt-1 text-sm text-text-3">{text}</p>
 			<ChoiceList choices={disclosure.choices} />
 			<PrivateLine>{NEVER_SHARED}</PrivateLine>

@@ -72,13 +72,22 @@ export function InvitationWithdrawn({
 	);
 }
 
-export function RequestTerms({ subject, organization }: { subject: string; organization: string }) {
+export function RequestTerms({
+	subject,
+	organization,
+	plant,
+}: {
+	subject: string;
+	organization: string;
+	plant: boolean;
+}) {
 	return (
 		<>
 			<ul className="mt-4 flex flex-col gap-2 rounded-md bg-surface px-5 py-4 text-text-2">
 				<li className="flex gap-2.5">
 					<span aria-hidden="true" className="mt-[9px] size-1.5 flex-none rounded-full bg-text-3" />
-					{organization} will see only what {subject} chooses to share. {subject} can change that at any time.
+					{plant ? `All staff at ${organization}` : organization} will see only what {subject} chooses to share.{" "}
+					{subject} can change that at any time.
 				</li>
 				<li className="flex gap-2.5">
 					<span aria-hidden="true" className="mt-[9px] size-1.5 flex-none rounded-full bg-text-3" />
@@ -178,7 +187,7 @@ export function InvitationResponse({
 			<p className="mt-5 text-text-2">
 				Sent by <span className="font-medium text-ink">{invitation.inviterDescription}</span>.
 			</p>
-			<RequestTerms subject={subject} organization={organization} />
+			<RequestTerms plant={invitation.pair.kind === "plant"} subject={subject} organization={organization} />
 			<p className="mt-4 text-sm text-text-3">
 				This request expires on <time dateTime={invitation.expiresAt}>{formatDay(invitation.expiresAt, zone)}</time>.
 			</p>
