@@ -564,6 +564,10 @@ html:has([data-page="/about"]) {
 	--text-mk-h2: clamp(30px, 3.4vw, 56px);
 	--text-mk-h3: clamp(22px, 1.8vw, 28px);
 
+	& main {
+		font-variation-settings: "opsz" 14;
+	}
+
 	& :is(header, footer) :is(button, a[href="/access"]) {
 		border-radius: 12px;
 	}

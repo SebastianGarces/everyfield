@@ -85,7 +85,7 @@ export function Principles() {
 			<Display as="h2" size="h2" className="max-[801px]:text-center">
 				{principles.headline}
 			</Display>
-			<ol className="grid gap-8">
+			<ol role="list" className="grid gap-8">
 				{principles.items.map(({ title, body }) => (
 					<li key={title}>
 						<Display as="h3" size="h3" className="mb-2">

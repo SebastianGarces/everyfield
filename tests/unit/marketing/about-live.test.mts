@@ -4,8 +4,10 @@ import { test } from "node:test";
 import { createElement, load, renderToStaticMarkup } from "./render.mts";
 
 test("INV-marketing: About publishes the founder's story before the principles, audiences and planter invitation", async () => {
-	const { default: About, metadata } =
-		await load<typeof import("../../../apps/web/src/app/about/page.tsx")>("app/about/page.tsx");
+	const { default: About, metadata } = await load<{
+		default: () => unknown;
+		metadata: { alternates: { canonical: string } };
+	}>("app/about/page.tsx");
 	const { default: sitemap } = await load<typeof import("../../../apps/web/src/app/sitemap.ts")>("app/sitemap.ts");
 	assert.ok(sitemap().some(({ url }) => url === "https://everyfield.app/about"));
 	assert.equal(metadata.alternates?.canonical, "/about");
