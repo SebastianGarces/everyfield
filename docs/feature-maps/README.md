@@ -178,9 +178,9 @@ flowchart LR
     f26s4["app.discovery-page"]
     f26s5["app.access-request"]
     f26s6["app.legal"]
-    f26s7["app.site-files"]
-    f26s8["app.resend-webhook"]
-    f26s9["app.about-page"]
+    f26s7["app.about-page"]
+    f26s8["app.site-files"]
+    f26s9["app.resend-webhook"]
   end
   links -.-> f0s0
   links -.-> f0s1

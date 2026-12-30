@@ -10,11 +10,11 @@ flowchart LR
   s2_link0(["link /"])
   s4_link0(["link /discovery"])
   s5_link2(["link /access?role={role}"])
-  s7_link0(["link /robots.txt"])
-  s7_link1(["link /sitemap.xml"])
-  s7_link2(["link /apple-icon"])
-  s8_link0(["link /api/webhooks/resend"])
-  s9_link0(["link /about"])
+  s7_link0(["link /about"])
+  s8_link0(["link /robots.txt"])
+  s8_link1(["link /sitemap.xml"])
+  s8_link2(["link /apple-icon"])
+  s9_link0(["link /api/webhooks/resend"])
   s0["app.cron-jobs<br/>no page"]
   s0_link0 --> s0
   s0 -.- s0_st0(("refused"))
@@ -50,20 +50,20 @@ flowchart LR
   s2 -- "link #quot;Terms#quot;" --> s6
   s6 -.- s6_st0(("privacy"))
   s6 -.- s6_st1(("terms"))
-  s7["app.site-files<br/>no page"]
+  s7["app.about-page<br/>/about"]
   s7_link0 --> s7
-  s7_link1 --> s7
-  s7_link2 --> s7
-  s7 -.- s7_st0(("robots"))
-  s7 -.- s7_st1(("sitemap"))
-  s7 -.- s7_st2(("apple-icon"))
-  s8["app.resend-webhook<br/>no page"]
+  s7 -.- s7_st0(("story"))
+  s8["app.site-files<br/>no page"]
   s8_link0 --> s8
-  s8 -.- s8_st0(("refused"))
-  s8 --- s8_b0["record-delivery<br/>tests + cases"]
-  s9["app.about-page<br/>/about"]
+  s8_link1 --> s8
+  s8_link2 --> s8
+  s8 -.- s8_st0(("robots"))
+  s8 -.- s8_st1(("sitemap"))
+  s8 -.- s8_st2(("apple-icon"))
+  s9["app.resend-webhook<br/>no page"]
   s9_link0 --> s9
-  s9 -.- s9_st0(("story"))
+  s9 -.- s9_st0(("refused"))
+  s9 --- s9_b0["record-delivery<br/>tests + cases"]
 ```
 
 ## Surfaces
@@ -375,6 +375,29 @@ agent-browser find role heading text --name "Terms" --exact
 agent-browser find role heading text --name "When access ends" --exact
 ```
 
+### app.about-page
+
+Visitors can read the founder's story, contact Sebastian and request early access as a planter.
+
+- Routes: `/about`
+- Personas: `visitor` none
+- Catalog: ADM-006
+
+Reach:
+
+- Link `/about`
+
+States:
+
+- **story**: heading "A church plant changed my life."; link "sebastian@everyfield.app". As `visitor`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/about"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "A church plant changed my life." --exact
+agent-browser find role link text --name "sebastian@everyfield.app" --exact
+```
+
 ### app.site-files
 
 The files search engines and phones fetch from the public site: robots.txt allows only the live public pages and their share images and points to the sitemap, the sitemap lists the six public pages, and the Apple touch icon is a 180 px PNG.
@@ -451,27 +474,3 @@ A signed callback records one delivery outcome for the sent mail, and a callback
 - Catalog: NTF-010
 - Cases: CASE-NTF-010
 - Test: `tests/integration/communication/delivery.test.mts`: `AC:CASE-NTF-010 AC:SEC-09 AC:SEC-06 callbacks in any order keep one outcome, a soft bounce blocks nobody, and a bad signature or an unsaved event writes nothing`
-
-### app.about-page
-
-Visitors can read the founder's story, contact Sebastian and request early access as a planter.
-
-- Routes: `/about`
-- Personas: `visitor` none
-- Catalog: ADM-006
-
-Reach:
-
-- Link `/about`
-
-States:
-
-- **story**: heading "A church plant changed my life."; link "sebastian@everyfield.app". As `visitor`, on the QA seed:
-
-```bash
-agent-browser open "$ORIGIN/about"
-agent-browser wait --load networkidle
-agent-browser find role heading text --name "A church plant changed my life." --exact
-agent-browser find role link text --name "sebastian@everyfield.app" --exact
-```
-

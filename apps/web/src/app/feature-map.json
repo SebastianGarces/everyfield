@@ -599,6 +599,25 @@
 			"behaviors": []
 		},
 		{
+			"id": "app.about-page",
+			"says": "Visitors can read the founder's story, contact Sebastian and request early access as a planter.",
+			"routes": ["/about"],
+			"catalog": ["ADM-006"],
+			"reach": [{ "link": "/about" }],
+			"personas": { "visitor": "none" },
+			"states": [
+				{
+					"id": "story",
+					"reach": { "persona": "visitor", "open": "/about", "seed": "qa" },
+					"expect": [
+						{ "role": "heading", "name": "A church plant changed my life." },
+						{ "role": "link", "name": "sebastian@everyfield.app" }
+					]
+				}
+			],
+			"behaviors": []
+		},
+		{
 			"id": "app.site-files",
 			"says": "The files search engines and phones fetch from the public site: robots.txt allows only the live public pages and their share images and points to the sitemap, the sitemap lists the six public pages, and the Apple touch icon is a 180 px PNG.",
 			"routes": [],
@@ -727,25 +746,6 @@
 					"noOperation": "the Resend webhook handler (server/jobs/webhook-route.ts) verifies the signature and the mail callback job records the outcome; it is a provider callback, not a catalog operation"
 				}
 			]
-		},
-		{
-			"id": "app.about-page",
-			"says": "Visitors can read the founder's story, contact Sebastian and request early access as a planter.",
-			"routes": ["/about"],
-			"catalog": ["ADM-006"],
-			"reach": [{ "link": "/about" }],
-			"personas": { "visitor": "none" },
-			"states": [
-				{
-					"id": "story",
-					"reach": { "persona": "visitor", "open": "/about", "seed": "qa" },
-					"expect": [
-						{ "role": "heading", "name": "A church plant changed my life." },
-						{ "role": "link", "name": "sebastian@everyfield.app" }
-					]
-				}
-			],
-			"behaviors": []
 		}
 	]
 }
