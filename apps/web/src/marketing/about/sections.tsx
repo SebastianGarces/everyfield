@@ -69,7 +69,7 @@ export function FounderLetter() {
 					/>
 					<div className="mk-display font-title text-mk-h3">
 						{story.name}{" "}
-						<span className="font-sans text-[16px] leading-normal text-text-2 max-[801px]:mt-1 max-[801px]:block">
+						<span className="font-sans type-lg leading-normal text-text-2 max-[801px]:mt-1 max-[801px]:block">
 							{story.role}
 						</span>
 					</div>
@@ -133,7 +133,7 @@ export function Closing() {
 				<Display as="h2" size="h2">
 					{closing.headline}
 				</Display>
-				<p className="my-7 max-w-[54ch] text-[clamp(17px,1.5vw,22px)]">
+				<p className="my-7 max-w-[54ch] type-mk-about-closing">
 					{closing.intro}{" "}
 					<a href={`${SITE_URL}/`} className="underline underline-offset-4">
 						{closing.site}
@@ -142,7 +142,7 @@ export function Closing() {
 				</p>
 				<ButtonLink
 					href={accessFor("planter")}
-					className="rounded-[12px] bg-green text-ink hover:text-cream max-mk-sm:px-3.5 max-mk-sm:text-[14px]"
+					className="rounded-[12px] bg-green text-ink hover:text-cream max-mk-sm:px-3.5 max-mk-sm:type-md"
 					icon={<Icon icon={ArrowRight02Icon} size={17} />}
 				>
 					{COPY.shared.nav_cta}

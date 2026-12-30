@@ -14,6 +14,7 @@ flowchart LR
   s7_link1(["link /sitemap.xml"])
   s7_link2(["link /apple-icon"])
   s8_link0(["link /api/webhooks/resend"])
+  s9_link0(["link /about"])
   s0["app.cron-jobs<br/>no page"]
   s0_link0 --> s0
   s0 -.- s0_st0(("refused"))
@@ -60,6 +61,9 @@ flowchart LR
   s8_link0 --> s8
   s8 -.- s8_st0(("refused"))
   s8 --- s8_b0["record-delivery<br/>tests + cases"]
+  s9["app.about-page<br/>/about"]
+  s9_link0 --> s9
+  s9 -.- s9_st0(("story"))
 ```
 
 ## Surfaces
@@ -447,3 +451,27 @@ A signed callback records one delivery outcome for the sent mail, and a callback
 - Catalog: NTF-010
 - Cases: CASE-NTF-010
 - Test: `tests/integration/communication/delivery.test.mts`: `AC:CASE-NTF-010 AC:SEC-09 AC:SEC-06 callbacks in any order keep one outcome, a soft bounce blocks nobody, and a bad signature or an unsaved event writes nothing`
+
+### app.about-page
+
+Visitors can read the founder's story, contact Sebastian and request early access as a planter.
+
+- Routes: `/about`
+- Personas: `visitor` none
+- Catalog: ADM-006
+
+Reach:
+
+- Link `/about`
+
+States:
+
+- **story**: heading "A church plant changed my life."; link "sebastian@everyfield.app". As `visitor`, on the QA seed:
+
+```bash
+agent-browser open "$ORIGIN/about"
+agent-browser wait --load networkidle
+agent-browser find role heading text --name "A church plant changed my life." --exact
+agent-browser find role link text --name "sebastian@everyfield.app" --exact
+```
+

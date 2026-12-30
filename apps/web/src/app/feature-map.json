@@ -120,25 +120,6 @@
 			"behaviors": []
 		},
 		{
-			"id": "app.about-page",
-			"says": "Visitors can read the founder's story, contact Sebastian and request early access as a planter.",
-			"routes": ["/about"],
-			"catalog": ["ADM-006"],
-			"reach": [{ "link": "/about" }],
-			"personas": { "visitor": "none" },
-			"states": [
-				{
-					"id": "story",
-					"reach": { "persona": "visitor", "open": "/about", "seed": "qa" },
-					"expect": [
-						{ "role": "heading", "name": "A church plant changed my life." },
-						{ "role": "link", "name": "sebastian@everyfield.app" }
-					]
-				}
-			],
-			"behaviors": []
-		},
-		{
 			"id": "app.oversight-page",
 			"says": "The public page for sending churches and networks: a sample dashboard of the plants they send, the trust cards and the questions people ask, with a link that opens the access form already set to a network.",
 			"routes": ["/oversight"],
@@ -746,6 +727,25 @@
 					"noOperation": "the Resend webhook handler (server/jobs/webhook-route.ts) verifies the signature and the mail callback job records the outcome; it is a provider callback, not a catalog operation"
 				}
 			]
+		},
+		{
+			"id": "app.about-page",
+			"says": "Visitors can read the founder's story, contact Sebastian and request early access as a planter.",
+			"routes": ["/about"],
+			"catalog": ["ADM-006"],
+			"reach": [{ "link": "/about" }],
+			"personas": { "visitor": "none" },
+			"states": [
+				{
+					"id": "story",
+					"reach": { "persona": "visitor", "open": "/about", "seed": "qa" },
+					"expect": [
+						{ "role": "heading", "name": "A church plant changed my life." },
+						{ "role": "link", "name": "sebastian@everyfield.app" }
+					]
+				}
+			],
+			"behaviors": []
 		}
 	]
 }

@@ -5,7 +5,20 @@ import { fileURLToPath } from "node:url";
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const TOKENS = readFileSync(here("../../../design/handoff/tokens.css"), "utf8");
 const SCALE = new Set([...TOKENS.matchAll(/--ef-(?:text|title|display)-[a-z]+:\s*(\d+)px;/g)].map((m) => Number(m[1])));
-const NAMED = { "--text-mk-display-xl": 88, "--text-mk-pic-xs": 11, "--text-mk-pic-2xs": 10 };
+const NAMED = {
+	"--text-mk-display-xl": "88px",
+	"--text-mk-pic-xs": "11px",
+	"--text-mk-pic-2xs": "10px",
+	"--text-mk-about-hero": "clamp(46px, 5vw, 72px)",
+	"--text-mk-about-lead": "clamp(18px, 1.4vw, 21px)",
+	"--text-mk-about-heading": "clamp(30px, 3.4vw, 56px)",
+	"--text-mk-about-title": "clamp(22px, 1.8vw, 28px)",
+	"--text-mk-about-letter": "clamp(17px, 1.4vw, 20px)",
+	"--text-mk-about-closing": "clamp(17px, 1.5vw, 22px)",
+	"--text-mk-about-initial": "2.9em",
+	"--text-mk-about-number": "20px",
+	"--text-mk-about-number-sm": "17px",
+};
 const PICTURE_DIRS = ["marketing/", "components/kit/"];
 const NAMES = new Set([
 	...[...TOKENS.matchAll(/^\s*--text-([a-z-]+?):/gm)].map((m) => m[1]).filter((n) => !n.endsWith("-line-height")),
@@ -109,10 +122,11 @@ const checkCss = (label, text, extra) =>
 			const value = raw.trim();
 			if (/^(?:var\(--(?:ef|text)-[a-z0-9-]+\)|--value\(--text-\*\))$/.test(value)) continue;
 			if (prop === "font" && /^(?:inherit|initial|unset|revert|var\([^)]*\))$/.test(value)) continue;
+			if (NAMED[prop] === value) continue;
 			const px = value.match(/^(\d+)px$/);
 			if (prop !== "font" && px) {
 				const n = Number(px[1]);
-				if (SCALE.has(n) || NAMED[prop] === n || extra.has(n)) continue;
+				if (SCALE.has(n) || extra.has(n)) continue;
 			}
 			report(`${label}:${i + 1}`, `${prop}: ${value}`);
 		}

@@ -12,12 +12,10 @@ export function AboutPage() {
 	return (
 		<Site path="/about">
 			<section className="mx-auto max-w-mk px-page py-[clamp(40px,5.556vw,80px)] text-center">
-				<Display as="h1" className="mb-[26px] font-display text-[clamp(46px,5vw,72px)] leading-[1.01]">
+				<Display as="h1" className="mb-[26px] font-display type-mk-about-hero leading-[1.01]">
 					{hero.headline}
 				</Display>
-				<p className="mx-auto max-w-[56ch] text-[clamp(18px,1.4vw,21px)] leading-[1.5] text-balance text-text-2">
-					{hero.subhead}
-				</p>
+				<p className="mx-auto max-w-[56ch] type-mk-about-lead leading-[1.5] text-balance text-text-2">{hero.subhead}</p>
 			</section>
 			<div className="about-paper">
 				<FounderLetter />
