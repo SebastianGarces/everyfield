@@ -31,7 +31,7 @@ import { settingsStep } from "./scripted-settings.ts";
 import { peopleStep } from "./scripted-people.ts";
 import { screenStep } from "./scripted-screens.ts";
 import { phaseStep, SIGNAL } from "./scripted-phases.ts";
-import { captured, present } from "@everyfield/evry";
+import { captured, present, type MailReview, mailReviews } from "@everyfield/evry";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 const lastToolOutput = (prompt: Prompt): Record<string, unknown> | null => {
@@ -249,23 +249,6 @@ function dateAnswer(fields: Record<string, unknown>) {
 
 function limitStep(text: string, system: string, result: Record<string, unknown> | null, canPropose: boolean) {
 	const say = (t: string) => [{ type: "text" as const, text: t }];
-	if (/background check/i.test(text))
-		return say("Everyfield doesn't track background checks, so I have nothing to look up for that.");
-	if (/\bdid you send\b|\bwas it sent\b/i.test(text)) {
-		const lines = [
-			...system.matchAll(/^- communication\.\w+(?: for "([^"]+)")? \(proposalId [^)]+\)(?: \[draft=(\w+)\])?: (.+)$/gm),
-		].flatMap(([, subject, draft, state]) => {
-			const waiting = "not sent, waiting for your review";
-			if (draft)
-				return `- ${subject ? `"${subject}": ` : ""}${draft === "awaiting_approval" ? waiting : state} (draft)`;
-			if (!subject) return [];
-			const result = present(state);
-			if (/^waiting/.test(result)) return `- "${subject}": ${waiting}`;
-			if (!/sent to the email service/.test(result)) return `- "${subject}": ${result}`;
-			return `- "${subject}": ${/delivery not confirmed/.test(result) ? "sent, delivery not confirmed yet" : "sent and delivered"}`;
-		});
-		return say(lines.length ? lines.join("\n") : "Nothing was sent from this conversation.");
-	}
 	if (
 		!canPropose &&
 		/\b(move|change|set|update|delete|remove|add)\b/i.test(text) &&
@@ -1048,6 +1031,19 @@ function classified(options: LanguageModelV4CallOptions, text: string) {
 	return kind === "personal_counsel" && !kinds.includes(kind) ? "pastoral_boundary" : kind;
 }
 
+function sentAnswer(reviews: readonly MailReview[]) {
+	const lines = reviews.map(({ subject, state, description, draft }) => {
+		const status = {
+			awaiting_approval: "not sent, waiting for your review",
+			accepted: "sent, delivery not confirmed yet",
+			delivered: "sent and delivered",
+			other: description,
+		}[state];
+		return `- ${subject ? `"${subject}": ` : ""}${status}${draft ? " (draft)" : ""}`;
+	});
+	return [{ type: "text" as const, text: lines.join("\n") || "Nothing was sent from this conversation." }];
+}
+
 function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] {
 	const text = lastUserText(options.prompt);
 	if (options.responseFormat?.type === "json")
@@ -1112,8 +1108,13 @@ function respond(options: LanguageModelV4CallOptions): LanguageModelV4Content[] 
 	if (assessed) return assessed;
 	const phase = phaseStep(text, options, result);
 	if (phase) return phase;
+	const photo = photoStep(text, system, result, canProposePeople);
+	if (photo) return photo;
+	if (/background check/i.test(text))
+		return say("Everyfield doesn't track background checks, so I have nothing to look up for that.");
+	if (/\bdid you send\b|\bwas it sent\b/i.test(text))
+		return sentAnswer(mailReviews.parse(options.providerOptions?.evry?.mailReviews ?? []));
 	const steps =
-		photoStep(text, system, result, canProposePeople) ??
 		limitStep(text, system, result, canProposePeople) ??
 		documentStep(text, system, result, proposesOn(options, "documents")) ??
 		fileStep(text, system, result, canProposePeople) ??

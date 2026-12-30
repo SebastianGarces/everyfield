@@ -15,6 +15,10 @@ import {
 	submitTurn,
 	type EvryActor,
 } from "../../../packages/evry/src/index.ts";
+import { readCatalog } from "../../../packages/evry/src/catalog/catalog.ts";
+import { compileContext } from "../../../packages/evry/src/context/compile.ts";
+import type { ReviewOutcome } from "../../../packages/evry/src/conversations/store.ts";
+import { scriptedModel } from "../../../packages/evry-scripted/src/index.ts";
 import { LIMITS } from "../../../packages/evry/src/context/limits.ts";
 import { transaction } from "../../../packages/domain/src/jobs/transaction.ts";
 import { claimDue, finishClaim } from "../../../packages/domain/src/jobs/queue.ts";
@@ -216,7 +220,7 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:GAP-EVR-429 past 24 messages and 64 references t
 	const sent = randomUUID();
 	for (const [message, subject] of [
 		[waiting, "Sunday invite"],
-		[sent, "Volunteer thanks"],
+		[sent, 'Volunteer "thanks"'],
 	] as const)
 		await admin.execute(sql`INSERT INTO communication(id,plant_id,author_id,revision,state,subject,body_html,body_text,audience,scheduled_at,created_at)
 			VALUES(${message}::uuid,${plant}::uuid,${accounts.owner.id}::uuid,1,'scheduled',${subject},'<p>Hi</p>','Hi','{"groups":["all"],"teamIds":[],"personIds":[]}'::jsonb,
@@ -235,7 +239,7 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:GAP-EVR-429 past 24 messages and 64 references t
 		unknown: 0,
 	};
 	await admin.execute(sql`INSERT INTO proposal(tenant_id,account_id,conversation_id,operation,input,review,digest,state,expires_at,approved_at,outcome,receipt)
-		VALUES(${plant}::uuid,${accounts.owner.id}::uuid,${id}::uuid,'communication.scheduleReviewed','{}'::jsonb,${target(sent, "Volunteer thanks")}::jsonb,
+		VALUES(${plant}::uuid,${accounts.owner.id}::uuid,${id}::uuid,'communication.scheduleReviewed','{}'::jsonb,${target(sent, 'Volunteer "thanks"')}::jsonb,
 			${"1".repeat(64)},'approved',clock_timestamp()+interval '15 minutes',clock_timestamp(),'completed',
 			${JSON.stringify({ receiptId: sent, revision: "2", report })}::jsonb)`);
 
@@ -258,14 +262,111 @@ test("AC:EVRY-CONTEXT-BOUNDS AC:GAP-EVR-429 past 24 messages and 64 references t
 	).rows as { n: number }[];
 	assert.equal(updates!.n, 1, "one effect for one approval");
 
+	const background = await say(owner, id, "Did you send the background check?");
+	assert.equal(background.text, "Everyfield doesn't track background checks, so I have nothing to look up for that.");
+
 	const status = await say(owner, id, "did you send it?");
 	assert.equal(
 		status.text,
 		[
 			'- "Sunday invite": not sent, waiting for your review',
-			'- "Volunteer thanks": sent, delivery not confirmed yet',
+			'- "Volunteer "thanks"": sent, delivery not confirmed yet',
 		].join("\n"),
 	);
+});
+
+test("BUG-e0fa1420b: sent answers follow review facts in order even when the system wording changes", async () => {
+	const owner = await actor("owner");
+	const now = new Date("2026-12-28T12:00:00Z");
+	const conversationId = randomUUID();
+	const message = (label: string): ReviewOutcome => ({
+		id: randomUUID(),
+		conversationId,
+		operation: "communication.scheduleReviewed",
+		revision: 1,
+		digest: "0".repeat(64),
+		expiresAt: now,
+		approvedAt: now,
+		status: "approved",
+		now,
+		review: { target: { kind: "message", id: randomUUID(), label }, changes: [] },
+		outcome: "completed",
+		executing: false,
+		stale: null,
+		receipt: null,
+		delivery: null,
+	});
+	const report = {
+		kind: "schedule",
+		confirmation: "confirmed",
+		scheduledAt: now.toISOString(),
+		accepted: 1,
+		refused: 0,
+		unknown: 0,
+	} as const;
+	const draft: ReviewOutcome = {
+		...message("Draft"),
+		operation: "communication.saveDraft",
+		review: { target: null, changes: [] },
+	};
+	const answer = async (reviews: ReviewOutcome[], rewrite = false) => {
+		const text = "Was it sent?";
+		const context = compileContext({
+			actor: owner,
+			catalog: readCatalog(owner),
+			history: [],
+			text,
+			references: [],
+			now,
+			zone: "UTC",
+			state: { attachments: [], reviews },
+		});
+		const { content } = await scriptedModel().doGenerate({
+			prompt: [
+				{ role: "system", content: rewrite ? "Use the current review records." : context.system },
+				{ role: "user", content: [{ type: "text", text }] },
+			],
+			providerOptions: { evry: { mailReviews: context.mailReviews } },
+		});
+		return content;
+	};
+	const unrelated: ReviewOutcome = { ...message("Person"), operation: "people.updatePerson" };
+	assert.deepEqual(await answer([unrelated]), [{ type: "text", text: "Nothing was sent from this conversation." }]);
+	const reviews: ReviewOutcome[] = [
+		{ ...draft, status: "pending", approvedAt: null, outcome: null },
+		{ ...message("Rejected"), receipt: { report: { ...report, confirmation: "refused", accepted: 0, refused: 1 } } },
+		{ ...message("Failed"), outcome: "failed" },
+		unrelated,
+		{
+			...message("Unanswered"),
+			receipt: { report: { ...report, confirmation: "not_confirmed", accepted: 0, unknown: 1 } },
+		},
+		draft,
+		{ ...message("Declined"), outcome: "refused" },
+		{
+			...message("Update sk-abcdefghijklmnop"),
+			receipt: { report: { ...report, accepted: 2 } },
+			delivery: { total: 2, delivered: 1 },
+		},
+		{ ...message("Thanks"), receipt: { report }, delivery: { total: 1, delivered: 1 } },
+	];
+	const expected = [
+		{
+			type: "text",
+			text: [
+				"- not sent, waiting for your review (draft)",
+				'- "Rejected": the email was not sent',
+				'- "Failed": the email action failed',
+				'- "Unanswered": the email service has not confirmed acceptance',
+				"- approved and applied: the draft is saved, not sent (draft)",
+				'- "Declined": approved, but it was not applied (refused): nothing changed',
+				'- "Update [removed]": sent, delivery not confirmed yet',
+				'- "Thanks": sent and delivered',
+			].join("\n"),
+		},
+	];
+	assert.deepEqual(await answer(reviews), expected);
+	assert.deepEqual(await answer(reviews, true), expected);
 });
 
 test("AC:GAP-EVR-424 AC:GAP-EVR-425 a meeting waits for the Owner's date and clock choices, then saves only the reviewed instant", async () => {

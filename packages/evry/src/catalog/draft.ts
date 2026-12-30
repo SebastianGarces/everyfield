@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Proposal } from "../proposals/review.ts";
 
 export type DraftPreview = {
@@ -26,6 +27,16 @@ export function draftOutcome(r: DraftReview): DraftReviewOutcome | null {
 	if (r.outcome === "completed") return { state: "saved" };
 	return { state: r.outcome ?? "queued" };
 }
+
+export const mailReviews = z.array(
+	z.strictObject({
+		subject: z.string().nullable(),
+		draft: z.boolean(),
+		state: z.enum(["awaiting_approval", "accepted", "delivered", "other"]),
+		description: z.string(),
+	}),
+);
+export type MailReview = z.infer<typeof mailReviews>[number];
 
 export const DRAFT_APPROVAL =
 	"Nothing is saved until you approve. Approving saves the draft in Messages without sending it.";
