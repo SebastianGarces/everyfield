@@ -463,14 +463,12 @@ test("AC:AF-029 AC:AF-030 AC:AF-031 AC:AF-040 AC:ORG55-003 turning People off or
 	});
 	await S.call("privacy.setSharing", hpOwner, turnOff);
 	const network = await getPlant(S.runtime, await as(networkAdmin), HP.id);
-	assert.deepEqual(network!.sections.people, { status: "withheld" });
-	assert.equal(JSON.stringify(network!.sections).includes('"total"'), false);
+	assert.deepEqual(network, {
+		...before,
+		sections: { ...before.sections, people: { status: "withheld" } },
+	});
 	const grace = await getPlant(S.runtime, await as(graceOwner), HP.id);
 	assert.deepEqual(grace, other);
-	assert.ok(network);
-	assert.deepEqual(network.plant, before.plant);
-	assert.deepEqual(network.launch, before.launch);
-	assert.deepEqual(network.sections, { ...before.sections, people: { status: "withheld" } });
 	const restricted = await indirect();
 	assert.deepEqual(restricted.people, network!.sections.people);
 	assert.deepEqual(restricted.assessment, { status: "withheld" });

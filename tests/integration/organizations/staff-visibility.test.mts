@@ -16,6 +16,7 @@ import {
 	requestIntelligenceRefresh,
 } from "../../../packages/domain/src/oversight/index.ts";
 import { CATALOG } from "../../../packages/domain/src/tasks/catalog.ts";
+import { appModule, html } from "../target/wp-056/security-web.mts";
 import { ok, type Actor } from "../../support/fixture.mts";
 import { refusedWith, sendingWorld, type Organization } from "./sending-world.mts";
 
@@ -150,6 +151,9 @@ test("INV-access: RT-G22 staff visibility and write limits", async (t) => {
 });
 
 async function pipeline(t: TestContext, w: World) {
+	const { PersonRecord } = await appModule<{ PersonRecord: Parameters<typeof html>[0]["type"] }>(
+		"features/organizations/board/PersonRecord.tsx",
+	);
 	const { O, A, D, lead, seats } = await w.scene("member");
 	const program = await w.residency(lead, seats.D, D);
 	const destination = (await w.board(lead)).stages.find((s) => s.kind === "resident")!;
@@ -163,8 +167,15 @@ async function pipeline(t: TestContext, w: World) {
 		const read = async () => ok(await w.record(staff, personId));
 		const before = await read();
 		assert.equal(before.audience, "responsible");
+		const page = await html(
+			{ type: PersonRecord, props: { initial: before, stages: [], staff: [], organization: "Grace Austin" } },
+			`/organization/pipeline/${personId}`,
+		);
+		assert.match(page, /Jordan Lee/);
+		assert.match(page, /Add note/);
 		const input = { personId, expectedRevision: before.revision };
 		await t.test(`PIPE.03.${role} cannot edit or move the person`, async () => {
+			assert.doesNotMatch(page, />Edit<|Move stage/);
 			refusedWith(
 				await pipelineWriter.editPerson(w.db, viewer, {
 					...input,
@@ -179,6 +190,7 @@ async function pipeline(t: TestContext, w: World) {
 			assert.deepEqual(await read(), before);
 		});
 		await t.test(`PIPE.05.${role} cannot retire or remove the person`, async () => {
+			assert.doesNotMatch(page, /Retire|Remove on request/);
 			refusedWith(await pipelineWriter.retirePerson(w.db, viewer, input));
 			refusedWith(await pipelineDataWriter.removePerson(w.db, viewer, input));
 			assert.deepEqual(await read(), before);

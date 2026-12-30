@@ -54,21 +54,21 @@ function rowOf(ending: string[], name: string) {
 	return html.slice(at, end < 0 ? html.indexOf("</fieldset>", at) : end);
 }
 
-test("Start your church shows the first-invitation disclosure under an organization-code connection and today's line under an invited one", () => {
+test("INV-privacy: Start your church names all staff and distinguishes code defaults from carried choices", () => {
 	const coded = rowOf([], "Harvest Network");
 	assert.match(coded, /What Harvest Network can see once connected/);
+	assert.match(coded, /All staff at Harvest Network will see what you share/);
 	assert.equal((coded.match(/>Shared</g) ?? []).length, 7);
-	assert.doesNotMatch(coded, /Not shared|sees nothing new/);
+	assert.doesNotMatch(coded, /Not shared|Nothing new is shared/);
 	const invited = rowOf([], "First Church");
-	assert.match(
-		invited,
-		/First Church stays connected to your church\. It sees nothing new unless you choose to share\./,
-	);
+	assert.match(invited, /First Church stays connected to your church/);
+	assert.match(invited, /Nothing new is shared unless you choose to share it/);
+	assert.match(invited, /All staff at First Church will see what you share/);
 	assert.doesNotMatch(invited, /can see once connected/);
 });
 
 test("Ending the organization-code connection on Start your church replaces its disclosure with the ending line", () => {
 	const ended = rowOf([id(1)], "Harvest Network");
 	assert.match(ended, /Your connection with Harvest Network ends when the church is created\./);
-	assert.doesNotMatch(ended, /can see once connected/);
+	assert.doesNotMatch(ended, /can see once connected|All staff at/);
 });
