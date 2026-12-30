@@ -4132,6 +4132,24 @@ test("INV-lint: package source writes no count text by hand, apart from the ui p
 	assert.deepEqual([...new Set(files)], ["packages/ui/src/display/Pipeline.tsx"]);
 });
 
+test("INV-lint: Tasks parent saves cannot cast past the history contract", () => {
+	const file = "apps/web/src/features/tasks/TasksScreen.store.ts";
+	const source = `function commitParentSave() {
+	return details(() => ({
+		id: saved.receiptId as never,
+		occurredAt: <never>new Date().toISOString(),
+		actor: { accountId: viewer.accountId as AccountId },
+	}));
+}
+function other() { return code as never; }
+`;
+	const hits = lint({ [file]: source }, undefined, true).filter((hit) => hit.includes(" no-double-cast "));
+	assert.deepEqual(
+		hits.map((hit) => hit.split(" ")[0]),
+		[3, 4, 5].map((line) => `${file}:${line}`),
+	);
+});
+
 test("INV-lint: a cast through unknown is refused in app and package source and allowed in tests, a single cast or satisfies is not", () => {
 	const source = `type X = { id: string };
 export const a = () => window as unknown as Record<symbol, X>;
