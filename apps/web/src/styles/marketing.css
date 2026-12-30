@@ -575,6 +575,12 @@ html:has([data-page="/about"]) {
 	& header[data-on] :is(button, a[href="/access"]) {
 		border-radius: 999px;
 	}
+	@media (max-width: 350px) {
+		& header[data-on] a[href="/access"] {
+			padding-inline: 10px;
+			font-size: 13px;
+		}
+	}
 	& header nav {
 		border-radius: 16px;
 	}
