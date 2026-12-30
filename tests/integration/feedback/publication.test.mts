@@ -83,7 +83,7 @@ async function send(input: Record<string, unknown> = {}) {
 			},
 			{ appVersion: "v3.0-canary" },
 		),
-	) as { id: string };
+	);
 }
 const text = (value: unknown) => {
 	assert.ok(typeof value === "string", `expected text, got ${JSON.stringify(value)}`);
@@ -228,6 +228,47 @@ test("AC:PUBLIC-SERIALIZER-001 AC:PUB57-003 INV-privacy the public issue is the 
 	refused(await feedbackWriter.getOwnStatus(db, await authority(other), { feedbackId: sent.id }));
 });
 
+for (const [address, section] of [
+	["/overview", "Overview"],
+	["/launch", "Launch"],
+	["/discovery", "Discovery"],
+	["/my-discovery", "Discovery"],
+	["/network", "Network"],
+	["/people", "People"],
+	["/network/plants/12345678-1234-4123-8123-123456789abc", "Application"],
+] as const) {
+	test(`INV-privacy: feedback from ${address} publishes as ${section} and keeps the original words in triage`, async () => {
+		const description = `${canaryText} Private report for ${address}`;
+		const { id, reference } = await send({ address, page: "NAME-CANARY drafts", description });
+		assert.equal(await publishRun(), 1);
+
+		const title = `Bug report — ${section}`;
+		const summary = `A product bug report was submitted for ${section}. Private details are retained for authorized triage. Reference: ${reference}.`;
+		const issues = github.issues.filter((issue) => issue.body.includes(reference));
+		assert.deepEqual(
+			issues.map((issue) => [issue.title, issue.body]),
+			[[title, summary]],
+		);
+		const url = issues[0]!.url;
+		const mail = (await mailRun()).filter((message) => message.text.includes(reference));
+		assert.deepEqual(
+			mail.map((message) => [message.to, message.subject, body(message.text)]),
+			[
+				[
+					INBOX,
+					title,
+					`${summary}\n\nPublic issue: ${url}\n\nTriage it in Everyfield: https://app.example.test/feedback/triage`,
+				],
+			],
+		);
+
+		const detail = await triage(id);
+		assert.equal(detail.reference, reference);
+		assert.equal(detail.description, description);
+		refused(await feedbackWriter["admin.get"](db, await authority(other), { feedbackId: id }), "access_denied");
+	});
+}
+
 test("each category has its own fixed title and sentence, and a private or forged page is published only as Application", () => {
 	const reference = "FB-0123456789AB";
 	const tail = `Private details are retained for authorized triage. Reference: ${reference}.`;
@@ -248,6 +289,7 @@ test("each category has its own fixed title and sentence, and a private or forge
 		"/documents/written/" + randomUUID(),
 		"/settings/notifications",
 		"/meetings/[token]",
+		`/my-discovery/${randomUUID()}`,
 		null,
 	])
 		assert.deepEqual(publicIssue({ category: "bug", address, reference }), application, String(address));
