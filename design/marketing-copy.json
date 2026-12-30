@@ -121,6 +121,81 @@
         ]
       }
     },
+    "about_page": {
+      "hero": {
+        "headline": "A church plant changed my life.",
+        "subhead": "I built Everyfield so church planters can spend more time with people. The software keeps the work of launching a church in one place, from the first meeting to Launch Sunday."
+      },
+      "story": {
+        "headline": "Why I built Everyfield",
+        "paragraphs": [
+          "For most of my adult life I was an atheist. When my first daughter was born in 2022, I started rethinking what I believed.",
+          "In the summer of 2024, at our town's corn festival, my wife and I came across a church plant getting ready to launch that October. She wanted to go, so I went with her, mostly with questions. I wrestled with them until Easter week, when I became a believer and gave my life to Christ. That summer my wife and I were baptized.",
+          "I'm a software engineer, not a church planter. I've been writing software for seven years, and as a new believer I wanted to use those skills to give back. I just didn't want to build another church management system, giving app or website builder. Then I watched my pastor plant our church up close. The risk he took reminded me of launching a business, so I asked him a ton of questions.",
+          "What I learned is that planting a church takes hundreds of practical steps, from incorporating a nonprofit to buying production equipment. Sending churches and networks share a lot of that know-how, but it's spread across many places, and planters still have to pull it together.",
+          "A church plant changed my life, and I want to help other church plants change other people's lives. So I built Everyfield to be practical: to put the steps in order, in one place, and take as many obstacles off a planter's plate as possible, so they can focus on what matters most, shepherding and discipling people."
+        ],
+        "name": "Sebastian Garces,",
+        "role": "founder"
+      },
+      "principles": {
+        "headline": "What Everyfield is built on",
+        "items": [
+          {
+            "title": "A tool, not a replacement.",
+            "body": "Everyfield is meant to support the work sending churches and networks already do: caring for, coaching and overseeing the church planters they send. It should make that work easier, never take its place."
+          },
+          {
+            "title": "Admin off the planter's plate.",
+            "body": "Everyfield helps church planters handle the administrative work of launching, so their time and attention stay on shepherding and discipling people."
+          },
+          {
+            "title": "Practical first.",
+            "body": "Clear next steps you can act on this week, not theory."
+          },
+          {
+            "title": "You stay in charge.",
+            "body": "Nothing changes until you approve it, and you decide what your sending church sees."
+          }
+        ]
+      },
+      "audiences": {
+        "headline": "What Everyfield is",
+        "items": [
+          {
+            "title": "For church planters:",
+            "paragraphs": [
+              "Everyfield connects the launch plan to this week's work, from calling to Launch Sunday. It keeps your core group and launch team, your meetings and your follow-ups in one place, and shows you the next most important thing.",
+              "Evry prepares work like meetings, tasks and follow-ups for you to review, and nothing changes until you approve. Plant Intelligence reads your records and names one focus each week."
+            ]
+          },
+          {
+            "title": "For sending churches and networks:",
+            "paragraphs": [
+              "Everyfield helps sending churches and networks stay close to the church plants they send, with a view of where each one is on the way to launch. Each concern comes to the planter before anyone else, and the sending church sees only what the planter shares."
+            ]
+          }
+        ]
+      },
+      "payment": {
+        "headline": "Who pays",
+        "body": "Sending churches and networks are encouraged to pay for seats, so most planters don't pay anything. If you're planting without one, you can cover your own seat.",
+        "free": "Discovery is always free, with no trial clock and no card."
+      },
+      "contact": {
+        "headline": "Write to Sebastian",
+        "intro": "Questions, ideas, or something you'd like Everyfield to do better?",
+        "prompt": "Write to me at",
+        "email": "sebastian@everyfield.app",
+        "ending": "I'd be glad to hear from you."
+      },
+      "closing": {
+        "headline": "Early access is coming soon.",
+        "intro": "Join the list at",
+        "site": "everyfield.app",
+        "ending": "and we'll let you know when it opens."
+      }
+    },
     "oversight_page": {
       "note": "Revision 24 (2026-10-10): the /oversight page hero and problem section. Home story B keeps directions.oversight.sections. Revision 25 fills the rest of the page.",
       "hero": {

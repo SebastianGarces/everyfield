@@ -27,7 +27,7 @@ export function Site({
 	const cta = { href: ACCESS_PATH, label: S.nav_cta, current: path === ACCESS_PATH };
 	const signin = { href: "/signin", label: S.nav_signin };
 	return (
-		<div>
+		<div data-page={path}>
 			<SkipLink />
 			<LogoSymbols />
 			<SiteNav

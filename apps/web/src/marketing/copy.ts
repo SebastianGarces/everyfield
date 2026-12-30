@@ -131,6 +131,18 @@ const schema = z.object({
 			fineprint: text,
 		}),
 		week: z.object({ title: text, steps: z.array(step).length(4) }),
+		about_page: z.object({
+			hero: z.object({ headline: text, subhead: text }),
+			story: z.object({ headline: text, paragraphs: z.array(text).length(5), name: text, role: text }),
+			principles: z.object({ headline: text, items: z.array(step).length(4) }),
+			audiences: z.object({
+				headline: text,
+				items: z.array(z.object({ title: text, paragraphs: z.array(text).min(1) })).length(2),
+			}),
+			payment: headBody.extend({ free: text }),
+			contact: z.object({ headline: text, intro: text, prompt: text, email: z.email(), ending: text }),
+			closing: z.object({ headline: text, intro: text, site: text, ending: text }),
+		}),
 		oversight_page: z.object({
 			hero,
 			problem: headBody,
