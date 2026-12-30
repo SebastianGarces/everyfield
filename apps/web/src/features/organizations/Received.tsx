@@ -122,7 +122,7 @@ export function ReceivedList({
 									<p className="text-text-2">
 										{subject} wants to connect with {organization}.
 									</p>
-									<RequestTerms subject={subject} organization={organization} />
+									<RequestTerms plant={request.pair.kind === "plant"} subject={subject} organization={organization} />
 									<ProblemLine
 										problem={intent.problem}
 										refused="This request can no longer be answered. It may have expired, been withdrawn or answered already."

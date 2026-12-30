@@ -195,6 +195,7 @@ export function sendingFixtures(database: Awaited<ReturnType<typeof fixture>>) {
 		one,
 		count,
 		authority,
+		seatOf,
 		at,
 		tx,
 		board,

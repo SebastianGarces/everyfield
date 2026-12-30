@@ -9,7 +9,7 @@ import { ChoiceCard, Notice, StepFooter, StepHeading } from "../parts";
 import type { Actions } from "../store";
 import { loadPage } from "../../identity/api";
 import { BasicsForm } from "./Basics";
-import { FirstInvitationDisclosure } from "../../organizations/Disclosure";
+import { FirstInvitationDisclosure, staffAudience } from "../../organizations/Disclosure";
 
 type Props = { state: State; actions: Actions };
 
@@ -166,7 +166,7 @@ export function ConvertDiscovery({ state, actions, names }: Props & { names: Rec
 											</div>
 										) : (
 											<p className="mt-0.5 text-xs text-text-2">
-												{`${nameOf(r)} stays connected to your church. It sees nothing new unless you choose to share.`}
+												{`${nameOf(r)} stays connected to your church. Nothing new is shared unless you choose to share it. ${staffAudience(nameOf(r))}`}
 											</p>
 										)}
 									</div>

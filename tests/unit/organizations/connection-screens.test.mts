@@ -235,3 +235,48 @@ test("INV-residency: only an active link shows saved choices and Leave residency
 		assert.doesNotMatch(renderToStaticMarkup(inactive), /role="switch"|Leave residency/);
 	}
 });
+
+test("INV-privacy: staff audience appears with first and restored choices and before acceptance", async () => {
+	const { FirstInvitationDisclosure, SharingDisclosure } =
+		await import("../../../apps/web/src/features/organizations/Disclosure.tsx");
+	const { InvitationResponse } = await import("../../../apps/web/src/features/organizations/InvitationResponse.tsx");
+	for (const organization of [church, network]) {
+		const organizationName = nameOf(organization);
+		const audience = `All staff at ${organizationName} will see`;
+		const first = text(createElement(FirstInvitationDisclosure, { organizationName }));
+		assert.ok(first.includes(audience));
+		assert.equal(first.match(/\bShared\b/g)?.length, 7);
+		const restored = text(
+			createElement(SharingDisclosure, {
+				organizationName,
+				disclosure: {
+					kind: "existing_consent",
+					choices: {
+						people: true,
+						meetings: false,
+						tasks: true,
+						ministry_teams: false,
+						wiki: false,
+						activity: false,
+						shared_findings: false,
+					},
+				},
+			}),
+		);
+		assert.ok(restored.includes(audience));
+		assert.match(restored, /People Shared Meetings Not shared Tasks Shared/);
+		const response = text(
+			createElement(InvitationResponse, {
+				invitation: {
+					pair: { kind: "plant", subject: plant, organization },
+					inviterDescription: "Harvest Point",
+					expiresAt: "2027-01-30T00:00:00Z",
+				},
+				nameOf,
+				zone: "UTC",
+				connectionsHref: "/settings/sharing",
+			}),
+		);
+		assert.ok(response.includes(audience) && response.indexOf(audience) < response.indexOf("Accept and connect"));
+	}
+});
