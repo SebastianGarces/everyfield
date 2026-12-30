@@ -568,6 +568,91 @@ test("INV-counts: paginated checklist saves replay over confirmations and roll b
 	expect([b, c, d], 0, 160, 41);
 });
 
+const receiptId = "7e1f13aa-1312-444d-a9d0-e616cbec8c80";
+const accountId = "69baab57-b8bb-4bb4-89c7-22d54e938db9";
+function historyPage(next = null) {
+	return {
+		status: "ok",
+		value: {
+			taskId: "p",
+			items: [
+				{
+					id: "15e402c6-ee09-4260-b084-62a43fa3c719",
+					occurredAt: "2026-01-01T00:00:00.000Z",
+					from: null,
+					to: "not_started",
+					actor: { kind: "former_account" },
+					source: "person",
+				},
+			],
+			next,
+			completeness: "complete",
+		},
+	};
+}
+
+test("INV-tasks: a status change appends one viewer event to complete history using the latest available status", () => {
+	for (const listed of [true, false]) {
+		const { store, page, scope, task } = taskPage({ listed });
+		const name = listed ? "Ana" : null;
+		scope.viewer = { ...scope.viewer, accountId, name };
+		const previous = { ...task, status: "blocked" };
+		const saved = { ...task, status: "complete" };
+		store.getState().actions.details(() => ({ p: { status: "ok", task: previous, history: historyPage() } }));
+		const start = Date.now();
+		commitParentSave(store, page, scope, previous, { changed: true, receiptId, task: saved }, false);
+		const end = Date.now();
+		const detail = store.getState().details.p;
+		assert.deepEqual(detail.task, saved);
+		const { occurredAt } = detail.history.value.items[1];
+		assert.equal(new Date(occurredAt).toISOString(), occurredAt);
+		assert.ok(Date.parse(occurredAt) >= start && Date.parse(occurredAt) <= end);
+		const expected = historyPage();
+		expected.value.items.push({
+			id: receiptId,
+			occurredAt,
+			from: listed ? "not_started" : "blocked",
+			to: "complete",
+			actor: { kind: "account", accountId, displayName: name },
+			source: "person",
+		});
+		assert.deepEqual(detail.history, expected);
+	}
+});
+
+test("INV-tasks: parent saves preserve history without a confirmed transition or a complete final page", () => {
+	for (const { changed = true, status = "complete", created = false, history = historyPage() } of [
+		{ changed: false },
+		{ status: "not_started" },
+		{ created: true, status: "blocked" },
+		{ history: { status: "loading" } },
+		{ history: { status: "lost" } },
+		{ history: { status: "refused", code: "access_denied" } },
+		{ history: historyPage(2) },
+	]) {
+		const { store, page, scope, task } = taskPage({ listed: !created });
+		scope.viewer = { ...scope.viewer, accountId, name: null };
+		store.getState().actions.details(() => ({ p: { status: "ok", task, history: structuredClone(history) } }));
+		const saved = { ...task, title: "Updated", status };
+		commitParentSave(store, page, scope, created ? null : task, { changed, receiptId, task: saved }, created);
+		const detail = store.getState().details.p;
+		assert.deepEqual(detail.history, history);
+		assert.deepEqual(detail.task, saved);
+		assert.deepEqual(page.getState().items[0], saved);
+	}
+});
+
+test("INV-tasks: a status change updates the row without creating or replacing unavailable details", () => {
+	for (const details of [{}, { p: { status: "loading" } }, { p: { status: "failed", code: "access_denied" } }]) {
+		const { store, page, scope, task } = taskPage();
+		store.getState().actions.details(() => structuredClone(details));
+		const saved = { ...task, status: "complete" };
+		commitParentSave(store, page, scope, task, { changed: true, receiptId, task: saved }, false);
+		assert.deepEqual(store.getState().details, details);
+		assert.deepEqual(page.getState().items[0], saved);
+	}
+});
+
 test("BUG-16941e12f: reopening a parent during a failed check preserves confirmed progress through retry", async () => {
 	const { begin, step, steps, task, store, page, scope } = taskPage();
 	store.getState().actions.details(({ p }) => ({ p: { ...p, history: { status: "loading" } } }));
