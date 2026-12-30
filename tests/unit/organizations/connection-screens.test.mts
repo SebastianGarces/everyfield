@@ -20,7 +20,8 @@ const { createElement } = web("react");
 const { renderToStaticMarkup } = web("react-dom/server");
 const { HistoryList } = await import("../../../apps/web/src/features/organizations/History.tsx");
 const { ReceivedList } = await import("../../../apps/web/src/features/organizations/Received.tsx");
-const { InvitationWithdrawn } = await import("../../../apps/web/src/features/organizations/InvitationResponse.tsx");
+const { InvitationResponse, InvitationWithdrawn } =
+	await import("../../../apps/web/src/features/organizations/InvitationResponse.tsx");
 const { ResidencyLink } = await import("../../../apps/web/src/features/organizations/board/ResidencyLink.tsx");
 
 const id = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
@@ -239,7 +240,6 @@ test("INV-residency: only an active link shows saved choices and Leave residency
 test("INV-privacy: staff audience appears with first and restored choices and before acceptance", async () => {
 	const { FirstInvitationDisclosure, SharingDisclosure } =
 		await import("../../../apps/web/src/features/organizations/Disclosure.tsx");
-	const { InvitationResponse } = await import("../../../apps/web/src/features/organizations/InvitationResponse.tsx");
 	for (const organization of [church, network]) {
 		const organizationName = nameOf(organization);
 		const audience = `All staff at ${organizationName} will see`;

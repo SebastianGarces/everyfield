@@ -154,14 +154,14 @@ async function pipeline(t: TestContext, w: World) {
 	const { PersonRecord } = await appModule<{ PersonRecord: Parameters<typeof html>[0]["type"] }>(
 		"features/organizations/board/PersonRecord.tsx",
 	);
-	const { O, A, D, lead, seats } = await w.scene("member");
+	const { A, D, lead, seats } = await w.scene("member");
 	const program = await w.residency(lead, seats.D, D);
 	const destination = (await w.board(lead)).stages.find((s) => s.kind === "resident")!;
-	for (const [role, staff] of [
-		["OM", A],
-		["RD", D],
+	for (const [role, staff, responsible] of [
+		["OM", A, seats.A],
+		["RD", D, seats.D],
 	] as const) {
-		const personId = await w.place(lead, "Jordan Lee", { responsible: await w.seatOf(staff, O) });
+		const personId = await w.place(lead, "Jordan Lee", { responsible });
 		if (staff === D) await w.enroll(lead, program, personId);
 		const viewer = await w.authority(staff);
 		const read = async () => ok(await w.record(staff, personId));
