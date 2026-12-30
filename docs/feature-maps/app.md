@@ -400,7 +400,7 @@ agent-browser find role link text --name "sebastian@everyfield.app" --exact
 
 ### app.site-files
 
-The files search engines and phones fetch from the public site: robots.txt allows only the live public pages and their share images and points to the sitemap, the sitemap lists the six public pages, and the Apple touch icon is a 180 px PNG.
+The files search engines and phones fetch from the public site: robots.txt allows only the live public pages and their share images and points to the sitemap, the sitemap lists all live public pages, and the Apple touch icon is a 180 px PNG.
 
 - Routes: none
 - Endpoints: `/robots.txt`, `/sitemap.xml`, `/apple-icon`
