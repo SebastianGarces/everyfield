@@ -1,6 +1,7 @@
 import "../runs-in/render.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import copy from "../../../design/marketing-copy.json" with { type: "json" };
 import { createElement, load, renderToStaticMarkup } from "./render.mts";
 
 test("INV-marketing: About publishes the founder's story before the principles, audiences and planter invitation", async () => {
@@ -37,10 +38,11 @@ test("INV-marketing: About publishes the founder's story before the principles, 
 		],
 	);
 	assert.equal(main.split("For most of my adult life I was an atheist.").length, 2);
+	const { email } = copy.shared.about_page.contact;
 	assert.deepEqual(
 		[...main.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)/g)].map((m) => m.slice(1)),
 		[
-			["mailto:sebastian@everyfield.app", "sebastian@everyfield.app"],
+			[`mailto:${email}`, email],
 			["https://everyfield.app/", "everyfield.app"],
 			["/access?role=planter", "Request early access"],
 		],
