@@ -97,7 +97,11 @@ test("AC:TARGET-IDN-023 how a plant is linked, its locality, phase and Launch Su
 	assert.equal(provenanceLabel({ provenance: { kind: "direct" } }), "Directly");
 	const through = { provenance: { kind: "through", sendingChurches: ["Grace Austin"] } };
 	assert.equal(provenanceLabel(through), "Through Grace Austin");
-	assert.equal(linkedLabel(through), "Linked through Grace Austin");
+	assert.equal(linkedLabel(through), "Linked directly · Shared sending church: Grace Austin");
+	assert.equal(
+		linkedLabel({ provenance: { kind: "through", sendingChurches: ["A", "B", "C"] } }),
+		"Linked directly · Shared sending churches: A, B and C",
+	);
 	assert.equal(linkedLabel({ provenance: { kind: "direct" } }), "Linked directly");
 	assert.equal(
 		provenanceLabel({ provenance: { kind: "through", sendingChurches: ["A", "B", "C"] } }),
