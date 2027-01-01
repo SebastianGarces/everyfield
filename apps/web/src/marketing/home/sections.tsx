@@ -1,88 +1,161 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Display } from "@/components/Display";
 import { Icon } from "@/components/Icon";
+import { ButtonLink } from "@/components/ButtonLink";
+import { ACCESS_PATH, accessFor } from "@/site";
 import { COPY } from "../copy";
 import { ICONS } from "../icons";
-import { Backdrop } from "../photo/Backdrop";
-import type { PhotoName } from "../photo/photos";
-import { CARD_TITLE } from "../sections/card-title";
-import { FrostIcon } from "../sections/FrostIcon";
+import { VisionZoom } from "../visuals/VisionZoom";
+import { MondayOverview, People, Meetings, ComingUp, NeedsYou } from "../visuals/MondayOverview";
+import { AppFrame } from "../visuals/dash";
+import { MONDAY } from "./demo";
+import { Churches, Meeting, Overview } from "./Demos";
+import signature from "../photo/files/signature.png";
 
-const EVRY_PHOTOS: PhotoName[] = ["swirl", "lupins", "marigolds"];
+const { home, ops82 } = COPY.shared;
+const { hero, vision, cta } = COPY.journey;
+const arrow = <Icon icon={ICONS.arrow} />;
+const body = "mt-5 text-mk-lead-sm leading-[1.55] text-pretty text-text-2";
 
-export function EvryCards() {
-	const E = COPY.shared.ops82.evry;
+export function Launch() {
 	return (
-		<section id="evry" aria-labelledby="evry-title" className="relative py-section">
-			<div className="mx-auto max-w-mk px-page">
-				<div className="mb-[clamp(28px,4vw,48px)] max-w-[880px]">
-					<Display as="h2" size="h2" id="evry-title" className="max-w-[640px]">
-						{E.headline}
+		<div className="mx-auto max-w-mk px-page">
+			<section className="launch">
+				<div>
+					<p className="mk-label mb-6">{ops82.hero_eyebrow}</p>
+					<Display as="h1" size="hero">
+						{hero.headline}
 					</Display>
-					<p className="mt-[18px] max-w-[640px] text-mk-lead-sm leading-[1.55] text-pretty text-text-2">{E.subhead}</p>
+					<p className={body}>{hero.subhead}</p>
+					<div className="mt-8 flex flex-wrap gap-3">
+						<ButtonLink href={ACCESS_PATH} icon={arrow}>
+							{hero.cta_primary}
+						</ButtonLink>
+						<ButtonLink href="#vision" variant="secondary">
+							{hero.cta_secondary}
+						</ButtonLink>
+					</div>
 				</div>
-				<ul className="m-0 grid list-none grid-cols-3 gap-4 p-0 max-[1100px]:grid-cols-2 max-[600px]:grid-cols-1">
-					{E.cards.map(([icon, title, body], i) => (
-						<li key={title} className="flex min-w-0 flex-col border border-mk-ink-06 bg-white shadow-mk-card">
-							<div className="relative isolate mx-2 mt-2 flex h-[clamp(176px,15vw,220px)] items-end overflow-hidden p-[18px] max-[600px]:h-[168px]">
-								{EVRY_PHOTOS[i] && (
-									<Backdrop
-										bg={EVRY_PHOTOS[i]}
-										sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 460px"
-										className="absolute inset-0 -z-1"
-									/>
-								)}
-								<FrostIcon icon={icon} />
-							</div>
-							<div className="px-5 pt-[18px] pb-[22px]">
-								<h3 className={CARD_TITLE}>{title}</h3>
-								<p className="mt-2 type-lg leading-[1.5] text-pretty text-text-2">{body}</p>
-							</div>
-						</li>
-					))}
-				</ul>
-				<p className="mt-4 flex items-start gap-3 bg-cream px-4 py-3.5 type-lg leading-[1.5] text-text-2 mk-xl:type-title-sm">
-					<Icon icon={ICONS.heart} size={20} className="mt-[3px] text-ink" />
-					<span>{COPY.journey.evry.limits}</span>
-				</p>
+				<VisionZoom />
+			</section>
+			<section id="vision" className="relative text-center">
+				<div className="mx-auto max-w-[660px] py-16 max-mk-sm:py-12">
+					<Display as="h2" size="h2">
+						{vision.headline}
+					</Display>
+					<p className={body}>{vision.body}</p>
+				</div>
+				<span className="relative z-1 inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-2 font-semibold shadow-mk-card">
+					<Icon icon={ICONS.calendar} />
+					{vision.bridge}
+				</span>
+				<div id="proof" className="mk-gsurf g-sky mt-10 text-left">
+					<Overview
+						views={[
+							<MondayOverview key="overview" demo={MONDAY} />,
+							...[
+								["People", <People key="people" />],
+								[
+									"Meetings",
+									<div key="meetings" className="grid gap-4 mk-sm:grid-cols-2">
+										<Meetings />
+										<ComingUp rows={MONDAY.coming} />
+									</div>,
+								],
+								["Tasks", <NeedsYou key="tasks" rows={MONDAY.needs} />],
+							].map(([title, content], i) => <AppFrame key={i} title={title} sub={MONDAY.sub} body={content} />),
+						]}
+					/>
+				</div>
+			</section>
+		</div>
+	);
+}
+
+export function Evry() {
+	const e = ops82.evry;
+	return (
+		<section id="evry" className="mx-auto max-w-mk px-page py-28 max-mk-sm:py-16">
+			<div className="mx-auto max-w-[660px] text-center">
+				<Display as="h2" size="h2" className="mx-auto max-w-[520px]">
+					{e.headline}
+				</Display>
+				<p className={body}>{e.subhead}</p>
+			</div>
+			<Meeting copy={home} />
+			<p className="flex justify-center gap-3 rounded-2xl bg-cream p-4 text-center type-lg text-text-2">
+				<Icon icon={ICONS.heart} />
+				{COPY.journey.evry.limits}
+			</p>
+		</section>
+	);
+}
+export function SendingSection() {
+	const s = ops82.sending;
+	return (
+		<section id="sending" className="bg-cream">
+			<div className="mx-auto grid max-w-mk items-center gap-10 px-page py-28 max-mk-sm:py-16 mk-cx:grid-cols-2">
+				<div className="max-w-[560px]">
+					<Display as="h2" size="h2">
+						{s.title}
+					</Display>
+					<p className={body}>
+						{s.body} {home.sending}
+					</p>
+					<Link href="/oversight" className="mt-5 inline-flex items-center gap-2 font-semibold hover:underline">
+						{s.link}
+						{arrow}
+					</Link>
+				</div>
+				<Churches />
 			</div>
 		</section>
 	);
 }
-
-export function SendingSection() {
-	const X = COPY.shared.ops82.sending;
+export function Founder() {
 	return (
-		<section
-			id="sending"
-			aria-labelledby="sending-title"
-			data-photo-section=""
-			className="relative isolate overflow-hidden py-section text-cream"
-		>
-			<Backdrop bg="meadow" sizes="100vw" shade={0.55} className="absolute inset-0 -z-1" />
-			<div className="mx-auto grid max-w-mk grid-cols-12 items-center gap-4 px-page">
-				<div className="col-span-5 min-w-0 max-mk-cx:col-span-12">
-					<Display as="h2" size="h2" id="sending-title">
-						{X.title}
-					</Display>
-					<p className="mt-5 max-w-[46ch] text-mk-lead leading-[1.55] text-pretty text-mk-cream-92">{X.body}</p>
-					<Link
-						href="/oversight"
-						className="group mt-[18px] inline-flex min-h-11 items-center gap-2 type-lg font-semibold whitespace-nowrap text-cream underline decoration-mk-cream-45 underline-offset-4 transition-[text-decoration-color] hover:decoration-cream focus-visible:outline-cream"
+		<section id="about" className="mx-auto max-w-mk px-page py-28 max-mk-sm:py-16">
+			<p className="mk-label mb-5">{home.about}</p>
+			<Display as="h2" size="h2" className="max-w-[640px]">
+				{home.title}
+			</Display>
+			<p className={body + " max-w-[920px] text-ink"}>{home.body}</p>
+			<Image className="my-6 w-[200px]" src={signature} alt="Sebastian's signature" />
+			<div className="flex flex-wrap items-center gap-4 type-lg max-mk-sm:type-md">
+				<Link className="text-green-700 underline underline-offset-4" href="/about">
+					{home.story}
+				</Link>
+				<a className="text-text-2 hover:underline" href={"mailto:" + home.email}>
+					{home.email}
+				</a>
+			</div>
+		</section>
+	);
+}
+export function Closing() {
+	return (
+		<section className="mx-auto max-w-mk px-page">
+			<div className="rounded-t-[28px] bg-ink p-[clamp(22px,5vw,72px)] text-cream">
+				<Display as="h2" size="hero" className="max-w-[940px]">
+					{cta.headline}
+				</Display>
+				<p className="mt-6 max-w-[760px] text-mk-lead text-mk-on-ink-2">{cta.body}</p>
+				<div className="mt-7 flex flex-wrap gap-3">
+					<ButtonLink
+						href={ACCESS_PATH}
+						icon={arrow}
+						className="bg-green text-ink hover:bg-cream focus-visible:outline-cream"
 					>
-						{X.link}
-						<Icon icon={ICONS.arrow} size={17} className="transition-transform group-hover:translate-x-0.5" />
-					</Link>
+						{cta.cta_primary}
+					</ButtonLink>
+					<ButtonLink
+						href={accessFor("network")}
+						className="shadow-[inset_0_0_0_1px_var(--color-mk-cream-70)] hover:bg-cream hover:text-ink focus-visible:outline-cream"
+					>
+						{cta.cta_secondary}
+					</ButtonLink>
 				</div>
-				<ul className="col-span-6 col-start-7 m-0 grid min-w-0 list-none grid-cols-2 gap-4 p-0 max-mk-cx:col-span-12 max-mk-cx:col-start-1 max-mk-cx:mt-3 max-[520px]:grid-cols-1">
-					{X.points.map(([icon, title, body]) => (
-						<li key={title} className="bg-mk-ink-26 px-[22px] pt-[22px] pb-6 shadow-mk-frost-tile backdrop-blur-[14px]">
-							<FrostIcon icon={icon} size="md" />
-							<h3 className={`${CARD_TITLE} mt-[18px] text-cream`}>{title}</h3>
-							<p className="mt-1.5 type-md leading-[1.5] text-mk-cream-90">{body}</p>
-						</li>
-					))}
-				</ul>
 			</div>
 		</section>
 	);

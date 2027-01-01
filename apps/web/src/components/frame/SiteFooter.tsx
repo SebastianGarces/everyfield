@@ -20,14 +20,21 @@ const ROUTES: Record<string, string> = {
 };
 
 const footer = COPY.shared.footer;
-const columns = footer.columns
-	.map((c) => ({
-		title: c.title,
-		links: c.links.flatMap((label) => (ROUTES[label] ? [{ label, href: ROUTES[label] }] : [])),
-	}))
-	.filter((c) => c.links.length > 0);
-
-export function SiteFooter({ headline = footer.headline }: { headline?: string }) {
+function footerColumns(home: boolean) {
+	const routes: Record<string, string> = home
+		? { ...ROUTES, Overview: "#vision", Evry: "#evry", Planters: "/", About: "/about", "Privacy and trust": "/privacy" }
+		: ROUTES;
+	return footer.columns
+		.map((c) => ({
+			title: c.title,
+			links: (home && c.title === "Company" ? ["About", ...c.links] : c.links).flatMap((label) =>
+				routes[label] ? [{ label, href: routes[label] }] : [],
+			),
+		}))
+		.filter((c) => c.links.length > 0);
+}
+export function SiteFooter({ home = false, headline = footer.headline }: { home?: boolean; headline?: string }) {
+	const columns = footerColumns(home);
 	return (
 		<footer className="px-page pt-[clamp(24px,4vw,48px)] pb-page">
 			<div className="mx-auto grid max-w-mk grid-cols-12 gap-x-6 gap-y-8 bg-ink px-[clamp(22px,5vw,72px)] pt-[clamp(28px,5vw,72px)] pb-[clamp(22px,3vw,32px)] text-cream">

@@ -20,7 +20,6 @@ export type MondayDemo = {
 export function MondayOverview({ demo: d }: { demo: MondayDemo }) {
 	return (
 		<AppFrame
-			tabs
 			title={d.title}
 			sub={d.sub}
 			topRight={
@@ -40,24 +39,26 @@ export function MondayOverview({ demo: d }: { demo: MondayDemo }) {
 						<ComingUp rows={d.coming} />
 					</div>
 					<div className="flex min-w-0 flex-col gap-4 max-mk-nav:col-span-full max-mk-nav:grid max-mk-nav:grid-cols-[1fr_1fr] max-mk-sm:grid-cols-[1fr]">
-						<Insight
-							tone="g-field"
-							icon={ICONS.compass}
-							label="Focus this week"
-							count="Plant Intelligence"
-							num={d.focus.num}
-							unit="since the last Vision Meeting"
-							title={d.focus.title}
-							text={d.focus.text}
-							footer={
-								<>
-									<UiButton variant="light">
-										See the facts <Icon icon={ICONS.arrow} />
-									</UiButton>
-									<UiButton variant="glass">Why this?</UiButton>
-								</>
-							}
-						/>
+						<div>
+							<Insight
+								tone="g-field"
+								icon={ICONS.compass}
+								label="Focus this week"
+								count="Plant Intelligence"
+								num={d.focus.num}
+								unit="since the last Vision Meeting"
+								title={d.focus.title}
+								text={d.focus.text}
+								footer={
+									<>
+										<UiButton variant="light">
+											See the facts <Icon icon={ICONS.arrow} />
+										</UiButton>
+										<UiButton variant="glass">Why this?</UiButton>
+									</>
+								}
+							/>
+						</div>
 						<NeedsYou rows={d.needs} />
 					</div>
 				</div>
@@ -105,7 +106,7 @@ function CoreGroup({ d }: { d: MondayDemo }) {
 }
 
 const BARS = [38, 44, 41, 52, 55, 50, 61, 66, 70];
-function Meetings() {
+export function Meetings() {
 	return (
 		<DashCard>
 			<DashHead title="Vision Meetings" right={<span className="type-sm text-text-3">Attendance, last 10</span>} />
@@ -140,7 +141,7 @@ const STAGES: [Tone, string, number, number, string, boolean][] = [
 	["teal", "Launch team", 12, 15, "var(--color-teal-500)", false],
 	["ink", "Leader", 8, 10, "var(--color-ink)", false],
 ];
-function People() {
+export function People() {
 	return (
 		<DashCard>
 			<DashHead title="Where people are" sub="214 people across 7 stages" />
@@ -177,7 +178,7 @@ const COMING: [Tone, keyof typeof ICONS][] = [
 	["violet", "users"],
 	["blue", "task"],
 ];
-function ComingUp({ rows }: { rows: MondayDemo["coming"] }) {
+export function ComingUp({ rows }: { rows: MondayDemo["coming"] }) {
 	return (
 		<DashCard>
 			<DashHead title="Coming up" sub="This week and next" />
@@ -195,7 +196,7 @@ const NEEDS: [Tone, keyof typeof ICONS][] = [
 	["blue", "users"],
 	["ink", "heart"],
 ];
-function NeedsYou({ rows }: { rows: MondayDemo["needs"] }) {
+export function NeedsYou({ rows }: { rows: MondayDemo["needs"] }) {
 	return (
 		<DashCard>
 			<DashHead title="Needs you" sub="4 things this week" right={<More />} />

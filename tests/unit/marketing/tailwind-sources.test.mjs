@@ -24,6 +24,7 @@ test("BUG-7178ee6a8: Tailwind in a check slot reads app and UI sources without b
 		"apps/web/scripts/example.ts": '"z-105"',
 		"apps/web/dist/page.js": '"z-106"',
 		"apps/web/.next/cache/turbopack/stale.sst": '"w-[100px_height:20px]"',
+		"apps/web/src/styles/home.css": "",
 		"design/handoff/tokens.css": "",
 		"packages/ui/src/foundations/product.css": "",
 		"packages/ui/src/controls/controls.css": "",

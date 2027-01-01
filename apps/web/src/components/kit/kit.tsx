@@ -86,23 +86,6 @@ export function Badge({
 	);
 }
 
-export function Av({ children, small, who }: { children: ReactNode; small?: boolean; who?: boolean }) {
-	return (
-		<span
-			className={cn(
-				"grid flex-none place-items-center rounded-full font-bold tracking-[.02em]",
-				who
-					? "size-5 bg-amber-100 type-mk-pic-2xs text-amber-600"
-					: small
-						? "size-5 bg-green-100 type-mk-pic-2xs text-green-700"
-						: "size-[22px] bg-green-100 type-mk-pic-2xs text-green-700",
-			)}
-		>
-			{children}
-		</span>
-	);
-}
-
 export function Avatar({ tone, small, children }: { tone: Tone; small?: boolean; children: ReactNode }) {
 	return (
 		<span

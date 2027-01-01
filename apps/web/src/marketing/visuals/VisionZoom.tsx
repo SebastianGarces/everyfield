@@ -5,7 +5,6 @@ import { Icon } from "@/components/Icon";
 import { CardIcon, NUM, StageChip, type Tone } from "@/components/kit/kit";
 import { Count, Move, Tf } from "@/components/motion/fx";
 import { ICONS } from "../icons";
-import { Backdrop } from "../photo/Backdrop";
 import { VisionScene } from "./vision-fx";
 
 const LINE = "pointer-events-none absolute left-[38px] w-0.5 origin-top rounded-full bg-green-600";
@@ -16,7 +15,7 @@ function LineIn({ n, to = 33 }: { n: number; to?: keyof typeof IN }) {
 }
 function LineOut({ n, from = 33, gap }: { n: number; from?: keyof typeof OUT; gap?: boolean }) {
 	return (
-		<Tf as="i" fx="vision.out" n={n} layer={false} className={cn(LINE, OUT[from], gap ? "-bottom-3" : "bottom-0")} />
+		<Tf as="i" fx="vision.out" n={n} layer={false} className={cn(LINE, OUT[from], gap ? "-bottom-5" : "bottom-0")} />
 	);
 }
 
@@ -86,9 +85,8 @@ const TASKS = [
 
 export function VisionZoom() {
 	return (
-		<VisionScene className="ef-ui relative isolate overflow-hidden px-[clamp(16px,3vw,40px)] py-[clamp(20px,3.2vw,44px)] shadow-mk-frame">
-			<Backdrop bg="blossom" sizes="(max-width: 900px) 100vw, 50vw" className="absolute inset-0 z-0" />
-			<div className="relative mx-auto flex max-w-[500px] flex-col gap-3">
+		<VisionScene className="ef-ui mk-gsurf g-field plan">
+			<div className="relative mx-auto flex flex-col gap-3">
 				<Move fx="vision.card" n={0} className={cn(CARD, "px-5 pt-5 pb-5")}>
 					<LineOut n={0} from={39} gap />
 					<div className="flex items-start gap-3">
@@ -116,13 +114,16 @@ export function VisionZoom() {
 					value="Core Group Development"
 					end={<PhaseTrack />}
 				>
-					<div className="mt-3 ml-[50px]">
+					<div className="mt-3 ml-[50px] max-mk-sm:ml-6">
 						<div className="flex items-baseline justify-between gap-3">
-							<span className="type-sm text-text-3">Committed adults</span>
+							<span className="type-sm text-text-3">Benchmark: committed adults</span>
 							<span className={cn(NUM, "font-title type-title-md leading-none")}>
-								<Count fx="vision.count" max={34} />
+								<Count fx="vision.count" max={34} /> <small className="type-sm text-text-2">of 50</small>
 							</span>
 						</div>
+					</div>
+					<div className="mt-2 ml-[50px] h-2 rounded-full bg-surface-2">
+						<div className="h-full w-[68%] rounded-full bg-blue-500" />
 					</div>
 				</Level>
 
