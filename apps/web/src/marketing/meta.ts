@@ -25,6 +25,12 @@ export const PAGES = {
 	home: { path: "/", title: strip(J.headline), description: J.subhead, shareImage: "own" },
 	oversight: { path: "/oversight", title: strip(O.headline), description: O.subhead, shareImage: "own" },
 	discovery: { path: "/discovery", title: strip(D.free.headline), description: D.hero.subhead, shareImage: "own" },
+	about: {
+		path: "/about",
+		title: strip(L.about_page.hero.headline),
+		description: firstSentence(L.about_page.hero.subhead),
+		shareImage: "home",
+	},
 	access: { path: "/access", title: A.headline, description: A.subhead, shareImage: "home" },
 	privacy: {
 		path: "/privacy",
