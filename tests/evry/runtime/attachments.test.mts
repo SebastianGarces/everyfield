@@ -187,7 +187,7 @@ test("INV-evry-commitment-document: an attached signed PDF rides the commitment 
 	const owner = await actor("owner");
 	const here = await conversation(owner);
 	const card = await attachBytes(owner, here, "alex-signed-card.pdf", pdfBytes);
-	const said = await say(owner, here, "Alex Rivera signed the core group commitment on Oct 4", [card]);
+	const said = await say(owner, here, "Alex Rivera signed the core group commitment on Oct 4, 2026", [card]);
 	const review = commitmentCard(said);
 	assert.equal(review.status, "pending");
 	assert.equal(review.review.refusal, undefined);
@@ -241,7 +241,7 @@ test("INV-evry-commitment-document: a renamed non-PDF, a replaced file and a doc
 	const fake = await conversation(owner);
 	const renamed = await attachBytes(owner, fake, "card.pdf", Buffer.from(LAUNCH_FORM));
 	const unreadable = commitmentCard(
-		await say(owner, fake, "Alex Chen signed the core group commitment on Oct 4", [renamed]),
+		await say(owner, fake, "Alex Chen signed the core group commitment on Oct 4, 2026", [renamed]),
 	);
 	assert.equal(unreadable.review.refusal, UNREADABLE_DOCUMENT);
 	await assert.rejects(
@@ -251,9 +251,9 @@ test("INV-evry-commitment-document: a renamed non-PDF, a replaced file and a doc
 	const twice = await conversation(owner);
 	const shared = await attachBytes(owner, twice, "shared-card.pdf", pdfBytes);
 	const first = commitmentCard(
-		await say(owner, twice, "Alex Chen signed the core group commitment on Oct 4", [shared]),
+		await say(owner, twice, "Alex Chen signed the core group commitment on Oct 4, 2026", [shared]),
 	);
-	const second = commitmentCard(await say(owner, twice, "Casey Reed signed the launch team commitment on Oct 5"));
+	const second = commitmentCard(await say(owner, twice, "Casey Reed signed the launch team commitment on Oct 5, 2026"));
 	assert.equal(changesOf(second).document, "shared-card.pdf");
 	assert.equal((await approve(owner, first)).outcome, "completed");
 	const again = await approve(owner, second);
@@ -263,7 +263,7 @@ test("INV-evry-commitment-document: a renamed non-PDF, a replaced file and a doc
 	const swapped = await conversation(owner);
 	const old = await attachBytes(owner, swapped, "casey-card.pdf", pdfBytes);
 	const stale = commitmentCard(
-		await say(owner, swapped, "Casey Reed signed the core group commitment on Oct 4", [old]),
+		await say(owner, swapped, "Casey Reed signed the core group commitment on Oct 4, 2026", [old]),
 	);
 	const newer = await attachBytes(owner, swapped, "casey-card.pdf", pdfBytes);
 	await say(owner, swapped, "here is the right scan", [newer]);
@@ -289,12 +289,12 @@ test("INV-evry-commitment-document: a staged PDF past its 24 hours records nothi
 		return { id, key };
 	};
 	await stage("lapsed-card.pdf", "-1 second", "24 hours");
-	const lapsed = commitmentCard(await say(owner, here, "Casey Reed signed the core group commitment on Oct 6"));
+	const lapsed = commitmentCard(await say(owner, here, "Casey Reed signed the core group commitment on Oct 6, 2026"));
 	assert.equal(changesOf(lapsed).document, "lapsed-card.pdf");
 	assert.match(lapsed.review.refusal ?? "", /no longer available: attached files last 24 hours/);
 
 	const later = await stage("cleaned-card.pdf", "1 hour", "23 hours");
-	const review = commitmentCard(await say(owner, here, "Casey Reed signed the core group commitment on Oct 6"));
+	const review = commitmentCard(await say(owner, here, "Casey Reed signed the core group commitment on Oct 6, 2026"));
 	assert.deepEqual([changesOf(review).document, review.review.refusal], ["cleaned-card.pdf", undefined]);
 	await admin.execute(sql`INSERT INTO job(tenant_id,kind,subject_record_id,producer_key,state,eligible_at,attempt_count,max_attempts,claim_generation)
 		VALUES(${plant}::uuid,'object_cleanup',${later.id}::uuid,${"evry-attachment/" + later.id},'ready',clock_timestamp()-interval '1 second',0,4,0)`);
