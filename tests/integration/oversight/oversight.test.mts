@@ -280,6 +280,7 @@ test("AC:TARGET-IDN-023 AC:AF-028 AC:AF-035 Harvest Point's sections: shared cou
 		wiki: { status: "withheld" },
 	});
 	assert.equal(view!.plant.leadPlanter, "Marcus Hill");
+	assert.deepEqual(view!.plant.provenance, { kind: "direct", sendingChurches: ["Grace Austin"] });
 	const text = JSON.stringify(view);
 	for (const secret of ["private street", "12 Private Lane", "@example.test", "555-0100", "Dana", "Two Teams"])
 		assert.equal(text.includes(secret), false, secret);

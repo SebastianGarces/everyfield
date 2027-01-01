@@ -6,9 +6,10 @@ import { health, plantLaunch, publishedSummary, regionArea, releasedAssessment }
 
 export * from "./health.ts";
 
+const sendingChurchNames = z.array(z.string().min(1)).min(1);
 export const plantProvenance = z.discriminatedUnion("kind", [
-	z.strictObject({ kind: z.literal("direct") }),
-	z.strictObject({ kind: z.literal("through"), sendingChurches: z.array(z.string().min(1)).min(1) }),
+	z.strictObject({ kind: z.literal("direct"), sendingChurches: sendingChurchNames.optional() }),
+	z.strictObject({ kind: z.literal("through"), sendingChurches: sendingChurchNames }),
 ]);
 
 export const milestoneProgress = z.discriminatedUnion("status", [

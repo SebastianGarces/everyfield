@@ -67,7 +67,8 @@ export function provenanceLabel(row: Pick<PlantDirectoryRow, "provenance">): str
 }
 export function linkedLabel(row: Pick<PlantDirectoryRow, "provenance">): string {
 	const p = row.provenance;
-	return p.kind === "direct" ? "Linked directly" : `Linked through ${listOf(p.sendingChurches)}`;
+	if (p.kind === "through") return `Linked through ${listOf(p.sendingChurches)}`;
+	return p.sendingChurches ? `Linked directly · Also linked through ${listOf(p.sendingChurches)}` : "Linked directly";
 }
 
 export const leadLabel = (row: Pick<PlantDirectoryRow, "leadPlanter">) => row.leadPlanter ?? "No lead planter named";

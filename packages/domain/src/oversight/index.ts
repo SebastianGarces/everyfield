@@ -113,7 +113,11 @@ function pathOf(r: DirectoryRow): C.PlantPath {
 	return { kind: "milestone", name, chosenBy: r.chosen_by, progress };
 }
 
-function plantRow(r: DirectoryRow, assessment: C.ReleasedAssessment): C.PlantDirectoryRow {
+function plantRow(
+	r: DirectoryRow,
+	assessment: C.ReleasedAssessment,
+	surface: "directory" | "page",
+): C.PlantDirectoryRow {
 	return C.plantDirectoryRow.parse({
 		plantId: r.plant_id,
 		name: r.name,
@@ -122,7 +126,9 @@ function plantRow(r: DirectoryRow, assessment: C.ReleasedAssessment): C.PlantDir
 		country: r.country,
 		phase: r.phase,
 		path: pathOf(r),
-		provenance: r.through.length ? { kind: "through", sendingChurches: [...r.through].sort() } : { kind: "direct" },
+		provenance: r.through.length
+			? { kind: surface === "page" ? "direct" : "through", sendingChurches: [...r.through].sort() }
+			: { kind: "direct" },
 		leadPlanter: r.lead_planter,
 		region: areaOf(r.region_key),
 		health: C.healthOf(
@@ -177,7 +183,7 @@ async function plantList(db: Reader, authority: RequestActor, org: SQL, raw: unk
 		.map((r): C.BulkPlant => {
 			const assessment = assessmentOf(r);
 			return {
-				...plantRow(r, assessment),
+				...plantRow(r, assessment, "directory"),
 				people:
 					!people && r.share_people ? { status: "unavailable" } : (people?.get(r.plant_id) ?? { status: "withheld" }),
 				assessment:
@@ -389,7 +395,7 @@ export async function getPlant(
 	const directoryEntry = directoryRow.parse(row);
 	const assessment = assessmentOf(directoryEntry);
 	return C.plantView.parse({
-		plant: plantRow(directoryEntry, assessment),
+		plant: plantRow(directoryEntry, assessment, "page"),
 		timeZone: row.timezone,
 		organizationName: row.organization_name,
 		sections,
